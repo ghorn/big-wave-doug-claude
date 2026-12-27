@@ -1,3 +1,4 @@
+// node tools/try.mjs '{"slope":0.2,"reef":0.26,"H":0.44,"ns":120}' name outdir : one tank with any settings, surface shapes as JSON. JS=1 as in solve.mjs
 import { solveTank } from './bem.mjs';
 import { writeFileSync } from 'fs';
 const c = JSON.parse(process.argv[2]), name = process.argv[3]; const t0 = performance.now();

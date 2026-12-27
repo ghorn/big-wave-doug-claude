@@ -2,27 +2,12 @@
 // Cauchy-integral boundary elements after Vinje & Brevig (1981): beta = phi + i psi is
 // analytic, linear on straight elements. Free surface carries phi (Bernoulli), walls carry psi = 0.
 // Units: offshore depth h = 1, g = 1. Wave travels toward +x. y = 0 is still water.
-export function solveTank(cfg, log = () => {}) {
-  const {
-    slope = 0.1, reef = 0.3, H = 0.45, trough = 0, troughAt = 2.6, L0 = 10, runout = 7,
-    ns = 200, nb = 84, tMax = 40, x0 = 5.6, hStep = 0,
-  } = cfg;
-  const xs = L0, xe = L0 + (1 - reef) / slope, xEnd = xe + runout;
-  const bed = x => x < xs ? -1 : x > xe ? -reef : (() => {
-    const f = (x - xs) / (xe - xs); return -1 + (1 - reef) * (f + hStep * Math.sin(2 * Math.PI * f) / (2 * Math.PI) * -1);
-  })();
-  // Contour, counter-clockwise: bottom L->R, right wall, surface R->L, left wall.
-  const bx = [], by = [];
-  for (let i = 0; i <= nb; i++) { const x = xEnd * i / nb; bx.push(x); by.push(bed(x)); }
-  const nw = 5, wallR = [], wallL = [];
-  for (let i = 1; i < nw; i++) { wallR.push([xEnd, -reef * (1 - i / nw)]); wallL.push([0, -i / nw]); }
-  const N = ns + bx.length + wallR.length + wallL.length;
-  const oS = bx.length + wallR.length;            // first surface node (at right wall)
+import { wasmKernel } from '../rust/host.mjs';
+// The inner loop, nearly all of a solve's time. A kernel is (N, ns, oS) => its arrays X Y phi psi rhs A B M and influence(), lu(n), solve().
+// This one is the readable reference. rust/ computes the same several times faster; tests/solver.test.mjs compares them.
+export function jsKernel(N, ns, oS) {
   const X = new Float64Array(N), Y = new Float64Array(N);
-  for (let i = 0; i < bx.length; i++) { X[i] = bx[i]; Y[i] = by[i]; }
-  wallR.forEach((p, i) => { X[bx.length + i] = p[0]; Y[bx.length + i] = p[1]; });
-  wallL.forEach((p, i) => { X[oS + ns + i] = p[0]; Y[oS + ns + i] = p[1]; });
-
+  const M = new Float64Array(N * N), rhs = new Float64Array(N), phi = new Float64Array(N), psi = new Float64Array(N);
   const A = new Float64Array(N * N), B = new Float64Array(N * N);
   const elR = new Float64Array(N), elI = new Float64Array(N);
   function influence() {
@@ -54,7 +39,6 @@ export function solveTank(cfg, log = () => {}) {
       A[row + k] = 0.5 * Math.log((cx * cx + cy * cy) / (ax * ax + ay * ay)); B[row + k] = -al;
     }
   }
-  const M = new Float64Array(N * N), rhs = new Float64Array(N), phi = new Float64Array(N), psi = new Float64Array(N);
   function lu(n) {
     for (let c = 0; c < n; c++) {
       let p = c, m = Math.abs(M[c * n + c]);
@@ -71,16 +55,50 @@ export function solveTank(cfg, log = () => {}) {
   }
   const isS = k => k >= oS && k < oS + ns, corner = k => k === oS || k === oS + ns - 1;
   const idx = []; for (let k = 0; k < N; k++) if (!corner(k)) idx.push(k);
-  function solve() {                              // phi known on surface -> psi there, phi on walls
-    influence(); const n = idx.length;
+  function assemble() {                           // phi known on surface -> psi there, phi on walls
+    const n = idx.length;
     for (let r = 0; r < n; r++) {
       const k = idx[r], surf = isS(k), row = k * N; let b = 0;
       for (let j = 0; j < N; j++) if (isS(j)) b -= (surf ? A[row + j] : B[row + j]) * phi[j];
       for (let c = 0; c < n; c++) { const j = idx[c], s = isS(j); M[r * n + c] = surf ? (s ? -B[row + j] : A[row + j]) : (s ? A[row + j] : B[row + j]); }
       rhs[r] = b;
     }
+    return n;
+  }
+  function solve() {
+    influence(); const n = assemble();
     lu(n); for (let r = 0; r < n; r++) { const k = idx[r]; if (isS(k)) psi[k] = rhs[r]; else phi[k] = rhs[r]; }
   }
+  return { X, Y, phi, psi, rhs, A, B, M, influence, assemble, lu, solve };
+}
+jsKernel.label = 'js';
+// WASM unless JS=1 or it cannot be used, and then it says so.
+export function pickKernel({ js = process.env.JS === '1', load = wasmKernel, note = console.error } = {}) {
+  let why = 'JS=1'; if (!js) try { return load(); } catch (e) { why = e.message; }
+  note(`solver: JavaScript inner loop, several times slower than rust/bem.wasm (${why})`); return jsKernel;
+}
+export function solveTank(cfg, log = () => {}, kernel = pickKernel()) {
+  const {
+    slope = 0.1, reef = 0.3, H = 0.45, trough = 0, troughAt = 2.6, L0 = 10, runout = 7,
+    ns = 200, nb = 84, tMax = 40, x0 = 5.6, hStep = 0,
+  } = cfg;
+  const xs = L0, xe = L0 + (1 - reef) / slope, xEnd = xe + runout;
+  const bed = x => x < xs ? -1 : x > xe ? -reef : (() => {
+    const f = (x - xs) / (xe - xs); return -1 + (1 - reef) * (f + hStep * Math.sin(2 * Math.PI * f) / (2 * Math.PI) * -1);
+  })();
+  // Contour, counter-clockwise: bottom L->R, right wall, surface R->L, left wall.
+  const bx = [], by = [];
+  for (let i = 0; i <= nb; i++) { const x = xEnd * i / nb; bx.push(x); by.push(bed(x)); }
+  const nw = 5, wallR = [], wallL = [];
+  for (let i = 1; i < nw; i++) { wallR.push([xEnd, -reef * (1 - i / nw)]); wallL.push([0, -i / nw]); }
+  const N = ns + bx.length + wallR.length + wallL.length;
+  const oS = bx.length + wallR.length;            // first surface node (at right wall)
+  const { X, Y, phi, psi, rhs, A, B, M, influence, lu, solve } = kernel(N, ns, oS);
+  for (let i = 0; i < bx.length; i++) { X[i] = bx[i]; Y[i] = by[i]; }
+  wallR.forEach((p, i) => { X[bx.length + i] = p[0]; Y[bx.length + i] = p[1]; });
+  wallL.forEach((p, i) => { X[oS + ns + i] = p[0]; Y[oS + ns + i] = p[1]; });
+
+  const isS = k => k >= oS && k < oS + ns;
   // Surface state, stored left -> right.
   let sx = new Float64Array(ns), sy = new Float64Array(ns), sp = new Float64Array(ns), sl = new Float64Array(ns);
   const put = (x, y, p) => { for (let i = 0; i < ns; i++) { const k = oS + ns - 1 - i; X[k] = x[i]; Y[k] = y[i]; phi[k] = p[i]; } };

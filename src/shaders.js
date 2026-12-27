@@ -137,6 +137,7 @@ void main(){
 `;
 export const SKY_FN = `
 uniform vec3 uSun,uSunCol,uZen,uHor;uniform vec4 uSkyP; // haze cloud land time
+uniform vec3 uAt;uniform vec4 uRow; // the eye | Pipeline's row of palms, a line on the ground: normal x z, distance from the origin, height of the ground
 vec3 skyBase(vec3 d){float y=max(d.y,0.);vec3 c=mix(uHor,uZen,1.-exp(-y*mix(5.5,2.6,uSkyP.x)));float m=max(dot(d,uSun),0.);
  c+=uSunCol*(.22*pow(m,6.)+.38*pow(m,60.))*mix(.6,1.,uSkyP.x);return c;}
 vec3 clouds(vec3 d,vec3 c){if(d.y<.015)return c;vec2 p=d.xz/(d.y+.12)*1.15+vec2(uSkyP.w*.004,0.);float n=fbm2(p*1.3),n2=fbm2(p*3.1+9.);
@@ -147,35 +148,27 @@ float palms(float az,float e,float n,float s,float px){ // one row of palms: lea
  float u=az*n+s,i=floor(u),r=h11(i*1.7+s),q=h11(i*3.1+s*2.),H=.030+.026*r,y=clamp(e/H,0.,1.5),x=(fract(u)-.5-.5*(q-.5))/n-(q-.5)*.016*y*y;
  float k=smoothstep(.0010+px,.0010-px*.5,abs(x))*step(e,H);vec2 v=vec2(x,e-H+70.*x*x);float a=atan(v.y,v.x);
  return max(k,smoothstep(px,-px,length(v)-.0125*(.32+.68*pow(abs(cos(a*3.5+q*6.)),.8))));}
-vec4 land(vec3 d){ // colour, coverage; painted on the horizon ring by azimuth
+vec4 land(vec3 d){ // colour, coverage. Far land only, painted on the horizon ring by azimuth; everything near is real ground, see src/ground.js
  float az=atan(d.z,d.x),e=d.y/length(d.xz);int L=int(uSkyP.z+.5);vec3 fog=uHor;float cov=0.;vec3 c=vec3(0);
  float sh=smoothstep(2.05,1.15,abs(az)); // shore half of the ring, +x
- float px=fwidth(e)+1e-4;if(sh<=0.&&L!=4||e<-.002||e-px>(L==1?.36:.09))return vec4(0); // nothing but Tahiti stands higher than .09
+ float px=fwidth(e)+1e-4;if(sh<=0.||e<-.002||e-px>(L==1?.36:L==2?.30:.12))return vec4(0);
  if(L==1){ // high green ridges cut by valleys, a lower spur in front, a line of palms at the water
   sh=smoothstep(2.05,1.45,abs(az));float r=ridge(az,2.6,3.),v=1.-abs(2.*vn2(vec2(az*4.3,5.))-1.),h=(.035+.23*pow(r,1.35)+.050*v*v+.018*ridge(az,17.,8.)+.012*ridge(az,70.,4.))*sh,h2=(.018+.10*ridge(az,5.,12.))*sh,h3=(.007+.008*vn2(vec2(az*120.,4.)))*sh;
   cov=smoothstep(h+px,h-px,e);float t=ridge(az*1.5+e*3.,30.,2.),g=ridge(az*7.+e*9.,3.,5.);c=mix(vec3(.018,.060,.026),vec3(.075,.16,.055),t)*(.35+1.3*g);c=mix(c,fog,.20+.30*smoothstep(.03,.24,e));
   float k=smoothstep(h2+px,h2-px,e);c=mix(c,mix(vec3(.012,.048,.018),fog,.10)*(.6+.8*t),k);c=mix(c,vec3(.010,.032,.012),smoothstep(h3+px,h3-px,e));}
- else if(L==2){ // sand right behind the break, palms standing over it, low ridge inland
-  float h=(.020+.050*ridge(az,3.,21.))*sh,pm=(.016+.010*vn2(vec2(az*95.,2.))+.004*vn2(vec2(az*320.,7.)))*sh;
+ else if(L==2){ // low ridge inland; palms along the top of the beach, where the map puts it
+  float h=(.020+.050*ridge(az,3.,21.))*sh;vec2 w=d.xz/length(d.xz);float s=(uRow.z-dot(uRow.xy,uAt.xz))/dot(uRow.xy,w),u=(dot(uAt.xz,vec2(-uRow.y,uRow.x))+s*dot(w,vec2(-uRow.y,uRow.x)))*.005,ee=(uAt.y+e*s-uRow.w)*.005,q=px*abs(s)*.005,pm=.016+.010*vn2(vec2(u*95.,2.))+.004*vn2(vec2(u*320.,7.)); // drawn in units of 200 m
   cov=smoothstep(h+px,h-px,e);c=mix(mix(vec3(.06,.09,.05),vec3(.12,.13,.07),ridge(az,40.,1.)),fog,.5);
-  float k=smoothstep(pm+px,pm-px,e);if(sh>.02){float ee=e/sh;k=max(k,max(palms(az,ee,23.,.3,px),palms(az,ee,37.,.7,px)));}
-  c=mix(c,vec3(.022,.038,.018)*(.7+.7*vn2(vec2(az*300.,e*300.))),k);cov=max(cov,k);float sd=smoothstep(.0085+px,.0085-px,e)*smoothstep(0.,.25,sh);c=mix(c,vec3(.72,.60,.42)*uSunCol,sd);}
- else if(L==3){ // coast range far off; the point itself, flat on top, dropping to rocks on the right, with its radar dome
-  float a=az-.55,far=(.012+.050*ridge(az,2.2,4.))*sh,h=.046*smoothstep(-.62,-.30,a)*smoothstep(.36,.27,a)*(.86+.22*ridge(az,9.,2.))+.004*ridge(az,60.,6.),rk=.022*smoothstep(.030,.004,abs(a-.42))+.013*smoothstep(.022,.003,abs(a-.50))+.017*smoothstep(.012,.002,abs(a-.465));
-  h=max(h*step(-.62,a)*step(a,.40),rk);cov=smoothstep(far+px,far-px,e);c=mix(vec3(.07,.09,.08),fog,.62);
-  float k=smoothstep(h+px,h-px,e)*step(.002,h);vec3 cl=mix(vec3(.036,.031,.022)*(.40+1.2*ridge(az*4.+e*2.,22.,3.)),vec3(.012,.017,.010),smoothstep(.62*h,.9*h,e));c=mix(c,mix(cl,fog,.09),k);cov=max(cov,k);
-  vec2 q=vec2(a+.13,e-.056);float dome=smoothstep(.0135+px,.0135-px,length(q)),base=step(abs(q.x),.0085)*step(.036,e)*step(e,.050),mast=step(abs(a+.055),.0013)*step(.036,e)*step(e,.066);
-  c=mix(c,vec3(.10),max(base,mast)*.8);c=mix(c,vec3(.95)*(.62+.38*smoothstep(-.01,.012,q.y)),dome);cov=max(cov,max(dome,max(base,mast)));}
- else if(L==4){ // to the right facing shore: high cliff, stepping down to a low point that carries the fort and lighthouse
-  float a=1.78-az,cl=(.026+.046*smoothstep(.07,.30,a))*smoothstep(-.035,.012,a)*smoothstep(1.75,1.0,a)*(1.-.10*ridge(az,26.,2.)),dune=.013*smoothstep(-1.9,-1.2,az)*step(.2,a);
-  cl=max(cl,dune);cov=smoothstep(cl+px,cl-px,e)*step(.003,cl);c=mix(vec3(.066,.046,.028)*(.40+1.1*vn2(vec2(az*60.,e*220.)))*(.75+.5*vn2(vec2(az*17.,3.))),vec3(.022,.025,.013),smoothstep(.78*cl,cl,e));
-  float fx=a-.060,f0=.0235,b=step(abs(fx),.034)*step(e,f0+.0135+.0025*step(.5,fract(fx*140.))),tx=abs(fx+.008),tw=step(tx,.0052)*step(e,f0+.034),cap=step(tx,.0074)*step(abs(e-f0-.034),.0016),lamp=step(tx,.0036)*step(e,f0+.043)*step(f0+.034,e);
-  c=mix(c,vec3(.13,.105,.07),b*step(f0-.002,e));c=mix(c,vec3(.30,.016,.010),tw*step(f0+.0135,e));c=mix(c,vec3(.02),max(cap,lamp));cov=max(cov,max(b,max(tw,max(cap,lamp))));
-  c=mix(c,fog,.10);}
+  float k=0.;if(s>0.&&s<4e3&&ee<.09){k=max(smoothstep(pm+q,pm-q,ee),max(palms(u,ee,23.,.3,q),palms(u,ee,37.,.7,q)));}
+  c=mix(c,mix(vec3(.022,.038,.018)*(.7+.7*vn2(vec2(u*300.,ee*300.))),fog,clamp(s/6e3,0.,.6)),k);cov=max(cov,k);}
+ else if(L==3){float h=(.012+.050*ridge(az,2.2,4.))*sh;cov=smoothstep(h+px,h-px,e);c=mix(vec3(.05,.07,.06)*(.7+.6*ridge(az*3.+e*4.,20.,3.)),fog,.45);} // coast range
+ else if(L==4){ // the town's high cliff behind the fort, falling to pine hills along the north beach. Heights and distance (1.7 km) assumed
+  vec2 w=d.xz/length(d.xz);float b=dot(uAt.xz,w),s=-b+sqrt(max(b*b-dot(uAt.xz,uAt.xz)+2.9e6,0.)),a=atan(uAt.z+s*w.y,uAt.x+s*w.x),g=(uAt.y+e*s)/1700.,h=(.016+.010*ridge(a,4.,2.)+.004*ridge(a,40.,5.)+.046*smoothstep(-.18,.06,a)*(1.-.06*ridge(a,30.,2.)))*smoothstep(.33,.17,a)*smoothstep(-1.9,-1.2,a),p2=px*s/1700.;
+  cov=smoothstep(h+p2,h-p2,g);c=mix(mix(vec3(.16,.125,.08)*(.6+.8*vn2(vec2(a*90.,g*260.))),vec3(.030,.042,.018),max(smoothstep(.80*h,.9*h,g),smoothstep(-.02,-.14,a))),fog,.30);}
  return vec4(c*(.55+.6*uSunCol),cov*step(-.002,e));}
 vec3 skyFull(vec3 d){vec3 c=clouds(d,skyBase(d));vec4 l=land(d);return mix(c,l.rgb,l.a);}
 `;
-const TONE = `
+export const TONE = `
 vec3 tone(vec3 c){c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}`;
 export const SKY_VS = `#version 300 es
 in vec2 aP;out vec2 vP;void main(){vP=aP;gl_Position=vec4(aP,1.,1.);}`;
@@ -216,7 +209,7 @@ void main(){vec2 u=vP*.5+.5,e=vec2(1./512.,0.);float b=bil(u);o=vec4((vec2(bil(u
 export const WATER_FS = `#version 300 es
 precision highp float;precision highp int;
 in vec3 vPos;in vec3 vN;in vec3 vT;in vec4 vUV;in vec4 vS;in vec4 vK;in vec4 vF;in vec4 vQ;out vec4 o;
-uniform sampler2D uDet,uFoam,uBil,uEnv,uWake;uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uDeep,uScat,uAbs;uniform vec4 uM; // murk - L wind
+uniform sampler2D uDet,uFoam,uBil,uEnv,uWake;uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uDeep,uScat,uAbs;uniform vec4 uM; // murk swash L wind
 uniform vec4 uT;                         // time, haze, debug mode, -
 uniform vec4 uWk;                        // wake patch: x0 z0 1/size on
 uniform float uExp;
@@ -267,10 +260,10 @@ void main(){
  // ---- foam
  float fk=lk*.055,fl=.055*mix(lk,1.,.75),face=ss(CREST-2.,TIP+6.,vS.x)*(1.-ss(150.,190.,vS.x))*ss(-3.,-.6,vS.z);vec4 f1=vec4(0),f2=f1,f3=f1; // turned off the axes of the wave and warped by the slow noise, or the tile repeats in rows
  vec2 fc1=mat2(.84,.54,-.54,.84)*uv*fl+.02*(d1.xy-.5)+uM.z*vec2(.029*vQ.w,.017*vUV.w),fx=dFdx(fc1),fy=dFdy(fc1);
- bool foamy=vF.x>.004||vF.y>.021||wfoam>0.;
+ float shore=uM.y*ss(.75,.05,depth+.22*sin(t*.9+7.*d2.b+.13*vPos.z))*ss(-.6,.1,depth+.5);bool foamy=vF.x>.004||vF.y>.021||wfoam>0.||shore>.004; // water washing round rocks and up the sand
  if(foamy||(face>0.&&vF.x>0.)){f1=textureGrad(uFoam,fc1,fx,fy);}
  if(foamy){f2=textureGrad(uFoam,uv.yx*fl*2.7+.4,ux.yx*fl*2.7,uy.yx*fl*2.7);f3=textureGrad(uFoam,uv*fl*9.,ux*fl*9.,uy*fl*9.);}
- float lace=clamp(f1.r*.72+f2.r*.34*f1.b+.08*f3.g,0.,1.);float D=clamp(vF.x*.9*(.62+.55*f1.b)*mix(.16,1.12,pn),0.,1.);
+ float lace=clamp(f1.r*.72+f2.r*.34*f1.b+.08*f3.g,0.,1.);float D=max(clamp(vF.x*.9*(.62+.55*f1.b)*mix(.16,1.12,pn),0.,1.),shore*(.45+.5*f1.b));
  float foam=ss(1.02-D,1.30-D*.85,lace+.12)*ss(0.,.12,D);
  if(vF.y>.021){vec2 q=vUV.yx/uM.z,ex=ux.yx/uM.z,ey=uy.yx/uM.z;const vec2 a=vec2(.7,.30),b=vec2(2.1,.75); // the lip: torn foam stretched along the throw
   foam=max(foam,.95*ss(0.,.34,vF.y*.82-1.+textureGrad(uFoam,q*a+.1,ex*a,ey*a).a*.55+textureGrad(uFoam,q*b+.4,ex*b,ey*b).r*.55+(f3.r-.3)*.35));}

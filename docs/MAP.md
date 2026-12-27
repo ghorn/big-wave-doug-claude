@@ -52,7 +52,7 @@ Script time on the build machine (four busy cores, not a phone), 3 pixels per po
 | Live redraw, 12 times a second at most | small 0.2 ms, large 0.2 to 0.5 ms |
 | Large, wind and break lines on | 0.4 to 0.7 ms, and about 3 ms four times a second for the gust patches |
 | Painting the seafloor, once per break, tide, size or zoom | small 40 to 70 ms over about 13 frames, large 170 to 200 ms over about 27 |
-| Longest single slice | 5 to 16 ms, on that busy machine |
+| Most painted in one frame | 3 ms small, 5 ms large, or 18% of a slow frame. The last step, putting the picture up, cannot be split: about 2 ms small, 5 to 10 ms large, once |
 | Download | 22 kB compressed, after the first frames |
 
 Phone cost is unmeasured, and the browser's own time to rasterise and lay the canvases over the wave is not in these numbers. Canvas memory on such a phone: about 1.6 MB small, about 7 MB large, returned when it closes. While nothing moves, or the map is off, nothing is drawn. During the benchmark it is hidden and not called.

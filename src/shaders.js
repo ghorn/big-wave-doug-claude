@@ -1,4 +1,4 @@
-import { BEND } from './field.js'; import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, SETTLE } from './layout.js'; import { CAP, RIPPLES, TILE } from './rough.js'; import { FLOOR_GLSL } from './floor.glsl.js';
+import { BEND } from './field.js'; import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, SETTLE, WRAP } from './layout.js'; import { CAP, RIPPLES, TILE } from './rough.js'; import { FLOOR_GLSL } from './floor.glsl.js';
 const f = x => Number.isInteger(x) ? x + '.0' : String(x);
 export const RIP_B = 0.45; // height of the ripple tile as stored
 export const GRID = [.55, .45, 6500]; // alongshore rows: linear, cubic (denser at the pocket) and the skirt out to the horizon
@@ -56,7 +56,7 @@ J clockLite(int k,float z){ // everything that needs no texture
  float a=1.-ss(mix(10.,6.,j.open),mix(14.,9.,j.open),j.tau),life=a;j.push=a; // see WaveField.life()
  if(uB4.z>0.){float s=(j.tau-softmin(j.tau,uB4.x,.35))*w.z,p=pow(max(0.,1.-s/uB4.z),.6),keep=a+(q.z<2.?0.:1.-a)*(1.-ss(uB4.w,uB4.w+70.,z))*(1.-ss(.02,.4,j.open));j.push=keep*p;life=keep*p*p;}
  float g=zr/uB2.y,wedge=uB2.x>0.?1.+uB2.x*r.w*(exp(-g*g)-1.):1.;
- j.xr=xr+q.y-uB1.z*z*z;if(uB5.z>0.){float e=uB5.x+uB5.y*z,q=1.-ss(e-mix(18.,45.,ss(1.5,4.,j.tau)),e+8.,j.xr+w.y*min(1.05*j.tau,.66+.745*j.tau));life*=q;j.push*=q;}
+ j.xr=xr+q.y-uB1.z*z*z/(1.+z*z*${f(1 / (WRAP * WRAP))});if(uB5.z>0.){float e=uB5.x+uB5.y*z,q=1.-ss(e-mix(18.,45.,ss(1.5,4.,j.tau)),e+8.,j.xr+w.y*min(1.05*j.tau,.66+.745*j.tau));life*=q;j.push*=q;}
  j.amp=wedge*(1.-.45*j.open)*mix(.62,1.,ss(-13.,-6.,j.tau))*life;
  j.life=life;j.shift=uB1.w*w.z*(min(j.te+${f(T_PRE)},0.)+(j.tau-j.te));
  j.row=rowOf(j.te,v.z);return j;}

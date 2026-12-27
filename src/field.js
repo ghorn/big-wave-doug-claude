@@ -1,7 +1,7 @@
 // The wave, as a pure function of time. The same maths runs in src/shaders.js on the GPU;
 // tests/parity checks that the two agree. Nothing here keeps state, so any instant can be
 // evaluated directly: seek, replay, rollback and network sync need no history.
-import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, SETTLE, rowOf, tauOf } from './layout.js';
+import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, SETTLE, rowOf, tauOf, WRAP } from './layout.js';
 import { BREAKS } from './breaks.js'; import { KINDS, shares } from './kinds.js'; import { flowOf, outline, flowAt, bedAt, steep } from './flow.js'; import { makeRough, sea, span, spread, gains, shelfOf, shelf, lower, boil, TILE } from './rough.js';
 export const G = 9.81, CH = 8;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f;
@@ -64,9 +64,10 @@ export class WaveField {
   setSurge(span) {
     const { def: b, C } = this, S = b.surge; if (!S) { this.surge = { hold: 99, rate: 1, last: 1e9, edge: 1e4, on: 0 }; return; }
     const hold = this.old = Math.min(this.old, S.hold), p = b.peakWidth, row = rowOf2(hold, this.tda), D = this.L * this.fetch(META, row, { m: clamp(this.s.hollow, 0, 1) }, 0);
-    const far = z => { let x = -1e9; for (const w of span) if (w.share > 0.1 || w.share === Math.max(...span.map(q => q.share))) { const zr = w.dir * (z - w.at); x = Math.max(x, w.dx + reefAt(w, Math.hypot(zr, p) - p) * (zr >= 0 ? 1 : b.back) * w.tan); } return x - b.wrap * z * z + D; };
+    const far = z => { let x = -1e9; for (const w of span) if (w.share > 0.1 || w.share === Math.max(...span.map(q => q.share))) { const zr = w.dir * (z - w.at); x = Math.max(x, w.dx + reefAt(w, Math.hypot(zr, p) - p) * (zr >= 0 ? 1 : b.back) * w.tan); } return x - this.bend(z) + D; };
     const z = 0.8 * b.reach, d = Math.hypot(z, p) - p, e0 = far(0); this.surge = { ...S, hold, on: 1, rate: Math.min(1, S.speed / C), e0, ea: (far(z) - e0) / d, eb: (far(-z) - e0) / d };
   }
+  bend(z) { return this.def.wrap * z * z / (1 + z * z / (WRAP * WRAP)); } // how far a crest lags behind the swell's own line, because it feels the bottom beside the reef
   // Moves the crest to where the surge has it. The water in its roller already moves at about that speed, so it is not slowed.
   settle(o, z) { const S = this.surge; if (!S.on) return; const p = this.def.peakWidth, u = o.crest - S.e0 - (z >= 0 ? S.ea : S.eb) * (Math.hypot(z, p) - p); if (u <= 0) return; const m = (S.rate - 1) * (u - SETTLE * (1 - Math.exp(-u / SETTLE))); o.crest += m; o.shift += m; }
   // The farthest a crest now at x could have come without slowing down.
@@ -113,7 +114,7 @@ export class WaveField {
     const open = smooth(w.reach - b.channel, w.reach + b.channel, zr >= 0 ? zr : -zr * (0.55 + 0.45 * b.back)), cap = mix(w.limit < 2 ? mix(w.limit, -1.5, smooth(w.limit + 0.8, w.limit + 4, tau)) : w.limit, -1.5, Math.sqrt(open)); // a wave that only caps leans back again
     const te = softmin(tau, cap, 0.35), late = (tau - softmin(tau, this.surge.hold, 0.35)) * w.tu; // late: seconds as a surge
     const wedge = b.wedge ? 1 + b.wedge * w.wedge * (Math.exp(-((zr / b.wedgeWidth) ** 2)) - 1) : 1;
-    o.tau = tau; o.te = te; o.open = open; o.along = along; o.xr = xr + w.dx - b.wrap * z * z; // the bend of the crest belongs to the reef, not to the wave, so waves that peak in different places cannot cross
+    o.tau = tau; o.te = te; o.open = open; o.along = along; o.xr = xr + w.dx - this.bend(z); // the bend of the crest belongs to the reef, not to the wave, so waves that peak in different places cannot cross
     this.life(w, tau, open, late, z, o); if (b.beach) { const e = b.beach[0] + b.beach[1] * z, X = o.xr + w.L * Math.min(1.05 * tau, 0.66 + 0.745 * tau), f = 1 - smooth(e - mix(18, 45, smooth(1.5, 4, tau)), e + 8, X); o.life *= f; o.push *= f; } // where the crest is, to about 0.2 L
     o.amp = wedge * (1 - 0.45 * open) * mix(0.62, 1, smooth(-13, -6, tau)) * o.life;
     o.shift = this.C * w.tu * (Math.min(te + T_PRE, 0) + (tau - te));
@@ -184,7 +185,7 @@ export class WaveField {
   // No crest can lag further than this.lag, so every wave before the start chosen here is known to end shoreward of x.
   strip(x, z, t) {
     const P = this.s.period, b = this.def, n = Math.floor(t / P), lo = n - this.before - 1, hi = n + 90;
-    const k = Math.ceil((t - (this.unsettle(x, z) + b.wrap * z * z - this.lag) / this.C) / P - Math.abs(this.s.sets * b.jitter) / 2 - 0.5 - 1e-6); let i = k > lo ? Math.min(k, hi) + 0 : lo; // + 0: ceil gives -0, which would become a wave number
+    const k = Math.ceil((t - (this.unsettle(x, z) + this.bend(z) - this.lag) / this.C) / P - Math.abs(this.s.sets * b.jitter) / 2 - 0.5 - 1e-6); let i = k > lo ? Math.min(k, hi) + 0 : lo; // + 0: ceil gives -0, which would become a wave number
     for (let p = this.crestSlot(i - 1, z, t), s = this.crestSlot(i, z, t); ; i++) {
       const q = this.crestSlot(i + 1, z, t), j = s.j; j.prev = p.j.crest; j.next = q.j.crest; j.front = 0.5 * (j.crest + j.prev); j.rear = 0.5 * (j.crest + j.next);
       if (!(x < j.rear) || x > j.front || i >= hi) return s; p = s; s = q;

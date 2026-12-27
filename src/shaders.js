@@ -135,7 +135,7 @@ float palms(float az,float e,float n,float s,float px){ // one row of palms: lea
 vec4 land(vec3 d){ // colour, coverage; painted on the horizon ring by azimuth
  float az=atan(d.z,d.x),e=d.y/length(d.xz);int L=int(uSkyP.z+.5);vec3 fog=uHor;float cov=0.;vec3 c=vec3(0);
  float sh=smoothstep(2.05,1.15,abs(az)); // shore half of the ring, +x
- float px=fwidth(e)+1e-4;if(sh<=0.&&L!=4||e-px>.34)return vec4(0);
+ float px=fwidth(e)+1e-4;if(sh<=0.&&L!=4||e<-.002||e-px>(L==1?.36:.09))return vec4(0); // nothing but Tahiti stands higher than .09
  if(L==1){ // high green ridges cut by valleys, a lower spur in front, a line of palms at the water
   sh=smoothstep(2.05,1.45,abs(az));float r=ridge(az,2.6,3.),v=1.-abs(2.*vn2(vec2(az*4.3,5.))-1.),h=(.035+.23*pow(r,1.35)+.050*v*v+.018*ridge(az,17.,8.)+.012*ridge(az,70.,4.))*sh,h2=(.018+.10*ridge(az,5.,12.))*sh,h3=(.007+.008*vn2(vec2(az*120.,4.)))*sh;
   cov=smoothstep(h+px,h-px,e);float t=ridge(az*1.5+e*3.,30.,2.),g=ridge(az*7.+e*9.,3.,5.);c=mix(vec3(.018,.060,.026),vec3(.075,.16,.055),t)*(.35+1.3*g);c=mix(c,fog,.20+.30*smoothstep(.03,.24,e));

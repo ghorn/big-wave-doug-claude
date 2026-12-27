@@ -114,6 +114,11 @@ function bake(sec) {
       put(r, i, 0, x); put(r, i, 1, y * w);
       const l0 = get(R, i, 4); put(r, i, 4, l0 * (i > ic ? Math.exp(-p * 1.2) : 1));
     }
+    // The closing cavity stays under the sheet that covers it; a roof that would come through shows as a dark hole in the foam.
+    const at = (x, from, to, def) => { let y = -9; for (let i = from; i < to; i++) { const a = get(r, i, 0), b = get(r, i + 1, 0); if ((a <= x) !== (b <= x)) y = Math.max(y, mix(get(r, i, 1), get(r, i + 1, 1), (x - a) / (b - a))); } return y > -9 ? y : def; };
+    const under = i => at(get(r, i, 0), LM.crest, LM.tip, 9) - (pr.tumble ? 0.05 : 0.022) * ss(0, 0.25, p) * ss(LM.tip, LM.tip + 14, i) * (1 - ss(ic - 12, ic, i));
+    for (let i = LM.cave; i < ic; i++) put(r, i, 1, Math.min(get(r, i, 1), under(i)));
+    for (let i = LM.tip + 1; i < LM.cave; i++) { const y = get(r, i, 1), lim = under(i); if (y > lim) put(r, i, 1, Math.max(lim, Math.min(y, at(get(r, i, 0), LM.cave, ic, -9)))); }
     put(r, META, 0, ref(p)); put(r, META, 1, Math.max(...Array.from({ length: COLS }, (_, i) => get(r, i, 1))));
   }
   // Smooth authored rows once in time, then derive velocities: normal part equals the mesh's normal motion

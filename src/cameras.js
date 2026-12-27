@@ -32,10 +32,14 @@ function pocket(field, w, t, tau) {
 }
 // Keeps pace with the peel, then eases to a stop at the end of the reef instead of halting dead.
 function glide(field, w, t, tau) { const b = field.def, m = b.reach * 0.9, k = b.reach * 0.07, d = Math.abs(field.peelZ(w, t, tau, { min: 0, max: 9 * m }) - w.zp), e = (d - m) / k; return w.zp + b.dir * Math.max(0, d - k * (e > 30 ? e : Math.log1p(Math.exp(e)))); }
-function tube(field, w, t) { // middle of the pocket under the falling lip, a little behind its landing: half way along the throw, half way between roof and face
-  const tau = w.td * 0.86, z = glide(field, w, t, tau), j = field.joints(w, z, t), P = c => field.point(w, j, c, z, t, {}), x = mix(P(LM.cave).x, P(LM.tip).x, 0.5);
-  const cross = (from, to) => { let a = P(from); for (let c = from + 1; c <= to; c++) { const b = P(c); if ((a.x <= x) !== (b.x <= x)) return mix(a.y, b.y, (x - a.x) / (b.x - a.x)); a = b; } return a.y; };
-  return { x, y: mix(cross(LM.cave, LM.toe), cross(LM.tip, LM.cave), 0.5), z, L: w.L, s: field.def.dir };
+// Middle of the pocket under the falling lip, a little behind its landing: half way along the throw, half way between roof and face.
+// With no pocket to sit in, before the lip throws and once the foam has filled it, it waits on the water just in front.
+// Reads the section itself, without the ragged lip edge, which would shake the view several times a second.
+function tube(field, w, t) {
+  const tau = w.td * 0.86, z = glide(field, w, t, tau), j = field.joints(w, z, t), L = w.L, P = c => ({ x: j.crest + L * field.fetch(c, j.row, w, 0), y: L * j.amp * field.fetch(c, j.row, w, 1) }), back = P(LM.cave).x, throwL = Math.max(0, P(LM.tip).x - back) / L, mid = back + 0.5 * throwL * L;
+  const cross = (x, from, to) => { let a = P(from); for (let c = from + 1; c <= to; c++) { const b = P(c); if ((a.x <= x) !== (b.x <= x)) return mix(a.y, b.y, (x - a.x) / (b.x - a.x)); a = b; } return a.y; };
+  const gap = (cross(mid, LM.tip, LM.cave) - cross(mid, LM.cave, COLS - 1)) / L, k = smooth(0.03, 0.12, gap) * smooth(0.02, 0.12, throwL), x = mid + (1 - k) * 0.25 * L, y = cross(x, LM.cave, COLS - 1) + L * mix(0.13, gap / 2, k);
+  return { x, y: k > 0 ? y : Math.max(y, field.layers(x, z, t)[0].y + 0.1 * L), z, L, s: field.def.dir };
 }
 // Views as offsets from the pocket: [shoreward, up, down the line], in wave lengths L. at = moment of the throw the camera keeps level with, as a share of the fall.
 const BASE = {

@@ -73,7 +73,7 @@ At Teahupo'o the hollow follows the break along the reef and is a sixth as deep 
 ## Limits
 
 - Assumed, not measured: turbulence strength, layer thickness, how the tube's circulation dies. No recording of a real wave was compared.
-- Chop is in the surface height but not in `u v w`. There is no current and no wind drift.
+- Chop, ripples, shelves and boils are in the height and in `u v w`, fading with depth at one average rate for each kind: [Bumps](ROUGH.md). There is no current and no wind drift.
 - The flow's bed grows with the wave (`L`, and `wedge` at Nazaré). A sea floor with real depths needs its own reconciliation with `bed`.
 - For about one time unit, sqrt(L/g), after landing, at the foot of the lip where two streams meet, `water()` and `contact()` differ by more than 0.3 sqrt(gL) at 1 to 3% of surface points, up to 2.3.
 - The closing tube is drawn, and moves its surface at up to 2.8 sqrt(gL) for an instant (Nazaré). `contact()` reports that.

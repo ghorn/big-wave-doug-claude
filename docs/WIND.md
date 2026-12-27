@@ -63,16 +63,6 @@ Shoreward bearings (Teahupo'o 45, Pipeline 125, Mavericks 90, Nazaré 100) are i
 **Physics, read:** hills speed wind up by about 2 x height / half-length on ridges, with measured crest values of 0.68 to 0.72 and separation once slopes pass 0.27 to 0.32 ([Lubitz and White](https://research.engineering.ucdavis.edu/wind/wp-content/uploads/sites/17/2014/03/lubitz-2007.pdf)). Over wind waves, "a region of negative velocity on the lee side"; separation on "nearly 100 %" of crests at 16.6 m/s ([Buckley, Veron and Yousefi](https://dx.doi.org/10.1017/jfm.2020.760)). Before breaking, "the flow reverses and recirculates, with negative velocity up to 1.5u*" seen from the wave ([simulation](https://arxiv.org/pdf/2411.03415)). Sea gustiness and gust factor: ISO 19901-1 as quoted in [this preprint](https://wes.copernicus.org/preprints/wes-2023-35/wes-2023-35.pdf). Coastal 3 s gusts in 10 minutes: 1.52 offshore, 1.38 onshore, 1.23 at sea ([WMO](https://www.systemsengineeringaustralia.com.au/download/WMO_TC_Wind_Averaging_27_Aug_2010.pdf)).
 **Excerpt only:** a breaking crest acts like a backward-facing step ([Reul et al.](https://hal.science/hal-00193129)); air circulates over the crest even without wind ([Xie](https://etheses.whiterose.ac.uk/id/eprint/939/)); the gust spectrum's along-wind constants ([NIST](https://www.itl.nist.gov/div898/winds/pdf_files/Simiu2019_Article_DeterminingLongitudinalIntegra.pdf)). The vertical ones, and Charnock's 0.011 for these coasts, are from general knowledge and excerpts.
 
-## Proposal: chop that follows the wind (not applied)
+## Chop
 
-Today one of `chop()`'s four waves runs offshore, one onshore and two across, whatever the wind. Work these out once per `field.set()`; strength at the default is unchanged (0.0325 m RMS at Pipeline, old and new). The GLSL compiles; the look is untested.
-
-```js
-const s = surfaceWind(settings), a = def.chop * (0.4 + s.knots / 12), L = Math.sqrt(def.scale / 10); // length 1/m, degrees off the wind, share, phase
-const waves = [[.33, 12, .42, 0], [.47, -28, .30, 1.7], [.73, 41, .20, 3.9], [1.02, -17, .14, 5.2]].map(([k0, off, share, p]) => { const k = k0 / L, b = (s.dir + off) * Math.PI / 180; return { kx: k * Math.cos(b), kz: k * Math.sin(b), om: Math.sqrt(9.81 * k), a: a * share, p }; });
-const chop = (x, z, t) => waves.reduce((y, m) => y + m.a * Math.sin(m.kx * x + m.kz * z - m.om * t + m.p), 0);
-```
-```glsl
-uniform vec4 uCx, uCz, uCa, uCp;  // kx, kz, a, and p - om * t reduced modulo 2 pi on the CPU
-float chop(vec2 p, out vec2 g) { vec4 ph = uCx * p.x + uCz * p.y + uCp, c = cos(ph) * uCa; g = vec2(dot(c, uCx), dot(c, uCz)); return dot(sin(ph), uCa); }
-```
+Heading and strength of the chop follow the wind: `makeRough()` in `src/rough.js` reads `surfaceWind()`. See [Bumps](ROUGH.md).

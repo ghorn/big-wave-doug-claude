@@ -5,7 +5,7 @@ export const WIDTH = 201;
 export const ROW_V = 63, ROW_T = 99, ROWS = 200;  // rows of "face goes vertical" and "lip touches down"
 export const T_PRE = 6, T_POST = 14, POST_K = 5;  // section time units, sqrt(L/g)
 export const LM = { crest: 44, tip: 78, cave: 130, toe: 176 };   // landmark columns
-export const C0 = 1.19;             // offshore phase speed / sqrt(gL)
+export const C0 = 1.0;              // offshore phase speed / sqrt(gL)
 export function rowOf(tau, td) {
   if (tau <= 0) return ROW_V * Math.max(0, 1 + tau / T_PRE);
   if (tau <= td) return ROW_V + (ROW_T - ROW_V) * tau / td;

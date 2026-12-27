@@ -6,8 +6,8 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b 
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 // Bed nodes, measured from the crest: close together under the breaking part, where the water is thinnest.
 export const NBED = 64, BEDX = Float64Array.from({ length: NBED }, (_, i) => i < 13 ? -5.2 + 3.7 * (i / 13) : i < 58 ? -1.5 + 0.11 * (i - 13) : 3.45 + 1.55 * (i - 58) / 5);
-// Bed height under tank position X: deep at -1, a straight ramp, then a flat reef. s.bed is where the ramp starts and ends.
-export const bedAt = (s, X) => { const [a, b] = s.bed; return X <= a ? -1 : X >= b ? -s.reef : -1 + (1 - s.reef) * (X - a) / (b - a); };
+// Bed height under tank position X: s.deep below sea level, a straight ramp, then a flat reef. s.bed is where the ramp starts and ends.
+export const bedAt = (s, X) => { const [a, b] = s.bed; return X <= a ? -s.deep : X >= b ? -s.reef : -s.deep + (s.deep - s.reef) * (X - a) / (b - a); };
 const SCALE_BED = 1 / 4000, SCALE_EXTRA = 0.025, SCALE_TURB = 0.004, POST = ROWS - ROW_T; // units of sqrt(gL)
 export const FLOW_SIZE = n => n * (ROWS * NBED * 2 + 3 * POST * COLS); // bytes before gzip
 // flow.bin: for each section bed speed (16 bit), then the layer on top (velocity over the flow below it, two parts) and turbulence (8 bit) for the rows from landing on. All differenced along time.
@@ -44,15 +44,15 @@ export function flowOf(atlas, ...want) { // want: the sections about to be used;
       const q = r - ROW_T, j = q * COLS + c, u = at(r, c, 2) - (f && q >= 0 ? f.ex[j] : 0), v = at(r, c, 3) - (f && q >= 0 ? f.ey[j] : 0); F[(o + r * COLS + c) * 4] = u; F[(o + r * COLS + c) * 4 + 1] = v; T[(o + r * COLS + c) * 2 + 1] = f && q >= 0 ? f.turb[q * COLS + c] : 0;
     }
     // Rate of change of the potential at a fixed point. Computed rows: differenced from row to row, and it then agrees with Bernoulli's law at zero pressure.
-    // Broken or reshaped rows: that of a shape moving at the crest's speed, -speed * (u - iv). Their own difference is mostly the push that the reshaping hides, and noise.
-    if (!sec.reshaped) for (let r = 0; r <= ROW_T; r++) { // potential and stream function by adding up from the still water in front
+    // Broken rows: that of a shape moving at the crest's speed, -speed * (u - iv).
+    for (let r = 0; r <= ROW_T; r++) { // potential and stream function by adding up from the still water in front
       const k = r * COLS, x0 = at(r, 0, 0), x1 = at(r, COLS - 1, 0), xc = at(r, META, 0);
       for (let c = COLS - 2; c >= 0; c--) { const dx = at(r, c, 0) - at(r, c + 1, 0), dy = at(r, c, 1) - at(r, c + 1, 1), a = (o + k + c) * 4, u = 0.5 * (F[a] + F[a + 4]), v = 0.5 * (F[a + 1] + F[a + 5]); phi[k + c] = phi[k + c + 1] + u * dx + v * dy; psi[k + c] = psi[k + c + 1] + u * dy - v * dx; }
       for (let b = NBED - 1; b >= 0; b--) { const i = r * NBED + b; xb[i] = xc + (b === 0 ? x0 : b === NBED - 1 ? x1 : clamp(BEDX[b], x0, x1)); if (f && b < NBED - 1) { const h = bedAt(sec, xb[i + 1]) - bedAt(sec, xb[i]), dx = xb[i + 1] - xb[i], g = h / dx || 0; pb[i] = pb[i + 1] - 0.5 * (f.bu[i] + f.bu[i + 1]) * dx * (1 + g * g); } }
     }
     for (let r = 0; r < ROWS; r++) { const a = Math.max(0, r - 8), b = Math.min(ROWS - 1, r + 8); C[s * ROWS + r] = (at(b, META, 0) - at(a, META, 0)) / (tau[b] - tau[a]); }
     for (let r = 0; r < ROWS; r++) {
-      const q = Math.min(r, ROW_T), k = sec.reshaped ? 1 : ss(0, 0.8, tau[r] - tau[ROW_T]), i0 = Math.max(r > ROW_T ? ROW_T : 0, r - 8), i1 = Math.min(r > ROW_T ? ROWS - 1 : ROW_T, r + 8), speed = (at(i1, META, 0) - at(i0, META, 0)) / (tau[i1] - tau[i0]);
+      const q = Math.min(r, ROW_T), k = ss(0, 0.8, tau[r] - tau[ROW_T]), i0 = Math.max(r > ROW_T ? ROW_T : 0, r - 8), i1 = Math.min(r > ROW_T ? ROWS - 1 : ROW_T, r + 8), speed = (at(i1, META, 0) - at(i0, META, 0)) / (tau[i1] - tau[i0]);
       for (let c = 0; c < COLS; c++) {
         const e = (o + r * COLS + c) * 4, E = (o + q * COLS + c) * 4, u = F[E], v = F[E + 1], mx = k < 1 ? rate(m => at(m, c, 0) + at(m, META, 0), q) : 0, my = k < 1 ? rate(m => at(m, c, 1), q) : 0, ex = f && r > ROW_T ? f.ex[(r - ROW_T) * COLS + c] : 0;
         F[e + 2] = -speed * F[e]; F[e + 3] = speed * F[e + 1]; if (k < 1) { F[e + 2] = mix(rate(m => phi[m * COLS + c], q) - mx * u - my * v, F[e + 2], k); F[e + 3] = mix(rate(m => psi[m * COLS + c], q) - my * u + mx * v, F[e + 3], k); } T[(o + r * COLS + c) * 2] = F[e + 2] - speed * ex;
@@ -62,7 +62,7 @@ export function flowOf(atlas, ...want) { // want: the sections about to be used;
   }
   return Q;
 }
-export const slope = (s, X) => X > s.bed[0] && X < s.bed[1] ? (1 - s.reef) / (s.bed[1] - s.bed[0]) : 0;
+export const slope = (s, X) => X > s.bed[0] && X < s.bed[1] ? (s.deep - s.reef) / (s.bed[1] - s.bed[0]) : 0;
 // Direction of the surface at a column, back to front. Where columns coincide (the closed tube) it looks further out on both sides.
 export function tangent(at, r, c) { for (let k = 1, l; ; k++) { const a = Math.max(0, c - k), b = Math.min(COLS - 1, c + k), x = at(r, b, 0) - at(r, a, 0), y = at(r, b, 1) - at(r, a, 1); if ((l = Math.hypot(x, y)) > 2e-3) return [x / l, y / l]; } }
 

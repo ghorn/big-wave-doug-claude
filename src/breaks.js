@@ -31,8 +31,8 @@ export const BREAKS = {
     name: 'Nazaré', place: 'Portugal · left · canyon peak', sec: ['nazare-a', 'nazare-b'],
     // About 18 m crest to trough at 100%, 26 m at the top of the size slider: the largest wave ever measured there.
     // Usually ridden left, away from the cliff and lighthouse (+z here). The right is there too, but it closes out sooner.
-    dir: -1, angle: 47, back: 0.7, peakWidth: 28, reach: 250, channel: 58, wrap: 0.0009, wedge: 0.42, wedgeWidth: 150,
-    scale: 23, period: 17, setSize: 3, setDepth: 0.25, jitter: 0.10, hollow: 0.35, wind: 10,
+    dir: -1, angle: 47, back: 0.7, peakWidth: 28, reach: 250, channel: 58, wrap: 0.0009, wedge: 0.33, wedgeWidth: 150,
+    scale: 29.5, period: 17, setSize: 3, setDepth: 0.25, jitter: 0.10, hollow: 0.35, wind: 10,
     chop: 0.42, foamLife: 14, bed: 15, lagoon: 0,
     water: { deep: [0.007, 0.036, 0.046], scatter: [0.026, 0.150, 0.135], absorb: [0.52, 0.17, 0.18], bottom: [0.24, 0.20, 0.13], clarity: 0.08 },
     sky: { sunAz: 200, sunEl: 26, zenith: [0.14, 0.27, 0.50], horizon: [0.60, 0.69, 0.76], sun: [1.0, 0.90, 0.74], haze: 0.5, cloud: 0.46, land: 'farol' },

@@ -42,9 +42,9 @@ J clockLite(int k,float z){ // everything that needs no texture
  j.tau=(w.x-xr/uB1.w)/w.z+.22*n;
  j.open=ss(uB1.x-uB1.y,uB1.x+uB1.y,zr>=0.?zr:-zr*(.55+.45*uB0.y));
  j.te=softmin(j.tau,mix(18.,-1.5,sqrt(j.open)),.35);
- float g=zr/uB2.y,wedge=uB2.x>0.?1.+uB2.x*(exp(-g*g)-.35):1.;
+ float g=zr/uB2.y,wedge=uB2.x>0.?1.+uB2.x*(exp(-g*g)-1.):1.;
  j.xr=xr-uB1.z*zr*zr;
- j.amp=wedge*(1.-.45*j.open)*mix(.62,1.,ss(-13.,-2.5,j.tau))*(1.-ss(mix(10.,6.,j.open),mix(14.,9.,j.open),j.tau));
+ j.amp=wedge*(1.-.45*j.open)*mix(.62,1.,ss(-13.,-6.,j.tau))*(1.-ss(mix(10.,6.,j.open),mix(14.,9.,j.open),j.tau));
  j.shift=uB1.w*w.z*(min(j.te+${f(T_PRE)},0.)+(j.tau-j.te));
  j.row=rowOf(j.te,v.z);return j;}
 J clock(int k,float z){vec4 w=uW[k],v=uV[k];J j=clockLite(k,z);j.meta=atlas0(META,j.row,v.x);j.crest=j.xr+j.shift+w.y*j.meta.x;return j;}

@@ -77,9 +77,9 @@ export class WaveField {
     const tau = (t - w.T - xr / this.C) / w.tu + 0.22 * n;
     const open = smooth(b.reach - b.channel, b.reach + b.channel, zr >= 0 ? zr : -zr * (0.55 + 0.45 * b.back)), cap = mix(18, -1.5, Math.sqrt(open));
     const te = softmin(tau, cap, 0.35);
-    const wedge = b.wedge ? 1 + b.wedge * (Math.exp(-((zr / b.wedgeWidth) ** 2)) - 0.35) : 1;
+    const wedge = b.wedge ? 1 + b.wedge * (Math.exp(-((zr / b.wedgeWidth) ** 2)) - 1) : 1;
     o.tau = tau; o.te = te; o.open = open; o.along = along; o.xr = xr - b.wrap * zr * zr;
-    o.amp = wedge * (1 - 0.45 * open) * mix(0.62, 1, smooth(-13, -2.5, tau)) * this.life(tau, open);
+    o.amp = wedge * (1 - 0.45 * open) * mix(0.62, 1, smooth(-13, -6, tau)) * this.life(tau, open);
     o.shift = this.C * w.tu * (Math.min(te + T_PRE, 0) + (tau - te));
     return o;
   }

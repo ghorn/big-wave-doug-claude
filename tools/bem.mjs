@@ -80,7 +80,8 @@ export function pickKernel({ js = process.env.JS === '1', load = wasmKernel, not
 export function solveTank(cfg, log = () => {}, kernel = pickKernel()) {
   const {
     slope = 0.1, reef = 0.3, H = 0.45, trough = 0, troughAt = 2.6, L0 = 10, runout = 7,
-    ns = 200, nb = 84, tMax = 40, x0 = 5.6, hStep = 0,
+    low = 0, lowBack = 2, lowFront = 6, lowEdge = 1, // the wave rides through water drawn down by low, from lowBack behind the crest to lowFront ahead of it
+    ns = 200, nb = 84, tMax = 40, x0 = 5.6, hStep = 0, before = 0, // before: time also solved backwards from the starting wave (without friction the same equations run both ways)
   } = cfg;
   const xs = L0, xe = L0 + (1 - reef) / slope, xEnd = xe + runout;
   const bed = x => x < xs ? -1 : x > xe ? -reef : (() => {
@@ -104,12 +105,13 @@ export function solveTank(cfg, log = () => {}, kernel = pickKernel()) {
   const put = (x, y, p) => { for (let i = 0; i < ns; i++) { const k = oS + ns - 1 - i; X[k] = x[i]; Y[k] = y[i]; phi[k] = p[i]; } };
   const cw = Math.sqrt(1 + H), K = Math.sqrt(3 * H / 4) * (cfg.width ? 1 / cfg.width : 1);
   const sech2 = a => 1 / Math.cosh(a) ** 2;
-  const eta = x => H * sech2(K * (x - x0)) - trough * sech2(1.1 * K * (x - x0 - troughAt));
+  const dip = x => 0.5 * low * (Math.tanh((x - x0 + lowBack) / lowEdge) - Math.tanh((x - x0 - lowFront) / lowEdge)), slow = cw - Math.sqrt(1 - low);
+  const eta = x => H * sech2(K * (x - x0)) - trough * sech2(1.1 * K * (x - x0 - troughAt)) - dip(x);
   for (let i = 0; i < ns; i++) { sx[i] = xEnd * i / (ns - 1); sy[i] = i === 0 || i === ns - 1 ? 0 : eta(sx[i]); sl[i] = sx[i]; }
   put(sx, sy, sp);
   { // Translating initial wave: psi = c * eta on the surface, solve for phi everywhere.
     influence(); const n = N - 1, fix = oS; const id = []; for (let k = 0; k < N; k++) if (k !== fix) id.push(k);
-    for (let k = 0; k < N; k++) psi[k] = isS(k) ? cw * Y[k] : 0;
+    for (let k = 0; k < N; k++) psi[k] = isS(k) ? cw * Y[k] + slow * dip(X[k]) : 0;
     for (let r = 0; r < n; r++) { const row = id[r] * N; let b = 0; for (let j = 0; j < N; j++) b -= A[row + j] * psi[j]; for (let c = 0; c < n; c++) M[r * n + c] = B[row + id[c]]; rhs[r] = b; }
     lu(n); phi[fix] = 0; for (let r = 0; r < n; r++) phi[id[r]] = rhs[r];
     for (let i = 0; i < ns; i++) sp[i] = phi[oS + ns - 1 - i];
@@ -171,16 +173,18 @@ export function solveTank(cfg, log = () => {}, kernel = pickKernel()) {
     for (let i = 1; i < ns; i++) { const k = oS + ns - 1 - i; ke += 0.25 * (phi[k] + phi[k + 1]) * (psi[k] - psi[k + 1]) * -1; const dx = sx[i] - sx[i - 1]; pe += 0.5 * dx * (sy[i] ** 2 + sy[i] * sy[i - 1] + sy[i - 1] ** 2) / 3; m += 0.5 * dx * (sy[i] + sy[i - 1]); }
     return { ke, pe, m };
   };
-  const frames = []; let t = 0, tv = null, reason = 'time';
-  for (let step = 0; step < 6000 && t < tMax; step++) {
+  let frames = [], t = 0, tv = null, reason = 'time', way = 1; const start = [sx, sy, sp, sl];
+  if (before) { way = -1; sp = sp.map(p => -p); march(before); frames = frames.slice(1).reverse(); [sx, sy, sp, sl] = start; t = 0; way = 1; }
+  march(tMax);
+  function march(until) { for (let step = 0; step < 6000 && t < until; step++) {
     regrid();
     rate(sx, sy, sp, 0);
     const E = energy();
-    frames.push({ t, x: Float64Array.from(sx), y: Float64Array.from(sy), u: Float64Array.from(kU[0]), v: Float64Array.from(kV[0]), l: Float64Array.from(sl), ...E });
+    frames.push({ t: way * t, x: Float64Array.from(sx), y: Float64Array.from(sy), u: kU[0].map(q => way * q), v: kV[0].map(q => way * q), l: Float64Array.from(sl), ...E });
     // Overturning events
     let ic = 0; for (let i = 0; i < ns; i++) if (sy[i] > sy[ic]) ic = i;
     let tip = -1; for (let i = ic; i < ns - 1; i++) if (sx[i + 1] < sx[i] - 1e-9) { tip = i; break; }
-    if (tip > 0 && tv === null) tv = t;
+    if (tip > 0 && tv === null && way > 0) tv = t;
     let hit = false;
     if (tip > 0) {
       let cave = tip; while (cave < ns - 1 && sx[cave + 1] < sx[cave]) cave++;
@@ -189,15 +193,15 @@ export function solveTank(cfg, log = () => {}, kernel = pickKernel()) {
     }
     let umax = 0, dmin = 9; for (let i = 1; i < ns; i++) { umax = Math.max(umax, Math.hypot(kU[0][i], kV[0][i])); dmin = Math.min(dmin, Math.hypot(sx[i] - sx[i - 1], sy[i] - sy[i - 1])); }
     if (step % 60 === 0) log(`t=${t.toFixed(2)} crest=${sy[ic].toFixed(3)}@${sx[ic].toFixed(2)} umax=${umax.toFixed(2)} E=${(E.ke + E.pe).toFixed(4)} m=${E.m.toFixed(4)} ${tip > 0 ? 'overturning' : ''}`);
-    if (hit) { reason = 'touchdown'; break; }
+    if (way > 0 && hit) { reason = 'touchdown'; break; }
     if (!isFinite(umax) || umax > 9) { reason = 'unstable'; frames.pop(); break; }
-    if (tv === null && sx[ic] > xEnd - 2.2) { reason = 'end-of-tank'; break; }
+    if (way > 0 && tv === null && sx[ic] > xEnd - 2.2) { reason = 'end-of-tank'; break; }
     const dt = Math.min(0.05, 0.42 * dmin / Math.max(0.35, umax), tv !== null ? 0.02 : 1);
     const st = [0.5, 0.5, 1];
     for (let s = 1; s < 4; s++) { const a = st[s - 1] * dt; for (let i = 0; i < ns; i++) { tx[i] = sx[i] + a * kU[s - 1][i]; ty[i] = sy[i] + a * kV[s - 1][i]; tp[i] = sp[i] + a * kP[s - 1][i]; } rate(tx, ty, tp, s); }
     for (let i = 0; i < ns; i++) { const c6 = dt / 6; sx[i] += c6 * (kU[0][i] + 2 * kU[1][i] + 2 * kU[2][i] + kU[3][i]); sy[i] += c6 * (kV[0][i] + 2 * kV[1][i] + 2 * kV[2][i] + kV[3][i]); sp[i] += c6 * (kP[0][i] + 2 * kP[1][i] + 2 * kP[2][i] + kP[3][i]); }
     if (step % 4 === 3) { sx = smooth(sx, 0.5); sy = smooth(sy, 0.5); sp = smooth(sp, 0.5); }
     t += dt;
-  }
+  } }
   return { frames, tVertical: tv, reason, cfg, bed: { xs, xe, xEnd, reef }, ns };
 }

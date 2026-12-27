@@ -38,7 +38,7 @@ function glide(field, w, t, tau) { const b = field.def, m = b.reach * 0.9, k = b
 function tube(field, w, t) {
   const tau = w.td * 0.86, z = glide(field, w, t, tau), j = field.joints(w, z, t), L = w.L, P = c => ({ x: j.crest + L * field.fetch(c, j.row, w, 0), y: L * j.amp * field.fetch(c, j.row, w, 1) }), back = P(LM.cave).x, throwL = Math.max(0, P(LM.tip).x - back) / L, mid = back + 0.5 * throwL * L;
   const cross = (x, from, to) => { let a = P(from); for (let c = from + 1; c <= to; c++) { const b = P(c); if ((a.x <= x) !== (b.x <= x)) return mix(a.y, b.y, (x - a.x) / (b.x - a.x)); a = b; } return a.y; };
-  const gap = (cross(mid, LM.tip, LM.cave) - cross(mid, LM.cave, COLS - 1)) / L, k = smooth(0.03, 0.12, gap) * smooth(0.02, 0.12, throwL), x = mid + (1 - k) * 0.25 * L, y = cross(x, LM.cave, COLS - 1) + L * mix(0.13, gap / 2, k);
+  const gap = (cross(mid, LM.tip, LM.cave) - cross(mid, LM.cave, COLS - 1)) / L, k = smooth(0.02, 0.07, gap) * smooth(0.02, 0.07, throwL), x = mid + (1 - k) * 0.25 * L, y = cross(x, LM.cave, COLS - 1) + L * mix(0.13, gap / 2, k);
   return { x, y: k > 0 ? y : Math.max(y, field.layers(x, z, t)[0].y + 0.1 * L), z, L, s: field.def.dir };
 }
 // Views as offsets from the pocket: [shoreward, up, down the line], in wave lengths L. at = moment of the throw the camera keeps level with, as a share of the fall.
@@ -56,10 +56,10 @@ const OWN = {
     lineup: { eye: [-3.0, 1.3, -2.6], target: [0.7, 0.2, 0.7], fov: 42 }, // over the back of the broken wave to the point and its dome
   },
   nazare: {
-    follow: { eye: [1.45, 0.14, 1.65], target: [0.28, 0.38, -0.2], fov: 46 }, channel: { eye: [2.3, 0.18, 6.5], target: [0.2, 0.30, 0], fov: 16 },
-    shore: { eye: [3.1, 0.52, 9.5], target: [0.2, 0.32, 0.1], fov: 17 },     // long lens from the dunes to the north: lighthouse behind the wave
-    lineup: { eye: [-1.9, 1.35, 5.0], target: [0.4, 0.25, -0.6], fov: 42 }, // back of the peak, cliff and lighthouse beyond
-    drone: { eye: [4.4, 2.3, -5.4], target: [0.1, 0.3, 2.0], fov: 42 },    // from the cliff top by the lighthouse, wave running away north
+    follow: { eye: [1.25, 0.08, 1.3], target: [0.22, 0.25, -0.16], fov: 46 }, channel: { eye: [1.8, 0.12, 5.1], target: [0.16, 0.20, 0], fov: 15 },
+    shore: { eye: [2.45, 0.38, 7.5], target: [0.16, 0.24, 0.1], fov: 15 },     // long lens from the dunes to the north: lighthouse behind the wave
+    lineup: { eye: [-1.5, 1.06, 3.9], target: [0.32, 0.2, -0.5], fov: 42 }, // back of the peak, cliff and lighthouse beyond
+    drone: { eye: [3.45, 1.8, -4.2], target: [0.1, 0.22, 1.6], fov: 42 },    // from the cliff top by the lighthouse, wave running away north
   },
 };
 function view(f, name, w, t) {

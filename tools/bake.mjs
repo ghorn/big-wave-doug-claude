@@ -13,7 +13,6 @@ const BACK = 5.2, FRONT = 5.0, CALM = 1.6, FILL = 3, KEEP = [4, 9]; // FILL: the
 // Face height, crest to trough as the face goes vertical, in the atlas unit L. The tank measures in water depths; bake() rescales lengths by k and times by sqrt(k), which keeps gravity at 1.
 const FACE = { teahupoo: 0.56, pipeline: 0.50, mavericks: 0.56, nazare: 0.61 };
 const SPLASH = { teahupoo: 0.75, pipeline: 0.62, mavericks: 0.55, nazare: 0.25 }; // authored: height of the splash-up over the crest height
-const LIP = { teahupoo: 0, pipeline: 0, mavericks: 0, nazare: 0 }; // authored: extra thickness of the falling lip, on its outer side. The solved sheet is thinner than the real slabs.
 
 function pchip(X, Y) { // monotone cubic
   const n = X.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d.push((Y[i + 1] - Y[i]) / (X[i + 1] - X[i]));
@@ -58,7 +57,7 @@ function bake(sec) {
   { const off = lm.map(l => l[1] - l[0]), cave = lm.map(l => l[2] - l[0]); for (let r = 1; r < ROW_T; r++) { const w = Math.min(0.5, tau[ROW_T] - tau[r], Math.max(0.3, 0.5 - 2 * Math.max(0, tau[r]))); if (tau[ROW_T] - tau[r] < 0.12) break; lm[r][1] = lm[r][0] + calm(off, r, w); lm[r][2] = lm[r][0] + calm(cave, r, w); } }
   // Keep them apart, and the crest behind the place where the lip starts. Where it has to step back for that, it does so gradually.
   lm.forEach((l, r) => { const d = 0.08 + 0.32 * ss(0, -2.5, tau[r]), mid = 0.5 * (l[1] + l[2]); l[1] = Math.min(l[1], mid - d); l[2] = Math.max(l[2], mid + d); });
-  { const back = lm.map(l => Math.min(0, l[1] - 0.12 - l[0])); lm.forEach((l, r) => { l[0] = Math.min(l[0] + calm(back, r, CALM), l[1] - 0.05); }); }
+  { const back = lm.map((l, r) => Math.min(0, l[1] - 0.12 - 0.25 * ss(-0.5, -2.5, tau[r]) - l[0])); lm.forEach((l, r) => { l[0] = Math.min(l[0] + calm(back, r, CALM), l[1] - 0.05); }); }
   const at = (a, s, q) => { let lo = 0, hi = s.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; s[m] <= q ? lo = m : hi = m; } const f = (q - s[lo]) / (s[hi] - s[lo] || 1); // Catmull-Rom on nonuniform s
     const i0 = Math.max(0, lo - 1), i3 = Math.min(s.length - 1, hi + 1), h = s[hi] - s[lo], m0 = (a[hi] - a[i0]) / (s[hi] - s[i0]) * h, m1 = (a[i3] - a[lo]) / (s[i3] - s[lo]) * h, f2 = f * f, f3 = f2 * f;
     return a[lo] * (2 * f3 - 3 * f2 + 1) + m0 * (f3 - 2 * f2 + f) + a[hi] * (3 * f2 - 2 * f3) + m1 * (f3 - f2); };
@@ -67,7 +66,7 @@ function bake(sec) {
     const { g, s } = fr[r], [sc, st, sv] = lm[r], yc = top[r][1], d = 0.08 + 0.32 * ss(0, -2.5, tau[r]), xc = at(g[0], s, sc);
     const inv = X => { let i = 0; while (i < s.length - 2 && g[0][i + 1] < X) i++; return s[i] + (s[i + 1] - s[i]) * clamp((X - g[0][i]) / (g[0][i + 1] - g[0][i] || 1), 0, 1); };
     const s0 = inv(xc - BACK); let hi = s.length - 1; const X1 = xc + FRONT; while (hi > 1 && g[0][hi - 1] > X1) hi--; const s1 = s[hi - 1] + (s[hi] - s[hi - 1]) * clamp((X1 - g[0][hi - 1]) / (g[0][hi] - g[0][hi - 1] || 1), 0, 1);
-    const e = Math.min(0.07, 0.35 * d), toe = sv + (s1 - sv) * 0.42;
+    const e = Math.min(0.07, 0.35 * d, 0.3 * (st - sc)), toe = sv + (s1 - sv) * 0.42;
     const map = pchip([0, 22, LM.crest, LM.tip - 6, LM.tip, LM.tip + 6, LM.cave, LM.toe, COLS - 1], [s0, mix(s0, sc, 0.72), sc, st - e, st, st + e, sv, toe, s1]);
     for (let c = 0; c < COLS; c++) {
       const q = map(c), X = at(g[0], s, q);
@@ -78,12 +77,6 @@ function bake(sec) {
   // Level water at both ends, where the next wave takes over. The flow fades with it as in a wave that runs along unchanged, so no water is lost.
   for (let r = 0; r <= ROW_T; r++) { const a = Math.max(0, r - 1), b = Math.min(ROW_T, r + 1), run = (get(b, META, 0) - get(a, META, 0)) / (tau[b] - tau[a]), fade = x => ss(-BACK, 1 - BACK, x) * ss(FRONT, FRONT - 1.5, x);
     for (let c = 0; c < COLS; c++) { const x = get(r, c, 0), y = get(r, c, 1), u = get(r, c, 2), w = fade(x); if (w === 1) continue; put(r, c, 1, y * w); put(r, c, 2, u * w); put(r, c, 3, get(r, c, 3) * w + (u * w - run) * y * (fade(x + 1e-3) - fade(x - 1e-3)) / 2e-3); } }
-  // Thicken the falling lip.
-  for (let r = 0; r <= ROW_T; r++) {
-    const thick = LIP[name] * ss(-0.5, 0.3, tau[r]);
-    if (thick > 0) { const X = Array.from({ length: COLS }, (_, c) => get(r, c, 0)), Y = Array.from({ length: COLS }, (_, c) => get(r, c, 1));
-      for (let c = LM.crest + 1; c < LM.tip + 3; c++) { const gx = X[c + 1] - X[c - 1], gy = Y[c + 1] - Y[c - 1], k = thick * ss(LM.crest, LM.tip - 14, c) * ss(LM.tip + 3, LM.tip - 5, c) / (Math.hypot(gx, gy) || 1); put(r, c, 0, X[c] - gy * k); put(r, c, 1, Y[c] + gx * k); put(r, c, 4, get(r, c, 4) + gy * k); } }
-  }
   // Zero the vertical-crossing location: x = 0 where the face first goes vertical.
   const xV = get(ROW_V, META, 0); for (let r = 0; r <= ROW_T; r++) put(r, META, 0, get(r, META, 0) - xV);
 

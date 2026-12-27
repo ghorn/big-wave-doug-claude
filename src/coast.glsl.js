@@ -25,16 +25,18 @@ precision highp float;in vec3 aP;in vec2 aU;uniform mat4 uVP;uniform vec4 uAt;un
 void main(){vPos=aP-vec3(0,uAt.x,0);vU=(aU*(uSize-1.)+.5)/uSize;if(uAt.y==0.)gl_Position=uVP*vec4(vPos,1);
  else{vec3 d=vPos-vec3(0,3,0);float r=length(d.xz);gl_Position=vec4(atan(d.z,d.x)*.31830989,uAt.y*atan(d.y,r)*.63661977,r/6e4*2.-1.,1);}}`;
 const FS = env => `#version 300 es
-precision highp float;precision highp int;in vec3 vPos;in vec2 vU;out vec4 o;uniform sampler2D uRelief,uColour,uCrowns,uGully,uFoam;uniform vec3 uEye;uniform float uExp,uMax;
+precision highp float;precision highp int;in vec3 vPos;in vec2 vU;out vec4 o;uniform sampler2D uRelief,uColour,uCrowns,uGully,uFoam;uniform vec3 uEye;uniform float uExp,uMax;uniform vec2 uSize;
 ${NOISE}${SKY_FN}${TONE}${HAZE}
-void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec4 R=texture(uRelief,vU);vec3 c=pow(texture(uColour,vU).rgb,vec3(2.2))*uMax;
+void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec4 R=texture(uRelief,vU),b1=texture(uCrowns,vPos.xz/170.),b3=texture(uCrowns,vPos.zx/47.+.3);vec3 c=pow(texture(uColour,vU+(b1.xy+b3.xy-1.)*5./uSize).rgb,vec3(2.2))*uMax; // the pattern also bends the colours by a few metres, or 10 m squares would melt into each other
  vec3 n=vec3(R.x*2.-1.,0.,R.y*2.-1.);n.y=sqrt(max(1.-dot(n,n),.02));
  float lum=dot(c,vec3(.3,.6,.1)),plant=smoothstep(.02,.20,(c.g-max(c.r,c.b))/max(c.g,1e-3)),tree=plant*smoothstep(.085,.045,lum),side=smoothstep(.93,.62,n.y),flank=n.z*n.z/(n.x*n.x+n.z*n.z+1e-4);
- c=mix(c,c*vec3(1.28,1.05,.74),plant); c.b=min(c.b,mix(c.b,c.g*.42,plant)); // satellites see leaves through blue air
- vec4 b1=texture(uCrowns,vPos.xz/170.),b2=mix(texture(uGully,vec2(vPos.z,vPos.y*.3)/780.+.3),texture(uGully,vec2(vPos.x,vPos.y*.3)/780.),flank); // crowns; and gullies that run down the slope, finer than the mesh
+ c*=mix(1.,.15/max(lum,.15),.75*smoothstep(8.,16.,vPos.y)); // white roofs and bare lots smear over the ground: held down where no beach can be
+ c=mix(c,c*vec3(1.17,1.05,.76),plant); c.b=min(c.b,mix(c.b,c.g*.42,plant)); // satellites see leaves through blue air
+ vec4 b2=mix(texture(uGully,vec2(vPos.z,vPos.y*.3)/780.+.3),texture(uGully,vec2(vPos.x,vPos.y*.3)/780.),flank); // crowns; and gullies that run down the slope, finer than the mesh
  float rib=side*max(tree,.7);vec2 s=(b1.xy-.5)*mix(.3,1.9,tree)+(b2.x-.5)*4.*rib*vec2(flank,1.-flank);
- float hole=mix(1.,.25+1.25*b1.b,tree)*mix(1.,.62+.85*b2.b,rib);
- if(side>.35&&tree<.9){vec4 f=mix(texture(uFoam,vec2(vPos.z,vPos.y*1.6)*.021+.3),texture(uFoam,vec2(vPos.x,vPos.y*1.6)*.021),flank);vec4 g=mix(texture(uFoam,vec2(vPos.z,vPos.y*2.)*.0047+.6),texture(uFoam,vec2(vPos.x,vPos.y*2.)*.0047+.2),flank);float k=side*(1.-plant);hole*=mix(1.,(.25+1.1*f.a+.4*f.r)*(.55+.8*g.a),k);c=mix(c,(lum*.6+.04)*vec3(1.08,.98,.84),.6*k);} // bare steep ground is broken rock
+ float lie=smoothstep(.02,.16,dot(V,n)),scrub=smoothstep(.20,.09,lum)*(1.-tree)*smoothstep(3.,6.,vPos.y);s=mix(s,(b1.xy+b3.xy-1.)*1.5,scrub);s*=lie; // seen edge on, flat ground would turn into stripes
+ float hole=mix(1.,(.25+1.25*b1.b)*(.62+.8*b3.b),tree*mix(.5,1.,lie))*mix(1.,.62+.85*b2.b,rib)*mix(1.,(.45+1.*b3.b)*(.7+.6*b1.b),scrub*mix(.5,1.,lie));
+ if(side>.12&&tree<.9){vec4 f=mix(texture(uFoam,vec2(vPos.z,vPos.y*1.6)*.021+.3),texture(uFoam,vec2(vPos.x,vPos.y*1.6)*.021),flank);vec4 g=mix(texture(uFoam,vec2(vPos.z,vPos.y*2.)*.0047+.6),texture(uFoam,vec2(vPos.x,vPos.y*2.)*.0047+.2),flank);float k=smoothstep(.12,.6,side)*(1.-plant);hole*=mix(1.,(.25+1.1*f.a+.4*f.r)*(.55+.8*g.a),k);c=mix(c,(min(lum,.16)*.5+.026)*vec3(1.05,.98,.87),.8*k);} // bare steep ground is broken rock
  n=normalize(n-vec3(s.x,0.,s.y)*.6);c*=hole;c=mix(c,c*vec3(1.35,1.12,.8),rib*smoothstep(.35,.75,b2.b+.3*b2.a-.15)); // sunlit ribs carry fern and grass, gullies dark forest
  float cloud=mix(1.,.38,uSkyP.y*smoothstep(.45,.95,texture(uFoam,vPos.xz/7300.+vec2(uSkyP.w*.0009,.1)).b)*2.); // shade of passing clouds
  float sun=max(dot(n,uSun),0.);sun=mix(sun,.25+.75*sun,.35*tree)*R.b*clamp(cloud,.3,1.);
@@ -45,7 +47,7 @@ export const COAST_FS = FS(false), COAST_ENV_FS = FS(true);
 
 export const PLANT_VS = `#version 300 es
 precision highp float;precision highp int;in vec2 aQ;in vec4 aB;in vec4 aK;uniform mat4 uVP;uniform vec3 uEye;out vec3 vPos;out vec2 vU;out vec3 vC;flat out float vSway; // foot x y z, height | tile, width/height, shade, flip
-void main(){vec3 b=aB.xyz;vec2 d=normalize(uEye.xz-b.xz);vec3 r=vec3(d.y,0,-d.x);vec3 p=b+r*aQ.x*.5*aB.w*aK.y+vec3(0,(aQ.y*.5+.5)*aB.w,0);vPos=p;float u=aQ.x*aK.w*.5+.5;vU=vec2((aK.x+mix(.01,.99,u))*.25,.5-aQ.y*.49);
+void main(){vec3 b=aB.xyz;vec2 d=normalize(uEye.xz-b.xz);vec3 r=vec3(d.y,0,-d.x);vec3 p=b+r*aQ.x*.5*aB.w*aK.y+vec3(0,(aQ.y*.5+.5)*aB.w,0);vPos=p;float u=aQ.x*aK.w*.5+.5;vU=vec2((aK.x+mix(.01,.99,u))*.2,.5-aQ.y*.49);
  vC=vec3(aK.z,aQ.x,aQ.y);vSway=aB.w;gl_Position=uVP*vec4(p,1);}`;
 export const PLANT_FS = `#version 300 es
 precision highp float;in vec3 vPos;in vec2 vU;in vec3 vC;flat in float vSway;out vec4 o;uniform sampler2D uAtlas;uniform vec3 uEye;uniform float uExp;uniform vec3 uLeaf;
@@ -54,12 +56,12 @@ void main(){vec4 t=texture(uAtlas,vU);float a=clamp((t.a-.42)/max(fwidth(t.a),.0
  vec3 q=t.rgb/max(t.a,.02),c=mix(vec3(.115,.10,.082),uLeaf*vC.x,q.g)*(.25+1.1*q.r);float s=max(dot(n,uSun),0.)*.8+.2*pow(max(dot(-V,uSun),0.),3.);
  c*=mix(uHor,uZen,.45)*(.5+.5*n.y)*(.55+.45*(vC.z*.5+.5))+uSunCol*s*(.35+.65*(vC.z*.5+.5));o=vec4(tone(haze(c,V,dist,vPos.y)),a);}`;
 
-// Walls with rows of dark windows, roofs with a darker weathered side.
+// Walls with rows of dark windows, roofs with a darker weathered side. A normal of half length marks rock or metal without windows.
 export const HOUSE_FS = `#version 300 es
 precision highp float;in vec3 vPos;in vec3 vN;in vec3 vC;out vec4 o;uniform sampler2D uFoam;uniform vec3 uEye;uniform float uExp;
 ${NOISE}${SKY_FN}${TONE}${HAZE}
 void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec3 n=normalize(vN),c=vC*(.72+.5*texture(uFoam,vec2(vPos.x+vPos.z,vPos.y)*.06).a);vec2 q=vec2(dot(vPos.xz,vec2(-n.z,n.x))/2.7,vPos.y/3.),w=fwidth(q);
- if(abs(n.y)<.2){vec2 f=abs(fract(q)-.5);float g=smoothstep(.30+w.x,.30-w.x,f.x)*smoothstep(.24+w.y,.24-w.y,f.y);c=mix(c,vec3(.025,.03,.035),.8*mix(g,.27,smoothstep(.35,.8,max(w.x,w.y))));}
+ if(abs(n.y)<.2&&dot(vN,vN)>.5){vec2 f=abs(fract(q)-.5);float g=smoothstep(.30+w.x,.30-w.x,f.x)*smoothstep(.24+w.y,.24-w.y,f.y);c=mix(c,vec3(.025,.03,.035),.8*mix(g,.27,smoothstep(.35,.8,max(w.x,w.y))));}
  c*=mix(uHor,uZen,.45)*(.52+.48*n.y)*.85+uSunCol*max(dot(n,uSun),0.);o=vec4(tone(haze(c,V,dist,vPos.y)),1);}`;
 
 export class CoastView {

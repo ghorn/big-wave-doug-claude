@@ -40,7 +40,7 @@ export class WaveEngine {
   drawLand(t, cam, vp) {
     if (!this.land) return 0; const gl = this.gl, G = D.GROUNDS[this.floor.key], runs = []; for (const b of this.land.blocks) if (D.boxSeen(vp, b)) { const r = runs.at(-1); if (r && r.start + r.n === b.start) r.n += b.n; else runs.push({ start: b.start, n: b.n }); } if (!runs.length) return 0;
     const use = P => { const u = P.u; gl.useProgram(P.p); this.bind(P, [['uEnv', this.env.t], ['uFoam', this.tex.foam]]); this.sky(u, t); gl.uniform1f(u.uExp, this.exposure); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform4f(u.uGr, this.field.L, this.L.p[0], G.wet, t); return u; };
-    const u = use(this.programs.land); bindFloor(gl, u, this.ground, this.floorTex, 8); gl.uniform1f(u.uDrop, this.ground.tide - this.land.tide); gl.uniform2fv(u.uGreen, G.green); gl.bindVertexArray(this.land.vao); let n = 0; for (const r of runs) { gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, r.start * 4); n += r.n / 3; }
+    const u = use(this.programs.land); bindFloor(gl, u, this.ground, this.floorTex, 8); gl.uniform1f(u.uDrop, this.ground.tide - this.land.tide); gl.uniform2fv(u.uGreen, G.green); if (this.coast) this.coast.paint(u, 11); else gl.uniform1f(u.uMax, 0); gl.bindVertexArray(this.land.vao); let n = 0; for (const r of runs) { gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, r.start * 4); n += r.n / 3; }
     if (this.props) { use(this.programs.prop); gl.bindVertexArray(this.props.vao); gl.drawArrays(gl.TRIANGLES, 0, this.props.n); n += this.props.n / 3; } return n;
   }
   program(vs, fs, attrs, tf) {

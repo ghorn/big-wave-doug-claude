@@ -55,17 +55,18 @@ vec3 air(vec3 c,vec3 V,float dist,float y){return haze(c,V,dist,y);}
 vec3 lit(vec3 n){return mix(uHor,uZen,.45)*(.52+.48*n.y)+uSunCol*max(dot(n,uSun),0.);}`;
 export const LAND_VS = `#version 300 es
 precision highp float;precision highp int;
-in vec3 aP;in vec4 aS;uniform mat4 uVP;uniform float uDrop;out vec3 vPos;out vec3 vN;out vec4 vG; // uDrop: how far the tide has risen since the mesh was built
-void main(){vPos=aP-vec3(0,uDrop,0);vN=vec3(-aS.x,1,-aS.y);vG=vec4(vPos.y,0,aS.zw);gl_Position=uVP*vec4(vPos,1);}`;
+in vec3 aP;in vec4 aS;uniform mat4 uVP;uniform float uDrop;uniform vec4 uCoast,uCoastR;uniform vec2 uTurn;out vec2 vU;out vec3 vPos;out vec3 vN;out vec4 vG; // uDrop: how far the tide has risen since the mesh was built
+void main(){vPos=aP-vec3(0,uDrop,0);vN=vec3(-aS.x,1,-aS.y);vG=vec4(vPos.y,0,aS.zw);vec2 q=mat2(uTurn.x,uTurn.y,-uTurn.y,uTurn.x)*vPos.xz+uCoastR.zw;vU=vec2((atan(q.y,q.x)-uCoast.x)/uCoast.y,(log(1.+uCoastR.y*length(q)/uCoastR.x)/uCoastR.y-uCoast.z)/uCoast.w);gl_Position=uVP*vec4(vPos,1);}`;
 export const LAND_FS = `#version 300 es
 precision highp float;precision highp int;
-in vec3 vPos;in vec3 vN;in vec4 vG;out vec4 o;uniform vec2 uGreen;
+in vec3 vPos;in vec3 vN;in vec4 vG;in vec2 vU;out vec4 o;uniform vec2 uGreen;uniform sampler2D uColour;uniform float uMax; // the satellite's colours (src/coast.js), 0 until they have loaded
 ${FLOOR_GLSL}${LIT}${TONE}
 void main(){vec3 V=uEye-vPos,gx=dFdx(vPos),gy=dFdy(vPos);float dist=length(V),y=vPos.y,lod=log2(max(length(gx.xz),length(gy.xz))+1e-4);V/=dist;vec2 m=floorMap(vPos.xz);
  floorFine=textureLod(uFloorT,(m+.5)/128.,max(lod,0.)).rg;vec3 n=normalize(vN),c=floorAlbedo(vG,vPos.xz,lod);float side=smoothstep(.85,.55,n.y),rock=1.-clamp(vG.z,0.,1.);
  vec4 r1=texture(uFoam,m*.043),r2=mix(texture(uFoam,vec2(vPos.x,y*1.5)*.035),texture(uFoam,vec2(vPos.z,y*1.5)*.035+.3),n.x*n.x/(n.x*n.x+n.z*n.z+1e-4));float grit=mix(r1.a+.35*r1.r,r2.a+.4*r2.r,side); // cracks and blocks; steep faces are layered
  c*=mix(1.+.12*(r1.b-.5),.25+.95*grit,rock);
  float sway=floorFine.y,wet=1.-smoothstep(uGr.z*.55,uGr.z,y+.18*uGr.z*(sway+2.*r1.b-1.)),green=smoothstep(0.,7.,m.x-uGreen.x+4.*sway)*smoothstep(0.,2.5,y-uGreen.y+sway)*(1.-side);
+ if(uMax>0.){vec3 q=pow(texture(uColour,(vU+.5)/vec2(textureSize(uColour,0))).rgb,vec3(2.2))*uMax;float leaf=smoothstep(.02,.2,(q.g-max(q.r,q.b))/max(q.g,1e-3));q=mix(q,q*vec3(1.28,1.05,.74),leaf);c=mix(c,q*mix(mix(.85+.3*r1.b,.35+.95*grit,rock),.55+.9*r1.a,leaf),smoothstep(uGr.z*.5,uGr.z*1.3,y)*(1.-.45*rock*(1.-leaf)));}else
  c=mix(c,mix(vec3(.030,.045,.016),vec3(.085,.085,.035),clamp(r1.b*.8+.3*r1.a,0.,1.)),green);c*=mix(1.,.42,wet);c=mix(c,c*vec3(.8,1.,.62),wet*rock*(1.-smoothstep(0.,uGr.z*.6,y))); // wet is dark; weed below that
  c*=lit(n)*mix(1.,.6+.5*grit,rock);
  vec3 R=reflect(-V,n);R.y=abs(R.y);c+=wet*env(R,3.)*(.02+.6*pow(1.-max(dot(n,V),0.),5.))*(.4+.6*(1.-rock));

@@ -16,7 +16,7 @@ export const CAMERAS = {
 // The view stays through the whole ride and a few seconds of whitewater, then moves to the next wave still to break.
 // A wave that shuts down early is watched for as long as a usual one, so short closeouts bring no quick cuts.
 // Pass the index being watched to stay on it; without one the answer depends on t alone.
-const LINGER = 5, PAN = 2.4, TURN = 5, early = (field, i) => { const w = field.wave(i); return w.T - 0.3 * w.tu; };
+const LINGER = 5, PAN = 2.4, TURN = 5.6, early = (field, i) => { const w = field.wave(i); return w.T - 0.3 * w.tu; };
 export function watchUntil(field, i) { const w = field.wave(i), ride = w.T + field.breakSeconds(w); return Math.max(ride, Math.min(Math.max(ride, w.T + field.rideTime) + LINGER, early(field, i + 1))); }
 export function waveAfter(field, i) { const stop = watchUntil(field, i); let n = i + 1; while (early(field, n) < stop - 1) n++; return n; }
 export function focusWave(field, t, hint) {
@@ -70,7 +70,9 @@ const OWN = {
 };
 function view(f, name, w, t) {
   if (name === 'barrel') { const p = tube(f, w, t), { L, s } = p; return { eye: [p.x, p.y, p.z], target: [p.x + 0.32 * L, p.y + 0.02 * L, p.z + s * 2 * L], fov: 82, near: 0.05 }; }
-  const v = { ...(BASE[name] || BASE.follow), ...OWN[f.key]?.[name] }, p = pocket(f, w, t, w.td * v.at), { L, s } = p, at = ([x, y, z]) => [p.x + x * L, y * L, p.z + s * z * L]; return { eye: at(v.eye), target: at(v.target), fov: v.fov };
+  const v = { ...(BASE[name] || BASE.follow), ...OWN[f.key]?.[name] }, p = pocket(f, w, t, w.td * v.at), { L, s } = p, at = ([x, y, z]) => [p.x + x * L, y * L, p.z + s * z * L], eye = at(v.eye);
+  if (v.eye[0] > 0) { const d = (f.crestX(w, eye[2], t) + 1.6 * w.L - eye[0]) / (0.2 * w.L); eye[0] += 0.2 * w.L * (d > 30 ? d : Math.log1p(Math.exp(d))); } // a small or slow wave runs ahead on the shoulder: stay in front of it
+  return { eye, target: at(v.target), fov: v.fov };
 }
 export function cameraAt(field, name, t, orbit = { yaw: 0, pitch: 0, zoom: 1 }, hint) {
   const { w, next, f } = focusWave(field, t, hint), a = view(field, name, w, t);

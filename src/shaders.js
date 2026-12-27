@@ -71,9 +71,6 @@ in vec2 aP;out vec4 oP;void main(){J j=joints(aP.y);P p=section(j,int(aP.x+.5),a
 export const PARITY_FS = `#version 300 es
 precision mediump float;out vec4 c;void main(){c=vec4(1);}`;
 
-// Same outputs as the water shader's inputs, almost no work: separates the cost of the wave's shape from its shading.
-export const FLAT_FS = `#version 300 es
-precision highp float;in vec3 vPos;in vec3 vN;in vec3 vT;in vec2 vUV;in vec4 vS;in vec4 vK;in vec4 vF;in vec3 vQ;out vec4 o;void main(){o=vec4(fract(vPos.x+vN.x+vT.x+vUV.x+vS.x+vK.x+vF.x+vQ.x),0.,0.,1.);}`;
 export const WATER_VS = `#version 300 es
 ${SURFACE}
 ${NOISE}
@@ -338,3 +335,6 @@ void main(){vec2 u=vP*.5+.5+uShift.xy;float e=1./256.;vec4 c=texture(uPrev,u);if
  float l=texture(uPrev,u+vec2(e,0)).x+texture(uPrev,u-vec2(e,0)).x+texture(uPrev,u+vec2(0,e)).x+texture(uPrev,u-vec2(0,e)).x;
  float v=(c.y+(l*.25-c.x)*1.1)*.985,h=(c.x+v)*.994;vec2 b=vP*.5+.5;vec2 d=(b-uHit.xy)/uHit.z;float g=exp(-dot(d,d));h-=uHit.w*g*.5;float f=c.z*.992+abs(uHit.w)*g*1.4;
  float m=smoothstep(0.,.06,min(min(b.x,1.-b.x),min(b.y,1.-b.y)));o=vec4(h*m,v*m,min(f,1.4)*m,0);}`;
+// Reads every output of the water's vertex shader and does nothing else: what is left of the cost is the shape. The inputs are copied from that shader so the two always fit.
+export const FLAT_FS = (() => { const v = [...WATER_VS.matchAll(/out (vec[234]) (v\w+);/g)]; return `#version 300 es
+precision highp float;${v.map(m => `in ${m[1]} ${m[2]};`).join('')}out vec4 o;void main(){o=vec4(fract(${v.map(m => m[2] + '.x').join('+')}),0.,0.,1.);}`; })();

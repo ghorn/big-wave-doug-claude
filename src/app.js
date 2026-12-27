@@ -2,7 +2,7 @@ import { loadAtlas } from './atlas.js'; import { WaveEngine } from './engine.js'
 import { CAMERAS, cameraAt, focusWave } from './cameras.js'; import { Governor } from './governor.js'; import { COLS, LM } from './layout.js';
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), num = (k, d) => q.has(k) && isFinite(+q.get(k)) ? +q.get(k) : d;
 const SLIDERS = [
-  ['size', 'Size', 0.5, 1.6, 0.01, v => `${Math.round(v * 100)}%`], ['period', 'Seconds between waves', 9, 24, 0.5, v => `${v.toFixed(1)} s`], ['angle', 'Peel angle', 22, 70, 1, v => `${v}°`],
+  ['size', 'Size', 0.5, 1.45, 0.01, v => `${Math.round(v * 100)}%`], ['period', 'Seconds between waves', 9, 24, 0.5, v => `${v.toFixed(1)} s`], ['angle', 'Peel angle', 22, 70, 1, v => `${v}°`],
   ['hollow', 'Hollowness', 0, 1, 0.01, v => `${Math.round(v * 100)}%`], ['sets', 'Set variation', 0, 1.5, 0.05, v => `${Math.round(v * 100)}%`], ['wind', 'Offshore wind', 0, 25, 1, v => `${v} kt`],
 ];
 // The last break, camera and settings come back on relaunch. A link with parameters wins.

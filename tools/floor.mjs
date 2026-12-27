@@ -1,7 +1,7 @@
-// node tools/floor.mjs SOURCES     builds data/floor.bin.gz and data/floor.json from the survey grids (kept out of the repo, about 25 MB)
+// node tools/floor.mjs SOURCES     builds data/floor.bin.gz and data/floor.json from the survey grids (kept out of the repo)
 // node tools/floor.mjs --peel      prints the real depth under each authored peel line, as in docs/FLOOR.md
-// SOURCES holds seafloor-us/ and seafloor-world/grids/; each file must match its hash below. Everything made by hand is in the four functions named after the breaks.
-import { readFileSync, writeFileSync, existsSync } from 'fs'; import { gzipSync, gunzipSync } from 'zlib'; import { createHash } from 'crypto'; import { join } from 'path';
+// SOURCES holds seafloor-us/, seafloor-us/raw_pipeline/ and seafloor-world/grids/; each file must match its hash below. Everything made by hand is in the four functions named after the breaks.
+import { readFileSync, writeFileSync, existsSync } from 'fs'; import { gzipSync, gunzipSync, inflateSync } from 'zlib'; import { createHash } from 'crypto'; import { join } from 'path';
 import { decodeFloor, SeaFloor, FLOORS } from '../src/floor.js';
 const DATA = new URL('../data/', import.meta.url), DETAIL = 0.02, COARSE = 4;
 const SAND = 0, ROCK = 1, ALGAE = 2, CORAL = 3, SURVEYED = 0, INTERPOLATED = 1, ESTIMATED = 2, HANDMADE = 3;
@@ -9,6 +9,10 @@ const FILES = {
   mavericks: ['seafloor-us/mavericks_xz_1m.f32', '52e3b372cf651cb639dbdbce7821a910390c6409c35a2d161a865f79d63a3677'],
   mavericksGap: ['seafloor-us/mavericks_xz_gap_1m.u8', 'b6d9214a30c42977bd0a814bd205758c862f31db76a12837dd8cf34a72ef9021'],
   pipeline: ['seafloor-us/pipeline_xz_1m.f32', '3c367878e57cfe17eda4afbb083a880c85b7a70833b84a26381db4a395e3dd12'],
+  pipelineTile1: ['seafloor-us/raw_pipeline/2013_NCMP_HI_Oahu_4QEJ9795_BareEarth_1mGrid.tif', '10fde81543487069a9c3dbd893ac52647a2a34df31093f0eb6d94609519bef50'],
+  pipelineTile2: ['seafloor-us/raw_pipeline/2013_NCMP_HI_Oahu_4QEJ9796_BareEarth_1mGrid.tif', '3001b7865bbf7fd794615a2b56062506b01b57baa8ee04dd250e5c0f7c93dae7'],
+  pipelineTile3: ['seafloor-us/raw_pipeline/2013_NCMP_HI_Oahu_4QEJ9895_BareEarth_1mGrid.tif', 'cdc1ca707b2c1ef3c9fc7349a9bbff601679a224a82930ada58b2d2ec47dfa2c'],
+  pipelineTile4: ['seafloor-us/raw_pipeline/2013_NCMP_HI_Oahu_4QEJ9896_BareEarth_1mGrid.tif', '4f96c2f3ee72c3c15a3821dc12a3728646dd0477f30a01e255bf24919a1a30e8'],
   teahupoo: ['seafloor-world/grids/teahupoo_xz.f32', 'f0b15c96bdb59e10e89e0dcc1944fb0c655b44098718a9d4b173562b452c1b20'],
   teahupooEstimated: ['seafloor-world/grids/teahupoo_xz.estimated.u8', 'c503b91c2892beb8daa15130495c57132bfbfed51da0d4b4302f02b0ab145a4d'],
   nazare: ['seafloor-world/grids/nazare_xz.f32', 'c99d2aded80bbbfc1cf3cb0308e2fed4175079b5576bd11165685fe1708d7dd0'],
@@ -64,10 +68,27 @@ function mavericks(src) {
     layers: [layer('reef', main, kind, (x, z) => Math.min(0.6, at(miss, x, z)), { step: 0.1 }), layer('rocks', rocks, kind, (x, z) => (kind(x, z) & 3) === SAND ? -0.02 : 0.08, { blend: 8 })], check: { fine: m, raw, gap } };
 }
 
+// Reads one of the agency's GeoTIFF tiles: 32-bit floats, tiled, deflate, floating-point predictor. Returns height at (longitude, latitude), NaN where there is no data.
+function geotiff(bytes) {
+  const b = Buffer.from(bytes), size = { 2: 1, 3: 2, 4: 4, 5: 8, 12: 8 }, tag = {}; if (b.toString('latin1', 0, 4) !== 'II*\0') throw new Error('not a little-endian TIFF');
+  for (let p = b.readUInt32LE(4), n = b.readUInt16LE(p), k = 0; k < n; k++) { const e = p + 2 + 12 * k, t = b.readUInt16LE(e + 2), c = b.readUInt32LE(e + 4), a = c * size[t] > 4 ? b.readUInt32LE(e + 8) : e + 8; tag[b.readUInt16LE(e)] = Array.from({ length: c }, (_, i) => t === 3 ? b.readUInt16LE(a + 2 * i) : t === 4 ? b.readUInt32LE(a + 4 * i) : t === 12 ? b.readDoubleLE(a + 8 * i) : b[a + i]); }
+  const [w] = tag[256], [h] = tag[257], [W] = tag[322], [H] = tag[323], across = Math.ceil(w / W), d = new Float32Array(w * h), [dx, dy] = tag[33550], [, , , lon, lat] = tag[33922]; if (tag[258][0] !== 32 || tag[259][0] !== 8 || tag[317][0] !== 3) throw new Error('unexpected TIFF layout');
+  tag[324].forEach((o, n) => { const q = inflateSync(b.subarray(o, o + tag[325][n])), X = n % across * W, Y = Math.floor(n / across) * H, v = Buffer.alloc(4);
+    for (let j = 0; j < H && Y + j < h; j++) { const r = j * W * 4; for (let i = 1; i < W * 4; i++) q[r + i] += q[r + i - 1]; for (let i = 0; i < W && X + i < w; i++) { for (let k = 0; k < 4; k++) v[k] = q[r + k * W + i]; const e = v.readFloatBE(0); d[(Y + j) * w + X + i] = e < -1e30 ? NaN : e; } } });
+  return (x, y) => { const u = (x - lon) / dx - 0.5, v = (lat - y) / dy - 0.5, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, k = j * w + i; return i < 0 || j < 0 || i > w - 2 || j > h - 2 ? NaN : mix(mix(d[k], d[k + 1], f), mix(d[k + w], d[k + w + 1], f), g); };
+}
+function lonLat(E, N, lon0) { // from UTM metres north of the equator (GRS80), good to millimetres
+  const a = 6378137, e = 0.00669438002290, q = e / (1 - e), r = (1 - Math.sqrt(1 - e)) / (1 + Math.sqrt(1 - e)), m = N / 0.9996 / (a * (1 - e / 4 - 3 * e * e / 64 - 5 * e ** 3 / 256));
+  const p = m + (3 * r / 2 - 27 * r ** 3 / 32) * Math.sin(2 * m) + (21 * r * r / 16 - 55 * r ** 4 / 32) * Math.sin(4 * m) + 151 * r ** 3 / 96 * Math.sin(6 * m), s = 1 - e * Math.sin(p) ** 2, n = a / Math.sqrt(s), T = Math.tan(p) ** 2, C = q * Math.cos(p) ** 2, D = (E - 500000) / (n * 0.9996);
+  return [lon0 + (D - (1 + 2 * T + C) * D ** 3 / 6 + (5 - 2 * C + 28 * T - 3 * C * C + 8 * q + 24 * T * T) * D ** 5 / 120) / Math.cos(p) * 180 / Math.PI, (p - n * Math.tan(p) * s / (a * (1 - e)) * (D * D / 2 - (5 + 3 * T + 10 * C - 4 * C * C - 9 * q) * D ** 4 / 24)) * 180 / Math.PI];
+}
 function pipeline(src) {
   const G = grid(-1079.5, -559.5, 1, 1300, 1200), raw = { ...G, d: src('pipeline', Float32Array) }, m = { ...raw, d: raw.d.slice() }, hole = new Uint8Array(m.d.length);
-  // By hand: the map's two seaward-left corners have no data. The coast is straight here, so mirror each column along the shore.
-  for (let i = 0; i < G.w; i++) { let j = 0; while (Number.isNaN(raw.d[j * G.w + i])) j++; j += 2; for (let q = 0; q < j; q++) { m.d[q * G.w + i] = raw.d[(2 * j - q) * G.w + i]; hole[q * G.w + i] = 1; } }
+  // The prepared grid was cut from a window that ended too early, so its shoreward-left corner is empty. The survey does cover it: read it from the original tiles.
+  const tiles = [1, 2, 3, 4].map(n => geotiff(src('pipelineTile' + n, Uint8Array))), B = 129 * Math.PI / 180, c = Math.cos(B), s = Math.sin(B); // +x bears 129
+  for (let j = 0, k = 0; j < G.h; j++) for (let i = 0; i < G.w; i++, k++) if (Number.isNaN(raw.d[k]) && G.x0 + i > -500) { const x = G.x0 + i, z = G.z0 + j, [lon, lat] = lonLat(597930 + s * x + c * z, 2396045 + c * x - s * z, -159); for (const t of tiles) { const e = t(lon, lat); if (!Number.isNaN(e)) { raw.d[k] = m.d[k] = e; break; } } }
+  // Beyond the tiles, which is outside the shipped map: mirror each column along the shore, only so that the filters below have something to read.
+  for (let i = 0; i < G.w; i++) { let j = 0; while (Number.isNaN(raw.d[j * G.w + i])) j++; if (!j) continue; j += 2; for (let q = 0; q < j; q++) { m.d[q * G.w + i] = raw.d[(2 * j - q) * G.w + i]; hole[q * G.w + i] = 1; } }
   if (m.d.some(Number.isNaN)) throw new Error('pipeline: hole left');
   const wide = blur(m, 14), rough = rms(minus(m, blur(m, 4)), 7);
   const kind = (x, z) => { const k = clamp(Math.round(z - G.z0), 0, G.h - 1) * G.w + clamp(Math.round(x - G.x0), 0, G.w - 1), e = m.d[k], sand = e > -0.4 || (e > -1.3 && x > 60) || e < wide.d[k] - 0.55 || (rough.d[k] < 0.045 && e < -9) || (x > 40 && rough.d[k] < 0.05); return (sand ? SAND : ALGAE) + 4 * (hole[k] ? ESTIMATED : SURVEYED); };
@@ -96,7 +117,7 @@ const RIM = [[-1100, 1205], [-600, 1165], [-450, 1075], [-300, 1000], [-200, 935
 function nazare(src) {
   const raw = { ...grid(-2000, -2000, 20, 201, 201), d: src('nazare', Float32Array) }, soft = blur(raw, 26), r = random(11), wob = noise(5, 90, 260);
   const stones = Array.from({ length: 20 }, () => { const t = r() * 3, i = t | 0, f = t - i, out = 4 + 11 * r(), R = 2.5 + 7 * r() ** 1.6; return [mix(FOOT[i][0], FOOT[i + 1][0], f) - out * 0.89, mix(FOOT[i][1], FOOT[i + 1][1], f) - out * 0.45, R, R * (0.4 + 0.35 * r()), 6 * r()]; });
-  const lump = (x, z, [X, Z, R, H, turn = 1], k) => { const a = Math.atan2(z - Z, x - X), d = Math.hypot(x - X, z - Z) / R / (1 + 0.16 * Math.sin(2 * a + turn) + 0.12 * Math.sin(3 * a + 2.3 * turn) + 0.07 * Math.sin(7 * a + turn)); return H * (1 - smooth(k, 1.2, d)) * (1 + 0.3 * Math.sin(a + turn) * Math.min(1, d)); }; // height added to the ground: a leaning, uneven block
+  const lump = (x, z, [X, Z, R, H, turn = 1], k) => { const a = Math.atan2(z - Z, x - X), d = Math.hypot(x - X, z - Z) / R / (1 + 0.16 * Math.sin(2 * a + turn) + 0.12 * Math.sin(3 * a + 2.3 * turn) + 0.07 * Math.sin(7 * a + turn)); return H * (1 - smooth(k, 1.2, d)) * (1 - 0.25 * d * d) * (1 + 0.2 * Math.sin(a + turn) * Math.min(1, d)); }; // height added to the ground: a leaning, uneven block with a rounded top
   const blocks = [[STACK, 0.6], [LEME, 0.35], ...stones.map(q => [q, 0.2])], edge = z => along(EDGE, z), height = (x, z, rocks) => {
     let e = at(soft, x, z); const d = edge(z) - x, land = toLine(HEAD.concat([HEAD[0]]), x, z), inside = within(HEAD, x, z), off = Math.abs(land), calm = 1 - smooth(20, 260, z);
     { // beach and bar, by hand; fades out toward the headland
@@ -108,11 +129,11 @@ function nazare(src) {
     if (!inside) e = mix(e, Math.min(e, -1 - 0.035 * off), smooth(200, 265, z) * smooth(500, 700, x)); // the survey smears the headland into the sea
     const s = toLine(RIM, x, z); if (s > 0) e -= 32 * smooth(0, 20, s) * (1 - smooth(50, 260, s)) * smooth(-6, -14, e); // canyon edge, by hand
     if (inside) e = Math.max(Math.min(e, 28), Math.min(1.9 * off, 26 + 0.12 * off + 1.5 * wob(x * 6, z * 6))); // cliff, height by hand
-    if (rocks && !inside) { let up = 0; for (const [q, k] of blocks) up = Math.max(up, lump(x, z, q, k)); e += up * (1 + 0.1 * wob(x * 9, z * 9)); }
+    if (rocks && !inside) { let up = 0; for (const [q, k] of blocks) up = Math.max(up, lump(x, z, q, k)); e += up * (1 + 0.04 * wob(x * 9, z * 9)); }
     return e;
   };
   const steep = (x, z) => Math.hypot(at(soft, x + 10, z) - at(soft, x - 10, z), at(soft, x, z + 10) - at(soft, x, z - 10)) / 20;
-  const kind = rocks => (x, z) => { const e = height(x, z, rocks), b = height(x, z, false), s = toLine(RIM, x, z), h = Math.abs(e - at(raw, x, z)) > 0.75; return (within(HEAD, x, z) || (rocks && Math.abs(toLine(HEAD, x, z)) < 5) || (rocks && e > b + 0.3) || (s > -5 && s < 60 && x < 760) || (s >= 60 && steep(x, z) > 0.35) ? ROCK : SAND) + 4 * (h ? HANDMADE : SURVEYED); };
+  const kind = rocks => (x, z) => { const e = height(x, z, rocks), b = height(x, z, false), s = toLine(RIM, x, z), h = Math.abs(e - at(soft, x, z)) > 0.2 || Math.abs(e - at(raw, x, z)) > 0.75; return (within(HEAD, x, z) || (rocks && Math.abs(toLine(HEAD, x, z)) < 5) || (rocks && e > b + 0.3) || (s > -5 && s < 60 && x < 760) || (s >= 60 && steep(x, z) > 0.35) ? ROCK : SAND) + 4 * (h ? HANDMADE : SURVEYED); };
   const detail = rocks => (x, z) => (kind(rocks)(x, z) & 3) === ROCK ? (rocks ? -0.18 : -0.3) : 0.04;
   const main = grid(-1000, -1000, 10, 211, 221, (x, z) => height(x, z, false)), rocks = grid(772, 100, 3, 76, 106, (x, z) => height(x, z, true));
   return { place: 'Praia do Norte, Nazaré', zero: 'lowest tide', cell: 'about 90 x 116 m survey grid', x: 100, growth: 'algae', tile: { style: 'ripples', grain: 90, seed: 9 }, source: 'emodnet',
@@ -121,7 +142,7 @@ function nazare(src) {
 
 const SOURCES = {
   usgs: { credit: 'USGS CoNED topobathymetric model, Central Coast of California, 1 m (NOAA Digital Coast 8657); sonar by Fugro Pelagos and CSUMB', licence: 'US Government data, tagged NLPL by NOAA', url: 'https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/CA_Central_CoNED_DEM_2017_8657/index.html' },
-  usace: { credit: '2013 USACE NCMP topobathy lidar, Oahu, 1 m (NOAA Digital Coast 9365)', licence: 'US Government data, tagged NLPL by NOAA', url: 'https://www.fisheries.noaa.gov/inport/item/65476' },
+  usace: { credit: 'US Army Corps of Engineers (USACE), JALBTCX: 2013 NCMP topobathy lidar, Oahu, 1 m (NOAA Digital Coast 9365)', licence: 'US Government data, tagged NLPL by NOAA', url: 'https://www.fisheries.noaa.gov/inport/item/65476' },
   shom: { credit: 'Shom, 2023. MNT topo-bathymétrique côtier de Tahiti (Projet Météo-France)', licence: 'Licence Ouverte / Open Licence 2.0', url: 'http://dx.doi.org/10.17183/MNT_COTIER_TAHITI_METEO-FRANCE_20m_WGS84' },
   emodnet: { credit: 'EMODnet Bathymetry Consortium (2024): EMODnet Digital Bathymetry (DTM)', licence: 'CC BY 4.0', url: 'https://doi.org/10.12770/cf51df64-56f9-4a99-b1aa-36b8d7b743a1' },
   dgt: { credit: 'Direção-Geral do Território, shaded relief of the 2 m terrain model, coastal zones 2011 (positions of beach, stack and boulders only)', licence: 'CC BY', url: 'https://geo2.dgterritorio.gov.pt/wms/sombreadoMDT2M-2011-litoral' },

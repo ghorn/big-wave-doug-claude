@@ -7,6 +7,10 @@
   "seafloor-us/mavericks_xz_1m.f32": "52e3b372cf651cb639dbdbce7821a910390c6409c35a2d161a865f79d63a3677",
   "seafloor-us/mavericks_xz_gap_1m.u8": "b6d9214a30c42977bd0a814bd205758c862f31db76a12837dd8cf34a72ef9021",
   "seafloor-us/pipeline_xz_1m.f32": "3c367878e57cfe17eda4afbb083a880c85b7a70833b84a26381db4a395e3dd12",
+  "seafloor-us/raw_pipeline/2013_NCMP_HI_Oahu_4QEJ9795_BareEarth_1mGrid.tif": "10fde81543487069a9c3dbd893ac52647a2a34df31093f0eb6d94609519bef50",
+  "seafloor-us/raw_pipeline/2013_NCMP_HI_Oahu_4QEJ9796_BareEarth_1mGrid.tif": "3001b7865bbf7fd794615a2b56062506b01b57baa8ee04dd250e5c0f7c93dae7",
+  "seafloor-us/raw_pipeline/2013_NCMP_HI_Oahu_4QEJ9895_BareEarth_1mGrid.tif": "cdc1ca707b2c1ef3c9fc7349a9bbff601679a224a82930ada58b2d2ec47dfa2c",
+  "seafloor-us/raw_pipeline/2013_NCMP_HI_Oahu_4QEJ9896_BareEarth_1mGrid.tif": "4f96c2f3ee72c3c15a3821dc12a3728646dd0477f30a01e255bf24919a1a30e8",
   "seafloor-world/grids/teahupoo_xz.f32": "f0b15c96bdb59e10e89e0dcc1944fb0c655b44098718a9d4b173562b452c1b20",
   "seafloor-world/grids/teahupoo_xz.estimated.u8": "c503b91c2892beb8daa15130495c57132bfbfed51da0d4b4302f02b0ab145a4d",
   "seafloor-world/grids/nazare_xz.f32": "c99d2aded80bbbfc1cf3cb0308e2fed4175079b5576bd11165685fe1708d7dd0"
@@ -18,7 +22,7 @@
    "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/CA_Central_CoNED_DEM_2017_8657/index.html"
   },
   "usace": {
-   "credit": "2013 USACE NCMP topobathy lidar, Oahu, 1 m (NOAA Digital Coast 9365)",
+   "credit": "US Army Corps of Engineers (USACE), JALBTCX: 2013 NCMP topobathy lidar, Oahu, 1 m (NOAA Digital Coast 9365)",
    "licence": "US Government data, tagged NLPL by NOAA",
    "url": "https://www.fisheries.noaa.gov/inport/item/65476"
   },

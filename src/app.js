@@ -1,6 +1,7 @@
 import { loadAtlas } from './atlas.js'; import { loadFloor } from './floor.js'; import { loadCoast } from './coast.js'; import { WaveEngine } from './engine.js'; import { BREAKS } from './breaks.js'; import { KINDS, swellName } from './kinds.js';
 import { CAMERAS, cameraAt, focusWave, pullBack } from './cameras.js'; import { OPEN } from './places.js'; import { SEACAMS, place } from './seacam.js'; import { Governor } from './governor.js'; import { COLS, LM } from './layout.js';
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), num = (k, d) => q.has(k) && isFinite(+q.get(k)) ? +q.get(k) : d;
+import { LAG } from './gust.js'; if (q.get('caplag')) LAG.most = Math.min(120, Math.max(0, num('caplag', LAG.most))); // ?caplag=8: whitecaps answer a gust sooner than physics suggests, to compare. Before any sea is made. docs/SEA.md
 const SLIDERS = [
   ['size', 'Size', 0.5, 1.45, 0.01, v => `${Math.round(v * 100)}%`], ['swell', 'Swell angle', -1, 1, 0.05, (v, k) => swellName(k, v)], ['period', 'Seconds between waves', 9, 24, 0.5, v => `${v.toFixed(1)} s`], ['angle', 'Peel angle', 22, 70, 1, v => `${v}°`],
   ['hollow', 'Hollowness', 0, 1, 0.01, v => `${Math.round(v * 100)}%`], ['sets', 'Set variation', 0, 1.5, 0.05, v => `${Math.round(v * 100)}%`], ['wind', 'Wind', 0, 35, 1, v => `${v} kt`],

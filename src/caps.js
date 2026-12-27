@@ -7,9 +7,9 @@ export const ONSET = 3.7, cover = U => U > ONSET ? 0.01 * Math.min(3.18e-3 * (U 
 export const COVER_GLSL = `float cover(float u){return u>${ONSET}?.01*min(3.18e-3*pow(u-${ONSET},3.),4.82e-4*pow(u+1.98,3.)):0.;}`;
 export const OTHERS = { 'Monahan & O\'Muircheartaigh 1980': U => 3.84e-6 * U ** 3.41, 'Schwendeman & Thomson 2015': U => U > 3.87 ? 2.81e-5 * (U - 3.87) ** 2.76 : 0 }; // to compare with
 // How big: crest lengths follow a power law, many short ones and few long, cut off at a longest crest that grows with the same wind there and then. So a gust brings more of them and longer ones.
-const SLOT = 2, STEEP = 1, NB = 24, SLIDE = 3, END = 1.5, KEEP = 3.2, POW = 1.6, NQ = 16, Q0 = 3, DQ = 1.75;
+const SLOT = 2, STEEP = 1, NB = 24, SLIDE = 3, END = 1.5, KEEP = 3.2, POW = 1.9, NQ = 16, Q0 = 3, DQ = 1.75;
 // SLOT: s, length of a cell in time. STEEP: spreads; flatter crests never break. NB: waves that count. SLIDE: steps from a random point to the crest. END, KEEP: when breaking stops, in lives, and when foam is gone, in fading times.
-// POW: whitecaps longer than l go as l^-1.6 (areas then as A^-1.8: 1.7 to 1.9 in stereo pictures of the sea at 9 to 16 m/s). NQ, Q0, DQ: table of rates against wind.
+// POW: whitecaps longer than l go as l^-1.9, so that crests go as l^-2.4 with the cut at the long end: 2.45 to 2.54 in stereo pictures of the sea at 9 to 16 m/s. NQ, Q0, DQ: table of rates against wind.
 export const CLASS = [[1.1, 2.2], [2.2, 5], [5, 22]]; // m of crest. Each class has its own cells: short ones are asked for near the eye only, long ones hundreds of metres out
 export const longest = (U, cap) => Math.min(cap, 2.4 + 2.2 * (Math.max(0, U - ONSET) / 4) ** 2); // longest crest, m: 5 at 15 knots, 8 at 20, 14 at 25. cap: what the sea can hold
 const runOf = l => 0.6 * l / (1 + l / 20), lifeOf = l => 0.12 + 0.4 * Math.sqrt(l), fadeOf = l => Math.min(3.8, 1.4 + 0.4 * l ** 0.8), thickOf = l => Math.min(0.9, 0.16 + 0.05 * l); // how far a front runs, m; its life, s; how fast foam fades, s; how thick the solid front is, m
@@ -82,7 +82,7 @@ precision highp float;precision highp int;${RULES}${VIEW_GLSL}
 in vec2 aP;
 uniform vec4 uCx[6],uCz[6],uCk[6],uCp[6],uCo[6]; // of 24 waves: kx, kz, height times number, phase at this instant about the origin, omega
 uniform vec4 uGa[${NMODE}],uGb[${NMODE}];uniform int uGn; // gusts, as in GUST_FS
-uniform ivec4 uCi[3],uCj[3];uniform vec4 uCb[3],uCq[3]; // each class: first cell x z, how many across, instances before it | slots, slot now, seed | first cell's place from the origin, its size, K | l^-1.6 at both ends, reach
+uniform ivec4 uCi[3],uCj[3];uniform vec4 uCb[3],uCq[3]; // each class: first cell x z, how many across, instances before it | slots, slot now, seed | first cell's place from the origin, its size, K | l^-POW at both ends, reach
 uniform vec2 uCt[${NQ}];              // rate and longest crest against wind
 uniform vec4 uCa,uCc,uCd;             // time since this slot began, wavelength, 1 / spread of steepness, wind | heading, drift | thin: from, over, least; texels up
 uniform vec4 uCe; // origin, texels across

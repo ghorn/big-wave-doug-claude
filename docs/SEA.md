@@ -33,7 +33,7 @@ In wind just too light to foil, a rider waits for the whitecaps to arrive, then 
 - Over the hours: spread 12-13% of the mean wind, gust factor about 1.3. **Computed**; both are in the range of wind over open sea.
 - **From a board** gusts show as dark bands: the water is about 2% darker for each 1% more wind there (measured in the picture at 7 m/s). From 70 m up it is about 1%, and in 10 m/s or more hardly any.
 - Dark water 200 m upwind foretells the wind on a wing by 27 s at 7 m/s (correlation .91). Whitecaps come about 20 s behind the front of a gust (.77): dark water says it is coming, whitecaps say it has arrived.
-- **Tested:** a gust seen upwind reaches the viewer when its speed says. Whitecap cover 300 m upwind foretells the wind here: at a 7 m/s mean, the wind turns foilable .54 of the time after the busiest quarter, .17 at any time, and never after the quietest quarter.
+- **Tested:** a gust seen upwind reaches the viewer when its speed says. Whitecap cover 300 m upwind foretells the wind here: at a 7 m/s mean, the wind turns foilable .52 of the time after the busiest quarter, .17 at any time, and never after the quietest quarter.
 - **From 1.5 m above the water at 9 to 13 knots** (looked at in pictures, a gust or a lull 150 m upwind): at 9 knots only darker water and a rare fleck of white; at 11 a dark band with a handful of white flecks just under the horizon; at 13 a dark band with a dozen or so, and none in a lull. The dark is always the clearer sign: at 150 m a whitecap is one or two pixels high.
 - **How fast should breaking answer a gust?** No measurement of it was found, so 30 s stays an assumption. What is measured speaks for slow, not fast:
   - Waves grow by .04 +- .02 (u*/c)^2 omega a second in energy (Plant 1982, as given by later authors). At 7 m/s that is a factor e in 100 to 300 s for waves of 1.5 m and 440 to 1,330 s for 4 m (computed). Breaking can settle a few times sooner than that, for it rises steeply with steepness; how many times is not known. In the laboratory waves of centimetres answered at about their growth rate (Uz and others 2003, abstract only).
@@ -60,14 +60,14 @@ Time and sea are cut into cells. A cell's whole numbers decide if, where and whe
 2. How many break follows the wind there and then: cover W = 3.18e-5 (U - 3.70)^3 up to about 10 m/s, 4.82e-6 (U + 1.98)^3 above (Callaghan and others 2008).
 3. The front stands 10 to 60 cm out of the water (chosen: about half the height of the wave that breaks). From a board that is nearly all one sees of a whitecap, so it is drawn: the sea it hides is painted white, and from 15 m off the drawn surface is raised. `contact()` does not know of it.
 4. The front runs ahead for .5 to 2 s: a solid arc that tapers, with rounded lobes in front, torn behind, often in 2 to 5 pieces. It leaves a web of foam that stays where it is on the water. As the web ages its holes open and its walls thin out; it does not turn grey. It fades with a time of 1.8 to 3.8 s (field averages: 1.4 to 4.8 s).
-5. Crest lengths follow a power law, l^-2.6 from 1.1 m up, cut off at a longest crest that also follows the wind there and then: about 6 m at 15 knots, 10 at 20, 17 at 25. So a gust brings more whitecaps and longer ones. Short, middle and long ones have their own cells; short ones are asked for near the eye only, long ones up to 1.1 km out.
+5. Crest lengths follow a power law, l^-2.9 from 1.1 m up, cut off at a longest crest that also follows the wind there and then (with the cut they go as l^-2.42 up to 5 m; 2.45 to 2.54 in the pictures below): about 6 m at 15 knots, 10 at 20, 17 at 25. So a gust brings more whitecaps and longer ones. Short, middle and long ones have their own cells; short ones are asked for near the eye only, long ones up to 1.1 km out.
 
 | Wind | Cover, counted | Law used | Monahan and O'Muircheartaigh 1980 | Schwendeman and Thomson 2015 |
 |---|---|---|---|---|
 | under 3.7 m/s | 0 | 0 | tiny | 0 |
 | 6 m/s | .040% | .039% | .173% | .023% |
 | 8 m/s | .26% | .25% | .46% | .14% |
-| 10 m/s | .78% | .80% | .99% | .42% |
+| 10 m/s | .77% | .80% | .99% | .42% |
 | 14 m/s | 1.97% | 1.97% | 3.11% | 1.68% |
 
 Counted without gusts at 20 separate moments. Published laws differ by several times below 8 m/s. Older ones counted old foam that newer ones leave out. Seen from 260 m straight above, single whitecaps make the picture as white as the law says to within 10% at 6, 8, 10 and 13 m/s. That is an average over a picture whose corners lie beyond their reach: right below it is about 1.5 times the law, because thin foam shows brighter than its share.
@@ -91,14 +91,14 @@ The sea was drawn from the height and tilt of those cameras, 16 moments a wind, 
 
 | Recording, wind | White | Patches of .1 m2 or more on 1000 m2 | Of 1 m2 or more | Areas go as A to the power |
 |---|---|---|---|---|
-| BS07, 8.7 m/s | .33% / .44% | 4.1 / 6.3 | .4 / 1.1 | -1.90 / -1.68 |
-| AA01, 10.5 | 1.74% / .77% | 14.6 / 10.4 | 2.9 / 1.9 | -1.69 / -1.63 |
-| AA02, 13.1 | 1.67% / 1.38% | 15.6 / 12.7 | 2.4 / 2.9 | -1.76 / -1.52 |
-| BS06, 15.6 | 1.90% / 1.93% | 27.4 / 19.3 | 3.7 / 3.9 | -1.86 / -1.55 |
+| BS07, 8.7 m/s | .33% / .51% | 4.1 / 7.9 | .4 / 1.5 | -1.90 / -1.69 |
+| AA01, 10.5 | 1.74% / .79% | 14.6 / 11.5 | 2.9 / 2.0 | -1.69 / -1.64 |
+| AA02, 13.1 | 1.67% / 1.02% | 15.6 / 12.1 | 2.4 / 2.2 | -1.76 / -1.61 |
+| BS06, 15.6 | 1.90% / 2.04% | 27.4 / 22.2 | 3.7 / 4.2 | -1.86 / -1.62 |
 
-A recording lasts minutes, so its cover is uncertain by a third or so. AA01 is whiter than AA02 in less wind; no law of wind alone gives both. Small patches are now too few beside large ones in strong wind.
+A recording lasts minutes, so its cover is uncertain by a third or so. AA01 is whiter than AA02 in less wind; no law of wind alone gives both. Small patches are a fifth too few in strong wind and twice too many at 8.7 m/s. An older version showed 34 at 15.6 m/s, but 13 of those were dots of its wind streaks, not whitecaps.
 
-**Groups.** Counts of breaking events in small areas, variance over mean (1: scattered at random), real / drawn: BS07 1.9 / .8, AA01 1.0 / 1.2, AA02 1.9 / .9, BS06 1.8 / 1.0. So in pictures this small the drawn ones are still too even. In squares of 28 m, in steady wind of 8.7, 13.1 and 15.6 m/s, it is .9, 1.4 and 2.4 (before: .9, 1.1, 1.5), and with gusts 2.1, 2.3 and 4.6.
+**Groups.** Counts of breaking events in small areas, variance over mean (1: scattered at random), real / drawn: BS07 1.9 / .5, AA01 1.0 / .6, AA02 1.9 / 1.1, BS06 1.8 / 1.2 (from 16 moments: these numbers move by some .4 from one try to the next). So in pictures this small the drawn ones are still too even. In squares of 28 m, in steady wind of 8.7, 13.1 and 15.6 m/s, it is .8, 1.6 and 3.0 (without groups: .9, 1.1, 1.5).
 
 ### Repeats and known faults
 

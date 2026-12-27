@@ -47,4 +47,5 @@ These need new solved sections, a second swell or a second break clock, and are 
 - Backdoor's narrower tube: it uses the same sections as the left.
 - Early-season sand closeouts, washthrough sets on giant days, double-ups, storm days.
 - The west bowl's crest bending back toward the surfer beyond what the reef line gives.
+- Water speeds on a capped wave. As it leans back its section runs backwards, but `contact()` and `water()` still give the speeds of a wave that is pitching: the speed through the drawn surface is off by a median of 0.13 and up to about 0.3 of sqrt(g L) (1.9 and 4.5 m/s), against 0.03 and 0.07 on other kinds. The same holds, less strongly, on any wave's shoulder at the end of the reef.
 - Period does not change the shares, though long periods favour the left at Pipeline and slabs at Mavericks.

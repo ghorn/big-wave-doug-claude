@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id), cap = s => s[0].toUpperCase() + s.s
 export async function runLab(wave, opts = {}) {
   let again = true; document.body.classList.add('measuring'); $('lab').hidden = false;
   try { while (again) {
-    const stop = new AbortController(); show(true); table([]); $('labStop').onclick = () => stop.abort(); $('labStop').focus({ preventScroll: true });
+    const stop = new AbortController(); show(true); table([]); $('labStop').onclick = $('labStop').onpointerdown = () => stop.abort(); /* at first touch: during very slow frames a tap turns into a long press, and no click comes */ $('labStop').focus({ preventScroll: true });
     let r; try { r = wave.lastReport = await benchmark(wave, { ...opts, signal: stop.signal, onUpdate: live }); } catch (e) { if (e.name === 'AbortError') return; r = null; again = await finish(null, e.message); continue; }
     again = await finish(r);
   } } finally { document.body.classList.remove('measuring'); $('lab').hidden = true; }
@@ -36,7 +36,7 @@ function finish(r, problem) {
     $('labSummary').textContent = (best ? `${cap(best)} keeps up with this ${r.refresh.toFixed(0)} Hz display on every break.` : `No mode keeps up with this ${r.refresh.toFixed(0)} Hz display on every break.`) + ` The heaviest frame is ${BREAKS[worst.key].name} in ${worst.mode}: about ${worst.cost.toFixed(1)} ms of work.` + (r.refresh < 45 ? ' The display is held near 30 Hz, which usually means Low Power Mode is on.' : ''); }
   else $('labSummary').textContent = problem;
   split(r); const text = r && report(r); $('labText').value = text || '';
-  $('copy').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch { $('labText').hidden = false; $('labText').focus(); $('labText').select(); try { ok = document.execCommand('copy'); } catch { /* select by hand */ } } $('copied').textContent = ok ? 'Copied. Paste it into your chat with Claude.' : 'Select the text below and copy it.'; };
+  $('copy').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch { $('labText').hidden = false; $('labText').focus(); $('labText').select(); try { ok = document.execCommand('copy'); } catch { /* select by hand */ } } $('copied').textContent = ok ? 'Copied. Paste it into your chat.' : 'Select the text below and copy it.'; };
   $('share').hidden = !r || !navigator.share; $('share').onclick = () => navigator.share({ title: 'Wave Lab benchmark', text }).catch(() => {});
   return new Promise(done => { $('labClose').onclick = () => done(false); $('again').onclick = () => done(true); });
 }

@@ -4,7 +4,7 @@
 export const HEX = { cells: 1.5, cut: 0.3, wrap: 384 }; // hexagons per tile; a weight below cut costs no read (1.5 reads a pixel on average, not 3; it must stay under 1/3); the pattern along x comes round after wrap / cells = 256 tiles, for things that slide
 
 export function hexAt(i, j) { // where in the tile the hexagon at (i, j) looks: two numbers of 16 bits
-  i = (i % HEX.wrap + HEX.wrap) % HEX.wrap; let n = Math.imul(i, 1597334677) ^ Math.imul(j, 3812015801 | 0); n = Math.imul(n ^ n >>> 15, 2246822519 | 0); n ^= n >>> 13; n >>>= 0; return n;
+  i %= HEX.wrap; if (i < 0) i += HEX.wrap; let n = Math.imul(i, 1597334677) ^ Math.imul(j, 3812015801 | 0); n = Math.imul(n ^ n >>> 15, 2246822519 | 0); n ^= n >>> 13; n >>>= 0; return n;
 }
 // p in tiles. Calls visit(shift along x, shift along z, weight, its slope along x and z), up to three times. The weights' squares add up to 1.
 const W = new Float64Array(9), I = new Int32Array(6);

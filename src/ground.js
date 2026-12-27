@@ -9,24 +9,50 @@ export const GROUNDS = {
   mavericks: { x: [[177, 307, 6], [309, 487, 1.5], [491, 673, 5]], z: [[-598, -395, 6], [-389, -211, 9], [-205, -41, 1.5], [-35, 235, 9]], wet: 2.2, green: [-1e4, 17] },
   nazare: { x: [[570, 765, 7], [771, 1000, 3], [1010, 1100, 10]], z: [[-1000, 90, 10], [99, 420, 3]], wet: 3, green: [-1e4, 9] },
 };
-const LOW = -2.6, BLOCK = 24; // ground lower than LOW stays under water at all times
-const lines = l => { const o = []; for (const [a, b, s] of l) for (let v = a; v <= b + 1e-6; v += s) if (!o.length || v > o.at(-1)) o.push(v); return o; };
+const LOW = -2.6, BLOCK = 32; // ground lower than LOW stays under water at all times. BLOCK: lines in each piece that is drawn or left out as one, a power of two
+// How far the drawn ground may be from the full grid at a point it leaves out: metres where dry, more for each metre under still water, where a trough bares it for a moment; and its slope and its shares of sand and growth, as numbers.
+export const FIT = { dry: 0.04, wet: 0.3, looks: 0.15 };
+export const lines = l => { const o = []; for (const [a, b, s] of l) for (let v = a; v <= b + 1e-6; v += s) if (!o.length || v > o.at(-1)) o.push(v); return o; };
 // Shares of sand and growth at a point, smoothed as the GPU smooths them.
-function shares(F, x, z, o) { const X = F.mapX(x, z), Z = F.mapZ(x, z), k = F.fine ? cover(F.fine, X, Z) : 0; o[0] = o[1] = 0; for (const [l, m] of [[F.base, 1 - k], [F.fine, k]]) if (m > 0) { const u = Math.max(0, Math.min(l.w - 1, (X - l.x0) / l.cell)), v = Math.max(0, Math.min(l.h - 1, (Z - l.z0) / l.cell)), i = Math.min(u | 0, l.w - 2), j = Math.min(v | 0, l.h - 2), f = u - i, g = v - j, a = (j * l.w + i) * 4, b = a + l.w * 4; for (const c of [2, 3]) o[c - 2] += m * ((l.data[a + c] * (1 - f) + l.data[a + 4 + c] * f) * (1 - g) + (l.data[b + c] * (1 - f) + l.data[b + 4 + c] * f) * g); } }
+function share(l, m, X, Z, s, k) { // adds m times one layer's
+  const u = Math.max(0, Math.min(l.w - 1, (X - l.x0) / l.cell)), v = Math.max(0, Math.min(l.h - 1, (Z - l.z0) / l.cell)), i = Math.min(u | 0, l.w - 2), j = Math.min(v | 0, l.h - 2), f = u - i, g = v - j, D = l.data, a = (j * l.w + i) * 4, b = a + l.w * 4;
+  for (let c = 2; c < 4; c++) s[k + c] += m * ((D[a + c] * (1 - f) + D[a + 4 + c] * f) * (1 - g) + (D[b + c] * (1 - f) + D[b + 4 + c] * f) * g);
+}
+function shares(F, x, z, s, k) { const X = F.mapX(x, z), Z = F.mapZ(x, z), m = F.fine ? cover(F.fine, X, Z) : 0; if (m < 1) share(F.base, 1 - m, X, Z, s, k); if (m > 0) share(F.fine, m, X, Z, s, k); }
 // v: x, height, z of each corner. s: slope along x and z, share of sand, share of growth. All worked out here, so that drawing reads no texture for the shape.
 // Laid out along the map's axes and turned into the wave's. edge: the outer lines, for the far land to join on to, in map metres and as drawn.
 export function landMesh(floor) {
-  const c = GROUNDS[floor.key], X = lines(c.x), Z = lines(c.z), nx = X.length, nz = Z.length, h = new Float32Array(nx * nz), v = new Float32Array(nx * nz * 3), s = new Float32Array(nx * nz * 4), ix = [], blocks = [], two = [0, 0], C = floor.c, S = floor.s; let tris = 0;
-  for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { const a = X[i] - floor.ax, b = Z[j] - floor.az, x = C * a + S * b, z = C * b - S * a; h[k] = floor.height(x, z); v[k * 3] = x; v[k * 3 + 1] = h[k]; v[k * 3 + 2] = z; shares(floor, x, z, two); s[k * 4 + 2] = two[0]; s[k * 4 + 3] = two[1]; }
+  const c = GROUNDS[floor.key], X = lines(c.x), Z = lines(c.z), nx = X.length, nz = Z.length, h = new Float32Array(nx * nz), v = new Float32Array(nx * nz * 3), s = new Float32Array(nx * nz * 4), ix = [], blocks = [], C = floor.c, S = floor.s; let tris = 0;
+  for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { const a = X[i] - floor.ax, b = Z[j] - floor.az, x = C * a + S * b, z = C * b - S * a; h[k] = floor.height(x, z); v[k * 3] = x; v[k * 3 + 1] = h[k]; v[k * 3 + 2] = z; shares(floor, x, z, s, k * 4); }
   for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { const a = i ? 1 : 0, b = i < nx - 1 ? 1 : 0, c = j ? 1 : 0, d = j < nz - 1 ? 1 : 0, p = (h[k + b] - h[k - a]) / (X[i + b] - X[i - a]), q = (h[k + d * nx] - h[k - c * nx]) / (Z[j + d] - Z[j - c]); s[k * 4] = C * p + S * q; s[k * 4 + 1] = C * q - S * p; }
   const world = new Map(), side = (n, f) => Array.from({ length: n }, (_, m) => { const [i, j] = f(m), k = j * nx + i; world.set(X[i] + ',' + Z[j], [v[k * 3], v[k * 3 + 1], v[k * 3 + 2]]); return [X[i], h[k] + floor.tide, Z[j]]; });
   const edge = { rect: [X[0], Z[0], X[nx - 1], Z[nz - 1]], sides: [side(nz, m => [0, m]), side(nz, m => [nx - 1, m]), side(nx, m => [m, 0]), side(nx, m => [m, nz - 1])], world };
-  for (let J = 0; J < nz - 1; J += BLOCK) for (let I = 0; I < nx - 1; I += BLOCK) { const b = { start: ix.length, n: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 };
-    for (let j = J; j < Math.min(nz - 1, J + BLOCK); j++) for (let i = I; i < Math.min(nx - 1, I + BLOCK); i++) { const a = j * nx + i, q = [a, a + 1, a + nx, a + nx + 1], top = Math.max(...q.map(k => h[k])); if (top < LOW) continue; // the diagonal follows the flatter pair, or ridges turn into saw teeth
-      Math.abs(h[a] - h[a + nx + 1]) < Math.abs(h[a + 1] - h[a + nx]) ? ix.push(a, a + nx + 1, a + 1, a, a + nx, a + nx + 1) : ix.push(a, a + nx, a + 1, a + 1, a + nx, a + nx + 1);
-      for (const k of q) { b.x0 = Math.min(b.x0, v[k * 3]); b.x1 = Math.max(b.x1, v[k * 3]); b.z0 = Math.min(b.z0, v[k * 3 + 2]); b.z1 = Math.max(b.z1, v[k * 3 + 2]); } b.y0 = Math.min(b.y0, ...q.map(k => h[k])); b.y1 = Math.max(b.y1, top); }
-    b.n = ix.length - b.start; if (b.n) { b.y0 -= 1; b.y1 += 1; blocks.push(b); tris += b.n / 3; } }
-  return { v, s, tide: floor.tide, index: new Uint32Array(ix), blocks, tris, edge };
+  // Right-angled triangles halved until FIT holds, as in src/coast.js; the grid is filled up to whole blocks. The outer lines stay whole for the far land to join.
+  const w = Math.ceil((nx - 1) / BLOCK) * BLOCK + 1, t = Math.ceil((nz - 1) / BLOCK) * BLOCK + 1, err = new Float32Array(w * t);
+  const flat = k => Math.abs(h[k] - h[k + nx + 1]) < Math.abs(h[k + 1] - h[k + nx]), mid = new Float32Array(nx * nz); for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const k = j * nx + i; mid[k] = flat(k) ? (h[k] + h[k + nx + 1]) / 2 : (h[k + 1] + h[k + nx]) / 2; } // which diagonal a whole square gets, and the height in its middle
+  const miss = (y, m) => { if (m < LOW) return y < LOW ? 0 : (y - LOW) / 0.1; const deep = Math.min(-y, -m); return Math.abs(y - m) / (FIT.dry + (deep > 0 ? FIT.wet * deep : 0)); };
+  const looks = (k, d) => { const p = (k - d) * 4, q = (k + d) * 4, deep = Math.max(0, -h[k]); let e = 0; for (let n = 0; n < 4; n++) e = Math.max(e, Math.abs(s[k * 4 + n] - (s[p + n] + s[q + n]) / 2)); return h[k] < LOW ? 0 : e / (FIT.looks * (1 + 4 * deep)); };
+  // The worst miss at the points and middles under a triangle with its right angle at k, legs of n steps of du and dv.
+  const under = (k, du, dv, n, e) => { const y = h[k], a = (h[k + n * du] - y) / n, b = (h[k + n * dv] - y) / n, c = Math.min(0, du) + Math.min(0, dv); for (let v = 0; v <= n && e <= 1; v++) for (let u = 0, q = k + v * dv; u + v <= n; u++, q += du) { const m = y + u * a + v * b; let x = miss(h[q], m); if (x > e) e = x; if (u + v < n && (x = miss(mid[q + c], m + (a + b) / 2)) > e) e = x; } return e; };
+  // The same for one with its long side along a grid line: right angle at k, dn toward that side, n steps away, du along it.
+  const below = (k, du, dn, n, e) => { const y = h[k], a = (h[k + n * (dn + du)] - h[k + n * (dn - du)]) / (2 * n), b = (h[k + n * (dn + du)] + h[k + n * (dn - du)]) / (2 * n) - y / n, c = Math.min(0, dn); for (let v = 0; v <= n && e <= 1; v++) for (let u = -v, q = k + v * dn - v * du; u <= v; u++, q += du) { const m = y + u * a + v * b; let x = miss(h[q], m); if (x > e) e = x; if (v < n && (x = miss(mid[q + c], m + (a + b) / 2)) > e) e = x; if (v < n && u === -v && (x = miss(mid[q + c - du], m + (b - a) / 2)) > e) e = x; } return e; };
+  // A square left half whole keeps the diagonal of the pattern. Where that is the wrong one, both corners beside it ask for whole squares.
+  for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const k = j * nx + i, down = !(i + j & 1); if (down === flat(k)) continue; const e = miss(mid[k], down ? (h[k] + h[k + nx + 1]) / 2 : (h[k + 1] + h[k + nx]) / 2), a = j * w + i + (down ? 1 : 0), b = (j + 1) * w + i + (down ? 0 : 1); if (e > err[a]) err[a] = e; if (e > err[b]) err[b] = e; }
+  const up = (k, i, j, a, b) => { let e = err[k]; if (i >= a && j >= b) e = Math.max(e, err[k - b * w - a]); if (i + a < w && j >= b) e = Math.max(e, err[k - b * w + a]); if (i >= a && j + b < t) e = Math.max(e, err[k + b * w - a]); if (i + a < w && j + b < t) e = Math.max(e, err[k + b * w + a]); return e; }; // the points whose triangles would be lost too
+  const rim = (i, j, z) => !i || !j || i + z > nx - 1 || j + z > nz - 1;
+  for (let z = 1; z < BLOCK; z *= 2) { for (let j = 0; j < t; j += z) for (let i = j / z & 1 ? 0 : z; i < w; i += 2 * z) { const g = j * w + i, k = j * nx + i, d = i / z & 1 ? 1 : nx, o = nx + 1 - d; let e = z > 1 ? up(g, i, j, z / 2, z / 2) : err[g]; if (rim(i, j, z)) e = 9e9; if (e <= 1) e = below(k - z * o, d, o, z, below(k + z * o, d, -o, z, Math.max(e, looks(k, z * d)))); err[g] = e; }
+    for (let j = z; j < t; j += 2 * z) for (let i = z; i < w; i += 2 * z) { const g = j * w + i, k = j * nx + i, down = !(((i - z) / (2 * z) + (j - z) / (2 * z)) & 1), D = down ? 1 : -1; let e = Math.max(up(g, i, j, z, 0), up(g, i, j, 0, z)); if (rim(i, j, z)) e = 9e9; // long side from one corner to the other: down, from the first; the right angles are at the other two
+      if (e <= 1) { const a = k - z * nx + D * z, b = k + z * nx - D * z; e = under(a, -D, nx, 2 * z, under(b, D, -nx, 2 * z, Math.max(e, looks(k, z * (nx + D))))); } err[g] = e; } }
+  let b; const pair = new Int32Array(nx * nz).fill(-1), three = (n, a, c, e) => { ix[n] = a; ix[n + 1] = c; ix[n + 2] = e; };
+  const go = (ax, ay, bx, by, cx, cy) => { if (Math.min(ax, bx, cx) >= nx - 1 || Math.min(ay, by, cy) >= nz - 1) return; const mx = ax + bx >> 1, my = ay + by >> 1, small = Math.abs(ax - cx) + Math.abs(ay - cy) === 1; if (!small && err[my * w + mx] > 1) { go(cx, cy, ax, ay, mx, my); go(bx, by, cx, cy, mx, my); return; }
+    const p = ay * nx + ax, q = by * nx + bx, r = cy * nx + cx, y0 = Math.min(h[p], h[q], h[r]), y1 = Math.max(h[p], h[q], h[r]); if (y1 < LOW) return; const n = ix.length; ix.push(p, q, r); b.y0 = Math.min(b.y0, y0); b.y1 = Math.max(b.y1, y1);
+    if (small) { const a = Math.min(ay, by, cy) * nx + Math.min(ax, bx, cx), m = pair[a]; if (m < 0) pair[a] = n; else if (flat(a)) { three(m, a, a + nx + 1, a + 1); three(n, a, a + nx, a + nx + 1); } else { three(m, a, a + nx, a + 1); three(n, a + 1, a + nx, a + nx + 1); } } }; // in a whole square the diagonal follows the flatter pair, or ridges turn into saw teeth
+  for (let J = 0; J < nz - 1; J += BLOCK) for (let I = 0; I < nx - 1; I += BLOCK) { b = { start: ix.length, n: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 }; const X = I + BLOCK, Y = J + BLOCK;
+    if ((I + J) / BLOCK & 1) { go(I, Y, X, J, X, Y); go(X, J, I, Y, I, J); } else { go(I, J, X, Y, X, J); go(X, Y, I, J, I, Y); }
+    b.n = ix.length - b.start; if (!b.n) continue; for (let n = b.start; n < ix.length; n++) { const x = v[ix[n] * 3], z = v[ix[n] * 3 + 2]; if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x; if (z < b.z0) b.z0 = z; if (z > b.z1) b.z1 = z; } b.y0 -= 1; b.y1 += 1; blocks.push(b); tris += b.n / 3; }
+  // Only the corners in use and those of the outer lines are kept.
+  const to = new Int32Array(nx * nz).fill(-1), index = new Uint32Array(ix.length); let n = 0; for (const k of ix) to[k] = 0; for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) if (!to[k] || !i || !j || i === nx - 1 || j === nz - 1) { to[k] = n; for (let c = 0; c < 3; c++) v[n * 3 + c] = v[k * 3 + c]; for (let c = 0; c < 4; c++) s[n * 4 + c] = s[k * 4 + c]; n++; } for (let i = 0; i < ix.length; i++) index[i] = to[ix[i]];
+  return { v: v.slice(0, n * 3), s: s.slice(0, n * 4), tide: floor.tide, index, blocks, tris, edge };
 }
 export function boxSeen(m, b) { let out = 63; for (let c = 0; c < 8 && out; c++) { const x = c & 1 ? b.x1 : b.x0, y = c & 2 ? b.y1 : b.y0, z = c & 4 ? b.z1 : b.z0, X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13], W = m[3] * x + m[7] * y + m[11] * z + m[15]; out &= (X < -W) | (X > W) << 1 | (Y < -W) << 2 | (Y > W) << 3 | (W < 0) << 4; } return !out; }
 
@@ -49,7 +75,7 @@ export function shapes(list) {
   return new Float32Array(out);
 }
 const LIT = `
-uniform sampler2D uEnv,uFoam;uniform vec3 uEye;uniform float uExp;uniform vec4 uGr; // L haze wet time
+uniform highp sampler2D uEnv;uniform sampler2D uFoam;uniform vec3 uEye;uniform float uExp;uniform vec4 uGr; // L haze wet time
 ${NOISE}${SKY_FN}${HAZE}
 vec3 env(vec3 d,float lod){return textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),lod).rgb;}
 vec3 air(vec3 c,vec3 V,float dist,float y){return haze(c,V,dist,y);}
@@ -72,6 +98,7 @@ void main(){vec3 V=uEye-vPos,gx=dFdx(vPos),gy=dFdy(vPos);float dist=length(V),y=
  c=mix(c,mix(vec3(.030,.045,.016),vec3(.085,.085,.035),clamp(r1.b*.8+.3*r1.a,0.,1.)),green);c*=mix(1.,.42,wet);c=mix(c,c*vec3(.8,1.,.62),wet*rock*(1.-smoothstep(0.,uGr.z*.6,y))); // wet is dark; weed below that
  c*=lit(n)*mix(1.,.6+.5*grit,rock*(1.-leaf*smoothstep(uGr.z,uGr.z*3.,y)));
  vec3 R=reflect(-V,n);R.y=abs(R.y);c+=wet*env(R,3.)*(.02+.6*pow(1.-max(dot(n,V),0.),5.))*(.4+.6*(1.-rock));
+ float bare=smoothstep(-.05,-.3,y);if(bare>0.){vec2 q=vec2(vPos.x+2.*uGr.w,vPos.z);float a=hex(uFoam,q*vec2(.035,.09)+.6,FOAM).r,b=hex(uFoam,q*vec2(.11,.23)+.2,FOAM).r;vec3 up=lit(vec3(0,1,0));c=mix(c,mix(floorAlbedo(vG,vPos.xz,lod)*up*.9+env(vec3(-V.x,abs(V.y)+.05,-V.z),3.)*(.03+.30*pow(1.-V.y,4.)),up*vec3(.80,.86,.88),smoothstep(.55,1.05,.65*a+.55*b)*.45),bare);} // ground below still water that shows is reef or sand a wave has just drawn bare: a film of water with white streaks still runs off it, towards the wave (drawn only)
  o=vec4(tone(air(c,V,dist,y)),1);}`;
 export const PROP_VS = `#version 300 es
 in vec3 aP,aN,aC;uniform mat4 uVP;out vec3 vPos;out vec3 vN;out vec3 vC;void main(){vPos=aP;vN=aN;vC=aC;gl_Position=uVP*vec4(aP,1);}`;

@@ -19,4 +19,4 @@ export async function loadAtlas(base = new URL('../data/', import.meta.url)) {
 }
 export { CH, META, ROW_V, ROW_T, rowOf };
 // Shipped pre-compressed because static hosts do not reliably gzip binary files. Tolerates a server that already decoded it.
-export async function gunzip(b) { const h = new Uint8Array(b, 0, 2); return h[0] === 0x1f && h[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; }
+export async function gunzip(b) { const h = new Uint8Array(b, 0, 2); if (h[0] !== 0x1f || h[1] !== 0x8b) return b; if (typeof DecompressionStream === 'undefined') return (await import('./inflate.js')).inflateGzip(b); return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }

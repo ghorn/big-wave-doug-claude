@@ -19,7 +19,7 @@ precision highp float;in vec2 vP;out vec4 o;uniform mat4 uInv;
 ${SEA}${TONE}
 void main(){vec4 a=uInv*vec4(vP,1,1);vec3 d=normalize(a.xyz/a.w);o=vec4(tone(murk(d)*shafts(d)),1);}`;
 export const CEIL_FS = `#version 300 es
-precision highp float;precision highp int;in vec3 vPos;in vec3 vN;in vec3 vT;in vec4 vUV;in vec4 vS;in vec4 vK;in vec4 vF;in vec4 vQ;out vec4 o;uniform sampler2D uDet,uEnv;
+precision highp float;precision highp int;in vec3 vPos;in vec3 vN;in vec3 vT;in vec4 vUV;in vec4 vS;in vec4 vK;in vec4 vF;in vec4 vQ;out vec4 o;uniform highp sampler2D uEnv;uniform sampler2D uDet;
 ${SEA}${TONE}${HEX_GLSL}
 const vec4 HALF=${MEAN.half};
 vec3 env(vec3 d,float lod){return textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),lod).rgb;}
@@ -51,7 +51,7 @@ ${NOISE}
 in vec2 aQ;uniform mat4 uVP;uniform vec3 uRight,uUp,uEye;uniform vec4 uP;out float vNear;out vec2 vQ;out vec4 vC; // z0 z1 depth of the bottom, -
 void main(){vec4 w=uW[1],v=uV[1];float id=float(gl_InstanceID)*1.37+v.w*7.1,L=w.y,h=h11(id),g=h11(id+2.3),r=h11(id+5.1),q=h11(id+8.9),z=mix(uP.x,uP.y,(float(gl_InstanceID)+h)/${f1(BUBBLE_COUNT)});gl_Position=vec4(2,2,2,1);vQ=vec2(0);vC=vec4(0);vNear=0.;
  J j=clockLite(1,z);float te=v.z+7.*g*g,age=j.tau-te,life=1.6+2.4*r;if(age<0.||age>life||j.open>.5)return;float a=age/life;
- float row=rowOf(te,v.z);vec4 s=atlas0(${LM.cave}+16,row,v.x);float xm=atlas0(META,row,v.x).x,sp=sqrt(9.81*L);
+ float row=rowOf(te,v.z);vec4 s=atlas0(${LM.cave}+16,row,j.m);float xm=blendXY(META,row,j.m).x,sp=sqrt(9.81*L);
  vec3 p=vec3(j.xr+L*(xm+s.x-.1*q)+(.42*age-.05*age*age)*L,0.,z+(q-.5)*.3*L);p.y=max(-L*(.05+(.10+.30*r)*sin(3.1416*min(1.,pow(a,.6)))),-uP.z+.3);
  float R=L*(.016+.075*q*q)*(.5+1.1*a);vNear=ss(1.5*R,6.*R,length(p-uEye));vQ=aQ;vC=vec4(p.y,a,h,r);p+=(uRight*aQ.x+uUp*aQ.y)*R;gl_Position=uVP*vec4(p,1);}`;
 export const BUBBLE_FS = `#version 300 es

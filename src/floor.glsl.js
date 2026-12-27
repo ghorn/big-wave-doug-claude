@@ -18,10 +18,11 @@ highp vec2 floorMap(highp vec2 p) { return uFloorAt.xy + vec2(uFloorAt.z * p.x -
 highp vec4 floorLayer(highp sampler2D s, highp vec4 box, highp vec2 m) { return textureLod(s, ((m - box.xy) / box.z + 0.5) / vec2(textureSize(s, 0)), 0.0); }
 // p is world (x, z). Returns height above still water, detail strength, share of sand, share of growth (the rest is bare rock).
 // lod fades the invented detail: 0 is what the game collides with; use log2(metres per pixel) at a distance.
+highp float floorPast(highp vec2 m) { return length(max(max(uFloorBox0.xy - m, m - uFloorBox0.xy - (vec2(textureSize(uFloor0, 0)) - 1.0) * uFloorBox0.z), 0.0)); } // metres past the map's edge
 highp vec4 floorBroad(highp vec2 m) { // the maps alone: 1 texture read, 2 near the rocks
   highp vec4 g = floorLayer(uFloor0, uFloorBox0, m);
   if (uFloorBox1.w > 0.0) { highp vec2 a = m - uFloorBox1.xy, b = uFloorBox1.xy + (vec2(textureSize(uFloor1, 0)) - 1.0) * uFloorBox1.z - m; float w = smoothstep(0.0, uFloorBox1.w, min(min(a.x, a.y), min(b.x, b.y))); if (w > 0.0) g = mix(g, floorLayer(uFloor1, uFloorBox1, m), w); }
-  g.x -= uFloorTide; vec2 o = max(max(uFloorBox0.xy - m, m - uFloorBox0.xy - (vec2(textureSize(uFloor0, 0)) - 1.0) * uFloorBox0.z), 0.0); float d = length(o); g.x += min(0.0, -0.012 * d - g.x) * smoothstep(0.0, 40.0, d); return g; // past the map: no land, no shallows
+  g.x -= uFloorTide; float d = floorPast(m); g.x += min(0.0, -0.012 * d - g.x) * smoothstep(0.0, 40.0, d); return g; // past the map: no land, no shallows
 }
 highp vec2 floorFine; // the invented detail floorRead() found last, for floorAlbedo()
 highp vec4 floorRead(highp vec2 p, float lod) {

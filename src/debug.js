@@ -1,22 +1,22 @@
 // The debug views: what the water, air, meshes and seafloor are doing, drawn into the scene with src/draw.js. Loaded the first time one is switched on. See docs/DEBUG.md.
 // Every arrow is exactly what field.contactMany(), field.water() or wind() returned, times one length scale: no smoothing, no limit. Colours stop at the top of the scale and anything faster is white and counted.
-import { CONTACT, FLOW, G } from './field.js'; import { COLS } from './layout.js'; import { windOf } from './windviz.js'; import { focusWave } from './cameras.js'; import { boxSeen } from './ground.js'; import { WATER_VS } from './shaders.js'; import { nearer } from './draw.js';
+import { CONTACT, FLOW, G } from './field.js'; import { COLS } from './layout.js'; import { windOf } from './windviz.js'; import { focusWave, ridge } from './cameras.js'; import { edgeZ } from './edge.js'; import { breath, slice as holeAt } from './spit.js'; import { boxSeen } from './ground.js'; import { WATER_VS } from './shaders.js'; import { nearer } from './draw.js'; import { seaFrame, dropSea, SEA_VIEWS } from './seaviews.js'; // open water has views of its own
 // One hue per thing, light for fast: orange is water, violet is air. Surface error: blue and red either side of grey. Mesh levels: three hues. Checked for colour blindness with the dataviz validator.
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), ramp = (...s) => { const c = s.map(hex), N = 64; return Array.from({ length: N + 1 }, (_, i) => { const x = i / N * (c.length - 1), k = Math.min(c.length - 2, x | 0); return [...c[k].map((v, j) => v + (c[k + 1][j] - v) * (x - k)), 1]; }); };
 export const STOPS = { water: ['#7d3410', '#b84c16', '#e76624', '#f79a5c', '#ffd2a8'], air: ['#4a3a9e', '#6f5fd0', '#9887ef', '#bdb1fa', '#e4deff'], error: ['#338ced', '#7fb2e8', '#8b9196', '#e6928f', '#eb4a4c'], beyond: ['#0b3f87', '#7d0d12'], mesh: ['#e76624', '#00a888', '#338ced'] };
-const RAMP = { water: ramp(...STOPS.water), air: ramp(...STOPS.air), error: ramp(...STOPS.error).map((c, i) => [c[0], c[1], c[2], 0.55 + 0.45 * Math.min(1, Math.abs(i - 32) / 10)]) }, OVER = [1, 1, 1, 1], BEYOND = [hex(STOPS.beyond[0]), hex(STOPS.beyond[1])], INK = [0.94, 0.95, 0.95, 1], MESH = STOPS.mesh.map(hex);
+export const RAMP = { water: ramp(...STOPS.water), air: ramp(...STOPS.air), error: ramp(...STOPS.error).map((c, i) => [c[0], c[1], c[2], 0.55 + 0.45 * Math.min(1, Math.abs(i - 32) / 10)]) }, OVER = [1, 1, 1, 1], BEYOND = [hex(STOPS.beyond[0]), hex(STOPS.beyond[1])], INK = [0.94, 0.95, 0.95, 1], MESH = STOPS.mesh.map(hex);
 const round = v => [2, 5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100].find(q => q >= v) || Math.ceil(v / 50) * 50;
 const hyp = (a, b, c) => Math.sqrt(a * a + b * b + c * c);
 
 // The velocity of the wave itself. crest: how fast the crest crosses the reef at z. pocket: of the breaking point, which also runs along the reef; what a surfer staying in the pocket keeps up with.
 export function waveVelocity(F, w, z, t, kind) {
   const e = 0.02; if (kind === 'crest') return [(F.crestX(w, z, t + e) - F.crestX(w, z, t - e)) / (2 * e), 0, 0]; if (kind !== 'pocket') return [0, 0, 0];
-  const at = s => { const Z = F.peelZ(w, s, w.td * 0.5, { min: -F.def.reach, max: F.def.reach }); return [F.crestX(w, Z, s), Z]; }, a = at(t - e), b = at(t + e); return [(b[0] - a[0]) / (2 * e), 0, (b[1] - a[1]) / (2 * e)];
+  const at = s => { const Z = edgeZ(F, w, s, w.td * 0.5, { min: -F.def.reach, max: F.def.reach }); return [ridge(F, w, Z, s), Z]; }, a = at(t - e), b = at(t + e); return [(b[0] - a[0]) / (2 * e), 0, (b[1] - a[1]) / (2 * e)];
 }
 // The slice of the lab's section view: z for a slider that runs from the whitewater (0) to the open face (1).
-export const sliceZ = (F, w, t, v) => F.peelZ(w, t, w.td * 0.72 + 3.2 * (0.5 - v) * 2, { min: 0, max: F.def.reach });
+export const sliceZ = (F, w, t, v) => edgeZ(F, w, t, w.td * 0.72 + 3.2 * (0.5 - v) * 2, { min: 0, max: F.def.reach });
 // How fast the drawn surface moves outward, less how fast the water at it does, m/s, at columns of the section at z. More than 0: the surface runs away from its water. Less: water comes out through the surface.
-// The surface is field.point(), the same shape the GPU draws except for the lumps on whitewater. The water is what field.contact() reports there. Chop is in the first and not in the second.
+// The surface is field.point(), the same shape the GPU draws, the lumps on whitewater included. The water is what field.contact() reports there. Chop is in the first and not in the second.
 export function surfaceError(F, w, z, t, cols, out = []) {
   const e = 0.02, h = 0.002, J = [[z, t], [z + e, t], [z - e, t], [z, t + h], [z, t - h]].map(([a, b]) => F.joints(w, a, b)); let n = 0;
   for (const c of cols) {
@@ -38,20 +38,23 @@ export function castToWater(F, eye, dir, t, far = 900) {
   const o = {}, wet = d => !F.water(eye[0] + dir[0] * d, eye[1] + dir[1] * d, eye[2] + dir[2] * d, t, o).air; let a = 0.3; if (wet(a)) return null;
   for (let b = a; a < far; a = b) { b = a + 0.05 + 0.008 * a; if (!wet(b)) continue; for (let i = 0; i < 14; i++) { const m = (a + b) / 2; if (wet(m)) b = m; else a = m; } return [0, 1, 2].map(i => eye[i] + dir[i] * b); } return null;
 }
-export const VIEWS = ['surface', 'slice', 'air', 'wires', 'ground', 'boxes', 'probe', 'error']; // sliceAir belongs to slice
+export const VIEWS = ['surface', 'slice', 'air', 'wires', 'ground', 'boxes', 'probe', 'error', 'gusts']; // sliceAir belongs to slice; gusts is for open water only
 
+export { SEA_VIEWS };
 export class Views { // an engine.extras entry
   constructor(engine) { this.engine = engine; this.on = {}; this.o = { frame: 'still', seconds: 0, height: 5, where: 0.5, sliceAir: true, hold: false, follow: false }; this.stamp = 0; this.notes = {}; this.key = ''; this.gl = {}; this.pin = null; this.ms = 0; }
   set(o) { Object.assign(this.o, o); this.stamp++; }
   toggle(k, v) { this.on[k] = v; this.stamp++; if (!v) this.drop(k); if (k === 'boxes') { this.engine.boxes = v ? [] : null; if (!v) { this.o.hold = false; this.engine.cullVp = null; } } }
   get any() { return VIEWS.some(k => this.on[k]); }
-  drop(k) { const D = this.engine.debug; for (const n of { surface: ['v:surface'], slice: ['v:slice', 'v:sliceAir', 'v:cut'], air: ['v:air'], ground: [], boxes: ['v:boxes'], probe: ['v:probe'], error: ['v:error'] }[k] || []) D.clear(n); delete this.notes[k]; if (k === 'slice') delete this.notes.sliceAir; if (!['surface', 'slice', 'air'].some(q => this.on[q])) { D.clear('v:ref'); this.ref = null; }
-    const gl = this.engine.gl, free = m => { if (!m) return; gl.deleteVertexArray(m.vao); m.bufs.forEach(b => gl.deleteBuffer(b)); }; if (k === 'wires') { this.gl.wires?.forEach(free); this.gl.wires = null; } if (k === 'ground') { for (const q of ['land', 'bed', 'patch']) { free(this.gl[q]); this.gl[q] = null; } } if (k === 'slice') { free(this.gl.cut); this.gl.cut = null; } }
+  drop(k) { const D = this.engine.debug; for (const n of { surface: ['v:surface'], slice: ['v:slice', 'v:sliceAir', 'v:cut'], air: ['v:air', 'v:spit'], ground: [], boxes: ['v:boxes'], probe: ['v:probe', 'v:probeAir'], error: ['v:error'] }[k] || []) D.clear(n); delete this.notes[k]; if (k === 'slice') delete this.notes.sliceAir; if (!['surface', 'slice', 'air'].some(q => this.on[q])) { D.clear('v:ref'); this.ref = null; }
+    dropSea(this, k); const free = m => this.free(m); if (k === 'wires') { this.gl.wires?.forEach(free); this.gl.wires = null; } if (k === 'ground') { for (const q of ['land', 'bed', 'patch']) { free(this.gl[q]); this.gl[q] = null; } } if (k === 'slice') { free(this.gl.cut); this.gl.cut = null; } }
+  free(m) { if (!m) return; const gl = this.engine.gl; gl.deleteVertexArray(m.vao); m.bufs.forEach(b => gl.deleteBuffer(b)); }
   // Top of the colour scale for a break: fixed, so that colours can be compared from moment to moment.
   top(F, V) { const s = Math.sqrt(G * F.L), v = hyp(...V); return round(v ? v + 0.9 * s : 1.45 * s); }
   get seconds() { return this.o.seconds || Math.round(4 * Math.sqrt(this.engine.field.L / 10)) / 20; } // arrows on a bigger wave are longer, unless a length was chosen
   frame(e, t, cam, vp) {
-    if (!this.any) return; const c0 = performance.now(), F = e.field, D = e.debug, on = this.on, o = this.o, w = cam.wave || focusWave(F, t).w, zp = cam.focus ?? F.peelZ(w, t, w.td * 0.5), L = F.L; e.cullVp = on.boxes && o.hold ? this.held ||= new Float32Array(vp) : this.held = null;
+    if (!!e.field.open !== !!this.open) { this.open = !!e.field.open; for (const k of VIEWS) this.drop(k); e.debug.clear('v:ref'); this.key = ''; this.ref = e.cullVp = this.held = null; } // from a break to open water or back: nothing of the one stays in the other
+    if (!this.any) return; const c0 = performance.now(); if (this.open) { e.cam = cam; seaFrame(this, e, t, cam, vp); this.ms = performance.now() - c0; return; } const F = e.field, D = e.debug, on = this.on, o = this.o, w = cam.wave || focusWave(F, t).w, zp = cam.focus ?? F.peelZ(w, t, w.td * 0.5), L = F.L; e.cullVp = on.boxes && o.hold ? this.held ||= new Float32Array(vp) : this.held = null;
     e.cam = cam; if (this.first) { const p = this.first; this.first = null; this.tap(t, ...p); }
     if (on.wires) this.wires(e, t, cam, vp); if (on.ground) this.ground(e, cam, vp, w, zp, t);
     if (F.s !== this.s) this.stamp++; const key = [t, this.stamp, w.i, zp.toFixed(3), !!e.floor].join(); if (this.pin && this.pin.of !== F.key) this.pin = this.pin.of ? null : { ...this.pin, of: F.key }; this.s = F.s; this.w = w; // a pin belongs to its break
@@ -90,6 +93,8 @@ export class Views { // an engine.extras entry
     const { F, w, L, t, zp } = k, b = this.begin(k, 'v:air', { width: 0.008 * L, through: 0.35, max: 3.6 }), y = this.o.height, d = Math.max(1, Math.round(0.36 * L)), wind = windOf(F), v = this.v ||= new Float64Array(3), o = this.q ||= {}, f = this.engine.floor, xc = Math.round((F.crestX(w, zp, t) + 0.25 * L) / d), zc = Math.round(zp / d); let wet = 0;
     for (let j = -7; j <= 7; j++) for (let i = -6; i <= 7; i++) { const x = (xc + i) * d, z = (zc + j) * d; F.water(x, y, z, t, o); if (!o.air || f && y < f.height(x, z)) { wet++; b.dot(x, y, z, [0.6, 0.63, 0.66, 0.9]); continue; } wind(x, y, z, t, v); this.put(b, 'air', k, x, y, z, ...v); }
     this.notes.air = { n: b.n - wet, over: k.over, top: k.top, wet };
+    // The tube's open ends: a thick arrow for the air that is driven out, and for the wave as a whole what leaves and what leaks.
+    const q = breath(F, w), S = q.step(Math.max(0, Math.floor((t - w.T) / q.dt))), a = this.begin(k, 'v:spit', { width: 0.022 * L, through: 0.7, max: 9 }), c = {}; for (const e of S.ends) { holeAt(F, w, e.z, t, c, true); this.put(a, 'air', k, c.hx, c.hy, e.z, 0, 0, e.side * e.v); } this.notes.air.spit = S.ends.map(e => ({ z: e.z, out: e.v, run: e.run, area: e.area, lost: e.of.lost, leak: e.of.leak }));
   }
   error(k) {
     const { F, w, L, t, zp } = k, b = k.D.batch('v:error', { width: 0.075 * L, through: 0, min: 3, max: 12, casing: 0 }).reset(), cols = this.cols ||= Array.from({ length: 34 }, (_, i) => 10 + Math.round(i * 5.3)), all = [], out = [], dz = 0.22 * L, z0 = Math.round(zp / dz), top = this.errorTop = round(0.25 * Math.sqrt(G * L)); let over = 0, worst = null;
@@ -99,9 +104,9 @@ export class Views { // an engine.extras entry
   // ---- the pinned probe ----
   tap(t, px, py) { // CSS pixels on the canvas
     const c = this.engine.cam, C = this.engine.canvas, W = C.clientWidth, H = C.clientHeight, ty = Math.tan(c.fov * Math.PI / 360), nm = a => { const l = Math.hypot(...a); return a.map(v => v / l); }, f = nm(c.target.map((v, i) => v - c.eye[i])), r = nm([-f[2], 0, f[0]]), u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]], X = (2 * px / W - 1) * ty * W / H, Y = (1 - 2 * py / H) * ty, d = nm(f.map((v, i) => v + X * r[i] + Y * u[i])), F = this.engine.field;
-    const p = castToWater(F, c.eye, d, t); if (!p) return false; const s = F.contact(p[0], p[1], p[2], t, 0.05), low = s.layers.length > 1 && s.surface === s.layers.at(-1); this.pin = { x: p[0], z: p[2], low }; this.stamp++; return true;
+    const p = castToWater(F, c.eye, d, t, F.open ? 6000 : 900); if (!p) return false; const s = F.contact(p[0], p[1], p[2], t, 0.05), low = s.layers.length > 1 && s.surface === s.layers.at(-1); this.pin = { x: p[0], z: p[2], low }; this.stamp++; return true;
   }
-  pocketAt(t) { const F = this.engine.field, w = this.w, z = F.peelZ(w, t, w.td * 0.5, { min: -F.def.reach, max: F.def.reach }); return [F.crestX(w, z, t), z]; }
+  pocketAt(t) { const F = this.engine.field, w = this.w, z = edgeZ(F, w, t, w.td * 0.5, { min: -F.def.reach, max: F.def.reach }); return [F.crestX(w, z, t), z]; }
   // Kept beside the pocket, the probe holds its distance from it from the moment that was switched on, and goes over to the next wave with the camera. Switched off, it stays where it is.
   anchor(t) { const p = this.pin; if (this.o.follow === !!p.off) return; const [x, z] = this.pocketAt(t); if (p.off) { p.x = x + p.off[0]; p.z = z + p.off[1]; p.off = null; } else p.off = [p.x - x, p.z - z]; }
   pinAt(t) { const p = this.pin; if (!p.off) return p; const [x, z] = this.pocketAt(t); return { ...p, x: x + p.off[0], z: z + p.off[1] }; }
@@ -114,7 +119,7 @@ export class Views { // an engine.extras entry
   // The water mesh as lines: the same vertex shader, the same vertex buffer and the same index ranges as the frame just drawn. Two triangles share a diagonal, so six indices become three edges.
   wires(e, t, cam, vp) {
     const gl = e.gl; if (!this.gl.wires || this.gl.of !== e.meshes) { this.gl.wires?.forEach(m => { gl.deleteVertexArray(m.vao); m.bufs.forEach(b => gl.deleteBuffer(b)); }); this.gl.of = e.meshes; this.gl.wires = e.meshes.map(m => { const ix = new Uint32Array(m.n); gl.bindVertexArray(m.vao); gl.getBufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, ix); gl.bindVertexArray(null); return this.lines(edges(ix), m.bufs[0], 2); }); }
-    const P = this.gl.wireP ||= e.program(WATER_VS, WIRE_FS, ['aG']), u = P.u; gl.useProgram(P.p); e.bind(P, [['uA0', e.tex.a0, 1], ['uA1', e.tex.a1, 1]]); gl.uniformMatrix4fv(u.uVP, false, nearer(vp, cam.eye, 0.997)); gl.uniform3fv(u.uEye, cam.eye); e.breakUniforms(u, t); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); const tris = [0, 0, 0];
+    const P = this.gl.wireP ||= e.program(WATER_VS, WIRE_FS, ['aG']), u = P.u; gl.useProgram(P.p); e.bind(P, [['uA0', e.tex.a0, 1]]); gl.uniformMatrix4fv(u.uVP, false, nearer(vp, cam.eye, 0.997)); gl.uniform3fv(u.uEye, cam.eye); e.breakUniforms(u, t); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); const tris = [0, 0, 0];
     for (const { wv, m, runs, grid, outer } of e.drawn) { if (!runs.length) continue; const i = e.meshes.indexOf(m), q = this.gl.wires[i]; e.waveUniforms(u, wv, t); gl.uniform4fv(u.uGrid, grid); gl.uniform2fv(u.uOuter, outer); gl.uniform4f(u.uInk, ...MESH[i], 0.4); gl.uniform1f(u.uFar, 26 * e.field.L); gl.bindVertexArray(q.vao); for (const r of runs) { gl.drawElements(gl.LINES, r.n, gl.UNSIGNED_INT, r.start * 4); tris[i] += r.n / 3; } }
     gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null); this.notes.wires = { tris };
   }
@@ -147,7 +152,7 @@ export class Views { // an engine.extras entry
 // The three different edges of each pair of triangles that the engine writes as a b c, b d c.
 export function edges(ix) { const o = new Uint32Array(ix.length); for (let k = 0; k < ix.length; k += 6) { if (ix[k + 1] !== ix[k + 3] || ix[k + 2] !== ix[k + 5]) throw new Error('debug: the water mesh is no longer made of quads split b-c'); o[k] = ix[k]; o[k + 1] = ix[k + 1]; o[k + 2] = ix[k]; o[k + 3] = ix[k + 2]; o[k + 4] = ix[k + 1]; o[k + 5] = ix[k + 2]; } return o; }
 export function allEdges(ix) { const seen = new Set(), o = []; for (let k = 0; k < ix.length; k += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { const p = Math.min(ix[k + a], ix[k + b]), q = Math.max(ix[k + a], ix[k + b]), id = p * 1048576 + q; if (!seen.has(id)) { seen.add(id); o.push(p, q); } } return new Uint32Array(o); }
-const WIRE_FS = `#version 300 es
+export const WIRE_FS = `#version 300 es
 precision highp float;precision highp int;in vec3 vPos;uniform vec3 uEye;uniform vec4 uInk;uniform float uFar;out vec4 o;void main(){float a=uInk.a*exp(-pow(length(vPos-uEye)/uFar,2.));if(a<.01)discard;o=vec4(uInk.rgb*a,a);}`;
 const LINE_VS = `#version 300 es
 layout(location=0)in vec3 aP;uniform mat4 uVP;out vec3 vP;void main(){vP=aP;gl_Position=uVP*vec4(aP,1);}`;

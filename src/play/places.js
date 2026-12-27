@@ -1,0 +1,19 @@
+// The places to choose from, read from the engine's own lists, so that a new one appears here by itself.
+import { BREAKS } from '../breaks.js'; import { OPEN } from '../places.js';
+const KNOT = 0.514444;
+// Practice water is the first open-water place with hardly any swell and just enough room for the wind to raise a small sea. Without open water it is the first break with its waves turned down to ripples.
+export function places(waves = BREAKS, open = OPEN) {
+  const w = Object.keys(waves), o = Object.keys(open || {}), row = (list, isOpen) => k => ({ key: k, use: k, name: list[k].name, where: isOpen ? 'No breaking wave' : String(list[k].place || '').split(' · ')[0], open: isOpen, set: {} });
+  const calm = o.length ? { use: o[0], sea: true, set: { ms: 7 * KNOT, swellH: 0.1, swellT: 7 } } : { use: w[0], sea: false, set: { size: 0.03, sets: 0, wind: 7 } };
+  return [{ key: 'practice', name: 'Practice water', where: 'Flat. Start here if you are new', open: true, calm: true, ...calm }, ...w.map(row(waves, false)), ...o.map(k => ({ ...row(open, true)(k), sea: true }))];
+}
+// Where a new player starts: a wave, not the flat water.
+export const FIRST = (list, want = 'pipeline') => (list.find(p => p.key === want) || list.find(p => !p.open) || list[0]).key;
+// Settings the player may change. At a break: the size of the waves and the wind across the lab's range. On open water: the swell in metres, and wind from 6 knots,
+// because the engine draws no water at all where the wind sea is too short (a wave left at k = 0 in makeWaves() of src/sea.js gives 0 / 0 in the shader). Practice water keeps clear of that by its fetch, in km. When that is mended: air = wind, and a fetch of 1.
+export const RANGE = { size: [0.5, 1.45, 0.05], swell: [0, 3, 0.1], wind: [0, 25, 1], air: [6, 25, 1] };
+// size: the size slider's number, or none. wind: knots, or none.
+export function settings(p, size, wind, kind) {
+  const within = (v, [a, b]) => Math.min(b, Math.max(a, v)); size = within(size, RANGE[p.sea ? 'swell' : 'size']); wind = within(wind, RANGE[p.sea ? 'air' : 'wind']); // none (NaN) stays none; a link can ask for anything
+  const o = { ...p.set }, air = Number.isFinite(wind) ? wind : p.calm && kind === 'wing' ? 18 : NaN; if (!p.calm && Number.isFinite(size)) o[p.sea ? 'swellH' : 'size'] = size; if (Number.isFinite(air)) o[p.sea ? 'ms' : 'wind'] = p.sea ? Math.max(RANGE.air[0], air) * KNOT : air; if (p.calm && p.sea) o.fetch = 58 / o.ms; return o;
+}

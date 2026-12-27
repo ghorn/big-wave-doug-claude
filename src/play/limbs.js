@@ -1,0 +1,4 @@
+// Small vector helpers that make no garbage: the result goes into the first argument.
+export const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f, ease = (dt, tc) => 1 - Math.exp(-dt / tc);
+export const V = () => new Float64Array(3), set = (o, x, y, z) => { o[0] = x; o[1] = y; o[2] = z; return o; }, unit = o => { const l = Math.hypot(o[0], o[1], o[2]) || 1; o[0] /= l; o[1] /= l; o[2] /= l; return o; }, cross = (o, a, b) => set(o, a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const axes = (q, X, Y, Z) => { const [x, y, z, w] = q; set(X, 1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)); set(Y, 2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)); set(Z, 2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)); };

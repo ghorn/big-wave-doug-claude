@@ -1,7 +1,7 @@
 // Bumps on the water: one list for the CPU (src/field.js) and the GPU (SURFACE and WATER_FS in src/shaders.js). docs/ROUGH.md says what is measured and what is assumed.
 // Chop: eight plane waves, 6 to 37 m long, which move the drawn surface and everything on it. Ripples: a 24 m tile of shorter waves sliding downwind, too fine for the mesh; they are felt and shaded.
 // Steps: a shelf that climbs the face of some waves, and boils that stay over one spot of the reef. All of it is displaced along the surface normal, in the plane of the section.
-import { surfaceWind, KNOT } from './wind.js'; import { hexes } from './hex.js';
+import { surfaceWind, KNOT } from './wind.js'; import { HEX, hexAt } from './hex.js'; import { sin, both, two } from './trig.js'; import { shoreWind } from './shore.js'; import { makeRelief, HALVES, share, turn, SHIFT, SQUEEZE } from './relief.js';
 export const BANDS = [[26, 37], [12, 25], [6, 12], [3, 6], [1.5, 3], [0.8, 1.5]]; // metres
 export const CAP = { chop: 0.42, ripple: 0.36, step: 2.6 }; // steepest slope each part may reach, over the face it is on. A sine wave breaks near 0.45. For steps it is face and step together, 69 degrees
 export const TILE = { size: 24, n: 256, drift: 1.8, decay: 2.1 }; // metres, samples across, m/s downwind (the speed of a 2 m wave), 1/m below the surface
@@ -21,46 +21,70 @@ export function ripples() { // slope along x, slope along z, height, for a tile 
 
 // def.chop: significant heights in metres of the bands 26-37, 12-25, 6-12 and 3-6 m at two wind speeds (knots); between them, and on to 28 knots, the slider follows a straight line. rough: a multiplier, 0 for none.
 export function makeRough(def, s) {
-  const c = def.chop, r = s.rough ?? 1, kn = Math.abs(s.wind), f = Math.max(-0.6, (Math.min(kn, 28) - c.knots[0]) / (c.knots[1] - c.knots[0])), hs = c.light.map((v, i) => r * Math.max(0.3 * v, mix(v, c.windy[i], f))), W = surfaceWind({ speed: kn * KNOT, dir: (s.windDir ?? 180) + (s.wind < 0 ? 180 : 0) });
+  const c = def.chop, r = s.rough ?? 1, kn = Math.abs(s.wind), air = shoreWind(def, s), f = Math.max(-0.6, (Math.min(air.chop, 28) - c.knots[0]) / (c.knots[1] - c.knots[0])), hs = c.light.map((v, i) => r * Math.max(0.3 * v, mix(v, c.windy[i], f))), W = surfaceWind({ speed: kn * KNOT, dir: (s.windDir ?? 180) + (s.wind < 0 ? 180 : 0) });
   // Waves longer than a few metres need kilometres of open water, so an offshore wind cannot make them: they still come in from the sea. Ripples follow the wind itself.
   const a = W.dir * Math.PI / 180, from = Math.atan2(Math.sin(a), Math.abs(Math.cos(a))), n = c.light[0] ? [2, 3, 3] : [0, 4, 4], spread = [-0.62, 0.33, -0.2, 0.8, 0.5, -0.85, 0.12, -0.42], w = [];
   n.forEach((m, b) => { for (let i = 0; i < m; i++) { const [lo, hi] = BANDS[b], k = TAU / (lo * (hi / lo) ** ((i + 0.5) / m)), d = from + spread[w.length]; w.push({ kx: k * Math.cos(d), kz: k * Math.sin(d), k, a: hs[b] / 4 * Math.sqrt(2 / m), om: Math.sqrt(9.81 * k), p: TAU * hash(w.length, s.seed + 40) }); } });
   const S = w.reduce((q, m) => q + m.a * m.k, 0), e = w.reduce((q, m) => q + m.a * m.a, 0);
-  const R = { hs, on: r > 0, w, S, X: S ? w.reduce((q, m) => q + m.a * m.kx * m.kx / m.k, 0) / S : 0, k: e ? w.reduce((q, m) => q + m.a * m.a * m.k, 0) / e : 1, face: mix(c.face, 1, clamp(f, 0, 1)), ripple: hs[3], cos: Math.cos(a), sin: Math.sin(a), limit: CAP.ripple / (1.1 * ripples().top), // where two patches of the tile meet, their slopes can add up to a little more than the steepest in either
+  const R = { hs, on: r > 0, w, S, X: S ? w.reduce((q, m) => q + m.a * m.kx * m.kx / m.k, 0) / S : 0, k: e ? w.reduce((q, m) => q + m.a * m.a * m.k, 0) / e : 1, face: Math.min(1, mix(c.face, 1, clamp(f, 0, 1)) * air.face), ripple: hs[3], cos: Math.cos(a), sin: Math.sin(a), limit: CAP.ripple / (1.1 * ripples().top), // where two patches of the tile meet, their slopes can add up to a little more than the steepest in either
    
     boils: r > 0 && def.boils || [], phase: new Float64Array(8), t: NaN, wind: W }; // boils: x, z, radius, height
-  R.top = 1.5 * w.reduce((q, m) => q + m.a, 0) + 1.6 * hs[3] + R.boils.reduce((q, b) => Math.max(q, b[3]), 0) + (r > 0 && def.shelf ? def.shelf.height[1] : 0); return R;
+  R.top = 1.5 * w.reduce((q, m) => q + m.a, 0) + 1.6 * hs[3] + R.boils.reduce((q, b) => Math.max(q, b[3]), 0) + (r > 0 && def.shelf ? def.shelf.height[1] : 0); R.turned = new Float64Array(32); R.zt = Float64Array.of(NaN, NaN); R.pack = Float64Array.from(w.flatMap(m => [m.kx, m.kz, m.a, m.om, m.om / m.k])); R.relief = makeRelief([hs[2], hs[3]], R.face, from); R.top += R.relief.top; return R;
 }
 export function phases(R, t) { if (R.t !== t) { R.t = t; for (let i = 0; i < 8; i++) R.phase[i] = (R.w[i].p - R.w[i].om * t) % TAU; } return R.phase; }
 export const pulse = (b, t) => b[3] * (0.7 + 0.3 * Math.sin(t * 1.05 + b[0])); // a boil swells and sinks
 
-const felt = { h: 0, x: 0, z: 0 };
-function patch(X, Z, g, gx, gz) { // one hexagon of the ripple tile, at X, Z tiles, with weight g and the weight's slope
-  const T = ripples().d, N = TILE.n; X *= N; Z *= N; const i = Math.floor(X), k = Math.floor(Z), f = X - i, e = Z - k, a = (k & N - 1) * N, b = (k + 1 & N - 1) * N, c = i & N - 1, d = i + 1 & N - 1, A = (a + c) * 3, B = (a + d) * 3, C = (b + c) * 3, D = (b + d) * 3, p0 = (1 - f) * (1 - e), p1 = f * (1 - e), p2 = (1 - f) * e, p3 = f * e, h = p0 * T[A + 2] + p1 * T[B + 2] + p2 * T[C + 2] + p3 * T[D + 2];
-  felt.h += g * h; felt.x += g * (p0 * T[A] + p1 * T[B] + p2 * T[C] + p3 * T[D]) + gx * h; felt.z += g * (p0 * T[A + 1] + p1 * T[B + 1] + p2 * T[C + 1] + p3 * T[D + 1]) + gz * h;
+// The ripple tile at X, Z, in tiles, through the hexagons of hexes() in src/hex.js: height, and slopes in metres per metre. Written out as one loop with nothing but local numbers, as every contact does this once or twice.
+const felt = new Float64Array(3), NT = TILE.n, MT = NT - 1, KX = HEX.cells, KS = 0.57735027 * KX, KZ = 1.15470054 * KX;
+function ripplesAt(T, X, Z) {
+  const p = KX * (X - 0.57735027 * Z), q = KX * 1.15470054 * Z, I = Math.floor(p), J = Math.floor(q), f = p - I, g = q - J, up = f + g < 1; let s = 0, sx = 0, sz = 0, h = 0, x = 0, z = 0, a = 0, b = 0;
+  for (let k = 0; k < 3; k++) {
+    // corner: cell, weight and how the weight grows along x and z
+    let i = I, j = J, l, wx, wz; if (k === 0) { if (up) { l = 1 - f - g; wx = -KX; wz = KS - KZ; } else { i++; j++; l = f + g - 1; wx = KX; wz = KZ - KS; } } else if (k === 1 === up) { i++; l = up ? f : 1 - g; wx = up ? KX : 0; wz = up ? -KS : -KZ; } else { j++; l = up ? g : 1 - f; wx = up ? 0 : -KX; wz = up ? KZ : KS; }
+    l -= HEX.cut; if (l <= 0) continue; const w = l * l; wx *= 2 * l; wz *= 2 * l; s += w * w; sx += w * wx; sz += w * wz;
+    const n = hexAt(i, j), u = (X + (n & 65535) / 65536) * NT, v = (Z + (n >>> 16) / 65536) * NT, U = Math.floor(u), V = Math.floor(v), e = u - U, c = v - V, r0 = (V & MT) * NT, r1 = (V + 1 & MT) * NT, c0 = U & MT, c1 = U + 1 & MT, A = (r0 + c0) * 3, B = (r0 + c1) * 3, C = (r1 + c0) * 3, D = (r1 + c1) * 3, p0 = (1 - e) * (1 - c), p1 = e * (1 - c), p2 = (1 - e) * c, p3 = e * c;
+    const y = p0 * T[A + 2] + p1 * T[B + 2] + p2 * T[C + 2] + p3 * T[D + 2]; h += w * y; a += wx * y; b += wz * y; x += w * (p0 * T[A] + p1 * T[B] + p2 * T[C] + p3 * T[D]); z += w * (p0 * T[A + 1] + p1 * T[B + 1] + p2 * T[C + 1] + p3 * T[D + 1]);
+  }
+  const l = 1 / Math.sqrt(s), m = l * l * h, o = 1 / TILE.size; felt[0] = l * h; felt[1] = l * (x + (a - sx * m) * o); felt[2] = l * (z + (b - sz * m) * o);
 }
-
+// Sine and cosine of the part of each chop wave's angle that comes from z and t, for copy 0 and, turned on by 2.1 i + 1, for copy 1. The columns beside a hit share it.
+const ON = Float64Array.from({ length: 16 }, (_, i) => (i & 1 ? Math.cos : Math.sin)(2.1 * (i >> 1) + 1));
+function turned(R, z, t) { const T = R.turned; if (R.zt[0] === z && R.zt[1] === t) return T; R.zt[0] = z; R.zt[1] = t; const P = phases(R, t); for (let i = 0; i < 8; i++) { both(R.pack[i * 5 + 1] * z + P[i]); const s = two[0], c = two[1], a = ON[2 * i], b = ON[2 * i + 1], m = 4 * i; T[m] = s; T[m + 1] = c; T[m + 2] = s * b + c * a; T[m + 3] = c * b - s * a; } return T; }
 // w times the chop at (x, z). o, if given, collects: slope l along x (or along the label) and z, rate of rise v, orbital speed u and w; and the same for the ripples of unit strength: rh rl rz rv.
-export function sea(R, x, z, t, w, o) {
-  const P = phases(R, t); let h = 0; if (!o) { for (let i = 0; i < 8; i++) { const m = R.w[i]; h += m.a * Math.sin(m.kx * x + m.kz * z + P[i]); } return w * h; }
-  for (let i = 0; i < 8; i++) { const m = R.w[i], p = m.kx * x + m.kz * z + P[i], a = w * m.a, s = a * Math.sin(p), c = a * Math.cos(p), g = s * m.om / m.k; h += s; o.l += c * m.kx; o.z += c * m.kz; o.v -= c * m.om; o.u += g * m.kx; o.w += g * m.kz; }
-  const S = TILE.size, X = (R.cos * x + R.sin * z - TILE.drift * t) / S, Z = (R.cos * z - R.sin * x) / S; felt.h = felt.x = felt.z = 0; hexes(X, Z, (dx, dz, g, gx, gz) => patch(X + dx, Z + dz, g, gx / S, gz / S)); const sx = w * felt.x, sz = w * felt.z;
-  o.rh += w * felt.h; o.rl += R.cos * sx - R.sin * sz; o.rz += R.sin * sx + R.cos * sz; o.rv -= TILE.drift * sx; return h;
+export function sea(R, x, z, t, w, o, v = 0) { // v: which copies of the pattern, where the water is squeezed (src/relief.js); cv, rc: change of height with v. The chop changes copies half as fast: it is high, and a quick change would fold the surface where columns lie close
+  // Copy 1 is laid half as densely as copy 0, so the angle of copy 0 along x is twice that of copy 1: one sine and cosine of the half angle serve both. The rest of the angle, from z and t, is kept in R.turned.
+  const M = R.pack, T = turned(R, z, t), c1 = (both(share(v / 2)), two[0]), c0 = two[1], a0 = v < 2 && c0 >= 1e-6 ? c0 : 0, a1 = v >= 2 ? 1 : c1 >= 1e-6 ? c1 : 0; let h0 = 0, h1 = 0;
+  if (!o) { for (let i = 0, m = 0; i < 40; i += 5, m += 4) { both(0.5 * M[i] * x); const s = two[0], c = two[1]; h0 += M[i + 2] * (2 * s * c * T[m + 1] + (1 - 2 * s * s) * T[m]); h1 += M[i + 2] * (s * T[m + 3] + c * T[m + 2]); } return w * (a0 * h0 + a1 * h1); }
+  let l = 0, zs = 0, r = 0, u = 0, n = 0; const w0 = w * a0, w1 = w * a1;
+  for (let i = 0, m = 0; i < 40; i += 5, m += 4) {
+    const kx = M[i], kz = M[i + 1], a = M[i + 2]; both(0.5 * kx * x); const s = two[0], c = two[1], s2 = 2 * s * c, c2 = 1 - 2 * s * s, S0 = a * (s2 * T[m + 1] + c2 * T[m]), S1 = a * (s * T[m + 3] + c * T[m + 2]), C0 = w0 * a * (c2 * T[m + 1] - s2 * T[m]), C1 = w1 * a * (c * T[m + 3] - s * T[m + 2]), C = C0 + C1, g = (w0 * S0 + w1 * S1) * M[i + 4];
+    h0 += S0; h1 += S1; l += kx * (C0 + 0.5 * C1); zs += kz * C; r += M[i + 3] * C; u += g * kx; n += g * kz;
+  }
+  const h = w0 * h0 + w1 * h1; o.cv += a0 && a1 ? turn(v / 2) / 2 * w * (a0 * h1 - a1 * h0) : 0; o.l += l; o.z += zs; o.v -= r; o.u += u; o.w += n;
+  const S = TILE.size, d = Math.floor(v), b1 = (both(share(v - d)), two[0]), b0 = two[1], dE = turn(v - d);
+  for (let q = 0; q < 2; q++) {
+    const p = q ? b1 : b0; if (p < 1e-6) continue; const n = d + q, k = HALVES[n], l = k * x; ripplesAt(ripples().d, (R.cos * l + R.sin * z - TILE.drift * t) / S, (R.cos * z - R.sin * l) / S + SHIFT * n); const fh = w * felt[0], sx = p * w * felt[1], sz = p * w * felt[2];
+    o.rh += p * fh; o.rc += (q ? dE * b0 : -dE * b1) * fh; o.rl += k * (R.cos * sx - R.sin * sz); o.rz += R.sin * sx + R.cos * sz; o.rv -= TILE.drift * sx;
+  }
+  return h;
 }
 
 // How many columns to each side the squeeze and the normal are measured over. At the crest columns are a few centimetres apart, as fine as the steps the atlas is stored in, and closer neighbours would make bumps jagged.
 export const span = c => { const d = 20 - Math.abs(c - 56); return d > 0 ? 1 + Math.min(7, d >> 1) : 1; };
-// In a tube that has closed, columns lie on top of each other and have no direction of their own: 0 there, 1 where the section between the neighbours is long enough (metres) to give one. Below it bumps go straight up. The same at a joint and
+// In a tube that has closed, columns lie on top of each other and have no direction of their own: 0 there, 1 where the section between the neighbours is long enough (metres) to give one. Below it bumps go straight up. The limit has to lie under the length between neighbours beside the lip of a small wave, 5 cm, or two columns there lean differently and cross. The same at a joint and
 // on a wave that has died away (fade near 0), where nothing may depend on the column.
-export const spread = (l, fade) => ss(0.02, 0.12, l) * ss(0.015, 0.1, fade);
+export const spread = (l, fade) => ss(0.01, 0.06, l) * ss(0.015, 0.1, fade);
+// The water beyond the first and last column has no section to be squeezed by, so the squeeze starts from nothing there: whoever works out q takes ends(c) times it. Otherwise the chop would have a step.
+export const ends = c => c < 10 ? ss(0, 10, c) : c > 189 ? ss(0, 10, 199 - c) : 1;
 // How strong the bumps are at one place. q: metres of label per metre along the section (water squeezed together makes them shorter and steeper), tx: how level the surface is, fade: 1 on the wave, 0 at its joints.
 // o.g chop, o.b ripples, o.k steps. All vanish where the face is close to vertical, and from the lip through the tube once it throws, so no bump can fold the surface.
 export function gains(R, x, z, c, te, td, q, tx, fade, o) {
-  const p = 1 + 0.25 * (Math.sin(0.083 * x + 0.031 * z + 1) + Math.sin(0.052 * z - 0.049 * x + 4)); let W = ss(0.05, 0.5, tx); // p: rough and calm patches
+  let W = ss(0.05, 0.5 + .5 * ss(-1.6, -0.6, te), tx); if (W <= 0) { o.g = o.b = o.k = 0; o.q = mix(1, q, fade); return o; }
+  const p = 1 + 0.25 * (sin(0.083 * x + 0.031 * z + 1) + sin(0.052 * z - 0.049 * x + 4)); // rough and calm patches
   const own = ss(0, 0.015, fade); // at a joint what depends on the column must be gone, as the next wave has another column there
-  const th = ss(-0.8, -0.35, te); if (th && own) { const s = 20 * ss(td - 0.3, td + 0.2, te) - 5 * (1 - ss(-0.4, 0, te)); W *= 1 - own * th * ss(46, 60, c) * (1 - ss(131 + s, 145 + s, c)); }
-  q = mix(1, q, fade); const on = own * ss(-3, -1, te) * ss(46, 62, c) * (1 - ss(160, 182, c)), G = p * Math.sqrt(q) * mix(1, R.face, on);
-  o.g = W * Math.min(G, CAP.chop / Math.max(1e-6, R.S * Math.sqrt(q * q * R.X + 1 - R.X))); o.b = W * Math.min(G * R.ripple, R.limit / Math.max(1, q)); o.k = W; o.q = q; return o;
+  const th = ss(-0.5, -0.1, te); if (th && own) { const s = 20 * ss(td - 0.3, td + 0.2, te) - 5 + 13 * ss(-0.4, 0.3, te); W *= 1 - own * th * ss(46, 60, c) * (1 - ss(131 + s, 145 + s, c)); }
+  q = mix(1, q, fade); const e = Math.min(q, 2), on = own * ss(-3, -1, te) * ss(46, 62, c) * (1 - ss(160, 182, c)), G = p * Math.sqrt(q) * mix(1, R.face, on);
+  o.g = W * Math.min(G, CAP.chop / Math.max(1e-6, R.S * Math.sqrt(e * e * R.X + 1 - R.X))); o.b = W * Math.min(G * R.ripple, R.limit / clamp(q, 1, SQUEEZE)); o.k = W; o.q = q; return o;
 }
 
 // mark: water mark, in L from the reef's zero, of the water 43% up the face as that turns vertical. It belongs to the solved sections: measure it again when they change.

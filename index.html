@@ -14,29 +14,36 @@
 <link rel="modulepreload" href="src/atlas.js"><link rel="modulepreload" href="src/engine.js"><link rel="modulepreload" href="src/field.js"><link rel="modulepreload" href="src/flow.js"><link rel="modulepreload" href="src/floor.js"><link rel="modulepreload" href="src/floor.glsl.js"><link rel="modulepreload" href="src/shaders.js"><link rel="modulepreload" href="src/layout.js"><link rel="modulepreload" href="src/math.js"><link rel="modulepreload" href="src/breaks.js"><link rel="modulepreload" href="src/kinds.js"><link rel="modulepreload" href="src/cameras.js"><link rel="modulepreload" href="src/governor.js">
 </head>
 <body>
+<script>{ const at = () => document.body.classList.toggle('start', !location.search && location.hash !== '#lab'); at(); addEventListener('hashchange', at); }</script>
 <canvas id="gl" role="img" aria-label="Breaking wave. Drag to look around."></canvas>
+<main id="start">
+  <h2>Big Wave Doug</h2>
+  <a class="btn go" href="play.html">Ride<small>Surfboard, surf foil or wing foil</small></a>
+  <a class="btn" href="#lab">Wave Lab<small>Watch the waves. Drag to look around</small></a>
+</main>
 <header>
   <div class="title"><h1 id="name">Pipeline</h1><p id="place"></p><p id="kind"></p></div>
   <nav id="breaks" class="seg" aria-label="Break"></nav>
 </header>
 <aside id="panel" hidden>
-  <div class="tabrow"><div class="tabs seg" role="tablist"><button role="tab" data-tab="swell" id="tab-swell" aria-controls="pane-swell" aria-selected="true">Swell</button><button role="tab" data-tab="section" id="tab-section" aria-controls="pane-section" aria-selected="false">Section</button><button role="tab" data-tab="perf" id="tab-perf" aria-controls="pane-perf" aria-selected="false">Performance</button><button role="tab" data-tab="debug" id="tab-debug" aria-controls="pane-debug" aria-selected="false">Debug</button></div><button id="closePanel" class="btn" aria-label="Close panel">✕</button></div>
-  <section data-pane="swell" id="pane-swell" role="tabpanel" aria-labelledby="tab-swell"><div id="sliders"></div><button id="reset" class="btn">Reset this break</button><p class="note">Swell angle changes which kinds of wave come, so it does nothing when Set variation is 0.</p><p class="note">Seafloor, not for navigation, edited: Shom 2023 (Licence Ouverte 2.0) · USGS · USACE · EMODnet Bathymetry 2024 (CC BY 4.0) · Direção-Geral do Território (CC BY).</p><p class="note">Land: Shom 2023 (Tahiti) · USGS 3DEP · produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Colours: contains modified Copernicus Sentinel data 2022-2025. Trees and houses: © ESA WorldCover project 2021 / contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC BY 4.0). All edited. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</p></section>
+  <div class="tabrow"><div class="tabs seg" role="tablist"><button role="tab" data-tab="swell" id="tab-swell" aria-controls="pane-swell" aria-selected="true">Waves</button><button role="tab" data-tab="section" id="tab-section" aria-controls="pane-section" aria-selected="false">Section</button><button role="tab" data-tab="perf" id="tab-perf" aria-controls="pane-perf" aria-selected="false">Performance</button><button role="tab" data-tab="debug" id="tab-debug" aria-controls="pane-debug" aria-selected="false">Debug</button></div><button id="closePanel" class="btn" aria-label="Close panel">✕</button></div>
+  <section data-pane="swell" id="pane-swell" role="tabpanel" aria-labelledby="tab-swell"><div id="sliders"></div><button id="reset" class="btn">Reset this place</button><p class="note" id="swellNote">Swell angle changes which kinds of wave come, so it does nothing when Difference between waves is 0.</p><p class="note">Seafloor, not for navigation, all edited: Shom, 2023. MNT topo-bathymétrique côtier de Tahiti (Projet Météo-France), <a href="https://doi.org/10.17183/MNT_COTIER_TAHITI_METEO-FRANCE_20m_WGS84" target="_blank" rel="noopener">doi</a>, <a href="https://www.data.gouv.fr/pages/legal/licences/etalab-2-0" target="_blank" rel="noopener">Licence Ouverte 2.0</a> · USGS CoNED · USACE, JALBTCX · EMODnet Bathymetry Consortium (2024), EMODnet Digital Bathymetry (DTM 2024), <a href="https://doi.org/10.12770/cf51df64-56f9-4a99-b1aa-36b8d7b743a1" target="_blank" rel="noopener">doi</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Direção-Geral do Território, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p><p class="note">Land: Shom 2023 (Tahiti) · USGS 3DEP · produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Colours: contains modified Copernicus Sentinel data 2022-2025. Trees and houses: © ESA WorldCover project 2021 / contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium: Zanaga et al. 2022, <a href="https://doi.org/10.5281/zenodo.7254221" target="_blank" rel="noopener">doi</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. All edited. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</p></section>
   <section data-pane="section" id="pane-section" role="tabpanel" aria-labelledby="tab-section" hidden>
     <canvas id="section" height="190"></canvas>
     <label class="row">Whitewater to open face <output id="zOut"></output><input id="probeZ" type="range" min="0" max="1" step="0.001" value="0.5"></label>
     <table><thead><tr><th>Sheet</th><th>Height m</th><th>Shoreward m/s</th><th>Up m/s</th></tr></thead><tbody id="layers"></tbody></table>
     <p class="note" id="sectionNote"></p>
-    <label class="row pick">Colour the water by <select id="debug"><option value="0">Normal shading</option><option value="1">Break phase</option><option value="2">Water labels (stretch)</option><option value="3">Thickness, sky, sun</option></select></label>
   </section>
   <section data-pane="perf" id="pane-perf" role="tabpanel" aria-labelledby="tab-perf" hidden>
     <dl id="perf"></dl>
-    <label class="row pick">Quality <select id="quality"><option>high</option><option>medium</option><option>low</option></select></label>
+    <label class="row pick">Quality <select id="quality"><option>automatic</option><option>high</option><option>medium</option><option>low</option></select></label>
     <button id="bench" class="btn go">Measure this device</button><p class="note">All four breaks in low, medium and high, then a breakdown of where each frame goes. About 70 seconds. Turn off Low Power Mode first, and leave the app open.</p>
     <button id="longtest" class="btn">Four-minute test</button><p class="note">Runs the chosen quality without a pause, to see whether this device slows down as it warms up.</p>
     <label class="row pick">Lower resolution if frames slow down <input id="auto" type="checkbox" checked></label>
   </section>
-  <section data-pane="debug" id="pane-debug" role="tabpanel" aria-labelledby="tab-debug" hidden></section>
+  <section data-pane="debug" id="pane-debug" role="tabpanel" aria-labelledby="tab-debug" hidden>
+    <label class="row pick">Colour the water by <select id="debug"><option value="0">Normal shading</option><option value="1">Break phase</option><option value="2">Water labels (stretch)</option><option value="3">Thickness, sky, sun</option></select></label>
+  </section>
 </aside>
 <div id="readout" hidden></div>
 <footer>
@@ -44,8 +51,10 @@
   <button id="prev" class="btn" aria-label="Previous wave">‹ Wave</button><button id="nextw" class="btn" aria-label="Next wave">Wave ›</button>
   <button id="speed" class="btn" aria-label="Playback speed">1×</button>
   <nav id="cams" class="seg" aria-label="Camera"></nav>
+  <button id="toPlay" class="btn">Ride</button>
   <button id="tune" class="btn" aria-expanded="false">Adjust</button>
 </footer>
+<p id="camHint" role="status"></p>
 <section id="lab" role="dialog" aria-labelledby="labTitle" hidden>
   <div id="labRun">
     <div class="labhead"><h2 id="labTitle">Measuring this device</h2><button id="labStop" class="btn">Stop</button></div>
@@ -61,7 +70,7 @@
   <table id="labTable"></table>
   <table id="labParts" hidden></table>
   <div id="labActions" hidden>
-    <button id="copy" class="btn go">Copy results for Claude</button><button id="share" class="btn" hidden>Share</button><button id="again" class="btn">Run again</button>
+    <button id="copy" class="btn go">Copy results</button><button id="share" class="btn" hidden>Share</button><button id="again" class="btn">Run again</button>
     <p id="copied" class="note" role="status"></p><textarea id="labText" readonly hidden aria-label="Benchmark results"></textarea>
   </div>
 </section>

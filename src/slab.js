@@ -1,0 +1,43 @@
+// A ledge and the heavy lip it throws: settings `ledge` and `slab` in src/breaks.js (Mavericks). The falling water itself is solved in the tank. What is added here is air:
+// a real lip tears to foam on its outside, so it looks half as thick again as the water in it. contact() and water() know the solved water only; foamOn() says how thick the foam on it is.
+import { LM } from './layout.js';
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, f = x => Number.isInteger(x) ? x + '.' : String(x);
+export const FLAT = [1, -13, -6]; // no ledge
+// ledge: [share of its height that a wave has far out, clock at which it starts to stand up, clock at which it is up]. Speed of the water goes with height, as in any long wave.
+export const rise = (g, tau) => g[0] + (1 - g[0]) * ss(g[1], g[2], tau);
+// Metres of foam on the outside of the lip at column c. slab.foam: its usual thickness, in L. Uneven along the wave in teeth 4 to 14 m apart.
+export function foamOn(slab, L, seed, td, te, c, z) {
+  if (!slab || c < LM.crest || c > LM.tip + 5 || te < -0.3) return 0; const n = teeth(z, te, seed);
+  return slab.foam * L * ss(LM.crest + 2, LM.tip - 12, c) * (1 - 0.7 * ss(LM.tip - 11, LM.tip - 2, c)) * (1 - ss(LM.tip, LM.tip + 5, c)) * ss(-0.3, 0.5 * td, te) * (1 - ss(td + 0.1, td + 0.7, te)) * (0.35 + 1.3 * n);
+}
+const teeth = (z, te, s) => 0.5 + 0.23 * Math.sin(0.46 * z + 5 * s + 0.5 * te) + 0.17 * Math.sin(0.93 * z + 9 * s - 0.8 * te) + 0.1 * Math.sin(1.71 * z + 13 * s);
+export const SLAB_GLSL = `
+uniform vec3 uLe;                        // ledge, as above
+uniform vec4 uSl;                        // foam on the lip in L, torn foam round the crest, streaks on the face, darkness under the lip
+float teeth(float z,float te,float s){return .5+.23*sin(.46*z+5.*s+.5*te)+.17*sin(.93*z+9.*s-.8*te)+.1*sin(1.71*z+13.*s);}
+float foamOn(float L,float s,float td,float te,float c,float z){return uSl.x*L*ss(${f(LM.crest + 2)},${f(LM.tip - 12)},c)*(1.-.7*ss(${f(LM.tip - 11)},${f(LM.tip - 2)},c))*(1.-ss(${f(LM.tip)},${f(LM.tip + 5)},c))*ss(-.3,.5*td,te)*(1.-ss(td+.1,td+.7,te))*(.35+1.3*teeth(z,te,s));}
+`;
+// In WATER_VS. pos and N of the lip with its foam, how white it is, and torn foam round the crest.
+export const SLAB_VS = `
+ if(uSl.x>0.&&uKind[1].z>2.&&c>=0.&&c<=LAST&&reefOn>0.){
+  float s=v.y,h=foamOn(L,s,v.z,j.te,c,z),n=teeth(z,j.te,s),wet=ss(v.z-.7,v.z-.1,j.te); // wet: near the water the curtain is torn through, white on both sides
+  if(h>0.){vec2 t=ds/max(length(ds),1e-4);float g=foamOn(L,s,v.z,j.te,c,z+.4);float k=vn2(vec2(z*.7+s,c*.21-2.*j.te)); // lumps on its back
+   h*=.6+.8*k;pos+=vec3(-t.y,t.x,0.)*h;N=normalize(N-vec3(0,0,1.*(g-h/(.6+.8*k))/.4+.3*(k-.5)));}
+  feather=max(feather,reefOn*ss(-.35,.2,j.te+.35*(n-.5))*ss(CREST-4.,CREST+9.,c+9.*(n-.5))*(1.-ss(TIP+3.+7.*wet,TIP+11.+20.*wet,c))*(1.-ss(.5,1.1,post)));
+  resid=max(resid,uSl.y*reefOn*ss(CREST-28.,CREST-4.,c)*(1.-ss(CREST+12.,TIP+8.,c))*ss(-3.,-.7,j.te)*(1.-ss(1.,2.,post)));
+  if(c>CAVE)body=max(body,ss(-.02,.2,post)*(1.-ss(.5+.25*n,.75+.3*n,dist/L))*ss(-.05,.02,dist/L)*(1.-ss(2.5,4.,post)));} // white down to the water ahead of the foot
+`;
+// In WATER_FS, before the ripples are used: ripples that the water has stretched up the face. They sit on the label, so they climb with the water and go over with it. Dark marks a few metres long with gaps between, not combed lines.
+// Flat water has no streaks, but its troughs are darker: seen from near the water that is what shows of a chop.
+export const SLAB_FACE = `
+ float streak=0.;if(uSl.z>0.){streak=uSl.z*far*calm*((d2.b-.5)*.9+(d1.b-.5)*.7);
+  if(vS.x>CREST-8.&&vS.x<190.&&vS.z>-4.){float a=uSl.z*ss(-4.,-1.,vS.z)*ss(CREST-8.,CREST+4.,vS.x)*(1.-ss(150.,180.,vS.x));vec2 w=vec2(d2.x-.5,d1.b-.5),q=vec2(uv.y*.052+uv.x*.007+.10*w.x,uv.x*.0165+.05*w.y),e=vec2(uv.y*.021-uv.x*.004+.06*w.y+.4,uv.x*.0060+.03*w.x);
+  vec4 A=textureGrad(uDet,q,ux.yx*vec2(.052,.0165)+ux.xy*vec2(.007,0),uy.yx*vec2(.052,.0165)+uy.xy*vec2(.007,0)),B=textureGrad(uDet,e,ux.yx*vec2(.021,.0060),uy.yx*vec2(.021,.0060));float m=ss(.40,.66,A.b+.45*(B.b-.5));sl.y+=a*((A.x-.5)*1.1+(B.x-.5)*.5);sl.x+=a*(A.y-.5)*.5;streak+=a*((.35-m)*1.05+(B.b-.5)*.8);}}
+ float roof=uSl.w*ss(TIP-1.,TIP+4.,vS.x)*(1.-ss(CAVE-4.,CAVE+16.,vS.x))*ss(-.3,.4,vS.z),shade=uSl.w*ss(.0,.42,vS.w)*ss(-3.,-.4,vS.z)*ss(CREST-2.,CREST+10.,vS.x);
+`;
+// In WATER_FS, once the foam of the lip is known: a solid soft white with lumps, and an outline that fades into the mist. lb: slope and height of those lumps.
+// They fall with the water: y + g t^2 / 2 stays the same for a drop that left the crest level. On the flat top the label takes over.
+export const SLAB_LIP = `
+ vec3 lb=vec3(0,0,1);if(uSl.x>0.){float S=vPos.y+.5*uM.z*vS.z*max(vS.z,0.)-uv.x;vec2 p=vec2(uv.y,S)*vec2(.066,.038)+.03*(d2.xy-.5),p2=vec2(uv.y,S)*vec2(.19,.115)+.3,px=dFdx(p),py=dFdy(p),px2=dFdx(p2),py2=dFdy(p2);
+  if(vF.y>.02){vec3 a=hex(uBil,p,px,py,BIL).xyz,b=hex(uBil,p2,px2,py2,BIL).xyz;float on=ss(.05,.4,vF.y),h=a.z*.6+b.z*.4;lb=vec3(((a.xy-.5)*3.+(b.xy-.5)*2.)*vec2(1,-1)*on,mix(1.,ss(.30,.80,h),on));foam=max(foam,.96*ss(.42,.85,vF.y+.5*(h-.45)));}}
+`;

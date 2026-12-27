@@ -1,0 +1,26 @@
+// Everything the game says about a ride, in one place. Keys come from the ride; a key that is not here is shown as it is, with spaces.
+export const REASONS = {
+  nose: ['He went over the nose', 'Keep his weight back a little on the way down.'], tail: ['He fell off the back', 'Weight forward gets him going again.'], rail: ['He fell off the side', 'Too much lean for that speed. Ease into the turn.'], lip: ['The lip hit him', 'Turn along the wave sooner, or stay further ahead of it.'], slip: ['The board slid away sideways', 'Lean less, or turn less sharply.'],
+  launch: ['He left the wave and did not land it', 'Keep the board level until it touches down.'], breach: ['The foil came out of the water', 'Lean him forward to fly lower.'], stall: ['The foil stalled', 'Get the speed back before you ask for height.'], wing: ['The wing touched the water', 'Hold it higher in the turn.'], rope: ['The rope pulled him over', 'Let go before you turn away from the ski.'],
+  reef: ['He hit the bottom', 'The water is too shallow there.'], legs: ['His legs gave way', 'Hard landings add up. Bend before you land.'], swept: ['Whitewater swept him off', 'Stay ahead of the foam.'], behind: ['The wave left him behind', 'Stay on the steep part, where the speed is.'], under: ['The water took him under', 'Keep some speed, and he stays on top.'], slow: ['Too slow, the board sank', 'Point down the face to keep the speed.'], balance: ['He lost his balance', 'Small moves of the thumb.'], ventilated: ['The foil sucked in air and let go', 'Fly a little lower.'],
+  flip: ['The board turned over', 'Lean less, and let the turn end before the next one.'], end: ['The wave is over', ''], shore: ['He rode it all the way in', ''], none: ['He fell in', ''], water: ['He fell in', ''],
+};
+const DETAIL = [[/nose|pearl|dive/i, 'nose'], [/tail/i, 'tail'], [/rail|edge/i, 'rail'], [/lip\b/i, 'lip'], [/slip|slid/i, 'slip'], [/foam|white|swept/i, 'swept'], [/breach|surfac/i, 'breach'], [/vent/i, 'ventilated'], [/stall/i, 'stall'], [/slow|sink|sank|speed/i, 'slow'], [/reef|bottom|ground/i, 'reef'], [/leg/i, 'legs'], [/launch|land|impact/i, 'launch'], [/wing|tip/i, 'wing'], [/rope/i, 'rope'], [/balance|over|lean/i, 'balance']];
+// leaned: the most lean the player asked for just before, 0 to 1. Whoever hardly leaned is not told to lean less.
+const LEAN = ['rail', 'slip', 'flip', 'balance'];
+export function why(key, { leaned = 1, speed = 9 } = {}) { const [a, b] = cause(key); return LEAN.includes(key) && leaned < 0.3 ? [a, speed < 3 ? 'He had no speed left. Keep some, and he stays up.' : 'A bump threw him off balance. Try the next one.'] : [a, b]; }
+function cause(key) { if (!key) return REASONS.water; if (Object.hasOwn(REASONS, key)) return REASONS[key]; const s = String(key).trim(); if (/\s/.test(s)) return [s[0].toUpperCase() + s.slice(1), '']; const d = DETAIL.find(([r]) => r.test(s)); if (d) return REASONS[d[1]]; const plain = s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ').toLowerCase(); return [plain[0].toUpperCase() + plain.slice(1), '']; }
+export const VEHICLES = { surf: { name: 'Surfboard', starts: ['tow', 'prone'] }, surffoil: { name: 'Surf foil', starts: ['tow'] }, wing: { name: 'Wing foil', starts: ['stand', 'kneel'] } };
+export const STARTS = { prone: 'Paddle in<small>experimental</small>', tow: 'Tow in', kneel: 'From the knees<small>experimental</small>', stand: 'Standing' };
+// What the button does now, and one line until it is done. The three lines after that come from the controls themselves.
+export const ACTION = { prone: 'Stand up', kneel: 'Stand up', tow: 'Let go', swim: 'Get on' };
+// With full help he does it by himself in time, and the line says so.
+export const EASY = { prone: 'He stands up when the wave lifts him. Press Stand up to go sooner', tow: 'He lets go when the wave gets steep. Press Let go to go sooner' };
+export const FLAT = { slow: 'Lean less, and keep some speed for the next turn.', sinks: 'On flat water nothing pushes him once the rope is gone. Stay on it to practise turns.', stalled: 'Turn until the wind comes from the side, then ask for power' };
+export const line = (dir, turned) => `${turned ? 'Other side now. ' : ''}Slide your thumb ${dir < 0 ? 'left' : 'right'} to ride along it`;
+// What a move of the thumb does to his weight: on a foil or a wing thumb up flies higher, which is weight back.
+export const LEANS = { nose: (foil, rise) => `Thumb ${foil && rise ? 'up' : 'down'} puts his weight back.`, tail: (foil, rise) => `Thumb ${foil && rise ? 'down' : 'up'} puts his weight forward.` };
+export const SEA = 'Dark water: a gust is coming. Whitecaps: a longer, stronger spell.'; // the white comes after the dark patch, never before it
+export const HELP = { prone: 'Press Stand up when the wave lifts you', tow: 'Press Let go when the wave gets steep', kneel: 'Let the wing pull you, then press Stand up', flat: 'Turn left and right on the rope. Without it the board soon stops here' };
+export const FLATS = { wing: 'Flat. Start here if you are new' }, FLATTEN = 'Flat. Turn left and right behind the ski'; // what practice water is good for, by board
+export const OUTSIDE = 'He rides outside, away from the breaking wave, and the swell throws him about. ';

@@ -8,15 +8,15 @@
 // hollow: added to the Hollowness slider. limit: the furthest a slice may break, in clock units; the lip lands at about 1.2. wedge: share of the break's own peak height. dir: -1 runs the other way.
 export const KINDS = {
   teahupoo: { swell: [180, 210, 240], kinds: [
-    { key: 'square', name: 'Square tube', angle: [30, 36], fast: [105, 120], after: 0.12 },
-    { key: 'south', name: 'South wave', share: [0.55, 0.22, 0.06], size: [0.75, 0.95], angle: [43, 49], at: [-40, -25], reach: 140, fast: [105, 120], after: 0.12, hollow: [-0.45, -0.2] },
-    { key: 'west', name: 'West bowl', share: [0.05, 0.17, 0.40], big: [0.2, 1.2], set: 1, size: [1.15, 1.4], angle: [28, 34], at: [20, 35], reach: 118, fast: [50, 68], after: 0.12, hollow: [0.25, 0.45] },
+    { key: 'square', name: 'Square tube', angle: [30, 36] },
+    { key: 'south', name: 'South wave', share: [0.55, 0.22, 0.06], size: [0.75, 0.95], angle: [43, 49], at: [-40, -25], reach: 140, hollow: [-0.45, -0.2] },
+    { key: 'west', name: 'West bowl', share: [0.05, 0.17, 0.40], big: [0.2, 1.2], set: 1, size: [1.15, 1.4], angle: [28, 34], at: [20, 35], reach: 118, hollow: [0.25, 0.45] },
     { key: 'closeout', name: 'Too west: closeout', share: [0.02, 0.06, 0.20], size: [1, 1.25], angle: [5, 12], at: [0, 20], reach: 110, hollow: [0, 0.3] },
     { key: 'small', name: 'Small one between sets', share: [0.10, 0.07, 0.05], set: -1, size: [0.35, 0.55], angle: [42, 52], at: [-40, -10], reach: 110, hollow: [-0.4, -0.1] },
   ] },
   pipeline: { swell: [340, 310, 280], kinds: [
     { key: 'first', name: 'First Reef left', angle: [28, 48], fast: [130, 150], after: 0.12 },
-    { key: 'backdoor', name: 'Backdoor right', share: [0.45, 0.30, 0.10], big: [1, 0.25], size: [0.7, 1], angle: [30, 38], at: [-20, -5], reach: 130, fast: [35, 165], after: 0.12, hollow: [-0.1, 0.2], dir: -1 },
+    { key: 'backdoor', name: 'Backdoor right', share: [0.45, 0.30, 0.10], big: [1, 0.25], size: [0.7, 1], angle: [32, 38], at: [-20, -5], out: [-10, -4], reach: 80, fast: [50, 90], after: 0.12, hollow: [-0.1, 0.2], dir: -1 },
     { key: 'straight', name: 'Straight and too fast', share: [0.25, 0.14, 0.08], big: [0.8, 1.4], size: [0.8, 1.1], angle: [10, 18], at: [-15, 15], reach: 115 },
     { key: 'small', name: 'Small one between sets', share: [0.10, 0.09, 0.08], set: -1, size: [0.4, 0.6], angle: [40, 52], at: [-10, 15], reach: 120, hollow: [-0.35, -0.05] },
   ] },

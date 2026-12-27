@@ -1,0 +1,19 @@
+// The four dials that share the work between the rider's reflexes and the thumbs, and presets for them.
+// All run from 0 to 1, 1 the most help. G reflexes, B holds the bank, H holds the foil height, S trims the wing.
+// T is S for the ride of src/ride/: measured there, 0.5 to 0.6 lets the thumb use its whole travel.
+import { mix } from './intent.js'; import { ease } from './balance.js';
+export const PRESETS = {
+  learn: { name: 'Learn', line: 'He stands by himself', G: 1, B: 1, H: 1, S: 0.6, T: 0.6 },
+  ride: { name: 'Helped', line: 'He helps, you lead', G: 0.625, B: 0.6, H: 0.5, S: 0.3, T: 0.5 },
+  raw: { name: 'Raw (hard)', line: 'You catch every fall', G: 0.125, B: 0, H: 0.2, S: 0, T: 0.3 },
+  expert: { name: 'Expert', line: 'Barely any reflexes', G: 0, B: 0, H: 0, S: 0, T: 0 }
+};
+export const DIALS = ['G', 'B', 'H', 'S'];
+export const gainOf = G => 0.4 + 1.6 * G; // the reflex gain of the balance law: Learn 2, Ride 1.4, Raw 0.6, Expert 0.4. Above 1 he stands by himself
+export const FADE = 1; // seconds from one setting to another
+export class Assist {
+  constructor(d = PRESETS.learn) { this.now = {}; this.from = {}; this.to = {}; this.t = 1; for (const k of DIALS) this.now[k] = this.from[k] = this.to[k] = d[k]; }
+  set(d, instant = false) { let same = true; for (const k of DIALS) { same &&= this.to[k] === d[k]; } if (same && !instant) return; for (const k of DIALS) { this.from[k] = this.now[k]; this.to[k] = d[k]; if (instant) this.now[k] = d[k]; } this.t = instant ? 1 : 0; }
+  finish() { this.t = 1; Object.assign(this.now, this.to); }
+  step(dt) { if (this.t < 1) { this.t = Math.min(1, this.t + dt / FADE); const f = ease(this.t); for (const k of DIALS) this.now[k] = this.t < 1 ? mix(this.from[k], this.to[k], f) : this.to[k]; } return this.now; }
+}

@@ -47,7 +47,7 @@ export class WaveField {
     this.tan = Math.tan(clamp(s.angle, 12, 75) * Math.PI / 180);
     this.ia = this.atlas.index[b.sec[0]]; this.ib = this.atlas.index[b.sec[1]];
     this.tda = this.atlas.sections[this.ia].td; this.tdb = this.atlas.sections[this.ib].td;
-    this.kinds = KINDS[key].kinds; if (s.kind && !this.kinds.some(k => k.key === s.kind)) throw new Error(`unknown kind ${s.kind} at ${key}`); this.shares = shares(key, s.swell, s.size, s.sets); this.cache = new Map();
+    this.kinds = KINDS[key].kinds; if (s.kind && !this.kinds.some(k => k.key === s.kind)) throw new Error(`unknown kind ${s.kind} at ${key}`); this.shares = shares(key, s.swell, s.size, s.sets); this.lean = Math.min(1, this.shares[0] / Math.max(1e-9, Math.abs(this.kinds.reduce((a, k, n) => a + this.shares[n] * (k.set || 0), 0)))); this.cache = new Map();
     const on = this.kinds.filter((k, i) => s.kind ? k.key === s.kind : this.shares[i] > 0); this.sizes = on.flatMap(k => k.size || [1, 1]);
     // The ride of the main kind, seconds; how many waves behind the newest one can still be standing somewhere on the reef; and how far from the middle any wave reaches.
     const span = on.flatMap(k => [0, 1].map(q => ({ ...this.shape(k, s.size * (k.size || [1])[0] * (1 - s.sets * b.setDepth), n => n === 21 ? 1 : q), L: this.L * (k.size || [1, 1])[1] }))), end = w => this.ride(w, w.reach + b.channel) + Math.max(0, w.dx) / this.C; this.rideTime = this.breakSeconds({ ...this.shape(this.kinds[0], 1, () => 0.5), tu: Math.sqrt(this.L / G), td: this.tda });
@@ -59,10 +59,10 @@ export class WaveField {
     const b = this.def, a = this.s.angle, q = (v, n, d) => v ? mix(v[0], v[1], r(n)) : d;
     return { kind: k.key, name: k.name, dir: b.dir * (k.dir || 1), tan: Math.tan(clamp(q(k.angle, 21, b.angle) * a / b.angle, 4, 75) * Math.PI / 180), at: b.dir * q(k.at, 22, 0), dx: q(k.out, 23, 0) - b.seaward * (size - 1), limit: q(k.limit, 24, this.old), fast: q(k.fast, 25, 1000), after: k.after || 1, reach: k.reach || b.reach, wedge: k.wedge ?? 1, hollow: q(k.hollow, 26, 0) };
   }
-  // The kind of wave i. A kind with set = 1 or -1 comes more often among the big or small waves of a set, by as much as it comes less often among the others.
+  // The kind of wave i. A kind with set = 1 or -1 comes more often among the big or small waves of a set, by as much as it comes less often among the others (lean: less so when the main kind has no share left to give).
   pick(i, e) {
     const { kinds: K, s } = this; if (s.kind) return K.find(k => k.key === s.kind); let u = hash(i, s.seed + 60); // with seed 1 the first waves shown, 2 to 4, are of the main kind
-    for (let n = K.length - 1; n; n--) if ((u -= this.shares[n] * (1 + (K[n].set || 0) * e)) < 0) return K[n]; return K[0];
+    for (let n = K.length - 1; n; n--) if ((u -= this.shares[n] * (1 + (K[n].set || 0) * this.lean * e)) < 0) return K[n]; return K[0];
   }
   // Swell schedule: wave i breaks at the peak at T. Without its kind's dx it would have been there at due. Sets rise and fall in size.
   wave(i) {

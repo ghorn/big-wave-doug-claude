@@ -110,6 +110,7 @@ void main(){
   body*=reefOn*(1.-ss(7.,12.5,j.tau-v.z));
  }
  float feather=(c>=0.&&c<=LAST)?exp(-pow((c-TIP)/(c<TIP?10.:6.),2.))*ss(-.45,.45,j.te)*reefOn*(1.-ss(.4,1.,post)):0.;
+ if(uKind[1].z<2.&&c>=0.&&c<=LAST){float s=(z-w.w)/(1.7*L),low=mix(TIP+2.,CAVE+16.,ss(.4,3.5,j.tau));feather=max(feather,exp(-s*s)*ss(CREST-6.,CREST+6.,c)*(1.-ss(low-16.,low,c))*ss(-.1,.5,j.tau)*(1.-ss(2.5,5.5,j.tau)));} // a wave that only caps: a patch of foam at the peak slides part way down and dies
  // time since whitewater last passed this patch of water, from this wave or the one before it; both strips of a joint use the same formula
  float ownAge=(j.crest-pos.x)/cb,own=ss(0.,L,pos.x-j.xr-.3*L)*ss(.4,1.2,post)*reefOn;
  Prev pj=prevClock;float Lp=uW[0].y,pAge=(pj.crest-label)/(.72*sqrt(9.81*Lp)),pr=ss(0.,Lp,label-pj.xr-.3*Lp)*(1.-ss(.25,.75,pj.open))*ss(.4,1.2,pj.te-uV[0].z);

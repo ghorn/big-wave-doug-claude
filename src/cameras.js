@@ -32,10 +32,11 @@ function pocket(field, w, t, tau) {
   return { x, z, L: Math.sqrt(w.L * field.L), s: w.dir }; // half way to a fixed distance, or a small wave would fill the frame like a big one
 }
 // Keeps pace with the peel, then eases to a stop at the end of the reef instead of halting dead. It never chases a part that falls all at once: it follows a reef line no straighter than
-// 0.65 of the break's usual one, stops where the wave starts to shut down, and near the peak if the whole wall goes together.
+// 0.65 of the break's usual one, stops where the wave starts to shut down, and near the peak if the whole wall goes together or the wave only caps.
 function glide(field, w, t, tau) {
-  const least = 0.65 * field.tan, tan = Math.max(w.tan, least), m = w.tan < least && w.after <= 1 ? w.reach * 0.35 : Math.min(w.reach * 0.9, w.after < 1 ? w.fast : Infinity), k = w.reach * 0.07;
-  const d = Math.abs(field.peelZ({ ...w, tan, after: Math.max(w.tan * w.after, least) / tan }, t, tau, { min: 0, max: 9 * m }) - w.zp), e = (d - m) / k; return w.zp + w.dir * Math.max(0, d - k * (e > 30 ? e : Math.log1p(Math.exp(e))));
+  const least = 0.65 * field.tan, tan = Math.max(w.tan, least), m = w.limit < 2 || w.tan < least && w.after <= 1 ? w.reach * 0.35 : Math.min(w.reach * 0.9, w.after < 1 ? w.fast : Infinity), k = w.reach * 0.07;
+  const v = { ...w, tan, after: Math.max(w.tan * w.after, least) / tan }, lead = 0.6 * (field.ride(v, m) - field.ride(w, m)); // slower than the break, so it sets off early
+  const d = Math.abs(field.peelZ(v, t + lead, tau, { min: 0, max: 9 * m }) - w.zp), e = (d - m) / k; return w.zp + w.dir * Math.max(0, d - k * (e > 30 ? e : Math.log1p(Math.exp(e))));
 }
 // Middle of the pocket under the falling lip, a little behind its landing: half way along the throw, half way between roof and face.
 // With no pocket to sit in, before the lip throws and once the foam has filled it, it waits on the water just in front.

@@ -19,9 +19,9 @@ export function ripples() { // slope along x, slope along z, height, for a tile 
   for (let i = 0; i < d.length; i += 3) top = Math.max(top, d[i] * d[i] + d[i + 1] * d[i + 1]); return tile = { d, top: Math.sqrt(top) };
 }
 
-// def.chop: significant heights in metres of the bands 26-37, 12-25, 6-12 and 3-6 m at two wind speeds (knots); between and beyond them the slider interpolates. rough: a multiplier, 0 for none.
+// def.chop: significant heights in metres of the bands 26-37, 12-25, 6-12 and 3-6 m at two wind speeds (knots); between them, and on to 28 knots, the slider follows a straight line. rough: a multiplier, 0 for none.
 export function makeRough(def, s) {
-  const c = def.chop, r = s.rough ?? 1, kn = Math.abs(s.wind), f = clamp((kn - c.knots[0]) / (c.knots[1] - c.knots[0]), -0.6, 1.6), hs = c.light.map((v, i) => r * Math.max(0.3 * v, mix(v, c.windy[i], f))), W = surfaceWind({ speed: kn * KNOT, dir: (s.windDir ?? 180) + (s.wind < 0 ? 180 : 0) });
+  const c = def.chop, r = s.rough ?? 1, kn = Math.abs(s.wind), f = Math.max(-0.6, (Math.min(kn, 28) - c.knots[0]) / (c.knots[1] - c.knots[0])), hs = c.light.map((v, i) => r * Math.max(0.3 * v, mix(v, c.windy[i], f))), W = surfaceWind({ speed: kn * KNOT, dir: (s.windDir ?? 180) + (s.wind < 0 ? 180 : 0) });
   // Waves longer than a few metres need kilometres of open water, so an offshore wind cannot make them: they still come in from the sea. Ripples follow the wind itself.
   const a = W.dir * Math.PI / 180, from = Math.atan2(Math.sin(a), Math.abs(Math.cos(a))), n = c.light[0] ? [2, 3, 3] : [0, 4, 4], spread = [-0.62, 0.33, -0.2, 0.8, 0.5, -0.85, 0.12, -0.42], w = [];
   n.forEach((m, b) => { for (let i = 0; i < m; i++) { const [lo, hi] = BANDS[b], k = TAU / (lo * (hi / lo) ** ((i + 0.5) / m)), d = from + spread[w.length]; w.push({ kx: k * Math.cos(d), kz: k * Math.sin(d), k, a: hs[b] / 4 * Math.sqrt(2 / m), om: Math.sqrt(9.81 * k), p: TAU * hash(w.length, s.seed + 40) }); } });

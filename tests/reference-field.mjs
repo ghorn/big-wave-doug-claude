@@ -21,8 +21,8 @@ export class ReferenceField extends WaveField {
     let x = base + L * (xm + this.fetch(col, row, w, 0)), y = L * j.amp * this.fetch(col, row, w, 1);
     if (col < 30) x = Math.max(x, j.rear); else if (col > LM.cave) x = Math.min(x, j.front);
     const taper = smooth(0, 0.9 * L, x - j.rear) * smooth(0, 0.9 * L, j.front - x); y *= taper;
-    o.D = L * this.fetch(col, row, w, 4); o.label = x + o.D; o.x = x; o.y = y;
-    o.u = sp * taper * this.life(j.tau, j.open) * this.fetch(col, row, w, 2); o.v = sp * j.amp * taper * this.fetch(col, row, w, 3); o.col = col; return o;
+    o.D = L * this.fetch(col, row, w, 4); o.label = x + o.D; o.x = x; o.y = y; o.row = row; o.k = taper * this.life(j.tau, j.open);
+    o.u = sp * o.k * this.fetch(col, row, w, 2); o.v = sp * j.amp * taper * this.fetch(col, row, w, 3); o.col = col; return o;
   }
   point(w, j, col, z, t, o = {}) { // with chop and steps: moved along the normal through its two neighbours
     const p = this.bare(w, j, col, z, t, o), a = this.bare(w, j, Math.max(0, col - span(col)), z, t), b = this.bare(w, j, Math.min(COLS - 1, col + span(col)), z, t), l = Math.hypot(b.x - a.x, b.y - a.y), tx = l > 1e-4 ? (b.x - a.x) / l : 1, ty = l > 1e-4 ? (b.y - a.y) / l : 0, q = l > 1e-4 ? Math.min(4.5, Math.max(0.25, Math.abs(b.label - a.label) / l)) : 1, f = this.fade(j, p.x); if (!this.R.on) return p;
@@ -38,11 +38,11 @@ export class ReferenceField extends WaveField {
   layers(x, z, t) {
     const { w, j } = this.owner(x, z, t), out = [], a = {}, b = {}; this.point(w, j, 0, z, t, a);
     if (x < a.x) return [this.flat(x, z, t, a.D, {}, this.fade(j, x))];
-    let p = a, q = b; const slice = this.slice(w, j, z, t, this.ragged(w, j, z)), slant = this.slant(w, z, t).k; // u is the part along x of water that moves across the crest line
+    let p = a, q = b; const slice = this.slice(w, j, z, t, this.ragged(w, j, z)); this.slant(w, z, t); // u is the part along x of water that moves across the crest line
     for (let c = 1; c < COLS; c++) {
       this.point(w, j, c, z, t, q);
       if ((p.x <= x) !== (q.x <= x)) {
-        const f = (x - p.x) / (q.x - p.x), h = { y: mix(p.y, q.y, f), u: slant * mix(p.u, q.u, f), v: mix(p.v, q.v, f), w: 0, col: c - 1 + f, tau: j.te, td: w.td, wave: w.i, up: q.x > p.x };
+        const f = (x - p.x) / (q.x - p.x), h = { y: mix(p.y, q.y, f), u: 0, v: mix(p.v, q.v, f), w: 0, col: c - 1 + f, tau: j.te, td: w.td, wave: w.i, up: q.x > p.x }; this.extras(w, p, q, f, mix(p.u, q.u, f), h);
         this.bumpy(slice, c - 1); this.bumpy(slice, c); this.feel(slice, c, f, x, h); out.push(h);
       }
       const s = p; p = q; q = s;

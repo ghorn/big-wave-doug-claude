@@ -25,12 +25,11 @@ export function plan(atlas) {
   plans.set(atlas, P = { runs, r0, r1 }); return P;
 }
 // Scratch for queries. Reused, never read before it is written, except that a crest already worked out for the same wave, z and t is not worked out again.
-const tilt = { x: 0, t: 0, a: 0, k: 1 }, J0 = () => ({ tau: 0, te: 0, open: 0, along: 0, xr: 0, amp: 0, shift: 0, row: 0, crest: 0, prev: 0, next: 0, front: 0, rear: 0 }), P0 = () => ({ D: 0, label: 0, x: 0, y: 0, u: 0, v: 0, col: 0, row: 0, k: 0 });
+const tilt = { x: 0, t: 0, a: 0, k: 1, s: 0, e: 0 }, J0 = () => ({ tau: 0, te: 0, open: 0, along: 0, xr: 0, amp: 0, shift: 0, row: 0, crest: 0, prev: 0, next: 0, front: 0, rear: 0 }), P0 = () => ({ D: 0, label: 0, x: 0, y: 0, u: 0, v: 0, col: 0, row: 0, k: 0 });
 const slots = Array.from({ length: 8 }, () => ({ w: null, z: 0, t: 0, j: J0() })), hits = Array.from({ length: COLS }, () => ({ y: 0, nx: 0, ny: 0, nz: 0, u: 0, v: 0, w: 0, turbulence: 0, dx: 0, dy: 0, du: 0, dv: 0, dw: 0, ry: 0, ru: 0, rv: 0, col: 0, tau: 0, td: 0, wave: null, up: true })), pa = P0(), pb = P0(), ja = J0(), jb = J0();
 // Columns of one slice, worked out as they are asked for and kept for the last few slices: x y l row = the smooth section, X Y = with the chop and steps on it, q tx f = squeeze, how level, blend between waves, g b k = gains().
 const slice = () => ({ w: null, z: 0, t: 0, rag: 0, j: null, id: 0, had: new Int32Array(COLS), got: new Int32Array(COLS), ...Object.fromEntries(['x', 'y', 'l', 'row', 'X', 'Y', 'q', 'tx', 'ty', 'f', 'g', 'b', 'k'].map(k => [k, new Float64Array(COLS)])) }), slices = Array.from({ length: 8 }, slice); let turn = 0, stamp = 0;
 const bump = { l: 0, z: 0, v: 0, u: 0, w: 0, rh: 0, rl: 0, rz: 0, rv: 0, sl: 0, sz: 0, sv: 0, bl: 0, bz: 0, bv: 0, calm: 1 }, gain = { g: 0, b: 0, k: 0, q: 1 }, clear = o => { o.l = o.z = o.v = o.u = o.w = o.rh = o.rl = o.rz = o.rv = o.sl = o.sz = o.sv = o.bl = o.bz = o.bv = 0; o.calm = 1; return o; };
-const rowRate = (te, td) => te <= -T_PRE ? 0 : te <= 0 ? ROW_V / T_PRE : te <= td ? (ROW_T - ROW_V) / td : te >= td + T_POST ? 0 : (ROWS - 1 - ROW_T) * POST_K / (Math.log(1 + POST_K) * (T_POST + POST_K * (te - td)));
 const blend = (D, a, b, f, m) => { const n = WIDTH * CH; return mix(mix(D[a], D[a + n], f), mix(D[b], D[b + n], f), m); }; // one channel at a in section A and b in section B
 const roofOf = (L, n, y) => { let r = -1; for (let i = 0; i < n; i++) if (!L[i].up && L[i].y > y) r = i; return r; }; // the lowest roof; a body under it can never stand on the sheet above
 const underOf = (L, n, y, roof) => { for (let i = 0; i < n; i++) if (L[i].up && L[i].y <= y && (roof < 0 || L[i].y < L[roof].y)) return i; return n - 1; };
@@ -132,7 +131,7 @@ export class WaveField {
   // k: the sections run along x, but the water moves across the crest line, which slants by s metres in x per metre of z. A slice longer by sqrt(1 + s^2) than the true cross-section
   // must carry 1 / (1 + s^2) of its speed along x, and -s times that along z. Then water still moves with the surface, and no volume is lost, in three dimensions.
   slant(w, z, t) {
-    this.clock(w, z - 0.05, t, ja); this.clock(w, z + 0.05, t, jb); tilt.x = (jb.xr + jb.shift - ja.xr - ja.shift) * 10; tilt.a = (jb.amp - ja.amp) * 10; tilt.t = ja.te > -T_PRE ? (jb.te - ja.te) * 10 : 0;
+    this.clock(w, z - 0.05, t, ja); this.clock(w, z + 0.05, t, jb); tilt.x = (jb.xr + jb.shift - ja.xr - ja.shift) * 10; tilt.a = (jb.amp - ja.amp) * 10; tilt.t = ja.te > -T_PRE ? (jb.te - ja.te) * 10 : 0; if (this.R.on) { const s = 0.5 * (ja.shift + jb.shift), e = 0.5 * (ja.te + jb.te); this.clock(w, z, t + 0.02, ja); tilt.s = (ja.shift - s) * 50; tilt.e = (ja.te - e) * 50; }
     const row = rowOf2(0.5 * (ja.te + jb.te), w.td), r = Math.floor(row), f = row - r, C = this.flow.C, a = this.ia * ROWS + r, b = this.ib * ROWS + r, s = tilt.x + w.L * tilt.t * mix(mix(C[a], C[a + 1], f), mix(C[b], C[b + 1], f), w.m); tilt.k = 1 / (1 + s * s); return tilt;
   }
   // Speed along the wave and turbulence of surface water between columns c and c + 1 of the points a and b.
@@ -175,17 +174,25 @@ export class WaveField {
   // Finishes the hit between columns e - 1 and e: ripples, the normal in three dimensions, and the motion of the bumps on top of that of the water.
   // d.. and r.. keep the part of position and speed that belongs to the chop and steps, and to the ripples, for water().
   feel(s, e, g, x, h) {
-    const { w, j, z, t } = s, R = this.R, D = this.atlas.data, S = this.atlas.stride, L = w.L, i = e - 1, o = clear(bump), at = a => mix(a[i], a[e], g), q = at(s.q), f = at(s.f), label = at(s.l), k = at(s.k); let tx = at(s.tx), ty = at(s.ty), v = 0, along = 0; const l = Math.sqrt(tx * tx + ty * ty) || 1; tx /= l; ty /= l;
+    const { w, j, z, t } = s, R = this.R, D = this.atlas.data, S = this.atlas.stride, L = w.L, i = e - 1, o = clear(bump), at = a => mix(a[i], a[e], g), q = at(s.q), f = at(s.f), label = at(s.l), k = at(s.k); let tx = at(s.tx), ty = at(s.ty); const l = Math.sqrt(tx * tx + ty * ty) || 1; tx /= l; ty /= l;
     const x0 = at(s.x), y0 = at(s.y), dx = s.X[e] - s.X[i], dy = s.Y[e] - s.Y[i], m = Math.sqrt(dx * dx + dy * dy) || 1; let sx = dx / m, sy = dy / m, hl = 0, hz = 0; h.dx = x - x0; h.dy = h.y - y0; h.ry = h.ru = h.rv = h.du = h.dv = h.dw = 0;
+    // How column e - 1 + g of the smooth section moves along z and in time, with the reef's zero, the swell and the break clock: x, y and label.
+    // Differences over 0.08 of a clock unit, not of the row it is in, so speeds do not jump from row to row or when the lip lands.
+    const E = 0.04, rag = (RAG[i] + RAG[e]) / 2 * s.rag, live = j.te > -T_PRE, r1 = rowOf2(j.te + E, w.td), r0 = rowOf2(j.te - E, w.td), c1 = rag ? rowOf2(j.te + rag + E, w.td) : r1, c0 = rag ? rowOf2(j.te + rag - E, w.td) : r0, K = WIDTH * CH, ga = (1 - w.m) / (2 * E), gb = w.m / (2 * E);
+    const P1 = Math.floor(c1), p1 = c1 - P1, P0 = Math.floor(c0), p0 = c0 - P0, A1 = this.ia * S + (P1 * WIDTH + i) * CH, A0 = this.ia * S + (P0 * WIDTH + i) * CH, to = (this.ib - this.ia) * S, two = o => (1 - g) * mix(D[o], D[o + K], p1) + g * mix(D[o + CH], D[o + CH + K], p1), old = o => (1 - g) * mix(D[o], D[o + K], p0) + g * mix(D[o + CH], D[o + CH + K], p0), rate = o => ga * (two(A1 + o) - old(A0 + o)) + gb * (two(A1 + to + o) - old(A0 + to + o));
+    const X = live ? L * ((this.fetch(META, r1, w, 0) - this.fetch(META, r0, w, 0)) / (2 * E) + rate(0)) : 0, Y = live ? L * j.amp * rate(1) : 0, N = live ? X + L * rate(4) : 0, xz = tilt.x + X * tilt.t, lz = tilt.x + N * tilt.t, yz = Y * tilt.t + (j.amp ? y0 * tilt.a / j.amp : 0);
     if (R.on && k > 0) {
-      this.waves(x, label, z, t, f, o); const G = at(s.g); let b = at(s.b), c = 0; if (w.shelf) { c = k * lower(mix(1, q, f), tx, ty); shelf(w.shelf, label, z, j.te, w.td, 1 / w.tu, o); } if (R.boils.length) { boil(R, x, z, t, o); b *= o.calm; }
-      v = G * o.v + c * o.sv + k * o.bv; along = G * o.u; hl = G * o.l + c * o.sl; hz = G * o.z + c * o.sz + k * o.bz; const r = b * o.rl * (f ? q : 1), nx = sx - r * sy, ny = sy + r * sx, n = Math.sqrt(nx * nx + ny * ny); sx = nx / n; sy = ny / n; hl += b * o.rl; hz += b * o.rz;
-      h.ry = b * o.rh / Math.max(0.05, Math.abs(tx)); h.y += h.ry; h.du = along * tx - v * ty * f; h.dv = along * ty + v * tx; h.dw = G * o.w; h.ru = -b * o.rv * ty * f; h.rv = b * o.rv * tx; h.u += h.du + h.ru; h.v += h.dv + h.rv; h.w += h.dw;
+      const G = at(s.g), Q = mix(1, q, f), H = this.waves(x0, label, z, t, f, o); let up = G * H, b = at(s.b), c = 0, H2 = 0; if (w.shelf) { c = lower(Q, tx, ty); H2 = c * shelf(w.shelf, label, z, j.te, w.td, tilt.e, o); c *= k; } if (R.boils.length) { H2 += boil(R, x0, z, t, o); b *= o.calm; } up += k * H2;
+      hl = G * o.l + c * o.sl; hz = G * o.z + c * o.sz + k * o.bz; const bx = s.x[e] - s.x[i], by = s.y[e] - s.y[i], M = Math.sqrt(bx * bx + by * by) || 1;
+      // Columns are up to a few metres apart and run through the water at the speed of the wave: height read off the straight line between two of them would shake a board. Where the surface is not steep, take the bumps at this very spot.
+      const flat = smooth(0.35, 0.6, tx); if (flat > 0) { const X = bx / M - by / M * (hl + k * o.bl) * Q, Y = by / M + bx / M * (hl + k * o.bl) * Q, n = Math.sqrt(X * X + Y * Y), F = X > 0.2 * n ? flat * smooth(0.2, 0.4, X / n) : 0; if (F > 0) { h.y += F * (y0 + up * tx + (x - x0 + up * ty * f) * Y / X - h.y); h.dy = h.y - y0; sx += F * (X / n - sx); sy += F * (Y / n - sy); } }
+      // Rate of rise as this water feels it: the bumps move by themselves, and the water may slide past them, both on its label and through the columns that set their strength. a: speed along the section past the columns.
+      const a = (h.u - tilt.s - X * tilt.e - h.w * xz) * tx + (h.v - Y * tilt.e - h.w * yz) * ty, dl = f * (tilt.s + N * tilt.e + h.w * lz + a * (s.l[e] - s.l[i]) / M) + (1 - f) * h.u, d = 2e-3, u = f * clamp(d * a / M, -2, 2), V = i + g; gains(R, x0, z, V, j.te, w.td, q, tx, f, gain); const g0 = gain.g, b0 = gain.b, k0 = gain.k; gains(R, x0 + d * h.u, z, V + u, j.te + d * tilt.e, w.td, Math.max(0.25, q + u * (s.q[e] - s.q[i])), tx + u * (s.tx[e] - s.tx[i]), f, gain);
+      const v = G * o.v + c * o.sv + k * o.bv + hl * dl + k * o.bl * h.u + hz * h.w + ((gain.g - g0) * H + (gain.k - k0) * H2) / d, rv = b * (o.rv + o.rl * dl + o.rz * h.w) + (gain.b - b0) * o.calm * o.rh / d, along = G * o.u; hl += b * o.rl; hz += b * o.rz;
+      hz += k * o.bl * xz; const r = b * o.rl * Q, nx = sx - r * sy, ny = sy + r * sx, n = Math.sqrt(nx * nx + ny * ny); sx = nx / n; sy = ny / n;
+      h.ry = b * o.rh / Math.max(0.05, Math.abs(tx)); h.y += h.ry; h.du = along * tx - v * ty * f; h.dv = along * ty + v * tx; h.dw = G * o.w; h.ru = -rv * ty * f; h.rv = rv * tx; h.u += h.du + h.ru; h.v += h.dv + h.rv; h.w += h.dw;
     }
-    // Along z: how column e - 1 + g moves with the reef's zero and the break clock, then the slope of the bumps there.
-    const rate = rowRate(j.te, w.td) * tilt.t, step = (c, n) => { const r = Math.floor(s.row[c]), a = this.ia * S + (r * WIDTH + c) * CH + n, b = this.ib * S + (r * WIDTH + c) * CH + n, K = WIDTH * CH; return mix(D[a + K] - D[a], D[b + K] - D[b], w.m); }, r = Math.floor(j.row), K = WIDTH * CH, A = this.ia * S + (r * WIDTH + META) * CH, B = this.ib * S + (r * WIDTH + META) * CH;
-    const xz = tilt.x + L * rate * (mix(D[A + K] - D[A], D[B + K] - D[B], w.m) + mix(step(i, 0), step(e, 0), g)), lz = xz + L * rate * mix(step(i, 4), step(e, 4), g), b = hl * lz + hz, yz = L * j.amp * rate * mix(step(i, 1), step(e, 1), g) + (j.amp ? y0 * tilt.a / j.amp : 0);
-    const nz = sy * (xz - b * ty * f) - sx * (yz + b * tx), n = Math.sqrt(1 + nz * nz); h.nx = -sy / n; h.ny = sx / n; h.nz = nz / n;
+    const b = hl * lz + hz, nz = sy * (xz - b * ty * f) - sx * (yz + b * tx), O = Math.sqrt(1 + nz * nz); h.nx = -sy / O; h.ny = sx / O; h.nz = nz / O;
   }
   // Every water surface at (x, z), top first. One layer on open water; three where the lip overhangs.
   layers(x, z, t) { const n = this.cross(x, z, t), out = []; for (let i = 0; i < n; i++) { const h = hits[i]; out.push({ y: h.y, nx: h.nx, ny: h.ny, nz: h.nz, u: h.u, v: h.v, w: h.w, turbulence: h.turbulence, col: h.col, tau: h.tau, td: h.td, wave: h.wave, up: h.up }); } return out; }

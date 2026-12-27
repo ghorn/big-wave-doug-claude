@@ -25,7 +25,7 @@ uniform vec4 uB2;                        // wedge wedgeWidth layerA layerB
 uniform vec4 uRx[2],uRz[2],uRa[2],uRp[2]; // chop: kx, kz, height and phase of eight waves
 uniform vec4 uRg;                        // sum of their slopes, share of it along x, gain on the face, ripple height
 uniform float uRb;                       // strongest ripples allowed
-uniform vec4 uSh[2];                     // shelf: A z0 l0 half | m tread riser q
+uniform vec4 uSh[2];                     // shelf: A z0 l0 half | m tread riser
 uniform vec4 uBo[2];                     // boils: x z radius height now
 uniform vec4 uW[3];                      // prev,self,next: t-T, L, tu, zp
 uniform vec4 uV[3];                      // m seed td index
@@ -77,9 +77,9 @@ Bump bumps(J j,float c,float x,float z,float label,vec2 ds,float dl,float fd){
  if(W<=0.||uRg.x<=0.)return b;
  float on=c<0.?0.:ss(-3.,-1.,j.te)*ss(46.,62.,c)*(1.-ss(160.,182.,c)),G=(1.+.25*(sin(.083*x+.031*z+1.)+sin(.052*z-.049*x+4.)))*sqrt(q)*mix(1.,uRg.z,on),g=W*min(G,${f(CAP.chop)}/(uRg.x*sqrt(q*q*uRg.y+1.-uRg.y)));
  vec2 u=vec2(0),v=u;float h=0.;if(fd>0.)h+=fd*chop(vec2(label,z),u);if(fd<1.)h+=(1.-fd)*chop(vec2(x,z),v);u=mix(v,u,fd)*g;b.h=h*g;b.l=u.x;b.z=u.y;b.rip=W*min(G*uRg.w,uRb/max(1.,q));
- if(uSh[0].x>0.&&c>=0.){vec4 H=uSh[0],K=uSh[1];float a=(z-H.y)/H.w,m=label-H.z-K.x*(z-H.y),e=K.y+K.z;if(abs(a)<1.&&m>0.&&m<e){
-  float E=(1.-a*a)*(1.-a*a),A=H.x*W*min(1.,K.w/q)*ss(-2.8,-1.4,j.te)*(1.-ss(.45*td,td,j.te)),s=ss(0.,K.y,m)-ss(K.y,e,m),sl=E*A*(dss(0.,K.y,m)-dss(K.y,e,m));b.h+=A*E*s;b.l+=sl;b.z+=A*s*-4.*a*(1.-a*a)/H.w-K.x*sl;}}
- for(int i=0;i<2;i++)if(uBo[i].w>0.){vec2 a=(vec2(x,z)-uBo[i].xy)/uBo[i].z;float d=dot(a,a),e=d>16.?0.:exp(-d),A=W*uBo[i].w;b.h+=A*(1.-.7*d)*e;a*=A*e*-2.*(1.7-.7*d)/uBo[i].z;b.l+=a.x;b.z+=a.y;b.rip*=1.-.85*e;}
+ if(uSh[0].x>0.&&c>=0.){vec4 H=uSh[0],K=uSh[1];float a=(z-H.y)/H.w,st=(l>1e-4?abs(ds.y)/l:0.)/max(tx,.05),m=label-H.z-K.x*(z-H.y),e=K.y+K.z;if(abs(a)<1.&&m>0.&&m<e){
+  float E=(1.-a*a)*(1.-a*a),A=H.x*W*clamp((${f(CAP.step)}-st)/(1.+${f(CAP.step)}*st)/(.577*q),0.,1.)*ss(-2.4,-1.,j.te)*(1.-ss(.45*td,td,j.te)),s=ss(0.,K.y,m)-ss(K.y,e,m),sl=E*A*(dss(0.,K.y,m)-dss(K.y,e,m));b.h+=A*E*s;b.l+=sl;b.z+=A*s*-4.*a*(1.-a*a)/H.w-K.x*sl;}}
+ for(int i=0;i<2;i++)if(uBo[i].w>0.){vec2 a=(vec2(x,z)-uBo[i].xy)/uBo[i].z;float d=dot(a,a),e=d>16.?0.:exp(-d),A=W*uBo[i].w;b.h+=A*(1.-.7*d)*e;a*=A*e*-2.*(1.7-.7*d)/uBo[i].z;b.l+=a.x;b.z+=a.y;}
  return b;}
 `;
 export const PARITY_VS = `#version 300 es
@@ -239,6 +239,7 @@ export const WATER_FS = `#version 300 es
 precision highp float;precision highp int;
 in vec3 vPos;in vec3 vN;in vec3 vT;in vec4 vUV;in vec4 vS;in vec4 vK;in vec4 vF;in vec4 vQ;in vec3 vR;out vec4 o;
 uniform vec4 uRr;                        // ripple tile: cos and sin of the wind over its size, how far it has slid, steepest slope times size
+uniform vec4 uBo[2];                     // boils, as in SURFACE
 uniform sampler2D uDet,uFoam,uBil,uEnv,uWake,uRip;uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uDeep,uScat,uAbs,uBot;uniform vec4 uM; // clarity bed L wind
 uniform vec4 uT;                         // time, exposure, debug mode, lagoon
 uniform vec4 uWk;                        // wake patch: x0 z0 1/size on
@@ -255,9 +256,12 @@ void main(){
  float lk=1./sqrt(uM.z/10.);vec2 uv=vUV.xy;float t=uT.x,pn=ss(.22,.68,.65*vQ.w+.35*vUV.w);
  // slopes ride with the water, so ripples are drawn up the face. d1: the ripples a board feels, on the label (vUV.z) of a wave and on x between waves. d2, d3: finer still, for the light only
  vec2 r1=vec2(uRr.x*vUV.z+uRr.y*uv.y-uRr.z,uRr.x*uv.y-uRr.y*vUV.z),r2=vec2(uRr.x*vPos.x+uRr.y*uv.y-uRr.z,uRr.x*uv.y-uRr.y*vPos.x),r2x=dFdx(r2),r2y=dFdy(r2);
- vec4 d1=texture(uRip,r1);if(vR.z<.995)d1=mix(textureGrad(uRip,r2,r2x,r2y),d1,vR.z);vec2 rs1=(d1.xy-.5)*uRr.w;rs1=vec2(uRr.x*rs1.x-uRr.y*rs1.y,uRr.y*rs1.x+uRr.x*rs1.y)*vR.xy;
+ vec4 d1=texture(uRip,r1);if(vR.z<.995)d1=mix(textureGrad(uRip,r2,r2x,r2y),d1,vR.z);
+ {float w=.5*ss(45.,130.,dist);if(w>0.){mat2 M=mat2(.655,.268,-.268,.655);vec4 e=textureGrad(uRip,M*r2+.37,M*r2x,M*r2y);d1=.5+((d1-.5)*(1.-w)+vec4((e.xy-.5)*M/.708,e.zw-.5)*w)/sqrt(1.-2.*w+2.*w*w);}} // far off the repeats of the tile would line up, so a second copy, turned and larger, is laid over it
+ vec2 rs1=(d1.xy-.5)*uRr.w;rs1=vec2(uRr.x*rs1.x-uRr.y*rs1.y,uRr.y*rs1.x+uRr.x*rs1.y)*vR.xy;
  vec4 d2=texture(uDet,uv.yx*.171*lk-vec2(.021,.015)*t),d3=texture(uDet,uv*.63*lk+vec2(-.05,.03)*t);
- float far=exp(-dist/(55.*uM.z));vec2 sl=rs1+((d2.xy-.5)*.50*far+(d3.xy-.5)*.42*exp(-dist/(12.*uM.z)))*(.26+.024*uM.w)*mix(1.,.62,ss(.02,.35,vS.w));
+ float far=exp(-dist/(55.*uM.z)),calm=1.;vec2 rim=vec2(0);for(int i=0;i<2;i++)if(uBo[i].w>0.){vec2 e=(vPos.xz-uBo[i].xy)/uBo[i].z;float r=length(e)+1e-3;calm*=1.-.9*exp(-r*r*r);r-=1.25+.12*sin(atan(e.y,e.x)*3.+t*.4);rim+=normalize(e)*exp(-9.*r*r)*sin(11.*r-3.*t)*uBo[i].w;} // water welling up over the reef is slick, with a ring of small waves pushed up around it
+ vec2 sl=rim+calm*rs1+calm*((d2.xy-.5)*.50*far+(d3.xy-.5)*.42*exp(-dist/(12.*uM.z)))*(.26+.024*uM.w)*mix(1.,.62,ss(.02,.35,vS.w));
  vec2 wk=vec2(0);float wfoam=0.;
  if(uWk.w>.5){vec2 q=(vUV.zy-uWk.xy)*uWk.z;if(all(greaterThan(q,vec2(.01)))&&all(lessThan(q,vec2(.99)))){vec4 W=texture(uWake,q);float e=1./256.;wk=vec2(texture(uWake,q+vec2(e,0)).x-texture(uWake,q-vec2(e,0)).x,texture(uWake,q+vec2(0,e)).x-texture(uWake,q-vec2(0,e)).x)*uWk.z*128.;wfoam=W.z;}}
  vec3 Tz=normalize(vec3(0,0,1)-N*N.z);vec3 n=normalize(N-(sl.x+wk.x)*vT*1.-(sl.y+wk.y)*Tz);
@@ -286,7 +290,7 @@ void main(){
  vec3 c=mix(body,refl,F)+uSunCol*min(spec*3.,6.);
  // ---- foam
  float fk=lk*.055,fl=.055*mix(lk,1.,.75),face=ss(CREST-2.,TIP+6.,vS.x)*(1.-ss(150.,190.,vS.x))*ss(-3.,-.6,vS.z);vec4 f1=vec4(0),f2=f1,f3=f1; // turned off the axes of the wave and warped by the slow noise, or the tile repeats in rows
- vec2 fc1=mat2(.84,.54,-.54,.84)*uv*fl+.02*(d1.xy-.5)+uM.z*vec2(.029*vQ.w,.017*vUV.w),fx=dFdx(fc1),fy=dFdy(fc1);
+ vec2 fc1=mat2(.84,.54,-.54,.84)*uv*fl+.02*(d2.xy-.5)+uM.z*vec2(.029*vQ.w,.017*vUV.w),fx=dFdx(fc1),fy=dFdy(fc1);
  bool foamy=vF.x>.004||vF.y>.021||wfoam>0.;
  if(foamy||(face>0.&&vF.x>0.)){f1=textureGrad(uFoam,fc1,fx,fy);}
  if(foamy){f2=textureGrad(uFoam,uv.yx*fl*2.7+.4,ux.yx*fl*2.7,uy.yx*fl*2.7);f3=textureGrad(uFoam,uv*fl*9.,ux*fl*9.,uy*fl*9.);}
@@ -296,8 +300,8 @@ void main(){
   foam=max(foam,.95*ss(0.,.34,vF.y*.82-1.+textureGrad(uFoam,q*a+.1,ex*a,ey*a).a*.55+textureGrad(uFoam,q*b+.4,ex*b,ey*b).r*.55+(f3.r-.3)*.35));}
  foam=max(foam,ss(.25,.8,wfoam*(.5+f2.r)));
  // streaks on the face: foam lines stretched by the label field
- vec2 sc=vec2(uv.x*fk*.22+.1*d1.x,uv.y*fk*.83+.12*d2.b),sx=dFdx(sc),sy=dFdy(sc);
- if(face>0.){float s1=textureGrad(uFoam,sc,sx,sy).b*(.2+.9*d1.b)*.60+textureGrad(uFoam,vec2(uv.x*fk*.6,uv.y*fk*4.7),ux*fk*vec2(.6,4.7),uy*fk*vec2(.6,4.7)).r*.75;foam=max(foam,(.05+.30*D+.10*vF.w)*face*ss(.50,1.0,s1+.30*D));}
+ vec2 sc=vec2(uv.x*fk*.22+.1*d2.x,uv.y*fk*.83+.12*d2.b),sx=dFdx(sc),sy=dFdy(sc);
+ if(face>0.){float s1=textureGrad(uFoam,sc,sx,sy).b*(.2+.9*d2.b)*.60+textureGrad(uFoam,vec2(uv.x*fk*.6,uv.y*fk*4.7),ux*fk*vec2(.6,4.7),uy*fk*vec2(.6,4.7)).r*.75;foam=max(foam,(.05+.30*D+.10*vF.w)*face*ss(.50,1.0,s1+.30*D));}
  // Whitewater: one read per scale in the roller frame, one in still water, and both only where they meet.
  float body2=vK.w,hgt=0.,thick=0.;vec2 rs2=vec2(0);vec4 b1=vec4(0),b2=b1;
  if(body2>.02){float ka=fk*1.5,kc=ka*2.9,run=.5*sqrt(9.81*uM.z)*t;vec2 h=vec2(0,.7),q=vec2(vQ.x-run,uv.y),q2=vec2(vQ.y,uv.y);

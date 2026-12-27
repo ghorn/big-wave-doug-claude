@@ -1,6 +1,6 @@
 // The plain brute-force query that src/field.js must reproduce: walk the waves in order, then build all 200 surface points.
 // Kept for tests and the benchmark only. Clock, swell, chop, fade, the slant of the crest line, the strength of the bumps and what ripples add to a hit are shared, because the query does not change them.
-import { WaveField, CH, G, smooth, rowOf2 } from '../src/field.js'; import { COLS, WIDTH, META, LM } from '../src/layout.js'; import { atlas } from './helpers.mjs'; import { span, gains, shelf, boil } from '../src/rough.js';
+import { WaveField, CH, G, smooth, rowOf2 } from '../src/field.js'; import { COLS, WIDTH, META, LM } from '../src/layout.js'; import { atlas } from './helpers.mjs'; import { span, gains, shelf, lower, boil } from '../src/rough.js';
 const mix = (a, b, f) => a + (b - a) * f;
 export const reference = (k, s) => new ReferenceField(atlas, k, s);
 export class ReferenceField extends WaveField {
@@ -26,7 +26,7 @@ export class ReferenceField extends WaveField {
   }
   point(w, j, col, z, t, o = {}) { // with chop and steps: moved along the normal through its two neighbours
     const p = this.bare(w, j, col, z, t, o), a = this.bare(w, j, Math.max(0, col - span(col)), z, t), b = this.bare(w, j, Math.min(COLS - 1, col + span(col)), z, t), l = Math.hypot(b.x - a.x, b.y - a.y), tx = l > 1e-4 ? (b.x - a.x) / l : 1, ty = l > 1e-4 ? (b.y - a.y) / l : 0, q = l > 1e-4 ? Math.min(4.5, Math.max(0.25, Math.abs(b.label - a.label) / l)) : 1, f = this.fade(j, p.x); if (!this.R.on) return p;
-    const k = gains(this.R, p.x, z, col, j.te, w.td, q, tx, f, {}), h = k.g * mix(this.chop(p.x, z, t), this.chop(p.label, z, t), f) + k.k * ((w.shelf ? Math.min(1, w.shelf.q / k.q) * shelf(w.shelf, p.label, z, j.te, w.td, 0) : 0) + boil(this.R, p.x, z, t));
+    const k = gains(this.R, p.x, z, col, j.te, w.td, q, tx, f, {}), h = k.g * mix(this.chop(p.x, z, t), this.chop(p.label, z, t), f) + k.k * ((w.shelf ? lower(k.q, tx, ty) * shelf(w.shelf, p.label, z, j.te, w.td, 0) : 0) + boil(this.R, p.x, z, t));
     p.y += h * tx; if (col > 0 && col < COLS - 1) p.x -= h * ty * f; return p;
   }
   owner(x, z, t) { // which wave strip covers x

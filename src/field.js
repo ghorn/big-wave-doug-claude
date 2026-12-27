@@ -2,7 +2,7 @@
 // tests/parity checks that the two agree. Nothing here keeps state, so any instant can be
 // evaluated directly: seek, replay, rollback and network sync need no history.
 import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, rowOf, tauOf } from './layout.js';
-import { BREAKS } from './breaks.js'; import { flowOf, outline, flowAt, bedAt } from './flow.js'; import { makeRough, sea, span, gains, shelfOf, shelf, boil, TILE } from './rough.js';
+import { BREAKS } from './breaks.js'; import { flowOf, outline, flowAt, bedAt } from './flow.js'; import { makeRough, sea, span, gains, shelfOf, shelf, lower, boil, TILE } from './rough.js';
 export const G = 9.81, CH = 8;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f;
 export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -120,7 +120,7 @@ export class WaveField {
   bumpy(s, c) {
     if (s.got[c] === s.id) return; s.got[c] = s.id; const k = span(c), a = Math.max(0, c - k), b = Math.min(COLS - 1, c + k); this.smooth(s, a); this.smooth(s, c); this.smooth(s, b);
     const { w, j, z, t } = s, R = this.R, x = s.x[c], ex = s.x[b] - s.x[a], ey = s.y[b] - s.y[a], l = Math.sqrt(ex * ex + ey * ey), ok = l > 1e-4, tx = ok ? ex / l : 1, ty = ok ? ey / l : 0, q = ok ? clamp(Math.abs(s.l[b] - s.l[a]) / l, 0.25, 4.5) : 1, f = this.fade(j, x); let h = 0; gain.g = gain.b = gain.k = 0;
-    s.tx[c] = tx; s.ty[c] = ty; s.f[c] = f; if (R.on) { gains(R, x, z, c, j.te, w.td, q, tx, f, gain); if (gain.k > 0) { h = gain.g * this.waves(x, s.l[c], z, t, f); if (w.shelf) h += gain.k * Math.min(1, w.shelf.q / gain.q) * shelf(w.shelf, s.l[c], z, j.te, w.td, 0); if (R.boils.length) h += gain.k * boil(R, x, z, t); } }
+    s.tx[c] = tx; s.ty[c] = ty; s.f[c] = f; if (R.on) { gains(R, x, z, c, j.te, w.td, q, tx, f, gain); if (gain.k > 0) { h = gain.g * this.waves(x, s.l[c], z, t, f); if (w.shelf) h += gain.k * lower(gain.q, tx, ty) * shelf(w.shelf, s.l[c], z, j.te, w.td, 0); if (R.boils.length) h += gain.k * boil(R, x, z, t); } }
     s.q[c] = q; s.g[c] = gain.g; s.b[c] = gain.b; s.k[c] = gain.k; s.X[c] = x - (c && c < COLS - 1 ? h * ty * f : 0); s.Y[c] = s.y[c] + h * tx;
   }
   // Surface point for column col (0..COLS-1) of wave w, as the mesh is drawn: chop and steps, but not the ripples. j is from joints().
@@ -178,7 +178,7 @@ export class WaveField {
     const { w, j, z, t } = s, R = this.R, D = this.atlas.data, S = this.atlas.stride, L = w.L, i = e - 1, o = clear(bump), at = a => mix(a[i], a[e], g), q = at(s.q), f = at(s.f), label = at(s.l), k = at(s.k); let tx = at(s.tx), ty = at(s.ty), v = 0, along = 0; const l = Math.sqrt(tx * tx + ty * ty) || 1; tx /= l; ty /= l;
     const x0 = at(s.x), y0 = at(s.y), dx = s.X[e] - s.X[i], dy = s.Y[e] - s.Y[i], m = Math.sqrt(dx * dx + dy * dy) || 1; let sx = dx / m, sy = dy / m, hl = 0, hz = 0; h.dx = x - x0; h.dy = h.y - y0; h.ry = h.ru = h.rv = h.du = h.dv = h.dw = 0;
     if (R.on && k > 0) {
-      this.waves(x, label, z, t, f, o); const G = at(s.g); let b = at(s.b), c = 0; if (w.shelf) { c = k * Math.min(1, w.shelf.q / Math.max(q, 0.25)); shelf(w.shelf, label, z, j.te, w.td, 1 / w.tu, o); } if (R.boils.length) { boil(R, x, z, t, o); b *= o.calm; }
+      this.waves(x, label, z, t, f, o); const G = at(s.g); let b = at(s.b), c = 0; if (w.shelf) { c = k * lower(mix(1, q, f), tx, ty); shelf(w.shelf, label, z, j.te, w.td, 1 / w.tu, o); } if (R.boils.length) { boil(R, x, z, t, o); b *= o.calm; }
       v = G * o.v + c * o.sv + k * o.bv; along = G * o.u; hl = G * o.l + c * o.sl; hz = G * o.z + c * o.sz + k * o.bz; const r = b * o.rl * (f ? q : 1), nx = sx - r * sy, ny = sy + r * sx, n = Math.sqrt(nx * nx + ny * ny); sx = nx / n; sy = ny / n; hl += b * o.rl; hz += b * o.rz;
       h.ry = b * o.rh / Math.max(0.05, Math.abs(tx)); h.y += h.ry; h.du = along * tx - v * ty * f; h.dv = along * ty + v * tx; h.dw = G * o.w; h.ru = -b * o.rv * ty * f; h.rv = b * o.rv * tx; h.u += h.du + h.ru; h.v += h.dv + h.rv; h.w += h.dw;
     }

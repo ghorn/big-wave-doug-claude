@@ -3,7 +3,7 @@
 // Steps: a shelf that climbs the face of some waves, and boils that stay over one spot of the reef. All of it is displaced along the surface normal, in the plane of the section.
 import { surfaceWind, KNOT } from './wind.js';
 export const BANDS = [[26, 37], [12, 25], [6, 12], [3, 6], [1.5, 3], [0.8, 1.5]]; // metres
-export const CAP = { chop: 0.42, ripple: 0.36, step: 0.5 }; // steepest slope each part may reach. A sine wave breaks near 0.45
+export const CAP = { chop: 0.42, ripple: 0.36, step: 2.6 }; // steepest slope each part may reach, over the face it is on. A sine wave breaks near 0.45. For steps it is face and step together, 69 degrees
 export const TILE = { size: 24, n: 256, drift: 1.8, decay: 2.1 }; // metres, samples across, m/s downwind (the speed of a 2 m wave), 1/m below the surface
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, dss = (a, b, x) => { x = (x - a) / (b - a); return x <= 0 || x >= 1 ? 0 : 6 * x * (1 - x) / (b - a); };
 const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }, TAU = 2 * Math.PI;
@@ -58,15 +58,17 @@ export function gains(R, x, z, c, te, td, q, tx, fade, o) {
 export function shelfOf(R, def, s, i, L, zp, at) {
   const d = def.shelf; if (!d || !R.on || hash(i, s.seed + 13) >= d.share * clamp(s.sets, 0, 1) * (s.shelves ?? 1) * mix(1, d.windy, clamp((Math.abs(s.wind) - def.chop.knots[0]) / (def.chop.knots[1] - def.chop.knots[0]), 0, 1))) return null;
   const h = k => hash(i, s.seed + 13 + k), z0 = zp + def.dir * def.reach * mix(0.12, 0.6, h(1)), A = mix(d.height[0], d.height[1], h(2) ** 1.6) * L / def.scale, e = at(z0), m = d.skew * mix(0.5, 1.5, h(3)) * (at(z0 + 1) - e);
-  const tread = 7 * Math.sqrt(A) + 2, riser = 5 * A; return { A, z0, l0: e + 0.12 * L - tread, half: 0.75 * mix(d.width[0], d.width[1], h(4)), m, tread, riser, q: CAP.step * riser / (1.5 * A) };
+  const tread = 1.5 + 3.5 * A, riser = 2.6 * A; return { A, z0, l0: e + 0.12 * L - tread - riser / 2, half: 0.75 * mix(d.width[0], d.width[1], h(4)), m, tread, riser }; // the drop is half way up the face as that turns vertical
 }
-// Height of the shelf; with o also its slopes sl, sz and rate sv. Shows from a clock of -2.8 and is gone when the lip reaches the water.
+// Share of its height a shelf keeps where the face is steep or the water squeezed: together they stay below CAP.step. tx, ty: direction of the section.
+export const lower = (q, tx, ty) => { const T = Math.abs(ty) / Math.max(tx, 0.05); return clamp((CAP.step - T) / (1 + CAP.step * T) / (0.577 * q), 0, 1); }; // 0.577: the drop's own steepest slope, 1.5 A / riser
+// Height of the shelf; with o also its slopes sl, sz and rate sv. Shows from a clock of -2.4 and is gone when the lip reaches the water.
 export function shelf(H, label, z, te, td, rate, o) {
   const u = (z - H.z0) / H.half; if (o) o.sl = o.sz = o.sv = 0; if (u <= -1 || u >= 1) return 0; const l = label - H.l0 - H.m * (z - H.z0), b = H.tread + H.riser; if (l <= 0 || l >= b) return 0;
-  const e = (1 - u * u) ** 2, on = ss(-2.8, -1.4, te), off = 1 - ss(0.45 * td, td, te), f = ss(0, H.tread, l) - ss(H.tread, b, l), h = H.A * e * f * on * off;
-  if (o) { const fl = H.A * on * off * (dss(0, H.tread, l) - dss(H.tread, b, l)); o.sl = e * fl; o.sz = H.A * on * off * f * -4 * u * (1 - u * u) / H.half - H.m * o.sl; o.sv = H.A * e * f * rate * (dss(-2.8, -1.4, te) * off - on * dss(0.45 * td, td, te)); } return h;
+  const e = (1 - u * u) ** 2, on = ss(-2.4, -1, te), off = 1 - ss(0.45 * td, td, te), f = ss(0, H.tread, l) - ss(H.tread, b, l), h = H.A * e * f * on * off;
+  if (o) { const fl = H.A * on * off * (dss(0, H.tread, l) - dss(H.tread, b, l)); o.sl = e * fl; o.sz = H.A * on * off * f * -4 * u * (1 - u * u) / H.half - H.m * o.sl; o.sv = H.A * e * f * rate * (dss(-2.4, -1, te) * off - on * dss(0.45 * td, td, te)); } return h;
 }
 // Water rising off the reef: a smooth dome in a slight ring-shaped dip. x and z are fixed points on the reef. o: bl, bz slopes, bv rate. Returns the height, and in o.calm how much of the ripples is left.
 export function boil(R, x, z, t, o) {
-  let h = 0; if (o) { o.bl = o.bz = o.bv = 0; o.calm = 1; } for (const b of R.boils) { const u = (x - b[0]) / b[2], v = (z - b[1]) / b[2], d = u * u + v * v; if (d > 16) continue; const e = Math.exp(-d), A = pulse(b, t); h += A * (1 - 0.7 * d) * e; if (o) { const s = A * e * -2 * (1.7 - 0.7 * d) / b[2]; o.bl += s * u; o.bz += s * v; o.bv += b[3] * 0.315 * Math.cos(t * 1.05 + b[0]) * (1 - 0.7 * d) * e; o.calm *= 1 - 0.85 * e; } } return h;
+  let h = 0; if (o) { o.bl = o.bz = o.bv = 0; o.calm = 1; } for (const b of R.boils) { const u = (x - b[0]) / b[2], v = (z - b[1]) / b[2], d = u * u + v * v; if (d > 16) continue; const e = Math.exp(-d), A = pulse(b, t); h += A * (1 - 0.7 * d) * e; if (o) { const s = A * e * -2 * (1.7 - 0.7 * d) / b[2]; o.bl += s * u; o.bz += s * v; o.bv += b[3] * 0.315 * Math.cos(t * 1.05 + b[0]) * (1 - 0.7 * d) * e; o.calm *= 1 - 0.9 * Math.exp(-d * Math.sqrt(d)); } } return h;
 }

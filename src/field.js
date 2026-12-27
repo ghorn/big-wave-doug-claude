@@ -49,6 +49,13 @@ export class WaveField {
     o.shift = this.C * w.tu * (Math.min(te + T_PRE, 0) + (tau - te));
     return o;
   }
+  // Alongshore position where the break clock reads tau on the down-the-line side (inverse of clock(), without its ragged term).
+  peelZ(w, t, tau, { min = 0, max = this.def.reach } = {}) {
+    const b = this.def, along = this.C * (t - w.T - tau * w.tu) / this.tan, d = Math.max(0, along) + b.peakWidth, zr = clamp(Math.sqrt(d * d - b.peakWidth ** 2), min, max);
+    return w.zp + b.dir * zr;
+  }
+  breakSeconds(w) { const b = this.def, r = b.reach * 0.86; return (Math.hypot(r, b.peakWidth) - b.peakWidth) * this.tan / this.C + w.td * w.tu; }
+  get peelSpeed() { return this.C / this.tan; }
   fetch(col, row, w, c) { // one channel, blended in time and between the two sections
     const D = this.atlas.data, S = this.atlas.stride, r0 = Math.floor(row), f = row - r0, a = (r0 * WIDTH + col) * CH + c, b = a + WIDTH * CH, A = this.ia * S, B = this.ib * S;
     return mix(mix(D[A + a], D[A + b], f), mix(D[B + a], D[B + b], f), w.m);

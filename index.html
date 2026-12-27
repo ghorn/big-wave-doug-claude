@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wave Engine</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="src/app.css">
+</head>
+<body>
+<canvas id="gl" aria-label="Breaking wave. Drag to look around."></canvas>
+<header>
+  <div class="title"><h1 id="name">Pipeline</h1><p id="place"></p></div>
+  <nav id="breaks" class="seg" aria-label="Break"></nav>
+</header>
+<aside id="panel" hidden>
+  <div class="tabs seg" role="tablist"><button role="tab" data-tab="swell" aria-selected="true">Swell</button><button role="tab" data-tab="section" aria-selected="false">Section</button><button role="tab" data-tab="perf" aria-selected="false">Performance</button><button id="closePanel" aria-label="Close panel">✕</button></div>
+  <section data-pane="swell"><div id="sliders"></div><button id="reset" class="btn">Reset this break</button></section>
+  <section data-pane="section" hidden>
+    <canvas id="section" height="190"></canvas>
+    <label class="row">Along the wave <output id="zOut"></output><input id="probeZ" type="range" min="0" max="1" step="0.001" value="0.25"></label>
+    <table><thead><tr><th>Sheet</th><th>Height m</th><th>Shoreward m/s</th><th>Up m/s</th></tr></thead><tbody id="layers"></tbody></table>
+    <p class="note" id="sectionNote"></p>
+    <label class="row pick">Colour the water by <select id="debug"><option value="0">Normal shading</option><option value="1">Break phase</option><option value="2">Water labels (stretch)</option><option value="3">Thickness, sky, sun</option></select></label>
+  </section>
+  <section data-pane="perf" hidden>
+    <dl id="perf"></dl>
+    <label class="row pick">Quality <select id="quality"><option>high</option><option>medium</option><option>low</option></select></label>
+    <button id="bench" class="btn">Measure this device</button><p class="note" id="benchOut">Runs all four breaks for 5 seconds each with animation-frame pacing.</p>
+  </section>
+</aside>
+<footer>
+  <button id="play" class="round" aria-label="Pause">❚❚</button>
+  <button id="prev" class="btn" aria-label="Previous wave">‹ Wave</button><button id="nextw" class="btn" aria-label="Next wave">Wave ›</button>
+  <button id="speed" class="btn" aria-label="Playback speed">1×</button>
+  <nav id="cams" class="seg" aria-label="Camera"></nav>
+  <button id="tune" class="btn" aria-expanded="false">Adjust</button>
+</footer>
+<div id="fail" hidden></div>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

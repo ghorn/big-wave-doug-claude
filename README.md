@@ -23,7 +23,7 @@ node tests/query-bench.mjs             # cost of a contact query, against the br
 node tests/browser/parity.mjs          # GPU surface against CPU surface
 node tests/browser/pwa.mjs             # offline start and updates
 node tests/browser/ui.mjs              # every control, with real touch events
-node tests/browser/map.mjs             # the map, with real touch events
+node tests/browser/map.mjs             # the map, with real touch events (about 2 minutes)
 node tests/browser/bench.mjs 5 1280x720 1 high
 node tools/solve.mjs && node tools/bake.mjs && node tools/pages.mjs   # rebuild the waves (several minutes)
 node tests/browser/floor.mjs           # GPU seafloor against CPU seafloor

@@ -17,7 +17,7 @@ export const BREAKS = {
     scale: 10.5, period: 14, setSize: 5, setDepth: 0.28, jitter: 0.14, hollow: 0.5, wind: 9,
     chop: 0.07, foamLife: 6.5, bed: 3.2, lagoon: 0.35,
     water: { deep: [0.004, 0.045, 0.075], scatter: [0.02, 0.26, 0.27], absorb: [0.46, 0.09, 0.07], bottom: [0.42, 0.38, 0.27], clarity: 0.6 },
-    sky: { sunAz: 160, sunEl: 17, zenith: [0.12, 0.25, 0.50], horizon: [0.96, 0.78, 0.58], sun: [1.0, 0.80, 0.54], haze: 0.45, cloud: 0.38, land: 'oahu' },
+    sky: { sunAz: 160, sunEl: 17, zenith: [0.12, 0.25, 0.50], horizon: [0.88, 0.70, 0.52], sun: [1.0, 0.78, 0.50], haze: 0.42, cloud: 0.38, land: 'oahu' },
   },
   mavericks: {
     name: 'Mavericks', place: 'California · right · deep reef', sec: ['mavericks-a', 'mavericks-b'],
@@ -25,7 +25,7 @@ export const BREAKS = {
     scale: 24, period: 18, setSize: 3, setDepth: 0.25, jitter: 0.12, hollow: 0.4, wind: 6,
     chop: 0.16, foamLife: 11, bed: 9, lagoon: 0,
     water: { deep: [0.006, 0.030, 0.036], scatter: [0.022, 0.135, 0.115], absorb: [0.55, 0.20, 0.22], bottom: [0.10, 0.12, 0.09], clarity: 0.12 },
-    sky: { sunAz: 215, sunEl: 21, zenith: [0.25, 0.34, 0.44], horizon: [0.74, 0.77, 0.78], sun: [1.0, 0.90, 0.76], haze: 0.8, cloud: 0.62, land: 'pillar' },
+    sky: { sunAz: 215, sunEl: 21, zenith: [0.16, 0.25, 0.37], horizon: [0.55, 0.61, 0.66], sun: [1.0, 0.86, 0.66], haze: 0.62, cloud: 0.50, land: 'pillar' },
   },
   nazare: {
     name: 'Nazaré', place: 'Portugal · canyon peak · both ways', sec: ['nazare-a', 'nazare-b'],
@@ -33,6 +33,6 @@ export const BREAKS = {
     scale: 38, period: 17, setSize: 3, setDepth: 0.25, jitter: 0.10, hollow: 0.35, wind: 10,
     chop: 0.42, foamLife: 14, bed: 15, lagoon: 0,
     water: { deep: [0.007, 0.036, 0.046], scatter: [0.026, 0.150, 0.135], absorb: [0.52, 0.17, 0.18], bottom: [0.24, 0.20, 0.13], clarity: 0.08 },
-    sky: { sunAz: 200, sunEl: 26, zenith: [0.20, 0.33, 0.52], horizon: [0.80, 0.82, 0.82], sun: [1.0, 0.92, 0.80], haze: 0.7, cloud: 0.55, land: 'farol' },
+    sky: { sunAz: 200, sunEl: 26, zenith: [0.14, 0.27, 0.50], horizon: [0.60, 0.69, 0.76], sun: [1.0, 0.90, 0.74], haze: 0.5, cloud: 0.46, land: 'farol' },
   },
 };

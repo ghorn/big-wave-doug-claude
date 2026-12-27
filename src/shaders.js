@@ -72,7 +72,7 @@ ${NOISE}
 in vec2 aG;                              // column code, alongshore parameter
 uniform mat4 uVP;uniform vec3 uEye;uniform vec4 uGrid; // zc inner outer foamLife
 uniform vec2 uOuter;                     // 1 if this strip is the seaward / shoreward end
-out vec3 vPos;out vec3 vN;out vec3 vT;out vec2 vUV;out vec4 vS;out vec4 vK;out vec4 vF;
+out vec3 vPos;out vec3 vN;out vec3 vT;out vec2 vUV;out vec4 vS;out vec4 vK;out vec4 vF;out vec3 vQ;
 void main(){
  float k=aG.y,z=uGrid.x+uGrid.y*k+uGrid.z*k*k*k*k*k*k*k;J j=joints(z);vec4 w=uW[1],v=uV[1];float L=w.y;
  float rear=mix(j.rear,min(j.rear,j.crest)-9000.,uOuter.x),front=mix(j.front,j.front+9000.,uOuter.y);
@@ -88,12 +88,12 @@ void main(){
  // ---- foam state from the break clock ----
  float post=j.te-v.z,reefOn=1.-ss(.25,.75,j.open),sp=sqrt(9.81*L);
  float dC=(pos.x-j.crest)/L,cb=.72*sp;
- float body=0.;                          // thick aerated water
+ float body=0.,seam=1.;                  // thick aerated water; 0 where the lip meets the trough
  if(c>=0.&&c<=LAST){
   float outer=ss(CREST-10.,TIP,c)*(1.-ss(TIP+2.,TIP+8.,c)),contact=ss(TIP+4.,CAVE-6.,c);
   float land=ss(-.02,.5,post);
   body=outer*ss(-.02,.75,post-.30*(TIP-c)/(TIP-CREST));
-  float cx=atlas(uA0,META,j.row,v.x).z,xl=atlas(uA0,META,j.row,v.x).x;float dist=pos.x-(j.xr+j.shift+L*(xl+cx));
+  float cx=atlas(uA0,META,j.row,v.x).z,xl=atlas(uA0,META,j.row,v.x).x;float cyy=atlas(uA0,META,j.row,v.x).w*L*j.amp,dist=pos.x-(j.xr+j.shift+L*(xl+cx));seam=ss(.02,.30,length(vec2(dist,pos.y-cyy))/L);
   if(c>CAVE)body=max(body,land*exp(-pow(max(0.,dist)/(L*(.32+.10*min(post,3.))),2.))*ss(-.25*L,-.02*L,dist));
   float collapse=ss(.9,1.9,post);if(c>TIP&&c<=CAVE+30.)body=max(body,collapse);
   if(c<=CREST)body=max(body,ss(.6,2.0,post)*exp(-pow(dC/(-.55),2.)*1.));
@@ -110,10 +110,10 @@ void main(){
  // billowing whitewater
  float bump=0.;
  if(body>.02){
-  float A=L*.085*body,fr=3.6/L;vec3 q=vec3((pos.x-j.crest)*fr-.9*w.x*sp/L*.55,pos.y*fr+.35*w.x*sp/L,z*fr+v.y*7.);
+  float A=L*(.085+.075*ss(0.,.5,post)*(1.-ss(3.,9.,post)))*body*mix(seam,1.,ss(.9,1.6,post)),fr=4.2/L;vec3 q=vec3((pos.x-j.crest)*fr-.9*w.x*sp/L*.55,pos.y*fr+.35*w.x*sp/L,z*fr+v.y*7.);
   vec4 n1=noised(q),n2=noised(q*2.3+7.);bump=n1.x*.62+n2.x*.38;vec3 gr=(n1.yzw*.62+n2.yzw*.38*2.3)*fr;
-  pos+=N*A*(bump-.25)*1.5;N=normalize(N-A*1.5*(gr-dot(gr,N)*N));}
- vPos=pos;vN=N;vT=T*stretch;vUV=vec2(label,z);vS=vec4(c,post,j.te,pos.y/L);vK=vec4(aux.y*L,aux.z,aux.w,body);vF=vec4(resid,feather,bump,reefOn);
+  float shut=ss(.35,1.3,post);vec3 dir=normalize(mix(N,vec3(.45,.89,0.),shut));N=normalize(mix(N,normalize(vec3(clamp((pos.x-j.crest)/(.55*L),-.35,1.),.75,0.)),shut*.75));pos+=dir*A*(bump-.22)*1.7;N=normalize(N-A*1.35*(gr-dot(gr,N)*N));}
+ vQ=vec3(pos.x-j.crest,pos.y,z);vPos=pos;vN=N;vT=T*stretch;vUV=vec2(label,z);vS=vec4(c,post,j.te,pos.y/L);vK=vec4(aux.y*L,aux.z,aux.w,body);vF=vec4(resid,feather,bump,reefOn);
  gl_Position=uVP*vec4(pos,1);}
 `;
 export const SKY_FN = `
@@ -126,7 +126,7 @@ vec3 clouds(vec3 d,vec3 c){if(d.y<.015)return c;vec2 p=d.xz/(d.y+.12)*1.15+vec2(
 float ridge(float a,float f,float s){return fbm2(vec2(a*f+s,s*3.7));}
 vec4 land(vec3 d){ // colour, coverage; painted on the horizon ring by azimuth
  float az=atan(d.z,d.x),e=d.y/length(d.xz);int L=int(uSkyP.z+.5);vec3 fog=uHor;float cov=0.;vec3 c=vec3(0);
- float sh=smoothstep(1.75,.75,abs(az)); // shore half of the ring, +x
+ float sh=smoothstep(2.05,1.15,abs(az)); // shore half of the ring, +x
  float px=fwidth(e)+1e-4;
  if(L==1){float h=(.05+.20*pow(ridge(az,2.6,3.),1.5)+.03*ridge(az,14.,8.))*sh;float h2=(.02+.10*ridge(az,5.,12.))*sh;
   cov=smoothstep(h+px,h-px,e);float t=ridge(az*1.5+e*3.,30.,2.);c=mix(vec3(.035,.085,.045),vec3(.09,.16,.07),t)*(.55+1.1*ridge(az*6.,9.,5.));c=mix(c,fog,.42+.25*smoothstep(0.,.2,e));
@@ -169,16 +169,16 @@ vec2 h2(vec2 p,float n){p=mod(p,n);vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.09
 vec2 cell(vec2 u,float n){vec2 p=u*n,i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),q=g+h2(i+g,n)-f;float d=dot(q,q);if(d<a){b=a;a=d;}else if(d<b)b=d;}return sqrt(vec2(a,b));}
 float vn(vec2 u,float n){vec2 p=u*n,i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i,n).x,h2(i+vec2(1,0),n).x,f.x),mix(h2(i+vec2(0,1),n).x,h2(i+vec2(1),n).x,f.x),f.y);}
 float fb(vec2 u,float n){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(u,n);n*=2.;a*=.5;}return s;}
-void main(){vec2 u=vP*.5+.5;vec2 w=u+.045*vec2(fb(u,6.)-.5,fb(u+.37,6.)-.5)+.012*vec2(fb(u,24.)-.5,fb(u+.71,24.)-.5);
- vec2 a=cell(w,9.),b=cell(w+.13,21.),c=cell(w+.31,48.);
- float e1=1.-smoothstep(.0,.26,a.y-a.x),e2=1.-smoothstep(.0,.30,b.y-b.x),e3=1.-smoothstep(0.,.36,c.y-c.x);
- float lace=clamp(max(e1*.95,max(e2*.72*(.4+.8*fb(u,5.)),e3*.5*fb(u+.2,7.)))+.35*(fb(u,16.)-.5),0.,1.);
+void main(){vec2 u=vP*.5+.5;vec2 w=u+.10*vec2(fb(u,5.)-.5,fb(u+.37,5.)-.5)+.035*vec2(fb(u,19.)-.5,fb(u+.71,19.)-.5);
+ vec2 a=cell(w,8.),b=cell(w+.13,19.),c=cell(w+.31,45.);float v1=fb(u+.5,6.),v2=fb(u+.21,9.),fine=fb(u,52.);
+ float e1=.62*(1.-smoothstep(0.,.10+.55*v1,a.y-a.x))+.55*smoothstep(.34,.80,a.x),e2=.60*(1.-smoothstep(0.,.10+.6*v2,b.y-b.x))+.55*smoothstep(.34,.78,b.x),e3=.6*(1.-smoothstep(0.,.45,c.y-c.x))+.5*smoothstep(.3,.75,c.x);
+ float lace=clamp(e1*(.30+.95*v2)*.9+e2*(.25+.9*v1)*.55+e3*.28-.42*(1.-fine)+.10,0.,1.);
  float bub=1.-cell(u,110.).x;float bl=smoothstep(.25,.75,fb(u,4.));float bi=0.;{float s=.5,n=7.;for(int i=0;i<4;i++){vec2 q=cell(w+float(i)*.17,n);bi+=s*(1.-q.x);n*=2.1;s*=.55;}}
  o=vec4(lace,bub,bl,clamp(bi,0.,1.));}`;
 
 export const WATER_FS = `#version 300 es
 precision highp float;precision highp int;
-in vec3 vPos;in vec3 vN;in vec3 vT;in vec2 vUV;in vec4 vS;in vec4 vK;in vec4 vF;out vec4 o;
+in vec3 vPos;in vec3 vN;in vec3 vT;in vec2 vUV;in vec4 vS;in vec4 vK;in vec4 vF;in vec3 vQ;out vec4 o;
 uniform sampler2D uDet,uFoam,uEnv,uWake;uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uDeep,uScat,uAbs,uBot;uniform vec4 uM; // clarity bed L wind
 uniform vec4 uT;                         // time, exposure, debug mode, lagoon
 uniform vec4 uWk;                        // wake patch: x0 z0 1/size on
@@ -188,11 +188,12 @@ ${TONE}
 float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
 vec3 env(vec3 d,float lod){return textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),lod).rgb;}
 void main(){
+ float edge0=abs(vS.x-TIP);if(vS.z>.05&&vS.y<.0&&edge0<9.){float q=vUV.y/uM.z,nt=texture(uFoam,vec2(q*.55,.13+edge0*.004)).a*.55+texture(uFoam,vec2(q*2.1,.57+edge0*.012)).r*.55;if(edge0<9.*ss(.05,.9,vS.z)*max(0.,nt*1.5-.28))discard;}
  vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec3 N=normalize(vN);bool back=dot(N,V)<0.;
  float lk=1./sqrt(uM.z/10.);vec2 uv=vUV;float t=uT.x;
  // detail slopes ride with the water: uv is the material label, so ripples are drawn up the face
  vec4 d1=texture(uDet,uv*.047*lk+vec2(.013,.007)*t*lk),d2=texture(uDet,uv.yx*.171*lk-vec2(.021,.015)*t),d3=texture(uDet,uv*.63*lk+vec2(-.05,.03)*t);
- float far=exp(-dist/(55.*uM.z));vec2 sl=((d1.xy-.5)*.55+(d2.xy-.5)*.50*far+(d3.xy-.5)*.42*exp(-dist/(12.*uM.z)))*(.55+.035*uM.w);
+ float far=exp(-dist/(55.*uM.z));vec2 sl=((d1.xy-.5)*.55+(d2.xy-.5)*.50*far+(d3.xy-.5)*.42*exp(-dist/(12.*uM.z)))*(.26+.024*uM.w)*mix(1.,.62,ss(.02,.35,vS.w));
  vec2 wk=vec2(0);float wfoam=0.;
  if(uWk.w>.5){vec2 q=(uv-uWk.xy)*uWk.z;if(all(greaterThan(q,vec2(.01)))&&all(lessThan(q,vec2(.99)))){vec4 W=texture(uWake,q);float e=1./256.;wk=vec2(texture(uWake,q+vec2(e,0)).x-texture(uWake,q-vec2(e,0)).x,texture(uWake,q+vec2(0,e)).x-texture(uWake,q-vec2(0,e)).x)*uWk.z*128.;wfoam=W.z;}}
  vec3 Tz=normalize(vec3(0,0,1)-N*N.z);vec3 n=normalize(N-(sl.x+wk.x)*vT*1.-(sl.y+wk.y)*Tz);
@@ -208,13 +209,13 @@ void main(){
  vec3 light=skyA*amb+uSunCol*sunv*(.35+.65*max(NL,0.));
  float up=ss(-.05,.55,vS.w);
  vec3 body=uDeep*(.35+light)+uScat*light*(.16+.40*up*(1.-n.y*.6));
- body+=uScat*2.1*trans*(skyA*.42+uSunCol*(.16+1.25*pow(vs,3.)))*(.3+.7*ss(.0,.5,vS.w));
+ body+=uScat*2.1*trans*(skyA*.42+uSunCol*(.14+.62*pow(vs,3.)))*(.3+.7*ss(.0,.5,vS.w));
  float depth=max(uM.y*(.6+.4*uT.w)+vPos.y,.3);
  if(uM.x>.01){float path=depth*(1.+1./max(NV,.25))*.62;vec3 bt=uBot*(.55+.9*texture(uFoam,vPos.xz*.011).b*texture(uFoam,vPos.xz*.041+.3).a);body+=bt*exp(-uAbs*path)*light*uM.x*ss(-uM.z*4.,uM.z*1.5,vPos.x-0.)*(1.-.75*up);}
  // ---- reflection
- vec3 R=reflect(-V,n);float tr=atan(max(R.y,.001),R.x),ro=ss(lo-.12,lo+.12,tr)*(1.-ss(hi-.12,hi+.12,tr));ro=mix(ro,1.,R.z*R.z*.35);
- float F=.02+.98*pow(1.-NV,5.);F*=mix(1.,.62,clamp(dist/(60.*uM.z),0.,1.));
- vec3 rs=env(vec3(R.x,abs(R.y)+.01,R.z),1.+2.*clamp(dist/(30.*uM.z),0.,1.));if(R.y<0.)rs=mix(rs,uDeep*2.+uScat*.4*light,ss(0.,-.25,R.y));
+ vec3 R=reflect(-V,n);float tr=atan(R.y,R.x);if(tr<-1.5708)tr+=6.28319;float ro=ss(lo-.24,lo+.02,tr)*(1.-ss(hi-.02,hi+.24,tr));ro=mix(1.,ro,ss(.12,.75,length(R.xy))*.9);
+ float sig=mix(.13,.24,clamp(dist/(28.*uM.z),0.,1.))+.004*uM.w;vec3 nf=normalize(mix(N*(back?-1.:1.),n,.65));float F=.02+.98*pow(1.-clamp(dot(nf,V),0.,1.),5.*exp(-2.69*sig))/(1.+22.7*pow(sig,1.5));
+ vec3 rs=env(vec3(R.x,abs(R.y)+.01,R.z),4.7+.9*clamp(dist/(30.*uM.z),0.,1.));if(R.y<0.)rs=mix(rs,uDeep*2.+uScat*.4*light,ss(0.,-.25,R.y));
  vec3 inner=uScat*(.55*skyA+.5*uSunCol*trans)+uDeep;vec3 refl=mix(inner,rs,ro);
  vec3 H=normalize(uSun+V);float rough=mix(.055,.16,clamp(dist/(40.*uM.z),0.,1.)),a2=rough*rough,nh=max(dot(n,H),0.),dg=nh*nh*(a2-1.)+1.;float spec=a2/(3.14159*dg*dg)*.25*(.02+.98*pow(1.-max(dot(V,H),0.),5.))*max(NL,0.)*sunv;
  vec3 c=mix(body,refl,F)+uSunCol*min(spec*3.,6.);
@@ -226,22 +227,28 @@ void main(){
  foam=max(foam,ss(.25,.8,wfoam*(.5+f2.r)));
  // streaks on the face: foam lines stretched by the label field
  float face=ss(CREST-2.,TIP+6.,vS.x)*(1.-ss(150.,190.,vS.x))*ss(-3.,-.6,vS.z);
- foam=max(foam,.55*face*ss(.62,.98,texture(uFoam,vec2(uv.x*fk*.5,uv.y*fk*3.1)).r*.8+.35*D)*(.25+.75*vF.w));
- float body2=vK.w;vec2 bq=vec2(vPos.x*.8+vPos.y,vPos.z)*fk;vec2 mv=vec2(-.9,.12)*t*fk*2.2;
- vec4 b1=texture(uFoam,bq*1.7+mv),b2=texture(uFoam,bq*5.3+mv*2.1+.3),b3=texture(uFoam,bq*15.+mv*3.);
+ {float s1=texture(uFoam,vec2(uv.x*fk*.22+.1*d1.x,uv.y*fk*1.9)).b*.6+texture(uFoam,vec2(uv.x*fk*.6,uv.y*fk*4.7)).r*.75;if(uT.z>-.5)foam=max(foam,(.05+.30*D+.10*vF.w)*face*ss(.50,1.0,s1+.30*D));}
+ // Whitewater has no useful material coordinates once it is churning, and it is steep and folded, so it is
+ // mapped triplanar in the frame that travels with the wave. Water and foam lines keep their labels.
+ float body2=vK.w;vec4 b1=vec4(0),b2=b1,b3=b1;vec3 tw=pow(abs(N),vec3(4.));tw/=tw.x+tw.y+tw.z;
+ {vec3 a=vQ*fk*1.7+vec3(-.55,.35,.12)*t*fk*2.2,c=a*3.1+vec3(-.3,.2,.1)*t*fk;
+  b1=texture(uFoam,a.zy)*tw.x+texture(uFoam,a.zx+.37)*tw.y+texture(uFoam,a.xy+.71)*tw.z;
+  b2=texture(uFoam,c.zy)*tw.x+texture(uFoam,c.zx+.19)*tw.y+texture(uFoam,c.xy+.53)*tw.z;b3=texture(uFoam,tw.x>tw.y?c.zy*2.8:c.zx*2.8);}
  float hgt=vF.z*.55+b1.a*.35+b2.a*.22;float edge=ss(.80-body2*1.15,1.12-body2*.75,hgt+.25);float thick=edge*ss(.02,.16,body2);
  float all=max(foam,thick);
  if(all>.004){
-  vec2 e=vec2(1./1024.,0.)*3.;float hx=texture(uFoam,bq*1.7+mv+e).a-b1.a+.5*(texture(uFoam,bq*5.3+mv*2.1+.3+e).a-b2.a),hz=texture(uFoam,bq*1.7+mv+e.yx).a-b1.a+.5*(texture(uFoam,bq*5.3+mv*2.1+.3+e.yx).a-b2.a);
-  vec3 fn=normalize(N*(back?-1.:1.)-(vT*hx+Tz*hz)*5.*thick);float fl=dot(fn,uSun)*.5+.5;
+  // bump from screen derivatives of the blended height (Mikkelsen 2010): no extra texture reads
+  vec3 dpx=dFdx(vPos),dpy=dFdy(vPos);float px=length(dpx)+length(dpy),hh=(b1.a+b2.a*.45*clamp(.05*uM.z/px,0.,1.))*uM.z*.055*thick*clamp(.10*uM.z/px,0.,1.);vec3 Nb=N*(back?-1.:1.),r1=cross(dpy,Nb),r2=cross(Nb,dpx);float dt=dot(dpx,r1);
+  vec3 sg=sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2);float sgl=length(sg)/max(abs(dt),1e-7);vec3 fn=normalize(Nb-sg/max(abs(dt),1e-7)*min(1.,1.6/max(sgl,1e-4)));float fl=dot(fn,uSun)*.5+.5;
   float ao=mix(1.,.42+.75*ss(.15,.85,hgt),thick);
-  vec3 fc=vec3(.90,.93,.95)*(skyA*1.05*amb*(.6+.4*fn.y)*ao+uSunCol*sunv*.95*fl*fl*ao)+uScat*.16*light*(1.-ao*.6);
+  float ambF=mix(amb,max(amb,.58),ss(.0,.5,vS.y));vec3 fc=vec3(.90,.93,.95)*(skyA*1.05*ambF*(.6+.4*fn.y)*ao+uSunCol*sunv*.95*fl*fl*ao)+uScat*.16*light*(1.-ao*.6);
   fc=mix(fc,fc*(.82+.3*b3.g),.5);
   c=mix(c,fc,all*mix(.82,.985,thick));}
  float fog=1.-exp(-pow(dist/(uM.z*mix(260.,105.,uT.y)),1.35));vec3 fd=normalize(vec3(-V.x,.012,-V.z));c=mix(c,env(fd,2.5),clamp(fog,0.,1.));
  if(uT.z>.5){vec3 q=vec3(.12);if(uT.z<1.5)q=vS.y>0.?mix(vec3(.95,.93,.85),vec3(.75,.35,.2),ss(0.,8.,vS.y)):(vS.z>0.?vec3(.1,.85,.65):mix(vec3(.05,.12,.3),vec3(.1,.5,.8),ss(-6.,0.,vS.z)));
   else if(uT.z<2.5){vec2 g=abs(fract(uv/(.25*uM.z))-.5);q=mix(vec3(.05,.3,.45),vec3(.95),ss(.44,.48,max(g.x,g.y)));}
   else q=vec3(1.-clamp(th/(.6*uM.z),0.,1.),amb,sunv);c=q*(.45+.65*max(n.y*.5+.5,0.));}
+ if(uT.z<-1.5)c=uT.z>-2.5?vec3(F):uT.z>-3.5?vec3(ro):uT.z>-4.5?rs*.8:body*2.;
  o=vec4(tone(c),1);}`;
 
 // Spray is stateless too: every particle's launch time and launch point come from the same break clock.

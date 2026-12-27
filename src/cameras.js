@@ -34,8 +34,8 @@ function tube(field, w, t) { // centre of the cavity a little behind the falling
   return { x, y: mix(lo, hi, 0.46), z, L: w.L, s: field.def.dir };
 }
 const VIEWS = {
-  follow(f, w, t) { const p = pocket(f, w, t, w.td * 0.5), { L, s } = p; return { eye: [p.x + 1.55 * L, 0.42 * L, p.z + s * 2.9 * L], target: [p.x + 0.22 * L, 0.24 * L, p.z - s * 0.35 * L], fov: 46 }; },
-  channel(f, w, t) { const p = pocket(f, w, t, w.td * 0.55), { L, s } = p; return { eye: [p.x + 1.0 * L, 0.30 * L, p.z + s * 7.5 * L], target: [p.x + 0.25 * L, 0.25 * L, p.z], fov: 21 }; },
+  follow(f, w, t) { const p = pocket(f, w, t, w.td * 0.5), { L, s } = p; return { eye: [p.x + 1.45 * L, 0.34 * L, p.z + s * 2.15 * L], target: [p.x + 0.12 * L, 0.27 * L, p.z - s * 0.25 * L], fov: 43 }; },
+  channel(f, w, t) { const p = pocket(f, w, t, w.td * 0.55), { L, s } = p; return { eye: [p.x + 1.25 * L, 0.30 * L, p.z + s * 6.5 * L], target: [p.x + 0.12 * L, 0.26 * L, p.z], fov: 15 }; },
   barrel(f, w, t) { const p = tube(f, w, t), { L, s } = p; return { eye: [p.x, p.y, p.z], target: [p.x + 0.32 * L, p.y + 0.02 * L, p.z + s * 2 * L], fov: 82, near: 0.05 }; },
   shore(f, w, t) { const p = pocket(f, w, t, w.td * 0.4), { L, s } = p; return { eye: [p.x + 11 * L, 0.75 * L, p.z + s * 3.6 * L], target: [p.x, 0.22 * L, p.z + s * 0.5 * L], fov: 21 }; },
   lineup(f, w, t) { const p = pocket(f, w, t, w.td * 0.4), { L, s } = p; return { eye: [p.x - 3.6 * L, 1.25 * L, p.z + s * 3.4 * L], target: [p.x + 0.6 * L, 0.1 * L, p.z - s * 0.2 * L], fov: 42 }; },

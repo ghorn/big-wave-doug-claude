@@ -29,13 +29,13 @@ The heading follows the wind. Chop this long needs kilometres of open water, so 
 - Bumps ride on the *label*, the place where the water came from, so they climb the face with the water. At the joints between waves they change over to standing on `x`.
 - They move the surface along its normal. Where the face squeezes the water by `q`, a bump gets shorter by `q` and higher by `sqrt(q)`.
 - `face` in `src/breaks.js` scales chop and ripples on the face: Teahupo'o .4, Pipeline .55, Mavericks .9, Nazaré 1; in strong wind all go to 1 (assumed, to keep the clean breaks clean).
-- Slope limits: chop .42, ripples .36 (a sine wave breaks near .45). Shelf and face together stay under 69 degrees. All of it fades out where the face is nearly vertical, and from the lip through the tube, so no bump can fold the surface or add a crossing.
+- Slope limits: chop .42, ripples .36 (a sine wave breaks near .45). Shelf and face together stay under 69 degrees. All of it fades out where the face is nearly vertical, and from the lip through the tube, so no bump can fold the surface or add a crossing. From a clock of about -.35 the upper face has none: at Mavericks, as the face turns vertical, chop is whole up to 40% of its height, half at 55% and gone at 70%. Below half size in strong wind a fold of up to 14 mm can still occur on a few columns.
 - Beyond 300-1100 m from the eye the drawn chop fades out. `contact()` keeps it.
 
 ## Shelves and boils
 All sizes and shares are assumed.
 - **Mavericks:** 1 wave in 4, 1 in 2 on a windy day; .6-1.8 m high, mostly under 1.2 m; 10-15 m wide. **Nazaré:** 1 in 2; 1-2.5 m; 10-25 m; crossing at an angle. **Teahupo'o, Pipeline:** none.
-- A shelf shows at the foot of the face, climbs it as the wave stands up and is gone when the lip lands. `wave(i).shelf` says where: `z0`, `half` (half the width), height `A`.
+- A shelf shows at the foot of the face, climbs it as the wave stands up and is gone when the lip lands. With short periods, where waves crowd, it fades towards the joint with the next wave. `wave(i).shelf` says where: `z0`, `half` (half the width), height `A`.
 - **Boils:** two at Pipeline's take-off, two inside Mavericks' take-off. That they exist is sourced; size and place are assumed. With `sets: 0` no wave has a shelf.
 
 Settings: `rough` multiplies all bumps (0 turns them off, 1 is the default), `shelves` multiplies how often a wave has one.

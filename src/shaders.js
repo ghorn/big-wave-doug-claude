@@ -255,9 +255,9 @@ void main(){
  bool back=gl_FrontFacing&&vK.w<.02&&vS.x>CREST&&vS.x<176.&&vS.z>-1.;{float s=back?-1.:1.;N=normalize(N+V*s*max(0.,.06-s*dot(N,V)));}
  float lk=1./sqrt(uM.z/10.);vec2 uv=vUV.xy;float t=uT.x,pn=ss(.22,.68,.65*vQ.w+.35*vUV.w);
  // slopes ride with the water, so ripples are drawn up the face. d1: the ripples a board feels, on the label (vUV.z) of a wave and on x between waves. d2, d3: finer still, for the light only
- vec2 r1=vec2(uRr.x*vUV.z+uRr.y*uv.y-uRr.z,uRr.x*uv.y-uRr.y*vUV.z),r2=vec2(uRr.x*vPos.x+uRr.y*uv.y-uRr.z,uRr.x*uv.y-uRr.y*vPos.x),r2x=dFdx(r2),r2y=dFdy(r2);
+ vec2 r1=vec2(uRr.x*vUV.z+uRr.y*uv.y-uRr.z,uRr.x*uv.y-uRr.y*vUV.z),r2=vec2(uRr.x*vPos.x+uRr.y*uv.y-uRr.z,uRr.x*uv.y-uRr.y*vPos.x),r2x=dFdx(r2),r2y=dFdy(r2),r3=mix(r2,r1,vR.z),r3x=dFdx(r3),r3y=dFdy(r3);
  vec4 d1=texture(uRip,r1);if(vR.z<.995)d1=mix(textureGrad(uRip,r2,r2x,r2y),d1,vR.z);
- {float w=.5*ss(45.,130.,dist);if(w>0.){mat2 M=mat2(.655,.268,-.268,.655);vec4 e=textureGrad(uRip,M*r2+.37,M*r2x,M*r2y);d1=.5+((d1-.5)*(1.-w)+vec4((e.xy-.5)*M/.708,e.zw-.5)*w)/sqrt(1.-2.*w+2.*w*w);}} // far off the repeats of the tile would line up, so a second copy, turned and larger, is laid over it
+ {float w=.5*ss(45.,130.,dist);if(w>0.){mat2 M=mat2(.655,.268,-.268,.655);vec4 e=textureGrad(uRip,M*r3+.37,M*r3x,M*r3y);d1=.5+((d1-.5)*(1.-w)+vec4((e.xy-.5)*M/.708,e.zw-.5)*w)/sqrt(1.-2.*w+2.*w*w);}} // far off the repeats of the tile would line up, so a second copy, turned and larger, is laid over it, riding on the wave like the first
  vec2 rs1=(d1.xy-.5)*uRr.w;rs1=vec2(uRr.x*rs1.x-uRr.y*rs1.y,uRr.y*rs1.x+uRr.x*rs1.y)*vR.xy;
  vec4 d2=texture(uDet,uv.yx*.171*lk-vec2(.021,.015)*t),d3=texture(uDet,uv*.63*lk+vec2(-.05,.03)*t);
  float far=exp(-dist/(55.*uM.z)),calm=1.;vec2 rim=vec2(0);for(int i=0;i<2;i++)if(uBo[i].w>0.){vec2 e=(vPos.xz-uBo[i].xy)/uBo[i].z;float r=length(e)+1e-3;if(r>2.8)continue;calm*=1.-.9*exp(-r*r*r);r-=1.25+.12*sin(atan(e.y,e.x)*3.+t*.4);rim+=normalize(e)*exp(-9.*r*r)*sin(11.*r-3.*t)*uBo[i].w;} // water welling up over the reef is slick, with a ring of small waves pushed up around it

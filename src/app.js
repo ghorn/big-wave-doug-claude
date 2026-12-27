@@ -50,9 +50,11 @@ async function start() {
   const toggle = () => { state.playing = !state.playing; labels(); }, step = d => watch(Math.max(0, focus().i + d));
   $('play').onclick = toggle; $('prev').onclick = () => step(-1); $('nextw').onclick = () => step(1); $('speed').onclick = () => { state.speed = { 1: 0.5, 0.5: 0.25, 0.25: 0.1 }[state.speed] || 1; labels(); };
   const panel = on => { $('panel').hidden = !on; $('tune').setAttribute('aria-expanded', on); }; $('tune').onclick = () => panel($('panel').hidden); $('closePanel').onclick = () => { panel(false); $('tune').focus(); };
-  const tab = k => { state.tab = k; for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === k); for (const p of document.querySelectorAll('[data-pane]')) p.hidden = p.dataset.pane !== k; };
+  // Debug views and visible wind (src/views.js): fetched when the tab is first opened, or at the start if the wind was left on or the link asks for a view.
+  const debug = () => wave.debugPane ||= import('./views.js').then(m => m.debugPane(wave, $('pane-debug'), $('readout'), q)).catch(e => { wave.debugPane = null; console.warn('no debug views', e); });
+  const tab = k => { state.tab = k; for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === k); for (const p of document.querySelectorAll('[data-pane]')) p.hidden = p.dataset.pane !== k; if (k === 'debug') debug(); };
   for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => tab(b.dataset.tab);
-  $('debug').onchange = e => { engine.debug = +e.target.value; }; $('quality').value = engine.q.name; let gov; addEventListener('resize', () => govern()); const govern = () => { gov = new Governor(engine.maxDpr(C.clientWidth, C.clientHeight)); }; govern(); $('quality').onchange = e => { engine.setQuality(e.target.value); govern(); }; $('auto').onchange = govern;
+  $('debug').onchange = e => { engine.paint = +e.target.value; }; $('quality').value = engine.q.name; let gov; addEventListener('resize', () => govern()); const govern = () => { gov = new Governor(engine.maxDpr(C.clientWidth, C.clientHeight)); }; govern(); $('quality').onchange = e => { engine.setQuality(e.target.value); govern(); }; $('auto').onchange = govern;
   addEventListener('keydown', e => { if (wave.hold || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT/.test(e.target.tagName)) return; const k = e.key.toLowerCase(), bk = Object.keys(BREAKS), ck = Object.keys(CAMERAS);
     if (k === ' ' && e.target.tagName !== 'BUTTON') { toggle(); e.preventDefault(); } else if (+k >= 1 && +k <= 4) pickBreak(bk[k - 1]); else if (k === 'c') pickCam(ck[(ck.indexOf(state.cam) + 1) % ck.length]); else if (k === 'arrowright') state.t += state.playing ? 1 : 0.05; else if (k === 'arrowleft') state.t -= state.playing ? 1 : 0.05; else if (k === 'escape') panel(false); });
   // look around
@@ -67,9 +69,10 @@ async function start() {
   C.addEventListener('webglcontextlost', e => { e.preventDefault(); save(); fail(new Error('iOS took the graphics memory back.')); }); C.addEventListener('webglcontextrestored', () => location.reload());
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else if (engine.gl.isContextLost()) location.reload(); });
 
-  apply(); firstWave(); if (q.has('t')) { state.t = num('t', state.t); state.focus = undefined; } labels(); engine.debug = num('debug', 0); $('debug').value = engine.debug;
+  apply(); firstWave(); if (q.has('t')) { state.t = num('t', state.t); state.focus = undefined; } labels(); engine.paint = num('debug', 0); $('debug').value = engine.paint;
   if (q.has('panel')) { panel(true); tab(q.get('panel') || 'swell'); } if (q.has('bare')) for (const e of document.querySelectorAll('header,footer')) e.style.display = 'none'; if (q.has('z')) $('probeZ').value = num('z');
 
+  if (q.has('views') || q.has('air') || !location.search && localStorage.getItem('wave-lab:air')) await debug();
   const frame = wave.frame = t => { engine.resize(C.clientWidth, C.clientHeight, q.has('dpr') ? num('dpr') : $('auto').checked ? gov.dpr : undefined); { const w = focusWave(F, t, state.focus).w; state.focus = w.i; if ($('kind').textContent !== w.name) $('kind').textContent = w.name; } engine.render(t, wave.cam = wave.view(F, state.cam, t, state.focus, state.orbit)); if (!wave.frames++) $('loading').hidden = true; if (q.has('hold') && wave.frames >= 2 && wave.frames > floorAt) wave.hold = true; };
   let last = performance.now(), gaps = [], cpu = [], gpu = [], ui = 0; engine.onGpu = v => { gpu.push(v); if (gpu.length > 120) gpu.shift(); };
   const loop = now => {
@@ -77,12 +80,13 @@ async function start() {
     gaps.push(gap); if (gaps.length > 120) gaps.shift(); if (state.playing) state.t += Math.min(0.1, gap / 1000) * state.speed; if (!document.hidden) gov.push(gap);
     const c0 = performance.now(); try { frame(state.t); } catch (e) { wave.hold = true; fail(e); return; } cpu.push(performance.now() - c0); if (cpu.length > 120) cpu.shift();
     if (!$('panel').hidden && now - ui > 90) { ui = now; if (state.tab === 'section') drawSection(engine, state.t, focus()); if (state.tab === 'perf') drawPerf(engine, gaps, cpu, gpu); }
+    if (!engine.quiet) wave.readout?.(now);
   };
   requestAnimationFrame(loop);
   // The seafloor follows once the wave is on screen. Without it (an old cache, a lost connection) the bottom stays level and everything else works.
   requestAnimationFrame(() => setTimeout(async () => { try { engine.setFloor(await (window.WAVE_FLOOR ? window.WAVE_FLOOR() : loadFloor())); } catch (e) { console.warn('no seafloor', e); } floorAt = wave.frames; }));
-  wave.benchmark = async o => (await import('./bench.js')).benchmark(wave, o);
-  const measure = wave.measure = async o => { const { runLab } = await import('./lab.js'); panel(false); await runLab(wave, o); govern(); gaps = []; labels(); }; $('bench').onclick = () => measure(); if (q.has('bench')) measure({ seconds: num('bench', 3.5) || 3.5 });
+  wave.benchmark = async o => { const was = engine.quiet; engine.quiet = true; try { return await (await import('./bench.js')).benchmark(wave, o); } finally { engine.quiet = was; } }; // quiet: no debug views, no wind streaks
+  const measure = wave.measure = async o => { const { runLab } = await import('./lab.js'); panel(false); engine.quiet = true; try { await runLab(wave, o); } finally { engine.quiet = false; } govern(); gaps = []; labels(); }; $('bench').onclick = () => measure(); if (q.has('bench')) measure({ seconds: num('bench', 3.5) || 3.5 });
 }
 // Portrait screens keep enough width to show the pocket.
 function fitFov(fov, aspect) { return aspect >= 1.25 ? fov : Math.max(fov, Math.min(78, 2 * Math.atan(Math.tan(fov * Math.PI / 360) * 1.25 / aspect) * 180 / Math.PI)); }

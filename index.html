@@ -20,7 +20,7 @@
   <nav id="breaks" class="seg" aria-label="Break"></nav>
 </header>
 <aside id="panel" hidden>
-  <div class="tabrow"><div class="tabs seg" role="tablist"><button role="tab" data-tab="swell" id="tab-swell" aria-controls="pane-swell" aria-selected="true">Swell</button><button role="tab" data-tab="section" id="tab-section" aria-controls="pane-section" aria-selected="false">Section</button><button role="tab" data-tab="perf" id="tab-perf" aria-controls="pane-perf" aria-selected="false">Performance</button></div><button id="closePanel" class="btn" aria-label="Close panel">✕</button></div>
+  <div class="tabrow"><div class="tabs seg" role="tablist"><button role="tab" data-tab="swell" id="tab-swell" aria-controls="pane-swell" aria-selected="true">Swell</button><button role="tab" data-tab="section" id="tab-section" aria-controls="pane-section" aria-selected="false">Section</button><button role="tab" data-tab="perf" id="tab-perf" aria-controls="pane-perf" aria-selected="false">Performance</button><button role="tab" data-tab="debug" id="tab-debug" aria-controls="pane-debug" aria-selected="false">Debug</button></div><button id="closePanel" class="btn" aria-label="Close panel">✕</button></div>
   <section data-pane="swell" id="pane-swell" role="tabpanel" aria-labelledby="tab-swell"><div id="sliders"></div><button id="reset" class="btn">Reset this break</button><p class="note">Swell angle changes which kinds of wave come, so it does nothing when Set variation is 0.</p><p class="note">Seafloor, not for navigation, edited: Shom 2023 (Licence Ouverte 2.0) · USGS · USACE · EMODnet Bathymetry 2024 (CC BY 4.0) · Direção-Geral do Território (CC BY).</p></section>
   <section data-pane="section" id="pane-section" role="tabpanel" aria-labelledby="tab-section" hidden>
     <canvas id="section" height="190"></canvas>
@@ -35,7 +35,9 @@
     <button id="bench" class="btn go">Measure this device</button><p class="note">All four breaks in low, medium and high, then a breakdown of where each frame goes. About 70 seconds. Turn off Low Power Mode first, and leave the app open.</p>
     <label class="row pick">Lower resolution if frames slow down <input id="auto" type="checkbox" checked></label>
   </section>
+  <section data-pane="debug" id="pane-debug" role="tabpanel" aria-labelledby="tab-debug" hidden></section>
 </aside>
+<div id="readout" hidden></div>
 <footer>
   <button id="play" class="round" aria-label="Pause">❚❚</button>
   <button id="prev" class="btn" aria-label="Previous wave">‹ Wave</button><button id="nextw" class="btn" aria-label="Next wave">Wave ›</button>

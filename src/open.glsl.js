@@ -23,7 +23,7 @@ uniform sampler2D uCaps;uniform vec4 uPc; // height of breaking fronts, m
 in vec2 aG;uniform mat4 uVP;uniform vec4 uMe,uMf;uniform vec4 uSf;uniform vec2 uRow;out vec3 vPos;out vec2 vX;out float vRow; // uRow: the origin along and across the wind. vRow: how much of a wind streak runs here, in uneven rows some metres apart that come and go; slow enough for the corners of the mesh. uMe: cos, sin, half angle, nearest scale | eye x z less the origin, log(1 + R / r0), corners apart as a share of distance
 void main(){float r=uMe.w*(exp(aG.y*uMf.z)-1.),a=aG.x*mix(uMe.z,3.1416,exp(-r*.25));vX=uMf.xy+r*vec2(uMe.x*cos(a)-uMe.y*sin(a),uMe.y*cos(a)+uMe.x*sin(a));
  vPos=vec3(vX.x,0,vX.y)+heave(vX,uMf.w*(r+uMe.w));if(uPc.z>.5&&r<uPc.y){vec2 q=polar(vX);vPos.y+=textureLod(uCaps,vec2(q.x,q.y*uPc.x/uPv.z),0.).a*smoothstep(15.,40.,r)*smoothstep(.99,.7,r/uPc.y);} // white water stands up: drawn from 15 m off, where no board is
- vRow=0.;if(r<150.){float x=dot(uSf.xy,vX)+uRow.x,y=uSf.x*vX.y-uSf.y*vX.x+uRow.y,a=sin(.11*x+.31*y);vRow=smoothstep(0.,1.05,.5*sin(1.7*y+1.3*a+.9*sin(.19*x))+.3*sin(.63*y-.17*x+1.6*sin(.19*x))+.35*sin(.07*x+2.*a-.43*y))*smoothstep(-.9,.7,sin(.23*x+2.3*y)+.7*sin(.41*x-1.1*y+2.*a));}
+ vRow=0.;if(r<150.){float x=dot(uSf.xy,vX)+uRow.x,y=uSf.x*vX.y-uSf.y*vX.x+uRow.y,a=sin(.05*x+.31*y);vRow=.75*smoothstep(.1,1.1,.5*sin(1.7*y+.9*a+.7*sin(.07*x))+.3*sin(.63*y-.05*x+1.2*sin(.06*x))+.35*sin(.03*x+2.*a-.43*y))*smoothstep(-.9,1.2,sin(.07*x+2.3*y)+.7*sin(.11*x-1.1*y+2.*a));}
  gl_Position=uVP*vec4(vPos,1);}`; // positions are measured from an origin near the eye
 export const RIPPLE_SEA_FS = `#version 300 es
 precision highp float;in vec2 vP;out vec4 o;uniform vec4 uRa[${TILE.n}];uniform vec2 uRe; // waves across p q, slope of each at unit strength, phase

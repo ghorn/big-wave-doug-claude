@@ -72,7 +72,7 @@ Time and sea are cut into cells. A cell's whole numbers decide if, where and whe
 
 Counted without gusts at 20 separate moments. Published laws differ by several times below 8 m/s. Older ones counted old foam that newer ones leave out. Seen from 260 m straight above, single whitecaps make the picture as white as the law says to within 5% at 6, 8 and 10 m/s, and a quarter less at 13 (medium quality: they reach less far there). That is an average over a picture whose corners lie beyond their reach: right below it is about 1.5 times the law, because thin foam shows brighter than its share.
 
-From about 19 knots foam is also drawn out along the wind in faint, long, thin lace, in uneven rows that come and go (compared with the pictures below). They follow the local wind, are light only and are not counted in the cover. Beyond the reach of each class of whitecap, simpler white patches of about its size, torn along their length, take over; as they shrink below a pixel they are drawn larger and fainter, and end as an even whitening. From 260 m to 6 km up the picture stays as white as it is near by, to within about 20%.
+From about 19 knots foam is also drawn out along the wind in faint, long, thin lace, in thin rows tens of metres long that come and go (compared with the pictures below). They follow the local wind, are light only and are not counted in the cover. Beyond the reach of each class of whitecap, simpler white patches of about its size, torn along their length, take over; as they shrink below a pixel they are drawn larger and fainter, and end as an even whitening. From 260 m to 6 km up the picture stays as white as it is near by, to within about 20%.
 
 ### Checked against open data
 

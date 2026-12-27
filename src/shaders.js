@@ -165,9 +165,9 @@ vec4 land(vec3 d){ // colour, coverage. Far land only, painted on the horizon ri
   float k=smoothstep(h2+px,h2-px,e);c=mix(c,mix(vec3(.012,.048,.018),fog,.10)*(.6+.8*t),k);c=mix(c,vec3(.010,.032,.012),smoothstep(h3+px,h3-px,e));}
  else if(L==2){ // low ridge inland; palms along the top of the beach, where the map puts it
   float h=(.020+.050*ridge(az,3.,21.))*sh;vec2 w=d.xz/length(d.xz);float s=(uRow.z-dot(uRow.xy,uAt.xz))/dot(uRow.xy,w),u=(dot(uAt.xz,vec2(-uRow.y,uRow.x))+s*dot(w,vec2(-uRow.y,uRow.x)))*.005,ee=(uAt.y+e*s-uRow.w)*.005,q=px*abs(s)*.005,pm=.016+.010*vn2(vec2(u*95.,2.))+.004*vn2(vec2(u*320.,7.)); // drawn in units of 200 m
-  cov=smoothstep(h+px,h-px,e);c=mix(mix(vec3(.022,.045,.022),vec3(.055,.075,.035),ridge(az,40.,1.)),fog,.10);
+  cov=smoothstep(h+px,h-px,e);c=mix(mix(vec3(.014,.042,.020),vec3(.034,.066,.030),ridge(az,40.,1.)),mix(fog,uZen,.5),.14);
   float k=0.;if(s>0.&&s<4e3&&ee<.09){k=max(smoothstep(pm+q,pm-q,ee),max(palms(u,ee,23.,.3,q),palms(u,ee,37.,.7,q)));}
-  c=mix(c,mix(vec3(.022,.038,.018)*(.7+.7*vn2(vec2(u*300.,ee*300.))),fog,clamp(s/6e3,0.,.6)),k);cov=max(cov,k);}
+  c=mix(c,mix(vec3(.022,.038,.018)*(.7+.7*vn2(vec2(u*300.,ee*300.))),fog,clamp(s/2e4,0.,.6)),k);cov=max(cov,k);}
  else if(L==3){float h=(.012+.050*ridge(az,2.2,4.))*sh;cov=smoothstep(h+px,h-px,e);c=mix(vec3(.05,.07,.06)*(.7+.6*ridge(az*3.+e*4.,20.,3.)),fog,.45);} // coast range
  else if(L==4){ // the town's high cliff behind the fort, falling to pine hills along the north beach. Heights and distance (1.7 km) assumed
   vec2 w=d.xz/length(d.xz);float b=dot(uAt.xz,w),s=-b+sqrt(max(b*b-dot(uAt.xz,uAt.xz)+2.9e6,0.)),a=atan(uAt.z+s*w.y,uAt.x+s*w.x),g=(uAt.y+e*s)/1700.,h=(.016+.010*ridge(a,4.,2.)+.004*ridge(a,40.,5.)+.046*smoothstep(-.18,.06,a)*(1.-.06*ridge(a,30.,2.)))*smoothstep(.33,.17,a)*smoothstep(-1.9,-1.2,a),p2=px*s/1700.;
@@ -180,9 +180,9 @@ vec3 tone(vec3 c){c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(cla
 export const SKY_VS = `#version 300 es
 in vec2 aP;out vec2 vP;void main(){vP=aP;gl_Position=vec4(aP,1.,1.);}`;
 export const SKY_FS = `#version 300 es
-precision highp float;in vec2 vP;out vec4 o;uniform mat4 uInv;uniform float uExp;uniform vec3 uFog;
+precision highp float;in vec2 vP;out vec4 o;uniform mat4 uInv;uniform float uExp;uniform sampler2D uEnv;
 ${NOISE}${SKY_FN}${TONE}
-void main(){vec4 a=uInv*vec4(vP,1,1);vec3 d=normalize(a.xyz/a.w);vec3 c=skyFull(d);float m=max(dot(d,uSun),0.);c+=uSunCol*6.*smoothstep(.99990,.99996,m);if(d.y<0.)c=mix(c,uHor*.8,step(d.y,-.004));o=vec4(tone(c),1);}`;
+void main(){vec4 a=uInv*vec4(vP,1,1);vec3 d=normalize(a.xyz/a.w);vec3 c=skyFull(d);float m=max(dot(d,uSun),0.);c+=uSunCol*6.*smoothstep(.99990,.99996,m);if(d.y<-.002)c=textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,.50382),1.5).rgb;o=vec4(tone(c),1);}`; // past the end of the water, the haze that WATER_FS ends in
 export const ENV_FS = `#version 300 es
 precision highp float;in vec2 vP;out vec4 o;
 ${NOISE}${SKY_FN}
@@ -251,7 +251,7 @@ void main(){
  vec3 bt=vec3(0),deep=vec3(1);float over=ss(CREST-4.,TIP,vS.x)*(1.-ss(CAVE,CAVE+5.,vS.x))*ss(-1.2,0.,vS.z)*(1.-ss(1.5,3.,vS.y)),see=(1.-over)*(1.-.75*up),depth=vPos.y-floorBroad(floorMap(vPos.xz)).x; // over: the lip has air under it
  {vec3 K=uAbs+uM.x;float mv=sqrt(1.-(1.-V.y*V.y)*.5625),way=1./mv+1./sqrt(1.-(1.-uSun.y*uSun.y)*.5625);
   if(see>.02&&K.g*depth*way<5.5){float lod=log2(max(length(gx.xz),length(gy.xz))+1e-4);vec2 q=vPos.xz-(V.xz*.75/mv-n.xz*.3)*max(depth,0.);vec4 g=floorRead(q,lod); // where the bent line of sight meets the bottom
-   depth=max(vPos.y-g.x,.02);vec3 path=exp(-K*depth*way);float play=1.+(d1.b*d2.b*4.-1.)*.55*sunv*ss(0.,1.2,depth)*exp(-.22*depth-1.2*max(lod+2.,0.)); // light gathered by the ripples
+   depth=max(vPos.y-g.x,.02);vec3 path=exp(-K*depth*way);float play=1.+(d1.b*d2.b*4.-1.)*.55*sunv*ss(0.,1.2,depth)*exp(-.22*depth-1.6*max(lod+3.,0.)); // light gathered by the ripples
    bt=floorAlbedo(g,q,lod)*path*light*play*see;deep=1.-path*see;}}
  vec3 body=(uDeep*(.35+light)+uScat*light*(.07+.40*up*(1.-n.y*.6)))*deep;
  body+=uScat*2.1*trans*(skyA*.42+uSunCol*(.14+.62*pow(vs,3.)))*(.3+.7*ss(.0,.5,vS.w));
@@ -280,9 +280,9 @@ void main(){
  if(face>0.){float s1=textureGrad(uFoam,sc,sx,sy).b*(.2+.9*d1.b)*.60+textureGrad(uFoam,vec2(uv.x*fk*.6,uv.y*fk*4.7),ux*fk*vec2(.6,4.7),uy*fk*vec2(.6,4.7)).r*.75;foam=max(foam,(.05+.30*D+.10*vF.w)*face*ss(.50,1.0,s1+.30*D));}
  // Whitewater: one read per scale in the roller frame, one in still water, and both only where they meet.
  float body2=vK.w,hgt=0.,thick=0.;vec2 rs2=vec2(0);vec4 b1=vec4(0),b2=b1;
- if(body2>.02){float ka=fk*1.5,kc=ka*2.9,run=.5*sqrt(9.81*uM.z)*t;vec2 h=vec2(0,.7),q=vec2(vQ.x-run,uv.y),q2=vec2(vQ.y,uv.y);
-  if(vQ.z>.02){vec2 x=vec2(qx.x,ux.y),y=vec2(qy.x,uy.y);b1=vQ.z*textureGrad(uBil,q*ka,x*ka,y*ka);x+=h*gx.y;y+=h*gy.y;b2=vQ.z*textureGrad(uBil,(q+h*vPos.y).yx*kc+.3,x.yx*kc,y.yx*kc);}
-  if(vQ.z<.98){vec2 x=vec2(qx.y,ux.y),y=vec2(qy.y,uy.y);b1+=(1.-vQ.z)*textureGrad(uBil,q2*ka+.4,x*ka,y*ka);x+=h*gx.y;y+=h*gy.y;b2+=(1.-vQ.z)*textureGrad(uBil,(q2+h*vPos.y).yx*kc+.7,x.yx*kc,y.yx*kc);} // the finer read leans with height, so steep sides are not streaked
+ if(body2>.02){float ka=fk*1.5,kc=ka*2.9,run=.5*sqrt(9.81*uM.z)*t;vec2 h=vec2(0,.7),q=vec2(vQ.x-run+.37*uv.y,uv.y),q2=vec2(vQ.y+.37*uv.y,uv.y); // slanted, or the tile repeats as a chain along the roller
+  if(vQ.z>.02){vec2 x=vec2(qx.x+.37*ux.y,ux.y),y=vec2(qy.x+.37*uy.y,uy.y);b1=vQ.z*textureGrad(uBil,q*ka,x*ka,y*ka);x+=h*gx.y;y+=h*gy.y;b2=vQ.z*textureGrad(uBil,(q+h*vPos.y).yx*kc+.3,x.yx*kc,y.yx*kc);}
+  if(vQ.z<.98){vec2 x=vec2(qx.y+.37*ux.y,ux.y),y=vec2(qy.y+.37*uy.y,uy.y);b1+=(1.-vQ.z)*textureGrad(uBil,q2*ka+.4,x*ka,y*ka);x+=h*gx.y;y+=h*gy.y;b2+=(1.-vQ.z)*textureGrad(uBil,(q2+h*vPos.y).yx*kc+.7,x.yx*kc,y.yx*kc);} // the finer read leans with height, so steep sides are not streaked
   hgt=clamp((vF.z*.36+b1.b*.40+b2.b*.24-.28)*2.,0.,1.);thick=ss(1.02-body2*1.35,1.28-body2*1.35,hgt);
   rs2=(b1.xy-.5)*50.*ka+(b2.yx-.5)*50.*kc*.40;}
  float all=max(foam,thick);

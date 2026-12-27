@@ -3,11 +3,12 @@
 import { cover } from './floor.js'; import { FLOOR_GLSL } from './floor.glsl.js'; import { TONE } from './shaders.js';
 // Lines of the mesh along x and z in the wave's axes, as [from, to, step]: fine where the shore is, coarse behind it. The last lines run on to the horizon, where the edge of the map goes on.
 // wet: height the swash keeps dark, metres. green: plants grow shoreward of map x = green[0] and above green[1] metres. Both assumed, not surveyed.
+// end: height the ground falls to over the 400 m past the map's shoreward edge: Pillar Point stops at its harbour, and without this its cliff would run on for kilometres. Assumed; floor.height() keeps the edge value there.
 const FAR = [400, 1300, 3500, 9000];
 export const GROUNDS = {
   teahupoo: { x: [[-40, 240, 4], [250, 720, 10], [740, 1160, 20]], z: [[-900, -300, 20], [-290, 130, 4], [140, 600, 10], [620, 900, 20]], wet: 0.6, green: [-1e4, 1.3] },
   pipeline: { x: [[20, 330, 4]], z: [[-520, 500, 5]], wet: 1.3, green: [204, 4.5] },
-  mavericks: { x: [[380, 510, 6], [512, 690, 1.5], [694, 880, 5]], z: [[-634, -430, 6], [-424, -246, 9], [-240, -76, 1.5], [-70, 200, 9]], wet: 2.2, green: [-1e4, 17] },
+  mavericks: { x: [[380, 510, 6], [512, 690, 1.5], [694, 880, 5]], z: [[-634, -430, 6], [-424, -246, 9], [-240, -76, 1.5], [-70, 200, 9]], wet: 2.2, green: [-1e4, 17], end: -3 },
   nazare: { x: [[570, 765, 7], [771, 1000, 3], [1010, 1100, 10]], z: [[-1200, 90, 12], [99, 420, 3]], wet: 3, green: [-1e4, 9] },
 };
 const LOW = -2.6, BLOCK = 24; // ground lower than LOW stays under water at all times
@@ -17,7 +18,7 @@ function shares(F, x, z, o) { const X = F.mapX(x, z), Z = F.mapZ(x, z), k = F.fi
 // v: x, height, z of each corner. s: slope along x and z, share of sand, share of growth. All worked out here, so that drawing reads no texture for the shape.
 export function landMesh(floor) {
   const c = GROUNDS[floor.key], X = lines(c.x), Z = lines(c.z), nx = X.length, nz = Z.length, h = new Float32Array(nx * nz), v = new Float32Array(nx * nz * 3), s = new Float32Array(nx * nz * 4), ix = [], blocks = [], two = [0, 0]; let tris = 0;
-  for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { h[k] = floor.height(X[i], Z[j]); v[k * 3] = X[i]; v[k * 3 + 1] = h[k]; v[k * 3 + 2] = Z[j]; shares(floor, X[i], Z[j], two); s[k * 4 + 2] = two[0]; s[k * 4 + 3] = two[1]; }
+  for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { h[k] = c.end && X[i] > c.x.at(-1)[1] && Z[j] >= c.z[0][0] ? c.end : floor.height(X[i], Z[j]); v[k * 3] = X[i]; v[k * 3 + 1] = h[k]; v[k * 3 + 2] = Z[j]; shares(floor, X[i], Z[j], two); s[k * 4 + 2] = two[0]; s[k * 4 + 3] = two[1]; }
   for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { const a = i ? 1 : 0, b = i < nx - 1 ? 1 : 0, c = j ? 1 : 0, d = j < nz - 1 ? 1 : 0; s[k * 4] = (h[k + b] - h[k - a]) / (X[i + b] - X[i - a]); s[k * 4 + 1] = (h[k + d * nx] - h[k - c * nx]) / (Z[j + d] - Z[j - c]); }
   for (let J = 0; J < nz - 1; J += BLOCK) for (let I = 0; I < nx - 1; I += BLOCK) { const b = { start: ix.length, n: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 };
     for (let j = J; j < Math.min(nz - 1, J + BLOCK); j++) for (let i = I; i < Math.min(nx - 1, I + BLOCK); i++) { const a = j * nx + i, q = [a, a + 1, a + nx, a + nx + 1], top = Math.max(...q.map(k => h[k])); if (top < LOW) continue; // the diagonal follows the flatter pair, or ridges turn into saw teeth
@@ -62,7 +63,7 @@ void main(){vec3 V=uEye-vPos,gx=dFdx(vPos),gy=dFdy(vPos);float dist=length(V),y=
  floorFine=textureLod(uFloorT,(m+.5)/128.,max(lod,0.)).rg;vec3 n=normalize(vN),c=floorAlbedo(vG,vPos.xz,lod);float side=smoothstep(.85,.55,n.y),rock=1.-clamp(vG.z,0.,1.);
  vec4 r1=texture(uFoam,m*.043),r2=mix(texture(uFoam,vec2(vPos.x,y*1.5)*.035),texture(uFoam,vec2(vPos.z,y*1.5)*.035+.3),n.x*n.x/(n.x*n.x+n.z*n.z+1e-4));float grit=mix(r1.a+.35*r1.r,r2.a+.4*r2.r,side); // cracks and blocks; steep faces are layered
  c*=mix(1.+.12*(r1.b-.5),.25+.95*grit,rock);
- float sway=floorFine.y,wet=1.-smoothstep(uGr.z*.55,uGr.z,y+.18*uGr.z*(sway+2.*r1.b-1.)),green=smoothstep(0.,7.,m.x-uGreen.x+4.*sway)*smoothstep(0.,2.5,y-uGreen.y+sway)*(1.-side);
+ float sway=floorFine.y,wet=1.-smoothstep(uGr.z*.55,uGr.z,y+.18*uGr.z*(sway+2.*r1.b-1.)),green=smoothstep(0.,7.,m.x-uGreen.x+4.*sway)*smoothstep(0.,2.5,y-uGreen.y+sway+(uGreen.x>0.?clamp(.15*(m.x-uGreen.x-15.),0.,4.):0.))*(1.-side);
  c=mix(c,mix(vec3(.030,.045,.016),vec3(.085,.085,.035),clamp(r1.b*.8+.3*r1.a,0.,1.)),green);c*=mix(1.,.42,wet);c=mix(c,c*vec3(.8,1.,.62),wet*rock*(1.-smoothstep(0.,uGr.z*.6,y))); // wet is dark; weed below that
  c*=lit(n)*mix(1.,.6+.5*grit,rock);
  vec3 R=reflect(-V,n);R.y=abs(R.y);c+=wet*env(R,3.)*(.02+.6*pow(1.-max(dot(n,V),0.),5.))*(.4+.6*(1.-rock));

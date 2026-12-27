@@ -71,7 +71,7 @@ const level = (bed, top, clear) => { const gap = Math.min(0.6, (top - bed) / 2);
 const ground = (f, x, z) => f.floor ? f.floor.height(x, z) : -f.def.bed;
 function view(f, name, w, t) {
   if (name === 'under') return below(f, w);
-  if (name === 'barrel') { const p = tube(f, w, t), { L, s } = p; return { eye: [p.x, p.y, p.z], target: [p.x + 0.32 * L, p.y + 0.02 * L, p.z + s * 2 * L], fov: 82, near: 0.05 }; }
+  if (name === 'barrel') { const p = tube(f, w, t), { L, s } = p; return { eye: [p.x, p.y, p.z], target: [p.x + 0.32 * L, p.y + 0.02 * L, p.z + s * 2 * L], fov: 82, near: 0.05, dry: true }; }
   const v = { ...(BASE[name] || BASE.follow), ...OWN[f.key]?.[name] }, p = pocket(f, w, t, w.td * v.at), { L, s } = p, at = ([x, y, z]) => [p.x + x * L, y * L, p.z + s * z * L]; return { eye: v.from || at(v.eye), target: at(v.target), fov: v.fov }; // from: a fixed place on land, in metres
 }
 export function cameraAt(field, name, t, orbit = { yaw: 0, pitch: 0, zoom: 1 }, hint) {

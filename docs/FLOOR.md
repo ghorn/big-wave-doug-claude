@@ -31,7 +31,7 @@ Axes are the wave's: +x shoreward, +y up, +z right facing shore, y = 0 still wat
 - **Nazaré canyon edge:** placed where the survey has it, running about 255 degrees outward from the lighthouse. A 2026 preprint gives 228, then 251, then 266. Its first stretch puts the edge several hundred metres from the survey's; this is not resolved.
 - **Materials** come from rules (smoothness, depth, hollows), and colours from written descriptions. Neither is mapped.
 - **Fit to the surveys**, rms: Teahupo'o 0.04 m, Pipeline 0.09 m, Mavericks 0.22 m, Nazaré 0.16 m. With the invented detail on top: 0.24, 0.14, 0.32 and 0.16 m. The detail looks right on average and is wrong at any one point.
-- **Limits:** the smallest bumps are about 2.6 m across, so a camera close to the bottom sees it smooth. Past the edge of a map the edge value goes on: `inside()` tells you, and at Mavericks it leaves false ground near the waterline more than 880 m shoreward.
+- **Limits:** the smallest bumps are about 2.6 m across, so a camera close to the bottom sees it smooth. Past the edge of a map the edge value goes on: `inside()` tells you, and at Mavericks it leaves false ground more than 880 m shoreward. The drawing lets that fall under water over the next 400 m (`end` in `src/ground.js`), so Pillar Point stops at its harbour.
 
 ## Where each wave sits
 
@@ -67,7 +67,7 @@ A real wave breaks when its height is roughly the depth.
 
 - **Through the water** (`WATER_FS`): depth is the moving surface minus the floor. Light is lost exponentially along the bent path down and back, per colour, by `water.absorb` plus `water.murk`. Both are chosen by eye, not measured. Lost light uncovers the water's own colour, so only shallow pale bottom turns turquoise.
 - **Dry and barely covered ground** (`src/ground.js`): a mesh on the CPU's heights, finer round rocks, drawn before the water so that hidden water is not shaded, and only the blocks in view. Wet band, swash foam, plants and building sizes are assumed. Nazaré's fort and lighthouse stand at the map's position. The station on Pillar Point is placed from memory, to about 100 m.
-- **Under water** (`src/under.js`): when the eye is in the water, `engine.under` is true and a separate set of shaders draws the surface from below (refraction, with the mirror past 48.6 degrees), 73 x 73 points of seafloor, bubbles and murk. Light is dimmed by depth, exposure opens to make up for much of that, and waves cast no shadows. The first dive compiles four programs. Camera: Under.
+- **Under water** (`src/under.js`): when the eye is in the water, `engine.under` is true and a separate set of shaders draws the surface from below (refraction, with the mirror past 48.6 degrees), 73 x 73 points of seafloor, bubbles and murk. Light is dimmed by depth, exposure opens to make up for 60% of the green light lost, so it darkens when a wave goes over, and waves cast no shadows. The first dive compiles four programs. A camera with `dry: true` (Inside) never switches, because a collapsing lip passes over it for a few frames of most rides. Camera: Under.
 - **Painted land** is now only what is far away: ridges, Pipeline's palms (on a line at the top of the real beach) and Nazaré's town cliff.
 
 | Texture reads per pixel | Before | Now |
@@ -84,7 +84,7 @@ No full-screen pass was added. Under water the murk pass replaces the sky and bu
 
 ## Where waves end
 
-- **Surge** (`surge` in `src/breaks.js`, Mavericks and Nazaré): 8 clock units after breaking, the shape stops changing and runs on, slowing to 8.5 or 10 m/s and shrinking to nothing in about a minute. At Mavericks it is about 1 to 2 m high when it reaches the rocks. It dies past z = 100 to 170, over the sand channel. Size and duration are authored. With close, uneven sets it runs faster, or big waves would overtake small ones.
+- **Surge** (`surge` in `src/breaks.js`, Mavericks and Nazaré): 8 clock units after breaking, the shape stops changing and runs on, slowing to 8.5 or 10 m/s and shrinking to nothing in about a minute. At Mavericks it is about 1 to 2 m high when it reaches the rocks. It dies past z = 100 to 170, over the sand channel. Size and duration are authored. With close, uneven sets it runs faster, or big waves would overtake small ones: at the ends of the sliders up to 20 m/s, too fast for that depth.
 - **Beach** (`beach`, Pipeline): waves shrink to nothing at a straight line fitted to the waterline. Water and momentum are lost there, not returned: no backwash.
 - Rocks do not block, split or splash the water; it passes through them and foams where it is thin.
 - Teahupo'o's trough falls below reef shallower than 2 m, up to 0.9 m in a random sample, and the reef is drawn dry there. Reefs do that, but here nobody computed it.

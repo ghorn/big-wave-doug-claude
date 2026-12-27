@@ -113,14 +113,14 @@ export class WaveEngine {
   maxDpr(w, h) { return Math.min(window.devicePixelRatio || 1, this.q.dpr, Math.sqrt(this.q.pixels / Math.max(1, w * h))); } // a big desktop window must not mean five million pixels
   // Profiling: this.prof collects main-thread time per stage; this.only draws part of the frame. See src/profile.js.
   lap(k) { const p = this.prof; if (!p) return; const n = performance.now(); if (k) p[k] = (p[k] || 0) + n - p.at; p.at = n; }
-  // Whether the eye is in the water, and how deep. A game that follows a fallen surfer down gets the same view.
-  dive(t, cam) { const w = this.field.water(...cam.eye, t); this.under = !w.air; return w.depth; }
+  // Whether the eye is in the water, and how deep. A game that follows a fallen surfer down gets the same view. cam.dry: never, for a camera that a collapsing lip passes over for a few frames.
+  dive(t, cam) { const w = this.field.water(...cam.eye, t); this.under = !w.air && !cam.dry; return w.depth; }
   underPrograms() {
     if (this.programs.ceil) return; const G = this.programs; G.ceil = this.program(S.WATER_VS, U.CEIL_FS, ['aG']); G.murk = this.program(S.SKY_VS, U.MURK_FS, ['aP']); G.bed = this.program(U.BED_VS, U.BED_FS, ['aG']); G.bubble = this.program(U.BUBBLE_VS, U.BUBBLE_FS, ['aQ']);
     const m = U.patchMesh(); this.patch = { n: m.n, vao: this.vao([[0, m.v, 3]], m.index) };
   }
-  // A camera opens up in the dark: most of the light lost above it is made good.
-  sea(P, t, cam, vp, deep) { const gl = this.gl, u = P.u, w = this.field.def.water; gl.useProgram(P.p); this.sky(u, t); gl.uniform1f(u.uExp, this.exposure * Math.min(20, Math.exp(0.7 * (w.absorb[1] + w.murk) * Math.max(0, deep)))); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uDeep, w.deep); gl.uniform3fv(u.uScat, w.scatter); gl.uniform3fv(u.uAbs, w.absorb); gl.uniform4f(u.uSea, w.murk, deep, t, this.field.L); if (vp) gl.uniformMatrix4fv(u.uVP, false, vp); return u; }
+  // A camera opens up in the dark: 60% of the loss that down() in src/under.js works out is made good, so it still gets darker when a wave goes over.
+  sea(P, t, cam, vp, deep) { const gl = this.gl, u = P.u, w = this.field.def.water; gl.useProgram(P.p); this.sky(u, t); gl.uniform1f(u.uExp, this.exposure * Math.exp(0.6 * (w.absorb[1] + w.murk) * 7.2 * (1 - Math.exp(-Math.max(0, deep) / 6)))); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uDeep, w.deep); gl.uniform3fv(u.uScat, w.scatter); gl.uniform3fv(u.uAbs, w.absorb); gl.uniform4f(u.uSea, w.murk, deep, t, this.field.L); if (vp) gl.uniformMatrix4fv(u.uVP, false, vp); return u; }
   flatWater() { return this.programs.flat ||= this.program(S.WATER_VS, S.FLAT_FS, ['aG']); }
   render(t, cam) {
     const only = this.only || {}; this.lap();
@@ -151,7 +151,7 @@ export class WaveEngine {
     });
     // sky behind everything
     const K = this.programs.sky; if (this.under) { const M = this.programs.murk, u = this.sea(M, t, cam, null, deep); this.bind(M, [['uFoam', this.tex.foam]]); gl.uniformMatrix4fv(u.uInv, false, inv); gl.bindVertexArray(this.tri); gl.drawArrays(gl.TRIANGLES, 0, 3); }
-    else if (!only.noSky) { gl.useProgram(K.p); this.sky(K.u, t, cam.eye); gl.uniform1f(K.u.uExp, this.exposure); gl.uniformMatrix4fv(K.u.uInv, false, inv); gl.bindVertexArray(this.tri); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    else if (!only.noSky) { gl.useProgram(K.p); this.bind(K, [['uEnv', this.env.t]]); this.sky(K.u, t, cam.eye); gl.uniform1f(K.u.uExp, this.exposure); gl.uniformMatrix4fv(K.u.uInv, false, inv); gl.bindVertexArray(this.tri); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     let parts = 0; this.lap('submit');
     if (this.under && this.sprayOn && !only.noSpray) { const R = this.programs.bubble, r = this.sea(R, t, cam, vp, deep), z0 = Math.max(-b.reach, cam.eye[2] - 36), z1 = Math.min(b.reach, cam.eye[2] + 36); this.breakUniforms(r, t); this.bind(R, [['uA0', this.tex.a0, 1], ['uFoam', this.tex.foam]]); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.uniformMatrix4fv(r.uInv, false, inv); gl.uniform2f(r.uView, W, H); gl.uniform3f(r.uRight, view[0], view[4], view[8]); gl.uniform3f(r.uUp, view[1], view[5], view[9]); gl.uniform4f(r.uP, z0, z1, -this.ground.height(cam.eye[0], cam.eye[2]), 0); gl.bindVertexArray(this.quad);
       if (z1 > z0) for (const wv of spray) { this.waveUniforms(r, wv, t); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, U.BUBBLE_COUNT); parts += U.BUBBLE_COUNT; } gl.depthMask(true); gl.disable(gl.BLEND); }

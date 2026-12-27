@@ -76,3 +76,4 @@ Measured in Node on a shared, busy computer; read them as before against after.
 
 - Working out which water is in view: 0.41 to 0.84 ms a frame before, 0.12 to 0.29 after. Each crest is computed once instead of three times.
 - Building the high mesh: about 15 ms before, 10 after, with the same triangles. It is now kept, so later switches build nothing. Whether this was the 110 ms gap is not known.
+- Automatic resolution now goes by the mean frame gap instead of the median. In a model of a phone (`tests/governor.test.mjs`, not a real one), frames that cost 19 to 30 ms at full resolution left 14 to 50% of them late, and still did after a minute; now 0.1 to 3.4%. For a phone that slowly warms up: 23% before, 6.7% now.

@@ -20,10 +20,10 @@ export class ReferenceField extends WaveField {
     const xm = this.fetch(META, j.row, w, 0);
     let x = base + L * (xm + this.fetch(col, row, w, 0)), y = L * j.amp * this.fetch(col, row, w, 1);
     if (col < 30) x = Math.max(x, j.rear); else if (col > LM.cave) x = Math.min(x, j.front);
-    const taper = smooth(0, 0.9 * L, x - j.rear) * smooth(0, 0.9 * L, j.front - x); y *= taper;
+    const E = 0.9 * L, r = smooth(0, E, x - j.rear), q = smooth(0, E, j.front - x), taper = r * q, slope = d => d > 0 && d < E ? 6 * d * (E - d) / E ** 3 : 0, lift = y * (slope(x - j.rear) * q - r * slope(j.front - x)); y *= taper;
     o.D = L * this.fetch(col, row, w, 4); o.label = x + o.D; o.x = x;
     o.y = y + mix(this.chop(x, z, t), this.chop(o.label, z, t), this.fade(j, x));
-    o.u = sp * taper * this.life(j.tau, j.open) * this.fetch(col, row, w, 2); o.v = sp * j.amp * taper * this.fetch(col, row, w, 3); o.col = col; return o;
+    o.u = sp * taper * this.life(j.tau, j.open) * this.fetch(col, row, w, 2); o.v = sp * j.amp * taper * this.fetch(col, row, w, 3) + lift * (o.u - this.C); o.col = col; return o;
   }
   owner(x, z, t) { // which wave strip covers x
     const n = Math.floor(t / this.s.period); let best = null;

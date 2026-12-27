@@ -1,6 +1,6 @@
 // Is the water velocity right? Checks src/flow.js, WaveField.water() and tools/flow.mjs. Speeds are in units of sp = sqrt(gL) unless they say otherwise.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { atlas, field, KEYS } from './helpers.mjs'; import { CONTACT, FLOW } from '../src/field.js'; import { COLS, WIDTH, META, LM, ROW_T, ROW_V } from '../src/layout.js';
+import { atlas, field, KEYS } from './helpers.mjs'; import { CONTACT, FLOW } from '../src/field.js'; import { COLS, WIDTH, META, LM, ROW_T, ROW_V, rowOf } from '../src/layout.js';
 import { flowAt, bedAt, NBED, BEDX } from '../src/flow.js'; import { solveRow } from '../tools/flow.mjs'; import { pickKernel } from '../tools/bem.mjs';
 const G = 9.81, still = { sets: 0, wind: 0 }, rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647, sorted = a => a.sort((p, q) => p - q), at = (a, q) => a[Math.min(a.length - 1, Math.floor(a.length * q))], mix = (a, b, f) => a + (b - a) * f;
 const smooth = k => { const f = field(k, still); f.chop = () => 0; return f; }, timeOf = (f, w, z, tau) => w.T + (tau - f.clock(w, z, w.T).tau) * w.tu;
@@ -24,6 +24,11 @@ function laws(f, taus) {
 const COMPUTED = [[0.02, 0.06], [0.04, 0.09]], LIMITS = { teahupoo: [...COMPUTED, [0.06, 9.5]], pipeline: [...COMPUTED, [0.06, 2.4]], mavericks: [...COMPUTED, [0.06, 2.6]], nazare: [...COMPUTED, [0.06, 2]] }; // Teahupo'o's last figure is so large because the drawn tube closes in the thin water left on the reef
 test('water moves with the surface, and along it under gravity alone until the lip lands', t => {
   for (const k of KEYS) { const f = smooth(k); Object.keys(PHASES).forEach((p, i) => { const e = laws(f, PHASES[p]), [n, a] = LIMITS[k][i]; t.diagnostic(`${k} ${p}: normal ${(100 * e.normal).toFixed(1)}%, along ${e.along.toFixed(3)} g`); assert.ok(e.normal < n, `${k} ${p} normal ${e.normal}`); assert.ok(e.along < a, `${k} ${p} along ${e.along}`); }); }
+});
+
+// Big waves close together are cut short at the joints. The water has to rise and fall with that cut as well.
+test('water still moves with the surface where the next wave is close', t => {
+  for (const k of KEYS) { const f = field(k, { ...still, size: 1.45, period: 9 }); f.chop = () => 0; const e = laws(f, w => [-3, -2, -1, 0.5 * w.td]); t.diagnostic(`${k}: normal ${(100 * e.normal).toFixed(1)}%`); assert.ok(e.normal < 0.06, `${k} ${e.normal}`); }
 });
 
 // Points in the water around the crest of one wave, in the plane of the section.
@@ -64,10 +69,20 @@ test('small waves match linear theory, on the surface, inside and at the bed', t
     t.diagnostic(`kh ${k.toFixed(2)}: worst error, share of the surface speed: surface ${es.toExponential(1)}, bed ${eb.toExponential(1)}, inside ${ei.toExponential(1)}`); assert.ok(es < 0.01 && eb < 0.01 && ei < 0.03, `${es} ${eb} ${ei}`);
   }
 });
-// At most 0.9% while the wave rises and 3.3% while the lip flies. Not at the landing itself: there the tube is closed and is solved as a hole.
+// The tank marks the water at its surface (the label channel) and carries the marks along, so where they go is a record that no later step has touched. Followed from the shapes alone, the marks must move at the stored velocity,
+// and their second difference in time, gravity added, must have no part along the surface. Where the trough reaches past the shoreward end of the drawn piece, the baker levels it, and the stored flow, which fits the drawn shape, runs faster to sea there than the tank's: by up to 0.09 sqrt(gL) at Nazare, and by up to 0.12 in the first moments of every section, before the times tested here.
+test('the marks on the water move at the stored velocity and fall under gravity alone', t => {
+  atlas.sections.forEach((s, q) => { const h = 0.09, naz = s.key.startsWith('nazare'), line = tau => { const r = rowOf(tau, s.td), k = Math.floor(r), f = r - k, g = (c, ch) => mix(atlas.data[q * atlas.stride + (k * WIDTH + c) * 8 + ch], atlas.data[q * atlas.stride + ((k + 1) * WIDTH + c) * 8 + ch], f), xc = g(META, 0); return Array.from({ length: COLS }, (_, c) => { const x = g(c, 0) + xc; return [x, g(c, 1), x + g(c, 4), g(c, 2), g(c, 3)]; }); };
+    const find = (P, l, c) => { for (let d = 0; d < 60; d++) for (const i of [c - d, c + d]) if (i >= 0 && i < COLS - 1 && (P[i][2] <= l) !== (P[i + 1][2] <= l)) { const f = (l - P[i][2]) / (P[i + 1][2] - P[i][2]); return [mix(P[i][0], P[i + 1][0], f), mix(P[i][1], P[i + 1][1], f)]; } };
+    for (const [name, taus, speed, pull] of [['rising', [-2.5, -1.5, -0.8, -0.3], naz ? 0.17 : 0.05, 0.1], ['throwing', [0.2, 0.45, 0.7, 0.88].map(k => k * s.td), naz ? 0.07 : 0.03, 0.15]]) { let e = 0, m = 0, a = 0, n = 0;
+      for (const tau of taus) { const [A, B, C] = [line(tau - h), line(tau), line(tau + h)]; for (let c = 20; c < 175; c++) { const b = B[c], p = find(A, b[2], c), d = find(C, b[2], c), dx = B[c + 1][0] - B[c - 1][0], dy = B[c + 1][1] - B[c - 1][1], l = Math.hypot(dx, dy); if (!p || !d || l < 2e-3) continue;
+        e += (((d[0] - p[0]) / (2 * h) - b[3]) ** 2 + ((d[1] - p[1]) / (2 * h) - b[4]) ** 2) * l; m += (b[3] ** 2 + b[4] ** 2) * l; a += (((p[0] - 2 * b[0] + d[0]) * dx + (p[1] - 2 * b[1] + d[1]) * dy) / (h * h * l) + dy / l) ** 2 * l; n += l; } }
+      e = Math.sqrt(e / m); a = Math.sqrt(a / n); t.diagnostic(`${s.key} ${name}: speed off by ${(100 * e).toFixed(1)}%, along ${a.toFixed(3)} g`); assert.ok(e < speed, `${s.key} ${name} speed ${e}`); assert.ok(a < pull, `${s.key} ${name} along ${a}`); } });
+});
+// Only the last rows before the landing still hold the tank's own velocity (tools/flow.mjs); earlier ones hold this solve's result, and the test of the water's marks below covers them. Not the landing itself: there the tube is closed and is solved as a hole.
 test('the solve gives back the velocity of a wave computed in the tank', t => {
   const K = pickKernel({ note() {} })(COLS + NBED + 20, COLS, NBED + 5); let done = 0;
-  atlas.sections.forEach((s, q) => { done++; for (const r of [20, ROW_V, 80, ROW_T - 1]) {
+  atlas.sections.forEach((s, q) => { done++; for (const r of [ROW_T - 3, ROW_T - 1]) {
     const g = (c, ch) => atlas.data[q * atlas.stride + (r * WIDTH + c) * 8 + ch], xc = g(META, 0), a = ch => Float64Array.from({ length: COLS }, (_, c) => g(c, ch) + (ch ? 0 : xc)), x = a(0), y = a(1), u = a(2), v = a(3), n = u.map((_, i) => { const p = Math.max(0, i - 1), e = Math.min(COLS - 1, i + 1), tx = x[e] - x[p], ty = y[e] - y[p]; return (v[i] * tx - u[i] * ty) / (Math.hypot(tx, ty) || 1); });
     const bx = Float64Array.from(BEDX, b => Math.min(x[COLS - 1], Math.max(x[0], xc + b))); bx[0] = x[0]; bx[NBED - 1] = x[COLS - 1]; const S = Array.from(u, (_, i) => { const p = Math.max(0, i - 1), e = Math.min(COLS - 1, i + 1), tx = x[e] - x[p], ty = y[e] - y[p], l = Math.hypot(tx, ty) || 1; return [-n[i] * ty / l, n[i] * tx / l]; });
     const R = solveRow({ x, y, u: S.map(p => p[0]), v: S.map(p => p[1]), bed: X => bedAt(s, X), bx, xc, K }); let e = 0, m = 0; for (let i = 20; i < COLS - 10; i++) { e += (R.u[i] - u[i]) ** 2 + (R.v[i] - v[i]) ** 2; m += u[i] ** 2 + v[i] ** 2; } const w = Math.sqrt(e / m); t.diagnostic(`${s.key} row ${r}: ${(100 * w).toFixed(2)}%`); assert.ok(w < 0.05, `${s.key} ${r} ${w}`);

@@ -36,9 +36,9 @@
    "reef": 0.1636733791452189,
    "slope": 0.25,
    "energyDrift": -0.004298411334778263,
-   "massDrift": 0.006099866688640604,
+   "massDrift": 0.006099866753531551,
    "frames": 1451,
-   "wallSeconds": 17.19159745
+   "wallSeconds": 29.285772043
   },
   {
    "key": "teahupoo-b",
@@ -55,9 +55,9 @@
    "reef": 0.1528889155043122,
    "slope": 0.25,
    "energyDrift": -0.0030904887994174235,
-   "massDrift": 0.005425952554644612,
+   "massDrift": 0.005425952561910764,
    "frames": 1388,
-   "wallSeconds": 16.046918386
+   "wallSeconds": 26.11912843
   },
   {
    "key": "pipeline-a",
@@ -74,9 +74,9 @@
    "reef": 0.1690910391049951,
    "slope": 0.17,
    "energyDrift": -0.0034125558908936204,
-   "massDrift": 0.007932083207422733,
+   "massDrift": 0.007932083188727922,
    "frames": 1462,
-   "wallSeconds": 18.541630009000002
+   "wallSeconds": 34.814023639000006
   },
   {
    "key": "pipeline-b",
@@ -93,9 +93,9 @@
    "reef": 0.15940870523243922,
    "slope": 0.17,
    "energyDrift": -0.004023463683203832,
-   "massDrift": 0.007762777196977629,
+   "massDrift": 0.007762777128634144,
    "frames": 1751,
-   "wallSeconds": 20.847634835
+   "wallSeconds": 46.12239002799999
   },
   {
    "key": "mavericks-a",
@@ -112,9 +112,9 @@
    "reef": 0.3150137172465805,
    "slope": 0.2,
    "energyDrift": -0.003793776066074672,
-   "massDrift": 0.007279384020656658,
+   "massDrift": 0.007279383894389111,
    "frames": 1419,
-   "wallSeconds": 16.093930766999996
+   "wallSeconds": 34.37028305799999
   },
   {
    "key": "mavericks-b",
@@ -131,9 +131,9 @@
    "reef": 0.31229653642107746,
    "slope": 0.2,
    "energyDrift": -0.0033190343388581622,
-   "massDrift": 0.007208993403974912,
+   "massDrift": 0.007208993466987826,
    "frames": 1450,
-   "wallSeconds": 18.861492755
+   "wallSeconds": 33.634472225
   },
   {
    "key": "nazare-a",
@@ -150,9 +150,9 @@
    "reef": 0.5379379103754539,
    "slope": 0.01,
    "energyDrift": -0.008087360885506767,
-   "massDrift": 0.004411839189288854,
+   "massDrift": 0.004411839245591455,
    "frames": 929,
-   "wallSeconds": 18.62696542
+   "wallSeconds": 18.285830131000008
   },
   {
    "key": "nazare-b",
@@ -169,9 +169,9 @@
    "reef": 0.5111029802946029,
    "slope": 0.01,
    "energyDrift": -0.008106133168758078,
-   "massDrift": 0.0032139444779499147,
+   "massDrift": 0.00321394448070756,
    "frames": 884,
-   "wallSeconds": 14.849256524999998
+   "wallSeconds": 9.445013037999999
   }
  ]
 }

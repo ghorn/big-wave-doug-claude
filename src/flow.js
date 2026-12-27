@@ -4,6 +4,7 @@
 import { COLS, WIDTH, META, ROWS, ROW_T, LM, tauOf } from './layout.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f, CH = 8;
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+export const steep = (x, b) => x > 0 && x < b ? 6 * x * (b - x) / b ** 3 : 0; // slope of ss(0, b, x)
 // Bed nodes, measured from the crest: close together under the breaking part, where the water is thinnest.
 export const NBED = 64, BEDX = Float64Array.from({ length: NBED }, (_, i) => i < 13 ? -5.2 + 3.7 * (i / 13) : i < 58 ? -1.5 + 0.11 * (i - 13) : 3.45 + 1.55 * (i - 58) / 5);
 // Bed height under tank position X: s.deep below sea level, a straight ramp, then a flat reef. s.bed is where the ramp starts and ends.
@@ -82,10 +83,10 @@ export function outline(field, w, j, z, t, RAG, rowOf2) {
   for (let c = COLS - 1; c >= 0; c -= c > 30 && c < COLS - 1 ? 2 : 1) {
     if (c < next || c === COLS - 1) { c1 = c; k1 = c === COLS - 1 ? chop(c) : k0; c0 = Math.max(0, c - 8); k0 = c0 < c1 ? chop(c0) : k1; next = c0 + 1; }
     const r = rowOf2(j.te + RAG[c] * rag, w.td), p = Math.floor(r), q = r - p, wa = (1 - m) * (1 - q), wb = (1 - m) * q, wc = m * (1 - q), wd = m * q; let i = (p * WIDTH + c) * CH; const h = WIDTH * CH, ga = sa + i, gb = sb + i, get = o => wa * D[ga + o] + wb * D[ga + h + o] + wc * D[gb + o] + wd * D[gb + h + o];
-    let x = base + L * get(0); if (c < 30) x = Math.max(x, j.rear); else if (c > LM.cave) x = Math.min(x, j.front); const taper = ss(0, 0.9 * L, x - j.rear) * ss(0, 0.9 * L, j.front - x), g = taper * life, X1 = (x - x0) / L, Y1 = (L * j.amp * taper * get(1) + mix(k0, k1, c1 > c0 ? (c - c0) / (c1 - c0) : 1)) / (L * A);
+    let x = base + L * get(0); if (c < 30) x = Math.max(x, j.rear); else if (c > LM.cave) x = Math.min(x, j.front); const E = 0.9 * L, ta = ss(0, E, x - j.rear), tb = ss(0, E, j.front - x), taper = ta * tb, g = taper * life, lift = taper < 1 ? L * j.amp * get(1) * (tb * steep(x - j.rear, E) - ta * steep(j.front - x, E)) / (sp * (A || 1)) : 0, X1 = (x - x0) / L, Y1 = (L * j.amp * taper * get(1) + mix(k0, k1, c1 > c0 ? (c - c0) / (c1 - c0) : 1)) / (L * A);
     if (n && Math.abs(X1 - X[n - 1]) + Math.abs(Y1 - Y[n - 1]) < 1e-5 && c) continue;
-    const fa = ((ia * ROWS + p) * COLS + c) * 4, fb = ((ib * ROWS + p) * COLS + c) * 4, H = COLS * 4, F4 = o => g * (wa * F[fa + o] + wb * F[fa + H + o] + wc * F[fb + o] + wd * F[fb + H + o]); X[n] = X1; Y[n] = Y1; U[n] = F4(0); V[n] = F4(1); P[n] = F4(2); S[n] = F4(3);
-    if (r > ROW_T) { s.post = true; const ta = fa >> 1, tb = fb >> 1, K = COLS * 2, T2 = o => g * (wa * T[ta + o] + wb * T[ta + K + o] + wc * T[tb + o] + wd * T[tb + K + o]); s.ex[n] = dead * g * get(2) - U[n]; s.ey[n] = dead * g * get(3) - V[n]; s.ep[n] = T2(0) - P[n]; s.tb[n] = T2(1); } else { s.ex[n] = s.ey[n] = s.ep[n] = s.tb[n] = 0; }
+    const fa = ((ia * ROWS + p) * COLS + c) * 4, fb = ((ib * ROWS + p) * COLS + c) * 4, H = COLS * 4, F4 = o => g * (wa * F[fa + o] + wb * F[fa + H + o] + wc * F[fb + o] + wd * F[fb + H + o]); X[n] = X1; Y[n] = Y1; U[n] = F4(0); V[n] = F4(1) + lift * (sp * U[n] - field.C); P[n] = F4(2); S[n] = F4(3);
+    if (r > ROW_T) { s.post = true; const na = fa >> 1, nb = fb >> 1, K = COLS * 2, T2 = o => g * (wa * T[na + o] + wb * T[na + K + o] + wc * T[nb + o] + wd * T[nb + K + o]); s.ex[n] = dead * g * get(2) - U[n]; s.ey[n] = dead * g * get(3) + lift * (sp * (U[n] + s.ex[n]) - field.C) - V[n]; s.ep[n] = T2(0) - P[n]; s.tb[n] = T2(1); } else { s.ex[n] = s.ey[n] = s.ep[n] = s.tb[n] = 0; }
     n++;
   }
   // After landing the outline has corners, with a long step next to short ones. Split those steps, so that the weighted mean below stays well behaved there.

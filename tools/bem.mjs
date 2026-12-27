@@ -144,6 +144,8 @@ export function solveTank(cfg, log = () => {}, kernel = pickKernel()) {
     for (let i = n - 2; i > 0; i--) m[i] = d[i] - c[i] * m[i + 1]; return m;
   }
   const seval = (t, f, m, j, q) => { const h = t[j + 1] - t[j], a = (t[j + 1] - q) / h, b = 1 - a; return a * f[j] + b * f[j + 1] + ((a ** 3 - a) * m[j] + (b ** 3 - b) * m[j + 1]) * h * h / 6; };
+  // Monotone cubic, for the marks that ride on the water: the grid moves at every step, and straight lines between nodes would let the marks spread by up to a tenth of the trough's speed.
+  const rising = (t, f, j, q) => { const h = t[j + 1] - t[j], d = (f[j + 1] - f[j]) / h, m = i => { if (i < 1 || i > ns - 2) return d; const a = t[i] - t[i - 1], b = t[i + 1] - t[i], p = (f[i] - f[i - 1]) / a, r = (f[i + 1] - f[i]) / b; return p * r > 0 ? 3 * (a + b) / ((2 * b + a) / p + (b + 2 * a) / r) : 0; }, s = (q - t[j]) / h; return f[j] + h * s * ((1 - s) * (1 - s) * m(j) + s * (3 - 2 * s) * d - s * (1 - s) * m(j + 1)); };
   function regrid() {
     const t = new Float64Array(ns); for (let i = 1; i < ns; i++) t[i] = t[i - 1] + Math.hypot(sx[i] - sx[i - 1], sy[i] - sy[i - 1]);
     let ymax = 0; for (let i = 0; i < ns; i++) if (sy[i] > sy[ymax]) ymax = i;
@@ -163,7 +165,7 @@ export function solveTank(cfg, log = () => {}, kernel = pickKernel()) {
     for (let i = 0; i < ns; i++) {
       const g = c[ns - 1] * i / (ns - 1); while (j < ns - 2 && c[j + 1] < g) j++;
       const f = Math.min(1, Math.max(0, (g - c[j]) / (c[j + 1] - c[j]))), q = t[j] + f * (t[j + 1] - t[j]);
-      nx[i] = seval(t, sx, mx, j, q); ny[i] = seval(t, sy, my, j, q); np[i] = seval(t, sp, mp, j, q); nl[i] = sl[j] + f * (sl[j + 1] - sl[j]);
+      nx[i] = seval(t, sx, mx, j, q); ny[i] = seval(t, sy, my, j, q); np[i] = seval(t, sp, mp, j, q); nl[i] = rising(t, sl, j, q);
     }
     nx[ns - 1] = xEnd; ny[0] = ny[ns - 1] = 0; nx[0] = 0; sx = nx; sy = ny; sp = np; sl = nl;
   }

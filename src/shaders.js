@@ -81,14 +81,14 @@ const float GRID_A=${f(GRID[0])},GRID_B=${f(GRID[1])},GRID_C=${f(GRID[2])};
 in vec2 aG;                              // column code, alongshore parameter
 uniform mat4 uVP;uniform vec3 uEye;uniform vec4 uGrid; // zc inner rowStep foamLife
 uniform vec2 uOuter;                     // 1 if this strip is the seaward / shoreward end
-out vec3 vPos;out vec3 vN;out vec3 vT;out vec3 vUV;out vec4 vS;out vec4 vK;out vec4 vF;out vec4 vQ;
+out vec3 vPos;out vec3 vN;out vec3 vT;out vec4 vUV;out vec4 vS;out vec4 vK;out vec4 vF;out vec4 vQ;
 void main(){
  float k=aG.y,k3=k*k*k,z=uGrid.x+uGrid.y*(GRID_A*k+GRID_B*k3)+GRID_C*k3*k3*k;J j=joints(z);vec4 w=uW[1],v=uV[1];float L=w.y;
  float rear=mix(j.rear,min(j.rear,j.crest)-9000.,uOuter.x),front=mix(j.front,j.front+9000.,uOuter.y);
  float c=aG.x;vec3 pos,N,T;vec4 aux=vec4(0,2.,0.,3.1416);float label,stretch=1.;int col=int(clamp(c,0.,LAST)+.5);
  P p=section(j,col,z);vec4 aux0=atlas1(col,p.row,v.x);p.label+=L*aux0.x;
  if(c<0.){float q=1.+c/21.;q=uOuter.x>.5?1.-pow(1.-q,3.5):q;float x0=p.p.x;x0=max(x0,j.rear);float x=mix(rear,x0,q);pos=vec3(x,0,z);label=x+L*aux0.x;N=vec3(0,1,0);T=vec3(1,0,0);}
- else if(c>LAST){float q=(c-LAST)/13.;q=uOuter.y>.5?pow(q,3.5):q;float x=mix(p.p.x,front,q);pos=vec3(x,0,z);label=x;N=vec3(0,1,0);T=vec3(1,0,0);}
+ else if(c>LAST){float q=(c-LAST)/13.;q=uOuter.y>.5?pow(q,3.5):q;float x=mix(p.p.x,front+.08*L*(1.-uOuter.y),q);pos=vec3(x,0,z);label=x;N=vec3(0,1,0);T=vec3(1,0,0);} // laps over the next strip, whose rows differ, or the sky shows through the joint
  else{
   P a=section(j,max(col-1,0),z),b=section(j,min(col+1,int(LAST)),z);float e=.02*L;J je=clock(1,z+e);je.front=j.front+je.crest-j.crest;je.rear=j.rear+je.crest-j.crest;P q=section(je,col,z+e);
   vec2 ds=b.p-a.p;float l=max(length(ds),1e-4);if(l<1e-3*L)ds=(c<30.||c>TOE||j.te>v.z+2.||j.amp<.25?vec2(1e-2,0.):vec2(1e-3,-1e-2))*L*.1,l=length(ds);
@@ -119,10 +119,10 @@ void main(){
  N=normalize(N-T*mix(cq.x*T.x,cg.x*stretch,kk)-vec3(0,0,mix(cq.y,cg.y,kk)));
  // Whitewater frame: sd runs over the crest and down the front, so the roller can pour down it for ever without a reset.
  // Foam behind the crest and ahead of the toe sits on still water instead (world x). roll says which of the two rules.
- float bump=0.,sd=dx+ss(CREST-4.,CREST+10.,c)*(j.meta.y*L*j.amp-p.p.y*(c>CAVE?.25:1.)),roll=0.,pn=1.,xs=pos.x;
+ float bump=0.,sd=dx+ss(CREST-4.,CREST+10.,c)*(j.meta.y*L*j.amp-p.p.y*(c>CAVE?.25:1.)),roll=0.,xs=pos.x;vec2 pw=vec2(1);
   // Each wave leaves the water about 2.1 L further in. Texture coordinates count those shifts, so foam and ripples stay put when the next strip takes over.
  float Lf=uB1.w*uB1.w/${f(C0 * C0 * 9.81)},tex=label-2.1*Lf*v.w-(dx<0.?(1.-kk)*(2.1*Lf+L*aux0.x):0.);
- if(resid>.004)pn=ss(.22,.68,.65*vn2(vec2(tex,z)*.62/Lf)+.35*vn2(vec2(z,tex)*1.7/Lf));  // patches of open water between the foam
+ if(resid>.004)pw=mix(pw,vec2(vn2(vec2(tex,z)*.62/Lf),vn2(vec2(z,tex)*1.7/Lf)),ss(.004,.08,resid));  // slow noise: patches of open water between the foam, and the warp of its texture
  if(body>.02){
   roll=ss(-.34*L,-.02*L,dx)*(1.-ss(-.04*L,.24*L,dist)*ss(.7,1.6,post));
   float fz=pow(L/10.,.35)/L,fr=4.6*fz,old=1.-ss(2.5,8.5,post),fine=1.-ss(.55,1.25,uGrid.y*(GRID_A+3.*GRID_B*k*k)*uGrid.z*fr*1.9);
@@ -134,8 +134,8 @@ void main(){
   bump=mix(.5,bump+.2*(1.-fine),old);gr=vec3(gr.x,-gr.x*roll*step(CREST,c),gr.z);
   float shut=ss(.35,1.3,post);vec3 dir=normalize(mix(N,vec3(.45,.89,0.),max(shut,jet)));N=normalize(mix(N,normalize(vec3(clamp(dx/(.55*L),-.35,1.),.75,0.)),shut*.75));
   A*=mix(.6,1.,ss(-.05*L,.3*L,sd));vec3 dp=dir*A*(c>TIP&&c<CAVE?(bump-.3)*2.*(1.-op):mix((bump-.3)*2.,bump*1.3,c<=TIP?op:0.));pos+=dp;sd+=(1.-ss(-.08*L,.06*L,dist))*.8*(dp.x-dp.y*step(CREST,c));N=normalize(N-A*1.7*(gr-dot(gr,N)*N));}
- {float wp=1.5*sqrt(L/10.)*bump;vQ=vec4(sd+wp,xs-wp,roll,pn);} // bent by the lumps, which hides the tiling
- vPos=pos;vN=N;vT=T*stretch;vUV=vec3(tex,z,label);vS=vec4(c,post,j.te,pos.y/L);vK=vec4(aux.y*L,aux.z,aux.w,body);vF=vec4(max(resid,film),feather,bump,reefOn);
+ {float wp=1.5*sqrt(L/10.)*bump;vQ=vec4(sd+wp,xs-wp,roll,pw.x);} // bent by the lumps, which hides the tiling
+ vPos=pos;vN=N;vT=T*stretch;vUV=vec4(tex,z,label,pw.y);vS=vec4(c,post,j.te,pos.y/L);vK=vec4(aux.y*L,aux.z,aux.w,body);vF=vec4(max(resid,film),feather,bump,reefOn);
  gl_Position=uVP*vec4(pos,1);}
 `;
 export const SKY_FN = `
@@ -218,7 +218,7 @@ void main(){vec2 u=vP*.5+.5,e=vec2(1./512.,0.);float b=bil(u);o=vec4((vec2(bil(u
 
 export const WATER_FS = `#version 300 es
 precision highp float;precision highp int;
-in vec3 vPos;in vec3 vN;in vec3 vT;in vec3 vUV;in vec4 vS;in vec4 vK;in vec4 vF;in vec4 vQ;out vec4 o;
+in vec3 vPos;in vec3 vN;in vec3 vT;in vec4 vUV;in vec4 vS;in vec4 vK;in vec4 vF;in vec4 vQ;out vec4 o;
 uniform sampler2D uDet,uFoam,uBil,uEnv,uWake;uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uDeep,uScat,uAbs,uBot;uniform vec4 uM; // clarity bed L wind
 uniform vec4 uT;                         // time, exposure, debug mode, lagoon
 uniform vec4 uWk;                        // wake patch: x0 z0 1/size on
@@ -232,7 +232,7 @@ void main(){
  vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec3 N=normalize(vN);
  // Winding tells the two sides of the lip apart; billows fold over themselves, so whitewater is always seen from outside.
  bool back=gl_FrontFacing&&vK.w<.02&&vS.x>CREST&&vS.x<176.&&vS.z>-1.;{float s=back?-1.:1.;N=normalize(N+V*s*max(0.,.06-s*dot(N,V)));}
- float lk=1./sqrt(uM.z/10.);vec2 uv=vUV.xy;float t=uT.x;
+ float lk=1./sqrt(uM.z/10.);vec2 uv=vUV.xy;float t=uT.x,pn=ss(.22,.68,.65*vQ.w+.35*vUV.w);
  // detail slopes ride with the water: uv is the material label, so ripples are drawn up the face
  vec4 d1=texture(uDet,uv*.047*lk+vec2(.013,.007)*t*lk),d2=texture(uDet,uv.yx*.171*lk-vec2(.021,.015)*t),d3=texture(uDet,uv*.63*lk+vec2(-.05,.03)*t);
  float far=exp(-dist/(55.*uM.z));vec2 sl=((d1.xy-.5)*.55+(d2.xy-.5)*.50*far+(d3.xy-.5)*.42*exp(-dist/(12.*uM.z)))*(.26+.024*uM.w)*mix(1.,.62,ss(.02,.35,vS.w));
@@ -254,7 +254,7 @@ void main(){
  body+=uScat*2.1*trans*(skyA*.42+uSunCol*(.14+.62*pow(vs,3.)))*(.3+.7*ss(.0,.5,vS.w));
  float depth=max(uM.y*(.6+.4*uT.w)+vPos.y,.3);
  if(uM.x>.01&&vPos.x>-uM.z*4.){float path=depth*(1.+1./max(NV,.25))*.62;vec3 bt=uBot*(.55+.9*textureGrad(uFoam,vPos.xz*.011,gx.xz*.011,gy.xz*.011).b*textureGrad(uFoam,vPos.xz*.041+.3,gx.xz*.041,gy.xz*.041).a);body+=bt*exp(-uAbs*path)*light*uM.x*ss(-uM.z*4.,uM.z*1.5,vPos.x-0.)*(1.-.75*up);}
- body=mix(body,(uScat*1.5+vec3(.05,.07,.07))*light,.42*ss(.05,.8,vF.x)*vQ.w);
+ body=mix(body,(uScat*1.5+vec3(.05,.07,.07))*light,.42*ss(.05,.8,vF.x)*pn);
  // ---- reflection
  vec3 R=reflect(-V,n);float tr=atan(R.y,R.x);if(tr<-1.5708)tr+=6.28319;float ro=ss(lo-.24,lo+.02,tr)*(1.-ss(hi-.02,hi+.24,tr));ro=mix(1.,ro,ss(.12,.75,length(R.xy))*.9);
  float sig=mix(.13,.24,clamp(dist/(28.*uM.z),0.,1.))+.004*uM.w;vec3 nf=normalize(mix(N*(back?-1.:1.),n,.65));float F=.02+.98*pow(1.-clamp(dot(nf,V),0.,1.),5.*exp(-2.69*sig))/(1.+22.7*pow(sig,1.5));
@@ -263,14 +263,14 @@ void main(){
  vec3 H=normalize(uSun+V);float rough=mix(.055,.16,clamp(dist/(40.*uM.z),0.,1.)),a2=rough*rough,nh=max(dot(n,H),0.),dg=nh*nh*(a2-1.)+1.;float spec=a2/(3.14159*dg*dg)*.25*(.02+.98*pow(1.-max(dot(V,H),0.),5.))*max(NL,0.)*sunv;
  vec3 c=mix(body,refl,F)+uSunCol*min(spec*3.,6.);
  // ---- foam
- float fk=lk*.055,fl=.055*mix(lk,1.,.75),face=ss(CREST-2.,TIP+6.,vS.x)*(1.-ss(150.,190.,vS.x))*ss(-3.,-.6,vS.z);vec4 f1=vec4(0),f2=f1,f3=f1; // the slow warp by vQ.w breaks up the repeat of the tile
- vec2 fc1=uv*fl+.02*(d1.xy-.5)+vec2(.026,-.019)*uM.z*vQ.w,fx=dFdx(fc1),fy=dFdy(fc1);
+ float fk=lk*.055,fl=.055*mix(lk,1.,.75),face=ss(CREST-2.,TIP+6.,vS.x)*(1.-ss(150.,190.,vS.x))*ss(-3.,-.6,vS.z);vec4 f1=vec4(0),f2=f1,f3=f1; // turned off the axes of the wave and warped by the slow noise, or the tile repeats in rows
+ vec2 fc1=mat2(.84,.54,-.54,.84)*uv*fl+.02*(d1.xy-.5)+uM.z*vec2(.029*vQ.w,.017*vUV.w),fx=dFdx(fc1),fy=dFdy(fc1);
  bool foamy=vF.x>.004||vF.y>.021||wfoam>0.;
  if(foamy||(face>0.&&vF.x>0.)){f1=textureGrad(uFoam,fc1,fx,fy);}
  if(foamy){f2=textureGrad(uFoam,uv.yx*fl*2.7+.4,ux.yx*fl*2.7,uy.yx*fl*2.7);f3=textureGrad(uFoam,uv*fl*9.,ux*fl*9.,uy*fl*9.);}
- float lace=clamp(f1.r*.72+f2.r*.34*f1.b+.08*f3.g,0.,1.);float D=clamp(vF.x*.9*(.62+.55*f1.b)*mix(.16,1.12,vQ.w),0.,1.);
+ float lace=clamp(f1.r*.72+f2.r*.34*f1.b+.08*f3.g,0.,1.);float D=clamp(vF.x*.9*(.62+.55*f1.b)*mix(.16,1.12,pn),0.,1.);
  float foam=ss(1.02-D,1.30-D*.85,lace+.12)*ss(0.,.12,D);
- if(vF.y>.021){vec2 q=vUV.yx/uM.z,ex=ux.yx/uM.z,ey=uy.yx/uM.z;const vec2 a=vec2(.9,.16),b=vec2(2.9,.40); // the lip: torn foam stretched along the throw
+ if(vF.y>.021){vec2 q=vUV.yx/uM.z,ex=ux.yx/uM.z,ey=uy.yx/uM.z;const vec2 a=vec2(.7,.30),b=vec2(2.1,.75); // the lip: torn foam stretched along the throw
   foam=max(foam,.95*ss(0.,.34,vF.y*.82-1.+textureGrad(uFoam,q*a+.1,ex*a,ey*a).a*.55+textureGrad(uFoam,q*b+.4,ex*b,ey*b).r*.55+(f3.r-.3)*.35));}
  foam=max(foam,ss(.25,.8,wfoam*(.5+f2.r)));
  // streaks on the face: foam lines stretched by the label field

@@ -68,9 +68,9 @@ function drawPerf(e, gaps, cpu, gpu) {
   $('perf').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
 }
 function drawSection(e, t) { // the same query a game would use for contact
-  const F = e.field, w = focusWave(F, t).w, b = F.def, z = w.zp + b.dir * (b.reach * (+$('probeZ').value)), j = F.joints(w, z, t), c = $('section'), d = devicePixelRatio || 1, W = c.clientWidth, H = 190;
+  const F = e.field, w = focusWave(F, t).w, b = F.def, z = F.peelZ(w, t, w.td * 0.72 + 3.2 * (0.5 - $('probeZ').value) * 2, { min: 0, max: b.reach }), j = F.joints(w, z, t), c = $('section'), d = devicePixelRatio || 1, W = c.clientWidth, H = 190;
   if (c.width !== Math.round(W * d)) { c.width = Math.round(W * d); c.height = H * d; } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
-  const k = W / (3.2 * w.L), X = x => W * 0.52 + (x - j.crest) * k, Y = y => H * 0.80 - y * k, P = []; for (let i = 0; i < COLS; i++) P.push(F.point(w, j, i, z, t, {}));
+  const k = W / (2.6 * w.L), X = x => W * 0.52 + (x - j.crest) * k, Y = y => H * 0.80 - y * k, P = []; for (let i = 0; i < COLS; i++) P.push(F.point(w, j, i, z, t, {}));
   g.beginPath(); g.moveTo(0, H); for (const p of P) g.lineTo(X(p.x), Y(p.y)); g.lineTo(W, H); g.closePath(); g.fillStyle = '#2b7f95'; g.fill();
   g.strokeStyle = '#0b2b36'; g.lineWidth = 1.5; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(X(p.x), Y(p.y)) : g.moveTo(X(p.x), Y(p.y))); g.stroke();
   g.strokeStyle = '#c2410c'; g.lineWidth = 1; g.beginPath(); for (let i = 40; i < LM.toe; i += 5) { const p = P[i]; g.moveTo(X(p.x), Y(p.y)); g.lineTo(X(p.x) + p.u * k * 0.12 * w.tu, Y(p.y) - p.v * k * 0.12 * w.tu); } g.stroke();

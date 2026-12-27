@@ -1,0 +1,7 @@
+// node tests/browser/bench.mjs [seconds] [WxH] [dpr] [quality]   Frame pacing in a real browser on this machine.
+// SOFTWARE=0 uses the machine's GPU on Linux; macOS uses it by default. HEADED=1 opens a window.
+import { launch, serve } from './cdp.mjs'; import { cpus, loadavg } from 'os'; import { writeFileSync } from 'fs';
+const [sec = 5, size = '1280x720', dpr = 1, quality = 'high'] = process.argv.slice(2), [width, height] = size.split('x').map(Number), s = await serve(), b = await launch({ width, height, dpr: +dpr });
+try { await b.goto(`${s.url}?bare=1&quality=${quality}`); await b.until('window.wave && window.wave.benchmark'); const load = loadavg()[0], r = await b.evaluate(o => window.wave.benchmark(o), { seconds: +sec, warm: 3 }), out = { when: new Date().toISOString(), cpu: cpus()[0].model, cores: cpus().length, load1: load, ...r };
+  console.log(`${out.renderer}\n${out.cpu}, ${out.cores} cores, load ${load.toFixed(1)}; canvas ${out.canvas.join('x')}, ${out.quality}`); console.table(r.runs.map(x => ({ break: x.key, fps: +x.fps.toFixed(1), 'p95 ms': +x.p95.toFixed(1), 'max ms': +x.max.toFixed(1), 'JS p50 ms': +x.cpu50.toFixed(2), 'JS p95 ms': +x.cpu95.toFixed(2), 'GPU p50 ms': x.gpu && +x.gpu.toFixed(2), triangles: x.tris }))); if (process.env.OUT) writeFileSync(process.env.OUT, JSON.stringify(out, null, 1));
+} finally { if (b.errors.length) console.log(b.errors.join('\n')); await b.close(); s.stop(); }

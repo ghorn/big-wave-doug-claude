@@ -18,13 +18,15 @@ The wave is a pure function of time. There is no simulation state, so seeking, r
 
 ```
 node tools/serve.mjs                   # http://127.0.0.1:8931
-node --test tests/*.test.mjs           # atlas, surface, contact, cameras
+node --test tests/*.test.mjs           # atlas, surface, contact, cameras, seafloor
 node tests/query-bench.mjs             # cost of a contact query, against the brute-force one
 node tests/browser/parity.mjs          # GPU surface against CPU surface
 node tests/browser/pwa.mjs             # offline start and updates
 node tests/browser/ui.mjs              # every control, with real touch events
 node tests/browser/bench.mjs 5 1280x720 1 high
 node tools/solve.mjs && node tools/bake.mjs && node tools/pages.mjs   # rebuild the waves (several minutes)
+node tests/browser/floor.mjs           # GPU seafloor against CPU seafloor
+node tools/floor.mjs --peel            # real depth under each peel line
 node tools/bundle.mjs                  # single file: dist/wave-engine.html
 ```
 
@@ -55,5 +57,7 @@ const o = CONTACT.stride * i, height = out[o + CONTACT.y], roof = out[o + CONTAC
 `CONTACT` also names `nx ny` (surface normal), `u v` (water velocity), `tau` (break clock) and `col` (place on the section, -1 on open water). Points with the same `z` are cheaper next to each other.
 
 `+x` is shoreward, `+y` up, `+z` to the right facing shore. Units are metres and seconds.
+
+Surveyed seafloor and rocks for all four breaks are in `src/floor.js`, not drawn yet: [Seafloor](docs/FLOOR.md).
 
 [Results and limits](docs/RESULTS.md) · [Sources](docs/SOURCES.md)

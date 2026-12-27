@@ -1,0 +1,159 @@
+{
+ "version": 1,
+ "detail": 0.02,
+ "coarse": 4,
+ "warning": "Not for navigation.",
+ "inputs": {
+  "seafloor-us/mavericks_xz_1m.f32": "52e3b372cf651cb639dbdbce7821a910390c6409c35a2d161a865f79d63a3677",
+  "seafloor-us/mavericks_xz_gap_1m.u8": "b6d9214a30c42977bd0a814bd205758c862f31db76a12837dd8cf34a72ef9021",
+  "seafloor-us/pipeline_xz_1m.f32": "3c367878e57cfe17eda4afbb083a880c85b7a70833b84a26381db4a395e3dd12",
+  "seafloor-world/grids/teahupoo_xz.f32": "f0b15c96bdb59e10e89e0dcc1944fb0c655b44098718a9d4b173562b452c1b20",
+  "seafloor-world/grids/teahupoo_xz.estimated.u8": "c503b91c2892beb8daa15130495c57132bfbfed51da0d4b4302f02b0ab145a4d",
+  "seafloor-world/grids/nazare_xz.f32": "c99d2aded80bbbfc1cf3cb0308e2fed4175079b5576bd11165685fe1708d7dd0"
+ },
+ "sources": {
+  "usgs": {
+   "credit": "USGS CoNED topobathymetric model, Central Coast of California, 1 m (NOAA Digital Coast 8657); sonar by Fugro Pelagos and CSUMB",
+   "licence": "US Government data, tagged NLPL by NOAA",
+   "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/CA_Central_CoNED_DEM_2017_8657/index.html"
+  },
+  "usace": {
+   "credit": "2013 USACE NCMP topobathy lidar, Oahu, 1 m (NOAA Digital Coast 9365)",
+   "licence": "US Government data, tagged NLPL by NOAA",
+   "url": "https://www.fisheries.noaa.gov/inport/item/65476"
+  },
+  "shom": {
+   "credit": "Shom, 2023. MNT topo-bathymétrique côtier de Tahiti (Projet Météo-France)",
+   "licence": "Licence Ouverte / Open Licence 2.0",
+   "url": "http://dx.doi.org/10.17183/MNT_COTIER_TAHITI_METEO-FRANCE_20m_WGS84"
+  },
+  "emodnet": {
+   "credit": "EMODnet Bathymetry Consortium (2024): EMODnet Digital Bathymetry (DTM)",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.12770/cf51df64-56f9-4a99-b1aa-36b8d7b743a1"
+  },
+  "dgt": {
+   "credit": "Direção-Geral do Território, shaded relief of the 2 m terrain model, coastal zones 2011 (positions of beach, stack and boulders only)",
+   "licence": "CC BY",
+   "url": "https://geo2.dgterritorio.gov.pt/wms/sombreadoMDT2M-2011-litoral"
+  }
+ },
+ "breaks": {
+  "teahupoo": {
+   "place": "Teahupo'o",
+   "zero": "mean sea level",
+   "cell": "21 m survey grid",
+   "x": 35,
+   "growth": "coral",
+   "tile": {
+    "style": "grooves",
+    "grain": 0,
+    "seed": 7
+   },
+   "source": "shom",
+   "layers": [
+    {
+     "name": "reef",
+     "x0": -700,
+     "z0": -700,
+     "cell": 10,
+     "w": 171,
+     "h": 151,
+     "step": 0.1
+    }
+   ]
+  },
+  "pipeline": {
+   "place": "Pipeline",
+   "zero": "mean sea level",
+   "cell": "1 m lidar",
+   "x": 129,
+   "growth": "algae",
+   "tile": {
+    "style": "pits",
+    "grain": 0,
+    "seed": 5
+   },
+   "source": "usace",
+   "layers": [
+    {
+     "name": "reef",
+     "x0": -481.5,
+     "z0": -381.5,
+     "cell": 3,
+     "w": 232,
+     "h": 278,
+     "step": 0.05
+    }
+   ]
+  },
+  "mavericks": {
+   "place": "Mavericks",
+   "zero": "mean sea level",
+   "cell": "1 m map from 2 m sonar and lidar",
+   "x": 90,
+   "growth": "algae",
+   "tile": {
+    "style": "ledges",
+    "grain": 31,
+    "seed": 3
+   },
+   "source": "usgs",
+   "layers": [
+    {
+     "name": "reef",
+     "x0": -602,
+     "z0": -402,
+     "cell": 4,
+     "w": 320,
+     "h": 220,
+     "step": 0.1
+    },
+    {
+     "name": "rocks",
+     "x0": 296.5,
+     "z0": -210.5,
+     "cell": 1,
+     "w": 185,
+     "h": 171,
+     "step": 0.05,
+     "blend": 8
+    }
+   ]
+  },
+  "nazare": {
+   "place": "Praia do Norte, Nazaré",
+   "zero": "lowest tide",
+   "cell": "about 90 x 116 m survey grid",
+   "x": 100,
+   "growth": "algae",
+   "tile": {
+    "style": "ripples",
+    "grain": 90,
+    "seed": 9
+   },
+   "source": "emodnet",
+   "layers": [
+    {
+     "name": "shelf",
+     "x0": -1000,
+     "z0": -1000,
+     "cell": 10,
+     "w": 211,
+     "h": 221,
+     "step": 0.1
+    },
+    {
+     "name": "rocks",
+     "x0": 772,
+     "z0": 100,
+     "cell": 3,
+     "w": 76,
+     "h": 106,
+     "step": 0.05,
+     "blend": 9
+    }
+   ]
+  }
+ }
+}

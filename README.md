@@ -12,7 +12,7 @@ A real-time breaking wave for a browser game. It evokes four breaks: Teahupo'o, 
 
 The wave is a pure function of time. There is no simulation state, so seeking, replay and network sync are exact.
 
-**What is computed and what is authored.** The section is computed until the lip lands, with no reshaping by hand. The tube collapse, splash, whitewater, spray, peel path and wave-to-wave variation are authored. Nothing couples neighbouring sections, so this is not a 3D fluid solution of any real break.
+**What is computed and what is authored.** The section is computed until the lip lands, with no reshaping by hand. The tube collapse, splash, whitewater, spray, peel path and wave-to-wave variation are authored; the broken shape keeps its volume and its water moves with it (`tools/broken.mjs`). Nothing couples neighbouring sections, so this is not a 3D fluid solution of any real break.
 
 ## Run it
 
@@ -60,6 +60,8 @@ const o = CONTACT.stride * i, height = out[o + CONTACT.y], roof = out[o + CONTAC
 
 `engine.field.water(x, y, z, t)` gives the water at any depth: velocity in three directions, turbulence, depth, or air. See [water velocity](docs/FLOW.md).
 
+`engine.setBreak('open', { ms: 7.5, windDir: 25, fetch: 40 })` shows open water with no breaking wave: a wind sea, swell, gusts you can see coming and whitecaps, with the same questions and answers. See [open water](docs/SEA.md).
+
 Waves break in different ways, some of them the other way along the reef: `engine.field.wave(i)` names the kind. See [kinds of wave](docs/KINDS.md).
 
 `+x` is shoreward, `+y` up, `+z` to the right facing shore. Units are metres and seconds.
@@ -68,4 +70,4 @@ The real seafloor, shore and rocks are drawn, above and below water. Give them t
 
 The corner map shows real depths, the waves now standing, the camera and the wind, and takes markers for riders and buoys. See [Map](docs/MAP.md).
 
-[Kinds of wave](docs/KINDS.md) · [Water velocity](docs/FLOW.md) · [Bumps](docs/ROUGH.md) · [Wind](docs/WIND.md) · [Debug views](docs/DEBUG.md) · [Seafloor](docs/FLOOR.md) · [Tiling](docs/TILING.md) · [Map](docs/MAP.md) · [Coastlines](docs/COAST.md) · [Solver](docs/RUST.md) · [Later spots](docs/ROADMAP.md) · [Results and limits](docs/RESULTS.md) · [Sources](docs/SOURCES.md)
+[Kinds of wave](docs/KINDS.md) · [Water velocity](docs/FLOW.md) · [Bumps](docs/ROUGH.md) · [Wind](docs/WIND.md) · [Open water](docs/SEA.md) · [Debug views](docs/DEBUG.md) · [Seafloor](docs/FLOOR.md) · [Tiling](docs/TILING.md) · [Map](docs/MAP.md) · [Coastlines](docs/COAST.md) · [Solver](docs/RUST.md) · [Later spots](docs/ROADMAP.md) · [Results and limits](docs/RESULTS.md) · [Sources](docs/SOURCES.md)

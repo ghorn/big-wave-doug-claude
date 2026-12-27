@@ -22,6 +22,8 @@ Make a new one after `setBreak()` or `field.set()`: the old one throws, and so d
 
 - **Height.** Log profile over a sea whose roughness follows the wind (Charnock). At 10 m/s: 5.9 at 0.1 m, 8.6 at 2 m, 11.5 at 50 m.
 - **Gusts.** 34 waves of air, 5 to 1500 m long, carried downwind at the 10 m speed. A big patch takes a minute or more to pass. Near the water, large eddies fade and small ones remain.
+- **The wind picks up and dies down.** 12 slower waves of air, 3 to 60 minutes long, are added by `windFor()` (`slow: 0` leaves them out; `makeWind()` has them only if asked). The water shows the same gusts: [Open water](SEA.md).
+- **Open water.** With an `OpenSea` as the field, the air follows the waves near the surface and there is no shelter or tube.
 - **The wave moves the air, even with no wind.** What counts is wind minus wave speed. Waves here travel at 8 to 19 m/s, so an ordinary onshore wind is still slower than the wave and the face still meets air head-on. Air climbs the face, runs back over the crest, and is slow at the foot. Wind that keeps pace with the wave is hardly bent.
 - **Shelter.** Past a steep or breaking crest the air lets go and travels with the wave for up to six crest heights, with extra turbulence. With offshore wind that is behind the wave; with onshore wind faster than the wave it is in front, over the face and trough.
 - **In the tube** the air moves with the tube, down the line. This follows from volume if the tube keeps its shape. No spit when it closes.

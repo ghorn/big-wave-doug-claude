@@ -1,4 +1,4 @@
-import { BEND } from './field.js'; import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, SETTLE, WRAP } from './layout.js'; import { CAP, RIPPLES, TILE } from './rough.js'; import { FLOOR_GLSL } from './floor.glsl.js'; import { HEX_GLSL, MEAN } from './hex.js';
+import { BEND } from './field.js'; import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, SETTLE, WRAP } from './layout.js'; import { CAP, RIPPLES, TILE } from './rough.js'; import { FLOOR_GLSL } from './floor.glsl.js'; import { HEX_GLSL, MEAN } from './hex.js'; import { WIND_GLSL } from './caps.js'; import { LAYER } from './haze.js';
 const f = x => Number.isInteger(x) ? x + '.0' : String(x);
 export const RIP_B = 0.45; // height of the ripple tile as stored
 export const SEA = 40000; // metres of water drawn to seaward and to each side: from a cliff of 110 m the horizon is 38 km off
@@ -74,7 +74,7 @@ float fade(J j,float x){return j.life*ss(0.,.8*(j.crest-j.rear),x-j.rear)*ss(0.,
 struct P{vec2 p;float row,label;};
 P section(J j,int col,float z){
  vec4 w=uW[1],v=uV[1];float g=(float(col)-TIP)/7.,s=1./sqrt(w.y/10.);
- float rag=.035*exp(-g*g)*(sin(z*.83*s+v.y*5.)+.6*sin(z*1.9*s+v.y*9.))*ss(-.2,.5,j.te),row=rowOf(j.te+rag,v.z);
+ float rag=.035*exp(-g*g)*(sin(z*.83*s+v.y*5.)+.6*sin(z*1.9*s+v.y*9.))*ss(-.2,.5,j.te)*(1.-ss(v.z,v.z+.6,j.te)),row=rowOf(j.te+rag,v.z);
  P o;o.row=row;vec2 q=atlas0(col,row,v.x).xy;
  float x=j.xr+j.shift+w.y*(j.meta.x+q.x),y=w.y*j.amp*q.y;
  if(col<30)x=max(x,j.rear);else if(float(col)>CAVE)x=min(x,j.front);
@@ -88,8 +88,8 @@ vec2 lie(vec2 d,float fd){float l=length(d),k=spread(l,fd);return k>0.?mix(vec2(
 struct Bump{float h,l,z,rip,q;}; // displacement along the normal, its slopes along the label and z, strength of the ripples, squeeze
 // Chop, steps and strength of the ripples at one place: the maths of WaveField.bumpy() and src/rough.js. ds: the section from the column behind to the one ahead, dl: change of label over it, fd: fade().
 Bump bumps(J j,float c,float x,float z,float label,vec2 ds,float dl,float fd){
- float l=length(ds),ok=spread(l,fd),tx=lie(ds,fd).x,q=mix(1.,ok>0.?clamp(abs(dl)/l,.25,4.5):1.,ok*fd),td=uV[1].z,W=ss(.05,.5,tx),own=ss(0.,.015,fd),th=own*ss(-.8,-.35,j.te);Bump b=Bump(0.,0.,0.,0.,q);
- if(th>0.&&c>=0.){float s=20.*ss(td-.3,td+.2,j.te)-5.*(1.-ss(-.4,0.,j.te));W*=1.-th*ss(46.,60.,c)*(1.-ss(131.+s,145.+s,c));}
+ float l=length(ds),ok=spread(l,fd),tx=lie(ds,fd).x,q=mix(1.,ok>0.?clamp(abs(dl)/l,.25,4.5):1.,ok*fd),td=uV[1].z,W=ss(.05,.5+.5*ss(-1.6,-.6,j.te),tx),own=ss(0.,.015,fd),th=own*ss(-.5,-.1,j.te);Bump b=Bump(0.,0.,0.,0.,q);
+ if(th>0.&&c>=0.){float s=20.*ss(td-.3,td+.2,j.te)-5.+13.*ss(-.4,.3,j.te);W*=1.-th*ss(46.,60.,c)*(1.-ss(131.+s,145.+s,c));}
  if(W<=0.||uRg.x<=0.)return b;
  float on=c<0.?0.:own*ss(-3.,-1.,j.te)*ss(46.,62.,c)*(1.-ss(160.,182.,c)),G=(1.+.25*(sin(.083*x+.031*z+1.)+sin(.052*z-.049*x+4.)))*sqrt(q)*mix(1.,uRg.z,on),g=W*min(G,${f(CAP.chop)}/(uRg.x*sqrt(q*q*uRg.y+1.-uRg.y)));
  vec2 u=vec2(0),v=u;float h=0.;if(fd>0.)h+=fd*chop(vec2(label,z),u);if(fd<1.)h+=(1.-fd)*chop(vec2(x,z),v);u=mix(v,u,fd)*g;b.h=h*g;b.l=u.x;b.z=u.y;b.rip=W*min(G*uRg.w,uRb/max(1.,q));
@@ -141,11 +141,13 @@ void main(){
   body*=reefOn*white(j,7.,12.5,v.z);
  }
  float feather=(c>=0.&&c<=LAST)?exp(-pow((c-TIP)/(c<TIP?10.:6.),2.))*ss(-.45,.45,j.te)*reefOn*(1.-ss(.4,1.,post)):0.;
+ if(uB2.x>0.&&uKind[1].z>2.&&c>=0.&&c<=LAST){float n=vn2(vec2(z*3.1/L+v.y*5.,tq*.35)),d=(j.meta.y*L*j.amp-pos.y)/L,cap=c<TIP+3.?ss(-.35,.3,j.te+.6*(n-.5)):0.;feather=max(feather,ss(-1.1,.1,j.te+.9*(n-.5))*(1.-ss(.9-.8*cap,1.6-.7*cap,post))*reefOn*ss(CREST-8.,CREST+2.,c)*(1.-ss(.02+.3*cap,.05+.16*n*ss(-1.,.8,j.te)+.4*cap,d))*(1.-.3*cap));body=max(body,.9*reefOn*ss(CREST-8.,CREST+7.,c)*(1.-ss(TIP+2.,TIP+8.,c))*ss(-.1,.8,j.te+.7*(n-.5))*(1.-ss(1.2,2.,post)));} // a tall peak crumbles from the top before anything is thrown, and what is thrown is lumps of white water, not a clear sheet (cap)
+ if(uB1.x>0.&&c>=0.&&c<=LAST)feather=max(feather,min(1.,uB1.x)*.85*exp(-pow((c-TIP)/(c<TIP?12.:9.+14.*ss(-1.,.3,j.te)),2.))*ss(-1.9,-.3,j.te)*reefOn*(1.-ss(.4,1.,post))*(.35+.65*vn2(vec2(z*3.1/L+v.y,w.x*.6)))); // onshore wind: the crest crumbles before it throws
  if(uKind[1].z<2.&&c>=0.&&c<=LAST){float s=(z-w.w)/(1.7*L),low=mix(TIP+2.,CAVE+16.,ss(.4,3.5,j.tau));feather=max(feather,exp(-s*s)*ss(CREST-6.,CREST+6.,c)*(1.-ss(low-16.,low,c))*ss(-.1,.5,j.tau)*(1.-ss(2.5,5.5,j.tau)));} // a wave that only caps: a patch of foam at the peak slides part way down and dies
  // time since whitewater last passed this patch of water, from this wave or the one before it; both strips of a joint use the same formula
  float ownAge=(j.crest-pos.x)/cb,own=ss(0.,L,pos.x-j.xr-.3*L)*ss(.4,1.2,post)*reefOn;
  Prev pj=prevClock;float Lp=uW[0].y,pAge=(pj.crest-label)/(.72*sqrt(9.81*Lp)),pr=ss(0.,Lp,label-pj.xr-.3*Lp)*(1.-ss(.25,.75,pj.open))*ss(.4,1.2,pj.te-uV[0].z);
- float resid=max(own*exp(-max(ownAge,0.)/uGrid.w)*step(-.2*L,j.crest-pos.x)*white(j,9.,14.,0.),pr*exp(-max(pAge,0.)/uGrid.w)*step(j.crest-.2*L,pos.x+1e-3)*pj.foam);
+ float resid=max(own*exp(-max(ownAge,0.)/uGrid.w)*ss(-.34*L,-.06*L,j.crest-pos.x)*white(j,9.,14.,0.),pr*exp(-max(pAge,0.)/uGrid.w)*step(j.crest-.2*L,pos.x+1e-3)*pj.foam);
  if(uOuter.y>.5)resid*=1.-ss(L*3.,L*14.,pos.x-j.crest);
  float kk=c>LAST?0.:fade(j,pos.x);Bump bm=bumps(j,c>LAST?-1.:c,pos.x,z,label,raw,dl,kk);{vec2 t=lie(raw,kk);float near=1.-ss(300.,1100.,distance(pos,uEye));bm.h*=near;pos+=vec3(c>0.&&c<LAST?-t.y*kk*bm.h:0.,t.x*bm.h,0); // chop is under a pixel far out, where the mesh is too coarse for it
   N=normalize(N-T*bm.l*bm.q*near-vec3(0,0,bm.z*near));vR=vec3(bm.rip*bm.q/stretch,bm.rip,kk);}
@@ -154,7 +156,7 @@ void main(){
  float bump=0.,sd=dx+ss(CREST-4.,CREST+10.,c)*(j.meta.y*L*j.amp-p.p.y*(c>CAVE?.25:1.)),roll=0.,xs=pos.x;vec2 pw=vec2(1);
   // Each wave leaves the water about L further in. Texture coordinates count those shifts, so foam and ripples stay put when the next strip takes over.
  float Lf=uB1.w*uB1.w/${f(C0 * C0 * 9.81)},tex=label-Lf*v.w-(dx<0.?(1.-kk)*(Lf+L*aux0.x):0.);
- if(resid>.004)pw=mix(pw,vec2(vn2(vec2(tex,z)*.62/Lf),vn2(vec2(z,tex)*1.7/Lf)),ss(.004,.08,resid));  // slow noise: patches of open water between the foam, and the warp of its texture
+ if(resid>.004)pw=mix(pw,vec2(vn2(vec2(tex,z)*.62/Lf),vn2(vec2(z,tex)*1.7/Lf)),ss(.004,.25,resid));  // slow noise: patches of open water between the foam, and the warp of its texture
  if(body>.02){
   roll=ss(-.34*L,-.02*L,dx)*(1.-ss(-.04*L,.24*L,dist)*ss(.7,1.6,post));
   float fz=pow(L/10.,.35)/L,fr=4.6*fz,old=1.-ss(2.5,8.5,post),fine=1.-ss(.55,1.25,uGrid.y*(GRID_A+3.*GRID_B*k*k)*uGrid.z*fr*1.9);
@@ -223,6 +225,7 @@ void main(){vec2 u=vP*.5+.5,e=vec2(1./512.,0.);float b=bil(u);o=vec4((vec2(bil(u
 
 export const WATER_FS = `#version 300 es
 precision highp float;precision highp int;
+${WIND_GLSL}
 in vec3 vPos;in vec3 vN;in vec3 vT;in vec4 vUV;in vec4 vS;in vec4 vK;in vec4 vF;in vec4 vQ;in vec3 vR;out vec4 o;
 uniform vec4 uRr;                        // ripple tile: cos and sin of the wind over its size, how far it has slid, steepest slope times size
 uniform vec4 uBo[2];                     // boils, as in SURFACE
@@ -231,7 +234,7 @@ uniform vec4 uT;                         // time, haze, debug mode, -
 uniform vec4 uWk;                        // wake patch: x0 z0 1/size on
 uniform float uExp;
 const float CREST=${f(LM.crest)},TIP=${f(LM.tip)},CAVE=${f(LM.cave)};
-${TONE}${FLOOR_GLSL}${HEX_GLSL}
+${TONE}${FLOOR_GLSL}${HEX_GLSL}${LAYER}
 const vec4 HALF=${MEAN.half},FOAM=${MEAN.foam},BIL=${MEAN.billow};
 float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
 vec3 env(vec3 d,float lod){return textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),lod-1.).rgb;}  // the map is 512x256; lods are quoted for 1024x512
@@ -247,7 +250,8 @@ void main(){
  vec2 rs1=(d1.xy-.5)*uRr.w;rs1=vec2(uRr.x*rs1.x-uRr.y*rs1.y,uRr.y*rs1.x+uRr.x*rs1.y)*vR.xy;
  vec4 d2=HALF,d3=HALF;float wd=.171*lk;if(max(dot(ux,ux),dot(uy,uy))*wd*wd<1.)d2=hex(uDet,uv.yx*wd-vec2(.021,.015)*t,ux.yx*wd,uy.yx*wd,HALF);float near3=.42*ss(.02,.06,exp(-dist/(12.*uM.z)))*exp(-dist/(12.*uM.z));if(near3>0.)d3=hex(uDet,uv*.63*lk+vec2(-.05,.03)*t,ux*.63*lk,uy*.63*lk,HALF);
  float far=exp(-dist/(55.*uM.z)),calm=1.;vec2 rim=vec2(0);for(int i=0;i<2;i++)if(uBo[i].w>0.){vec2 e=(vPos.xz-uBo[i].xy)/uBo[i].z;float r=length(e)+1e-3;if(r>2.8)continue;calm*=1.-.9*exp(-r*r*r);r-=1.25+.12*sin(atan(e.y,e.x)*3.+t*.4);rim+=normalize(e)*exp(-9.*r*r)*sin(11.*r-3.*t)*uBo[i].w;} // water welling up over the reef is slick, with a ring of small waves pushed up around it
- vec2 sl=rim+calm*rs1+calm*((d2.xy-.5)*.50*far+(d3.xy-.5)*near3)*(.26+.024*uM.w)*mix(1.,.62,ss(.02,.35,vS.w));
+ vec4 air=windOn(vPos.xz); // gusts and whitecaps: src/caps.js
+ vec2 sl=rim+calm*rs1+calm*((d2.xy-.5)*.50*far+(d3.xy-.5)*near3)*(.26+.024*uM.w)*air.x*mix(1.,.62,ss(.02,.35,vS.w));
  vec2 wk=vec2(0);float wfoam=0.;
  if(uWk.w>.5){vec2 q=(vUV.zy-uWk.xy)*uWk.z;if(all(greaterThan(q,vec2(.01)))&&all(lessThan(q,vec2(.99)))){vec4 W=texture(uWake,q);float e=1./256.;wk=vec2(texture(uWake,q+vec2(e,0)).x-texture(uWake,q-vec2(e,0)).x,texture(uWake,q+vec2(0,e)).x-texture(uWake,q-vec2(0,e)).x)*uWk.z*128.;wfoam=W.z;}}
  vec3 Tz=normalize(vec3(0,0,1)-N*N.z);vec3 n=normalize(N-(sl.x+wk.x)*vT*1.-(sl.y+wk.y)*Tz);
@@ -275,7 +279,7 @@ void main(){
  // ---- reflection
  vec3 R=reflect(-V,n),Rb=reflect(-V,normalize(mix(N*(back?-1.:1.),n,.3)));float tr=atan(Rb.y,Rb.x);if(tr<-1.5708)tr+=6.28319; // what hides the sky is the wave, not the next ripple, which mirrors the sky itself
  float ro=ss(lo-.24,lo+.02,tr)*(1.-ss(hi-.02,hi+.24,tr));ro=mix(1.,ro,ss(.12,.75,length(Rb.xy))*.9*(1.-ss(8.,25.,dist/uM.z)));
- float sig=mix(.13,.24,clamp(dist/(28.*uM.z),0.,1.))+.004*uM.w;vec3 nf=normalize(mix(N*(back?-1.:1.),n,.65));float F=.02+.98*pow(1.-clamp(dot(nf,V),0.,1.),5.*exp(-2.69*sig))/(1.+22.7*pow(sig,1.5));
+ float sig=mix(.13,.24,clamp(dist/(28.*uM.z),0.,1.))+.004*uM.w+clamp(.05*(air.x-1.),-.04,.05);vec3 nf=normalize(mix(N*(back?-1.:1.),n,.65));float F=.02+.98*pow(1.-clamp(dot(nf,V),0.,1.),5.*exp(-2.69*sig))/(1.+22.7*pow(sig,1.5));
  vec3 rs=env(vec3(R.x,abs(R.y)+.01,R.z),4.7+.9*clamp(dist/(30.*uM.z),0.,1.));if(R.y<0.)rs=mix(rs,uDeep*2.+uScat*.4*light,ss(0.,-.25,R.y));
  vec3 inner=uScat*(.55*skyA+.5*uSunCol*trans)+uDeep;vec3 refl=mix(inner,rs,ro);
  vec3 H=normalize(uSun+V);float rough=mix(.055,.16,clamp(dist/(40.*uM.z),0.,1.)),a2=rough*rough,nh=max(dot(n,H),0.),dg=nh*nh*(a2-1.)+1.;float spec=a2/(3.14159*dg*dg)*.25*(.02+.98*pow(1.-max(dot(V,H),0.),5.))*max(NL,0.)*sunv;
@@ -283,14 +287,14 @@ void main(){
  // ---- foam
  float fk=lk*.055,fl=.055*mix(lk,1.,.75),face=ss(CREST-2.,TIP+6.,vS.x)*(1.-ss(150.,190.,vS.x))*ss(-3.,-.6,vS.z);vec4 f1=vec4(0),f2=f1,f3=f1; // turned off the axes of the wave and warped by the slow noise, or the tile repeats in rows
  vec2 fc1=mat2(.84,.54,-.54,.84)*uv*fl+.02*(d2.xy-.5)+uM.z*vec2(.029*vQ.w,.017*vUV.w),fx=dFdx(fc1),fy=dFdy(fc1);
- float shore=uM.y*ss(.75,.05,depth+.22*sin(t*.9+7.*d2.b+.13*vPos.z))*ss(-.6,.1,depth+.5);bool foamy=vF.x>.004||vF.y>.021||wfoam>0.||shore>.004; // water washing round rocks and up the sand
+ float shore=uM.y*ss(.75,.05,depth+.22*sin(t*.9+7.*d2.b+.13*vPos.z))*ss(-.6,.1,depth+.5);bool foamy=vF.x>.004||vF.y>.021||wfoam>0.||shore>.004||air.y>.03||air.z>.03; // water washing round rocks and up the sand
  if(foamy||(face>0.&&vF.x>0.)){f1=hex(uFoam,fc1,fx,fy,FOAM);}
  if(foamy){f2=hex(uFoam,uv.yx*fl*2.7+.4,ux.yx*fl*2.7,uy.yx*fl*2.7,FOAM);f3=textureGrad(uFoam,uv*fl*9.,ux*fl*9.,uy*fl*9.);}
- float lace=clamp(f1.r*.72+f2.r*.34*f1.b+.08*f3.g,0.,1.);float D=max(clamp(vF.x*.9*(.62+.55*f1.b)*mix(.16,1.12,pn),0.,1.),shore*(.45+.5*f1.b));
+ float lace=clamp(f1.r*.72+f2.r*.34*f1.b+.08*f3.g,0.,1.);float D=max(clamp(vF.x*.9*(.62+.55*f1.b)*mix(.16,1.12,pn),0.,1.),shore*(.45+.5*f1.b));air.yzw*=(1.-.9*ss(-4.,-1.5,vS.z)*vR.z*ss(CREST-10.,CREST,vS.x))*ss(.8,2.5,depth); // none on a face about to throw, or in the shallows
  float foam=ss(1.02-D,1.30-D*.85,lace+.12)*ss(0.,.12,D);
  if(vF.y>.021){vec2 q=vUV.yx/uM.z,ex=ux.yx/uM.z,ey=uy.yx/uM.z;const vec2 a=vec2(.7,.30),b=vec2(2.1,.75); // the lip: torn foam stretched along the throw
   foam=max(foam,.95*ss(0.,.34,vF.y*.82-1.+hex(uFoam,q*a+.1,ex*a,ey*a,FOAM).a*.55+hex(uFoam,q*b+.4,ex*b,ey*b,FOAM).r*.55+(f3.r-.3)*.35));}
- foam=max(foam,ss(.25,.8,wfoam*(.5+f2.r)));
+ foam=max(foam,ss(.25,.8,wfoam*(.5+f2.r)));if(air.y+air.z>.03){float th=1.-.72*air.y,far=ss(120.,600.,dist);foam=max(foam,max(mix(ss(th-.14,th+.26,lace)*ss(0.,.12,air.y)*mix(.34,.80,air.y*air.y),air.y*.55,far),mix(ss(.35,.80,air.z*1.1+.9*(lace-.55)),air.z*.8,far)));}foam=max(foam,air.w);
  // streaks on the face: foam lines stretched by the label field
  vec2 sc=vec2(uv.x*fk*.22+.1*d2.x,uv.y*fk*.83+.12*d2.b),sx=dFdx(sc),sy=dFdy(sc);
  if(face>0.){float s1=hex(uFoam,sc,sx,sy,FOAM).b*(.2+.9*d2.b)*.60+hex(uFoam,vec2(uv.x*fk*.6,uv.y*fk*4.7),ux*fk*vec2(.6,4.7),uy*fk*vec2(.6,4.7),FOAM).r*.75;foam=max(foam,(.05+.30*D+.10*vF.w)*face*ss(.50,1.0,s1+.30*D));}
@@ -308,7 +312,7 @@ void main(){
   float lipf=ss(.05,.4,vF.y),ambF=mix(amb,max(amb,.62),ss(.0,.5,vS.y));ambF=mix(ambF,1.15,lipf);vec3 wet=mix(uScat*.9+vec3(.42,.50,.52),vec3(.92,.94,.95),mix(1.,ss(-.05,.45,hgt),thick)); // hollows show the water between the bubbles
   vec3 fc=wet*(skyA*1.10*ambF*(.55+.45*fn.y)*ao+uSunCol*sunv*.88*fd2*ao)+uScat*.14*light+lipf*uSunCol*(.05+.16*f3.g);
   c=mix(c,fc,all*mix(.52+.42*f2.r,.985,thick));}
- float fog=1.-exp(-pow(dist/(uM.z*mix(260.,105.,uT.y)),1.35));vec3 fd=normalize(vec3(-V.x,.012,-V.z));c=mix(c,env(fd,2.5),clamp(fog,0.,1.));
+ float fog=1.-exp(-pow(dist*layer(0.,uEye.y,150.)/(uM.z*mix(260.,105.,uT.y)),1.35));vec3 fd=normalize(vec3(-V.x,.012,-V.z));c=mix(c,env(fd,2.5),clamp(fog,0.,1.));
  if(uT.z>.5){vec3 q=vec3(.12);if(uT.z<1.5)q=vS.y>0.?mix(vec3(.95,.93,.85),vec3(.75,.35,.2),ss(0.,8.,vS.y)):(vS.z>0.?vec3(.1,.85,.65):mix(vec3(.05,.12,.3),vec3(.1,.5,.8),ss(-6.,0.,vS.z)));
   else if(uT.z<2.5){vec2 g=abs(fract(uv/(.25*uM.z))-.5);q=mix(vec3(.05,.3,.45),vec3(.95),ss(.44,.48,max(g.x,g.y)));}
   else q=vec3(1.-clamp(th/(.6*uM.z),0.,1.),amb,sunv);c=q*(.45+.65*max(n.y*.5+.5,0.));}
@@ -319,7 +323,7 @@ void main(){
 export const SPRAY_VS = `#version 300 es
 ${SURFACE}
 ${NOISE}
-in vec2 aQ;uniform mat4 uVP;uniform vec3 uRight,uUp,uEye;uniform vec4 uP; // z0 z1 wind count
+in vec2 aQ;uniform mat4 uVP;uniform vec3 uRight,uUp,uEye;uniform vec4 uP;uniform vec2 uAir; // z0 z1 wind count | wind out to sea and along the shore, m/s
 uniform vec4 uK; // first id, first z cell, ids per cell, kind selector
 out vec4 vQ;out vec4 vC;
 void main(){
@@ -327,18 +331,18 @@ void main(){
  vec4 w=uW[1],v=uV[1];float L=w.y,z=mix(uP.x,uP.y,(uK.y+floor((float(gl_InstanceID)+.5)/uK.z)+h.x)/32.),kind=uK.w,sp=sqrt(9.81*L);
  vec4 save=w;J j=clockLite(1,z);gl_Position=vec4(2,2,2,1);vQ=vec4(0);vC=vec4(0);
  if(j.open>.42||abs(j.amp)<.01)return;
- float te;int col;vec3 v0;float life,size,al,drag,crisp=0.;float hw=uP.z*.514;
+ float te;int col;vec3 v0;float life,size,al,drag,crisp=0.;float hw=uAir.x;
  if(kind<.34){te=mix(-.35,v.z*1.05,g.x);col=int(TIP)-2;v0=vec3(-.20*sp-hw*.55,(.18+.38*h.y)*sp,(g.y-.5)*.12*sp)*1.;life=1.1+1.6*h.z;size=.022+.075*h.z*h.z;al=.42*(.45+uP.z/11.);drag=1.3;}
  else if(kind<.74){ // landing: a third goes up as a tall curtain just after touchdown, the rest is thrown ahead; both leave from in front of the contact line
   float burst=.40+1.15*vn2(vec2(z*2.6/L,v.y+9.));bool up=g.y<.40;te=v.z+mix(-.04,up?.45:1.4,g.x*g.x);col=int(CAVE)+19+int(6.*h.w*h.w);
   v0=up?vec3((.10+.40*h.y)*sp,(.45+.85*h.z)*sp*burst,(g.w-.5)*.30*sp):vec3((.10+.85*h.y)*sp,(.25+1.05*h.z*h.z)*sp*burst,(g.w-.5)*.5*sp);
   life=(up?.9:.7)+1.1*g.z;size=up?.030+.050*h.w*h.w:.010+.040*h.w*h.w;al=up?.80:.90;drag=up?1.:.5;crisp=up?.45:1.;}
- else if(kind<.84){te=v.z+mix(.5,1.1,g.x);col=int(CAVE)-6;v0=vec3(.8*sp,(.02+.22*h.y)*sp,uRide[1].x*(z>w.w||uB0.y<.99?1.:-1.)*(1.2+1.3*h.z)*sp);life=.8+.7*g.z;size=.04+.07*g.w;al=.13;drag=1.5;}
+ else if(kind<.84){te=v.z+mix(.8,1.5,g.x);col=int(CAVE)-6;v0=vec3(.8*sp,(.02+.22*h.y)*sp,uRide[1].x*(z>w.w||uB0.y<.99?1.:-1.)*(1.2+1.3*h.z)*sp);life=.8+.7*g.z;size=.04+.07*g.w;al=uB2.x>0.?.02:.13;drag=1.5;} // spit: while the shutting tube loses its air fastest. Nazare's holds hardly any
  else{te=v.z+mix(1.,7.5,g.x);col=int(mix(CREST,TIP,g.y));v0=vec3((.45+.55*h.y)*sp,(.12+.40*h.z*h.z)*sp,(g.w-.5)*.4*sp);life=.5+.9*g.z;size=.016+.045*g.w*g.w;al=.50;drag=.7;crisp=.6;}
  float tauNow=j.tau,age=(tauNow-te)*w.z;life*=sqrt(L/10.);if(age<0.||age>life||uKind[1].z<2.&&te>uKind[1].z)return; // a wave that only caps never throws the rest
  float row=rowOf(te,v.z);vec4 a=atlas0(col,row,v.x);float xm=atlas0(META,row,v.x).x;
  vec3 p0=vec3(j.xr+L*(xm+a.x),L*j.amp*a.y,z);v0.xy+=a.zw*sp*vec2(.55,kind<.34?.2:.0);
- float k=drag/sqrt(L/10.),ek=exp(-k*age),e=(1.-ek)/k;vec3 vt=vec3(-hw*.8,-9.81/k*.55,0.);if(kind<.34||(kind>.74&&kind<.84))vt.y=-.9;vec3 p=p0+vt*age+(v0-vt)*e,vel=vt+(v0-vt)*ek;
+ float k=drag/sqrt(L/10.),ek=exp(-k*age),e=(1.-ek)/k;vec3 vt=vec3(-hw*.8,-9.81/k*.55,uAir.y*.8);if(kind<.34||(kind>.74&&kind<.84))vt.y=-.9;vec3 p=p0+vt*age+(v0-vt)*e,vel=vt+(v0-vt)*ek;
  float q=age/life,r=L*size*pow(L/10.,-.2)*(.55+1.9*q)*1.15;p.y+=crisp*.6*r;if(p.y<-.5*r)return;
  float near=ss(.6*r,3.*r,length(p-uEye));vC=vec4(al*ss(0.,.07,q)*(1.-q)*(1.-q)*(1.-ss(.1,.42,j.open))*near,h.y,g.z,.62+.38*ss(0.,.35*L,p.y));
  if(vC.x<.004)return;

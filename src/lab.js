@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id), cap = s => s[0].toUpperCase() + s.s
 export async function runLab(wave, opts = {}) {
   let again = true; document.body.classList.add('measuring'); $('lab').hidden = false;
   try { while (again) {
-    const stop = new AbortController(); show(true); table([]); $('labStop').onclick = () => stop.abort(); $('labStop').focus({ preventScroll: true });
+    const stop = new AbortController(); show(true); table([]); $('labStop').onclick = $('labStop').onpointerdown = () => stop.abort(); /* at first touch: during very slow frames a tap turns into a long press, and no click comes */ $('labStop').focus({ preventScroll: true });
     let r; try { r = wave.lastReport = await benchmark(wave, { ...opts, signal: stop.signal, onUpdate: live }); } catch (e) { if (e.name === 'AbortError') return; r = null; again = await finish(null, e.message); continue; }
     again = await finish(r);
   } } finally { document.body.classList.remove('measuring'); $('lab').hidden = true; }

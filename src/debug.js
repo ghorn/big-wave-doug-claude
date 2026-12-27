@@ -51,6 +51,7 @@ export class Views { // an engine.extras entry
   top(F, V) { const s = Math.sqrt(G * F.L), v = hyp(...V); return round(v ? v + 0.9 * s : 1.45 * s); }
   get seconds() { return this.o.seconds || Math.round(4 * Math.sqrt(this.engine.field.L / 10)) / 20; } // arrows on a bigger wave are longer, unless a length was chosen
   frame(e, t, cam, vp) {
+    if (e.field.open) { if (!this.idle) { this.idle = true; for (const k of VIEWS) this.drop(k); this.key = ''; } return; } this.idle = false; // these views follow a breaking wave; open water has none yet
     if (!this.any) return; const c0 = performance.now(), F = e.field, D = e.debug, on = this.on, o = this.o, w = cam.wave || focusWave(F, t).w, zp = cam.focus ?? F.peelZ(w, t, w.td * 0.5), L = F.L; e.cullVp = on.boxes && o.hold ? this.held ||= new Float32Array(vp) : this.held = null;
     e.cam = cam; if (this.first) { const p = this.first; this.first = null; this.tap(t, ...p); }
     if (on.wires) this.wires(e, t, cam, vp); if (on.ground) this.ground(e, cam, vp, w, zp, t);

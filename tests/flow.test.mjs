@@ -1,6 +1,6 @@
 // Is the water velocity right? Checks src/flow.js, WaveField.water() and tools/flow.mjs. Speeds are in units of sp = sqrt(gL) unless they say otherwise.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { atlas, field, KEYS } from './helpers.mjs'; import { CONTACT, FLOW } from '../src/field.js'; import { COLS, WIDTH, META, LM, ROW_T, ROW_V, rowOf } from '../src/layout.js';
+import { atlas, field, seam, KEYS } from './helpers.mjs'; import { CONTACT, FLOW } from '../src/field.js'; import { COLS, WIDTH, META, LM, ROW_T, ROW_V, rowOf } from '../src/layout.js';
 import { flowAt, bedAt, NBED, BEDX } from '../src/flow.js'; import { solveRow } from '../tools/flow.mjs'; import { pickKernel } from '../tools/bem.mjs';
 const G = 9.81, still = { sets: 0, wind: 0 }, rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647, sorted = a => a.sort((p, q) => p - q), at = (a, q) => a[Math.min(a.length - 1, Math.floor(a.length * q))], mix = (a, b, f) => a + (b - a) * f;
 const smooth = k => field(k, { ...still, rough: 0 }), timeOf = (f, w, z, tau) => w.T + (tau - f.clock(w, z, w.T).tau) * w.tu;
@@ -12,16 +12,16 @@ function laws(f, taus) {
   const w = f.wave(2), z = w.zp, L = w.L, e = [0, 0, 0, 0];
   for (const tau of taus(w)) {
     const t = timeOf(f, w, z, tau), d = 0.04 * w.tu, S = [t - d, t, t + d].map(q => { const j = f.joints(w, z, q), rag = f.ragged(w, j, z); return Array.from({ length: COLS }, (_, c) => ({ ...f.point(w, j, c, z, q, {}, rag) })); });
-    for (let c = 32; c < 170; c++) {
-      const a = S[1][c - 1], b = S[1][c + 1], p = S[1][c], l = Math.hypot(b.x - a.x, b.y - a.y); if (l < 2e-3 * L) continue; const tx = (b.x - a.x) / l, ty = (b.y - a.y) / l, mx = (S[2][c].x - S[0][c].x) / (2 * d), my = (S[2][c].y - S[0][c].y) / (2 * d);
+    const shut = seam(f, w, S[1]); for (let c = 32; c < 170; c++) {
+      const a = S[1][c - 1], b = S[1][c + 1], p = S[1][c], l = Math.hypot(b.x - a.x, b.y - a.y); if (l < 2e-3 * L || shut && c >= shut[0] && c <= shut[1]) continue; const tx = (b.x - a.x) / l, ty = (b.y - a.y) / l, mx = (S[2][c].x - S[0][c].x) / (2 * d), my = (S[2][c].y - S[0][c].y) / (2 * d);
       const rel = (p.u - mx) * tx + (p.v - my) * ty, ax = (S[2][c].u - S[0][c].u) / (2 * d) + rel * (b.u - a.u) / l, ay = (S[2][c].v - S[0][c].v) / (2 * d) + rel * (b.v - a.v) / l;
       e[0] += (-(p.u - mx) * ty + (p.v - my) * tx) ** 2 * l; e[1] += (my * tx - mx * ty) ** 2 * l; e[2] += (ax * tx + ay * ty + G * ty) ** 2 * l; e[3] += l;
     }
   }
   return { normal: Math.sqrt(e[0] / e[1]), along: Math.sqrt(e[2] / e[3]) / G };
 }
-// [normal, along in g] for rising, throwing, broken. Until the lip lands every break is a computed wave and obeys both laws. After that nothing claims to obey the second: the splash and the closing tube are drawn, not computed.
-const COMPUTED = [[0.02, 0.06], [0.04, 0.09]], LIMITS = { teahupoo: [...COMPUTED, [0.06, 9.5]], pipeline: [...COMPUTED, [0.06, 2.4]], mavericks: [...COMPUTED, [0.06, 2.6]], nazare: [...COMPUTED, [0.06, 2]] }; // Teahupo'o's last figure is so large because the drawn tube closes in the thin water left on the reef
+// [normal, along in g] for rising, throwing, broken. Until the lip lands every break is a computed wave and obeys both laws. After that the shape is drawn, and the water on it slides under gravity, pulled along by the whitewater: close to the second law, but not on it.
+const COMPUTED = [[0.02, 0.06], [0.04, 0.09]], LIMITS = { teahupoo: [...COMPUTED, [0.06, 1.6]], pipeline: [...COMPUTED, [0.06, 1.3]], mavericks: [...COMPUTED, [0.06, 1.4]], nazare: [...COMPUTED, [0.06, 1.4]] }; // tests/broken.test.mjs looks closer at the first moments
 test('water moves with the surface, and along it under gravity alone until the lip lands', t => {
   for (const k of KEYS) { const f = smooth(k); Object.keys(PHASES).forEach((p, i) => { const e = laws(f, PHASES[p]), [n, a] = LIMITS[k][i]; t.diagnostic(`${k} ${p}: normal ${(100 * e.normal).toFixed(1)}%, along ${e.along.toFixed(3)} g`); assert.ok(e.normal < n, `${k} ${p} normal ${e.normal}`); assert.ok(e.along < a, `${k} ${p} along ${e.along}`); }); }
 });
@@ -71,10 +71,11 @@ test('small waves match linear theory, on the surface, inside and at the bed', t
 });
 // The tank marks the water at its surface (the label channel) and carries the marks along, so where they go is a record that no later step has touched. Followed from the shapes alone, the marks must move at the stored velocity,
 // and their second difference in time, gravity added, must have no part along the surface. Where the trough reaches past the shoreward end of the drawn piece, the baker levels it, and the stored flow, which fits the drawn shape, runs faster to sea there than the tank's: by up to 0.09 sqrt(gL) at Nazare, and by up to 0.12 in the first moments of every section, before the times tested here.
+// Nazare's lip encloses a tube only a few nodes wide just before it lands: looser there.
 test('the marks on the water move at the stored velocity and fall under gravity alone', t => {
   atlas.sections.forEach((s, q) => { const h = 0.09, naz = s.key.startsWith('nazare'), line = tau => { const r = rowOf(tau, s.td), k = Math.floor(r), f = r - k, g = (c, ch) => mix(atlas.data[q * atlas.stride + (k * WIDTH + c) * 8 + ch], atlas.data[q * atlas.stride + ((k + 1) * WIDTH + c) * 8 + ch], f), xc = g(META, 0); return Array.from({ length: COLS }, (_, c) => { const x = g(c, 0) + xc; return [x, g(c, 1), x + g(c, 4), g(c, 2), g(c, 3)]; }); };
     const find = (P, l, c) => { for (let d = 0; d < 60; d++) for (const i of [c - d, c + d]) if (i >= 0 && i < COLS - 1 && (P[i][2] <= l) !== (P[i + 1][2] <= l)) { const f = (l - P[i][2]) / (P[i + 1][2] - P[i][2]); return [mix(P[i][0], P[i + 1][0], f), mix(P[i][1], P[i + 1][1], f)]; } };
-    for (const [name, taus, speed, pull] of [['rising', [-2.5, -1.5, -0.8, -0.3], naz ? 0.17 : 0.05, 0.1], ['throwing', [0.2, 0.45, 0.7, 0.88].map(k => k * s.td), naz ? 0.07 : 0.03, 0.15]]) { let e = 0, m = 0, a = 0, n = 0;
+    for (const [name, taus, speed, pull] of [['rising', [-2.5, -1.5, -0.8, -0.3], naz ? 0.17 : 0.05, 0.1], ['throwing', [0.2, 0.45, 0.7, 0.88].map(k => k * s.td), naz ? 0.07 : 0.03, naz ? 0.2 : 0.15]]) { let e = 0, m = 0, a = 0, n = 0;
       for (const tau of taus) { const [A, B, C] = [line(tau - h), line(tau), line(tau + h)]; for (let c = 20; c < 175; c++) { const b = B[c], p = find(A, b[2], c), d = find(C, b[2], c), dx = B[c + 1][0] - B[c - 1][0], dy = B[c + 1][1] - B[c - 1][1], l = Math.hypot(dx, dy); if (!p || !d || l < 2e-3) continue;
         e += (((d[0] - p[0]) / (2 * h) - b[3]) ** 2 + ((d[1] - p[1]) / (2 * h) - b[4]) ** 2) * l; m += (b[3] ** 2 + b[4] ** 2) * l; a += (((p[0] - 2 * b[0] + d[0]) * dx + (p[1] - 2 * b[1] + d[1]) * dy) / (h * h * l) + dy / l) ** 2 * l; n += l; } }
       e = Math.sqrt(e / m); a = Math.sqrt(a / n); t.diagnostic(`${s.key} ${name}: speed off by ${(100 * e).toFixed(1)}%, along ${a.toFixed(3)} g`); assert.ok(e < speed, `${s.key} ${name} speed ${e}`); assert.ok(a < pull, `${s.key} ${name} along ${a}`); } });

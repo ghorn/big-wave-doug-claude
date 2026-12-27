@@ -2,7 +2,7 @@
 // Three layers: a log profile over a rough sea, gusts that travel downwind, and the way a big wave moves the air. docs/WIND.md explains each and says what is left out.
 // Works with no wave (field = null). Keeps no state: the same arguments always give the same air. A field must be set up before makeWind(); a wind made before the last field.set() throws when asked.
 import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, T_POST, POST_K } from './layout.js';
-import { G, smooth } from './field.js'; import { gains } from './rough.js';
+import { G, smooth } from './field.js'; import { gains } from './rough.js'; import { slowModes, NSLOW } from './gust.js';
 export const KNOT = 0.514444, KAPPA = 0.4, CHARNOCK = 0.011;
 const CH = 8, clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f, dss = (a, b, x) => { const q = clamp((x - a) / (b - a), 0, 1); return 6 * q * (1 - q) / (b - a); };
 const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -24,7 +24,7 @@ export const typical = (key, day) => { const d = TYPICAL[key][day]; return { spe
 export const defaultGust = dir => 1 + smooth(-0.3, 0.7, -Math.cos(dir * Math.PI / 180));
 // The settings hook. The old slider still means knots of offshore wind; windDir, gust and windSeed may be passed to field.set() beside it.
 // A negative slider blows the other way.
-export function windFor(field, over = {}) { const s = field.s; return makeWind({ speed: Math.abs(s.wind) * KNOT, dir: (s.windDir ?? 180) + (s.wind < 0 ? 180 : 0), gust: s.gust, seed: s.windSeed ?? s.seed, ...over }, field); }
+export function windFor(field, over = {}) { const s = field.s; return makeWind({ speed: Math.abs(s.wind) * KNOT, dir: (s.windDir ?? 180) + (s.wind < 0 ? 180 : 0), gust: s.gust, slow: s.slow ?? 1, seed: s.windSeed ?? s.seed, ...over }, field); }
 // What the chop and spray should see: the steady 10 m wind, without gusts or wave effects, and the friction speed that builds ripples.
 export function surfaceWind({ speed = 0, dir = 180 } = {}) { const a = dir * Math.PI / 180, { ustar, z0 } = seaProfile(speed); return { speed, knots: speed / KNOT, dir, u: snap(speed * Math.cos(a)), w: snap(speed * Math.sin(a)), ustar, z0 }; }
 const snap = v => Math.abs(v) < 1e-12 ? 0 : v;
@@ -100,21 +100,23 @@ function outline(F, w, row, x, out) { // height, slope and label offset of the s
 const rowMix = (F, w, row, c) => { const r = clamp(row / STEP, 0, NR - 1.001), i = Math.floor(r), f = r - i, a = F.a.slope, b = F.b.slope; return mix(mix(a[i * 3 + c], a[i * 3 + 3 + c], f), mix(b[i * 3 + c], b[i * 3 + 3 + c], f), w.m); };
 
 // ---- the wind ------------------------------------------------------------------------------------
-// settings: speed (m/s at 10 m), dir (degrees, see above), gust (1 = open sea, 0 = none, default by direction), seed, waves (false ignores the wave's effect on the air).
+// settings: speed (m/s at 10 m), dir (degrees, see above), gust (1 = open sea, 0 = none, default by direction), slow (1 = the wind also picks up and dies down over minutes, src/gust.js; default 0 here, 1 in windFor()), seed, waves (false ignores the wave's effect on the air).
 export function makeWind(settings = {}, field = null) {
-  const s = { speed: 0, dir: 180, seed: 1, waves: true, ...settings }; s.gust = settings.gust ?? defaultGust(s.dir);
-  for (const k of ['speed', 'dir', 'gust', 'seed']) if (!Number.isFinite(s[k]) || (k === 'speed' && s[k] < 0)) throw new RangeError(`wind: ${k} is ${s[k]}`); // or every answer would be NaN
-  const a = s.dir * Math.PI / 180, ca = snap(Math.cos(a)), sa = snap(Math.sin(a)), made = field && field.s, U10 = s.speed, { ustar, z0 } = seaProfile(U10), sigma = s.gust * seaIntensity(U10) * U10, { m, v, f } = gustModes(s.seed);
+  const s = { speed: 0, dir: 180, seed: 1, slow: 0, waves: true, ...settings }; s.gust = settings.gust ?? defaultGust(s.dir);
+  for (const k of ['speed', 'dir', 'gust', 'slow', 'seed']) if (!Number.isFinite(s[k]) || (k === 'speed' && s[k] < 0)) throw new RangeError(`wind: ${k} is ${s[k]}`); // or every answer would be NaN
+  const a = s.dir * Math.PI / 180, ca = snap(Math.cos(a)), sa = snap(Math.sin(a)), made = field && field.s, U10 = s.speed, { ustar, z0 } = seaProfile(U10), sigma = s.gust * seaIntensity(U10) * U10, { m, v, f } = gustModes(s.seed), lull = s.slow * s.gust * U10, slow = slowModes(s.seed, U10);
   const mean = y => y > 0 ? ustar / KAPPA * Math.log1p(y / z0) : 0, g = new Float64Array(3), Jz = {}, Jt = {}, A = {}, B = {}, low = new Float64Array(NB), seg = new Float64Array(COLS * 9), gain = {}; let Za = {}, Zb = {}, Ta = {}, Tb = {}, swell = 0; // scratch, and the highest chop
-  const air = field && s.waves ? { a: airTable(field.atlas, field.ia), b: airTable(field.atlas, field.ib) } : null;
-  const chop = field ? (x, z, t) => field.chop(x, z, t) : () => 0, rough = field ? Math.max(0.5, 5 * field.R.hs[1]) : 1;
+  const open = !!field?.open, follow = s.waves, seen = {}; // open water (src/sea.js) has waves but no breaking one
+  const air = field && s.waves && !open ? { a: airTable(field.atlas, field.ia), b: airTable(field.atlas, field.ib) } : null;
+  const chop = field ? (x, z, t) => field.chop(x, z, t) : () => 0, rough = field && !open ? Math.max(0.5, 5 * field.R.hs[1]) : 1;
   if (air) for (let i = 0; i < 4000; i++) swell = Math.max(swell, 1.5 * Math.abs(field.chop(400 * hash(i, 1), 400 * hash(i, 2), 60 * hash(i, 3))));
-  if (field) swell += field.R.boils.reduce((q, b) => Math.max(q, b[3]), 0);
+  if (field && !open) swell += field.R.boils.reduce((q, b) => Math.max(q, b[3]), 0);
 
   function gusts(x, y, z, t, lee) { // y above the local surface. lee: extra spread, m/s, from air that has come off the crest
     g[0] = g[1] = g[2] = 0; if (y <= 0 || !(sigma || lee)) return; const l = ca * x + sa * z - U10 * t, c = ca * z - sa * x, hi = clamp((Math.log(Math.max(y, 0.05)) - H0) / (H1 - H0), 0, 1) * (HN - 1.001), h = Math.floor(hi), hf = hi - h;
     const near = U10 > 0 ? 1 - (1 - Math.min(1, mean(y) / (0.55 * U10))) ** 2 : 1, sg = sigma * near, up = Math.min(y, 80) * 1.2, le = lee * Math.min(1, y / 0.5) ** 2 * (3 - 2 * Math.min(1, y / 0.5)); let al = 0, ac = 0, ay = 0;
     for (let i = 0; i < NH; i++) { const o = i * 7, q = Math.sin(m[o] * (l + up) + m[o + 1] * c + m[o + 4] - m[o + 5] * U10 * t) * (m[o + 2] * mix(f[i * HN + h], f[i * HN + h + 1], hf) * sg + m[o + 6] * le); al += q; ac += q * m[o + 3]; }
+    if (lull) for (let i = 0; i < NSLOW; i++) { const o = i * 6, q = Math.sin(slow[o] * (ca * x + sa * z + up) + slow[o + 1] * c + slow[o + 4] - slow[o + 5] * t) * slow[o + 2] * lull * near; al += q; ac += q * slow[o + 3]; }
     const e = 0.5 * (sigma + lee); for (let i = 0; i < NV; i++) { const o = i * 7, L2 = v[o + 6] * v[o + 6], d = y * y + L2, ph = v[o] * l + v[o + 1] * c + v[o + 3] - v[o + 4] * U10 * t, q = v[o + 2] * e, sn = q * 2 * y * L2 / (d * d) * v[o + 5] * Math.sin(ph); ay += q * y * y / d * Math.cos(ph); al -= sn; ac -= sn * v[o + 1] / v[o]; }
     g[0] = ca * al - sa * ac; g[1] = ay; g[2] = sa * al + ca * ac;
   }
@@ -153,6 +155,8 @@ export function makeWind(settings = {}, field = null) {
   function wind(x, y, z, t, out = new Float64Array(3)) {
     if (!field) { const q = mean(y); gusts(x, y, z, t, 0); out[0] = ca * q + g[0]; out[1] = g[1]; out[2] = sa * q + g[2]; return out; }
     if (field.s !== made) throw new Error('wind: the field has been set again; make a new wind');
+    if (open) { // the air rises and sinks with the waves under it, less and less with height: a wave of number k lifts the air at height s by exp(-k s)
+      const o = field.under(x, z, t, seen), q = follow ? Math.exp(-field.kmean * Math.max(0, y - o.h)) : 0, Y = Math.max(0, y - o.h * q), U = mean(Y); gusts(x, Y, z, t, 0); const u = ca * U + g[0], w = sa * U + g[2]; out[0] = u; out[1] = g[1] + q * (o.t + u * o.x + w * o.z); out[2] = w; return out; }
     // Which wave covers x, how far along its outline we are, and how that outline is moving. The outline fades out toward the joints with the neighbouring waves exactly as the water does.
     const F = field, { w, j } = F.owner(x, z, t), L = w.L, px = (x - j.crest) / L; let h = 0, dh = 0, label = 0, amp = 0, fall = 0;
     if (air) { const a = smooth(0, 0.9 * L, x - j.rear), b = smooth(0, 0.9 * L, j.front - x), r = j.amp * a * b; outline(air, w, j.row, px, ground); label = ground[2] * L; if (Math.abs(px) < 5.5 && r) { amp = r; fall = j.amp * (dss(0, 0.9 * L, x - j.rear) * b - a * dss(0, 0.9 * L, j.front - x)) * L; h = ground[0] * L * amp; dh = ground[1] * amp + ground[0] * fall; } }

@@ -1,6 +1,7 @@
 // Water velocity below the surface, and the part of it that runs along the wave. See docs/FLOW.md.
 // Inside a body of water that does not spin or change volume, u - iv is an analytic function of x + iy, so its values on the outline
 // (surface, bed, ends) give it everywhere inside. The surface values are in the atlas; data/flow.bin.gz adds the bed and the whitewater.
+import { lack, pace } from './pace.js';
 import { COLS, WIDTH, META, ROWS, ROW_T, LM, tauOf } from './layout.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f, CH = 8;
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -73,18 +74,20 @@ const slot = () => ({ w: null, z: 0, t: 0, f: null, n: 0, s1: 0, post: false, so
 const slots = Array.from({ length: 8 }, slot), cut = new Uint8Array(COLS); let turn = 0;
 // The outline of the water in the slice at z, with the velocity on it, in section units: x from the reef's zero, y divided by the local height factor.
 // Kept for the last few slices, so points that share z and t are cheap when they follow one another.
+const blend4 = (D, a, b, o, q, m) => { const h = WIDTH * CH; return (1 - m) * ((1 - q) * D[a + o] + q * D[a + o + h]) + m * ((1 - q) * D[b + o] + q * D[b + o + h]); };
 export function outline(field, w, j, z, t, RAG, rowOf2) {
   for (const s of slots) if (s.w === w && s.z === z && s.t === t && s.f === field.plan) return s;
   const s = slots[turn = turn + 1 & 7], { X, Y, U, V, P, S } = s, atlas = field.atlas, { F, T, B } = flowOf(atlas), L = w.L, sp = Math.sqrt(G * L), life = j.life, push = j.push, A = life > 0 ? j.amp / life : 1, m = w.m, x0 = j.xr + j.shift, rag = field.ragged(w, j, z), { ia, ib } = field, a = atlas.sections[ia], b = atlas.sections[ib]; let n = 0;
   s.w = w; s.z = z; s.t = t; s.f = field.plan; s.A = A; s.life = life; s.x0 = x0; s.post = false; s.soft = ss(0, 0.3, j.te - w.td); s.H = field.fetch(META, j.row, w, 1);
   // Surface nodes, front to back: the maths of WaveField.smooth(), but every second column, and all channels read at once. Bumps are left out: water() allows for them.
-  const D = atlas.data, sa = ia * atlas.stride, sb = ib * atlas.stride, base = x0 + L * field.fetch(META, j.row, w, 0), dead = life > 0 && A > 0 ? 1 : 0;
+  const D = atlas.data, sa = ia * atlas.stride, sb = ib * atlas.stride, base = x0 + L * field.fetch(META, j.row, w, 0), dead = life > 0 && A > 0 ? 1 : 0, drift = pace(field, w, j, z, t);
   for (let c = COLS - 1; c >= 0; c -= c > 30 && c < COLS - 1 ? 2 : 1) {
     const r = rowOf2(j.te + RAG[c] * rag, w.td), p = Math.floor(r), q = r - p, wa = (1 - m) * (1 - q), wb = (1 - m) * q, wc = m * (1 - q), wd = m * q; let i = (p * WIDTH + c) * CH; const h = WIDTH * CH, ga = sa + i, gb = sb + i, get = o => wa * D[ga + o] + wb * D[ga + h + o] + wc * D[gb + o] + wd * D[gb + h + o];
     let x = base + L * get(0); if (c < 30) x = Math.max(x, j.rear); else if (c > LM.cave) x = Math.min(x, j.front); const E = 0.9 * L, ta = ss(0, E, x - j.rear), tb = ss(0, E, j.front - x), taper = ta * tb, g = taper * push, lift = taper < 1 ? L * j.amp * get(1) * (tb * steep(x - j.rear, E) - ta * steep(j.front - x, E)) / (sp * (A || 1)) : 0, X1 = (x - x0) / L, Y1 = j.amp * taper * get(1) / A;
     if (n && Math.abs(X1 - X[n - 1]) + Math.abs(Y1 - Y[n - 1]) < 1e-5 && c) continue;
     const fa = ((ia * ROWS + p) * COLS + c) * 4, fb = ((ib * ROWS + p) * COLS + c) * 4, H = COLS * 4, F4 = o => g * (wa * F[fa + o] + wb * F[fa + H + o] + wc * F[fb + o] + wd * F[fb + H + o]); X[n] = X1; Y[n] = Y1; U[n] = F4(0); V[n] = F4(1) + lift * (sp * U[n] - field.C); P[n] = F4(2); S[n] = F4(3);
     if (r > ROW_T) { s.post = true; const na = fa >> 1, nb = fb >> 1, K = COLS * 2, T2 = o => g * (wa * T[na + o] + wb * T[na + K + o] + wc * T[nb + o] + wd * T[nb + K + o]); s.ex[n] = dead * g * get(2) - U[n]; s.ey[n] = dead * g * get(3) + lift * (sp * (U[n] + s.ex[n]) - field.C) - V[n]; s.ep[n] = T2(0) - P[n]; s.tb[n] = T2(1); } else { s.ex[n] = s.ey[n] = s.ep[n] = s.tb[n] = 0; }
+    if (drift && A) { const u = Math.min(COLS - 1, c + 2), d = Math.max(0, c - 2), at = (i, o) => blend4(D, sa, sb, (p * WIDTH + i) * CH + o, q, m), dx = at(u, 0) - at(d, 0), dy = j.amp * (at(u, 1) - at(d, 1)), l = Math.hypot(dx, dy) || 1, e = taper * lack(field, w, j, drift, r, c, dx / l, dy / l, get(2), get(1)); U[n] -= e * dy / l; V[n] += e * dx / l / A; } // the section does not run at its own pace here
     n++;
   }
   // After landing the outline has corners, with a long step next to short ones. Split those steps, so that the weighted mean below stays well behaved there.

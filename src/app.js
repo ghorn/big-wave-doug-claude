@@ -1,13 +1,20 @@
 import { loadAtlas } from './atlas.js'; import { loadFloor } from './floor.js'; import { loadCoast } from './coast.js'; import { WaveEngine } from './engine.js'; import { BREAKS } from './breaks.js'; import { KINDS, swellName } from './kinds.js';
-import { CAMERAS, cameraAt, focusWave } from './cameras.js'; import { Governor } from './governor.js'; import { COLS, LM } from './layout.js';
+import { CAMERAS, cameraAt, focusWave, pullBack } from './cameras.js'; import { OPEN } from './places.js'; import { SEACAMS, place } from './seacam.js'; import { Governor } from './governor.js'; import { COLS, LM } from './layout.js';
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), num = (k, d) => q.has(k) && isFinite(+q.get(k)) ? +q.get(k) : d;
 const SLIDERS = [
   ['size', 'Size', 0.5, 1.45, 0.01, v => `${Math.round(v * 100)}%`], ['swell', 'Swell angle', -1, 1, 0.05, (v, k) => swellName(k, v)], ['period', 'Seconds between waves', 9, 24, 0.5, v => `${v.toFixed(1)} s`], ['angle', 'Peel angle', 22, 70, 1, v => `${v}°`],
-  ['hollow', 'Hollowness', 0, 1, 0.01, v => `${Math.round(v * 100)}%`], ['sets', 'Set variation', 0, 1.5, 0.05, v => `${Math.round(v * 100)}%`], ['wind', 'Offshore wind', 0, 25, 1, v => `${v} kt`],
+  ['hollow', 'Hollowness', 0, 1, 0.01, v => `${Math.round(v * 100)}%`], ['sets', 'Set variation', 0, 1.5, 0.05, v => `${Math.round(v * 100)}%`], ['wind', 'Wind', 0, 35, 1, v => `${v} kt`],
+  ['windDir', 'Wind blows', -180, 180, 5, v => { const a = Math.abs(v), side = v < 0 ? 'left' : 'right'; return a > 157 ? 'Out to sea' : a < 23 ? 'Onto the shore' : a > 112 ? `Out and to the ${side}` : a < 68 ? `In and to the ${side}` : `To the ${side}, along the shore`; }],
 ];
+// Open water has its own sliders and cameras. A place may narrow a slider's range (src/places.js).
+const PLACES = { ...BREAKS, ...OPEN }, KT = 1.943844, across = v => v === 0 ? 'With the swell' : Math.abs(v) === 180 ? 'Against the swell' : `${Math.abs(v)}° ${v < 0 ? 'left' : 'right'} of the swell`, SEA_SLIDERS = [
+  ['ms', 'Wind', 0, 18, 0.5, v => `${v.toFixed(1)} m/s · ${Math.round(v * KT)} kt`], ['windDir', 'Wind blows', -180, 180, 5, across], ['gust', 'Gustiness', 0, 2, 0.05, v => `${Math.round(v * 100)}%`],
+  ['fetch', 'Open water upwind', 1, 300, 1, v => `${v} km`], ['swellH', 'Swell height', 0, 4, 0.1, v => v ? `${v.toFixed(1)} m` : 'None'], ['swellT', 'Swell period', 5, 18, 0.5, v => `${v.toFixed(1)} s`],
+], slidersOf = k => OPEN[k] ? SEA_SLIDERS.map(([n, name, lo, hi, ...r]) => [n, name, ...(OPEN[k].ranges?.[n] || [lo, hi]), ...r]) : SLIDERS, camsOf = k => OPEN[k] ? SEACAMS : CAMERAS;
 // The last break, camera and settings come back on relaunch. A link with parameters wins.
 const KEY = 'wave-lab:view', saved = (() => { try { return location.search ? {} : JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })(), pick = (o, ...k) => k.find(x => Object.hasOwn(o, x || ''));
-const state = { key: pick(BREAKS, q.get('break'), saved.key) || 'pipeline', cam: pick(CAMERAS, q.get('cam'), saved.cam) || 'follow', t: 0, focus: undefined, playing: !q.has('paused') && !matchMedia('(prefers-reduced-motion: reduce)').matches, speed: num('speed', 1), orbit: { yaw: num('yaw', 0), pitch: num('pitch', 0), zoom: num('zoom', 1) }, set: {}, tab: 'swell' };
+const state = { key: pick(PLACES, q.get('break'), saved.key) || 'pipeline', cam: pick({ ...CAMERAS, ...SEACAMS }, q.get('cam'), saved.cam) || 'follow', t: 0, focus: undefined, playing: !q.has('paused') && !matchMedia('(prefers-reduced-motion: reduce)').matches, speed: num('speed', 1), orbit: { yaw: num('yaw', 0), pitch: num('pitch', 0), zoom: num('zoom', 1) }, set: {}, tab: 'swell' };
+if (!camsOf(state.key)[state.cam]) state.cam = Object.keys(camsOf(state.key))[0];
 const wave = window.wave = { frames: 0, state, view: (F, cam, t, focus, orbit) => { const m = cam === 'look' ? wave.map.viewFrom(F, t, orbit, focus) : cameraAt(F, cam, t, orbit, focus), C = $('gl'); m.fov = fitFov(m.fov, C.clientWidth / C.clientHeight); wave.engine.focusZ = m.focus; return m; } };
 const fail = e => { console.error(e); $('fail').hidden = false; $('failText').textContent = `The wave stopped. ${e.message}`; $('loading').hidden = true; };
 $('reload').onclick = () => location.reload();
@@ -28,28 +35,30 @@ function save() { if (!location.search) try { localStorage.setItem(KEY, JSON.str
 async function start() {
   const atlas = await (window.WAVE_ATLAS ? window.WAVE_ATLAS() : loadAtlas()), mobile = matchMedia('(pointer: coarse)').matches;
   const engine = wave.engine = new WaveEngine($('gl'), atlas, { break: state.key, quality: ['high', 'medium', 'low'].includes(q.get('quality')) ? q.get('quality') : mobile ? 'medium' : 'high', antialias: q.get('aa') !== '0' });
-  const F = engine.field, C = $('gl'); wave.atlas = atlas; let floorAt = Infinity;
-  for (const [k, , lo, hi] of SLIDERS) { const v = q.has(k) ? num(k) : saved.set?.[k]; if (Number.isFinite(v)) state.set[k] = Math.min(hi, Math.max(lo, v)); }
-  if (KINDS[state.key].kinds.some(k => k.key === q.get('kind'))) state.set.kind = q.get('kind'); // every wave of one kind, for looking at it
-  const watch = (i, lead = 1.5) => { const w = F.wave(i); state.focus = i; state.t = w.T - lead * w.tu; }, firstWave = () => watch(1 + Math.round(F.def.setSize / 2), 1.2), focus = () => focusWave(F, state.t, state.focus).w; wave.focusIndex = () => focus().i; wave.focusOf = (t, i) => focusWave(F, t, i).w.i;
+  let F = engine.field; const C = $('gl'); wave.atlas = atlas; let floorAt = Infinity;
+  for (const [k, , lo, hi] of slidersOf(state.key)) { const v = q.has(k) ? num(k) : saved.set?.[k]; if (Number.isFinite(v)) state.set[k] = Math.min(hi, Math.max(lo, v)); }
+  if (KINDS[state.key]?.kinds.some(k => k.key === q.get('kind'))) state.set.kind = q.get('kind'); // every wave of one kind, for looking at it
+  const watch = (i, lead = 1.5) => { if (F.open) { state.focus = 0; state.t = Math.max(0, F.front(0, 0, 60) - 45); return; } const w = F.wave(i); state.focus = i; state.t = w.T - lead * w.tu; }, firstWave = () => watch(1 + Math.round(F.def.setSize / 2), 1.2), focus = () => focusWave(F, state.t, state.focus).w; wave.focusIndex = () => focus().i; wave.focusOf = (t, i) => focusWave(F, t, i).w.i;
   // The land behind the break: one file per break, fetched when that break is first shown and the seafloor is in.
-  const lands = {}, land = async k => { if (lands[k] || !engine.floorData) return; lands[k] = true; try { engine.addCoast(await (window.WAVE_COAST ? window.WAVE_COAST(k) : loadCoast(k))); } catch (e) { lands[k] = false; console.warn('no coast', e); } };
-  const apply = () => { engine.setBreak(state.key, state.set); land(state.key); if (q.has('sun') && engine.skyOver?.key !== state.key) engine.setSky({ sunEl: num('sun'), key: state.key }); };
+  const lands = {}, land = async k => { if (lands[k] || !engine.floorData || !BREAKS[k]) return; lands[k] = true; try { engine.addCoast(await (window.WAVE_COAST ? window.WAVE_COAST(k) : loadCoast(k))); } catch (e) { lands[k] = false; console.warn('no coast', e); } };
+  const apply = () => { engine.setBreak(state.key, state.set); F = engine.field; land(state.key); if (q.has('sun') && engine.skyOver?.key !== state.key) engine.setSky({ sunEl: num('sun'), key: state.key }); };
   const labels = () => {
     $('name').textContent = F.def.name; $('place').textContent = F.def.place;
     for (const b of $('breaks').children) b.setAttribute('aria-pressed', b.dataset.k === state.key); for (const b of $('cams').children) b.setAttribute('aria-pressed', b.dataset.k === state.cam);
     $('play').textContent = state.playing ? '❚❚' : '▶'; $('play').setAttribute('aria-label', state.playing ? 'Pause' : 'Play'); $('speed').textContent = `${state.speed}×`;
-    for (const [k, , , , , f] of SLIDERS) { $('s-' + k).value = F.s[k]; $('o-' + k).textContent = f(F.s[k], F.key); }
+    for (const [k, , , , , f] of slidersOf(F.key)) { $('s-' + k).value = F.s[k]; $('o-' + k).textContent = f(F.s[k], F.key); }
   };
-  const pickBreak = k => { if (state.cam === 'look') state.cam = 'follow'; state.key = k; state.set = {}; apply(); firstWave(); labels(); save(); };
+  const pickBreak = k => { if (state.cam === 'look') state.cam = 'follow'; state.key = k; state.set = {}; if (!camsOf(k)[state.cam]) { state.cam = Object.keys(camsOf(k))[0]; state.orbit = { yaw: 0, pitch: 0, zoom: 1 }; } build(k); apply(); firstWave(); labels(); save(); };
   const pickCam = k => { state.cam = k; state.orbit = { yaw: 0, pitch: 0, zoom: 1 }; labels(); save(); };
   const button = (host, k, text, fn, title) => { const b = document.createElement('button'); b.textContent = text; b.dataset.k = k; if (title) b.title = title; b.onclick = fn; host.append(b); };
-  for (const [k, b] of Object.entries(BREAKS)) button($('breaks'), k, b.name, () => pickBreak(k)); for (const [k, c] of Object.entries(CAMERAS)) button($('cams'), k, c.name, () => pickCam(k), c.hint);
-  for (const [k, name, lo, hi, step] of SLIDERS) { const l = document.createElement('label'); l.className = 'row'; l.innerHTML = `${name} <output id="o-${k}"></output><input id="s-${k}" type="range" min="${lo}" max="${hi}" step="${step}">`; $('sliders').append(l);
+  for (const [k, b] of Object.entries(PLACES)) button($('breaks'), k, b.name, () => pickBreak(k)); let built;
+  const build = to => { const kind = OPEN[to] ? to : 'break'; $('swellNote').hidden = kind !== 'break'; if (built === kind) return; built = kind; const jump = OPEN[to] ? 'Gust' : 'Wave'; $('prev').textContent = '‹ ' + jump; $('nextw').textContent = jump + ' ›'; $('prev').setAttribute('aria-label', 'Previous ' + jump.toLowerCase()); $('nextw').setAttribute('aria-label', 'Next ' + jump.toLowerCase()); $('cams').replaceChildren(); $('sliders').replaceChildren(); for (const [k, c] of Object.entries(camsOf(to))) button($('cams'), k, c.name, () => pickCam(k), c.hint);
+  for (const [k, name, lo, hi, step] of slidersOf(to)) { const l = document.createElement('label'); l.className = 'row'; l.innerHTML = `${name} <output id="o-${k}"></output><input id="s-${k}" type="range" min="${lo}" max="${hi}" step="${step}">`; $('sliders').append(l);
     $('s-' + k).oninput = e => { // keep the wave being watched in place while its shape changes
-      const w = focus(), phase = (state.t - w.T) / w.tu; state.set[k] = +e.target.value; apply(); const n = F.wave(w.i); state.focus = w.i; state.t = n.T + phase * n.tu; labels(); }; $('s-' + k).onchange = save; }
+      const w = focus(), phase = (state.t - w.T) / w.tu; state.set[k] = +e.target.value; apply(); if (F.open) return labels(); const n = F.wave(w.i); state.focus = w.i; state.t = n.T + phase * n.tu; labels(); }; $('s-' + k).onchange = save; } }; build(state.key);
+  const show = () => $('breaks').querySelector('[aria-pressed=true]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); requestAnimationFrame(show); // five names are wider than a phone
   $('reset').onclick = () => pickBreak(state.key);
-  const toggle = () => { state.playing = !state.playing; labels(); }, step = d => watch(Math.max(0, focus().i + d));
+  const toggle = () => { state.playing = !state.playing; labels(); }, step = d => { if (F.open) { state.t = Math.max(0, F.front(...place(F, state.cam, state.t), state.t + (d > 0 ? 25 : 0), d) - 20); return; } watch(Math.max(0, focus().i + d)); }; // in open water: to 20 s before the next gust
   $('play').onclick = toggle; $('prev').onclick = () => step(-1); $('nextw').onclick = () => step(1); $('speed').onclick = () => { state.speed = { 1: 0.5, 0.5: 0.25, 0.25: 0.1 }[state.speed] || 1; labels(); };
   const panel = on => { $('panel').hidden = !on; $('tune').setAttribute('aria-expanded', on); }; $('tune').onclick = () => panel($('panel').hidden); $('closePanel').onclick = () => { panel(false); $('tune').focus(); };
   // Debug views and visible wind (src/views.js): fetched when the tab is first opened, or at the start if the wind was left on or the link asks for a view.
@@ -57,8 +66,8 @@ async function start() {
   const tab = k => { state.tab = k; for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === k); for (const p of document.querySelectorAll('[data-pane]')) p.hidden = p.dataset.pane !== k; if (k === 'debug') debug(); };
   for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => tab(b.dataset.tab);
   $('debug').onchange = e => { engine.paint = +e.target.value; }; $('quality').value = engine.q.name; let gov; addEventListener('resize', () => govern()); const govern = () => { gov = new Governor(engine.maxDpr(C.clientWidth, C.clientHeight)); }; govern(); $('quality').onchange = e => { engine.setQuality(e.target.value); govern(); }; $('auto').onchange = govern;
-  addEventListener('keydown', e => { if (wave.hold || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT/.test(e.target.tagName)) return; const k = e.key.toLowerCase(), bk = Object.keys(BREAKS), ck = Object.keys(CAMERAS);
-    if (k === ' ' && e.target.tagName !== 'BUTTON') { toggle(); e.preventDefault(); } else if (+k >= 1 && +k <= 4) pickBreak(bk[k - 1]); else if (k === 'c') pickCam(ck[(ck.indexOf(state.cam) + 1) % ck.length]); else if (k === 'arrowright') state.t += state.playing ? 1 : 0.05; else if (k === 'arrowleft') state.t -= state.playing ? 1 : 0.05; else if (k === 'escape') panel(false); });
+  addEventListener('keydown', e => { if (wave.hold || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT/.test(e.target.tagName)) return; const k = e.key.toLowerCase(), bk = Object.keys(PLACES), ck = Object.keys(camsOf(state.key));
+    if (k === ' ' && e.target.tagName !== 'BUTTON') { toggle(); e.preventDefault(); } else if (+k >= 1 && +k <= bk.length) pickBreak(bk[k - 1]); else if (k === 'c') pickCam(ck[(ck.indexOf(state.cam) + 1) % ck.length]); else if (k === 'arrowright') state.t += state.playing ? 1 : 0.05; else if (k === 'arrowleft') state.t -= state.playing ? 1 : 0.05; else if (k === 'escape') panel(false); });
   // look around
   const pts = new Map(); let pinch = 0;
   // iOS can swallow the end of a touch (a system gesture, a notification). The first finger of a new touch clears anything left behind.
@@ -66,7 +75,7 @@ async function start() {
   C.onpointerdown = e => { if (e.isPrimary) pts.clear(); pts.set(e.pointerId, e); pinch = 0; try { C.setPointerCapture(e.pointerId); } catch { /* already released */ } };
   C.onpointermove = e => { const p = pts.get(e.pointerId); if (!p) return; if (e.pointerType === 'mouse' && !e.buttons) return drop(e); pts.set(e.pointerId, e); if (pts.size === 1) { state.orbit.yaw += (e.clientX - p.clientX) * 0.005; state.orbit.pitch += (e.clientY - p.clientY) * 0.004; } else { const [a, b] = [...pts.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pinch && d) zoom(pinch / d); pinch = d; } };
   for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault(), { passive: false }); // Safari's own page zoom
-  const zoom = f => { state.orbit.zoom = Math.max(0.25, Math.min(4, state.orbit.zoom * f)); }; C.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
+  const zoom = f => { state.orbit.zoom = Math.max(0.25, Math.min(pullBack(state.cam), state.orbit.zoom * f)); }; C.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
   // iOS drops the graphics context of apps left in the background. Reloading is quick because the site is cached.
   C.addEventListener('webglcontextlost', e => { e.preventDefault(); save(); fail(new Error('iOS took the graphics memory back.')); }); C.addEventListener('webglcontextrestored', () => location.reload());
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else if (engine.gl.isContextLost()) location.reload(); });
@@ -75,14 +84,14 @@ async function start() {
   if (q.has('panel')) { panel(true); tab(q.get('panel') || 'swell'); } if (q.has('bare')) for (const e of document.querySelectorAll('header,footer')) e.style.display = 'none'; if (q.has('z')) $('probeZ').value = num('z');
 
   if (q.has('views') || q.has('air') || !location.search && localStorage.getItem('wave-lab:air')) await debug();
-  const frame = wave.frame = t => { engine.resize(C.clientWidth, C.clientHeight, q.has('dpr') ? num('dpr') : $('auto').checked ? gov.dpr : undefined); { const w = focusWave(F, t, state.focus).w; state.focus = w.i; if ($('kind').textContent !== w.name) $('kind').textContent = w.name; } engine.render(t, wave.cam = wave.view(F, state.cam, t, state.focus, state.orbit)); if (!wave.frames++) $('loading').hidden = true; if (q.has('hold') && wave.frames >= 2 && wave.frames > floorAt) wave.hold = true; };
+  const frame = wave.frame = t => { engine.resize(C.clientWidth, C.clientHeight, q.has('dpr') ? num('dpr') : $('auto').checked ? gov.dpr : undefined); { const w = focusWave(F, t, state.focus).w, name = F.open ? airNow(F, t) : w.name; state.focus = w.i; if ($('kind').textContent !== name) $('kind').textContent = name; } engine.render(t, wave.cam = wave.view(F, state.cam, t, state.focus, state.orbit)); if (!wave.frames++) $('loading').hidden = true; if (q.has('hold') && wave.frames >= 2 && wave.frames > floorAt) wave.hold = true; };
   let last = performance.now(), gaps = [], cpu = [], gpu = [], ui = 0; engine.onGpu = v => { gpu.push(v); if (gpu.length > 120) gpu.shift(); };
   const loop = now => {
     requestAnimationFrame(loop); const gap = now - last; last = now; if (wave.hold || engine.gl.isContextLost()) return; // asked for first, so no error below can stop the wave for good
     gaps.push(gap); if (gaps.length > 120) gaps.shift(); if (state.playing) state.t += Math.min(0.1, gap / 1000) * state.speed; if (!document.hidden) gov.push(gap);
     const c0 = performance.now(); try { frame(state.t); } catch (e) { wave.hold = true; fail(e); return; } cpu.push(performance.now() - c0); if (cpu.length > 120) cpu.shift();
     try { wave.map?.tick(now); } catch (e) { console.error(e); wave.map.halt(); } // the map must never stop the wave
-    if (!$('panel').hidden && now - ui > 90) { ui = now; if (state.tab === 'section') drawSection(engine, state.t, focus()); if (state.tab === 'perf') drawPerf(engine, gaps, cpu, gpu); }
+    if (!$('panel').hidden && now - ui > 90) { ui = now; if (state.tab === 'section') { if (F.open) $('sectionNote').textContent = 'Open water has no breaking wave to cut through.'; else drawSection(engine, state.t, focus()); } if (state.tab === 'perf') drawPerf(engine, gaps, cpu, gpu); }
     if (!engine.quiet) wave.readout?.(now);
   };
   requestAnimationFrame(loop);
@@ -93,6 +102,8 @@ async function start() {
   wave.benchmark = async o => { const was = engine.quiet; engine.quiet = true; try { return await (await import('./bench.js')).benchmark(wave, o); } finally { engine.quiet = was; } }; // quiet: no debug views, no wind streaks
   const measure = wave.measure = async o => { const { runLab } = await import('./lab.js'); panel(false); engine.quiet = true; try { await runLab(wave, o); } finally { engine.quiet = false; } govern(); gaps = []; labels(); }; $('bench').onclick = () => measure(); $('longtest').onclick = () => measure({ long: 4 }); if (q.has('bench')) measure({ seconds: num('bench', 3.5) || 3.5 });
 }
+// Wind where the viewer is, twice a second, in words for under the name.
+function airNow(F, t) { const v = F.local(...place(F, state.cam, t), Math.round(t * 2) / 2); return `${v.toFixed(1)} m/s · ${Math.round(v * KT)} kt here now`; }
 // Portrait screens keep enough width to show the pocket.
 function fitFov(fov, aspect) { return aspect >= 1.25 ? fov : Math.max(fov, Math.min(78, 2 * Math.atan(Math.tan(fov * Math.PI / 360) * 1.25 / aspect) * 180 / Math.PI)); }
 function pct(a, p) { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; }

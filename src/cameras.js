@@ -1,8 +1,13 @@
 // Camera positions as pure functions of (field, time), so a paused or seeked frame is reproducible.
 // Lengths scale with the wave: one unit is field.L metres.
 import { LM, COLS, META } from './layout.js';
-import { rowOf2, smooth } from './field.js';
+import { rowOf2, smooth } from './field.js'; import { seaCamera } from './seacam.js';
 const mix = (a, b, f) => a + (b - a) * f;
+// How far a view may be pulled back, as a multiple of its usual distance. Views that only turn the head change their angle instead, and gain nothing beyond 4.
+export const pullBack = name => ['barrel', 'under', 'look', 'rider', 'side', 'helm'].includes(name) ? 4 : name === 'channel' ? 240 : 120; // channel is a long lens and needs more to show as much
+export const REACH = 16000; // metres, the furthest an eye goes from what it looks at; twice that for channel
+// Nearest thing drawn. Moved out with the eye, or far water, land and bottom would be too close in depth to tell apart and would flicker; never more than a part of the height above the water or the hill below, so nothing below is cut away.
+export const nearest = (r, height) => Math.max(0.12, Math.min(0.02 * r, 0.3 * height));
 export const CAMERAS = {
   follow: { name: 'Follow', hint: 'Just ahead of the pocket' },
   channel: { name: 'Channel', hint: 'From the shoulder, looking into the barrel' },
@@ -22,6 +27,7 @@ const LINGER = 5, PAN = 2.4, TURN = 5.6, early = (field, i) => { const w = field
 export function watchUntil(field, i) { const w = field.wave(i), ride = w.T + field.breakSeconds(w); return Math.max(ride, Math.min(Math.max(ride, w.T + field.rideTime) + LINGER, early(field, i + 1) + (w.dir === field.wave(i + 1).dir ? 0 : 0.9))); } // the long turn to a wave that runs the other way may end as its lip starts to throw
 export function waveAfter(field, i) { const stop = watchUntil(field, i); let n = i + 1; while (early(field, n) < stop - 1) n++; return n; }
 export function focusWave(field, t, hint) {
+  if (field.open) { const w = field.wave(0); return { w, next: w, f: 0 }; } // open water: src/seacam.js
   let i = hint; const p = field.s.period;
   if (i === undefined || t < field.wave(i).T - 2 * p || t > watchUntil(field, i) + 3 * p) i = 12 * Math.floor((Math.floor(t / p) - field.before - 14) / 12); // from a fixed wave well before this one, so that the same waves are skipped whenever one asks
   while (watchUntil(field, i) <= t) i = waveAfter(field, i);
@@ -46,7 +52,7 @@ function glide(field, w, t, tau) {
 function tube(field, w, t) {
   const tau = w.td * 0.86, z = glide(field, w, t, tau), j = field.joints(w, z, t), L = w.L, P = c => ({ x: j.crest + L * field.fetch(c, j.row, w, 0), y: L * j.amp * field.fetch(c, j.row, w, 1) }), back = P(LM.cave).x, throwL = Math.max(0, P(LM.tip).x - back) / L, mid = back + 0.5 * throwL * L;
   const cross = (x, from, to) => { let a = P(from); for (let c = from + 1; c <= to; c++) { const b = P(c); if ((a.x <= x) !== (b.x <= x)) return mix(a.y, b.y, (x - a.x) / (b.x - a.x)); a = b; } return a.y; };
-  const gap = (cross(mid, LM.tip, LM.cave) - cross(mid, LM.cave, COLS - 1)) / L, k = smooth(0.02, 0.07, gap) * smooth(0.02, 0.07, throwL), x = mid + (1 - k) * 0.25 * L, y = cross(x, LM.cave, COLS - 1) + L * mix(0.13, gap / 2, k);
+  const gap = (cross(mid, LM.tip, LM.cave) - cross(mid, LM.cave, COLS - 1)) / L, k = smooth(0.08, 0.14, gap) * smooth(0.08, 0.14, throwL), x = mid + (1 - k) * 0.25 * L, y = cross(x, LM.cave, COLS - 1) + L * mix(0.13, gap / 2, k);
   return { x, y: k > 0 ? y : Math.max(y, field.layers(x, z, t)[0].y + 0.1 * L), z, L, s: w.dir };
 }
 // Views as offsets from the pocket: [shoreward, up, down the line], in wave lengths L. at = moment of the throw the camera keeps level with, as a share of the fall.
@@ -86,6 +92,7 @@ function view(f, name, w, t) {
   return { eye, target: at(v.target), fov: v.fov, still: !!v.from }; // from: a fixed place on land, in metres
 }
 export function cameraAt(field, name, t, orbit = { yaw: 0, pitch: 0, zoom: 1 }, hint) {
+  if (field.open) return seaCamera(field, name, t, orbit);
   const { w, next, f } = focusWave(field, t, hint), a = view(field, name, w, t);
   let cam = a;
   const inside = name === 'barrel' || name === 'under'; if (f > 0 && name !== 'barrel') {
@@ -94,7 +101,7 @@ export function cameraAt(field, name, t, orbit = { yaw: 0, pitch: 0, zoom: 1 }, 
     cam = a.still || inside ? { ...a, eye: a.eye.map((q, i) => mix(q, b.eye[i], f)), target: a.target.map((q, i) => mix(q, b.target[i], f)) } : { eye: [target[0] + r * Math.cos(yaw), mix(a.eye[1], b.eye[1], f) + up, target[2] + r * Math.sin(yaw)], target, fov: a.fov };
   }
   if (orbit.yaw || orbit.pitch || orbit.zoom !== 1) {
-    const d = cam.eye.map((q, i) => q - cam.target[i]), r = Math.hypot(...d), yaw = Math.atan2(d[2], d[0]) + orbit.yaw, pitch = Math.max(-0.35, Math.min(1.5, Math.asin(d[1] / r) + orbit.pitch)), R = inside ? r : r * orbit.zoom;
+    const d = cam.eye.map((q, i) => q - cam.target[i]), r = Math.hypot(...d), yaw = Math.atan2(d[2], d[0]) + orbit.yaw, pitch = Math.max(-0.35, Math.min(1.5, Math.asin(d[1] / r) + orbit.pitch)), R = inside ? r : Math.min(r * orbit.zoom, Math.max(r, name === 'channel' ? 2 * REACH : REACH));
     const o = [Math.cos(pitch) * Math.cos(yaw) * R, Math.sin(pitch) * R, Math.cos(pitch) * Math.sin(yaw) * R];
     if (inside) cam = { ...cam, target: cam.eye.map((q, i) => q - o[i]), fov: Math.max(30, Math.min(105, cam.fov * orbit.zoom)) };
     else cam = { ...cam, eye: cam.target.map((q, i) => q + o[i]) };
@@ -103,5 +110,6 @@ export function cameraAt(field, name, t, orbit = { yaw: 0, pitch: 0, zoom: 1 }, 
   if (!inside) { const lift = field.layers(cam.eye[0], cam.eye[2], t)[0].y + 0.09 * mix(w.L, next.L, f) - cam.eye[1], [x, y, z] = cam.eye, [X, Y, Z] = cam.target; if (lift > 0) cam = { ...cam, eye: [x, y + lift, z], target: [X, Y + 0.6 * lift, Z] }; }
   if (name === 'under') { const [x, , z] = cam.eye, bed = ground(field, x, z), L = field.layers(x, z, t), y = level(bed, L[L.length - 1].y, 1.4 / (field.def.water.absorb[1] + field.def.water.murk)), up = y - cam.eye[1]; cam = { ...cam, eye: [x, y, z], target: [cam.target[0], cam.target[1] + up, cam.target[2]] }; }
   else { const y = ground(field, cam.eye[0], cam.eye[2]) + 1.7; if (cam.eye[1] < y) cam = { ...cam, eye: [cam.eye[0], y, cam.eye[2]] }; } // nor inside the ground
+  if (!inside && orbit.zoom > 1) cam.near = nearest(Math.hypot(...cam.eye.map((q, i) => q - cam.target[i])), cam.eye[1] - Math.max(1.5 * w.L, ground(field, cam.eye[0], cam.eye[2])));
   cam.focus = name === 'under' ? cam.eye[2] : glide(field, w, t, w.td * 0.5); cam.wave = w; return cam;
 }

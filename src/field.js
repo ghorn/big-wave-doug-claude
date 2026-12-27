@@ -2,7 +2,7 @@
 // tests/parity checks that the two agree. Nothing here keeps state, so any instant can be
 // evaluated directly: seek, replay, rollback and network sync need no history.
 import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, SETTLE, rowOf, tauOf, WRAP } from './layout.js';
-import { BREAKS } from './breaks.js'; import { KINDS, shares } from './kinds.js'; import { flowOf, outline, flowAt, bedAt, steep } from './flow.js'; import { makeRough, sea, span, spread, gains, shelfOf, shelf, lower, boil, TILE } from './rough.js';
+import { BREAKS } from './breaks.js'; import { KINDS, shares } from './kinds.js'; import { lack, pace } from './pace.js'; import { flowOf, outline, flowAt, bedAt, steep } from './flow.js'; import { makeRough, sea, span, spread, gains, shelfOf, shelf, lower, boil, TILE } from './rough.js'; import { shoreWind } from './shore.js';
 export const G = 9.81, CH = 8;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f;
 export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -11,7 +11,7 @@ const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
 export const BEND = 12, reefAt = (w, d) => { const u = d - w.fast; return d + (w.after - 1) * 0.5 * (u + Math.sqrt(u * u + BEND * BEND) + w.fast - Math.sqrt(w.fast * w.fast + BEND * BEND)); };
 export const reefInverse = (w, y) => { const A = 0.5 * (w.after - 1), m = y - w.fast - A * (w.fast - Math.sqrt(w.fast * w.fast + BEND * BEND)); return w.fast + ((1 + A) * m - A * Math.sqrt(m * m + w.after * BEND * BEND)) / w.after; };
 const softmin = (a, b, k) => { const m = Math.min(a, b), d = Math.abs(a - b) / k; return m - k * Math.log1p(Math.exp(-d)); };
-// The ragged lip shifts the section clock by RAG[column] times ragged(), which stays within +-RAG_MAX.
+// The ragged lip shifts the section clock by RAG[column] times ragged(), which stays within +-RAG_MAX. It ends soon after the landing, or the foot of the whitewater would hang over a slit of air.
 const RAG = Float64Array.from({ length: COLS }, (_, c) => { const g = (c - LM.tip) / 7; return 0.035 * Math.exp(-g * g); }), RAG_MAX = 1.6;
 // What a query may skip, measured once from the atlas. x rises with the column over [0, a] and [b, last] of each row, so those runs can be bisected.
 // The lip band [r0, r1] is every column that the ragged term can move by more than TINY wave units; only outside it is the term left out of the search.
@@ -44,8 +44,9 @@ export class WaveField {
   // settings: size, period, angle, hollow, wind, sets (multipliers / absolutes), swell (its angle, -1 to 1), seed, rough and shelves (multipliers for bumps and how often a wave has a shelf), kind (a key from src/kinds.js: every wave is of that kind)
   set(key, settings = {}) {
     const b = BREAKS[key]; if (!b) throw new Error('unknown break ' + key);
-    const s = { size: 1, period: b.period, angle: b.angle, hollow: b.hollow, wind: b.wind, sets: 1, swell: 0, seed: 1, ...settings };
+    const s = { size: 1, period: b.period, angle: b.angle, hollow: b.hollow, wind: b.wind, windDir: 180, sets: 1, swell: 0, seed: 1, ...settings };
     this.key = key; this.def = b; this.s = s;
+    this.air = shoreWind(b, s); this.caps = null; // holds the wave up or crumbles it: docs/SEA.md
     this.L = b.scale * s.size; this.C = C0 * Math.sqrt(G * this.L);
     this.tan = Math.tan(clamp(s.angle, 12, 75) * Math.PI / 180);
     this.ia = this.atlas.index[b.sec[0]]; this.ib = this.atlas.index[b.sec[1]];
@@ -69,13 +70,13 @@ export class WaveField {
   }
   bend(z) { return this.def.wrap * z * z / (1 + z * z / (WRAP * WRAP)); } // how far a crest lags behind the swell's own line, because it feels the bottom beside the reef
   // Moves the crest to where the surge has it. The water in its roller already moves at about that speed, so it is not slowed.
-  settle(o, z) { const S = this.surge; if (!S.on) return; const p = this.def.peakWidth, u = o.crest - S.e0 - (z >= 0 ? S.ea : S.eb) * (Math.hypot(z, p) - p); if (u <= 0) return; const m = (S.rate - 1) * (u - SETTLE * (1 - Math.exp(-u / SETTLE))); o.crest += m; o.shift += m; }
+  settle(o, z) { const S = this.surge; if (!S.on) return; const p = this.def.peakWidth, u = o.crest - S.e0 - (z >= 0 ? S.ea : S.eb) * (Math.hypot(z, p) - p); if (u <= 0) return; const m = (S.rate - 1) * (u - SETTLE * (1 - Math.exp(-u / SETTLE))); o.crest += m; o.shift += m; o.slid = true; }
   // The farthest a crest now at x could have come without slowing down.
   unsettle(x, z) { const S = this.surge; if (!S.on) return x; const p = this.def.peakWidth, u = x - S.e0 - (z >= 0 ? S.ea : S.eb) * (Math.hypot(z, p) - p); return u > 0 ? x - u + u / S.rate : x; }
   // What sets one kind of wave apart, with every range drawn by r(n), 0 to 1. tan: slope of the reef line. dx, at: where it breaks, metres further in and along the reef. Bigger waves break further out.
   shape(k, size, r) {
     const b = this.def, a = this.s.angle, q = (v, n, d) => v ? mix(v[0], v[1], r(n)) : d;
-    return { kind: k.key, name: k.name, dir: b.dir * (k.dir || 1), tan: Math.tan(clamp(q(k.angle, 21, b.angle) * a / b.angle, 4, 75) * Math.PI / 180), at: b.dir * q(k.at, 22, 0), dx: q(k.out, 23, 0) - b.seaward * (size - 1), limit: q(k.limit, 24, this.old), fast: q(k.fast, 25, 1000), after: k.after || 1, reach: k.reach || b.reach, wedge: k.wedge ?? 1, hollow: q(k.hollow, 26, 0) };
+    return { kind: k.key, name: k.name, dir: b.dir * (k.dir || 1), tan: Math.tan(clamp(q(k.angle, 21, b.angle) * a / b.angle, 4, 75) * Math.PI / 180), at: b.dir * q(k.at, 22, 0), dx: q(k.out, 23, 0) - b.seaward * (size - 1) + this.air.hold * this.L, limit: q(k.limit, 24, this.old), fast: q(k.fast, 25, 1000), after: k.after || 1, reach: k.reach || b.reach, wedge: k.wedge ?? 1, hollow: q(k.hollow, 26, 0) + this.air.hollow };
   }
   // The kind of wave i. A kind with set = 1 or -1 comes more often among the big or small waves of a set, by as much as it comes less often among the others (lean: less so when the main kind has no share left to give).
   pick(i, e) {
@@ -114,6 +115,7 @@ export class WaveField {
     const open = smooth(w.reach - b.channel, w.reach + b.channel, zr >= 0 ? zr : -zr * (0.55 + 0.45 * b.back)), cap = mix(w.limit < 2 ? mix(w.limit, -1.5, smooth(w.limit + 0.8, w.limit + 4, tau)) : w.limit, -1.5, Math.sqrt(open)); // a wave that only caps leans back again
     const te = softmin(tau, cap, 0.35), late = (tau - softmin(tau, this.surge.hold, 0.35)) * w.tu; // late: seconds as a surge
     const wedge = b.wedge ? 1 + b.wedge * w.wedge * (Math.exp(-((zr / b.wedgeWidth) ** 2)) - 1) : 1;
+    o.pace = undefined; o.slid = false; // see pace.js
     o.tau = tau; o.te = te; o.open = open; o.along = along; o.xr = xr + w.dx - this.bend(z); // the bend of the crest belongs to the reef, not to the wave, so waves that peak in different places cannot cross
     this.life(w, tau, open, late, z, o); if (b.beach) { const e = b.beach[0] + b.beach[1] * z, X = o.xr + w.L * Math.min(1.05 * tau, 0.66 + 0.745 * tau), f = 1 - smooth(e - mix(18, 45, smooth(1.5, 4, tau)), e + 8, X); o.life *= f; o.push *= f; } // where the crest is, to about 0.2 L
     o.amp = wedge * (1 - 0.45 * open) * mix(0.62, 1, smooth(-13, -6, tau)) * o.life;
@@ -149,7 +151,7 @@ export class WaveField {
   }
   chop(x, z, t, k = 1, o = null) { return this.R.on ? sea(this.R, x, z, t, k, o) : 0; } // k times the height of the wind sea at (x, z), metres; o collects slopes, speeds and ripples
   waves(x, label, z, t, f, o) { return (f > 0 ? this.chop(label, z, t, f, o) : 0) + (f < 1 ? this.chop(x, z, t, 1 - f, o) : 0); } // it rides with the water on a wave, and stands on x between waves
-  ragged(w, j, z) { const f = smooth(-0.2, 0.5, j.te); return f && (Math.sin(z * 0.83 / Math.sqrt(w.L / 10) + w.seed * 5) + 0.6 * Math.sin(z * 1.9 / Math.sqrt(w.L / 10) + w.seed * 9)) * f; }
+  ragged(w, j, z) { const f = smooth(-0.2, 0.5, j.te) * (1 - smooth(w.td, w.td + 0.6, j.te)); return f && (Math.sin(z * 0.83 / Math.sqrt(w.L / 10) + w.seed * 5) + 0.6 * Math.sin(z * 1.9 / Math.sqrt(w.L / 10) + w.seed * 9)) * f; }
   slice(w, j, z, t, rag) { for (const s of slices) if (s.w === w && s.z === z && s.t === t && s.rag === rag) return s; const s = slices[turn = turn + 1 & 7]; s.w = w; s.j = j; s.z = z; s.t = t; s.rag = rag; s.id = ++stamp; return s; }
   // The smooth section at column c: x, y and label.
   smooth(s, c) {
@@ -168,7 +170,7 @@ export class WaveField {
   point(w, j, col, z, t, o = {}, rag = this.ragged(w, j, z)) {
     // Near the joints the wave is faded out. The fade runs along with the waves, at C, and the water has to rise and fall with it.
     const s = this.slice(w, j, z, t, rag); this.bumpy(s, col); const row = s.row[col], sp = Math.sqrt(G * w.L), D = this.atlas.data, S = this.atlas.stride, r0 = Math.floor(row), f = row - r0, at = (r0 * WIDTH + col) * CH, a = this.ia * S + at, b = this.ib * S + at, x = s.x[col], E = 0.9 * w.L, ta = smooth(0, E, x - j.rear), tb = smooth(0, E, j.front - x), taper = ta * tb, lift = taper < 1 ? w.L * j.amp * blend(D, a + 1, b + 1, f, w.m) * (tb * steep(x - j.rear, E) - ta * steep(j.front - x, E)) : 0;
-    o.label = s.l[col]; o.x = s.X[col]; o.y = s.Y[col]; o.row = row; o.k = taper * j.push; o.u = sp * o.k * blend(D, a + 2, b + 2, f, w.m); o.v = sp * o.k * (j.life > 0 ? j.amp / j.life : 1) * blend(D, a + 3, b + 3, f, w.m) + lift * (o.u - this.C); o.col = col; return o;
+    o.label = s.l[col]; o.x = s.X[col]; o.y = s.Y[col]; o.row = row; o.k = taper * j.push; o.u = sp * o.k * blend(D, a + 2, b + 2, f, w.m); o.v = sp * o.k * (j.life > 0 ? j.amp / j.life : 1) * blend(D, a + 3, b + 3, f, w.m) + lift * (o.u - this.C); o.col = col; const p = pace(this, w, j, z, t); if (p) { const n = sp * taper * lack(this, w, j, p, row, col, s.tx[col], s.ty[col], blend(D, a + 2, b + 2, f, w.m), blend(D, a + 1, b + 1, f, w.m)); o.u -= n * s.ty[col]; o.v += n * s.tx[col]; } return o;
   }
   // How the reef's zero (in x) and the break clock change along z. Measured from crestX(), so it follows any change made there.
   // k: the sections run along x, but the water moves across the crest line, which slants by s metres in x per metre of z. A slice longer by sqrt(1 + s^2) than the true cross-section
@@ -191,7 +193,7 @@ export class WaveField {
       if (!(x < j.rear) || x > j.front || i >= hi) return s; p = s; s = q;
     }
   }
-  owner(x, z, t) { const s = this.strip(x, z, t); return { w: s.w, j: { ...s.j } }; } // which wave strip covers x
+  owner(x, z, t) { const s = this.strip(x, z, t); return { w: s.w, j: { ...s.j, pace: undefined } }; } // which wave strip covers x
   // Fills hits[] with every water surface at (x, z), top first, and returns how many. Tests column x positions only; the full point is built either side of a crossing.
   cross(x, z, t) {
     const { w, j } = this.strip(x, z, t), D = this.atlas.data, S = this.atlas.stride, { runs, r0, r1 } = this.plan, k = Math.floor(j.row), f = j.row - k, m = w.m, L = w.L, base = j.xr + j.shift, xm = this.fetch(META, j.row, w, 0), A = this.ia * S, B = this.ib * S, a = A + k * WIDTH * CH, b = B + k * WIDTH * CH, last = COLS - 1;

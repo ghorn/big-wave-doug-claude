@@ -11,7 +11,7 @@
 | Finest ripples | under 1 m, the old detail texture | no | no | light |
 
 ## Heights
-Significant height in metres (four standard deviations) in each band of wavelength. `chop` in `src/breaks.js` has the two winds in knots; the wind slider follows a straight line between them and on to 28 knots.
+For wind along the shore. Off the land a wind stronger than the break's usual one raises less, onto it a little more: [Open water](SEA.md#wind-at-the-breaks). Significant height in metres (four standard deviations) in each band of wavelength. `chop` in `src/breaks.js` has the two winds in knots; the wind slider follows a straight line between them and on to 28 knots.
 
 | | 26-37 m | 12-25 m | 6-12 m | 3-6 m | 1.5-3 m | 0.8-1.5 m |
 |---|---|---|---|---|---|---|
@@ -29,7 +29,7 @@ The heading follows the wind. Chop this long needs kilometres of open water, so 
 - Bumps ride on the *label*, the place where the water came from, so they climb the face with the water. At the joints between waves they change over to standing on `x`.
 - They move the surface along its normal. Where the face squeezes the water by `q`, a bump gets shorter by `q` and higher by `sqrt(q)`.
 - `face` in `src/breaks.js` scales chop and ripples on the face: Teahupo'o .4, Pipeline .55, Mavericks .9, Nazaré 1; in strong wind all go to 1 (assumed, to keep the clean breaks clean).
-- Slope limits: chop .42, ripples .36 (a sine wave breaks near .45). Shelf and face together stay under 69 degrees. All of it fades out where the face is nearly vertical, and from the lip through the tube, so no bump can fold the surface or add a crossing. From a clock of about -.35 the upper face has none: at Mavericks, as the face turns vertical, chop is whole up to 40% of its height, half at 55% and gone at 70%. Below half size in strong wind a fold of up to 14 mm can still occur on a few columns.
+- Slope limits: chop .42, ripples .36 (a sine wave breaks near .45). Shelf and face together stay under 69 degrees. All of it fades out where the face is nearly vertical, and from the lip through the tube, so no bump can fold the surface or add a crossing. The upper face keeps its bumps until a clock of -.5 and loses them by -.1, a little before the lip throws: at Mavericks, as the face turns vertical, chop is whole up to 25% of its height, half at 40% and gone at 57%. Below half size in strong wind a fold of up to 14 mm can still occur on a few columns.
 - Beyond 300-1100 m from the eye the drawn chop fades out. `contact()` keeps it.
 
 ## Shelves and boils

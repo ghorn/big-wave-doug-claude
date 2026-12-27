@@ -1,4 +1,4 @@
-import { loadAtlas } from './atlas.js'; import { WaveEngine } from './engine.js'; import { BREAKS } from './breaks.js';
+import { loadAtlas } from './atlas.js'; import { loadFloor } from './floor.js'; import { WaveEngine } from './engine.js'; import { BREAKS } from './breaks.js';
 import { CAMERAS, cameraAt, focusWave } from './cameras.js'; import { Governor } from './governor.js'; import { COLS, LM } from './layout.js';
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), num = (k, d) => q.has(k) && isFinite(+q.get(k)) ? +q.get(k) : d;
 const SLIDERS = [
@@ -28,7 +28,7 @@ function save() { if (!location.search) try { localStorage.setItem(KEY, JSON.str
 async function start() {
   const atlas = await (window.WAVE_ATLAS ? window.WAVE_ATLAS() : loadAtlas()), mobile = matchMedia('(pointer: coarse)').matches;
   const engine = wave.engine = new WaveEngine($('gl'), atlas, { break: state.key, quality: ['high', 'medium', 'low'].includes(q.get('quality')) ? q.get('quality') : mobile ? 'medium' : 'high', antialias: q.get('aa') !== '0' });
-  const F = engine.field, C = $('gl'); wave.atlas = atlas;
+  const F = engine.field, C = $('gl'); wave.atlas = atlas; let floorAt = Infinity;
   for (const [k, , lo, hi] of SLIDERS) { const v = q.has(k) ? num(k) : saved.set?.[k]; if (Number.isFinite(v)) state.set[k] = Math.min(hi, Math.max(lo, v)); }
   const watch = (i, lead = 1.5) => { const w = F.wave(i); state.focus = i; state.t = w.T - lead * w.tu; }, firstWave = () => watch(1 + Math.round(F.def.setSize / 2), 1.2), focus = () => focusWave(F, state.t, state.focus).w; wave.focusIndex = () => focus().i; wave.focusOf = (t, i) => focusWave(F, t, i).w.i;
   const apply = () => { engine.setBreak(state.key, state.set); if (q.has('sun') && engine.skyOver?.key !== state.key) engine.setSky({ sunEl: num('sun'), key: state.key }); };
@@ -69,7 +69,7 @@ async function start() {
   apply(); firstWave(); if (q.has('t')) { state.t = num('t', state.t); state.focus = undefined; } labels(); engine.debug = num('debug', 0); $('debug').value = engine.debug;
   if (q.has('panel')) { panel(true); tab(q.get('panel') || 'swell'); } if (q.has('bare')) for (const e of document.querySelectorAll('header,footer')) e.style.display = 'none'; if (q.has('z')) $('probeZ').value = num('z');
 
-  const frame = wave.frame = t => { engine.resize(C.clientWidth, C.clientHeight, q.has('dpr') ? num('dpr') : $('auto').checked ? gov.dpr : undefined); state.focus = focusWave(F, t, state.focus).w.i; engine.render(t, wave.cam = wave.view(F, state.cam, t, state.focus, state.orbit)); if (!wave.frames++) $('loading').hidden = true; if (q.has('hold') && wave.frames >= 2) wave.hold = true; };
+  const frame = wave.frame = t => { engine.resize(C.clientWidth, C.clientHeight, q.has('dpr') ? num('dpr') : $('auto').checked ? gov.dpr : undefined); state.focus = focusWave(F, t, state.focus).w.i; engine.render(t, wave.cam = wave.view(F, state.cam, t, state.focus, state.orbit)); if (!wave.frames++) $('loading').hidden = true; if (q.has('hold') && wave.frames >= 2 && wave.frames > floorAt) wave.hold = true; };
   let last = performance.now(), gaps = [], cpu = [], gpu = [], ui = 0; engine.onGpu = v => { gpu.push(v); if (gpu.length > 120) gpu.shift(); };
   const loop = now => {
     requestAnimationFrame(loop); const gap = now - last; last = now; if (wave.hold || engine.gl.isContextLost()) return; // asked for first, so no error below can stop the wave for good
@@ -78,6 +78,8 @@ async function start() {
     if (!$('panel').hidden && now - ui > 90) { ui = now; if (state.tab === 'section') drawSection(engine, state.t, focus()); if (state.tab === 'perf') drawPerf(engine, gaps, cpu, gpu); }
   };
   requestAnimationFrame(loop);
+  // The seafloor follows once the wave is on screen. Without it (an old cache, a lost connection) the bottom stays level and everything else works.
+  requestAnimationFrame(() => setTimeout(async () => { try { engine.setFloor(await (window.WAVE_FLOOR ? window.WAVE_FLOOR() : loadFloor())); } catch (e) { console.warn('no seafloor', e); } floorAt = wave.frames; }));
   wave.benchmark = async o => (await import('./bench.js')).benchmark(wave, o);
   const measure = wave.measure = async o => { const { runLab } = await import('./lab.js'); panel(false); await runLab(wave, o); govern(); gaps = []; labels(); }; $('bench').onclick = () => measure(); if (q.has('bench')) measure({ seconds: num('bench', 3.5) || 3.5 });
 }

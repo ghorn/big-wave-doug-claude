@@ -44,6 +44,9 @@ export function sea(R, x, z, t, w, o) {
 
 // How many columns to each side the squeeze and the normal are measured over. At the crest columns are a few centimetres apart, as fine as the steps the atlas is stored in, and closer neighbours would make bumps jagged.
 export const span = c => { const d = 20 - Math.abs(c - 56); return d > 0 ? 1 + Math.min(7, d >> 1) : 1; };
+// In a tube that has closed, columns lie on top of each other and have no direction of their own: 0 there, 1 where the section between the neighbours is long enough (metres) to give one. Below it bumps go straight up. The same at a joint and
+// on a wave that has died away (fade near 0), where nothing may depend on the column.
+export const spread = (l, fade) => ss(0.02, 0.12, l) * ss(0.015, 0.1, fade);
 // How strong the bumps are at one place. q: metres of label per metre along the section (water squeezed together makes them shorter and steeper), tx: how level the surface is, fade: 1 on the wave, 0 at its joints.
 // o.g chop, o.b ripples, o.k steps. All vanish where the face is close to vertical, and from the lip through the tube once it throws, so no bump can fold the surface.
 export function gains(R, x, z, c, te, td, q, tx, fade, o) {

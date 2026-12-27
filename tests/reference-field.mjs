@@ -21,11 +21,11 @@ export class ReferenceField extends WaveField {
     let x = base + L * (xm + this.fetch(col, row, w, 0)), y = L * j.amp * this.fetch(col, row, w, 1);
     if (col < 30) x = Math.max(x, j.rear); else if (col > LM.cave) x = Math.min(x, j.front);
     const E = 0.9 * L, r = smooth(0, E, x - j.rear), q = smooth(0, E, j.front - x), taper = r * q, slope = d => d > 0 && d < E ? 6 * d * (E - d) / E ** 3 : 0, lift = y * (slope(x - j.rear) * q - r * slope(j.front - x)); y *= taper;
-    o.D = L * this.fetch(col, row, w, 4); o.label = x + o.D; o.x = x; o.y = y; o.row = row; o.k = taper * this.life(j.tau, j.open);
-    o.u = sp * o.k * this.fetch(col, row, w, 2); o.v = sp * j.amp * taper * this.fetch(col, row, w, 3) + lift * (o.u - this.C); o.col = col; return o;
+    o.D = L * this.fetch(col, row, w, 4); o.label = x + o.D; o.x = x; o.y = y; o.row = row; o.k = taper * j.push;
+    o.u = sp * o.k * this.fetch(col, row, w, 2); o.v = sp * taper * j.push * (j.life > 0 ? j.amp / j.life : 1) * this.fetch(col, row, w, 3) + lift * (o.u - this.C); o.col = col; return o;
   }
   point(w, j, col, z, t, o = {}) { // with chop and steps: moved along the normal through its two neighbours
-    const p = this.bare(w, j, col, z, t, o), a = this.bare(w, j, Math.max(0, col - span(col)), z, t), b = this.bare(w, j, Math.min(COLS - 1, col + span(col)), z, t), l = Math.hypot(b.x - a.x, b.y - a.y), tx = l > 1e-4 ? (b.x - a.x) / l : 1, ty = l > 1e-4 ? (b.y - a.y) / l : 0, q = l > 1e-4 ? Math.min(4.5, Math.max(0.25, Math.abs(b.label - a.label) / l)) : 1, f = this.fade(j, p.x); if (!this.R.on) return p;
+    const p = this.bare(w, j, col, z, t, o), a = this.bare(w, j, Math.max(0, col - span(col)), z, t), b = this.bare(w, j, Math.min(COLS - 1, col + span(col)), z, t), l = Math.hypot(b.x - a.x, b.y - a.y), f = this.fade(j, p.x), ok = smooth(0.02, 0.12, l) * smooth(0.015, 0.1, f), tx = ok ? mix(1, (b.x - a.x) / l, ok) : 1, ty = ok ? ok * (b.y - a.y) / l : 0, q = ok ? mix(1, Math.min(4.5, Math.max(0.25, Math.abs(b.label - a.label) / l)), ok) : 1; if (!this.R.on) return p;
     const k = gains(this.R, p.x, z, col, j.te, w.td, q, tx, f, {}), h = k.g * mix(this.chop(p.x, z, t), this.chop(p.label, z, t), f) + k.k * ((w.shelf ? lower(k.q, tx, ty, f) * shelf(w.shelf, p.label, z, j.te, w.td, 0) : 0) + boil(this.R, p.x, z, t));
     p.y += h * tx; if (col > 0 && col < COLS - 1) p.x -= h * ty * f; return p;
   }

@@ -2,7 +2,7 @@
 import { WaveField, G } from './field.js';
 import { COLS, WIDTH, ROWS, LM } from './layout.js';
 import * as S from './shaders.js';
-import { mul, invert, perspective, lookAt } from './math.js'; import { phases, pulse, ripples, RIPPLES, TILE } from './rough.js';
+import { mul, invert, perspective, lookAt } from './math.js'; import { phases, pulse, ripples, RIPPLES, TILE } from './rough.js'; import { SeaFloor } from './floor.js'; import { floorTextures, bindFloor, levelFloor } from './floor.glsl.js'; import * as D from './ground.js'; import * as U from './under.js';
 const LAYERS = 16, GROUPS = 25, BAND = 6, BASE = 22, REAR = 21, FRONT = 13;
 export const QUALITY = {
   high: { rows: 420, near: 1, spray: 15000, dpr: 2, pixels: 3.6e6 }, medium: { rows: 300, near: 2, spray: 8000, dpr: 1.5, pixels: 1.6e6 }, low: { rows: 200, near: 2, spray: 3500, dpr: 1, pixels: 1e6 },
@@ -24,7 +24,22 @@ export class WaveEngine {
     this.tex.detail = this.bakeTex(512, 512, this.programs.detail); this.tex.foam = this.bakeTex(1024, 1024, this.programs.foam); this.tex.billow = this.bakeTex(512, 512, this.programs.billow);
     { const P = this.programs.ripple; gl.useProgram(P.p); gl.uniform4fv(P.u.uM, RIPPLES.flat()); gl.uniform1f(P.u.uTop, ripples().top); this.tex.ripple = this.bakeTex(512, 512, P); }
     this.wake = [0, 1].map(() => this.target(256, 256, true)); this.wakeHit = [0, 0, 1, 0]; this.wakeOrigin = [0, 0]; this.wakeSize = 60;
-    this.setQuality(opts.quality || 'high'); this.setBreak(this.field.key, opts.settings);
+    this.setQuality(opts.quality || 'high'); this.setBreak(this.field.key, opts.settings); if (opts.floor) this.setFloor(opts.floor);
+  }
+  // The seafloor, from loadFloor(). It may come after the first frames; until then floor is null and the bottom is drawn level.
+  setFloor(data) { this.floorData = data; this.useFloor(); }
+  useFloor() { const F = this.field, D = this.floorData; this.floor = F.floor = D ? new SeaFloor(D, F.key) : null; this.ground = this.floor || levelFloor(F.key, F.def.bed); this.gl.activeTexture(this.gl.TEXTURE0 + 7); this.floorTex = floorTextures(this.gl, this.ground, this.floorTex); this.makeLand(); }
+  makeLand() {
+    const gl = this.gl, F = this.floor; for (const m of [this.land, this.props]) if (m) { gl.deleteVertexArray(m.vao); m.bufs.forEach(o => gl.deleteBuffer(o)); } this.land = this.props = null; if (!F) return;
+    this.programs.land ||= this.program(D.LAND_VS, D.LAND_FS, ['aP', 'aS']); this.programs.prop ||= this.program(D.PROP_VS, D.PROP_FS, ['aP', 'aN', 'aC']);
+    const m = D.landMesh(F); this.land = { ...m, vao: this.vao([[0, m.v, 3], [1, m.s, 4]], m.index), bufs: this.made }; const p = D.propMesh(F); if (p) { const k = [0, 1, 2].map(c => Float32Array.from({ length: p.length / 3 }, (_, i) => p[(i / 3 | 0) * 9 + c * 3 + i % 3])); this.props = { n: p.length / 9, vao: this.vao(k.map((d, i) => [i, d, 3])), bufs: this.made }; }
+  }
+  // Dry and barely covered ground, before the water so that what it hides is not shaded. Returns the triangles drawn; none are while no part of it is in view.
+  drawLand(t, cam, vp) {
+    if (!this.land) return 0; const gl = this.gl, G = D.GROUNDS[this.floor.key], runs = []; for (const b of this.land.blocks) if (D.boxSeen(vp, b)) { const r = runs.at(-1); if (r && r.start + r.n === b.start) r.n += b.n; else runs.push({ start: b.start, n: b.n }); } if (!runs.length) return 0;
+    const use = P => { const u = P.u; gl.useProgram(P.p); this.bind(P, [['uEnv', this.env.t], ['uFoam', this.tex.foam]]); this.sky(u, t); gl.uniform1f(u.uExp, this.exposure); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform4f(u.uGr, this.field.L, this.L.p[0], G.wet, t); return u; };
+    const u = use(this.programs.land); bindFloor(gl, u, this.ground, this.floorTex, 8); gl.uniform1f(u.uDrop, this.ground.tide - this.land.tide); gl.uniform2fv(u.uGreen, G.green); gl.bindVertexArray(this.land.vao); let n = 0; for (const r of runs) { gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, r.start * 4); n += r.n / 3; }
+    if (this.props) { use(this.programs.prop); gl.bindVertexArray(this.props.vao); gl.drawArrays(gl.TRIANGLES, 0, this.props.n); n += this.props.n / 3; } return n;
   }
   program(vs, fs, attrs, tf) {
     const gl = this.gl, p = gl.createProgram();
@@ -79,15 +94,15 @@ export class WaveEngine {
     for (let c = 0; c < cells; c++) { const m = tau(c + 0.5), d = tau(c + 1), lo = Math.min(a[0], m[0], d[0]) - 0.12, hi = Math.max(a[0], m[0], d[0]) + 0.12, op = Math.min(a[1], m[1], d[1]); a = d; if (hi < from || lo > to || op > 0.44) run = null; else if (run) run[1]++; else runs.push(run = [c, 1]); }
     return runs;
   }
-  setBreak(key, settings) { this.field.set(key, settings); if (key !== this.envKey) { this.envKey = key; this.envDirty = true; } }
+  setBreak(key, settings) { this.field.set(key, settings); if (key !== this.envKey) { this.envKey = key; this.envDirty = true; this.useFloor(); } }
   setSky(o) { this.skyOver = { ...(this.skyOver || {}), ...o }; this.envDirty = true; }
   lighting() {
     const s = { ...this.field.def.sky, ...(this.skyOver || {}) }, el = s.sunEl * Math.PI / 180, az = s.sunAz * Math.PI / 180, low = Math.exp(-s.sunEl / 9), warm = [1, 1 - 0.32 * low, 1 - 0.62 * low];
     this.L = { sun: [Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)], sunCol: s.sun.map((v, i) => v * warm[i] * (1.75 - 0.55 * low) * (1 - 0.35 * Math.max(0, s.haze - 0.5))), zen: s.zenith, hor: s.horizon.map((v, i) => v * (1 - low * [0, 0.10, 0.28][i])), p: [s.haze, s.cloud, { tahiti: 1, oahu: 2, pillar: 3, farol: 4 }[s.land] || 0] };
   }
-  sky(u, t) { const gl = this.gl, L = this.L; gl.uniform3fv(u.uSun, L.sun); gl.uniform3fv(u.uSunCol, L.sunCol); gl.uniform3fv(u.uZen, L.zen); gl.uniform3fv(u.uHor, L.hor); if (u.uSkyP) gl.uniform4f(u.uSkyP, ...L.p, t); }
+  sky(u, t, eye = [0, 2, 0]) { const gl = this.gl, L = this.L; gl.uniform3fv(u.uSun, L.sun); gl.uniform3fv(u.uSunCol, L.sunCol); gl.uniform3fv(u.uZen, L.zen); gl.uniform3fv(u.uHor, L.hor); if (u.uSkyP) gl.uniform4f(u.uSkyP, ...L.p, t); if (u.uAt) { const f = this.ground; gl.uniform3fv(u.uAt, eye); gl.uniform4f(u.uRow, f.c, -f.s, 210 - f.ax, 6.5); } }
   waveUniforms(u, w, t) { const gl = this.gl, F = this.field, a = new Float32Array(12), b = new Float32Array(12); [F.wave(w.i - 1), w, F.wave(w.i + 1)].forEach((q, k) => { a.set([t - q.T, q.L, q.tu, q.zp], k * 4); b.set([this.layer(q), q.seed, q.td, q.i], k * 4); }); gl.uniform4fv(u.uW, a); gl.uniform4fv(u.uV, b); if (u.uSh) { const H = w.shelf; gl.uniform4fv(u.uSh, H ? [H.A, H.z0, H.l0, H.half, H.m, H.tread, H.riser, 0] : new Float32Array(8)); } const { lo, hi } = this.atlas.info, Q = new Float32Array(16); for (let i = 0; i < 4; i++) { Q[i] = lo[i]; Q[4 + i] = (hi[i] - lo[i]) / 65535; Q[8 + i] = lo[4 + i]; Q[12 + i] = (hi[4 + i] - lo[4 + i]) / 65535; } gl.uniform4fv(u.uQ, Q); }
-  breakUniforms(u, t) { const gl = this.gl, F = this.field, b = F.def, k = 1 / Math.sqrt(b.scale / 10); gl.uniform4f(u.uB0, b.dir, b.back, b.peakWidth, F.tan); gl.uniform4f(u.uB1, b.reach, b.channel, b.wrap, F.C); gl.uniform4f(u.uB2, b.wedge || 0, b.wedgeWidth || 1, F.ia, F.ib); if (u.uRx) this.bumpUniforms(u, t); }
+  breakUniforms(u, t) { const gl = this.gl, F = this.field, b = F.def, k = 1 / Math.sqrt(b.scale / 10); gl.uniform4f(u.uB0, b.dir, b.back, b.peakWidth, F.tan); gl.uniform4f(u.uB1, b.reach, b.channel, b.wrap, F.C); const S = F.surge; gl.uniform4f(u.uB4, S.hold, S.speed, S.on ? S.last : 0, S.edge); gl.uniform3f(u.uB5, ...(b.beach || [0, 0]), b.beach ? 1 : 0); gl.uniform4f(u.uB2, b.wedge || 0, b.wedgeWidth || 1, F.ia, F.ib); if (u.uRx) this.bumpUniforms(u, t); }
   // Phases are worked out here, in double precision, so the bumps stay smooth however long the page has been open.
   bumpUniforms(u, t) {
     const gl = this.gl, R = this.field.R, P = phases(R, t), q = this.bumpData ||= Array.from({ length: 4 }, () => new Float32Array(8)), B = new Float32Array(8); R.w.forEach((m, i) => { q[0][i] = m.kx; q[1][i] = m.kz; q[2][i] = m.a; q[3][i] = P[i]; }); R.boils.forEach((b, i) => B.set([b[0], b[1], b[2], pulse(b, t)], i * 4));
@@ -104,35 +119,49 @@ export class WaveEngine {
   maxDpr(w, h) { return Math.min(window.devicePixelRatio || 1, this.q.dpr, Math.sqrt(this.q.pixels / Math.max(1, w * h))); } // a big desktop window must not mean five million pixels
   // Profiling: this.prof collects main-thread time per stage; this.only draws part of the frame. See src/profile.js.
   lap(k) { const p = this.prof; if (!p) return; const n = performance.now(); if (k) p[k] = (p[k] || 0) + n - p.at; p.at = n; }
+  // Whether the eye is in the water, and how deep. A game that follows a fallen surfer down gets the same view. cam.dry: never, for a camera that a collapsing lip passes over for a few frames.
+  dive(t, cam) { const w = this.field.water(...cam.eye, t); this.under = !w.air && !cam.dry; return w.depth; }
+  underPrograms() {
+    if (this.programs.ceil) return; const G = this.programs; G.ceil = this.program(S.WATER_VS, U.CEIL_FS, ['aG']); G.murk = this.program(S.SKY_VS, U.MURK_FS, ['aP']); G.bed = this.program(U.BED_VS, U.BED_FS, ['aG']); G.bubble = this.program(U.BUBBLE_VS, U.BUBBLE_FS, ['aQ']);
+    const m = U.patchMesh(); this.patch = { n: m.n, vao: this.vao([[0, m.v, 3]], m.index) };
+  }
+  // A camera opens up in the dark: 60% of the loss that down() in src/under.js works out is made good, so it still gets darker when a wave goes over.
+  sea(P, t, cam, vp, deep) { const gl = this.gl, u = P.u, w = this.field.def.water; gl.useProgram(P.p); this.sky(u, t); gl.uniform1f(u.uExp, this.exposure * Math.exp(0.6 * (w.absorb[1] + w.murk) * 7.2 * (1 - Math.exp(-Math.max(0, deep) / 6)))); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uDeep, w.deep); gl.uniform3fv(u.uScat, w.scatter); gl.uniform3fv(u.uAbs, w.absorb); gl.uniform4f(u.uSea, w.murk, deep, t, this.field.L); if (vp) gl.uniformMatrix4fv(u.uVP, false, vp); return u; }
   flatWater() { return this.programs.flat ||= this.program(S.WATER_VS, S.FLAT_FS, ['aG']); }
   render(t, cam) {
     const only = this.only || {}; this.lap();
     const gl = this.gl, F = this.field, b = F.def, t0 = performance.now(); let q = null;
     // Fill every wave's texture layer before the first draw: phone GPUs dislike a texture changing between draws of one frame.
-    const waves = F.active(t, F.before, Math.max(3, Math.min(6, LAYERS - 3 - F.before))).sort((a, c) => a.i - c.i); for (let i = waves[0].i - 1; i <= waves[waves.length - 1].i + 1; i++) this.layer(F.wave(i)); this.lap('sections');
+    const back = Math.min(F.before, LAYERS - 6), waves = F.active(t, back, Math.max(3, Math.min(6, LAYERS - 3 - back))).sort((a, c) => a.i - c.i); for (let i = waves[0].i - 1; i <= waves[waves.length - 1].i + 1; i++) this.layer(F.wave(i)); this.lap('sections');
     if (this.timer && this.queries.length < 6) { q = gl.createQuery(); gl.beginQuery(this.timer.TIME_ELAPSED_EXT, q); }
     if (this.envDirty) { this.lighting(); if (!this.env) this.env = this.target(512, 256, true, true); const P = this.programs.env; gl.useProgram(P.p); this.sky(P.u, 0); this.pass(P, this.env); gl.bindTexture(gl.TEXTURE_2D, this.env.t); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); this.envDirty = false; }
     this.stepWake();
     const W = this.canvas.width, H = this.canvas.height; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
     const proj = perspective(cam.fov * Math.PI / 180, W / H, cam.near || 0.12, 12000), view = lookAt(cam.eye, cam.target, cam.roll || 0), vp = mul(proj, view), inv = invert(mul(proj, lookAt([0, 0, 0], [cam.target[0] - cam.eye[0], cam.target[1] - cam.eye[1], cam.target[2] - cam.eye[2]], cam.roll || 0))); this.vp = vp; this.cam = cam;
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
+    const deep = this.dive(t, cam); let tris = 0; gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
+    if (this.under) { this.underPrograms(); const P = this.programs.bed, u = this.sea(P, t, cam, vp, deep), [x, z] = U.patchAt(cam.eye); this.bind(P, [['uDet', this.tex.detail], ['uFoam', this.tex.foam]]); bindFloor(gl, u, this.ground, this.floorTex, 8); gl.uniform2f(u.uPatch, x, z); gl.bindVertexArray(this.patch.vao); gl.drawElements(gl.TRIANGLES, this.patch.n, gl.UNSIGNED_SHORT, 0); tris += this.patch.n / 3; }
+    else if (!only.noLand && !only.noWater) tris += this.drawLand(t, cam, vp);
     // water strips
-    const P = only.flat ? this.flatWater() : this.programs.water, u = P.u; gl.useProgram(P.p); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
+    const P = only.flat ? this.flatWater() : this.under ? this.programs.ceil : this.programs.water, u = P.u; gl.useProgram(P.p); if (this.under && !only.flat) this.sea(P, t, cam, vp, deep); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
     this.bind(P, [['uA0', this.tex.a0, 1], ['uA1', this.tex.a1, 1], ['uDet', this.tex.detail], ['uFoam', this.tex.foam], ['uBil', this.tex.billow], ['uEnv', this.env.t], ['uWake', this.wake[0].t], ['uRip', this.tex.ripple]]);
-    gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); this.breakUniforms(u, t); this.sky(u, t); gl.uniform1f(u.uExp, this.exposure);
-    const w = b.water; gl.uniform3fv(u.uDeep, w.deep); gl.uniform3fv(u.uScat, w.scatter); gl.uniform3fv(u.uAbs, w.absorb); gl.uniform3fv(u.uBot, w.bottom); gl.uniform4f(u.uM, w.clarity, b.bed, F.L, F.s.wind); gl.uniform4f(u.uT, t, this.L.p[0], this.debug, b.lagoon); gl.uniform4f(u.uWk, this.wakeOrigin[0], this.wakeOrigin[1], 1 / this.wakeSize, this.wakeOn ? 1 : 0);
+    gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); this.breakUniforms(u, t); this.sky(u, t); if (!this.under) gl.uniform1f(u.uExp, this.exposure);
+    const w = b.water; gl.uniform3fv(u.uDeep, w.deep); gl.uniform3fv(u.uScat, w.scatter); gl.uniform3fv(u.uAbs, w.absorb); gl.uniform4f(u.uM, w.murk, b.swash, F.L, F.s.wind); gl.uniform4f(u.uT, t, this.L.p[0], this.debug, 0); if (!only.flat && !this.under) bindFloor(gl, u, this.ground, this.floorTex, 8); gl.uniform4f(u.uWk, this.wakeOrigin[0], this.wakeOrigin[1], 1 / this.wakeSize, this.wakeOn ? 1 : 0);
     const inner = Math.max(b.reach * 1.25, 10 * F.L), dz = inner * S.GRID[0] * this.meshes[0].step, zc = Math.round(Math.max(-b.reach, Math.min(b.reach, this.focusZ)) / dz) * dz; // whole rows, so the mesh does not swim through the foam as the view moves
-    let tris = 0; const spray = []; this.drawn = []; this.lap('submit');
+    const spray = []; this.drawn = []; this.lap('submit');
     if (!only.noWater) waves.forEach((wv, k) => {
-      const j = F.clock(wv, wv.zp, t), j2 = F.clock(wv, b.dir * (b.reach - b.channel), t); const hot = j.te > -3 && j2.te < wv.td + 8.5, // full detail until the billows have flattened (old in WATER_VS)
-        m = this.meshes[hot ? 0 : j.te > -9 ? 1 : 2]; if (j.te > -0.6 && j2.te < 12) spray.push(wv);
+      const j = F.clock(wv, wv.zp, t), j2 = F.clock(wv, b.dir * (b.reach - b.channel), t); const hot = j.te > -3 && j2.tau < wv.td + 8.5, // full detail until the billows have flattened (old in WATER_VS)
+        m = this.meshes[hot ? 0 : j.te > -9 && j2.tau < 26 ? 1 : 2]; if (j.te > -0.6 && j2.tau < 12) spray.push(wv);
       const runs = this.visible(wv, m, t, vp, zc, inner, k === waves.length - 1, k === 0); this.drawn.push({ wv, m, runs }); this.lap('visibility'); if (!runs.length) return;
       this.waveUniforms(u, wv, t); gl.uniform4f(u.uGrid, zc, inner, m.step, b.foamLife); gl.uniform2f(u.uOuter, k === waves.length - 1 ? 1 : 0, k === 0 ? 1 : 0); gl.bindVertexArray(m.vao); for (const r of runs) { gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, r.start * 4); tris += r.n / 3; } this.lap('submit');
     });
     // sky behind everything
-    const K = this.programs.sky; if (!only.noSky) { gl.useProgram(K.p); this.sky(K.u, t); gl.uniform1f(K.u.uExp, this.exposure); gl.uniformMatrix4fv(K.u.uInv, false, inv); gl.bindVertexArray(this.tri); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    const K = this.programs.sky; if (this.under) { const M = this.programs.murk, u = this.sea(M, t, cam, null, deep); this.bind(M, [['uFoam', this.tex.foam]]); gl.uniformMatrix4fv(u.uInv, false, inv); gl.bindVertexArray(this.tri); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    else if (!only.noSky) { gl.useProgram(K.p); this.bind(K, [['uEnv', this.env.t]]); this.sky(K.u, t, cam.eye); gl.uniform1f(K.u.uExp, this.exposure); gl.uniformMatrix4fv(K.u.uInv, false, inv); gl.bindVertexArray(this.tri); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     let parts = 0; this.lap('submit');
-    if (this.sprayOn && !only.noSpray && !this.debug) { const R = this.programs.spray, r = R.u; gl.useProgram(R.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); this.bind(R, [['uA0', this.tex.a0, 1], ['uA1', this.tex.a1, 1], ['uFoam', this.tex.foam]]); this.breakUniforms(r, t); gl.uniform3fv(r.uSunCol, this.L.sunCol); gl.uniform3fv(r.uZen, this.L.zen); gl.uniform3fv(r.uHor, this.L.hor); gl.uniform1f(r.uExp, this.exposure); gl.uniformMatrix4fv(r.uVP, false, vp); gl.uniform3f(r.uRight, view[0], view[4], view[8]); gl.uniform3f(r.uUp, view[1], view[5], view[9]); gl.uniform3fv(r.uEye, cam.eye);
+    if (this.under && this.sprayOn && !only.noSpray) { const R = this.programs.bubble, r = this.sea(R, t, cam, vp, deep), z0 = Math.max(-b.reach, cam.eye[2] - 36), z1 = Math.min(b.reach, cam.eye[2] + 36); this.breakUniforms(r, t); this.bind(R, [['uA0', this.tex.a0, 1], ['uFoam', this.tex.foam]]); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.uniformMatrix4fv(r.uInv, false, inv); gl.uniform2f(r.uView, W, H); gl.uniform3f(r.uRight, view[0], view[4], view[8]); gl.uniform3f(r.uUp, view[1], view[5], view[9]); gl.uniform4f(r.uP, z0, z1, -this.ground.height(cam.eye[0], cam.eye[2]), 0); gl.bindVertexArray(this.quad);
+      if (z1 > z0) for (const wv of spray) { this.waveUniforms(r, wv, t); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, U.BUBBLE_COUNT); parts += U.BUBBLE_COUNT; } gl.depthMask(true); gl.disable(gl.BLEND); }
+    else if (this.sprayOn && !only.noSpray && !this.debug) { const R = this.programs.spray, r = R.u; gl.useProgram(R.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); this.bind(R, [['uA0', this.tex.a0, 1], ['uA1', this.tex.a1, 1], ['uFoam', this.tex.foam]]); this.breakUniforms(r, t); gl.uniform3fv(r.uSunCol, this.L.sunCol); gl.uniform3fv(r.uZen, this.L.zen); gl.uniform3fv(r.uHor, this.L.hor); gl.uniform1f(r.uExp, this.exposure); gl.uniformMatrix4fv(r.uVP, false, vp); gl.uniform3f(r.uRight, view[0], view[4], view[8]); gl.uniform3f(r.uUp, view[1], view[5], view[9]); gl.uniform3fv(r.uEye, cam.eye);
       const z0 = -b.reach * 1.05, z1 = b.reach * 1.05; gl.uniform4f(r.uP, z0, z1, F.s.wind, this.q.spray); gl.bindVertexArray(this.quad); for (const wv of spray) { let bound = false, first = 0; const cells = 32, td = wv.td;
         for (const [share, sel, from, to] of [[0.28, 0.1, -0.35, 1.05 * td + 2.68], [0.64, 0.5, td - 0.04, td + 3.68], [0.10, 0.8, td + 0.5, td + 2.59], [0.22, 0.9, td + 1, td + 8.89]]) { const per = Math.round(this.q.spray * share / cells);
           for (const [c, n] of this.sprayRuns(wv, t, from, to, cells)) { if (!bound) { this.waveUniforms(r, wv, t); bound = true; } gl.uniform4f(r.uK, first + c * per, c, per, sel); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n * per); parts += n * per; } first += cells * per; } } gl.depthMask(true); gl.disable(gl.BLEND); }

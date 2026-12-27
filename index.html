@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="src/app.css">
 <link rel="preload" href="data/sections.bin.gz" as="fetch" crossorigin><link rel="preload" href="data/flow.bin.gz" as="fetch" crossorigin><link rel="preload" href="data/sections.json" as="fetch" crossorigin>
-<link rel="modulepreload" href="src/atlas.js"><link rel="modulepreload" href="src/engine.js"><link rel="modulepreload" href="src/field.js"><link rel="modulepreload" href="src/flow.js"><link rel="modulepreload" href="src/shaders.js"><link rel="modulepreload" href="src/layout.js"><link rel="modulepreload" href="src/math.js"><link rel="modulepreload" href="src/breaks.js"><link rel="modulepreload" href="src/cameras.js"><link rel="modulepreload" href="src/governor.js">
+<link rel="modulepreload" href="src/atlas.js"><link rel="modulepreload" href="src/engine.js"><link rel="modulepreload" href="src/field.js"><link rel="modulepreload" href="src/flow.js"><link rel="modulepreload" href="src/floor.js"><link rel="modulepreload" href="src/floor.glsl.js"><link rel="modulepreload" href="src/shaders.js"><link rel="modulepreload" href="src/layout.js"><link rel="modulepreload" href="src/math.js"><link rel="modulepreload" href="src/breaks.js"><link rel="modulepreload" href="src/cameras.js"><link rel="modulepreload" href="src/governor.js">
 </head>
 <body>
 <canvas id="gl" role="img" aria-label="Breaking wave. Drag to look around."></canvas>
@@ -21,7 +21,7 @@
 </header>
 <aside id="panel" hidden>
   <div class="tabrow"><div class="tabs seg" role="tablist"><button role="tab" data-tab="swell" id="tab-swell" aria-controls="pane-swell" aria-selected="true">Swell</button><button role="tab" data-tab="section" id="tab-section" aria-controls="pane-section" aria-selected="false">Section</button><button role="tab" data-tab="perf" id="tab-perf" aria-controls="pane-perf" aria-selected="false">Performance</button></div><button id="closePanel" class="btn" aria-label="Close panel">✕</button></div>
-  <section data-pane="swell" id="pane-swell" role="tabpanel" aria-labelledby="tab-swell"><div id="sliders"></div><button id="reset" class="btn">Reset this break</button></section>
+  <section data-pane="swell" id="pane-swell" role="tabpanel" aria-labelledby="tab-swell"><div id="sliders"></div><button id="reset" class="btn">Reset this break</button><p class="note">Seafloor, not for navigation, edited: Shom 2023 (Licence Ouverte 2.0) · USGS · USACE · EMODnet Bathymetry 2024 (CC BY 4.0) · Direção-Geral do Território (CC BY).</p></section>
   <section data-pane="section" id="pane-section" role="tabpanel" aria-labelledby="tab-section" hidden>
     <canvas id="section" height="190"></canvas>
     <label class="row">Whitewater to open face <output id="zOut"></output><input id="probeZ" type="range" min="0" max="1" step="0.001" value="0.5"></label>

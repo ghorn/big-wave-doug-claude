@@ -1,4 +1,4 @@
-// The seafloor on the GPU, from the same arrays as src/floor.js. Not wired into the renderer yet; docs/FLOOR.md says how to use it.
+// The seafloor on the GPU, from the same arrays as src/floor.js. Used by the water (src/shaders.js) and the drawn ground (src/ground.js).
 // tests/browser/floor.mjs compares floorRead() with SeaFloor.height().
 import { FLOOR_CH, TILE } from './floor.js';
 
@@ -18,14 +18,19 @@ highp vec2 floorMap(highp vec2 p) { return uFloorAt.xy + vec2(uFloorAt.z * p.x -
 highp vec4 floorLayer(highp sampler2D s, highp vec4 box, highp vec2 m) { return textureLod(s, ((m - box.xy) / box.z + 0.5) / vec2(textureSize(s, 0)), 0.0); }
 // p is world (x, z). Returns height above still water, detail strength, share of sand, share of growth (the rest is bare rock).
 // lod fades the invented detail: 0 is what the game collides with; use log2(metres per pixel) at a distance.
-highp vec4 floorRead(highp vec2 p, float lod) {
-  highp vec2 m = floorMap(p); highp vec4 g = floorLayer(uFloor0, uFloorBox0, m);
+highp vec4 floorBroad(highp vec2 m) { // the maps alone: 1 texture read, 2 near the rocks
+  highp vec4 g = floorLayer(uFloor0, uFloorBox0, m);
   if (uFloorBox1.w > 0.0) { highp vec2 a = m - uFloorBox1.xy, b = uFloorBox1.xy + (vec2(textureSize(uFloor1, 0)) - 1.0) * uFloorBox1.z - m; float w = smoothstep(0.0, uFloorBox1.w, min(min(a.x, a.y), min(b.x, b.y))); if (w > 0.0) g = mix(g, floorLayer(uFloor1, uFloorBox1, m), w); }
-  highp vec2 t = textureLod(uFloorT, (m + 0.5) / ${TILE}.0, max(lod, 0.0)).rg; g.x += abs(g.y) * (g.y < 0.0 ? t.y : t.x) - uFloorTide; return g;
+  g.x -= uFloorTide; return g;
+}
+highp vec2 floorFine; // the invented detail floorRead() found last, for floorAlbedo()
+highp vec4 floorRead(highp vec2 p, float lod) {
+  highp vec2 m = floorMap(p); highp vec4 g = floorBroad(m);
+  highp vec2 t = floorFine = textureLod(uFloorT, (m + 0.5) / ${TILE}.0, max(lod, 0.0)).rg; g.x += abs(g.y) * (g.y < 0.0 ? t.y : t.x); return g;
 }
 highp vec3 floorNormal(highp vec2 p, highp float e, float lod) { return normalize(vec3(floorRead(p - vec2(e, 0), lod).x - floorRead(p + vec2(e, 0), lod).x, 2.0 * e, floorRead(p - vec2(0, e), lod).x - floorRead(p + vec2(0, e), lod).x)); }
-vec3 floorAlbedo(highp vec4 g, highp vec2 p, float lod) { // bottom colour with patchy variation, before light and water
-  highp vec2 m = floorMap(p) / ${TILE}.0; float a = textureLod(uFloorT, m * 2.7, lod + 1.4).g, b = textureLod(uFloorT, m.yx * 0.43, max(lod - 1.2, 0.0)).g;
+vec3 floorAlbedo(highp vec4 g, highp vec2 p, float lod) { // bottom colour with patchy variation, before light and water; call it after floorRead()
+  highp vec2 m = floorMap(p) / ${TILE}.0; float a = 0.6 * floorFine.y - 0.4 * floorFine.x, b = textureLod(uFloorT, mat2(0.31, 0.17, -0.17, 0.31) * m, max(lod - 1.5, 0.0)).g; // turned and stretched, so the 128 m tile does not show
   float grow = clamp(g.w * (0.85 + 0.30 * a + 0.25 * b), 0.0, 1.0), sand = clamp(g.z * 1.4 - 0.2 + 0.10 * a, 0.0, 1.0);
   return mix(mix(uFloorLook[1], uFloorLook[2], grow) * (1.0 + 0.16 * a + 0.12 * b), uFloorLook[0] * (1.0 + 0.05 * a), sand);
 }
@@ -38,9 +43,11 @@ export function floorTextures(gl, floor, old = null) {
   for (let n = TILE / 2; n >= 1; n /= 2) { const a = mips.at(-1)[2], d = new Float32Array(n * n * 2); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) for (let c = 0; c < 2; c++) { const k = (j * 2 * n * 2 + i * 2) * 2 + c; d[(j * n + i) * 2 + c] = (a[k] + a[k + 2] + a[k + 4 * n] + a[k + 4 * n + 2]) / 4; } mips.push([n, n, d]); } // generateMipmap() refuses half-float textures without an extension
   return { base: grid(floor.base), fine: grid(floor.fine || { w: 1, h: 1, data: new Float32Array(4) }), tile: make(gl.RG16F, gl.RG, mips, gl.LINEAR_MIPMAP_LINEAR, gl.REPEAT) };
 }
-// Sets every uniform of the chunk on the program in use. unit is the first of three free texture units.
+// A level bottom, for use until the maps have loaded.
+export const levelFloor = (key, depth) => ({ key, height: () => -depth, ax: 0, az: 0, c: 1, s: 0, tide: 0, base: { x0: 0, z0: 0, cell: 1, w: 2, h: 2, data: Float32Array.from({ length: 4 * FLOOR_CH }, (_, i) => [-depth, 0, 1, 0][i & 3]) }, fine: null, tile: new Float32Array(TILE * TILE * 2) });
+// Sets every uniform of the chunk on the program in use, a WebGLProgram or a table of its uniform locations. unit is the first of three free texture units.
 export function bindFloor(gl, program, floor, tex, unit) {
-  const u = n => gl.getUniformLocation(program, n), box = l => l ? [l.x0, l.z0, l.cell, l.blend || 0] : [0, 0, 1, 0];
+  const u = n => program instanceof WebGLProgram ? gl.getUniformLocation(program, n) : program[n], box = l => l ? [l.x0, l.z0, l.cell, l.blend || 0] : [0, 0, 1, 0];
   [['uFloor0', tex.base], ['uFloor1', tex.fine], ['uFloorT', tex.tile]].forEach(([n, t], i) => { gl.activeTexture(gl.TEXTURE0 + unit + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u(n), unit + i); });
   gl.uniform4f(u('uFloorAt'), floor.ax, floor.az, floor.c, floor.s); gl.uniform4fv(u('uFloorBox0'), box(floor.base)); gl.uniform4fv(u('uFloorBox1'), box(floor.fine)); gl.uniform1f(u('uFloorTide'), floor.tide); gl.uniform3fv(u('uFloorLook'), FLOOR_LOOK[floor.key].flat());
 }

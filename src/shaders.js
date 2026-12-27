@@ -1,4 +1,4 @@
-import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K } from './layout.js'; import { CAP, RIPPLES, TILE } from './rough.js';
+import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, SETTLE } from './layout.js'; import { CAP, RIPPLES, TILE } from './rough.js'; import { FLOOR_GLSL } from './floor.glsl.js';
 const f = x => Number.isInteger(x) ? x + '.0' : String(x);
 export const RIP_B = 0.45; // height of the ripple tile as stored
 export const GRID = [.55, .45, 6500]; // alongshore rows: linear, cubic (denser at the pocket) and the skirt out to the horizon
@@ -27,11 +27,13 @@ uniform vec4 uRg;                        // sum of their slopes, share of it alo
 uniform float uRb;                       // strongest ripples allowed
 uniform vec4 uSh[2];                     // shelf: A z0 l0 half | m tread riser
 uniform vec4 uBo[2];                     // boils: x z radius height now
+uniform vec4 uB4;                        // surge: hold speed last (0: none) edge
+uniform vec3 uB5;                        // beach: x z-slope on
 uniform vec4 uW[3];                      // prev,self,next: t-T, L, tu, zp
 uniform vec4 uV[3];                      // m seed td index
 const int META=${META};const float CREST=${f(LM.crest)},TIP=${f(LM.tip)},CAVE=${f(LM.cave)},TOE=${f(LM.toe)},LAST=${f(COLS - 1)};
-struct J{float te,tau,xr,shift,amp,open,row,crest,front,rear;vec4 meta;};
-struct Prev{float crest,xr,open,te,tau;};
+struct J{float te,tau,xr,shift,amp,open,push,life,row,crest,front,rear;vec4 meta;};
+struct Prev{float crest,xr,open,te,foam;};
 float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
 float softmin(float a,float b,float k){float d=abs(a-b)/k;return min(a,b)-k*log(1.+exp(-d));}
 float rowOf(float t,float td){
@@ -46,17 +48,22 @@ J clockLite(int k,float z){ // everything that needs no texture
  float n=.5*sin(z/61.+v.y*1.7)+.3*sin(z/23.+v.y*2.9)+.2*sin(z/9.1+v.y*4.3);
  j.tau=(w.x-xr/uB1.w)/w.z+.22*n;
  j.open=ss(uB1.x-uB1.y,uB1.x+uB1.y,zr>=0.?zr:-zr*(.55+.45*uB0.y));
- j.te=softmin(j.tau,mix(18.,-1.5,sqrt(j.open)),.35);
+ j.te=softmin(j.tau,mix(uB4.x,-1.5,sqrt(j.open)),.35);
+ float a=1.-ss(mix(10.,6.,j.open),mix(14.,9.,j.open),j.tau),life=a,lost=0.;j.push=a; // see WaveField.life() and run()
+ if(uB4.z>0.){float s=(j.tau-softmin(j.tau,uB4.x,.35))*w.z,p=pow(max(0.,1.-s/uB4.z),.6),keep=a+(1.-a)*(1.-ss(uB4.w,uB4.w+70.,z))*(1.-ss(.02,.4,j.open));j.push=keep*p;life=keep*p*p;
+  lost=uB1.w*s-uB4.y*s-(.8*sqrt(9.81*w.y)-uB4.y)*${f(SETTLE)}*(1.-exp(-s/${f(SETTLE)}))-(uB1.w-uB4.y)*max(0.,s-uB4.z);}
  float g=zr/uB2.y,wedge=uB2.x>0.?1.+uB2.x*(exp(-g*g)-1.):1.;
- j.xr=xr-uB1.z*zr*zr;
- j.amp=wedge*(1.-.45*j.open)*mix(.62,1.,ss(-13.,-6.,j.tau))*(1.-ss(mix(10.,6.,j.open),mix(14.,9.,j.open),j.tau));
- j.shift=uB1.w*w.z*(min(j.te+${f(T_PRE)},0.)+(j.tau-j.te));
+ j.xr=xr-uB1.z*zr*zr;if(uB5.z>0.){float e=uB5.x+uB5.y*z,q=1.-ss(e-mix(18.,45.,ss(1.5,4.,j.tau)),e+8.,j.xr+w.y*min(1.05*j.tau,.66+.745*j.tau));life*=q;j.push*=q;}
+ j.amp=wedge*(1.-.45*j.open)*mix(.62,1.,ss(-13.,-6.,j.tau))*life;
+ j.life=life;j.shift=uB1.w*w.z*(min(j.te+${f(T_PRE)},0.)+(j.tau-j.te))-lost;
  j.row=rowOf(j.te,v.z);return j;}
 J clock(int k,float z){vec4 w=uW[k],v=uV[k];J j=clockLite(k,z);j.meta=atlas0(META,j.row,v.x);j.crest=j.xr+j.shift+w.y*j.meta.x;return j;}
+// How white the water still is: fades with the break clock, or with the surge where there is one.
+float white(J j,float from,float to,float from0){return max(1.-ss(from,to,j.tau-from0),uB4.z>0.?.9*ss(0.,.4,j.push)*ss(uB4.x-1.,uB4.x+1.,j.tau):0.);}
 Prev prevClock;
-J joints(float z){J j=clock(1,z),p=clock(0,z);prevClock=Prev(p.crest,p.xr,p.open,p.te,p.tau);j.front=.5*(j.crest+p.crest);j.rear=.5*(j.crest+clock(2,z).crest);return j;}
+J joints(float z){J j=clock(1,z),p=clock(0,z);prevClock=Prev(p.crest,p.xr,p.open,p.te,white(p,9.,14.,0.));j.front=.5*(j.crest+p.crest);j.rear=.5*(j.crest+clock(2,z).crest);return j;}
 float chop(vec2 p,out vec2 g){float h=0.;g=vec2(0);for(int i=0;i<2;i++){vec4 q=uRx[i]*p.x+uRz[i]*p.y+uRp[i],c=cos(q)*uRa[i];h+=dot(sin(q),uRa[i]);g+=vec2(dot(c,uRx[i]),dot(c,uRz[i]));}return h;}
-float fade(J j,float x){return ss(0.,.8*(j.crest-j.rear),x-j.rear)*ss(0.,.8*(j.front-j.crest),j.front-x);}
+float fade(J j,float x){return j.life*ss(0.,.8*(j.crest-j.rear),x-j.rear)*ss(0.,.8*(j.front-j.crest),j.front-x);}
 struct P{vec2 p;float row,label;};
 P section(J j,int col,float z){
  vec4 w=uW[1],v=uV[1];float g=(float(col)-TIP)/7.,s=1./sqrt(w.y/10.);
@@ -69,10 +76,12 @@ P section(J j,int col,float z){
 float labelAt(P p,int col){return p.label+uW[1].y*atlas1(col,p.row,uV[1].x).x;}   // material coordinate: where this water started
 int span(int c){int d=20-abs(c-56);return d>0?1+min(7,d>>1):1;}
 float dss(float a,float b,float x){x=(x-a)/(b-a);return x<=0.||x>=1.?0.:6.*x*(1.-x)/(b-a);}
+float spread(float l,float fd){return ss(.02,.12,l)*ss(.015,.1,fd);}
+vec2 lie(vec2 d,float fd){float l=length(d),k=spread(l,fd);return k>0.?mix(vec2(1,0),d/l,k):vec2(1,0);} // direction of the section, level where columns lie on top of each other
 struct Bump{float h,l,z,rip,q;}; // displacement along the normal, its slopes along the label and z, strength of the ripples, squeeze
 // Chop, steps and strength of the ripples at one place: the maths of WaveField.bumpy() and src/rough.js. ds: the section from the column behind to the one ahead, dl: change of label over it, fd: fade().
 Bump bumps(J j,float c,float x,float z,float label,vec2 ds,float dl,float fd){
- float l=length(ds),tx=l>1e-4?ds.x/l:1.,q=mix(1.,l>1e-4?clamp(abs(dl)/l,.25,4.5):1.,fd),td=uV[1].z,W=ss(.05,.5,tx),own=ss(0.,.015,fd),th=own*ss(-.8,-.35,j.te);Bump b=Bump(0.,0.,0.,0.,q);
+ float l=length(ds),ok=spread(l,fd),tx=lie(ds,fd).x,q=mix(1.,ok>0.?clamp(abs(dl)/l,.25,4.5):1.,ok*fd),td=uV[1].z,W=ss(.05,.5,tx),own=ss(0.,.015,fd),th=own*ss(-.8,-.35,j.te);Bump b=Bump(0.,0.,0.,0.,q);
  if(th>0.&&c>=0.){float s=20.*ss(td-.3,td+.2,j.te)-5.*(1.-ss(-.4,0.,j.te));W*=1.-th*ss(46.,60.,c)*(1.-ss(131.+s,145.+s,c));}
  if(W<=0.||uRg.x<=0.)return b;
  float on=c<0.?0.:own*ss(-3.,-1.,j.te)*ss(46.,62.,c)*(1.-ss(160.,182.,c)),G=(1.+.25*(sin(.083*x+.031*z+1.)+sin(.052*z-.049*x+4.)))*sqrt(q)*mix(1.,uRg.z,on),g=W*min(G,${f(CAP.chop)}/(uRg.x*sqrt(q*q*uRg.y+1.-uRg.y)));
@@ -84,8 +93,8 @@ Bump bumps(J j,float c,float x,float z,float label,vec2 ds,float dl,float fd){
 `;
 export const PARITY_VS = `#version 300 es
 ${SURFACE}
-in vec2 aP;out vec4 oP;out vec4 oB;void main(){int c=int(aP.x+.5);float z=aP.y;J j=joints(z);P p=section(j,c,z);int ca=max(c-span(c),0),cb=min(c+span(c),int(LAST));P a=section(j,ca,z),b=section(j,cb,z);vec2 ds=b.p-a.p;float lb=labelAt(p,c),fd=fade(j,p.p.x),l=length(ds);
- Bump m=bumps(j,float(c),p.p.x,z,lb,ds,labelAt(b,cb)-labelAt(a,ca),fd);vec2 T=l>1e-4?ds/l:vec2(1,0);oP=vec4(p.p+m.h*vec2(c>0&&c<int(LAST)?-T.y*fd:0.,T.x),lb,j.te);oB=vec4(m.h,m.l,m.z,m.rip);gl_Position=vec4(0);}`;
+in vec2 aP;out vec4 oP;out vec4 oB;void main(){int c=int(aP.x+.5);float z=aP.y;J j=joints(z);P p=section(j,c,z);int ca=max(c-span(c),0),cb=min(c+span(c),int(LAST));P a=section(j,ca,z),b=section(j,cb,z);vec2 ds=b.p-a.p;float lb=labelAt(p,c),fd=fade(j,p.p.x);
+ Bump m=bumps(j,float(c),p.p.x,z,lb,ds,labelAt(b,cb)-labelAt(a,ca),fd);vec2 T=lie(ds,fd);oP=vec4(p.p+m.h*vec2(c>0&&c<int(LAST)?-T.y*fd:0.,T.x),lb,j.te);oB=vec4(m.h,m.l,m.z,m.rip);gl_Position=vec4(0);}`;
 export const PARITY_FS = `#version 300 es
 precision mediump float;out vec4 c;void main(){c=vec4(1);}`;
 
@@ -108,7 +117,7 @@ void main(){
   int ca=max(col-span(col),0),cb=min(col+span(col),int(LAST));P a=section(j,ca,z),b=section(j,cb,z);float e=.02*L;J je=clock(1,z+e);je.front=j.front+je.crest-j.crest;je.rear=j.rear+je.crest-j.crest;P q=section(je,col,z+e);
   ds=raw=b.p-a.p;dl=labelAt(b,cb)-labelAt(a,ca);float l=max(length(ds),1e-4);if(l<1e-3*L)ds=(c<30.||c>TOE||p.p.x>j.front-.01*L||j.te>v.z+2.||j.amp<.25?vec2(1e-2,0.):vec2(1e-3,-1e-2))*L*.1,l=length(ds);
   stretch=clamp(dl/l,.12,1.6);T=vec3(ds/l,0);
-  vec3 dz=vec3(q.p-p.p,e);N=normalize(cross(dz,vec3(ds,0)));pos=vec3(p.p,z);label=p.label;aux=aux0;}
+  vec3 dz=vec3(q.p-p.p,e);N=normalize(cross(dz,vec3(ds,0)));pos=vec3(p.p,z);label=p.label;aux=mix(aux,aux0,j.life);} // a wave that has sunk away shades nothing
  // ---- foam state from the break clock ----
  float post=j.te-v.z,reefOn=1.-ss(.25,.75,j.open),sp=sqrt(9.81*L),tq=w.x*sp/L;
  float dx=pos.x-j.crest,dC=dx/L,cb=.72*sp,dist=pos.x-(j.xr+j.shift+L*(j.meta.x+j.meta.z)),pb=post,rg=1.;
@@ -122,15 +131,15 @@ void main(){
   float collapse=ss(.9,1.9,pb);if(c>TIP)body=max(body,collapse*(1.-ss(CAVE+6.,CAVE+14.+20.*rg,c)));
   if(c>CAVE){body=max(body,ss(-.04,.16,mix(post,pb,.3))*(1.-ss(1.5,3.,post))*ss(.004,.03+.05*rg,pos.y/L)*ss(-.05*L,.03*L,dist)*.9);film=.78*ss(-.06,.6,pb)*exp(-pow(max(0.,dist)/(L*(.55+.10*min(post,4.))*rg),2.))*reefOn*(1.-ss(5.,11.,post));} // thrown water is white; a thin film runs out ahead of it
   if(c<=CREST)body=max(body,ss(.6,2.0,pb)*exp(-pow(dC/(-.55),2.)*1.));else if(c<=TIP)body=max(body,.92*ss(.9,2.4,pb));
-  body*=reefOn*(1.-ss(7.,12.5,j.tau-v.z));
+  body*=reefOn*white(j,7.,12.5,v.z);
  }
  float feather=(c>=0.&&c<=LAST)?exp(-pow((c-TIP)/(c<TIP?10.:6.),2.))*ss(-.45,.45,j.te)*reefOn*(1.-ss(.4,1.,post)):0.;
  // time since whitewater last passed this patch of water, from this wave or the one before it; both strips of a joint use the same formula
  float ownAge=(j.crest-pos.x)/cb,own=ss(0.,L,pos.x-j.xr-.3*L)*ss(.4,1.2,post)*reefOn;
  Prev pj=prevClock;float Lp=uW[0].y,pAge=(pj.crest-label)/(.72*sqrt(9.81*Lp)),pr=ss(0.,Lp,label-pj.xr-.3*Lp)*(1.-ss(.25,.75,pj.open))*ss(.4,1.2,pj.te-uV[0].z);
- float resid=max(own*exp(-max(ownAge,0.)/uGrid.w)*step(-.2*L,j.crest-pos.x)*(1.-ss(9.,14.,j.tau)),pr*exp(-max(pAge,0.)/uGrid.w)*step(j.crest-.2*L,pos.x+1e-3)*(1.-ss(9.,14.,pj.tau)));
+ float resid=max(own*exp(-max(ownAge,0.)/uGrid.w)*step(-.2*L,j.crest-pos.x)*white(j,9.,14.,0.),pr*exp(-max(pAge,0.)/uGrid.w)*step(j.crest-.2*L,pos.x+1e-3)*pj.foam);
  if(uOuter.y>.5)resid*=1.-ss(L*3.,L*14.,pos.x-j.crest);
- float kk=c>LAST?0.:fade(j,pos.x),rl=length(raw);Bump bm=bumps(j,c>LAST?-1.:c,pos.x,z,label,raw,dl,kk);{vec2 t=rl>1e-4?raw/rl:vec2(1,0);float near=1.-ss(300.,1100.,distance(pos,uEye));bm.h*=near;pos+=vec3(c>0.&&c<LAST?-t.y*kk*bm.h:0.,t.x*bm.h,0); // chop is under a pixel far out, where the mesh is too coarse for it
+ float kk=c>LAST?0.:fade(j,pos.x);Bump bm=bumps(j,c>LAST?-1.:c,pos.x,z,label,raw,dl,kk);{vec2 t=lie(raw,kk);float near=1.-ss(300.,1100.,distance(pos,uEye));bm.h*=near;pos+=vec3(c>0.&&c<LAST?-t.y*kk*bm.h:0.,t.x*bm.h,0); // chop is under a pixel far out, where the mesh is too coarse for it
   N=normalize(N-T*bm.l*bm.q*near-vec3(0,0,bm.z*near));vR=vec3(bm.rip*bm.q/stretch,bm.rip,kk);}
  // Whitewater frame: sd runs over the crest and down the front, so the roller can pour down it for ever without a reset.
  // Foam behind the crest and ahead of the toe sits on still water instead (world x). roll says which of the two rules.
@@ -155,6 +164,7 @@ void main(){
 `;
 export const SKY_FN = `
 uniform vec3 uSun,uSunCol,uZen,uHor;uniform vec4 uSkyP; // haze cloud land time
+uniform vec3 uAt;uniform vec4 uRow; // the eye | Pipeline's row of palms, a line on the ground: normal x z, distance from the origin, height of the ground
 vec3 skyBase(vec3 d){float y=max(d.y,0.);vec3 c=mix(uHor,uZen,1.-exp(-y*mix(5.5,2.6,uSkyP.x)));float m=max(dot(d,uSun),0.);
  c+=uSunCol*(.22*pow(m,6.)+.38*pow(m,60.))*mix(.6,1.,uSkyP.x);return c;}
 vec3 clouds(vec3 d,vec3 c){if(d.y<.015)return c;vec2 p=d.xz/(d.y+.12)*1.15+vec2(uSkyP.w*.004,0.);float n=fbm2(p*1.3),n2=fbm2(p*3.1+9.);
@@ -165,42 +175,34 @@ float palms(float az,float e,float n,float s,float px){ // one row of palms: lea
  float u=az*n+s,i=floor(u),r=h11(i*1.7+s),q=h11(i*3.1+s*2.),H=.030+.026*r,y=clamp(e/H,0.,1.5),x=(fract(u)-.5-.5*(q-.5))/n-(q-.5)*.016*y*y;
  float k=smoothstep(.0010+px,.0010-px*.5,abs(x))*step(e,H);vec2 v=vec2(x,e-H+70.*x*x);float a=atan(v.y,v.x);
  return max(k,smoothstep(px,-px,length(v)-.0125*(.32+.68*pow(abs(cos(a*3.5+q*6.)),.8))));}
-vec4 land(vec3 d){ // colour, coverage; painted on the horizon ring by azimuth
+vec4 land(vec3 d){ // colour, coverage. Far land only, painted on the horizon ring by azimuth; everything near is real ground, see src/ground.js
  float az=atan(d.z,d.x),e=d.y/length(d.xz);int L=int(uSkyP.z+.5);vec3 fog=uHor;float cov=0.;vec3 c=vec3(0);
  float sh=smoothstep(2.05,1.15,abs(az)); // shore half of the ring, +x
- float px=fwidth(e)+1e-4;if(sh<=0.&&L!=4||e<-.002||e-px>(L==1?.36:.09))return vec4(0); // nothing but Tahiti stands higher than .09
+ float px=fwidth(e)+1e-4;if(sh<=0.||e<-.002||e-px>(L==1?.36:L==2?.30:.12))return vec4(0);
  if(L==1){ // high green ridges cut by valleys, a lower spur in front, a line of palms at the water
   sh=smoothstep(2.05,1.45,abs(az));float r=ridge(az,2.6,3.),v=1.-abs(2.*vn2(vec2(az*4.3,5.))-1.),h=(.035+.23*pow(r,1.35)+.050*v*v+.018*ridge(az,17.,8.)+.012*ridge(az,70.,4.))*sh,h2=(.018+.10*ridge(az,5.,12.))*sh,h3=(.007+.008*vn2(vec2(az*120.,4.)))*sh;
   cov=smoothstep(h+px,h-px,e);float t=ridge(az*1.5+e*3.,30.,2.),g=ridge(az*7.+e*9.,3.,5.);c=mix(vec3(.018,.060,.026),vec3(.075,.16,.055),t)*(.35+1.3*g);c=mix(c,fog,.20+.30*smoothstep(.03,.24,e));
   float k=smoothstep(h2+px,h2-px,e);c=mix(c,mix(vec3(.012,.048,.018),fog,.10)*(.6+.8*t),k);c=mix(c,vec3(.010,.032,.012),smoothstep(h3+px,h3-px,e));}
- else if(L==2){ // sand right behind the break, palms standing over it, low ridge inland
-  float h=(.020+.050*ridge(az,3.,21.))*sh,pm=(.016+.010*vn2(vec2(az*95.,2.))+.004*vn2(vec2(az*320.,7.)))*sh;
-  cov=smoothstep(h+px,h-px,e);c=mix(mix(vec3(.06,.09,.05),vec3(.12,.13,.07),ridge(az,40.,1.)),fog,.5);
-  float k=smoothstep(pm+px,pm-px,e);if(sh>.02){float ee=e/sh;k=max(k,max(palms(az,ee,23.,.3,px),palms(az,ee,37.,.7,px)));}
-  c=mix(c,vec3(.022,.038,.018)*(.7+.7*vn2(vec2(az*300.,e*300.))),k);cov=max(cov,k);float sd=smoothstep(.0085+px,.0085-px,e)*smoothstep(0.,.25,sh);c=mix(c,vec3(.72,.60,.42)*uSunCol,sd);}
- else if(L==3){ // coast range far off; the point itself, flat on top, dropping to rocks on the right, with its radar dome
-  float a=az-.55,far=(.012+.050*ridge(az,2.2,4.))*sh,h=.046*smoothstep(-.62,-.30,a)*smoothstep(.36,.27,a)*(.86+.22*ridge(az,9.,2.))+.004*ridge(az,60.,6.),rk=.022*smoothstep(.030,.004,abs(a-.42))+.013*smoothstep(.022,.003,abs(a-.50))+.017*smoothstep(.012,.002,abs(a-.465));
-  h=max(h*step(-.62,a)*step(a,.40),rk);cov=smoothstep(far+px,far-px,e);c=mix(vec3(.07,.09,.08),fog,.62);
-  float k=smoothstep(h+px,h-px,e)*step(.002,h);vec3 cl=mix(vec3(.036,.031,.022)*(.40+1.2*ridge(az*4.+e*2.,22.,3.)),vec3(.012,.017,.010),smoothstep(.62*h,.9*h,e));c=mix(c,mix(cl,fog,.09),k);cov=max(cov,k);
-  vec2 q=vec2(a+.13,e-.056);float dome=smoothstep(.0135+px,.0135-px,length(q)),base=step(abs(q.x),.0085)*step(.036,e)*step(e,.050),mast=step(abs(a+.055),.0013)*step(.036,e)*step(e,.066);
-  c=mix(c,vec3(.10),max(base,mast)*.8);c=mix(c,vec3(.95)*(.62+.38*smoothstep(-.01,.012,q.y)),dome);cov=max(cov,max(dome,max(base,mast)));}
- else if(L==4){ // to the right facing shore: high cliff, stepping down to a low point that carries the fort and lighthouse
-  float a=1.78-az,cl=(.026+.046*smoothstep(.07,.30,a))*smoothstep(-.035,.012,a)*smoothstep(1.75,1.0,a)*(1.-.10*ridge(az,26.,2.)),dune=.013*smoothstep(-1.9,-1.2,az)*step(.2,a);
-  cl=max(cl,dune);cov=smoothstep(cl+px,cl-px,e)*step(.003,cl);c=mix(vec3(.066,.046,.028)*(.40+1.1*vn2(vec2(az*60.,e*220.)))*(.75+.5*vn2(vec2(az*17.,3.))),vec3(.022,.025,.013),smoothstep(.78*cl,cl,e));
-  float fx=a-.060,f0=.0235,b=step(abs(fx),.034)*step(e,f0+.0135+.0025*step(.5,fract(fx*140.))),tx=abs(fx+.008),tw=step(tx,.0052)*step(e,f0+.034),cap=step(tx,.0074)*step(abs(e-f0-.034),.0016),lamp=step(tx,.0036)*step(e,f0+.043)*step(f0+.034,e);
-  c=mix(c,vec3(.13,.105,.07),b*step(f0-.002,e));c=mix(c,vec3(.30,.016,.010),tw*step(f0+.0135,e));c=mix(c,vec3(.02),max(cap,lamp));cov=max(cov,max(b,max(tw,max(cap,lamp))));
-  c=mix(c,fog,.10);}
+ else if(L==2){ // low ridge inland; palms along the top of the beach, where the map puts it
+  float h=(.020+.050*ridge(az,3.,21.))*sh;vec2 w=d.xz/length(d.xz);float s=(uRow.z-dot(uRow.xy,uAt.xz))/dot(uRow.xy,w),u=(dot(uAt.xz,vec2(-uRow.y,uRow.x))+s*dot(w,vec2(-uRow.y,uRow.x)))*.005,ee=(uAt.y+e*s-uRow.w)*.005,q=px*abs(s)*.005,pm=.016+.010*vn2(vec2(u*95.,2.))+.004*vn2(vec2(u*320.,7.)); // drawn in units of 200 m
+  cov=smoothstep(h+px,h-px,e);c=mix(mix(vec3(.014,.042,.020),vec3(.034,.066,.030),ridge(az,40.,1.)),mix(fog,uZen,.5),.14);
+  float k=0.;if(s>0.&&s<4e3&&ee<.09){k=max(smoothstep(pm+q,pm-q,ee),max(palms(u,ee,23.,.3,q),palms(u,ee,37.,.7,q)));}
+  c=mix(c,mix(vec3(.022,.038,.018)*(.7+.7*vn2(vec2(u*300.,ee*300.))),fog,clamp(s/2e4,0.,.6)),k);cov=max(cov,k);}
+ else if(L==3){float h=(.012+.050*ridge(az,2.2,4.))*sh;cov=smoothstep(h+px,h-px,e);c=mix(vec3(.05,.07,.06)*(.7+.6*ridge(az*3.+e*4.,20.,3.)),fog,.45);} // coast range
+ else if(L==4){ // the town's high cliff behind the fort, falling to pine hills along the north beach. Heights and distance (1.7 km) assumed
+  vec2 w=d.xz/length(d.xz);float b=dot(uAt.xz,w),s=-b+sqrt(max(b*b-dot(uAt.xz,uAt.xz)+2.9e6,0.)),a=atan(uAt.z+s*w.y,uAt.x+s*w.x),g=(uAt.y+e*s)/1700.,h=(.016+.010*ridge(a,4.,2.)+.004*ridge(a,40.,5.)+.046*smoothstep(-.18,.06,a)*(1.-.06*ridge(a,30.,2.)))*smoothstep(.33,.17,a)*smoothstep(-1.9,-1.2,a),p2=px*s/1700.;
+  cov=smoothstep(h+p2,h-p2,g);c=mix(mix(vec3(.16,.125,.08)*(.6+.8*vn2(vec2(a*90.,g*260.))),vec3(.030,.042,.018),max(smoothstep(.80*h,.9*h,g),smoothstep(-.02,-.14,a))),fog,.30);}
  return vec4(c*(.55+.6*uSunCol),cov*step(-.002,e));}
 vec3 skyFull(vec3 d){vec3 c=clouds(d,skyBase(d));vec4 l=land(d);return mix(c,l.rgb,l.a);}
 `;
-const TONE = `
+export const TONE = `
 vec3 tone(vec3 c){c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}`;
 export const SKY_VS = `#version 300 es
 in vec2 aP;out vec2 vP;void main(){vP=aP;gl_Position=vec4(aP,1.,1.);}`;
 export const SKY_FS = `#version 300 es
-precision highp float;in vec2 vP;out vec4 o;uniform mat4 uInv;uniform float uExp;uniform vec3 uFog;
+precision highp float;in vec2 vP;out vec4 o;uniform mat4 uInv;uniform float uExp;uniform sampler2D uEnv;
 ${NOISE}${SKY_FN}${TONE}
-void main(){vec4 a=uInv*vec4(vP,1,1);vec3 d=normalize(a.xyz/a.w);vec3 c=skyFull(d);float m=max(dot(d,uSun),0.);c+=uSunCol*6.*smoothstep(.99990,.99996,m);if(d.y<0.)c=mix(c,uHor*.8,step(d.y,-.004));o=vec4(tone(c),1);}`;
+void main(){vec4 a=uInv*vec4(vP,1,1);vec3 d=normalize(a.xyz/a.w);vec3 c=skyFull(d);float m=max(dot(d,uSun),0.);c+=uSunCol*6.*smoothstep(.99990,.99996,m);if(d.y<-.002)c=textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,.50382),1.5).rgb;o=vec4(tone(c),1);}`; // past the end of the water, the haze that WATER_FS ends in
 export const ENV_FS = `#version 300 es
 precision highp float;in vec2 vP;out vec4 o;
 ${NOISE}${SKY_FN}
@@ -240,12 +242,12 @@ precision highp float;precision highp int;
 in vec3 vPos;in vec3 vN;in vec3 vT;in vec4 vUV;in vec4 vS;in vec4 vK;in vec4 vF;in vec4 vQ;in vec3 vR;out vec4 o;
 uniform vec4 uRr;                        // ripple tile: cos and sin of the wind over its size, how far it has slid, steepest slope times size
 uniform vec4 uBo[2];                     // boils, as in SURFACE
-uniform sampler2D uDet,uFoam,uBil,uEnv,uWake,uRip;uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uDeep,uScat,uAbs,uBot;uniform vec4 uM; // clarity bed L wind
-uniform vec4 uT;                         // time, exposure, debug mode, lagoon
+uniform sampler2D uDet,uFoam,uBil,uEnv,uWake,uRip;uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uDeep,uScat,uAbs;uniform vec4 uM; // murk swash L wind
+uniform vec4 uT;                         // time, haze, debug mode, -
 uniform vec4 uWk;                        // wake patch: x0 z0 1/size on
 uniform float uExp;
 const float CREST=${f(LM.crest)},TIP=${f(LM.tip)},CAVE=${f(LM.cave)};
-${TONE}
+${TONE}${FLOOR_GLSL}
 float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
 vec3 env(vec3 d,float lod){return textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),lod-1.).rgb;}  // the map is 512x256; lods are quoted for 1024x512
 void main(){
@@ -276,10 +278,15 @@ void main(){
  float vs=max(dot(-V,uSun),0.);
  vec3 light=skyA*amb+uSunCol*sunv*(.35+.65*max(NL,0.));
  float up=ss(-.05,.55,vS.w);
- vec3 body=uDeep*(.35+light)+uScat*light*(.16+.40*up*(1.-n.y*.6));
+ // ---- the bottom: light goes down to it and back up, and is lost exponentially along both ways. What the water itself sends back grows with the same path.
+ vec3 bt=vec3(0),deep=vec3(1);float over=ss(CREST-4.,TIP,vS.x)*(1.-ss(CAVE,CAVE+5.,vS.x))*ss(-1.2,0.,vS.z)*(1.-ss(1.5,3.,vS.y)),see=(1.-over)*(1.-.75*up),depth=vPos.y-floorBroad(floorMap(vPos.xz)).x; // over: the lip has air under it
+ {vec3 K=uAbs+uM.x;float mv=sqrt(1.-(1.-V.y*V.y)*.5625),way=1./mv+1./sqrt(1.-(1.-uSun.y*uSun.y)*.5625);
+  if(see>.02&&K.g*depth*way<5.5){float lod=log2(max(length(gx.xz),length(gy.xz))+1e-4);vec2 q=vPos.xz-(V.xz*.75/mv-n.xz*.3)*max(depth,0.);vec4 g=floorRead(q,lod); // where the bent line of sight meets the bottom
+   depth=max(vPos.y-g.x,.02);vec3 path=exp(-K*depth*way);float play=1.+(d1.b*d2.b*4.-1.)*.55*sunv*ss(0.,1.2,depth)*exp(-.22*depth-1.6*max(lod+3.,0.)); // light gathered by the ripples
+   bt=floorAlbedo(g,q,lod)*path*light*play*see;deep=1.-path*see;}}
+ vec3 body=(uDeep*(.35+light)+uScat*light*(.07+.40*up*(1.-n.y*.6)))*deep;
  body+=uScat*2.1*trans*(skyA*.42+uSunCol*(.14+.62*pow(vs,3.)))*(.3+.7*ss(.0,.5,vS.w));
- float depth=max(uM.y*(.6+.4*uT.w)+vPos.y,.3);
- if(uM.x>.01&&vPos.x>-uM.z*4.){float path=depth*(1.+1./max(NV,.25))*.62;vec3 bt=uBot*(.55+.9*textureGrad(uFoam,vPos.xz*.011,gx.xz*.011,gy.xz*.011).b*textureGrad(uFoam,vPos.xz*.041+.3,gx.xz*.041,gy.xz*.041).a);body+=bt*exp(-uAbs*path)*light*uM.x*ss(-uM.z*4.,uM.z*1.5,vPos.x-0.)*(1.-.75*up);}
+ body+=bt;
  body=mix(body,(uScat*1.5+vec3(.05,.07,.07))*light,.42*ss(.05,.8,vF.x)*pn);
  // ---- reflection
  vec3 R=reflect(-V,n);float tr=atan(R.y,R.x);if(tr<-1.5708)tr+=6.28319;float ro=ss(lo-.24,lo+.02,tr)*(1.-ss(hi-.02,hi+.24,tr));ro=mix(1.,ro,ss(.12,.75,length(R.xy))*.9);
@@ -291,10 +298,10 @@ void main(){
  // ---- foam
  float fk=lk*.055,fl=.055*mix(lk,1.,.75),face=ss(CREST-2.,TIP+6.,vS.x)*(1.-ss(150.,190.,vS.x))*ss(-3.,-.6,vS.z);vec4 f1=vec4(0),f2=f1,f3=f1; // turned off the axes of the wave and warped by the slow noise, or the tile repeats in rows
  vec2 fc1=mat2(.84,.54,-.54,.84)*uv*fl+.02*(d2.xy-.5)+uM.z*vec2(.029*vQ.w,.017*vUV.w),fx=dFdx(fc1),fy=dFdy(fc1);
- bool foamy=vF.x>.004||vF.y>.021||wfoam>0.;
+ float shore=uM.y*ss(.75,.05,depth+.22*sin(t*.9+7.*d2.b+.13*vPos.z))*ss(-.6,.1,depth+.5);bool foamy=vF.x>.004||vF.y>.021||wfoam>0.||shore>.004; // water washing round rocks and up the sand
  if(foamy||(face>0.&&vF.x>0.)){f1=textureGrad(uFoam,fc1,fx,fy);}
  if(foamy){f2=textureGrad(uFoam,uv.yx*fl*2.7+.4,ux.yx*fl*2.7,uy.yx*fl*2.7);f3=textureGrad(uFoam,uv*fl*9.,ux*fl*9.,uy*fl*9.);}
- float lace=clamp(f1.r*.72+f2.r*.34*f1.b+.08*f3.g,0.,1.);float D=clamp(vF.x*.9*(.62+.55*f1.b)*mix(.16,1.12,pn),0.,1.);
+ float lace=clamp(f1.r*.72+f2.r*.34*f1.b+.08*f3.g,0.,1.);float D=max(clamp(vF.x*.9*(.62+.55*f1.b)*mix(.16,1.12,pn),0.,1.),shore*(.45+.5*f1.b));
  float foam=ss(1.02-D,1.30-D*.85,lace+.12)*ss(0.,.12,D);
  if(vF.y>.021){vec2 q=vUV.yx/uM.z,ex=ux.yx/uM.z,ey=uy.yx/uM.z;const vec2 a=vec2(.7,.30),b=vec2(2.1,.75); // the lip: torn foam stretched along the throw
   foam=max(foam,.95*ss(0.,.34,vF.y*.82-1.+textureGrad(uFoam,q*a+.1,ex*a,ey*a).a*.55+textureGrad(uFoam,q*b+.4,ex*b,ey*b).r*.55+(f3.r-.3)*.35));}
@@ -304,9 +311,9 @@ void main(){
  if(face>0.){float s1=textureGrad(uFoam,sc,sx,sy).b*(.2+.9*d2.b)*.60+textureGrad(uFoam,vec2(uv.x*fk*.6,uv.y*fk*4.7),ux*fk*vec2(.6,4.7),uy*fk*vec2(.6,4.7)).r*.75;foam=max(foam,(.05+.30*D+.10*vF.w)*face*ss(.50,1.0,s1+.30*D));}
  // Whitewater: one read per scale in the roller frame, one in still water, and both only where they meet.
  float body2=vK.w,hgt=0.,thick=0.;vec2 rs2=vec2(0);vec4 b1=vec4(0),b2=b1;
- if(body2>.02){float ka=fk*1.5,kc=ka*2.9,run=.5*sqrt(9.81*uM.z)*t;vec2 h=vec2(0,.7),q=vec2(vQ.x-run,uv.y),q2=vec2(vQ.y,uv.y);
-  if(vQ.z>.02){vec2 x=vec2(qx.x,ux.y),y=vec2(qy.x,uy.y);b1=vQ.z*textureGrad(uBil,q*ka,x*ka,y*ka);x+=h*gx.y;y+=h*gy.y;b2=vQ.z*textureGrad(uBil,(q+h*vPos.y).yx*kc+.3,x.yx*kc,y.yx*kc);}
-  if(vQ.z<.98){vec2 x=vec2(qx.y,ux.y),y=vec2(qy.y,uy.y);b1+=(1.-vQ.z)*textureGrad(uBil,q2*ka+.4,x*ka,y*ka);x+=h*gx.y;y+=h*gy.y;b2+=(1.-vQ.z)*textureGrad(uBil,(q2+h*vPos.y).yx*kc+.7,x.yx*kc,y.yx*kc);} // the finer read leans with height, so steep sides are not streaked
+ if(body2>.02){float ka=fk*1.5,kc=ka*2.9,run=.5*sqrt(9.81*uM.z)*t;vec2 h=vec2(0,.7),q=vec2(vQ.x-run+.37*uv.y,uv.y),q2=vec2(vQ.y+.37*uv.y,uv.y); // slanted, or the tile repeats as a chain along the roller
+  if(vQ.z>.02){vec2 x=vec2(qx.x+.37*ux.y,ux.y),y=vec2(qy.x+.37*uy.y,uy.y);b1=vQ.z*textureGrad(uBil,q*ka,x*ka,y*ka);x+=h*gx.y;y+=h*gy.y;b2=vQ.z*textureGrad(uBil,(q+h*vPos.y).yx*kc+.3,x.yx*kc,y.yx*kc);}
+  if(vQ.z<.98){vec2 x=vec2(qx.y+.37*ux.y,ux.y),y=vec2(qy.y+.37*uy.y,uy.y);b1+=(1.-vQ.z)*textureGrad(uBil,q2*ka+.4,x*ka,y*ka);x+=h*gx.y;y+=h*gy.y;b2+=(1.-vQ.z)*textureGrad(uBil,(q2+h*vPos.y).yx*kc+.7,x.yx*kc,y.yx*kc);} // the finer read leans with height, so steep sides are not streaked
   hgt=clamp((vF.z*.36+b1.b*.40+b2.b*.24-.28)*2.,0.,1.);thick=ss(1.02-body2*1.35,1.28-body2*1.35,hgt);
   rs2=(b1.xy-.5)*50.*ka+(b2.yx-.5)*50.*kc*.40;}
  float all=max(foam,thick);

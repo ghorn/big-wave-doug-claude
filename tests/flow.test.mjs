@@ -108,9 +108,10 @@ test('contactMany gives the same w and turbulence as contact', () => {
     const out = f.contactMany(P, s, undefined, n, 0.5, F); for (let i = 0; i < n; i++) { const c = f.contact(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], s).surface; assert.equal(out[i * CONTACT.stride + CONTACT.u], c.u); assert.equal(F[i * 2 + FLOW.w], c.w); assert.equal(F[i * 2 + FLOW.turbulence], c.turbulence); } }
   assert.throws(() => field('pipeline').contactMany(new Float64Array(6), 0, undefined, 2, 0.5, new Float64Array(2)), RangeError);
 });
+// Places where the wave is already shrinking on the beach (life below 1) are left out here and in the test in three dimensions: water is lost into the sand there.
 // The wave comes in at an angle, so the water must too: near the crest far down the line it moves across the crest line, not straight at the shore.
 test('water moves across the line of the crest', t => {
-  for (const k of KEYS) { const f = smooth(k), w = f.wave(2), E = []; for (let i = 0; i < 20; i++) { const z = w.zp + (0.35 + 0.03 * i) * f.def.reach * -Math.sign(f.def.dir ?? 1), s = timeOf(f, w, z, -1.5), g = (f.crestX(w, z + 0.5, s) - f.crestX(w, z - 0.5, s)), c = f.contact(f.crestX(w, z, s), 99, z, s).surface; E.push(Math.abs(c.w + g * c.u) / Math.hypot(c.u, c.w)); }
+  for (const k of KEYS) { const f = smooth(k), w = f.wave(2), E = []; for (let i = 0; i < 20; i++) { const z = w.zp + (0.35 + 0.03 * i) * f.def.reach * -Math.sign(f.def.dir ?? 1), s = timeOf(f, w, z, -1.5); if (f.def.beach && f.clock(w, z, s).life < 1) continue; const g = (f.crestX(w, z + 0.5, s) - f.crestX(w, z - 0.5, s)), c = f.contact(f.crestX(w, z, s), 99, z, s).surface; E.push(Math.abs(c.w + g * c.u) / Math.hypot(c.u, c.w)); }
     sorted(E); t.diagnostic(`${k}: off by ${at(E, 0.5).toFixed(3)} of the speed, worst ${E.at(-1).toFixed(3)}`); assert.ok(at(E, 0.5) < 0.25, `${k} ${at(E, 0.5)}`); }
 });
 // Counts water instead of differencing it: what flows through an upright cut must equal the change of volume shoreward of it, taken from the drawn surface alone. Before landing, one section, neighbours far away.
@@ -130,7 +131,7 @@ test('no speed blows up, and air is air, also where drawn sheets cross', t => {
 });
 // With w: the surface must move with the water in three dimensions, y_t + u y_x + w y_z = v. Along the reef, before landing. A w that is not matched by a smaller u fails this.
 test('the surface moves with the water in three dimensions', t => {
-  const LIMIT = { teahupoo: 0.28, pipeline: 0.08, mavericks: 0.12, nazare: 0.12 }; for (const k of KEYS) { const f = smooth(k), r = rng(31), w = f.wave(4), L = w.L; let a = 0, b = 0, n = 0; for (let i = 0; i < 2500; i++) { const z = w.zp + (r() - 0.5) * 2 * f.def.reach, s = timeOf(f, w, z, -4 + r() * (w.td + 4)), j = f.joints(w, z, s), x = j.crest + (r() * 3 - 1.5) * L, h = f.layers(x, z, s); if (j.open > 0.02 || j.te > w.td || h.length > 1) continue;
+  const LIMIT = { teahupoo: 0.28, pipeline: 0.08, mavericks: 0.12, nazare: 0.12 }; for (const k of KEYS) { const f = smooth(k), r = rng(31), w = f.wave(4), L = w.L; let a = 0, b = 0, n = 0; for (let i = 0; i < 2500; i++) { const z = w.zp + (r() - 0.5) * 2 * f.def.reach, s = timeOf(f, w, z, -4 + r() * (w.td + 4)), j = f.joints(w, z, s), x = j.crest + (r() * 3 - 1.5) * L, h = f.layers(x, z, s); if (j.open > 0.02 || j.te > w.td || f.def.beach && j.life < 1 || h.length > 1) continue;
     const d = 0.02 * L, dt = 0.02 * w.tu, Y = (p, q, m) => { const g = f.layers(x + p, z + q, s + m); return g.length > 1 ? NaN : g[0].y; }, yx = (Y(d, 0, 0) - Y(-d, 0, 0)) / (2 * d), yz = (Y(0, d, 0) - Y(0, -d, 0)) / (2 * d), yt = (Y(0, 0, dt) - Y(0, 0, -dt)) / (2 * dt); if (!(Math.abs(yx) < 1.5) || !Number.isFinite(yz + yt)) continue; a += (yt + h[0].u * yx + h[0].w * yz - h[0].v) ** 2; b += h[0].v ** 2; n++; }
     const e = Math.sqrt(a / b); t.diagnostic(`${k}: ${(100 * e).toFixed(1)}% of the upward speed, ${n} points`); assert.ok(n > 300 && e < LIMIT[k], `${k} ${e} ${n}`); }
 });

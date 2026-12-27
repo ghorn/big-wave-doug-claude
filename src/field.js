@@ -1,8 +1,8 @@
 // The wave, as a pure function of time. The same maths runs in src/shaders.js on the GPU;
 // tests/parity checks that the two agree. Nothing here keeps state, so any instant can be
 // evaluated directly: seek, replay, rollback and network sync need no history.
-import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, rowOf, tauOf } from './layout.js';
-import { BREAKS } from './breaks.js'; import { flowOf, outline, flowAt, bedAt, steep } from './flow.js'; import { makeRough, sea, span, gains, shelfOf, shelf, lower, boil, TILE } from './rough.js';
+import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, SETTLE, rowOf, tauOf } from './layout.js';
+import { BREAKS } from './breaks.js'; import { flowOf, outline, flowAt, bedAt, steep } from './flow.js'; import { makeRough, sea, span, spread, gains, shelfOf, shelf, lower, boil, TILE } from './rough.js';
 export const G = 9.81, CH = 8;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f;
 export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -25,7 +25,7 @@ export function plan(atlas) {
   plans.set(atlas, P = { runs, r0, r1 }); return P;
 }
 // Scratch for queries. Reused, never read before it is written, except that a crest already worked out for the same wave, z and t is not worked out again.
-const tilt = { x: 0, t: 0, a: 0, k: 1, s: 0, e: 0 }, J0 = () => ({ tau: 0, te: 0, open: 0, along: 0, xr: 0, amp: 0, shift: 0, row: 0, crest: 0, prev: 0, next: 0, front: 0, rear: 0 }), P0 = () => ({ D: 0, label: 0, x: 0, y: 0, u: 0, v: 0, col: 0, row: 0, k: 0 });
+const tilt = { x: 0, t: 0, a: 0, k: 1, s: 0, e: 0 }, J0 = () => ({ tau: 0, te: 0, open: 0, along: 0, xr: 0, amp: 0, shift: 0, row: 0, crest: 0, prev: 0, next: 0, front: 0, rear: 0, life: 1, push: 1 }), P0 = () => ({ D: 0, label: 0, x: 0, y: 0, u: 0, v: 0, col: 0, row: 0, k: 0 });
 const slots = Array.from({ length: 8 }, () => ({ w: null, z: 0, t: 0, j: J0() })), hits = Array.from({ length: COLS }, () => ({ y: 0, nx: 0, ny: 0, nz: 0, u: 0, v: 0, w: 0, turbulence: 0, dx: 0, dy: 0, du: 0, dv: 0, dw: 0, ry: 0, ru: 0, rv: 0, col: 0, tau: 0, td: 0, wave: null, up: true })), pa = P0(), pb = P0(), ja = J0(), jb = J0();
 // Columns of one slice, worked out as they are asked for and kept for the last few slices: x y l row = the smooth section, X Y = with the chop and steps on it, q tx f = squeeze, how level, blend between waves, g b k = gains().
 const slice = () => ({ w: null, z: 0, t: 0, rag: 0, j: null, id: 0, had: new Int32Array(COLS), got: new Int32Array(COLS), ...Object.fromEntries(['x', 'y', 'l', 'row', 'X', 'Y', 'q', 'tx', 'ty', 'f', 'g', 'b', 'k'].map(k => [k, new Float64Array(COLS)])) }), slices = Array.from({ length: 8 }, slice); let turn = 0, stamp = 0;
@@ -47,8 +47,12 @@ export class WaveField {
     this.tan = Math.tan(clamp(s.angle, 12, 75) * Math.PI / 180);
     this.ia = this.atlas.index[b.sec[0]]; this.ib = this.atlas.index[b.sec[1]];
     this.tda = this.atlas.sections[this.ia].td; this.tdb = this.atlas.sections[this.ib].td;
+    // The surge that a broken wave turns into. Without one: no hold, and it goes on at swell speed once it is flat.
+    // A big wave ends up about 6.5 m further in for each metre of L it has over the one before, so close, uneven sets must run faster or they would overtake.
+    const catchUp = (6.5 * Math.abs(s.sets) * (0.9 * b.setDepth + 0.5 * b.jitter) + 1.4) * this.L / (s.period * Math.max(0.2, 1 - Math.abs(s.sets) * b.jitter));
+    this.surge = b.surge ? { ...b.surge, on: 1, speed: Math.min(this.C, Math.max(b.surge.speed, catchUp)) } : { hold: 18, speed: this.C, last: 1e9, edge: 1e4, on: 0 };
     // How many waves behind the newest one can still be standing somewhere on the reef.
-    const r = b.reach + b.channel; this.before = Math.max(1, Math.ceil(((Math.hypot(r, b.peakWidth) - b.peakWidth) * this.tan / this.C + 14 * Math.sqrt(this.L * 1.2 / G)) / s.period));
+    const r = b.reach + b.channel, old = b.surge ? b.surge.hold * Math.sqrt(this.L * 1.2 / G) + b.surge.last : 14 * Math.sqrt(this.L * 1.2 / G); this.before = Math.max(1, Math.ceil(((Math.hypot(r, b.peakWidth) - b.peakWidth) * this.tan / this.C + old) / s.period));
     this.R = makeRough(b, s); this.lag = this.slowest(); this.plan = plan(this.atlas); this.flow = flowOf(this.atlas, this.ia, this.ib); this.cache = new Map(); return this;
   }
   // Swell schedule: wave i reaches the peak at T. Sets rise and fall in size.
@@ -69,8 +73,8 @@ export class WaveField {
     const { def: b, s, L, C } = this, spread = Math.abs(s.sets) * b.jitter * 0.25; let e0 = 1, e1 = 0; for (let k = 0; k < b.setSize; k++) { const e = Math.sin(Math.PI * (k + 0.7) / (b.setSize + 0.4)); e0 = Math.min(e0, e); e1 = Math.max(e1, e); }
     const dip = e => 1 - s.sets * b.setDepth * (1 - e), l0 = L * Math.max(0, Math.min(dip(e0), dip(e1)) - spread), l1 = L * (Math.max(dip(e0), dip(e1)) + spread), k0 = C * Math.sqrt(l0 / G), k1 = C * Math.sqrt(l1 / G), td = Math.max(this.tda, this.tdb);
     const x = r => Math.min(this.atlas.data[this.ia * this.atlas.stride + (r * WIDTH + META) * CH], this.atlas.data[this.ib * this.atlas.stride + (r * WIDTH + META) * CH]), low = v => Math.min(l0 * v, l1 * v); let m = T_PRE * k0 + low(x(0));
-    for (let r = 0; r < ROWS - 1; r++) { const te = r === ROWS - 2 ? Math.max(18, td + T_POST) : tauOf(r + 1, td); m = Math.min(m, -te * (te > 0 ? k1 : k0) + low(Math.min(x(r), x(r + 1)))); }
-    return m - 0.22 * k1;
+    for (let r = 0; r < ROWS - 1; r++) { const te = r === ROWS - 2 ? Math.max(this.surge.hold, td + T_POST) : tauOf(r + 1, td); m = Math.min(m, -te * (te > 0 ? k1 : k0) + low(Math.min(x(r), x(r + 1)))); }
+    const S = this.surge; return m - 0.22 * k1 - (S.on ? Math.max(...[l0, l1].map(l => C * S.last - this.run(S.last, Math.sqrt(G * l)))) : 0);
   }
   // Break clock at alongshore position z: everything that does not depend on the column.
   clock(w, z, t, o = {}) {
@@ -78,17 +82,25 @@ export class WaveField {
     const along = d * side, xr = along * this.tan;
     const n = 0.5 * Math.sin(z / 61 + w.seed * 1.7) + 0.3 * Math.sin(z / 23 + w.seed * 2.9) + 0.2 * Math.sin(z / 9.1 + w.seed * 4.3);
     const tau = (t - w.T - xr / this.C) / w.tu + 0.22 * n;
-    const open = smooth(b.reach - b.channel, b.reach + b.channel, zr >= 0 ? zr : -zr * (0.55 + 0.45 * b.back)), cap = mix(18, -1.5, Math.sqrt(open));
-    const te = softmin(tau, cap, 0.35);
+    const open = smooth(b.reach - b.channel, b.reach + b.channel, zr >= 0 ? zr : -zr * (0.55 + 0.45 * b.back)), cap = mix(this.surge.hold, -1.5, Math.sqrt(open));
+    const te = softmin(tau, cap, 0.35), late = (tau - softmin(tau, this.surge.hold, 0.35)) * w.tu; // late: seconds as a surge
     const wedge = b.wedge ? 1 + b.wedge * (Math.exp(-((zr / b.wedgeWidth) ** 2)) - 1) : 1;
     o.tau = tau; o.te = te; o.open = open; o.along = along; o.xr = xr - b.wrap * zr * zr;
-    o.amp = wedge * (1 - 0.45 * open) * mix(0.62, 1, smooth(-13, -6, tau)) * this.life(tau, open);
-    o.shift = this.C * w.tu * (Math.min(te + T_PRE, 0) + (tau - te));
+    this.life(tau, open, late, z, o); if (b.beach) { const e = b.beach[0] + b.beach[1] * z, X = o.xr + w.L * Math.min(1.05 * tau, 0.66 + 0.745 * tau), f = 1 - smooth(e - mix(18, 45, smooth(1.5, 4, tau)), e + 8, X); o.life *= f; o.push *= f; } // where the crest is, to about 0.2 L
+    o.amp = wedge * (1 - 0.45 * open) * mix(0.62, 1, smooth(-13, -6, tau)) * o.life;
+    o.shift = this.C * w.tu * (Math.min(te + T_PRE, 0) + (tau - te)) - (this.surge.on ? this.C * late - this.run(late, Math.sqrt(G * w.L)) : 0);
     return o;
   }
-  life(tau, open) { return 1 - smooth(mix(10, 6, open), mix(14, 9, open), tau); } // a broken section dies sooner off the end of the reef
-  // 1 inside a wave's strip, 0 at the joints with its neighbours, where both must agree on the wind chop.
-  fade(j, x) { return smooth(0, 0.8 * (j.crest - j.rear), x - j.rear) * smooth(0, 0.8 * (j.front - j.crest), j.front - x); }
+  // life: share of its height a wave still has. A broken section dies sooner off the end of the reef; over a shallow bottom it lives on as a surge that shrinks as it runs.
+  // push: the same for its speed. The water gets shallower with the surge, so speed falls only with the root of height.
+  life(tau, open, late, z, o) {
+    const S = this.surge, a = 1 - smooth(mix(10, 6, open), mix(14, 9, open), tau); o.life = o.push = a; if (!S.on) return;
+    const p = Math.pow(Math.max(0, 1 - late / S.last), 0.6), keep = a + (1 - a) * (1 - smooth(S.edge, S.edge + 70, z)) * (1 - smooth(0.02, 0.4, open)); o.push = keep * p; o.life = keep * p * p;
+  }
+  // Metres a surge has run after s seconds. sp is sqrt(g L). Once flat it goes back to swell speed, so that waves stay in order.
+  run(s, sp) { const S = this.surge; return S.speed * s + (0.8 * sp - S.speed) * SETTLE * (1 - Math.exp(-s / SETTLE)) + (this.C - S.speed) * Math.max(0, s - S.last); }
+  // How far the wind chop moves with the water: 1 inside a wave's strip, 0 at the joints with its neighbours, where both must agree on it, and 0 once the wave is gone.
+  fade(j, x) { return j.life * smooth(0, 0.8 * (j.crest - j.rear), x - j.rear) * smooth(0, 0.8 * (j.front - j.crest), j.front - x); }
   // Alongshore position where the break clock reads tau on the down-the-line side (inverse of clock(), without its ragged term).
   peelZ(w, t, tau, { min = 0, max = this.def.reach } = {}) {
     const b = this.def, along = this.C * (t - w.T - tau * w.tu) / this.tan, d = Math.max(0, along) + b.peakWidth, zr = clamp(Math.sqrt(d * d - b.peakWidth ** 2), min, max);
@@ -118,7 +130,7 @@ export class WaveField {
   // The same column with the chop and steps on it: moved along the normal of the section, straight up at the joints.
   bumpy(s, c) {
     if (s.got[c] === s.id) return; s.got[c] = s.id; const k = span(c), a = Math.max(0, c - k), b = Math.min(COLS - 1, c + k); this.smooth(s, a); this.smooth(s, c); this.smooth(s, b);
-    const { w, j, z, t } = s, R = this.R, x = s.x[c], ex = s.x[b] - s.x[a], ey = s.y[b] - s.y[a], l = Math.sqrt(ex * ex + ey * ey), ok = l > 1e-4, tx = ok ? ex / l : 1, ty = ok ? ey / l : 0, q = ok ? clamp(Math.abs(s.l[b] - s.l[a]) / l, 0.25, 4.5) : 1, f = this.fade(j, x); let h = 0; gain.g = gain.b = gain.k = 0;
+    const { w, j, z, t } = s, R = this.R, x = s.x[c], ex = s.x[b] - s.x[a], ey = s.y[b] - s.y[a], l = Math.sqrt(ex * ex + ey * ey), f = this.fade(j, x), ok = spread(l, f), tx = ok ? mix(1, ex / l, ok) : 1, ty = ok ? ok * ey / l : 0, q = ok ? mix(1, clamp(Math.abs(s.l[b] - s.l[a]) / l, 0.25, 4.5), ok) : 1; let h = 0; gain.g = gain.b = gain.k = 0;
     s.tx[c] = tx; s.ty[c] = ty; s.f[c] = f; if (R.on) { gains(R, x, z, c, j.te, w.td, q, tx, f, gain); if (gain.k > 0) { h = gain.g * this.waves(x, s.l[c], z, t, f); if (w.shelf) h += gain.k * lower(gain.q, tx, ty, f) * shelf(w.shelf, s.l[c], z, j.te, w.td, 0); if (R.boils.length) h += gain.k * boil(R, x, z, t); } }
     s.q[c] = q; s.g[c] = gain.g; s.b[c] = gain.b; s.k[c] = gain.k; s.X[c] = x - (c && c < COLS - 1 ? h * ty * f : 0); s.Y[c] = s.y[c] + h * tx;
   }
@@ -126,7 +138,7 @@ export class WaveField {
   point(w, j, col, z, t, o = {}, rag = this.ragged(w, j, z)) {
     // Near the joints the wave is faded out. The fade runs along with the waves, at C, and the water has to rise and fall with it.
     const s = this.slice(w, j, z, t, rag); this.bumpy(s, col); const row = s.row[col], sp = Math.sqrt(G * w.L), D = this.atlas.data, S = this.atlas.stride, r0 = Math.floor(row), f = row - r0, at = (r0 * WIDTH + col) * CH, a = this.ia * S + at, b = this.ib * S + at, x = s.x[col], E = 0.9 * w.L, ta = smooth(0, E, x - j.rear), tb = smooth(0, E, j.front - x), taper = ta * tb, lift = taper < 1 ? w.L * j.amp * blend(D, a + 1, b + 1, f, w.m) * (tb * steep(x - j.rear, E) - ta * steep(j.front - x, E)) : 0;
-    o.label = s.l[col]; o.x = s.X[col]; o.y = s.Y[col]; o.row = row; o.k = taper * this.life(j.tau, j.open); o.u = sp * o.k * blend(D, a + 2, b + 2, f, w.m); o.v = sp * j.amp * taper * blend(D, a + 3, b + 3, f, w.m) + lift * (o.u - this.C); o.col = col; return o;
+    o.label = s.l[col]; o.x = s.X[col]; o.y = s.Y[col]; o.row = row; o.k = taper * j.push; o.u = sp * o.k * blend(D, a + 2, b + 2, f, w.m); o.v = sp * o.k * (j.life > 0 ? j.amp / j.life : 1) * blend(D, a + 3, b + 3, f, w.m) + lift * (o.u - this.C); o.col = col; return o;
   }
   // How the reef's zero (in x) and the break clock change along z. Measured from clock(), so it follows any change made there.
   // k: the sections run along x, but the water moves across the crest line, which slants by s metres in x per metre of z. A slice longer by sqrt(1 + s^2) than the true cross-section
@@ -225,7 +237,7 @@ export class WaveField {
     // Water starts at each upward sheet and ends at each downward one. Counting them stays right where drawn sheets cross, as they do for a moment while the tube closes.
     const n = this.cross(x, z, t), { w, j } = this.strip(x, z, t); let k = -1, sheets = 0; while (k + 1 < n && hits[k + 1].y >= y) sheets += hits[++k].up ? 1 : -1;
     const air = sheets <= 0; if (air) while (k + 1 < n && (sheets += hits[++k].up ? 1 : -1) <= 0); else while (!hits[k].up) k--; // k: the surface of the water that the point is in, or of the next water below it
-    const L = w.L, A = this.life(j.tau, j.open) > 0 ? j.amp / this.life(j.tau, j.open) : 1, X = (x - j.xr - j.shift) / L, S = this.atlas.sections; o.bed = L * A * mix(bedAt(S[this.ia], X), bedAt(S[this.ib], X), w.m);
+    const L = w.L, A = j.life > 0 ? j.amp / j.life : 1, X = (x - j.xr - j.shift) / L, S = this.atlas.sections; o.bed = L * A * mix(bedAt(S[this.ia], X), bedAt(S[this.ib], X), w.m);
     o.air = air; o.depth = hits[k].y - y; o.u = o.v = o.w = o.turbulence = 0;
     // The bumps carry the water under them along and fade with depth, each kind at the rate of its average length. Below them the flow is that of the smooth wave, taken where this water would be without them.
     if (air) return o; const h = hits[k], e = Math.exp(-this.R.k * o.depth), r = Math.exp(-TILE.decay * o.depth); if (h.col >= 0) { this.slant(w, z, t); flowAt(outline(this, w, j, z, t, RAG, rowOf2), L, x - h.dx * e, Math.max(y - h.dy * e - h.ry * r, o.bed), tilt.x, tilt.t, o, tilt.k); }

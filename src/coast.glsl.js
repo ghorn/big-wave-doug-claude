@@ -1,5 +1,5 @@
 // Draws the land of src/coast.js: hills with their own light and shade, trees and houses near the water, and the same land in the reflection map.
-import { PROP_VS } from './ground.js'; import { SKY_VS, SKY_FN, NOISE, TONE, FOAM_FS } from './shaders.js'; import { HAZE } from './haze.js'; import { Coast, coastMesh, sectorSeen } from './coast.js'; import { standing, plantAtlas } from './plants.js';
+import { HEX_GLSL, MEAN } from './hex.js'; import { PROP_VS } from './ground.js'; import { SKY_VS, SKY_FN, NOISE, TONE, FOAM_FS } from './shaders.js'; import { HAZE } from './haze.js'; import { Coast, coastMesh, sectorSeen } from './coast.js'; import { standing, plantAtlas } from './plants.js';
 // Largest error of the mesh, as an angle seen from the break; and trees.
 export const COAST_QUALITY = { high: { tol: 0.0008, plants: 1 }, medium: { tol: 0.0018, plants: 0.7 }, low: { tol: 0.0035, plants: 0.3 } };
 
@@ -26,8 +26,9 @@ void main(){vPos=aP-vec3(0,uAt.x,0);vU=(aU*(uSize-1.)+.5)/uSize;if(uAt.y==0.)gl_
  else{vec3 d=vPos-vec3(0,3,0);float r=length(d.xz);gl_Position=vec4(atan(d.z,d.x)*.31830989,uAt.y*atan(d.y,r)*.63661977,r/6e4*2.-1.,1);}}`;
 const FS = env => `#version 300 es
 precision highp float;precision highp int;in vec3 vPos;in vec2 vU;out vec4 o;uniform sampler2D uRelief,uColour,uCrowns,uGully,uFoam;uniform vec3 uEye;uniform float uExp,uMax;uniform vec2 uSize;
-${NOISE}${SKY_FN}${TONE}${HAZE}
-void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec4 R=texture(uRelief,vU),b1=texture(uCrowns,vPos.xz/170.),b3=texture(uCrowns,vPos.zx/47.+.3);vec3 c=pow(texture(uColour,vU+(b1.xy+b3.xy-1.)*5./uSize).rgb,vec3(2.2))*uMax; // the pattern also bends the colours by a few metres, or 10 m squares would melt into each other
+${NOISE}${SKY_FN}${TONE}${HAZE}${HEX_GLSL}
+const vec4 CROWNS=${MEAN.crowns},FOAM=${MEAN.foam};
+void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec4 R=texture(uRelief,vU),b1=hex(uCrowns,vPos.xz/170.,CROWNS),b3=hex(uCrowns,vPos.zx/47.+.3,CROWNS);vec3 c=pow(texture(uColour,vU+(b1.xy+b3.xy-1.)*5./uSize).rgb,vec3(2.2))*uMax; // the pattern also bends the colours by a few metres, or 10 m squares would melt into each other
  vec3 n=vec3(R.x*2.-1.,0.,R.y*2.-1.);n.y=sqrt(max(1.-dot(n,n),.02));
  float lum=dot(c,vec3(.3,.6,.1)),plant=smoothstep(.02,.20,(c.g-max(c.r,c.b))/max(c.g,1e-3)),tree=plant*smoothstep(.085,.045,lum),side=smoothstep(.93,.62,n.y),flank=n.z*n.z/(n.x*n.x+n.z*n.z+1e-4);
  c*=mix(1.,.15/max(lum,.15),.75*smoothstep(8.,16.,vPos.y)); // white roofs and bare lots smear over the ground: held down where no beach can be

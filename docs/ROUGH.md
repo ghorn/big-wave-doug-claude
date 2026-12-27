@@ -5,7 +5,7 @@
 | Part | Size | Moves the mesh | Felt by `contact()` | Seen |
 |---|---|---|---|---|
 | Chop | 8 waves, 6-25 m long; Nazaré adds 26-37 m | yes | yes | outline and light |
-| Ripples | 40 waves, 0.8-6 m, on a 24 m tile that slides downwind at 1.8 m/s | no, too fine for it | yes | light |
+| Ripples | 40 waves, 0.8-6 m, on a 24 m tile, shown in [random patches](TILING.md), that slides downwind at 1.8 m/s | no, too fine for it | yes | light |
 | Shelves | one step on some waves | yes | yes | outline and light |
 | Boils | fixed spots over the reef | yes | yes | relief, a slick and a ring of small waves |
 | Finest ripples | under 1 m, the old detail texture | no | no | light |

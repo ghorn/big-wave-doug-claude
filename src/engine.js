@@ -118,7 +118,7 @@ export class WaveEngine {
   // Phases are worked out here, in double precision, so the bumps stay smooth however long the page has been open.
   bumpUniforms(u, t) {
     const gl = this.gl, R = this.field.R, P = phases(R, t), q = this.bumpData ||= Array.from({ length: 4 }, () => new Float32Array(8)), B = new Float32Array(8); R.w.forEach((m, i) => { q[0][i] = m.kx; q[1][i] = m.kz; q[2][i] = m.a; q[3][i] = P[i]; }); R.boils.forEach((b, i) => B.set([b[0], b[1], b[2], pulse(b, t)], i * 4));
-    [u.uRx, u.uRz, u.uRa, u.uRp].forEach((l, i) => gl.uniform4fv(l, q[i])); gl.uniform4f(u.uRg, R.S, R.X, R.face, R.ripple); gl.uniform1f(u.uRb, R.limit); gl.uniform4fv(u.uBo, B); if (u.uRr) gl.uniform4f(u.uRr, R.cos / TILE.size, R.sin / TILE.size, TILE.drift * t / TILE.size % 1, 2 * ripples().top * TILE.size);
+    [u.uRx, u.uRz, u.uRa, u.uRp].forEach((l, i) => gl.uniform4fv(l, q[i])); gl.uniform4f(u.uRg, R.S, R.X, R.face, R.ripple); gl.uniform1f(u.uRb, R.limit); gl.uniform4fv(u.uBo, B); if (u.uRr) gl.uniform4f(u.uRr, R.cos / TILE.size, R.sin / TILE.size, TILE.drift * t / TILE.size % 256, 2 * ripples().top * TILE.size);
   }
   bind(prog, units) { const gl = this.gl; units.forEach(([name, t, array], i) => { if (!prog.u[name]) return; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(array ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, t); gl.uniform1i(prog.u[name], i); }); }
   // Local interaction layer: ripples and foam that live on the water itself (label coordinates).

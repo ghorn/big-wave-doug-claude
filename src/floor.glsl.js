@@ -31,7 +31,8 @@ highp vec4 floorRead(highp vec2 p, float lod) {
 highp vec3 floorNormal(highp vec2 p, highp float e, float lod) { return normalize(vec3(floorRead(p - vec2(e, 0), lod).x - floorRead(p + vec2(e, 0), lod).x, 2.0 * e, floorRead(p - vec2(0, e), lod).x - floorRead(p + vec2(0, e), lod).x)); }
 vec3 floorAlbedo(highp vec4 g, highp vec2 p, float lod) { // bottom colour with patchy variation, before light and water; call it after floorRead()
   highp vec2 m = floorMap(p) / ${TILE}.0; float a = 0.6 * floorFine.y - 0.4 * floorFine.x, b = textureLod(uFloorT, mat2(0.31, 0.17, -0.17, 0.31) * m, max(lod - 1.5, 0.0)).g; // turned and stretched, so the 128 m tile does not show
-  float grow = clamp(g.w * (0.85 + 0.30 * a + 0.25 * b), 0.0, 1.0), sand = clamp(g.z * 1.4 - 0.2 + 0.10 * a, 0.0, 1.0);
+  float d = g.z > 0.02 && g.z < 0.98 ? textureLod(uFloorT, mat2(-2.3, 3.1, -3.1, -2.3) * m, max(lod + 1.95, 0.0)).g : 0.0; // finer still, for the edges of the sand
+  float grow = clamp(g.w * (0.85 + 0.30 * a + 0.25 * b), 0.0, 1.0), sand = smoothstep(0.24, 0.76, g.z + 4.0 * g.z * (1.0 - g.z) * (0.22 * a + 0.20 * b + 0.30 * d)); // an edge wanders inside the square it falls in, or 10 m cells of the survey would show
   return mix(mix(uFloorLook[1], uFloorLook[2], grow) * (1.0 + 0.16 * a + 0.12 * b), uFloorLook[0] * (1.0 + 0.05 * a), sand);
 }
 `;

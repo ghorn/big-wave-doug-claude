@@ -1,6 +1,6 @@
 // The drawn ground: beach, cliffs, rocks and the reef's edge as real geometry from the seafloor map, plus the few buildings that stand on them.
 // What lies under water is drawn by the water itself (WATER_FS in src/shaders.js); this mesh starts a little below the waterline, so rocks bare as the water drops.
-import { cover } from './floor.js'; import { FLOOR_GLSL } from './floor.glsl.js'; import { TONE, NOISE, SKY_FN } from './shaders.js'; import { HAZE } from './haze.js';
+import { cover } from './floor.js'; import { FLOOR_GLSL } from './floor.glsl.js'; import { TONE, NOISE, SKY_FN } from './shaders.js'; import { HAZE } from './haze.js'; import { HEX_GLSL, MEAN } from './hex.js';
 // Lines of the mesh along x and z in the map's own axes, as [from, to, step]: fine where the shore is. They stop at the map's edge, where src/coast.js takes over, point for point.
 // wet: height the swash keeps dark, metres. green: plants grow shoreward of map x = green[0] and above green[1] metres. Both assumed, not surveyed.
 export const GROUNDS = {
@@ -61,10 +61,11 @@ void main(){vPos=aP-vec3(0,uDrop,0);vN=vec3(-aS.x,1,-aS.y);vG=vec4(vPos.y,0,aS.z
 export const LAND_FS = `#version 300 es
 precision highp float;precision highp int;
 in vec3 vPos;in vec3 vN;in vec4 vG;in vec2 vU;out vec4 o;uniform vec2 uGreen;uniform sampler2D uColour;uniform float uMax; // the satellite's colours (src/coast.js), 0 until they have loaded
-${FLOOR_GLSL}${LIT}${TONE}
+${FLOOR_GLSL}${LIT}${TONE}${HEX_GLSL}
+const vec4 FOAM=${MEAN.foam};
 void main(){vec3 V=uEye-vPos,gx=dFdx(vPos),gy=dFdy(vPos);float dist=length(V),y=vPos.y,lod=log2(max(length(gx.xz),length(gy.xz))+1e-4);V/=dist;vec2 m=floorMap(vPos.xz);
  floorFine=textureLod(uFloorT,(m+.5)/128.,max(lod,0.)).rg;vec3 n=normalize(vN),c=floorAlbedo(vG,vPos.xz,lod);float side=smoothstep(.85,.55,n.y),rock=1.-clamp(vG.z,0.,1.);
- vec4 r0=texture(uFoam,(m*mat2(.8,.6,-.6,.8))*.0113+.3),r1=mix(texture(uFoam,m*.043),r0,.7*smoothstep(uGr.z*2.,uGr.z*4.,y)),r2=mix(texture(uFoam,vec2(vPos.x,y*1.5)*.035),texture(uFoam,vec2(vPos.z,y*1.5)*.035+.3),n.x*n.x/(n.x*n.x+n.z*n.z+1e-4));float fine=textureLod(uFoam,(side>.5?vec2(m.x+m.y,y*1.4):m)*.19,max(lod+6.6,0.)).a,grit=mix(r1.a+.35*r1.r,r2.a+.4*r2.r,side)*(.5+.9*fine); // cracks and blocks; steep faces are layered
+ vec4 r0=texture(uFoam,(m*mat2(.8,.6,-.6,.8))*.0113+.3),r1=mix(hex(uFoam,m*.043,FOAM),r0,.7*smoothstep(uGr.z*2.,uGr.z*4.,y)),r2=mix(hex(uFoam,vec2(vPos.x,y*1.5)*.035,FOAM),hex(uFoam,vec2(vPos.z,y*1.5)*.035+.3,FOAM),n.x*n.x/(n.x*n.x+n.z*n.z+1e-4));float fine=textureLod(uFoam,(side>.5?vec2(m.x+m.y,y*1.4):m)*.19,max(lod+6.6,0.)).a,grit=mix(r1.a+.35*r1.r,r2.a+.4*r2.r,side)*(.5+.9*fine); // cracks and blocks; steep faces are layered
  c*=mix(1.+.12*(r1.b-.5),.25+.95*grit,rock);
  float sway=floorFine.y,wet=1.-smoothstep(uGr.z*.55,uGr.z,y+.18*uGr.z*(sway+2.*r1.b-1.)),green=smoothstep(0.,7.,m.x-uGreen.x+4.*sway)*smoothstep(0.,2.5,y-uGreen.y+sway+(uGreen.x>0.?clamp(.15*(m.x-uGreen.x-15.),0.,4.):0.))*(1.-side);
  float leaf=0.;if(uMax>0.){vec3 q=pow(texture(uColour,(vU+.5+(vec2(r1.b,r1.a)-.5)*3.)/vec2(textureSize(uColour,0))).rgb,vec3(2.2))*uMax;leaf=smoothstep(.02,.2,(q.g-max(q.r,q.b))/max(q.g,1e-3));float lum=dot(q,vec3(.3,.6,.1));q=mix(q,c,.8*(1.-rock)*(1.-leaf)*smoothstep(.07,.14,lum))*mix(1.,.5+fine,.8*smoothstep(.2,.09,lum)*(1.-rock));q=mix(q,q*vec3(1.17,1.05,.76),leaf);c=mix(c,q*mix(mix(.85+.3*r1.b,.35+.95*grit,rock),.5+.5*r1.b+.5*r0.a,leaf),smoothstep(uGr.z*1.3,uGr.z*3.2,y)*(1.-.45*rock*(1.-leaf)));}else

@@ -1,7 +1,7 @@
 // Bumps on the water: one list for the CPU (src/field.js) and the GPU (SURFACE and WATER_FS in src/shaders.js). docs/ROUGH.md says what is measured and what is assumed.
 // Chop: eight plane waves, 6 to 37 m long, which move the drawn surface and everything on it. Ripples: a 24 m tile of shorter waves sliding downwind, too fine for the mesh; they are felt and shaded.
 // Steps: a shelf that climbs the face of some waves, and boils that stay over one spot of the reef. All of it is displaced along the surface normal, in the plane of the section.
-import { surfaceWind, KNOT } from './wind.js';
+import { surfaceWind, KNOT } from './wind.js'; import { hexes } from './hex.js';
 export const BANDS = [[26, 37], [12, 25], [6, 12], [3, 6], [1.5, 3], [0.8, 1.5]]; // metres
 export const CAP = { chop: 0.42, ripple: 0.36, step: 2.6 }; // steepest slope each part may reach, over the face it is on. A sine wave breaks near 0.45. For steps it is face and step together, 69 degrees
 export const TILE = { size: 24, n: 256, drift: 1.8, decay: 2.1 }; // metres, samples across, m/s downwind (the speed of a 2 m wave), 1/m below the surface
@@ -26,20 +26,26 @@ export function makeRough(def, s) {
   const a = W.dir * Math.PI / 180, from = Math.atan2(Math.sin(a), Math.abs(Math.cos(a))), n = c.light[0] ? [2, 3, 3] : [0, 4, 4], spread = [-0.62, 0.33, -0.2, 0.8, 0.5, -0.85, 0.12, -0.42], w = [];
   n.forEach((m, b) => { for (let i = 0; i < m; i++) { const [lo, hi] = BANDS[b], k = TAU / (lo * (hi / lo) ** ((i + 0.5) / m)), d = from + spread[w.length]; w.push({ kx: k * Math.cos(d), kz: k * Math.sin(d), k, a: hs[b] / 4 * Math.sqrt(2 / m), om: Math.sqrt(9.81 * k), p: TAU * hash(w.length, s.seed + 40) }); } });
   const S = w.reduce((q, m) => q + m.a * m.k, 0), e = w.reduce((q, m) => q + m.a * m.a, 0);
-  const R = { hs, on: r > 0, w, S, X: S ? w.reduce((q, m) => q + m.a * m.kx * m.kx / m.k, 0) / S : 0, k: e ? w.reduce((q, m) => q + m.a * m.a * m.k, 0) / e : 1, face: mix(c.face, 1, clamp(f, 0, 1)), ripple: hs[3], cos: Math.cos(a), sin: Math.sin(a), limit: CAP.ripple / ripples().top,
+  const R = { hs, on: r > 0, w, S, X: S ? w.reduce((q, m) => q + m.a * m.kx * m.kx / m.k, 0) / S : 0, k: e ? w.reduce((q, m) => q + m.a * m.a * m.k, 0) / e : 1, face: mix(c.face, 1, clamp(f, 0, 1)), ripple: hs[3], cos: Math.cos(a), sin: Math.sin(a), limit: CAP.ripple / (1.1 * ripples().top), // where two patches of the tile meet, their slopes can add up to a little more than the steepest in either
+   
     boils: r > 0 && def.boils || [], phase: new Float64Array(8), t: NaN, wind: W }; // boils: x, z, radius, height
   R.top = 1.5 * w.reduce((q, m) => q + m.a, 0) + 1.6 * hs[3] + R.boils.reduce((q, b) => Math.max(q, b[3]), 0) + (r > 0 && def.shelf ? def.shelf.height[1] : 0); return R;
 }
 export function phases(R, t) { if (R.t !== t) { R.t = t; for (let i = 0; i < 8; i++) R.phase[i] = (R.w[i].p - R.w[i].om * t) % TAU; } return R.phase; }
 export const pulse = (b, t) => b[3] * (0.7 + 0.3 * Math.sin(t * 1.05 + b[0])); // a boil swells and sinks
 
+const felt = { h: 0, x: 0, z: 0 };
+function patch(X, Z, g, gx, gz) { // one hexagon of the ripple tile, at X, Z tiles, with weight g and the weight's slope
+  const T = ripples().d, N = TILE.n; X *= N; Z *= N; const i = Math.floor(X), k = Math.floor(Z), f = X - i, e = Z - k, a = (k & N - 1) * N, b = (k + 1 & N - 1) * N, c = i & N - 1, d = i + 1 & N - 1, A = (a + c) * 3, B = (a + d) * 3, C = (b + c) * 3, D = (b + d) * 3, p0 = (1 - f) * (1 - e), p1 = f * (1 - e), p2 = (1 - f) * e, p3 = f * e, h = p0 * T[A + 2] + p1 * T[B + 2] + p2 * T[C + 2] + p3 * T[D + 2];
+  felt.h += g * h; felt.x += g * (p0 * T[A] + p1 * T[B] + p2 * T[C] + p3 * T[D]) + gx * h; felt.z += g * (p0 * T[A + 1] + p1 * T[B + 1] + p2 * T[C + 1] + p3 * T[D + 1]) + gz * h;
+}
+
 // w times the chop at (x, z). o, if given, collects: slope l along x (or along the label) and z, rate of rise v, orbital speed u and w; and the same for the ripples of unit strength: rh rl rz rv.
 export function sea(R, x, z, t, w, o) {
   const P = phases(R, t); let h = 0; if (!o) { for (let i = 0; i < 8; i++) { const m = R.w[i]; h += m.a * Math.sin(m.kx * x + m.kz * z + P[i]); } return w * h; }
   for (let i = 0; i < 8; i++) { const m = R.w[i], p = m.kx * x + m.kz * z + P[i], a = w * m.a, s = a * Math.sin(p), c = a * Math.cos(p), g = s * m.om / m.k; h += s; o.l += c * m.kx; o.z += c * m.kz; o.v -= c * m.om; o.u += g * m.kx; o.w += g * m.kz; }
-  const T = ripples().d, N = TILE.n, q = N / TILE.size, X = (R.cos * x + R.sin * z - TILE.drift * t) * q, Z = (R.cos * z - R.sin * x) * q, i = Math.floor(X), k = Math.floor(Z), f = X - i, g = Z - k, a = (k & N - 1) * N, b = (k + 1 & N - 1) * N, c = i & N - 1, d = i + 1 & N - 1, A = (a + c) * 3, B = (a + d) * 3, C = (b + c) * 3, D = (b + d) * 3;
-  const p0 = w * (1 - f) * (1 - g), p1 = w * f * (1 - g), p2 = w * (1 - f) * g, p3 = w * f * g, sx = p0 * T[A] + p1 * T[B] + p2 * T[C] + p3 * T[D], sz = p0 * T[A + 1] + p1 * T[B + 1] + p2 * T[C + 1] + p3 * T[D + 1];
-  o.rh += p0 * T[A + 2] + p1 * T[B + 2] + p2 * T[C + 2] + p3 * T[D + 2]; o.rl += R.cos * sx - R.sin * sz; o.rz += R.sin * sx + R.cos * sz; o.rv -= TILE.drift * sx; return h;
+  const S = TILE.size, X = (R.cos * x + R.sin * z - TILE.drift * t) / S, Z = (R.cos * z - R.sin * x) / S; felt.h = felt.x = felt.z = 0; hexes(X, Z, (dx, dz, g, gx, gz) => patch(X + dx, Z + dz, g, gx / S, gz / S)); const sx = w * felt.x, sz = w * felt.z;
+  o.rh += w * felt.h; o.rl += R.cos * sx - R.sin * sz; o.rz += R.sin * sx + R.cos * sz; o.rv -= TILE.drift * sx; return h;
 }
 
 // How many columns to each side the squeeze and the normal are measured over. At the crest columns are a few centimetres apart, as fine as the steps the atlas is stored in, and closer neighbours would make bumps jagged.

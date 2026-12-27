@@ -9,7 +9,7 @@ export function findChrome() {
   c.push('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium');
   const f = c.find(p => p && existsSync(p)); if (!f) throw new Error('No Chrome found. Set CHROME=/path/to/chrome.'); return f;
 }
-export async function serve(port = 8900 + Math.floor(Math.random() * 90)) {
+export async function serve(port = 8900 + Math.floor(Math.random() * 9000)) {
   const p = spawn(process.execPath, [join(root, 'tools/serve.mjs'), port], { stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((ok, no) => { p.stdout.once('data', ok); p.once('exit', () => no(new Error('server exited'))); }); return { url: `http://127.0.0.1:${port}/`, stop: () => p.kill() };
 }

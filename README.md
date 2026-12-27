@@ -68,4 +68,4 @@ The real seafloor, shore and rocks are drawn, above and below water. Give them t
 
 The corner map shows real depths, the waves now standing, the camera and the wind, and takes markers for riders and buoys. See [Map](docs/MAP.md).
 
-[Kinds of wave](docs/KINDS.md) · [Water velocity](docs/FLOW.md) · [Bumps](docs/ROUGH.md) · [Wind](docs/WIND.md) · [Debug views](docs/DEBUG.md) · [Seafloor](docs/FLOOR.md) · [Map](docs/MAP.md) · [Coastlines](docs/COAST.md) · [Solver](docs/RUST.md) · [Later spots](docs/ROADMAP.md) · [Results and limits](docs/RESULTS.md) · [Sources](docs/SOURCES.md)
+[Kinds of wave](docs/KINDS.md) · [Water velocity](docs/FLOW.md) · [Bumps](docs/ROUGH.md) · [Wind](docs/WIND.md) · [Debug views](docs/DEBUG.md) · [Seafloor](docs/FLOOR.md) · [Tiling](docs/TILING.md) · [Map](docs/MAP.md) · [Coastlines](docs/COAST.md) · [Solver](docs/RUST.md) · [Later spots](docs/ROADMAP.md) · [Results and limits](docs/RESULTS.md) · [Sources](docs/SOURCES.md)

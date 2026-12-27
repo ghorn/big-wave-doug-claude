@@ -1,6 +1,6 @@
 // The view from below the surface: the same wave mesh seen from its wet side, a patch of seafloor round the eye, bubbles under the whitewater, and murk behind it all.
 // Compiled on the first dive. Not a light simulation: light is dimmed for depth below still water, and shadows of waves and foam are left out.
-import { FLOOR_GLSL } from './floor.glsl.js'; import { SURFACE, NOISE, TONE } from './shaders.js'; import { LM } from './layout.js';
+import { HEX_GLSL, MEAN } from './hex.js'; import { FLOOR_GLSL } from './floor.glsl.js'; import { SURFACE, NOISE, TONE } from './shaders.js'; import { LM } from './layout.js';
 const N = 73, STEP = 1.6; // seafloor patch: vertices along a side, metres apart
 export function patchMesh() { const v = new Float32Array(N * N * 3), ix = []; for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = i - (N >> 1), b = j - (N >> 1), s = Math.max(Math.abs(a), Math.abs(b)); v[k++] = a * STEP * (1 + (s / 22) ** 2); v[k++] = b * STEP * (1 + (s / 22) ** 2); v[k++] = STEP * (1 + 3 * (s / 22) ** 2); if (i < N - 1 && j < N - 1) { const q = j * N + i; ix.push(q, q + N, q + 1, q + 1, q + N, q + N + 1); } } return { v, index: new Uint16Array(ix), n: ix.length }; }
 export const patchAt = eye => [0, 2].map(i => Math.round(eye[i] / STEP) * STEP); // whole steps, so the bottom does not swim as the eye moves
@@ -20,10 +20,11 @@ ${SEA}${TONE}
 void main(){vec4 a=uInv*vec4(vP,1,1);vec3 d=normalize(a.xyz/a.w);o=vec4(tone(murk(d)*shafts(d)),1);}`;
 export const CEIL_FS = `#version 300 es
 precision highp float;precision highp int;in vec3 vPos;in vec3 vN;in vec3 vT;in vec4 vUV;in vec4 vS;in vec4 vK;in vec4 vF;in vec4 vQ;out vec4 o;uniform sampler2D uDet,uEnv;
-${SEA}${TONE}
+${SEA}${TONE}${HEX_GLSL}
+const vec4 HALF=${MEAN.half};
 vec3 env(vec3 d,float lod){return textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),lod).rgb;}
 void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec2 uv=vUV.xy;float lk=1./sqrt(uSea.w/10.),t=uSea.z;
- vec2 s=(texture(uDet,uv*.047*lk+vec2(.013,.007)*t*lk).xy-.5)*.9+(texture(uDet,uv.yx*.171*lk-vec2(.021,.015)*t).xy-.5)*.7;s*=.42*exp(-dist/60.);
+ vec2 s=(hex(uDet,uv*.047*lk+vec2(.013,.007)*t*lk,HALF).xy-.5)*.9+(hex(uDet,uv.yx*.171*lk-vec2(.021,.015)*t,HALF).xy-.5)*.7;s*=.42*exp(-dist/60.);
  vec3 Nn=normalize(vN),n=normalize(Nn-s.x*vT-s.y*normalize(vec3(0,0,1)-Nn*Nn.z));if(dot(Nn,V)<0.)n=-n;float ci=max(dot(n,V),.03);n=normalize(n+V*(ci-dot(n,V)));
  float k=1.-1.7769*(1.-ci*ci);vec3 c=murk(reflect(-V,n)); // past the edge of the window the surface is a mirror
  if(k>0.){float ct=sqrt(k);vec3 T=normalize(-1.333*V+(1.333*ci-ct)*n);float F=.02+.98*pow(1.-ct,5.);vec3 q=T.y>0.?env(T,1.)+uSunCol*7.*smoothstep(.996,.9995,dot(T,uSun)):vec3(0);c=mix(mix(murk(-V)*1.6,q,smoothstep(-.12,.1,T.y)),c,F);}
@@ -37,9 +38,10 @@ in vec3 aG;uniform mat4 uVP;uniform vec2 uPatch;out vec3 vPos;out vec3 vN;out ve
 void main(){vec2 p=uPatch+aG.xy;float e=aG.z,l=log2(e);vec4 g=floorRead(p,l);vN=vec3(g.x-floorRead(p+vec2(e,0),l).x,e,g.x-floorRead(p+vec2(0,e),l).x);vG=g;vPos=vec3(p.x,g.x,p.y);gl_Position=uVP*vec4(vPos,1);}`;
 export const BED_FS = `#version 300 es
 precision highp float;precision highp int;in vec3 vPos;in vec3 vN;in vec4 vG;out vec4 o;uniform sampler2D uDet;
-${FLOOR_GLSL}${SEA}${TONE}
+${FLOOR_GLSL}${SEA}${TONE}${HEX_GLSL}
+const vec4 HALF=${MEAN.half};
 void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec2 m=floorMap(vPos.xz);float lod=log2(max(length(dFdx(vPos.xz)),length(dFdy(vPos.xz)))+1e-4),t=uSea.z,D=max(-vPos.y,0.);floorFine=textureLod(uFloorT,(m+.5)/128.,max(lod,0.)).rg;
- vec3 n=normalize(vN);float w=texture(uDet,m*.061+vec2(.017,.009)*t).b*texture(uDet,m.yx*.083-vec2(.013,.021)*t).b,net=1.+(pow(w*4.,2.)-1.1)*.55*exp(-.13*D)*max(n.y,0.); // light gathered by the ripples above
+ vec3 n=normalize(vN);float w=hex(uDet,m*.061+vec2(.017,.009)*t,HALF).b+hex(uDet,m.yx*.083-vec2(.013,.021)*t,HALF).b-1.,net=1.+(exp(-9.*w*w)/.61-1.)*.6*exp(-.13*D)*max(n.y,0.); // light gathered by the ripples above
  o=vec4(tone(through(floorAlbedo(vG,vPos.xz,lod)*down(D)*(.35+.65*max(n.y,0.))*net,-V,dist)),1);}`;
 // Air driven down where the lip lands and carried along under the roller. Stateless, like the spray: every puff leaves at its own moment of the break clock.
 export const BUBBLE_COUNT = 1500;

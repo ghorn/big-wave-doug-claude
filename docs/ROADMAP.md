@@ -2,6 +2,10 @@
 
 Not started. Four breaks come first: Teahupo'o, Pipeline, Mavericks and Nazaré.
 
+## Confirmed
+
+Maui is confirmed as a place; which spot is undecided.
+
 | Spot | Kind | What the engine needs that it lacks |
 |---|---|---|
 | Pe'ahi (Jaws) | Big reef right | New solved sections, reef and landmarks |
@@ -15,6 +19,19 @@ Not started. Four breaks come first: Teahupo'o, Pipeline, Mavericks and Nazaré.
 | Hood River, Oregon | Open water, wingfoil | River wind against current, which steepens the swell; river banks instead of open sea |
 | Maui north shore, **undecided** | Open water, wingfoil and downwind | Trade wind and swell, outer reef; see below |
 | Maui channel, **undecided** | Open water, downwind | Large open-ocean wind swell travelling with the rider |
+
+## Possible, not confirmed
+
+Ideas only. Do not start these without a decision.
+
+| Spot | Why it is interesting |
+|---|---|
+| Jeffreys Bay, South Africa | Fast, long right point |
+| Cloudbreak, Fiji | Long, powerful reef left |
+| Cortes Bank | Giant waves in open ocean, far from land |
+| Malibu or Waikiki | Mellow waves for learning |
+
+## Shared work
 
 Shared pieces, in useful order: the wind field, water velocity below the surface, an open-water sea made of many wave trains, then crossing waves.
 

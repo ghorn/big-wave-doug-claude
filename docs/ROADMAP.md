@@ -7,10 +7,26 @@ Not started. Four breaks come first: Teahupo'o, Pipeline, Mavericks and Nazaré.
 | Pe'ahi (Jaws) | Big reef right | New solved sections, reef and landmarks |
 | The Wedge | Shore-break peak | A second wave reflected off the jetty that crosses the first. Nazaré's crossing peaks need the same thing |
 | San Diego: Black's, Swami's | Beach peak; reef point right | Ordinary-size, softer waves; longer rides |
-| Santa Cruz | Point break, spot to choose | Long point-break peel over several sections |
-| San Francisco | Beach break, spot to choose | Shifting sandbar peaks |
+| Santa Cruz: Steamer Lane | Point break | Long point-break peel over several sections |
+| San Francisco: Ocean Beach | Beach break | Shifting sandbar peaks |
 | Crissy Field, 3rd Avenue | Open water, wingfoil | A wind-driven sea with no breaking wave, strong wind, tidal current |
-| Kahului Harbor | Surf and wingfoil | Wind, harbour walls |
-| Maui channel | Open water, downwind | Large open-ocean wind swell travelling with the rider |
+| Maui north shore, **undecided** | Open water, wingfoil and downwind | Trade wind and swell, outer reef; see below |
+| Maui channel, **undecided** | Open water, downwind | Large open-ocean wind swell travelling with the rider |
 
 Shared pieces, in useful order: the wind field, water velocity below the surface, an open-water sea made of many wave trains, then crossing waves.
+
+## Maui: undecided
+
+Candidates, all on the same stretch of north shore: Kanaha (one of the island's most popular wingfoil beaches), Ho'okipa (reef waves, best known for windsurfing) and Kahului Harbor (surf and wingfoil). The Maliko run is a downwind course of about 9.5 to 10 miles along that coast, ending at Kanaha or the harbour, so one long course might cover several of them. A Maui channel crossing would be a separate map. Not checked yet: exact positions, and whether one map can hold them at a useful scale.
+
+## Open water: what it has to do
+
+Realistic, not stylised. One gust field drives everything, so what you see is what the wing feels.
+
+- **Gusts at many time scales.** Fast ones, seconds long, make the ride lively. Slow ones, minutes long, are the wind picking up and dying down. They move downwind as patches.
+- **The water shows the wind.** Dark ripple patches appear almost at once under a gust. Whitecaps follow after a short delay, because waves must steepen and break first.
+- **Whitecaps come from real crests.** They start on steep crests of the wave field, travel with them, then leave foam that fades. How many there are depends on the local wind and on how developed the sea is. Published fits put the start near 3.7 m/s (7 knots), with cover rising roughly as the cube of the wind above that.
+- **The borderline test.** With wind just too light to foil, a rider sees whitecaps coming from upwind, waits, and pumps when they arrive. The test: whitecap cover upwind must predict the wind at the rider a little later, by the time the patch takes to travel, and lulls must look calmer.
+- **By place.** Short, steep chop where the wind has little distance to work (3rd Avenue); wind against tidal current steepens it (Crissy Field); long swell under wind sea on Maui.
+
+Sources for whitecap onset and cover: Goddijn-Murphy et al. 2011, Callaghan et al. 2008, Hwang and Sletten 2008, read as search excerpts only. Gust spectra and gust travel speed over water still need sources.

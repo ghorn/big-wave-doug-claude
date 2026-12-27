@@ -92,7 +92,9 @@ export class SeaFloor {
     const X = this.ax + this.c * x - this.s * z, Z = this.az + this.s * x + this.c * z, l = this.fine, w = l ? cover(l, X, Z) : 0; got[0] = got[1] = 0;
     if (w < 1) read(this.base, X, Z, 1 - w); if (w > 0) read(l, X, Z, w);
     const i = Math.floor(X), j = Math.floor(Z), f = X - i, g = Z - j, T = this.tile, M = TILE - 1, n = got[1], k = n < 0 ? 1 : 0, a = (j & M) * TILE * 2 + k, b = (j + 1 & M) * TILE * 2 + k, p = (i & M) * 2, q = (i + 1 & M) * 2;
-    return got[0] + Math.abs(n) * ((T[a + p] * (1 - f) + T[a + q] * f) * (1 - g) + (T[b + p] * (1 - f) + T[b + q] * f) * g) - this.tide;
+    const y = got[0] + Math.abs(n) * ((T[a + p] * (1 - f) + T[a + q] * f) * (1 - g) + (T[b + p] * (1 - f) + T[b + q] * f) * g) - this.tide;
+    // Past the map its edge goes on, but no land and no shallows: the bottom sinks by 12 m in each km, and land there is src/coast.js's. The same in floorBroad().
+    const o = this.base, u = Math.max(0, o.x0 - X, X - o.x0 - (o.w - 1) * o.cell), v = Math.max(0, o.z0 - Z, Z - o.z0 - (o.h - 1) * o.cell); if (!u && !v) return y; const d = Math.hypot(u, v), e = Math.min(1, d / 40); return y + Math.min(0, -0.012 * d - y) * e * e * (3 - 2 * e);
   }
   depth(x, z) { return -this.height(x, z); } // still water to the bottom; negative where the ground is dry
   normal(x, z, out = [0, 1, 0], e = 0.5) {
@@ -102,7 +104,7 @@ export class SeaFloor {
   kind(x, z) { const X = this.mapX(x, z), Z = this.mapZ(x, z), l = this.fine && cover(this.fine, X, Z) > 0.5 ? this.fine : this.base; return l.kind[clamp(Math.round((Z - l.z0) / l.cell), 0, l.h - 1) * l.w + clamp(Math.round((X - l.x0) / l.cell), 0, l.w - 1)]; }
   material(x, z) { return this.kind(x, z) & 3; }
   origin(x, z) { return this.kind(x, z) >> 2; } // how far to trust the spot; detail finer than a cell is always invented
-  inside(x, z) { const X = this.mapX(x, z), Z = this.mapZ(x, z), l = this.base; return X >= l.x0 && Z >= l.z0 && X <= l.x0 + (l.w - 1) * l.cell && Z <= l.z0 + (l.h - 1) * l.cell; } // beyond the map the edge value goes on
+  inside(x, z) { const X = this.mapX(x, z), Z = this.mapZ(x, z), l = this.base; return X >= l.x0 && Z >= l.z0 && X <= l.x0 + (l.w - 1) * l.cell && Z <= l.z0 + (l.h - 1) * l.cell; } // beyond the map see height()
   solid(x, y, z) { return y < this.height(x, z); } // the ground is a height field: no caves or overhangs
   // How far a ball of radius r sinks into the ground or into a wall beside it; 0 when clear. out gets the direction to push it.
   hit(x, y, z, r, out = [0, 1, 0]) {

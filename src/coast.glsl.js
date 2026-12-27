@@ -34,7 +34,7 @@ void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec4 R=texture(uRelief
  vec4 b1=texture(uCrowns,vPos.xz/170.),b2=mix(texture(uGully,vec2(vPos.z,vPos.y*.3)/780.+.3),texture(uGully,vec2(vPos.x,vPos.y*.3)/780.),flank); // crowns; and gullies that run down the slope, finer than the mesh
  float rib=side*max(tree,.7);vec2 s=(b1.xy-.5)*mix(.3,1.9,tree)+(b2.x-.5)*4.*rib*vec2(flank,1.-flank);
  float hole=mix(1.,.25+1.25*b1.b,tree)*mix(1.,.62+.85*b2.b,rib);
- if(side>.35&&tree<.9){vec4 f=mix(texture(uFoam,vec2(vPos.z,vPos.y*1.6)*.021+.3),texture(uFoam,vec2(vPos.x,vPos.y*1.6)*.021),flank);hole*=mix(1.,.35+1.0*f.a+.35*f.r,side*(1.-tree));} // bare steep ground is broken rock
+ if(side>.35&&tree<.9){vec4 f=mix(texture(uFoam,vec2(vPos.z,vPos.y*1.6)*.021+.3),texture(uFoam,vec2(vPos.x,vPos.y*1.6)*.021),flank);vec4 g=mix(texture(uFoam,vec2(vPos.z,vPos.y*2.)*.0047+.6),texture(uFoam,vec2(vPos.x,vPos.y*2.)*.0047+.2),flank);float k=side*(1.-plant);hole*=mix(1.,(.25+1.1*f.a+.4*f.r)*(.55+.8*g.a),k);c=mix(c,(lum*.6+.04)*vec3(1.08,.98,.84),.6*k);} // bare steep ground is broken rock
  n=normalize(n-vec3(s.x,0.,s.y)*.6);c*=hole;c=mix(c,c*vec3(1.35,1.12,.8),rib*smoothstep(.35,.75,b2.b+.3*b2.a-.15)); // sunlit ribs carry fern and grass, gullies dark forest
  float cloud=mix(1.,.38,uSkyP.y*smoothstep(.45,.95,texture(uFoam,vPos.xz/7300.+vec2(uSkyP.w*.0009,.1)).b)*2.); // shade of passing clouds
  float sun=max(dot(n,uSun),0.);sun=mix(sun,.25+.75*sun,.35*tree)*R.b*clamp(cloud,.3,1.);

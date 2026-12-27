@@ -1,22 +1,22 @@
 // Trees and houses near the water. Where they may stand comes from a 10 m land cover map (docs/COAST.md); each one's exact spot, size and shape is invented.
 const rand = s => () => { s = s + 0x6d2b79f5 >>> 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-// kinds: [picture, share, height from, to, width / height, only below this many metres of ground]. leaf: colour in full light, linear. house: wall colours, roof colours, share of 10 m built squares with a house, floors.
+// kinds: [picture, share, height from, to, width / height, only below this many metres of ground]. leaf: colour in full light, linear. house: wall colours, roof colours, share of 10 m built squares with a house, floors. bare: no invented house this close to the fort (x, z, metres).
 const PALM = 0, CROWN = 1, PINE = 2, CYPRESS = 3;
 export const PLACES = {
   teahupoo: { most: 1500, leaf: [0.050, 0.078, 0.022], kinds: [[PALM, 0.4, 11, 18, 0.62, 14], [CROWN, 0.6, 6, 12, 1.3, 1e4]], house: { walls: [[0.30, 0.29, 0.26], [0.22, 0.20, 0.16], [0.15, 0.20, 0.20]], roofs: [[0.13, 0.055, 0.04], [0.07, 0.10, 0.08], [0.17, 0.17, 0.17]], share: 0.3, tall: 1, green: true } },
   pipeline: { most: 1700, leaf: [0.050, 0.066, 0.022], kinds: [[PALM, 0.45, 9, 16, 0.62, 16], [CROWN, 0.55, 4, 9, 1.35, 1e4]], house: { walls: [[0.24, 0.22, 0.18], [0.16, 0.13, 0.10], [0.20, 0.22, 0.22]], roofs: [[0.10, 0.095, 0.09], [0.12, 0.085, 0.065], [0.08, 0.10, 0.09]], share: 0.45, tall: 1.5, green: true } },
   mavericks: { most: 1100, leaf: [0.036, 0.052, 0.022], kinds: [[CYPRESS, 0.7, 9, 16, 1.2, 1e4], [CROWN, 0.3, 6, 11, 1.1, 1e4]], house: { walls: [[0.27, 0.26, 0.24], [0.21, 0.19, 0.16], [0.18, 0.20, 0.21]], roofs: [[0.12, 0.11, 0.10], [0.16, 0.12, 0.09], [0.22, 0.21, 0.20]], share: 0.5, tall: 1.4, green: true } },
-  nazare: { most: 1500, leaf: [0.042, 0.058, 0.022], kinds: [[PINE, 0.85, 8, 15, 0.7, 1e4], [CROWN, 0.15, 4, 7, 1.2, 1e4]], house: { walls: [[0.66, 0.65, 0.61], [0.62, 0.60, 0.55], [0.55, 0.50, 0.40]], roofs: [[0.30, 0.10, 0.05], [0.26, 0.11, 0.065], [0.34, 0.14, 0.08]], share: 0.7, tall: 2.6 } },
+  nazare: { most: 1500, leaf: [0.042, 0.058, 0.022], kinds: [[PINE, 0.85, 8, 15, 0.7, 1e4], [CROWN, 0.15, 4, 7, 1.2, 1e4]], house: { walls: [[0.66, 0.65, 0.61], [0.62, 0.60, 0.55], [0.55, 0.50, 0.40]], roofs: [[0.30, 0.10, 0.05], [0.26, 0.11, 0.065], [0.34, 0.14, 0.08]], share: 0.7, tall: 2.6, bare: [902, 284, 130] } },
 };
 // near: the edge of the seafloor map's mesh, which stands on the map's own heights. share: part of the trees to keep.
 export function standing(coast, near, share = 1) {
   const { data: d, floor: F } = coast, P = PLACES[coast.key], [n, cell] = d.cover, w = n, h = 2 * n, C = d.plants, r = rand(11), at = (i, j) => i >= 0 && j >= 0 && i < w && j < h ? C[j * w + i] : 0, list = [], walls = [], out = []; if (!P) return { n: 0 };
   const ground = (x, z) => F.inside(x, z) ? F.height(x, z) : coast.height(x, z), place = (i, j) => { const X = d.at[0] + (i + r() - 0.5) * cell - F.ax, Z = d.at[1] + (j - n + r() - 0.5) * cell - F.az, x = F.c * X + F.s * Z, z = F.c * Z - F.s * X; return [x, ground(x, z), z]; };
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const c = C[j * w + i]; if (!c) continue; const D = Math.hypot(i, j - n) * cell; if (D < 120 || D > n * cell) continue; const ux = -i / (D / cell), uz = (n - j) / (D / cell), open = [1, 2].some(k => at(Math.round(i + ux * k), Math.round(j + uz * k)) !== 1);
-    if (c === 1) list.push([(open ? 0 : 0.75 + 0.9 * r()) + r() * 0.7 + D / 2600, i, j, open]); else { if (r() < P.house.share) walls.push([D / 1000 + r(), i, j]); if (P.house.green) { list.push([r() * 0.7 + D / 2600, i + 0.9 * ux, j + 0.9 * uz, true]); if (r() < 0.6) list.push([r() * 0.7 + D / 2600, i, j, true]); } } } // gardens, first on the side toward the sea
+    if (c === 1) list.push([(open ? 0 : 0.75 + 0.9 * r()) + r() * 0.7 + D / 2600, i, j, open]); else { if (r() < P.house.share) walls.push([D / 1000 + r(), i, j]); if (P.house.green) { list.push([r() * 0.7 + D / 2600, i + 0.7 * ux, j + 0.7 * uz, true]); if (r() < 0.6) list.push([r() * 0.7 + D / 2600, i, j, true]); } } } // gardens, first on the side toward the sea
   list.sort((a, b) => a[0] - b[0]); const pos = [], look = [];
   for (const [, i, j, open] of list.slice(0, Math.round(P.most * share))) { const p = place(i, j); if (p[1] < 1.6) continue; let q = r(), k; for (k of P.kinds) if ((q -= k[1]) < 0 && p[1] < k[5]) break; const H = k[2] + (k[3] - k[2]) * r() ** 1.3; pos.push(p[0], p[1] - 0.4, p[2], H); look.push(k[0], k[4] * (0.85 + 0.3 * r()), 0.72 + 0.5 * r(), r() < 0.5 ? -1 : 1); }
-  walls.sort((a, b) => a[0] - b[0]); for (const [, i, j] of walls.slice(0, 320)) { const p = place(i, j); if (p[1] > 2.4) house(out, p, P.house, r); }
+  walls.sort((a, b) => a[0] - b[0]); for (const [, i, j] of walls.slice(0, 320)) { const p = place(i, j); if (p[1] > 2.4 && !(P.house.bare && Math.hypot(p[0] - P.house.bare[0], p[2] - P.house.bare[1]) < P.house.bare[2])) house(out, p, P.house, r); }
   return { n: pos.length / 4, at: new Float32Array(pos), look: new Float32Array(look), leaf: P.leaf, house: out.length ? new Float32Array(out) : null };
 }
 // A box with a low pitched roof. Position, normal and colour of each corner, as PROP_VS reads them.

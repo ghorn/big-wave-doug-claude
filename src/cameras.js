@@ -56,11 +56,13 @@ const OWN = {
     follow: { eye: [1.65, 0.16, 2.05], target: [0.22, 0.31, -0.2], fov: 41 }, channel: { eye: [1.9, 0.17, 6.5], target: [0.12, 0.28, 0], fov: 14.5 },
     shore: { eye: [9.5, 0.30, 4.4], target: [0, 0.28, 0.2], fov: 18 },
     lineup: { eye: [-3.0, 1.3, 1.7], target: [0.7, 0.15, -0.3], fov: 42 }, // over the back of the wave to the rocks and the bluff behind them
+    coast: { target: [1.5, 1.6, -1.8] }, // the bluff in the picture, also on a phone held upright
   },
   nazare: {
     follow: { eye: [1.45, 0.14, 1.65], target: [0.28, 0.38, -0.2], fov: 46 }, channel: { eye: [2.3, 0.18, 6.5], target: [0.2, 0.30, 0], fov: 16 },
     shore: { from: [1500, 112, 534], target: [0, -0.25, 0], fov: 8.5 },        // long lens from high on the town's cliff: the fort and its lighthouse in front, the wave behind them
     lineup: { eye: [-2.8, 1.35, 2.2], target: [0.5, 0.25, -0.1], fov: 42 }, // back of the peak, headland and lighthouse beyond
+    coast: { target: [1.5, 1.5, 1.3] },
     drone: { eye: [4.4, 2.3, -5.4], target: [0.1, 0.3, 2.0], fov: 42 },    // from the cliff top by the lighthouse, wave running away north
   },
 };

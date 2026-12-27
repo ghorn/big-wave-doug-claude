@@ -1,7 +1,7 @@
 // Draws the land of src/coast.js: hills with their own light and shade, trees and houses near the water, and the same land in the reflection map.
-import { boxSeen, PROP_VS } from './ground.js'; import { SKY_VS, SKY_FN, NOISE, TONE, FOAM_FS } from './shaders.js'; import { HAZE } from './haze.js'; import { Coast, coastMesh, DROP } from './coast.js'; import { standing, plantAtlas } from './plants.js';
+import { PROP_VS } from './ground.js'; import { SKY_VS, SKY_FN, NOISE, TONE, FOAM_FS } from './shaders.js'; import { HAZE } from './haze.js'; import { Coast, coastMesh, sectorSeen } from './coast.js'; import { standing, plantAtlas } from './plants.js';
 // Largest error of the mesh, as an angle seen from the break; and trees.
-export const COAST_QUALITY = { high: { tol: 0.0008, plants: 1 }, medium: { tol: 0.0012, plants: 0.7 }, low: { tol: 0.003, plants: 0.3 } };
+export const COAST_QUALITY = { high: { tol: 0.0008, plants: 1 }, medium: { tol: 0.0018, plants: 0.7 }, low: { tol: 0.0035, plants: 0.3 } };
 
 // Once per break and sun: rg = slope of the ground, b = how much of the sun reaches it past the ridges, a = how much of the sky it sees.
 export const RELIEF_FS = `#version 300 es
@@ -86,10 +86,10 @@ export class CoastView {
   paint(u, unit) { const { gl } = this, c = this.coast; gl.uniform1f(u.uMax, c ? c.data.max : 0); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, this.tC); gl.uniform1i(u.uColour, unit); if (!c) return; const d = c.data, F = c.floor; gl.uniform4f(u.uCoast, d.a0, d.da, d.s0, c.ds); gl.uniform4f(u.uCoastR, d.d0, d.k, F.ax - d.at[0], F.az - d.at[1]); gl.uniform2f(u.uTurn, F.c, F.s); }
   // Before the water, so that the water it hides is not shaded. Returns the triangles drawn.
   draw(t, cam, vp) {
-    if (!this.coast) return 0; const { gl, e, mesh: m } = this, eye = cam.eye, runs = []; this.light(); for (const b of m.blocks) if (boxSeen(vp, b)) { const r = runs.at(-1); if (r && r.start + r.n === b.start) r.n += b.n; else runs.push({ start: b.start, n: b.n }); } this.calls = runs.length; if (!runs.length) return 0; let n = 0;
+    if (!this.coast) return 0; const { gl, e, mesh: m } = this, eye = cam.eye, runs = []; this.light(); for (const b of m.blocks) if (sectorSeen(vp, b)) { const r = runs.at(-1); if (r && r.start + r.n === b.start) r.n += b.n; else runs.push({ start: b.start, n: b.n }); } this.calls = runs.length; if (!runs.length) return this.drawn = 0; let n = 0;
     if (this.plants) { const u = this.use(this.plant, t, eye); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uLeaf, this.plants.leaf); gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.bindVertexArray(this.plants.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.plants.n); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); n += 2 * this.plants.n; this.calls++; }
     if (this.houses) { const u = this.use(this.house, t, eye); gl.uniformMatrix4fv(u.uVP, false, vp); gl.bindVertexArray(this.houses.vao); gl.drawArrays(gl.TRIANGLES, 0, this.houses.n); n += this.houses.n / 3; this.calls++; }
-    const u = this.use(this.land, t, eye); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform4f(u.uAt, this.coast.floor.tide - m.tide, 0, 0, 0); gl.bindVertexArray(m.vao); for (const r of runs) { gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, r.start * 4); n += r.n / 3; } return n;
+    const u = this.use(this.land, t, eye); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform4f(u.uAt, this.coast.floor.tide - m.tide, 0, 0, 0); gl.bindVertexArray(m.vao); for (const r of runs) { gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, r.start * 4); n += r.n / 3; } return this.drawn = n;
   }
   // The land in the sky map that the water reflects, as seen from the break. Once per break and sun; target is the map, already holding the sky.
   reflect(target) {

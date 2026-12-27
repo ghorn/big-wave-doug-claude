@@ -65,7 +65,7 @@ export class WaveEngine {
   }
   // Contiguous runs of alongshore blocks whose bounding box can touch the view.
   visible(wv, m, t, vp, zc, inner, last, first) {
-    const F = this.field, L = wv.L, up = 1.25 * L * (1 + (F.def.wedge || 0)) + 3 * F.def.chop, dn = -0.35 * L - 3 * F.def.chop, runs = [], zAt = k => zc + inner * (S.GRID[0] * k + S.GRID[1] * k ** 3) + S.GRID[2] * k ** 7, J = {}; let run = null;
+    const F = this.field, L = wv.L, up = 1.25 * L + 3 * F.def.chop, dn = -0.35 * L - 3 * F.def.chop, runs = [], zAt = k => zc + inner * (S.GRID[0] * k + S.GRID[1] * k ** 3) + S.GRID[2] * k ** 7, J = {}; let run = null;
     const ends = k => { F.joints(wv, zAt(k), t, J); return [last ? Math.min(J.rear, J.crest) - 9000 : J.rear, first ? J.front + 9000 : J.front]; }; let a = ends(-1);
     for (const g of m.groups) { const mid = ends((g.k0 + g.k1) / 2), b = ends(g.k1), pad = 1.5 * L, x0 = Math.min(a[0], b[0], mid[0]) - pad, x1 = Math.max(a[1], b[1], mid[1]) + pad, z0 = zAt(g.k0), z1 = zAt(g.k1); a = b; let out = 63;
       for (let c = 0; c < 8 && out; c++) { const x = c & 1 ? x1 : x0, y = c & 2 ? up : dn, z = c & 4 ? z1 : z0, X = vp[0] * x + vp[4] * y + vp[8] * z + vp[12], Y = vp[1] * x + vp[5] * y + vp[9] * z + vp[13], Z = vp[2] * x + vp[6] * y + vp[10] * z + vp[14], W = vp[3] * x + vp[7] * y + vp[11] * z + vp[15]; out &= (X < -W) | (X > W) << 1 | (Y < -W) << 2 | (Y > W) << 3 | (Z < -W) << 4 | (Z > W) << 5; }

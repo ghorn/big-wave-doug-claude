@@ -50,15 +50,15 @@ The wave is authored and **does not respond to this floor**. It breaks along a f
 
 | Metres along the reef | 0 | 50 | 100 | 150 | 200 | 250 | 300 | 350 | Wave, crest to trough |
 |---|---|---|---|---|---|---|---|---|---|
-| Teahupo'o | 6.9 | 11.1 | 7.8 | 5.7 | | | | | 8.2 |
-| Pipeline | 3.4 | 3.5 | 2.9 | 2.7 | | | | | 5.0 |
+| Teahupo'o | 6.9 | 11.1 | 7.8 | 5.7 | | | | | 7.0 |
+| Pipeline | 3.4 | 3.5 | 2.9 | 2.7 | | | | | 5.2 |
 | Mavericks | 13.5 | 18.4 | 15.8 | 21.9 | 24.4 | 24.5 | | | 13.4 |
-| Nazaré | 18.5 | 17.7 | 16.4 | 14.4 | 12.7 | 11.3 | 10.2 | 9.3 | 28.8 falling to about 20 |
+| Nazaré | 18.5 | 17.7 | 16.4 | 14.4 | 12.7 | 11.3 | 10.2 | 9.3 | 18 falling to about 10 |
 
 A real wave breaks when its height is roughly the depth.
 
 - **Mavericks:** past about 175 m the line leaves the reef and a 13 m wave breaks in 24 m of water over flat sand. Moving the origin to (-200, -30) keeps it on the reef about 50 m longer but leaves the checked take-off point. Cutting `reach` from 286 to about 175 m is the honest fix.
-- **Nazaré:** the wave is 1.6 to 2.2 times the depth. It should be smaller or break further out.
+- **Nazaré:** the wave is about as high as the water is deep along the whole line.
 - **Teahupo'o:** the line dips into an 11-12 m hollow 50-75 m along. The real reef edge runs 45-50 degrees to the crest there; the authored peel is 33.
 - **Pipeline:** the depth fits. The wave is 1.5 to 1.9 times the depth, which is high even for this reef.
 - **Bailing at Mavericks:** 12-20 m of water within 40 m of the take-off, 6-14 m over the inner reef 160-480 m straight in. Rocks start 524 m shoreward, 87 to 245 m to the surfer's left. The plan measured the whitewater dying 260-320 m in, so reaching them needs an authored surge.

@@ -4,10 +4,11 @@
 import { COLS, WIDTH, META, ROWS, ROW_T, LM, tauOf } from './layout.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f, CH = 8;
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+export const steep = (x, b) => x > 0 && x < b ? 6 * x * (b - x) / b ** 3 : 0; // slope of ss(0, b, x)
 // Bed nodes, measured from the crest: close together under the breaking part, where the water is thinnest.
 export const NBED = 64, BEDX = Float64Array.from({ length: NBED }, (_, i) => i < 13 ? -5.2 + 3.7 * (i / 13) : i < 58 ? -1.5 + 0.11 * (i - 13) : 3.45 + 1.55 * (i - 58) / 5);
-// Bed height under tank position X: deep at -1, a straight ramp, then a flat reef. s.bed is where the ramp starts and ends.
-export const bedAt = (s, X) => { const [a, b] = s.bed; return X <= a ? -1 : X >= b ? -s.reef : -1 + (1 - s.reef) * (X - a) / (b - a); };
+// Bed height under tank position X: s.deep below sea level, a straight ramp, then a flat reef. s.bed is where the ramp starts and ends.
+export const bedAt = (s, X) => { const [a, b] = s.bed; return X <= a ? -s.deep : X >= b ? -s.reef : -s.deep + (s.deep - s.reef) * (X - a) / (b - a); };
 const SCALE_BED = 1 / 4000, SCALE_EXTRA = 0.025, SCALE_TURB = 0.004, POST = ROWS - ROW_T; // units of sqrt(gL)
 export const FLOW_SIZE = n => n * (ROWS * NBED * 2 + 3 * POST * COLS); // bytes before gzip
 // flow.bin: for each section bed speed (16 bit), then the layer on top (velocity over the flow below it, two parts) and turbulence (8 bit) for the rows from landing on. All differenced along time.
@@ -43,26 +44,26 @@ export function flowOf(atlas, ...want) { // want: the sections about to be used;
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const q = r - ROW_T, j = q * COLS + c, u = at(r, c, 2) - (f && q >= 0 ? f.ex[j] : 0), v = at(r, c, 3) - (f && q >= 0 ? f.ey[j] : 0); F[(o + r * COLS + c) * 4] = u; F[(o + r * COLS + c) * 4 + 1] = v; T[(o + r * COLS + c) * 2 + 1] = f && q >= 0 ? f.turb[q * COLS + c] : 0;
     }
-    // Rate of change of the potential at a fixed point. Computed rows: differenced from row to row, and it then agrees with Bernoulli's law at zero pressure.
-    // Broken or reshaped rows: that of a shape moving at the crest's speed, -speed * (u - iv). Their own difference is mostly the push that the reshaping hides, and noise.
-    if (!sec.reshaped) for (let r = 0; r <= ROW_T; r++) { // potential and stream function by adding up from the still water in front
+    // Rate of change of the potential at a fixed point. Computed rows: Bernoulli's law at zero pressure for the potential, which differences from row to row agree with to 1-3%; those differences for the stream function.
+    // Broken rows: that of a shape moving at the crest's speed, -speed * (u - iv).
+    for (let r = 0; r <= ROW_T; r++) { // potential and stream function by adding up from the still water in front
       const k = r * COLS, x0 = at(r, 0, 0), x1 = at(r, COLS - 1, 0), xc = at(r, META, 0);
       for (let c = COLS - 2; c >= 0; c--) { const dx = at(r, c, 0) - at(r, c + 1, 0), dy = at(r, c, 1) - at(r, c + 1, 1), a = (o + k + c) * 4, u = 0.5 * (F[a] + F[a + 4]), v = 0.5 * (F[a + 1] + F[a + 5]); phi[k + c] = phi[k + c + 1] + u * dx + v * dy; psi[k + c] = psi[k + c + 1] + u * dy - v * dx; }
       for (let b = NBED - 1; b >= 0; b--) { const i = r * NBED + b; xb[i] = xc + (b === 0 ? x0 : b === NBED - 1 ? x1 : clamp(BEDX[b], x0, x1)); if (f && b < NBED - 1) { const h = bedAt(sec, xb[i + 1]) - bedAt(sec, xb[i]), dx = xb[i + 1] - xb[i], g = h / dx || 0; pb[i] = pb[i + 1] - 0.5 * (f.bu[i] + f.bu[i + 1]) * dx * (1 + g * g); } }
     }
     for (let r = 0; r < ROWS; r++) { const a = Math.max(0, r - 8), b = Math.min(ROWS - 1, r + 8); C[s * ROWS + r] = (at(b, META, 0) - at(a, META, 0)) / (tau[b] - tau[a]); }
     for (let r = 0; r < ROWS; r++) {
-      const q = Math.min(r, ROW_T), k = sec.reshaped ? 1 : ss(0, 0.8, tau[r] - tau[ROW_T]), i0 = Math.max(r > ROW_T ? ROW_T : 0, r - 8), i1 = Math.min(r > ROW_T ? ROWS - 1 : ROW_T, r + 8), speed = (at(i1, META, 0) - at(i0, META, 0)) / (tau[i1] - tau[i0]);
+      const q = Math.min(r, ROW_T), k = ss(0, 0.3, tau[r] - tau[ROW_T]), i0 = Math.max(r > ROW_T ? ROW_T : 0, r - 8), i1 = Math.min(r > ROW_T ? ROWS - 1 : ROW_T, r + 8), speed = (at(i1, META, 0) - at(i0, META, 0)) / (tau[i1] - tau[i0]);
       for (let c = 0; c < COLS; c++) {
         const e = (o + r * COLS + c) * 4, E = (o + q * COLS + c) * 4, u = F[E], v = F[E + 1], mx = k < 1 ? rate(m => at(m, c, 0) + at(m, META, 0), q) : 0, my = k < 1 ? rate(m => at(m, c, 1), q) : 0, ex = f && r > ROW_T ? f.ex[(r - ROW_T) * COLS + c] : 0;
-        F[e + 2] = -speed * F[e]; F[e + 3] = speed * F[e + 1]; if (k < 1) { F[e + 2] = mix(rate(m => phi[m * COLS + c], q) - mx * u - my * v, F[e + 2], k); F[e + 3] = mix(rate(m => psi[m * COLS + c], q) - my * u + mx * v, F[e + 3], k); } T[(o + r * COLS + c) * 2] = F[e + 2] - speed * ex;
+        F[e + 2] = -speed * F[e]; F[e + 3] = speed * F[e + 1]; if (k < 1) { F[e + 2] = mix(-0.5 * (u * u + v * v) - at(q, c, 1), F[e + 2], k); F[e + 3] = mix(rate(m => psi[m * COLS + c], q) - my * u + mx * v, F[e + 3], k); } T[(o + r * COLS + c) * 2] = F[e + 2] - speed * ex;
       }
       if (f) for (let b = 0; b < NBED; b++) { const j = (ob + r * NBED + b) * 2, i = q * NBED + b, u = f.bu[i], g = slope(sec, xb[i]), mx = k < 1 ? rate(m => xb[m * NBED + b], q) : 0; B[j] = f.bu[r * NBED + b]; B[j + 1] = -speed * B[j]; if (k < 1) B[j + 1] = mix(rate(m => pb[m * NBED + b], q) - mx * u * (1 + g * g), B[j + 1], k); }
     }
   }
   return Q;
 }
-export const slope = (s, X) => X > s.bed[0] && X < s.bed[1] ? (1 - s.reef) / (s.bed[1] - s.bed[0]) : 0;
+export const slope = (s, X) => X > s.bed[0] && X < s.bed[1] ? (s.deep - s.reef) / (s.bed[1] - s.bed[0]) : 0;
 // Direction of the surface at a column, back to front. Where columns coincide (the closed tube) it looks further out on both sides.
 export function tangent(at, r, c) { for (let k = 1, l; ; k++) { const a = Math.max(0, c - k), b = Math.min(COLS - 1, c + k), x = at(r, b, 0) - at(r, a, 0), y = at(r, b, 1) - at(r, a, 1); if ((l = Math.hypot(x, y)) > 2e-3) return [x / l, y / l]; } }
 
@@ -82,10 +83,10 @@ export function outline(field, w, j, z, t, RAG, rowOf2) {
   for (let c = COLS - 1; c >= 0; c -= c > 30 && c < COLS - 1 ? 2 : 1) {
     if (c < next || c === COLS - 1) { c1 = c; k1 = c === COLS - 1 ? chop(c) : k0; c0 = Math.max(0, c - 8); k0 = c0 < c1 ? chop(c0) : k1; next = c0 + 1; }
     const r = rowOf2(j.te + RAG[c] * rag, w.td), p = Math.floor(r), q = r - p, wa = (1 - m) * (1 - q), wb = (1 - m) * q, wc = m * (1 - q), wd = m * q; let i = (p * WIDTH + c) * CH; const h = WIDTH * CH, ga = sa + i, gb = sb + i, get = o => wa * D[ga + o] + wb * D[ga + h + o] + wc * D[gb + o] + wd * D[gb + h + o];
-    let x = base + L * get(0); if (c < 30) x = Math.max(x, j.rear); else if (c > LM.cave) x = Math.min(x, j.front); const taper = ss(0, 0.9 * L, x - j.rear) * ss(0, 0.9 * L, j.front - x), g = taper * life, X1 = (x - x0) / L, Y1 = (L * j.amp * taper * get(1) + mix(k0, k1, c1 > c0 ? (c - c0) / (c1 - c0) : 1)) / (L * A);
+    let x = base + L * get(0); if (c < 30) x = Math.max(x, j.rear); else if (c > LM.cave) x = Math.min(x, j.front); const E = 0.9 * L, ta = ss(0, E, x - j.rear), tb = ss(0, E, j.front - x), taper = ta * tb, g = taper * life, lift = taper < 1 ? L * j.amp * get(1) * (tb * steep(x - j.rear, E) - ta * steep(j.front - x, E)) / (sp * (A || 1)) : 0, X1 = (x - x0) / L, Y1 = (L * j.amp * taper * get(1) + mix(k0, k1, c1 > c0 ? (c - c0) / (c1 - c0) : 1)) / (L * A);
     if (n && Math.abs(X1 - X[n - 1]) + Math.abs(Y1 - Y[n - 1]) < 1e-5 && c) continue;
-    const fa = ((ia * ROWS + p) * COLS + c) * 4, fb = ((ib * ROWS + p) * COLS + c) * 4, H = COLS * 4, F4 = o => g * (wa * F[fa + o] + wb * F[fa + H + o] + wc * F[fb + o] + wd * F[fb + H + o]); X[n] = X1; Y[n] = Y1; U[n] = F4(0); V[n] = F4(1); P[n] = F4(2); S[n] = F4(3);
-    if (r > ROW_T) { s.post = true; const ta = fa >> 1, tb = fb >> 1, K = COLS * 2, T2 = o => g * (wa * T[ta + o] + wb * T[ta + K + o] + wc * T[tb + o] + wd * T[tb + K + o]); s.ex[n] = dead * g * get(2) - U[n]; s.ey[n] = dead * g * get(3) - V[n]; s.ep[n] = T2(0) - P[n]; s.tb[n] = T2(1); } else { s.ex[n] = s.ey[n] = s.ep[n] = s.tb[n] = 0; }
+    const fa = ((ia * ROWS + p) * COLS + c) * 4, fb = ((ib * ROWS + p) * COLS + c) * 4, H = COLS * 4, F4 = o => g * (wa * F[fa + o] + wb * F[fa + H + o] + wc * F[fb + o] + wd * F[fb + H + o]); X[n] = X1; Y[n] = Y1; U[n] = F4(0); V[n] = F4(1) + lift * (sp * U[n] - field.C); P[n] = F4(2); S[n] = F4(3);
+    if (r > ROW_T) { s.post = true; const na = fa >> 1, nb = fb >> 1, K = COLS * 2, T2 = o => g * (wa * T[na + o] + wb * T[na + K + o] + wc * T[nb + o] + wd * T[nb + K + o]); s.ex[n] = dead * g * get(2) - U[n]; s.ey[n] = dead * g * get(3) + lift * (sp * (U[n] + s.ex[n]) - field.C) - V[n]; s.ep[n] = T2(0) - P[n]; s.tb[n] = T2(1); } else { s.ex[n] = s.ey[n] = s.ep[n] = s.tb[n] = 0; }
     n++;
   }
   // After landing the outline has corners, with a long step next to short ones. Split those steps, so that the weighted mean below stays well behaved there.

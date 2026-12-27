@@ -5,8 +5,9 @@ import { solveTank, pickKernel } from './bem.mjs'; import { SECTIONS, SOLVE } fr
 if (!isMainThread) {
   const { cfg, out } = workerData, t0 = performance.now(), kernel = pickKernel({ note() {} }), r = solveTank({ ...SOLVE, ...cfg }, undefined, kernel), n = r.ns, F = r.frames;
   const buf = new Float32Array(F.length * n * 5); F.forEach((f, i) => ['x', 'y', 'u', 'v', 'l'].forEach((c, j) => buf.set(f[c], (i * 5 + j) * n)));
+  const moved = f => { let m = 0; for (let i = 1; i < n; i++) m += 0.5 * (Math.abs(f.y[i]) + Math.abs(f.y[i - 1])) * (f.x[i] - f.x[i - 1]); return m; }; // water above and below still level
   const E = f => f.ke + f.pe, a = F[0], b = F[F.length - 1];
-  const meta = { key: cfg.key, cfg: { ...SOLVE, ...cfg }, reason: r.reason, ns: n, frames: F.length, tVertical: r.tVertical, tEnd: b.t, bed: r.bed, t: F.map(f => f.t), energy: F.map(E), energyDrift: E(b) / E(a) - 1, massDrift: b.m - a.m, mass0: a.m, solver: kernel.label, wallSeconds: (performance.now() - t0) / 1000 };
+  const meta = { key: cfg.key, cfg: { ...SOLVE, ...cfg }, reason: r.reason, ns: n, frames: F.length, tVertical: r.tVertical, tEnd: b.t, bed: r.bed, t: F.map(f => f.t), energy: F.map(E), energyDrift: E(b) / E(a) - 1, massDrift: b.m - a.m, mass0: moved(a), solver: kernel.label, wallSeconds: (performance.now() - t0) / 1000 };
   writeFileSync(`${out}/${cfg.key}.bin`, Buffer.from(buf.buffer)); writeFileSync(`${out}/${cfg.key}.json`, JSON.stringify(meta));
   parentPort.postMessage(meta);
 } else {

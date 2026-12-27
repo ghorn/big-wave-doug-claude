@@ -42,9 +42,9 @@ J clockLite(int k,float z){ // everything that needs no texture
  j.tau=(w.x-xr/uB1.w)/w.z+.22*n;
  j.open=ss(uB1.x-uB1.y,uB1.x+uB1.y,zr>=0.?zr:-zr*(.55+.45*uB0.y));
  j.te=softmin(j.tau,mix(18.,-1.5,sqrt(j.open)),.35);
- float g=zr/uB2.y,wedge=uB2.x>0.?1.+uB2.x*(exp(-g*g)-.35):1.;
+ float g=zr/uB2.y,wedge=uB2.x>0.?1.+uB2.x*(exp(-g*g)-1.):1.;
  j.xr=xr-uB1.z*zr*zr;
- j.amp=wedge*(1.-.45*j.open)*mix(.62,1.,ss(-13.,-2.5,j.tau))*(1.-ss(mix(10.,6.,j.open),mix(14.,9.,j.open),j.tau));
+ j.amp=wedge*(1.-.45*j.open)*mix(.62,1.,ss(-13.,-6.,j.tau))*(1.-ss(mix(10.,6.,j.open),mix(14.,9.,j.open),j.tau));
  j.shift=uB1.w*w.z*(min(j.te+${f(T_PRE)},0.)+(j.tau-j.te));
  j.row=rowOf(j.te,v.z);return j;}
 J clock(int k,float z){vec4 w=uW[k],v=uV[k];J j=clockLite(k,z);j.meta=atlas0(META,j.row,v.x);j.crest=j.xr+j.shift+w.y*j.meta.x;return j;}
@@ -85,10 +85,10 @@ void main(){
  float c=aG.x;vec3 pos,N,T;vec4 aux=vec4(0,2.,0.,3.1416);float label,stretch=1.;int col=int(clamp(c,0.,LAST)+.5);
  P p=section(j,col,z);vec4 aux0=atlas1(col,p.row,v.x);p.label+=L*aux0.x;
  if(c<0.){float q=1.+c/21.;q=uOuter.x>.5?1.-pow(1.-q,3.5):q;float x0=p.p.x;x0=max(x0,j.rear);float x=mix(rear,x0,q);pos=vec3(x,0,z);label=x+L*aux0.x;N=vec3(0,1,0);T=vec3(1,0,0);}
- else if(c>LAST){float q=(c-LAST)/13.;q=uOuter.y>.5?pow(q,3.5):q;float x=mix(p.p.x,front+.08*L*(1.-uOuter.y),q);pos=vec3(x,0,z);label=x;N=vec3(0,1,0);T=vec3(1,0,0);} // laps over the next strip, whose rows differ, or the sky shows through the joint
+ else if(c>LAST){float q=(c-LAST)/13.;q=uOuter.y>.5?pow(q,3.5):q;float x=mix(p.p.x,front+.2*L*(1.-uOuter.y),q);pos=vec3(x,0,z);label=x;N=vec3(0,1,0);T=vec3(1,0,0);} // laps over the next strip, whose rows differ, or the sky shows through the joint
  else{
   P a=section(j,max(col-1,0),z),b=section(j,min(col+1,int(LAST)),z);float e=.02*L;J je=clock(1,z+e);je.front=j.front+je.crest-j.crest;je.rear=j.rear+je.crest-j.crest;P q=section(je,col,z+e);
-  vec2 ds=b.p-a.p;float l=max(length(ds),1e-4);if(l<1e-3*L)ds=(c<30.||c>TOE||j.te>v.z+2.||j.amp<.25?vec2(1e-2,0.):vec2(1e-3,-1e-2))*L*.1,l=length(ds);
+  vec2 ds=b.p-a.p;float l=max(length(ds),1e-4);if(l<1e-3*L)ds=(c<30.||c>TOE||p.p.x>j.front-.01*L||j.te>v.z+2.||j.amp<.25?vec2(1e-2,0.):vec2(1e-3,-1e-2))*L*.1,l=length(ds);
   stretch=clamp((labelAt(b,min(col+1,int(LAST)))-labelAt(a,max(col-1,0)))/l,.12,1.6);T=vec3(ds/l,0);
   vec3 dz=vec3(q.p-p.p,e);N=normalize(cross(dz,vec3(ds,0)));pos=vec3(p.p,z);label=p.label;aux=aux0;}
  // ---- foam state from the break clock ----
@@ -117,8 +117,8 @@ void main(){
  // Whitewater frame: sd runs over the crest and down the front, so the roller can pour down it for ever without a reset.
  // Foam behind the crest and ahead of the toe sits on still water instead (world x). roll says which of the two rules.
  float bump=0.,sd=dx+ss(CREST-4.,CREST+10.,c)*(j.meta.y*L*j.amp-p.p.y*(c>CAVE?.25:1.)),roll=0.,xs=pos.x;vec2 pw=vec2(1);
-  // Each wave leaves the water about 2.1 L further in. Texture coordinates count those shifts, so foam and ripples stay put when the next strip takes over.
- float Lf=uB1.w*uB1.w/${f(C0 * C0 * 9.81)},tex=label-2.1*Lf*v.w-(dx<0.?(1.-kk)*(2.1*Lf+L*aux0.x):0.);
+  // Each wave leaves the water about L further in. Texture coordinates count those shifts, so foam and ripples stay put when the next strip takes over.
+ float Lf=uB1.w*uB1.w/${f(C0 * C0 * 9.81)},tex=label-Lf*v.w-(dx<0.?(1.-kk)*(Lf+L*aux0.x):0.);
  if(resid>.004)pw=mix(pw,vec2(vn2(vec2(tex,z)*.62/Lf),vn2(vec2(z,tex)*1.7/Lf)),ss(.004,.08,resid));  // slow noise: patches of open water between the foam, and the warp of its texture
  if(body>.02){
   roll=ss(-.34*L,-.02*L,dx)*(1.-ss(-.04*L,.24*L,dist)*ss(.7,1.6,post));

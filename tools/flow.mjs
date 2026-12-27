@@ -7,7 +7,7 @@ import { pickKernel } from './bem.mjs';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, f) => a + (b - a) * f;
 // Whitewater, from measurements (docs/FLOW.md): surface water in the roller moves at about 1.1 times the bore; sqrt(k) is a small part of sqrt(g depth).
 const ROLL = 1.1, TURB = 0.15, FAST = 4; // no water in a breaking wave goes faster than FAST sqrt(gL)
-const NW = 5, GAP = 0.03, HOLE = 0.02, SHEET = 0.015, JOIN = 0.02, NEAR = 2.5e-3, WIDE = 3, CALM = 5; // wall nodes; width of the join where the landed lip meets the face; radius of the smallest cavity that is still solved as a hole; thinnest sheet of water kept over it; thinnest wedge of air kept between the landed lip and the splash in front of it; columns closer than this share a node; rows averaged in time, before and after landing
+const NW = 5, GAP = 0.03, HOLE = 0.02, SHEET = 0.015, JOIN = 0.02, NEAR = 2.5e-3, CALM = 5; // wall nodes; width of the join where the landed lip meets the face; radius of the smallest cavity that is still solved as a hole; thinnest sheet of water kept over it; thinnest wedge of air kept between the landed lip and the splash in front of it; columns closer than this share a node; rows averaged in time after landing
 
 // Interior Neumann problem by Cauchy-integral boundary elements, as in bem.mjs but for several closed loops with the water on the left of each.
 // loops: arrays of { x, y, psi } (psi may start anywhere on each loop), the outer one first. Gives phi at every node, cavities last. The imaginary part of the integral equation holds phi alone.
@@ -71,23 +71,21 @@ export function solveRow({ x, y, u, v, bed, bx, xc, K, ring = null, gamma = 0 })
   return { u: U, v: V, bu, Q: total, src, hole: hole.length };
 }
 
-// All rows of one section. moved: the computed rows were reshaped, so their own velocities no longer belong to them.
-export function solveFlow({ get, put, td, contact: ic, bedX, reef, moved }) {
-  const K = pickKernel({ note() {} })(COLS + NBED + 2 * NW, COLS, NBED + NW), B = { bed: bedX, reef }, bed = X => bedAt(B, X), tau = Array.from({ length: ROWS }, (_, r) => tauOf(r, td)), bu = new Float32Array(ROWS * NBED), info = { Q: [] };
+// All rows of one section.
+export function solveFlow({ get, put, td, contact: ic, bed: B }) {
+  const K = pickKernel({ note() {} })(COLS + NBED + 2 * NW, COLS, NBED + NW), reef = B.reef, bed = X => bedAt(B, X), tau = Array.from({ length: ROWS }, (_, r) => tauOf(r, td)), bu = new Float32Array(ROWS * NBED), info = { Q: [] };
   const X = r => Float64Array.from({ length: COLS }, (_, i) => get(r, i, 0) + get(r, META, 0)), Y = r => Float64Array.from({ length: COLS }, (_, i) => get(r, i, 1)), xs = [], ys = []; for (let r = 0; r < ROWS; r++) { xs.push(X(r)); ys.push(Y(r)); }
   const rate = (a, r, i, lo, hi) => { const m = clamp(r, lo + 1, hi - 1), t0 = tau[m - 1], t1 = tau[m], t2 = tau[m + 1], t = tau[r]; return a[m - 1][i] * (2 * t - t1 - t2) / ((t0 - t1) * (t0 - t2)) + a[m][i] * (2 * t - t0 - t2) / ((t1 - t0) * (t1 - t2)) + a[m + 1][i] * (2 * t - t0 - t1) / ((t2 - t0) * (t2 - t1)); };
-  // The same over WIDE rows either side, best quadratic, from the vertical moment on, where the row spacing shrinks and the reshaped rows jitter in time.
-  const fits = Array.from({ length: ROW_T + 1 }, (_, r) => { const n = r < ROW_V - 1 ? 1 : WIDE, a = clamp(r - n, 0, ROW_T - 2), b = Math.min(ROW_T, Math.max(r + n, 2)), h = tau[b] - tau[a], M = [0, 0, 0, 0, 0], q = []; for (let k = a; k <= b; k++) { const d = (tau[k] - tau[r]) / h; q.push(d); for (let n = 0; n < 5; n++) M[n] += d ** n; }
-    const [m0, m1, m2, m3, m4] = M, D = m0 * (m2 * m4 - m3 * m3) - m1 * (m1 * m4 - m2 * m3) + m2 * (m1 * m3 - m2 * m2); return { a, w: q.map(d => (-(m1 * m4 - m2 * m3) + (m0 * m4 - m2 * m2) * d - (m0 * m3 - m1 * m2) * d * d) / D / h) }; }), fit = (A, r, i) => { const { a, w } = fits[r]; let v = 0; for (let k = 0; k < w.length; k++) v += w[k] * A[a + k][i]; return v; };
   const size = r => { let l = 0; for (let i = LM.tip; i < ic; i++) l += Math.hypot(xs[r][i + 1] - xs[r][i], ys[r][i + 1] - ys[r][i]); return l; }, n = (ROWS - ROW_T) * COLS, ex = new Float32Array(n), ey = new Float32Array(n), turb = new Float32Array(n), carrier = []; let gamma0 = 0, size0 = 1, land;
   // The circulation around the closed tube falls with the square of its girth, as if the air pocket kept turning at one rate: bubbles and turbulence eat the rest. (assumed)
   for (let r = 0; r < ROWS; r++) {
     const post = r > ROW_T, x = xs[r], y = ys[r], u = new Float64Array(COLS), v = new Float64Array(COLS), xc = get(r, META, 0), p = tau[r] - td, a = post ? Math.max(ROW_T, r - 1) : 0, b = Math.min(ROWS - 1, r + 1), c = post ? (get(b, META, 0) - get(a, META, 0)) / (tau[b] - tau[a]) : 0;
-    for (let i = 0; i < COLS; i++) if (post) u[i] = c; else if (moved) { u[i] = fit(xs, r, i); v[i] = fit(ys, r, i); } else { u[i] = get(r, i, 2); v[i] = get(r, i, 3); }
+    for (let i = 0; i < COLS; i++) if (post) u[i] = c; else { u[i] = get(r, i, 2); v[i] = get(r, i, 3); }
     const bx = Float64Array.from(BEDX, q => clamp(xc + q, x[0], x[COLS - 1])); bx[0] = x[0]; bx[NBED - 1] = x[COLS - 1];
     const s = solveRow({ x, y, u, v, bed, bx, xc, K, ring: post ? [LM.tip, ic] : null, gamma: gamma0 * (size(r) / size0) ** 2 }), end = X => ss(0, 1, X - x[0]); // still water beyond the drawn piece
     for (let i = 0; i < COLS; i++) { const k = end(x[i]); s.u[i] *= k; s.v[i] *= k; } for (let i = 0; i < NBED; i++) s.bu[i] *= end(bx[i]); info.Q.push(s.Q);
-    if (!post && !moved) for (let i = 0; i < COLS; i++) { s.u[i] = u[i] * end(x[i]); s.v[i] = v[i] * end(x[i]); } // the tank's own values; the solve gives the same to 1%
+    // Before landing the solve gives the same as the tank to 1-3%, and it also makes good what the baker changes at the shoreward end, where the trough is levelled. At the landing the closed tube has no solve: there the tank's own values stand.
+    if (!post) for (let i = 0; i < COLS; i++) { const k = ss(td - 0.3, td - 0.1, tau[r]); s.u[i] = mix(s.u[i], u[i] * end(x[i]), k); s.v[i] = mix(s.v[i], v[i] * end(x[i]), k); }
     if (r === ROW_T) { for (let i = LM.tip; i < ic; i++) gamma0 += 0.5 * ((s.u[i] + s.u[i + 1]) * (x[i + 1] - x[i]) + (s.v[i] + s.v[i + 1]) * (y[i + 1] - y[i])); size0 = size(r); land = s; info.gamma = gamma0; }
     if (!post) { for (let i = 0; i < COLS; i++) { put(r, i, 2, s.u[i]); put(r, i, 3, s.v[i]); } bu.set(s.bu, r * NBED); } carrier.push({ ...s, xc, p, c });
   }
@@ -106,6 +104,6 @@ export function solveFlow({ get, put, td, contact: ic, bedX, reef, moved }) {
   }
   // A shape that touches the bed, or whose sheets cross by more than a little, has no sensible flow. Say so here rather than let a board find it.
   const wrong = []; for (let r = 0; r < ROWS; r++) { let v = 0, d = 9; for (let i = 0; i < COLS; i++) { v = Math.max(v, Math.hypot(get(r, i, 2), get(r, i, 3))); d = Math.min(d, ys[r][i] - bed(xs[r][i])); } for (let i = 0; i < NBED; i++) v = Math.max(v, Math.abs(bu[r * NBED + i])); if (!(v < FAST) || d < SHEET) wrong.push([r, v, d]); }
-  if (wrong.length) { const v = Math.max(...wrong.map(w => w[1])), d = Math.min(...wrong.map(w => w[2])); console.warn(`WATER VELOCITY IS WRONG in ${wrong.length} rows (${wrong[0][0]} to ${wrong.at(-1)[0]}) of the section on reef ${reef}, contact column ${ic}: up to ${v.toFixed(1)} sqrt(gL), least depth ${d.toFixed(3)} L. The drawn shape touches the bed or crosses itself; change PROFILE in tools/sections.mjs.`); }
+  if (wrong.length) { const v = Math.max(...wrong.map(w => w[1])), d = Math.min(...wrong.map(w => w[2])); console.warn(`WATER VELOCITY IS WRONG in ${wrong.length} rows (${wrong[0][0]} to ${wrong.at(-1)[0]}) of the section on reef ${reef}, contact column ${ic}: up to ${v.toFixed(1)} sqrt(gL), least depth ${d.toFixed(3)} L. The drawn shape touches the bed or crosses itself; change SECTIONS or PROFILE in tools/sections.mjs.`); }
   return { bu, ex, ey, turb, info };
 }

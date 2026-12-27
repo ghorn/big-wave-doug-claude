@@ -2,7 +2,7 @@
 // tests/parity checks that the two agree. Nothing here keeps state, so any instant can be
 // evaluated directly: seek, replay, rollback and network sync need no history.
 import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, rowOf, tauOf } from './layout.js';
-import { BREAKS } from './breaks.js'; import { flowOf, outline, flowAt, bedAt } from './flow.js';
+import { BREAKS } from './breaks.js'; import { flowOf, outline, flowAt, bedAt, steep } from './flow.js';
 export const G = 9.81, CH = 8;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f;
 export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -77,9 +77,9 @@ export class WaveField {
     const tau = (t - w.T - xr / this.C) / w.tu + 0.22 * n;
     const open = smooth(b.reach - b.channel, b.reach + b.channel, zr >= 0 ? zr : -zr * (0.55 + 0.45 * b.back)), cap = mix(18, -1.5, Math.sqrt(open));
     const te = softmin(tau, cap, 0.35);
-    const wedge = b.wedge ? 1 + b.wedge * (Math.exp(-((zr / b.wedgeWidth) ** 2)) - 0.35) : 1;
+    const wedge = b.wedge ? 1 + b.wedge * (Math.exp(-((zr / b.wedgeWidth) ** 2)) - 1) : 1;
     o.tau = tau; o.te = te; o.open = open; o.along = along; o.xr = xr - b.wrap * zr * zr;
-    o.amp = wedge * (1 - 0.45 * open) * mix(0.62, 1, smooth(-13, -2.5, tau)) * this.life(tau, open);
+    o.amp = wedge * (1 - 0.45 * open) * mix(0.62, 1, smooth(-13, -6, tau)) * this.life(tau, open);
     o.shift = this.C * w.tu * (Math.min(te + T_PRE, 0) + (tau - te));
     return o;
   }
@@ -113,10 +113,11 @@ export class WaveField {
     const xm = this.fetch(META, j.row, w, 0);
     let x = base + L * (xm + blend(D, a, b, f, m)), y = L * j.amp * blend(D, a + 1, b + 1, f, m);
     if (col < 30) x = Math.max(x, j.rear); else if (col > LM.cave) x = Math.min(x, j.front);
-    const taper = smooth(0, 0.9 * L, x - j.rear) * smooth(0, 0.9 * L, j.front - x); y *= taper;
+    // Near the joints the wave is faded out. The fade runs along with the waves, at C, and the water has to rise and fall with it.
+    const ta = smooth(0, 0.9 * L, x - j.rear), tb = smooth(0, 0.9 * L, j.front - x), taper = ta * tb, lift = taper < 1 ? y * (tb * steep(x - j.rear, 0.9 * L) - ta * steep(j.front - x, 0.9 * L)) : 0; y *= taper;
     o.D = L * blend(D, a + 4, b + 4, f, m); o.label = x + o.D; o.x = x;
     o.y = y + mix(this.chop(x, z, t), this.chop(o.label, z, t), this.fade(j, x));
-    o.row = row; o.k = taper * this.life(j.tau, j.open); o.u = sp * o.k * blend(D, a + 2, b + 2, f, m); o.v = sp * j.amp * taper * blend(D, a + 3, b + 3, f, m); o.col = col; return o;
+    o.row = row; o.k = taper * this.life(j.tau, j.open); o.u = sp * o.k * blend(D, a + 2, b + 2, f, m); o.v = sp * j.amp * taper * blend(D, a + 3, b + 3, f, m) + lift * (o.u - this.C); o.col = col; return o;
   }
   // How the reef's zero (in x) and the break clock change along z. Measured from clock(), so it follows any change made there.
   // k: the sections run along x, but the water moves across the crest line, which slants by s metres in x per metre of z. A slice longer by sqrt(1 + s^2) than the true cross-section

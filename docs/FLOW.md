@@ -20,7 +20,7 @@ engine.field.contactMany(points, t, out, n, 0.5, flow);   // flow: FLOW.stride n
 ## How it is made
 
 A moving surface does not say how the water moves along it. Three more facts do: water does not lose volume, does not cross the bed, and was not spinning before the wave broke. Together with the motion of the surface they leave exactly one flow.
-`tools/flow.mjs` solves for it (boundary elements) in every baked row, on whatever shapes `tools/bake.mjs` made. The surface velocity goes to the atlas, the velocity at the bed and the whitewater to `data/flow.bin.gz` (0.10 MB, not used by the GPU). `src/flow.js` gets the inside from the outline with a formula that keeps volume exactly, so no grid is stored.
+`tools/flow.mjs` solves for it (boundary elements) in every baked row, on whatever shapes `tools/bake.mjs` made; before the landing they give nearly the tank's velocity (how nearly is below). The surface velocity goes to the atlas, the velocity at the bed and the whitewater to `data/flow.bin.gz` (0.10 MB, not used by the GPU). `src/flow.js` gets the inside from the outline with a formula that keeps volume exactly, so no grid is stored.
 
 **Along the wave (w).** From the same potential: how the slice changes with `z`, times how fast the potential changes. In effect water moves nearly at right angles to the crest line. Where that line slants by `s` metres of `x` per metre of `z`, the slice is a stretched cross-section, so `u` and `w` both carry a factor 1 / (1 + s^2) (`WaveField.slant`). Without it the water ran through the surface, and at the end of the reef `w` reached 2.3 sqrt(gL). Neighbouring slices do not push on each other.
 
@@ -32,24 +32,43 @@ Checked by `tests/flow.test.mjs` on every break. The first three rows are for on
 
 | | before landing | after landing |
 |---|---|---|
-| Surface moves with the water (error across the surface) | 1 to 3%; Teahupo'o rising 19% | 4 to 8% |
-| Volume lost in a slice, share of the velocity gradient | under 0.3% | under 0.1% below the roller; not kept inside it |
-| Flow through the bed, share of the speed there | 0.7 to 1.6%; Teahupo'o 5%, 10% while rising | up to 22% |
-| Flow through an upright cut against the change of volume beyond it, one section | within 3% of the largest flow | not kept: the drawn wave gains 3 to 22% in the half second or so after landing |
-| Surface moves with the water, `w` included, along the reef | 5 to 6%; Teahupo'o 20% | not tested |
-| Jump over 1 mm or 0.1 ms, joints and landing included | under 0.4% of sqrt(gL) | the same |
-| `water()` just under the surface against `contact()`, 95% of points | 1% of sqrt(gL); Teahupo'o 5% | 5% |
+| Surface moves with the water (error across the surface) | 0.3 to 2.2% | 2 to 4% at the tested times; up to 10% at Nazaré 0.6 to 1 time unit in |
+| Volume lost in a slice, share of the velocity gradient | under 0.01% | under 0.1% below the roller; not kept inside it |
+| Flow through the bed, share of the speed there | 0.9 to 2.6% | at the peak 4% Nazaré, 18% Teahupo'o, 21% Mavericks, 30% Pipeline; twice that at the worst instant |
+| Flow through an upright cut against the change of volume beyond it, one section | within 2% of the largest flow | not tested. The drawn wave holds its water for 4 time units after landing, then lets go of it |
+| Surface moves with the water, `w` included, along the reef | 2 to 7% | not tested |
+| Jump over 1 mm or 0.1 ms, joints and landing included | under 0.3% of sqrt(gL) | the same |
+| `water()` just under the surface against `contact()`, 95% of points | 1% of sqrt(gL) | 4% |
 
-Small waves match linear theory to 0.9%. On Pipeline, which is computed and not reshaped, the solve returns the tank's own velocity to 0.1 to 1.4%.
+Small waves match linear theory to 0.9%.
 
-**Gravity law.** Under air, water on the surface feels only gravity along it. Error (rms, in g) at the peak, rising / throwing: Pipeline 0.005 / 0.014. Mavericks 0.47 / 0.75. Teahupo'o 1.3 / 1.6. Nazaré 0.24 / 2.1.
-Teahupo'o's 19 and 20% come from the baker: column 130 jumps along the face at clock -1.33 in one section and -0.86 in the other, so for a moment the blend pairs trough with face. One section alone is within a few percent.
-The last three are reshaped by hand (`PROFILE` in `tools/sections.mjs`), and no velocity can obey this law on a shape that water would not take. The old velocities looked better on this test for Mavericks and Teahupo'o because they did not keep volume (in Teahupo'o's trough the water stood almost still while its depth halved). After landing the error is 2 to 3 g on all, mostly on the closing tube.
-Setting by setting, alone, while throwing: Nazaré `fall` 6.9 g, `drop` 0.8, `reach` 0.5; Mavericks `ledge` 0.8, `drop` 0.4, `reach` 0.3; Teahupo'o `dip` 1.6, `reach` 0.2.
+**Against the tank.** The tank also carries marks along with the surface water, and nothing in the bake touches them, so they are an independent record. Followed from the shapes alone, they move at the stored velocity to 0.5 to 2.4% while the wave rises and 1.2 to 1.6% while the lip flies, on all breaks but Nazaré. There it is 11 and 14% rising and 5% throwing: the trough reaches past the shoreward end of the drawn piece, where the bake levels it, and the stored flow, which fits the drawn shape, runs up to 0.09 sqrt(gL), about 1.5 m/s, faster to sea in the trough than the tank's. At the crest the two differ by 0.01 to 0.03. In the first moments of every section, more than 3 units before the face goes vertical, the same happens by up to 0.12. The marks' second difference in time gives the gravity law without using any stored velocity: 0.04 to 0.08 g rising, 0.06 to 0.11 g throwing, which is about what this method can resolve.
 
-**Teahupo'o's trough.** `dip` leaves half the water over the reef, so what is left must run out to sea at 12 to 14 m/s. That is right for the drawn shape and too fast for a real one. Solving the reef again gives a drawn-down trough honestly, with about 2.5 m/s and 0.02 g error:
-`slope 0.35, reef 0.22, H 0.42, trough 0.2` and `slope 0.40, reef 0.22, H 0.52, trough 0.2`: trough 0.15 to 0.22 H below sea level (drawn: 0.18 to 0.24), lip thrown 0.76 and 1.01 H (drawn: 1.35 and 1.12). `trough 0.3, troughAt 2.2` throws 1.3 H.
-**Nazaré.** `slope 0.02, reef 0.6, H 0.6, runout 6` and `slope 0.02, reef 0.5, H 0.5, runout 4` give a lip thrown 0.45 and 0.50 H (drawn: 0.29 and 0.58), 0.19 g. With the peak's `wedge` off, 0.06 g. `slope 0.01, reef 0.75, H 0.66` throws only 0.20 H. Both are tried, not shipped.
+**Gravity law.** Under air, water on the surface feels only gravity along it. Error (rms, in g) at the peak, rising / throwing, now and when the shapes were bent by hand:
+
+| | Teahupo'o | Pipeline | Mavericks | Nazaré |
+|---|---|---|---|---|
+| Computed shapes | 0.02 / 0.04 | 0.02 / 0.04 | 0.01 / 0.06 | 0.03 / 0.04 |
+| Bent by hand | 1.3 / 1.6 | 0.005 / 0.03 | 0.47 / 0.78 | 0.24 / 2.0 |
+
+After landing nothing claims to obey it. The drawn tube closes in the thin water left on the reef, and there the error is large: 2 to 8 g a third of a time unit after landing, 5 to 41 g at twice that, under 1 g after 3 units. That is worse than before for Teahupo'o and Pipeline (18 and 10 g at the same moment).
+
+## Shapes
+
+No shape is bent by hand before the lip lands. The bed and the incoming wave are chosen until the tank run itself has the character of the break (`tools/sections.mjs`). The trough comes from a dip in the still water that travels in ahead of the crest and behind it (`low`), as in real swell: the reef then finds less water in front of the wave, and the back comes down to sea level.
+Height H is crest to trough as the face goes vertical. Everyday / heavier section. Targets were read off photographs by eye, so they are assumed.
+
+| | Teahupo'o | Pipeline | Mavericks | Nazaré |
+|---|---|---|---|---|
+| Trough below sea level, share of H | 0.31 / 0.34 (0.30 to 0.40) | 0.21 / 0.20 (0.20) | 0.22 / 0.25 (0.24) | 0.21 / 0.25 (0.25) |
+| Throw of the lip, H | 0.83 / 0.81 (0.7 to 1) | 0.70 / 0.84 | 0.63 / **0.73** (0.4 to 0.65) | **0.35 / 0.40** (0.1 to 0.25) |
+| Tube, length : width | 1.4 / 1.2 (squarish) | 2.0 / **2.5** (1.8) | 1.6 / 1.2 | 3.5 / 2.9 |
+| Tube height, H | 0.71 / 0.67 | 0.74 / 0.76 (0.70 to 0.78) | 0.71 / 0.67 | 0.32 / 0.38 |
+| Where the lip lands, share of the way down | 0.89 / 0.88 | 0.96 / 0.98 | 0.97 / 0.98 | 0.38 / 0.48 (0.4 to 0.6) |
+| Back, crest to sea level, H | 3.4 / 3.2 | 4.3 / 3.8 | **4.5 / 4.3** (2.9 to 4.2) | 3.7 / 3.5 |
+
+Bold figures miss their target. At Nazaré two targets pull against each other: in the solves tried with that trough, a lip that throws 0.2 H lands only 0.2 of the way down, and one that lands 0.4 down throws about 0.33 H or more. The landing place was kept. Bending them there by hand would cost gravity's law, so they stay. The solved lip is thin, 0.03 to 0.14 H, also at Mavericks, where photographs show a thick slab. The earlier bake thickened it; that cost up to 0.12 g and is gone.
+At Teahupo'o the hollow follows the break along the reef and is a sixth as deep where the reef ends.
 
 ## Limits
 
@@ -57,12 +76,11 @@ Setting by setting, alone, while throwing: Nazaré `fall` 6.9 g, `drop` 0.8, `re
 - Chop is in the surface height but not in `u v w`. There is no current and no wind drift.
 - The flow's bed grows with the wave (`L`, and `wedge` at Nazaré). A sea floor with real depths needs its own reconciliation with `bed`.
 - For about one time unit, sqrt(L/g), after landing, at the foot of the lip where two streams meet, `water()` and `contact()` differ by more than 0.3 sqrt(gL) at 1 to 3% of surface points, up to 2.3.
-- The closing tube is drawn, and moves its surface at up to 3.2 sqrt(gL) for an instant (Nazaré). `contact()` reports that.
-- Heights are stretched by `amp` (1.27 at Nazaré's peak, 0.6 at the end of the reef) and speeds along `x` are not, so the water spins a little there: 30% of the velocity gradient at Nazaré's peak, 0 where `amp` is 1.
-- At the joint between waves the height is faded out, which loses water: at Nazaré, with 17 s between waves, about 0.1 sqrt(gL) L of flow.
+- The closing tube is drawn, and moves its surface at up to 2.8 sqrt(gL) for an instant (Nazaré). `contact()` reports that.
+- Heights are shrunk by `amp` (1 at the peak, 0.6 or less at the end of the reef and down the line at Nazaré) and speeds along `x` are not, so the water spins a little there.
+- At the joint between waves the height is faded out, which loses water: at Nazaré, with 17 s between waves, about 0.1 sqrt(gL) L of flow. Big waves less than about 11 s apart are cut well inside the trough. The surface still moves with the water there (1 to 3%), but within 0.3 L of the joint `water()` and `contact()` differ by up to 0.2 sqrt(gL).
 - `tools/flow.mjs` prints WATER VELOCITY IS WRONG when a drawn shape touches the bed or crosses itself so far that no sensible flow exists. Do not ship such a bake.
-- Lost volume in three dimensions (from `w`), along the reef before landing: about 10% of the velocity gradient on Pipeline, 10 to 35% on Teahupo'o, 30% on Mavericks, 50 to 65% on Nazaré, where the peak and the crest line change fast along `z`. At the end of the reef, where the wave dies, it is as large as the gradient.
-- Drawn shapes that cross themselves after landing (Mavericks a, Nazaré a and b, Pipeline a) are repaired only inside the solver.
+- Lost volume in three dimensions (from `w`), along the reef before landing, measured on the earlier hand-bent shapes and not since: about 10% of the velocity gradient on Pipeline, 10 to 35% on Teahupo'o, 30% on Mavericks, 50 to 65% on Nazaré, where the peak and the crest line change fast along `z`. At the end of the reef, where the wave dies, it is as large as the gradient.
 
 ## Sources
 

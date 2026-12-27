@@ -6,13 +6,13 @@ A real-time breaking wave for a browser game. It evokes four breaks: Teahupo'o, 
 
 ## How it works
 
-1. **Solve offline.** `tools/bem.mjs` computes overturning waves in a 2D tank (fully nonlinear potential flow, boundary elements). There are eight runs, two per break, each with a different reef slope, depth and wave height.
-2. **Bake.** `tools/bake.mjs` lines the runs up on crest, lip, cavity and trough, and stores surface shape and water velocity in a 1.7 MB atlas.
+1. **Solve offline.** `tools/bem.mjs` computes overturning waves in a 2D tank (fully nonlinear potential flow, boundary elements). There are eight runs, two per break, each with its own reef slope, depth, wave height and dip of the water around the wave.
+2. **Bake.** `tools/bake.mjs` lines the runs up on crest, lip, cavity and trough, and stores surface shape and water velocity in a 1.8 MB atlas.
 3. **Sweep at run time.** A break clock runs along the reef, so each position reads the atlas at its own moment. That makes the wave peel. Two sections blend to vary hollowness.
 
 The wave is a pure function of time. There is no simulation state, so seeking, replay and network sync are exact.
 
-**What is computed and what is authored.** The section is computed until the lip lands. The tube collapse, splash, whitewater, spray, peel path and wave-to-wave variation are authored. Nothing couples neighbouring sections, so this is not a 3D fluid solution of any real break.
+**What is computed and what is authored.** The section is computed until the lip lands, with no reshaping by hand. The tube collapse, splash, whitewater, spray, peel path and wave-to-wave variation are authored. Nothing couples neighbouring sections, so this is not a 3D fluid solution of any real break.
 
 ## Run it
 

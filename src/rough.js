@@ -48,8 +48,9 @@ export const span = c => { const d = 20 - Math.abs(c - 56); return d > 0 ? 1 + M
 // o.g chop, o.b ripples, o.k steps. All vanish where the face is close to vertical, and from the lip through the tube once it throws, so no bump can fold the surface.
 export function gains(R, x, z, c, te, td, q, tx, fade, o) {
   const p = 1 + 0.25 * (Math.sin(0.083 * x + 0.031 * z + 1) + Math.sin(0.052 * z - 0.049 * x + 4)); let W = ss(0.05, 0.5, tx); // p: rough and calm patches
-  const th = ss(-1.1, -0.35, te); if (th) { const s = 20 * ss(td - 0.3, td + 0.2, te); W *= 1 - th * ss(46, 60, c) * (1 - ss(131 + s, 145 + s, c)); }
-  q = mix(1, q, fade); const on = ss(-3, -1, te) * ss(46, 62, c) * (1 - ss(160, 182, c)), G = p * Math.sqrt(q) * mix(1, R.face, on);
+  const own = ss(0, 0.015, fade); // at a joint what depends on the column must be gone, as the next wave has another column there
+  const th = ss(-0.8, -0.35, te); if (th && own) { const s = 20 * ss(td - 0.3, td + 0.2, te) - 5 * (1 - ss(-0.4, 0, te)); W *= 1 - own * th * ss(46, 60, c) * (1 - ss(131 + s, 145 + s, c)); }
+  q = mix(1, q, fade); const on = own * ss(-3, -1, te) * ss(46, 62, c) * (1 - ss(160, 182, c)), G = p * Math.sqrt(q) * mix(1, R.face, on);
   o.g = W * Math.min(G, CAP.chop / Math.max(1e-6, R.S * Math.sqrt(q * q * R.X + 1 - R.X))); o.b = W * Math.min(G * R.ripple, R.limit / Math.max(1, q)); o.k = W; o.q = q; return o;
 }
 
@@ -60,8 +61,8 @@ export function shelfOf(R, def, s, i, L, zp, at) {
   const h = k => hash(i, s.seed + 13 + k), z0 = zp + def.dir * def.reach * mix(0.12, 0.6, h(1)), A = mix(d.height[0], d.height[1], h(2) ** 1.6) * L / def.scale, e = at(z0), m = d.skew * mix(0.5, 1.5, h(3)) * (at(z0 + 1) - e);
   const tread = 1.5 + 3.5 * A, riser = 2.6 * A; return { A, z0, l0: e + 0.12 * L - tread - riser / 2, half: 0.75 * mix(d.width[0], d.width[1], h(4)), m, tread, riser }; // the drop is half way up the face as that turns vertical
 }
-// Share of its height a shelf keeps where the face is steep or the water squeezed: together they stay below CAP.step. tx, ty: direction of the section.
-export const lower = (q, tx, ty) => { const T = Math.abs(ty) / Math.max(tx, 0.05); return clamp((CAP.step - T) / (1 + CAP.step * T) / (0.577 * q), 0, 1); }; // 0.577: the drop's own steepest slope, 1.5 A / riser
+// Share of its height a shelf keeps where the face is steep or the water squeezed: together they stay below CAP.step. tx, ty: direction of the section. fade: 1 on the wave, 0 at its joints, where the next wave has no such shelf.
+export const lower = (q, tx, ty, fade) => { const T = Math.abs(ty) / Math.max(tx, 0.05); return clamp((CAP.step - T) / (1 + CAP.step * T) / (0.577 * q), 0, 1) * ss(0, 0.25, fade); }; // 0.577: the drop's own steepest slope, 1.5 A / riser
 // Height of the shelf; with o also its slopes sl, sz and rate sv. Shows from a clock of -2.4 and is gone when the lip reaches the water.
 export function shelf(H, label, z, te, td, rate, o) {
   const u = (z - H.z0) / H.half; if (o) o.sl = o.sz = o.sv = 0; if (u <= -1 || u >= 1) return 0; const l = label - H.l0 - H.m * (z - H.z0), b = H.tread + H.riser; if (l <= 0 || l >= b) return 0;

@@ -103,7 +103,7 @@ export class WaveEngine {
     const only = this.only || {}; this.lap();
     const gl = this.gl, F = this.field, b = F.def, t0 = performance.now(); let q = null;
     // Fill every wave's texture layer before the first draw: phone GPUs dislike a texture changing between draws of one frame.
-    const waves = F.active(t, F.before, Math.max(3, Math.min(6, LAYERS - 3 - F.before))).sort((a, c) => a.i - c.i); for (let i = waves[0].i - 1; i <= waves[waves.length - 1].i + 1; i++) this.layer(F.wave(i)); this.lap('sections');
+    const waves = F.active(t, F.before, Math.max(2, Math.min(6, LAYERS - 3 - F.before))).sort((a, c) => a.i - c.i); for (let i = waves[0].i - 1; i <= waves[waves.length - 1].i + 1; i++) this.layer(F.wave(i)); this.lap('sections');
     if (this.timer && this.queries.length < 6) { q = gl.createQuery(); gl.beginQuery(this.timer.TIME_ELAPSED_EXT, q); }
     if (this.envDirty) { this.lighting(); if (!this.env) this.env = this.target(512, 256, true, true); const P = this.programs.env; gl.useProgram(P.p); this.sky(P.u, 0); this.pass(P, this.env); gl.bindTexture(gl.TEXTURE_2D, this.env.t); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); this.envDirty = false; }
     this.stepWake();
@@ -118,8 +118,8 @@ export class WaveEngine {
     const inner = Math.max(b.reach * 1.25, 10 * F.L), dz = inner * S.GRID[0] * this.meshes[0].step, zc = Math.round(Math.max(-F.span, Math.min(F.span, this.focusZ)) / dz) * dz; // whole rows, so the mesh does not swim through the foam as the view moves
     let tris = 0; const spray = []; this.drawn = []; this.lap('submit');
     if (!only.noWater) waves.forEach((wv, k) => {
-      const j = F.clock(wv, wv.zp, t), j2 = F.clock(wv, wv.zp + wv.dir * (wv.reach - b.channel), t); const hot = j.te > -3 && j2.te < wv.td + 8.5, // full detail until the billows have flattened (old in WATER_VS)
-        m = this.meshes[hot ? 0 : j.te > -9 ? 1 : 2]; if (j.te > -0.6 && j2.te < 12) spray.push(wv);
+      const j = F.clock(wv, wv.zp, t), j2 = F.clock(wv, wv.zp + wv.dir * (wv.reach - b.channel), t); const hot = j.te > -3 && j2.tau < wv.td + 8.5, // full detail until the billows have flattened (old in WATER_VS)
+        m = this.meshes[hot ? 0 : j.te > -9 ? 1 : 2]; if (j.te > -0.6 && j2.tau < 12) spray.push(wv);
       const runs = this.visible(wv, m, t, vp, zc, inner, k === waves.length - 1, k === 0); this.drawn.push({ wv, m, runs }); this.lap('visibility'); if (!runs.length) return;
       this.waveUniforms(u, wv, t); gl.uniform4f(u.uGrid, zc, inner, m.step, b.foamLife); gl.uniform2f(u.uOuter, k === waves.length - 1 ? 1 : 0, k === 0 ? 1 : 0); gl.bindVertexArray(m.vao); for (const r of runs) { gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, r.start * 4); tris += r.n / 3; } this.lap('submit');
     });
@@ -129,7 +129,7 @@ export class WaveEngine {
     if (this.sprayOn && !only.noSpray && !this.debug) { const R = this.programs.spray, r = R.u; gl.useProgram(R.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); this.bind(R, [['uA0', this.tex.a0, 1], ['uA1', this.tex.a1, 1], ['uFoam', this.tex.foam]]); this.breakUniforms(r, t); gl.uniform3fv(r.uSunCol, this.L.sunCol); gl.uniform3fv(r.uZen, this.L.zen); gl.uniform3fv(r.uHor, this.L.hor); gl.uniform1f(r.uExp, this.exposure); gl.uniformMatrix4fv(r.uVP, false, vp); gl.uniform3f(r.uRight, view[0], view[4], view[8]); gl.uniform3f(r.uUp, view[1], view[5], view[9]); gl.uniform3fv(r.uEye, cam.eye);
       gl.bindVertexArray(this.quad); for (const wv of spray) { let bound = false, first = 0; const cells = 32, td = wv.td;
         for (const [share, sel, from, to] of [[0.28, 0.1, -0.35, 1.05 * td + 2.68], [0.64, 0.5, td - 0.04, td + 3.68], [0.10, 0.8, td + 0.5, td + 2.59], [0.22, 0.9, td + 1, td + 8.89]]) { const per = Math.round(this.q.spray * share / cells);
-          for (const [c, n] of this.sprayRuns(wv, t, from, to, cells)) { if (!bound) { this.waveUniforms(r, wv, t); gl.uniform4f(r.uP, wv.zp - 1.05 * wv.reach, wv.zp + 1.05 * wv.reach, F.s.wind, this.q.spray); bound = true; } gl.uniform4f(r.uK, first + c * per, c, per, sel); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n * per); parts += n * per; } first += cells * per; } } gl.depthMask(true); gl.disable(gl.BLEND); }
+          for (const [c, n] of wv.limit < 2 && sel > 0.3 ? [] : this.sprayRuns(wv, t, from, to, cells)) { if (!bound) { this.waveUniforms(r, wv, t); gl.uniform4f(r.uP, wv.zp - 1.05 * wv.reach, wv.zp + 1.05 * wv.reach, F.s.wind, this.q.spray); bound = true; } gl.uniform4f(r.uK, first + c * per, c, per, sel); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n * per); parts += n * per; } first += cells * per; } } gl.depthMask(true); gl.disable(gl.BLEND); }
     if (q) { gl.endQuery(this.timer.TIME_ELAPSED_EXT); this.queries.push(q); }
     while (this.queries.length && gl.getQueryParameter(this.queries[0], gl.QUERY_RESULT_AVAILABLE)) { const d = this.queries.shift(); if (!gl.getParameter(this.timer.GPU_DISJOINT_EXT)) { this.gpuMs = gl.getQueryParameter(d, gl.QUERY_RESULT) / 1e6; this.onGpu && this.onGpu(this.gpuMs); } gl.deleteQuery(d); }
     this.stats = { tris, particles: parts, cpuMs: performance.now() - t0, gpuMs: this.gpuMs, waves: waves.length, width: W, height: H };

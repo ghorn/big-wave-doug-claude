@@ -17,13 +17,13 @@ export const CAMERAS = {
 // A wave that shuts down early is watched for as long as a usual one, so short closeouts bring no quick cuts.
 // Pass the index being watched to stay on it; without one the answer depends on t alone.
 const LINGER = 5, PAN = 2.4, TURN = 5.6, early = (field, i) => { const w = field.wave(i); return w.T - 0.3 * w.tu; };
-export function watchUntil(field, i) { const w = field.wave(i), ride = w.T + field.breakSeconds(w); return Math.max(ride, Math.min(Math.max(ride, w.T + field.rideTime) + LINGER, early(field, i + 1))); }
+export function watchUntil(field, i) { const w = field.wave(i), ride = w.T + field.breakSeconds(w); return Math.max(ride, Math.min(Math.max(ride, w.T + field.rideTime) + LINGER, early(field, i + 1) + (w.dir === field.wave(i + 1).dir ? 0 : 0.9))); } // the long turn to a wave that runs the other way may end as its lip starts to throw
 export function waveAfter(field, i) { const stop = watchUntil(field, i); let n = i + 1; while (early(field, n) < stop - 1) n++; return n; }
 export function focusWave(field, t, hint) {
   let i = hint; const p = field.s.period;
   if (i === undefined || t < field.wave(i).T - 2 * p || t > watchUntil(field, i) + 3 * p) { i = Math.floor(t / p) - field.before - 2; while (watchUntil(field, i) < t && i < t / p + 3) i++; }
   while (watchUntil(field, i) <= t) i = waveAfter(field, i);
-  const stop = watchUntil(field, i), w = field.wave(i), next = field.wave(waveAfter(field, i)); return { w, next, f: smooth(stop - (w.dir === next.dir ? PAN + Math.min(TURN - PAN, Math.abs(w.zp - next.zp) / 80) : TURN), stop, t) }; // slower when the next wave peaks far away or runs the other way
+  const stop = watchUntil(field, i), w = field.wave(i), next = field.wave(waveAfter(field, i)); return { w, next, f: smooth(stop - (w.dir === next.dir ? PAN + Math.min(TURN - PAN, Math.abs(w.zp - next.zp) / 80) : Math.max(4.8, Math.min(TURN, stop - w.T - field.breakSeconds(w)))), stop, t) }; // slower when the next wave peaks far away or runs the other way
 }
 
 // Frame of reference at the pocket: where the lip is part-way through its throw.
@@ -71,7 +71,7 @@ const OWN = {
 function view(f, name, w, t) {
   if (name === 'barrel') { const p = tube(f, w, t), { L, s } = p; return { eye: [p.x, p.y, p.z], target: [p.x + 0.32 * L, p.y + 0.02 * L, p.z + s * 2 * L], fov: 82, near: 0.05 }; }
   const v = { ...(BASE[name] || BASE.follow), ...OWN[f.key]?.[name] }, p = pocket(f, w, t, w.td * v.at), { L, s } = p, at = ([x, y, z]) => [p.x + x * L, y * L, p.z + s * z * L], eye = at(v.eye);
-  if (v.eye[0] > 0) { const d = (f.crestX(w, eye[2], t) + 1.6 * w.L - eye[0]) / (0.2 * w.L); eye[0] += 0.2 * w.L * (d > 30 ? d : Math.log1p(Math.exp(d))); } // a small or slow wave runs ahead on the shoulder: stay in front of it
+  if (v.eye[0] > 0) { const d = (f.crestX(w, eye[2], t) + (name === 'channel' ? 2.6 : 1.6) * w.L - eye[0]) / (0.2 * w.L); eye[0] += 0.2 * w.L * (d > 30 ? d : Math.log1p(Math.exp(d))); } // a small or slow wave runs ahead on the shoulder: stay in front of it
   return { eye, target: at(v.target), fov: v.fov };
 }
 export function cameraAt(field, name, t, orbit = { yaw: 0, pitch: 0, zoom: 1 }, hint) {

@@ -56,7 +56,7 @@ const OWN = {
     follow: { eye: [1.65, 0.16, 2.05], target: [0.22, 0.31, -0.2], fov: 41 }, channel: { eye: [1.9, 0.17, 6.5], target: [0.12, 0.28, 0], fov: 14.5 },
     shore: { eye: [9.5, 0.30, 4.4], target: [0, 0.28, 0.2], fov: 18 },
     lineup: { eye: [-3.0, 1.3, 1.7], target: [0.7, 0.15, -0.3], fov: 42 }, // over the back of the wave to the rocks and the bluff behind them
-    coast: { target: [1.5, 1.6, -1.8] }, // the bluff in the picture, also on a phone held upright
+    coast: { target: [1.5, 1.6, -3.3] }, // the bluff and its white domes in the picture, also on a phone held upright
   },
   nazare: {
     follow: { eye: [1.45, 0.14, 1.65], target: [0.28, 0.38, -0.2], fov: 46 }, channel: { eye: [2.3, 0.18, 6.5], target: [0.2, 0.30, 0], fov: 16 },

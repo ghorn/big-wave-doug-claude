@@ -17,11 +17,11 @@ The app fetches one break's file after the first frames and after the seafloor, 
 | Download, kB | 101 | 111 | 97 | 139 |
 | Triangles, whole land: high / medium / low | 52k / 35k / 21k | 67k / 33k / 15k | 47k / 21k / 9k | 35k / 12k / 4k |
 | Most in one 42 degree view, medium | 20k | 21k | 11k | 7k |
-| Trees (2 triangles each), high | 1041 | 1698 | 818 | 1500 |
-| Houses, triangles | 560 | 4480 | 4452 | 4424 |
+| Trees and bushes (2 triangles each): high / medium / low | 2082 / 1448 / 634 | 4771 / 3477 / 1569 | 722 / 439 / 89 | 2600 / 1820 / 780 |
+| Buildings and harbour walls, triangles: high / medium / low | 2.6k / 2.4k / 1.1k | 4.5k / 3.1k / 1.3k | 5.1k / 3.4k / 1.7k | 12.5k / 8.8k / 3.7k |
 
-- **Per frame:** 3 or 4 draw calls (trees, houses, land in one or two runs), before the water, nearest first. No extra full-screen pass. Trees and houses are sent whole whenever any land is in view.
-- **Per pixel of land:** 6 texture reads, 10 on bare steep rock. A tree pixel takes 1.
+- **Per frame:** 3 or 4 draw calls (trees, houses, land in one or two runs), before the water, nearest first. No extra full-screen pass. Trees and houses are sent whole whenever any land is in view. All together, medium quality drew 5k-25k triangles of land in the app's own cameras; the widest view possible at Pipeline would be about 31k.
+- **Per pixel of land:** 7 texture reads, 11 on bare steep rock; near ground 10. A tree pixel takes 1.
 - **Once per break:** slopes, cast shadows and open sky are drawn into a 1025 x 513 texture (about 80 reads per pixel), and the land into the reflection map, twice.
 - **Memory:** about 11 MB of textures for the break on show. About 7 MB of arrays stay for each break visited.
 - **Time on the build machine, busy with other work, not a phone:** unpacking and error map 125-195 ms, spread over seven steps so frames can pass; mesh 15-120 ms; trees and houses 2-110 ms. Both are kept for the next visit. The first land also compiles four programs. **Phones were not measured.**
@@ -49,19 +49,21 @@ Checked by `tests/coast.test.mjs` against raw source heights:
 | Pillar Point, 1.0 km | 43.9 / 44.1 | 2.92 / 3.01 |
 | Sítio's cliff top, 1.9 km from Nazaré | 100.5 / 100.5 | 3.77 / 3.81 |
 
-Names were matched to the tops in the data by position. Height error at 60 random places in view per break: 0.2-1.6 m rms within 4 km, at most 0.08 degrees as seen from the break at any distance.
+Names were matched to the tops in the data by position. The whole skyline from 1.2 km out, as seen from 5 m above the break in 361 directions, was compared with raw data once, by hand: 0.07 degrees rms at Teahupo'o (Shom), 0.07 at Mavericks and 0.03 at Nazaré (GLO-30). At Pipeline it is 0.21 against GLO-30, which includes the tree tops on the near bluff. Height error at 60 random places in view per break: 0.2-1.6 m rms within 4 km, at most 0.08 degrees as seen from the break at any distance.
 
 ## What is estimated, invented or chosen by eye
 
 - **Hidden ground** is filled in smoothly: whatever cannot be seen from 6 to 400 m up, within about 1 km of the break. Fly further and the back of a hill is wrong.
 - **Far crests** are raised a little toward the highest ground in their cell, or averaging would shave the skyline.
 - **The waterline** outside the seafloor map is the land cover map's, rounded by about 10 m, with a made-up slope into the sea. Islets are dropped.
-- **Colours are cleaned:** the satellite's own sun and shade are damped where plants grow, shaded pixels take the forest's middle colour, surf is replaced by the sand beside it, and leaves are warmed for blue air. Pipeline's plants are brightened, because the clear scenes there are dark. All by eye.
-- **Relief finer than the map** (tree crowns, gullies, layered rock) is pattern, not data. So is each tree's spot, kind and size, and each house. Pillar Point's trees are cut to 30%, because its scrub is mapped as trees; that is from memory. No house stands within 130 m of the fort at Nazaré.
+- **Colours are cleaned:** the satellite's own sun and shade are damped where plants grow, shaded pixels take the forest's middle colour, bright roofs and lots above 8-16 m are held down, sand mixed with leaves counts as sand, surf is replaced by the sand beside it, and leaves are warmed for blue air. Pipeline's plants are brightened, because the clear scenes there are dark. All by eye.
+- **Relief finer than the map** (tree crowns, gullies, layered rock) is pattern, not data. So is each tree's spot, kind and size, and each house. No house stands within 130 m of the fort at Nazaré.
+- **Pillar Point's bluff** is wrong in the land cover map, which shows trees and a village. Only what the satellite picture shows stands there: the station's buildings, two white domes and, below, the harbour's rock walls, each placed to about 10 m by eye. That the two white discs are domes, and all sizes, are estimates.
+- **Fewer trees than there are:** the nearest few thousand at most. Behind them the forest is ground texture. Bushes along the top of the beach at Pipeline and Teahupo'o are invented.
 - **Haze** is one formula for near and far (`src/haze.js`), with a length set by each break's `haze`: about 21 km at Teahupo'o's kind of air, 9 km in the haziest. It fades to the sky's colour at the horizon. Chosen by eye.
 - **Cloud shadows** drift over the land. They do not follow the drawn clouds. There are no cloud caps on the peaks.
 - **From the air** a faint change of shade shows where the near ground of Nazaré meets the hills behind; the heights meet exactly.
-- **Lights, roads, harbour walls, boats, the pier at Pillar Point and Nazaré's beach tents** are missing.
+- **Lights, roads, boats, the marina and pier at Pillar Point, Nazaré's harbour and beach tents** are missing.
 
 ## How it works
 

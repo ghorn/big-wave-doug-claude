@@ -1,5 +1,5 @@
 // The measuring screen: live numbers while it runs, then a table and one button that copies everything.
-import { BREAKS } from './breaks.js'; import { benchmark, report, MODES } from './bench.js';
+import { BREAKS } from './breaks.js'; import { benchmark, report, MODES } from './bench.js'; import { verdict } from './sustain.js';
 const $ = id => document.getElementById(id), cap = s => s[0].toUpperCase() + s.slice(1);
 export async function runLab(wave, opts = {}) {
   let again = true; document.body.classList.add('measuring'); $('lab').hidden = false;
@@ -19,7 +19,7 @@ function live(u) {
   const p = Math.round(u.progress * 100), left = u.progress > 0.04 ? Math.ceil(u.elapsed / u.progress * (1 - u.progress)) : null; $('labBar').firstElementChild.style.transform = `scaleX(${u.progress})`; $('labBar').setAttribute('aria-valuenow', p);
   $('labPhase').innerHTML = u.breaking ? `${u.phase}<br>${u.index} of ${u.count}${left === null ? '' : ` · ${left} s left`}` : u.index ? `${BREAKS[u.key].name}, ${u.mode}<br>${u.index} of ${u.total}${left === null ? '' : ` · ${left} s left`}` : u.phase; $('labFps').textContent = u.fps ? u.fps.toFixed(0) : '–';
   const s = u.stats || {}, rows = [['Display', u.refresh ? `${u.refresh.toFixed(0)} Hz` : '–'], ['Canvas', s.width ? `${s.width}×${s.height}` : '–'], ['Slowest gap', u.gaps.length ? `${Math.max(...u.gaps).toFixed(0)} ms` : '–'], ['Triangles', s.tris ? `${Math.round(s.tris / 1000)}k` : '–'], ['Full cost', u.cost ? `${u.cost.toFixed(1)} ms` : '–'], ['Spray', s.particles ? s.particles.toLocaleString() : '0']];
-  $('labStats').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); plot(u.gaps.slice(-120), 1000 / (u.refresh || 60)); table(u.runs, u);
+  $('labStats').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); plot(u.gaps.slice(-120), 1000 / (u.refresh || 60)); if (u.runs.length || !u.breaking) table(u.runs, u);
 }
 function plot(g, ideal) { // one bar per frame; the line is a frame delivered on time
   const c = $('labGaps'), d = devicePixelRatio || 1, W = c.clientWidth, H = 56; if (c.width !== Math.round(W * d)) { c.width = Math.round(W * d); c.height = H * d; } const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H); const y = v => Math.min(H, v / (ideal * 3) * H), w = W / 120;
@@ -31,7 +31,8 @@ function table(runs, now = {}) {
 }
 function finish(r, problem) {
   show(false); $('copy').hidden = !r; $('labTable').hidden = !r;
-  if (r) { table(r.runs); const ok = MODES.filter(m => r.runs.filter(x => x.mode === m).every(x => x.p95 < 1.5 * 1000 / r.refresh)), best = ok[ok.length - 1], worst = r.runs.reduce((a, b) => b.cost > a.cost ? b : a);
+  if (r?.long) { $('labTable').innerHTML = `<thead><tr><th>Minute</th><th>Frames a second</th><th>Late</th><th>Cost</th></tr></thead><tbody>${r.long.table.map(x => `<tr><td>${x.minute.toFixed(1)}</td><td>${x.fps.toFixed(0)}</td><td>${x.late}</td><td>${x.cost ? x.cost.toFixed(1) + ' ms' : '–'}</td></tr>`).join('')}</tbody>`; $('labSummary').textContent = verdict(r.long, r.refresh); }
+  else if (r) { table(r.runs); const ok = MODES.filter(m => r.runs.filter(x => x.mode === m).every(x => x.p95 < 1.5 * 1000 / r.refresh)), best = ok[ok.length - 1], worst = r.runs.reduce((a, b) => b.cost > a.cost ? b : a);
     $('labSummary').textContent = (best ? `${cap(best)} keeps up with this ${r.refresh.toFixed(0)} Hz display on every break.` : `No mode keeps up with this ${r.refresh.toFixed(0)} Hz display on every break.`) + ` The heaviest frame is ${BREAKS[worst.key].name} in ${worst.mode}: about ${worst.cost.toFixed(1)} ms of work.` + (r.refresh < 45 ? ' The display is held near 30 Hz, which usually means Low Power Mode is on.' : ''); }
   else $('labSummary').textContent = problem;
   split(r); const text = r && report(r); $('labText').value = text || '';

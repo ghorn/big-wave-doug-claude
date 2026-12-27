@@ -86,7 +86,7 @@ async function start() {
   // The seafloor follows once the wave is on screen. Without it (an old cache, a lost connection) the bottom stays level and everything else works.
   requestAnimationFrame(() => setTimeout(async () => { try { engine.setFloor(await (window.WAVE_FLOOR ? window.WAVE_FLOOR() : loadFloor())); } catch (e) { console.warn('no seafloor', e); } floorAt = wave.frames; }));
   wave.benchmark = async o => { const was = engine.quiet; engine.quiet = true; try { return await (await import('./bench.js')).benchmark(wave, o); } finally { engine.quiet = was; } }; // quiet: no debug views, no wind streaks
-  const measure = wave.measure = async o => { const { runLab } = await import('./lab.js'); panel(false); engine.quiet = true; try { await runLab(wave, o); } finally { engine.quiet = false; } govern(); gaps = []; labels(); }; $('bench').onclick = () => measure(); if (q.has('bench')) measure({ seconds: num('bench', 3.5) || 3.5 });
+  const measure = wave.measure = async o => { const { runLab } = await import('./lab.js'); panel(false); engine.quiet = true; try { await runLab(wave, o); } finally { engine.quiet = false; } govern(); gaps = []; labels(); }; $('bench').onclick = () => measure(); $('longtest').onclick = () => measure({ long: 4 }); if (q.has('bench')) measure({ seconds: num('bench', 3.5) || 3.5 });
 }
 // Portrait screens keep enough width to show the pocket.
 function fitFov(fov, aspect) { return aspect >= 1.25 ? fov : Math.max(fov, Math.min(78, 2 * Math.atan(Math.tan(fov * Math.PI / 360) * 1.25 / aspect) * 180 / Math.PI)); }

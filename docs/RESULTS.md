@@ -68,4 +68,11 @@ Share of a high frame, in ms:
 | Mavericks | 5.5 | 1.2 | 2.8 | 0.5 | 0.8 | 0.3 |
 | Nazaré | 6.0 | 1.3 | 2.7 | 0.7 | 0.8 | 0.6 |
 
-What follows: plan for the slow state, not the good one. A frame that costs 6 ms on a good day must be assumed to cost up to about 18 ms on a bad one. A test of several minutes without a break is still missing.
+What follows: plan for the slow state, not the good one. A frame that costs 6 ms on a good day must be assumed to cost up to about 18 ms on a bad one. A four-minute test is now in the app (Adjust, Performance, Four-minute test) and has not been run on a phone yet.
+
+### Changed since that run, not measured on a phone
+
+Measured in Node on a shared, busy computer; read them as before against after.
+
+- Working out which water is in view: 0.41 to 0.84 ms a frame before, 0.12 to 0.29 after. Each crest is computed once instead of three times.
+- Building the high mesh: about 15 ms before, 10 after, with the same triangles. It is now kept, so later switches build nothing. Whether this was the 110 ms gap is not known.

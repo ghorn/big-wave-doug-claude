@@ -101,7 +101,7 @@ export class WaveEngine {
   }
   sky(u, t, eye = [0, 2, 0]) { const gl = this.gl, L = this.L; gl.uniform3fv(u.uSun, L.sun); gl.uniform3fv(u.uSunCol, L.sunCol); gl.uniform3fv(u.uZen, L.zen); gl.uniform3fv(u.uHor, L.hor); if (u.uSkyP) gl.uniform4f(u.uSkyP, ...L.p, t); if (u.uAt) { const f = this.ground; gl.uniform3fv(u.uAt, eye); gl.uniform4f(u.uRow, f.c, -f.s, 210 - f.ax, 6.5); } }
   waveUniforms(u, w, t) { const gl = this.gl, F = this.field, a = new Float32Array(12), b = new Float32Array(12); [F.wave(w.i - 1), w, F.wave(w.i + 1)].forEach((q, k) => { a.set([t - q.T, q.L, q.tu, q.zp], k * 4); b.set([this.layer(q), q.seed, q.td, q.i], k * 4); }); gl.uniform4fv(u.uW, a); gl.uniform4fv(u.uV, b); const { lo, hi } = this.atlas.info, Q = new Float32Array(16); for (let i = 0; i < 4; i++) { Q[i] = lo[i]; Q[4 + i] = (hi[i] - lo[i]) / 65535; Q[8 + i] = lo[4 + i]; Q[12 + i] = (hi[4 + i] - lo[4 + i]) / 65535; } gl.uniform4fv(u.uQ, Q); }
-  breakUniforms(u, t) { const gl = this.gl, F = this.field, b = F.def, k = 1 / Math.sqrt(b.scale / 10); gl.uniform4f(u.uB0, b.dir, b.back, b.peakWidth, F.tan); gl.uniform4f(u.uB1, b.reach, b.channel, b.wrap, F.C); gl.uniform4f(u.uB2, b.wedge || 0, b.wedgeWidth || 1, F.ia, F.ib); if (u.uB3) gl.uniform4f(u.uB3, b.chop * (0.4 + F.s.wind / 12), k, Math.sqrt(k), t); }
+  breakUniforms(u, t) { const gl = this.gl, F = this.field, b = F.def, k = 1 / Math.sqrt(b.scale / 10); gl.uniform4f(u.uB0, b.dir, b.back, b.peakWidth, F.tan); gl.uniform4f(u.uB1, b.reach, b.channel, b.wrap, F.C); const S = F.surge; gl.uniform4f(u.uB4, S.hold, S.speed, S.on ? S.last : 0, S.edge); gl.uniform4f(u.uB2, b.wedge || 0, b.wedgeWidth || 1, F.ia, F.ib); if (u.uB3) gl.uniform4f(u.uB3, b.chop * (0.4 + F.s.wind / 12), k, Math.sqrt(k), t); }
   bind(prog, units) { const gl = this.gl; units.forEach(([name, t, array], i) => { if (!prog.u[name]) return; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(array ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, t); gl.uniform1i(prog.u[name], i); }); }
   // Local interaction layer: ripples and foam that live on the water itself (label coordinates).
   disturb(label, z, radius = 1.2, strength = 0.5) { this.wakeOn = true; const s = this.wakeSize; if (Math.abs(label - this.wakeOrigin[0] - s / 2) > s * 0.42 || Math.abs(z - this.wakeOrigin[1] - s / 2) > s * 0.42) { this.wakeMove = [label - s / 2, z - s / 2]; } this.wakeHit = [label, z, radius, strength]; }
@@ -118,7 +118,7 @@ export class WaveEngine {
     const only = this.only || {}; this.lap();
     const gl = this.gl, F = this.field, b = F.def, t0 = performance.now(); let q = null;
     // Fill every wave's texture layer before the first draw: phone GPUs dislike a texture changing between draws of one frame.
-    const waves = F.active(t, F.before, Math.max(3, Math.min(6, LAYERS - 3 - F.before))).sort((a, c) => a.i - c.i); for (let i = waves[0].i - 1; i <= waves[waves.length - 1].i + 1; i++) this.layer(F.wave(i)); this.lap('sections');
+    const back = Math.min(F.before, LAYERS - 6), waves = F.active(t, back, Math.max(3, Math.min(6, LAYERS - 3 - back))).sort((a, c) => a.i - c.i); for (let i = waves[0].i - 1; i <= waves[waves.length - 1].i + 1; i++) this.layer(F.wave(i)); this.lap('sections');
     if (this.timer && this.queries.length < 6) { q = gl.createQuery(); gl.beginQuery(this.timer.TIME_ELAPSED_EXT, q); }
     if (this.envDirty) { this.lighting(); if (!this.env) this.env = this.target(512, 256, true, true); const P = this.programs.env; gl.useProgram(P.p); this.sky(P.u, 0); this.pass(P, this.env); gl.bindTexture(gl.TEXTURE_2D, this.env.t); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); this.envDirty = false; }
     this.stepWake();
@@ -134,8 +134,8 @@ export class WaveEngine {
     const inner = Math.max(b.reach * 1.25, 10 * F.L), dz = inner * S.GRID[0] * this.meshes[0].step, zc = Math.round(Math.max(-b.reach, Math.min(b.reach, this.focusZ)) / dz) * dz; // whole rows, so the mesh does not swim through the foam as the view moves
     const spray = []; this.drawn = []; this.lap('submit');
     if (!only.noWater) waves.forEach((wv, k) => {
-      const j = F.clock(wv, wv.zp, t), j2 = F.clock(wv, b.dir * (b.reach - b.channel), t); const hot = j.te > -3 && j2.te < wv.td + 8.5, // full detail until the billows have flattened (old in WATER_VS)
-        m = this.meshes[hot ? 0 : j.te > -9 ? 1 : 2]; if (j.te > -0.6 && j2.te < 12) spray.push(wv);
+      const j = F.clock(wv, wv.zp, t), j2 = F.clock(wv, b.dir * (b.reach - b.channel), t); const hot = j.te > -3 && j2.tau < wv.td + 8.5, // full detail until the billows have flattened (old in WATER_VS)
+        m = this.meshes[hot ? 0 : j.te > -9 && j2.tau < 26 ? 1 : 2]; if (j.te > -0.6 && j2.tau < 12) spray.push(wv);
       const runs = this.visible(wv, m, t, vp, zc, inner, k === waves.length - 1, k === 0); this.drawn.push({ wv, m, runs }); this.lap('visibility'); if (!runs.length) return;
       this.waveUniforms(u, wv, t); gl.uniform4f(u.uGrid, zc, inner, m.step, b.foamLife); gl.uniform2f(u.uOuter, k === waves.length - 1 ? 1 : 0, k === 0 ? 1 : 0); gl.bindVertexArray(m.vao); for (const r of runs) { gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, r.start * 4); tris += r.n / 3; } this.lap('submit');
     });

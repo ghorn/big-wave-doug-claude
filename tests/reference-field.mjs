@@ -23,7 +23,7 @@ export class ReferenceField extends WaveField {
     const taper = smooth(0, 0.9 * L, x - j.rear) * smooth(0, 0.9 * L, j.front - x); y *= taper;
     o.D = L * this.fetch(col, row, w, 4); o.label = x + o.D; o.x = x;
     o.y = y + mix(this.chop(x, z, t), this.chop(o.label, z, t), this.fade(j, x));
-    o.u = sp * taper * this.life(j.tau, j.open) * this.fetch(col, row, w, 2); o.v = sp * j.amp * taper * this.fetch(col, row, w, 3); o.col = col; return o;
+    o.u = sp * taper * j.push * this.fetch(col, row, w, 2); o.v = sp * taper * j.push * (j.life > 0 ? j.amp / j.life : 1) * this.fetch(col, row, w, 3); o.col = col; return o;
   }
   owner(x, z, t) { // which wave strip covers x
     const n = Math.floor(t / this.s.period); let best = null;

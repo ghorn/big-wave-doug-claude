@@ -3,6 +3,8 @@
 // scale = metres per section unit; a breaking face is about 0.5-0.6 units crest to trough.
 // Only Pipeline's peel angle (35-40 deg) has a field source; the others are art direction. See docs/SOURCES.md.
 // water.absorb and water.murk: light lost per metre to the water and to what floats in it. Assumed, chosen for the look of each place: no optical survey was used. bed: depth drawn until the seafloor has loaded. swash: foam where the water ends, 0 to 1 (assumed).
+// surge: whitewater that runs on over a shallow bottom. hold: clock at which the broken shape stops changing and only shrinks. speed: m/s it settles to, about sqrt(g depth) for 7 to 10 m of water.
+// last: seconds until it is gone. edge: from this z on, over 70 m, the bottom is too deep to keep it alive (Mavericks' sand channel). Sizes and times are assumed, speeds and edge read off the map.
 export const BREAKS = {
   teahupoo: {
     name: "Teahupo'o", place: 'Tahiti · left · coral slab', sec: ['teahupoo-a', 'teahupoo-b'],
@@ -24,6 +26,7 @@ export const BREAKS = {
     name: 'Mavericks', place: 'California · right · deep reef', sec: ['mavericks-a', 'mavericks-b'],
     dir: 1, angle: 44, back: 0.8, peakWidth: 26, reach: 200, channel: 45, wrap: 0.0009,
     scale: 24, period: 18, setSize: 3, setDepth: 0.25, jitter: 0.12, hollow: 0.4, wind: 6,
+    surge: { hold: 8, speed: 8.5, last: 56, edge: 100 },
     chop: 0.30, foamLife: 11, bed: 9, swash: 1,
     water: { deep: [0.006, 0.030, 0.036], scatter: [0.022, 0.135, 0.115], absorb: [0.55, 0.20, 0.22], murk: 0.22 },
     sky: { sunAz: 215, sunEl: 21, zenith: [0.16, 0.25, 0.37], horizon: [0.55, 0.61, 0.66], sun: [1.0, 0.86, 0.66], haze: 0.62, cloud: 0.50, land: 'pillar' },
@@ -34,6 +37,7 @@ export const BREAKS = {
     // Usually ridden left, away from the cliff and lighthouse (+z here). The right is there too, but it closes out sooner.
     dir: -1, angle: 47, back: 0.7, peakWidth: 28, reach: 250, channel: 58, wrap: 0.0009, wedge: 0.42, wedgeWidth: 150,
     scale: 23, period: 17, setSize: 3, setDepth: 0.25, jitter: 0.10, hollow: 0.35, wind: 10,
+    surge: { hold: 8, speed: 10, last: 58, edge: 1e4 },
     chop: 0.42, foamLife: 14, bed: 15, swash: 1,
     water: { deep: [0.007, 0.036, 0.046], scatter: [0.026, 0.150, 0.135], absorb: [0.52, 0.17, 0.18], murk: 0.24 },
     sky: { sunAz: 200, sunEl: 26, zenith: [0.14, 0.27, 0.50], horizon: [0.60, 0.69, 0.76], sun: [1.0, 0.90, 0.74], haze: 0.5, cloud: 0.46, land: 'farol' },

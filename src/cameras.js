@@ -32,24 +32,43 @@ function pocket(field, w, t, tau) {
 }
 // Keeps pace with the peel, then eases to a stop at the end of the reef instead of halting dead.
 function glide(field, w, t, tau) { const b = field.def, m = b.reach * 0.9, k = b.reach * 0.07, d = Math.abs(field.peelZ(w, t, tau, { min: 0, max: 9 * m }) - w.zp), e = (d - m) / k; return w.zp + b.dir * Math.max(0, d - k * (e > 30 ? e : Math.log1p(Math.exp(e)))); }
-function tube(field, w, t) { // centre of the cavity a little behind the falling lip
-  const tau = w.td * 0.86, z = glide(field, w, t, tau), j = field.joints(w, z, t), pts = [];
-  for (let c = LM.tip; c <= LM.toe - 10; c += 4) { const p = field.point(w, j, c, z, t, {}); pts.push([p.x, p.y]); }
-  const x = pts.reduce((a, p) => a + p[0], 0) / pts.length, lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1]));
-  return { x, y: mix(lo, hi, 0.46), z, L: w.L, s: field.def.dir };
+function tube(field, w, t) { // middle of the pocket under the falling lip, a little behind its landing: half way along the throw, half way between roof and face
+  const tau = w.td * 0.86, z = glide(field, w, t, tau), j = field.joints(w, z, t), P = c => field.point(w, j, c, z, t, {}), x = mix(P(LM.cave).x, P(LM.tip).x, 0.5);
+  const cross = (from, to) => { let a = P(from); for (let c = from + 1; c <= to; c++) { const b = P(c); if ((a.x <= x) !== (b.x <= x)) return mix(a.y, b.y, (x - a.x) / (b.x - a.x)); a = b; } return a.y; };
+  return { x, y: mix(cross(LM.cave, LM.toe), cross(LM.tip, LM.cave), 0.5), z, L: w.L, s: field.def.dir };
 }
-const VIEWS = {
-  follow(f, w, t) { const p = pocket(f, w, t, w.td * 0.5), { L, s } = p; return { eye: [p.x + 1.45 * L, 0.34 * L, p.z + s * 2.15 * L], target: [p.x + 0.12 * L, 0.27 * L, p.z - s * 0.25 * L], fov: 43 }; },
-  channel(f, w, t) { const p = pocket(f, w, t, w.td * 0.55), { L, s } = p; return { eye: [p.x + 1.25 * L, 0.30 * L, p.z + s * 6.5 * L], target: [p.x + 0.12 * L, 0.26 * L, p.z], fov: 15 }; },
-  barrel(f, w, t) { const p = tube(f, w, t), { L, s } = p; return { eye: [p.x, p.y, p.z], target: [p.x + 0.32 * L, p.y + 0.02 * L, p.z + s * 2 * L], fov: 82, near: 0.05 }; },
-  shore(f, w, t) { const p = pocket(f, w, t, w.td * 0.4), { L, s } = p; return { eye: [p.x + 11 * L, 0.75 * L, p.z + s * 3.6 * L], target: [p.x, 0.22 * L, p.z + s * 0.5 * L], fov: 21 }; },
-  lineup(f, w, t) { const p = pocket(f, w, t, w.td * 0.4), { L, s } = p; return { eye: [p.x - 3.6 * L, 1.25 * L, p.z + s * 3.4 * L], target: [p.x + 0.6 * L, 0.1 * L, p.z - s * 0.2 * L], fov: 42 }; },
-  drone(f, w, t) { const p = pocket(f, w, t, w.td * 0.4), { L, s } = p; return { eye: [p.x + 5.6 * L, 5.2 * L, p.z + s * 5.2 * L], target: [p.x - 0.2 * L, 0, p.z - s * 0.4 * L], fov: 44 }; },
+// Views as offsets from the pocket: [shoreward, up, down the line], in wave lengths L. at = moment of the throw the camera keeps level with, as a share of the fall.
+const BASE = {
+  follow: { at: 0.5, eye: [1.45, 0.34, 2.15], target: [0.12, 0.27, -0.25], fov: 43 }, channel: { at: 0.55, eye: [1.25, 0.30, 6.5], target: [0.12, 0.26, 0], fov: 15 },
+  shore: { at: 0.4, eye: [11, 0.75, 3.6], target: [0, 0.22, 0.5], fov: 21 }, lineup: { at: 0.4, eye: [-3.6, 1.25, 3.4], target: [0.6, 0.1, -0.2], fov: 42 }, drone: { at: 0.4, eye: [5.6, 5.2, 5.2], target: [-0.2, 0, -0.4], fov: 44 },
 };
+// Tall waves are shot from low on the water so they stand over the horizon. Landmarks are placed by azimuth (land() in src/shaders.js), so these views also decide what is behind the wave.
+const OWN = {
+  teahupoo: { follow: { target: [0.32, 0.20, -0.30] }, channel: { target: [0.28, 0.20, 0] } }, // the lip lands further out and lower
+  pipeline: { shore: { eye: [9, 0.33, 3.4], target: [0, 0.24, 0.5], fov: 19 } }, // eye level on the sand
+  mavericks: {
+    follow: { eye: [1.65, 0.16, 2.05], target: [0.22, 0.31, -0.2], fov: 41 }, channel: { eye: [1.9, 0.17, 6.5], target: [0.12, 0.28, 0], fov: 14.5 },
+    shore: { eye: [9.5, 0.30, 4.4], target: [0, 0.28, 0.2], fov: 18 },
+    lineup: { eye: [-3.0, 1.3, -2.6], target: [0.7, 0.2, 0.7], fov: 42 }, // over the back of the broken wave to the point and its dome
+  },
+  nazare: {
+    follow: { eye: [1.45, 0.14, 1.65], target: [0.28, 0.38, -0.2], fov: 46 }, channel: { eye: [2.3, 0.18, 6.5], target: [0.2, 0.30, 0], fov: 16 },
+    shore: { eye: [3.1, 0.52, 9.5], target: [0.2, 0.32, 0.1], fov: 17 },     // long lens from the dunes to the north: lighthouse behind the wave
+    lineup: { eye: [-1.9, 1.35, 5.0], target: [0.4, 0.25, -0.6], fov: 42 }, // back of the peak, cliff and lighthouse beyond
+    drone: { eye: [4.4, 2.3, -5.4], target: [0.1, 0.3, 2.0], fov: 42 },    // from the cliff top by the lighthouse, wave running away north
+  },
+};
+function view(f, name, w, t) {
+  if (name === 'barrel') { const p = tube(f, w, t), { L, s } = p; return { eye: [p.x, p.y, p.z], target: [p.x + 0.32 * L, p.y + 0.02 * L, p.z + s * 2 * L], fov: 82, near: 0.05 }; }
+  const v = { ...(BASE[name] || BASE.follow), ...OWN[f.key]?.[name] }, p = pocket(f, w, t, w.td * v.at), { L, s } = p, at = ([x, y, z]) => [p.x + x * L, y * L, p.z + s * z * L]; return { eye: at(v.eye), target: at(v.target), fov: v.fov };
+}
 export function cameraAt(field, name, t, orbit = { yaw: 0, pitch: 0, zoom: 1 }, hint) {
-  const { w, next, f } = focusWave(field, t, hint), v = VIEWS[name] || VIEWS.follow, a = v(field, w, t);
+  const { w, next, f } = focusWave(field, t, hint), a = view(field, name, w, t);
   let cam = a;
-  if (f > 0 && name !== 'barrel') { const b = v(field, next, t); cam = { eye: a.eye.map((q, i) => mix(q, b.eye[i], f)), target: a.target.map((q, i) => mix(q, b.target[i], f)), fov: a.fov }; }
+  if (f > 0 && name !== 'barrel') {
+    const b = view(field, name, next, t), up = 4 * f * (1 - f) * Math.max(0, 1.15 * field.L - Math.min(a.eye[1], b.eye[1])); // a low camera climbs over the wave it is leaving
+    cam = { eye: a.eye.map((q, i) => mix(q, b.eye[i], f) + (i === 1 ? up : 0)), target: a.target.map((q, i) => mix(q, b.target[i], f)), fov: a.fov };
+  }
   if (orbit.yaw || orbit.pitch || orbit.zoom !== 1) {
     const d = cam.eye.map((q, i) => q - cam.target[i]), r = Math.hypot(...d), yaw = Math.atan2(d[2], d[0]) + orbit.yaw, pitch = Math.max(-0.35, Math.min(1.5, Math.asin(d[1] / r) + orbit.pitch)), R = name === 'barrel' ? r : r * orbit.zoom;
     const o = [Math.cos(pitch) * Math.cos(yaw) * R, Math.sin(pitch) * R, Math.cos(pitch) * Math.sin(yaw) * R];

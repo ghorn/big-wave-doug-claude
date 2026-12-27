@@ -1,6 +1,8 @@
+import { decodeFlow } from './flow.js';
 import { WIDTH, ROWS, META, ROW_V, ROW_T, rowOf } from './layout.js';
 const CH = 8;
-export function decodeAtlas(info, buffer) {
+// flow: the contents of flow.bin, the water velocity below the surface. Without it the surface still works, but water() does not know the bed flow or the whitewater.
+export function decodeAtlas(info, buffer, flow) {
   const q = new Uint16Array(buffer), n = info.sections.length, N = WIDTH * ROWS * CH, data = new Float32Array(N * n);
   if (q.length !== N * n) throw new Error('section atlas size mismatch');
   for (let s = 0; s < n; s++) for (let c = 0; c < CH; c++) {
@@ -8,12 +10,12 @@ export function decodeAtlas(info, buffer) {
     for (let x = 0; x < WIDTH; x++) { let v = 0, at = s * N + (c * WIDTH + x) * ROWS; for (let r = 0; r < ROWS; r++) { v = (v + q[at + r]) & 65535; data[s * N + (r * WIDTH + x) * CH + c] = lo + v * k; } }
   }
   const index = Object.fromEntries(info.sections.map((s, i) => [s.key, i]));
-  return { info, data, stride: N, index, sections: info.sections };
+  return { info, data, stride: N, index, sections: info.sections, flow: flow && decodeFlow(info, flow) };
 }
 export async function loadAtlas(base = new URL('../data/', import.meta.url)) {
   const get = async f => { const r = await fetch(new URL(f, base)); if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); return r; };
-  const [a, b] = await Promise.all([get('sections.json').then(r => r.json()), get('sections.bin.gz').then(r => r.arrayBuffer())]);
-  return decodeAtlas(a, await gunzip(b));
+  const [a, b, c] = await Promise.all([get('sections.json').then(r => r.json()), get('sections.bin.gz').then(r => r.arrayBuffer()), get('flow.bin.gz').then(r => r.arrayBuffer())]);
+  return decodeAtlas(a, await gunzip(b), await gunzip(c));
 }
 export { CH, META, ROW_V, ROW_T, rowOf };
 // Shipped pre-compressed because static hosts do not reliably gzip binary files. Tolerates a server that already decoded it.

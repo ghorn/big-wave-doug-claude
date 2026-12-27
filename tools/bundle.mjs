@@ -2,12 +2,13 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'fs'; 
 const r = f => readFileSync(new URL('../' + f, import.meta.url)), mods = readdirSync(new URL('../src', import.meta.url)).filter(f => f.endsWith('.js')), map = {};
 for (const m of mods) map['wave/' + m] = 'data:text/javascript;base64,' + Buffer.from(r('src/' + m).toString().replace(/(from\s*|import\s*\(\s*)(['"])\.\/([\w-]+\.js)\2/g, '$1$2wave/$3$2')).toString('base64');
-const info = JSON.stringify(JSON.parse(r('data/sections.json'))), bin = r('data/sections.bin.gz').toString('base64');
+const info = JSON.stringify(JSON.parse(r('data/sections.json'))), bin = r('data/sections.bin.gz').toString('base64'), flow = r('data/flow.bin.gz').toString('base64');
 const boot = `<script type="importmap">${JSON.stringify({ imports: map })}</script>
-<script type="text/plain" id="atlas">${bin}</script>
+<script type="text/plain" id="atlas">${bin}</script><script type="text/plain" id="flow">${flow}</script>
 <script type="module">
 import { decodeAtlas } from 'wave/atlas.js';
-window.WAVE_ATLAS = async () => { const raw = Uint8Array.from(atob(document.getElementById('atlas').textContent), c => c.charCodeAt(0)); return decodeAtlas(${info}, await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); };
+const unpack = async id => { const raw = Uint8Array.from(atob(document.getElementById(id).textContent), c => c.charCodeAt(0)); return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
+window.WAVE_ATLAS = async () => decodeAtlas(${info}, await unpack('atlas'), await unpack('flow'));
 import('wave/app.js');
 </script>`;
 const html = r('index.html').toString().replace(/<link rel="(?:preload|modulepreload)"[^>]*>\n?/g, '').replace(/<link rel="manifest"[^\n]*\n/, () => `<link rel="icon" href="data:image/png;base64,${r('icons/icon-192.png').toString('base64')}">\n`).replace('<link rel="stylesheet" href="src/app.css">', () => `<style>${r('src/app.css')}</style>`).replace('<script type="module" src="src/app.js"></script>', () => boot);

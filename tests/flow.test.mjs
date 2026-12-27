@@ -1,0 +1,98 @@
+// Is the water velocity right? Checks src/flow.js, WaveField.water() and tools/flow.mjs. Speeds are in units of sp = sqrt(gL) unless they say otherwise.
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { atlas, field, KEYS } from './helpers.mjs'; import { CONTACT, FLOW } from '../src/field.js'; import { COLS, WIDTH, META, LM, ROW_T, ROW_V } from '../src/layout.js';
+import { flowAt, bedAt, NBED, BEDX } from '../src/flow.js'; import { solveRow } from '../tools/flow.mjs'; import { pickKernel } from '../tools/bem.mjs';
+const G = 9.81, still = { sets: 0, wind: 0 }, rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647, sorted = a => a.sort((p, q) => p - q), at = (a, q) => a[Math.min(a.length - 1, Math.floor(a.length * q))], mix = (a, b, f) => a + (b - a) * f;
+const smooth = k => { const f = field(k, still); f.chop = () => 0; return f; }, timeOf = (f, w, z, tau) => w.T + (tau - f.clock(w, z, w.T).tau) * w.tu;
+const PHASES = { rising: w => [-3, -2, -1], throwing: w => [0.15, 0.4, 0.7, 0.95], broken: w => [0.3, 2, 3, 4].map(p => p + w.td) };
+
+// Both laws at the peak, from differences in time of the shape and velocity that contact() serves, over the columns that matter.
+// normal: surface velocity across the surface against that of the water, share of rms. along: water that no air pressure pushes feels only gravity along the surface. rms error in g.
+function laws(f, taus) {
+  const w = f.wave(2), z = w.zp, L = w.L, e = [0, 0, 0, 0];
+  for (const tau of taus(w)) {
+    const t = timeOf(f, w, z, tau), d = 0.04 * w.tu, S = [t - d, t, t + d].map(q => { const j = f.joints(w, z, q), rag = f.ragged(w, j, z); return Array.from({ length: COLS }, (_, c) => ({ ...f.point(w, j, c, z, q, {}, rag) })); });
+    for (let c = 32; c < 170; c++) {
+      const a = S[1][c - 1], b = S[1][c + 1], p = S[1][c], l = Math.hypot(b.x - a.x, b.y - a.y); if (l < 2e-3 * L) continue; const tx = (b.x - a.x) / l, ty = (b.y - a.y) / l, mx = (S[2][c].x - S[0][c].x) / (2 * d), my = (S[2][c].y - S[0][c].y) / (2 * d);
+      const rel = (p.u - mx) * tx + (p.v - my) * ty, ax = (S[2][c].u - S[0][c].u) / (2 * d) + rel * (b.u - a.u) / l, ay = (S[2][c].v - S[0][c].v) / (2 * d) + rel * (b.v - a.v) / l;
+      e[0] += (-(p.u - mx) * ty + (p.v - my) * tx) ** 2 * l; e[1] += (my * tx - mx * ty) ** 2 * l; e[2] += (ax * tx + ay * ty + G * ty) ** 2 * l; e[3] += l;
+    }
+  }
+  return { normal: Math.sqrt(e[0] / e[1]), along: Math.sqrt(e[2] / e[3]) / G };
+}
+// [normal, along in g] for rising, throwing, broken. Pipeline is the computed wave and obeys both laws until it lands. The others are reshaped by hand (PROFILE in tools/sections.mjs):
+// no velocity can satisfy the second law on a shape that water under gravity would not take, so their figures are large and measure the reshaping. After landing nothing claims to obey it.
+const LIMITS = { teahupoo: [[0.23, 1.5], [0.04, 1.9], [0.08, 4]], pipeline: [[0.04, 0.03], [0.03, 0.04], [0.06, 2.4]], mavericks: [[0.05, 0.6], [0.04, 0.95], [0.10, 3]], nazare: [[0.03, 0.32], [0.05, 2.5], [0.07, 3.1]] };
+test('water moves with the surface, and along it under gravity alone where the shape allows', t => {
+  for (const k of KEYS) { const f = smooth(k); Object.keys(PHASES).forEach((p, i) => { const e = laws(f, PHASES[p]), [n, a] = LIMITS[k][i]; t.diagnostic(`${k} ${p}: normal ${(100 * e.normal).toFixed(1)}%, along ${e.along.toFixed(3)} g`); assert.ok(e.normal < n, `${k} ${p} normal ${e.normal}`); assert.ok(e.along < a, `${k} ${p} along ${e.along}`); }); }
+});
+
+// Points in the water around the crest of one wave, in the plane of the section.
+function* inside(f, taus, n, seed, near = 0.03) {
+  const r = rng(seed), w = f.wave(2);
+  for (let i = 0; i < n; i++) {
+    const z = w.zp + (r() - 0.5) * f.def.peakWidth, tau = mix(...taus(w), r()), t = timeOf(f, w, z, tau), x = f.crestX(w, z, t) + (r() * 5 - 2) * w.L, h = f.layers(x, z, t), s = h[Math.floor(r() * h.length)], o = f.water(x, s.y - 0.01, z, t, {}); if (!s.up) continue;
+    const y = mix(s.y, o.bed, r()), p = f.water(x, y, z, t, {}); if (!p.air && p.depth > near * w.L && y - o.bed > 0.03 * w.L) yield { x, y, z, t, w, p };
+  }
+}
+test('no volume is lost below the surface', t => {
+  for (const k of KEYS) for (const [p, taus, near, limit] of [['before landing', w => [-3, 0.98 * w.td], 0.03, 0.01], ['broken, below the roller', w => [w.td + 0.5, w.td + 6], 0.28, 0.05]]) {
+    const f = smooth(k); let a = 0, b = 0, n = 0; for (const { x, y, z, t: s, w } of inside(f, taus, 700, 5, near)) {
+      if (p !== 'before landing') { let m = 1e9; for (let q = -0.3; q <= 0.3; q += 0.03) for (const h of f.layers(x + q * w.L, z, s)) m = Math.min(m, Math.hypot(q, (h.y - y) / w.L)); if (m < near) continue; } // the roller's reach is measured to the nearest surface, not straight up
+      const d = 1e-3 * w.L, g = (dx, dy) => f.water(x + dx, y + dy, z, s, {}), l = g(-d, 0), r = g(d, 0), u = g(0, d), v = g(0, -d); if (l.air || r.air || u.air || v.air) continue;
+      const ux = r.u - l.u, vy = u.v - v.v, uy = u.u - v.u, vx = r.v - l.v; a += (ux + vy) ** 2; b += (ux ** 2 + vy ** 2 + uy ** 2 + vx ** 2) / 2; n++; }
+    const e = Math.sqrt(a / b); t.diagnostic(`${k} ${p}: divergence ${(100 * e).toFixed(2)}% of the velocity gradient, ${n} points`); assert.ok(n > 60 && e < limit, `${k} ${p}: ${e} over ${n} points`);
+  }
+});
+test('nothing flows through the bed', t => {
+  for (const k of KEYS) { const f = smooth(k), S = atlas.sections; let a = 0, b = 0; for (const { x, z, t: s, w, p } of inside(f, w => [-1, 0.98 * w.td], 300, 9)) {
+    const o = f.water(x, p.bed + 1e-3 * w.L, z, s, {}), h = 0.02 * w.L, g = (f.water(x + h, p.bed, z, s, {}).bed - f.water(x - h, p.bed, z, s, {}).bed) / (2 * h), n = Math.hypot(1, g); a += ((o.v - g * o.u) / n) ** 2; b += o.u ** 2 + o.v ** 2; }
+  const e = Math.sqrt(a / b); t.diagnostic(`${k}: ${(100 * e).toFixed(1)}% of the speed at the bed`); assert.ok(e < 0.06, `${k} ${e}`); }
+});
+
+// Theory: a standing wave in a closed tank of depth 1. Its potential is cos(kx) cosh(k(y+1)) under any surface, so solver and interior formula can be compared with exact numbers.
+test('small waves match linear theory, on the surface, inside and at the bed', t => {
+  const K = pickKernel({ note() {} })(COLS + NBED + 20, COLS, NBED + 5), H = 5;
+  for (const m of [2, 6, 12]) { // half waves in the tank: long waves to short ones
+    const k = m * Math.PI / (2 * H), U = (x, y) => -k * Math.sin(k * (x + H)) * Math.cosh(k * (y + 1)) / Math.cosh(k), V = (x, y) => k * Math.cos(k * (x + H)) * Math.sinh(k * (y + 1)) / Math.cosh(k);
+    const x = Float64Array.from({ length: COLS }, (_, i) => -H + 2 * H * i / (COLS - 1)), y = x.map(q => 0.02 / k * Math.cos(k * (q + H))), un = x.map((q, i) => { const s = -0.02 * Math.sin(k * (q + H)); return (V(q, y[i]) - s * U(q, y[i])) / (1 + s * s) * -s; }), vn = x.map((q, i) => { const s = -0.02 * Math.sin(k * (q + H)); return (V(q, y[i]) - s * U(q, y[i])) / (1 + s * s); });
+    const bx = Float64Array.from({ length: NBED }, (_, i) => -H + 2 * H * i / (NBED - 1)), r = solveRow({ x, y, u: un, v: vn, bed: () => -1, bx, xc: 0, K }); // only the part across the surface is given
+    let es = 0, eb = 0; for (let i = 3; i < COLS - 3; i++) es = Math.max(es, Math.hypot(r.u[i] - U(x[i], y[i]), r.v[i] - V(x[i], y[i])) / k); for (let i = 3; i < NBED - 3; i++) eb = Math.max(eb, Math.abs(r.bu[i] - U(bx[i], -1)) / k);
+    const P = []; for (let i = COLS - 1; i >= 0; i--) P.push([x[i], y[i], r.u[i], r.v[i]]); for (const q of [0.75, 0.5, 0.25]) P.push([-H, -1 + q, 0, V(-H, -1 + q)]); for (let i = 0; i < NBED; i++) P.push([bx[i], -1, r.bu[i], 0]); for (const q of [0.25, 0.5, 0.75]) P.push([H, -1 + q, 0, V(H, -1 + q)]);
+    const n = P.length, c = i => Float64Array.from(P, p => p[i]), s = { n, s1: COLS, post: false, A: 1, x0: 0, xa: -99, xb: 99, X: c(0), Y: c(1), U: c(2), V: c(3), P: new Float64Array(n), S: new Float64Array(n), ax: P.map((_, i) => (P[(i + 1) % n][0] - P[(i + n - 1) % n][0]) / 2), ay: P.map((_, i) => (P[(i + 1) % n][1] - P[(i + n - 1) % n][1]) / 2) };
+    let ei = 0; const sp = Math.sqrt(G); for (let i = 1; i < 40; i++) for (const Y of [-0.1, -0.3, -0.6, -0.9]) { const X = -4.5 + 9 * i / 40, o = flowAt(s, 1, X, Y, 0, 0, {}); ei = Math.max(ei, Math.hypot(o.u / sp - U(X, Y), o.v / sp - V(X, Y)) / k); }
+    t.diagnostic(`kh ${k.toFixed(2)}: worst error, share of the surface speed: surface ${es.toExponential(1)}, bed ${eb.toExponential(1)}, inside ${ei.toExponential(1)}`); assert.ok(es < 0.01 && eb < 0.01 && ei < 0.03, `${es} ${eb} ${ei}`);
+  }
+});
+test('the solve gives back the velocity of a wave computed in the tank', t => {
+  const K = pickKernel({ note() {} })(COLS + NBED + 20, COLS, NBED + 5); let done = 0;
+  atlas.sections.forEach((s, q) => { if (s.reshaped) return; done++; for (const r of [20, ROW_V, 80, ROW_T]) {
+    const g = (c, ch) => atlas.data[q * atlas.stride + (r * WIDTH + c) * 8 + ch], xc = g(META, 0), a = ch => Float64Array.from({ length: COLS }, (_, c) => g(c, ch) + (ch ? 0 : xc)), x = a(0), y = a(1), u = a(2), v = a(3), n = u.map((_, i) => { const p = Math.max(0, i - 1), e = Math.min(COLS - 1, i + 1), tx = x[e] - x[p], ty = y[e] - y[p]; return (v[i] * tx - u[i] * ty) / (Math.hypot(tx, ty) || 1); });
+    const bx = Float64Array.from(BEDX, b => Math.min(x[COLS - 1], Math.max(x[0], xc + b))); bx[0] = x[0]; bx[NBED - 1] = x[COLS - 1]; const S = Array.from(u, (_, i) => { const p = Math.max(0, i - 1), e = Math.min(COLS - 1, i + 1), tx = x[e] - x[p], ty = y[e] - y[p], l = Math.hypot(tx, ty) || 1; return [-n[i] * ty / l, n[i] * tx / l]; });
+    const R = solveRow({ x, y, u: S.map(p => p[0]), v: S.map(p => p[1]), bed: X => bedAt(s, X), bx, xc, K }); let e = 0, m = 0; for (let i = 20; i < COLS - 10; i++) { e += (R.u[i] - u[i]) ** 2 + (R.v[i] - v[i]) ** 2; m += u[i] ** 2 + v[i] ** 2; } const w = Math.sqrt(e / m); t.diagnostic(`${s.key} row ${r}: ${(100 * w).toFixed(2)}%`); assert.ok(w < 0.03, `${s.key} ${r} ${w}`);
+  } }); assert.ok(done > 0, 'no computed section left to check');
+});
+
+test('velocity is continuous in x, y, z and t, across the joints between waves and through the landing', t => {
+  for (const k of KEYS) { const f = field(k), r = rng(11), E = []; for (let n = 0; n < 900; n++) {
+    const w = f.wave(3), z = w.zp + (r() - 0.5) * 2 * f.def.reach, tau = n % 4 === 0 ? w.td : n % 4 === 1 ? -3 + r() * (w.td + 3) : n % 4 === 2 ? w.td + r() * 6 : -6 + r() * 14, s = timeOf(f, w, z, tau), x = n % 7 ? f.crestX(w, z, s) + (r() * 5 - 2) * w.L : f.joints(w, z, s).rear, y = f.layers(x, z, s)[0].y - r() * 0.5 * w.L, o = f.water(x, y, z, s, {}), sp = Math.sqrt(G * w.L); if (o.air || o.depth < 0.02 * w.L) continue;
+    for (const [dx, dy, dz, dt] of [[1e-3, 0, 0, 0], [0, 1e-3, 0, 0], [0, 0, 1e-3, 0], [0, 0, 0, 1e-4]]) { const a = f.water(x - dx / 2, y - dy / 2, z - dz / 2, s - dt / 2, {}), b = f.water(x + dx / 2, y + dy / 2, z + dz / 2, s + dt / 2, {}); if (!a.air && !b.air) E.push(Math.hypot(a.u - b.u, a.v - b.v, a.w - b.w, a.turbulence - b.turbulence) / sp); } }
+  sorted(E); t.diagnostic(`${k}: ${E.length} steps of 1 mm or 0.1 ms, middle ${at(E, 0.5).toExponential(1)}, 99% ${at(E, 0.99).toExponential(1)}, worst ${E.at(-1).toExponential(1)}`); assert.ok(at(E, 0.99) < 2e-3 && E.at(-1) < 0.02, `${k} ${at(E, 0.99)} ${E.at(-1)}`); }
+});
+
+test('water() joins contact() at the surface, and knows air from water', t => {
+  for (const k of KEYS) { const f = smooth(k); for (const [p, taus, a, b] of [['before landing', w => [-3, 0.98 * w.td], 0.02, 0.1], ['broken', w => [w.td + 0.5, w.td + 6], 0.03, 0.15]]) {
+    const r = rng(3), E = []; for (let i = 0; i < 700; i++) { const w = f.wave(2), z = w.zp + (r() - 0.5) * f.def.peakWidth, s = timeOf(f, w, z, mix(...taus(w), r())), x = f.crestX(w, z, s) + (r() * 5 - 2) * w.L, h = f.layers(x, z, s), q = h[Math.floor(r() * h.length)]; if (!q.up) continue; const o = f.water(x, q.y - 1e-6, z, s, {}); assert.equal(o.air, false); E.push(Math.hypot(o.u - q.u, o.v - q.v) / Math.sqrt(G * w.L)); }
+    sorted(E); t.diagnostic(`${k} ${p}: middle ${at(E, 0.5).toFixed(4)}, 95% ${at(E, 0.95).toFixed(3)}, worst ${E.at(-1).toFixed(2)}`); assert.ok(at(E, 0.5) < a && at(E, 0.95) < b, `${k} ${p} ${at(E, 0.5)} ${at(E, 0.95)}`); } }
+  const f = smooth('pipeline'), w = f.wave(2), s = timeOf(f, w, w.zp, 0.85 * w.td), xc = f.crestX(w, w.zp, s); let tube; for (let q = 0; q < 1.5 && !tube; q += 0.02) { const h = f.layers(xc + q * w.L, w.zp, s); if (h.length === 3) tube = [xc + q * w.L, h]; } assert.ok(tube, 'no overhang found'); const [x, h] = tube, q = y => f.water(x, y, w.zp, s, {});
+  assert.ok(q(h[0].y + 0.5).air && q((h[1].y + h[2].y) / 2).air, 'above the lip and inside the barrel is air'); const lip = q((h[0].y + h[1].y) / 2), under = q(h[2].y - 0.3 * w.L); assert.ok(!lip.air && !under.air); assert.ok(Math.hypot(lip.u, lip.v) > 0.6 * Math.sqrt(G * w.L), 'the lip flies'); assert.ok(Math.abs(under.depth - 0.3 * w.L) < 1e-6); assert.ok(Math.abs(q(h[0].y + 0.5).depth + 0.5) < 1e-6);
+});
+test('contactMany gives the same w and turbulence as contact', () => {
+  for (const k of KEYS) { const f = field(k), r = rng(21), n = 200, s = f.wave(3).T + 2, P = new Float64Array(3 * n), F = new Float64Array(FLOW.stride * n); for (let i = 0; i < n; i++) { const z = (r() - 0.5) * 2 * f.def.reach; P[i * 3] = f.crestX(f.wave(3), z, s) + (r() * 4 - 2) * f.L; P[i * 3 + 1] = r() * 8; P[i * 3 + 2] = z; }
+    const out = f.contactMany(P, s, undefined, n, 0.5, F); for (let i = 0; i < n; i++) { const c = f.contact(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], s).surface; assert.equal(out[i * CONTACT.stride + CONTACT.u], c.u); assert.equal(F[i * 2 + FLOW.w], c.w); assert.equal(F[i * 2 + FLOW.turbulence], c.turbulence); } }
+});
+// The wave comes in at an angle, so the water must too: near the crest far down the line it moves across the crest line, not straight at the shore.
+test('water moves across the line of the crest', t => {
+  for (const k of KEYS) { const f = smooth(k), w = f.wave(2), E = []; for (let i = 0; i < 20; i++) { const z = w.zp + (0.35 + 0.03 * i) * f.def.reach * -Math.sign(f.def.dir ?? 1), s = timeOf(f, w, z, -1.5), g = (f.crestX(w, z + 0.5, s) - f.crestX(w, z - 0.5, s)), c = f.contact(f.crestX(w, z, s), 99, z, s).surface; E.push(Math.abs(c.w + g * c.u) / Math.hypot(c.u, c.w)); }
+    sorted(E); t.diagnostic(`${k}: off by ${at(E, 0.5).toFixed(3)} of the speed, worst ${E.at(-1).toFixed(3)}`); assert.ok(at(E, 0.5) < 0.25, `${k} ${at(E, 0.5)}`); }
+});

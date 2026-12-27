@@ -85,7 +85,7 @@ void main(){
  float c=aG.x;vec3 pos,N,T;vec4 aux=vec4(0,2.,0.,3.1416);float label,stretch=1.;int col=int(clamp(c,0.,LAST)+.5);
  P p=section(j,col,z);vec4 aux0=atlas1(col,p.row,v.x);p.label+=L*aux0.x;
  if(c<0.){float q=1.+c/21.;q=uOuter.x>.5?1.-pow(1.-q,3.5):q;float x0=p.p.x;x0=max(x0,j.rear);float x=mix(rear,x0,q);pos=vec3(x,0,z);label=x+L*aux0.x;N=vec3(0,1,0);T=vec3(1,0,0);}
- else if(c>LAST){float q=(c-LAST)/13.;q=uOuter.y>.5?pow(q,3.5):q;float x=mix(p.p.x,front+.08*L*(1.-uOuter.y),q);pos=vec3(x,0,z);label=x;N=vec3(0,1,0);T=vec3(1,0,0);} // laps over the next strip, whose rows differ, or the sky shows through the joint
+ else if(c>LAST){float q=(c-LAST)/13.;q=uOuter.y>.5?pow(q,3.5):q;float x=mix(p.p.x,front+.2*L*(1.-uOuter.y),q);pos=vec3(x,0,z);label=x;N=vec3(0,1,0);T=vec3(1,0,0);} // laps over the next strip, whose rows differ, or the sky shows through the joint
  else{
   P a=section(j,max(col-1,0),z),b=section(j,min(col+1,int(LAST)),z);float e=.02*L;J je=clock(1,z+e);je.front=j.front+je.crest-j.crest;je.rear=j.rear+je.crest-j.crest;P q=section(je,col,z+e);
   vec2 ds=b.p-a.p;float l=max(length(ds),1e-4);if(l<1e-3*L)ds=(c<30.||c>TOE||j.te>v.z+2.||j.amp<.25?vec2(1e-2,0.):vec2(1e-3,-1e-2))*L*.1,l=length(ds);
@@ -117,8 +117,8 @@ void main(){
  // Whitewater frame: sd runs over the crest and down the front, so the roller can pour down it for ever without a reset.
  // Foam behind the crest and ahead of the toe sits on still water instead (world x). roll says which of the two rules.
  float bump=0.,sd=dx+ss(CREST-4.,CREST+10.,c)*(j.meta.y*L*j.amp-p.p.y*(c>CAVE?.25:1.)),roll=0.,xs=pos.x;vec2 pw=vec2(1);
-  // Each wave leaves the water about 2.1 L further in. Texture coordinates count those shifts, so foam and ripples stay put when the next strip takes over.
- float Lf=uB1.w*uB1.w/${f(C0 * C0 * 9.81)},tex=label-2.1*Lf*v.w-(dx<0.?(1.-kk)*(2.1*Lf+L*aux0.x):0.);
+  // Each wave leaves the water about L further in. Texture coordinates count those shifts, so foam and ripples stay put when the next strip takes over.
+ float Lf=uB1.w*uB1.w/${f(C0 * C0 * 9.81)},tex=label-Lf*v.w-(dx<0.?(1.-kk)*(Lf+L*aux0.x):0.);
  if(resid>.004)pw=mix(pw,vec2(vn2(vec2(tex,z)*.62/Lf),vn2(vec2(z,tex)*1.7/Lf)),ss(.004,.08,resid));  // slow noise: patches of open water between the foam, and the warp of its texture
  if(body>.02){
   roll=ss(-.34*L,-.02*L,dx)*(1.-ss(-.04*L,.24*L,dist)*ss(.7,1.6,post));

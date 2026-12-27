@@ -80,7 +80,7 @@ export function pickKernel({ js = process.env.JS === '1', load = wasmKernel, not
 export function solveTank(cfg, log = () => {}, kernel = pickKernel()) {
   const {
     slope = 0.1, reef = 0.3, H = 0.45, trough = 0, troughAt = 2.6, L0 = 10, runout = 7,
-    low = 0, lowBack = 2, lowFront = 6, lowEdge = 1, // the wave rides through water drawn down by low, from lowBack behind the crest to lowFront ahead of it
+    low = 0, lowBack = 2, lowFront = 6, lowEdge = 1, lowEnd = lowEdge, // the wave rides through water drawn down by low, from lowBack behind the crest to lowFront ahead of it; the two edges are lowEdge and lowEnd wide
     ns = 200, nb = 84, tMax = 40, x0 = 5.6, hStep = 0, before = 0, // before: time also solved backwards from the starting wave (without friction the same equations run both ways)
   } = cfg;
   const xs = L0, xe = L0 + (1 - reef) / slope, xEnd = xe + runout;
@@ -105,7 +105,7 @@ export function solveTank(cfg, log = () => {}, kernel = pickKernel()) {
   const put = (x, y, p) => { for (let i = 0; i < ns; i++) { const k = oS + ns - 1 - i; X[k] = x[i]; Y[k] = y[i]; phi[k] = p[i]; } };
   const cw = Math.sqrt(1 + H), K = Math.sqrt(3 * H / 4) * (cfg.width ? 1 / cfg.width : 1);
   const sech2 = a => 1 / Math.cosh(a) ** 2;
-  const dip = x => 0.5 * low * (Math.tanh((x - x0 + lowBack) / lowEdge) - Math.tanh((x - x0 - lowFront) / lowEdge)), slow = cw - Math.sqrt(1 - low);
+  const dip = x => 0.5 * low * (Math.tanh((x - x0 + lowBack) / lowEdge) - Math.tanh((x - x0 - lowFront) / lowEnd)), slow = cw - Math.sqrt(1 - low);
   const eta = x => H * sech2(K * (x - x0)) - trough * sech2(1.1 * K * (x - x0 - troughAt)) - dip(x);
   for (let i = 0; i < ns; i++) { sx[i] = xEnd * i / (ns - 1); sy[i] = i === 0 || i === ns - 1 ? 0 : eta(sx[i]); sl[i] = sx[i]; }
   put(sx, sy, sp);

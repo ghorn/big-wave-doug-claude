@@ -27,6 +27,11 @@ function bake(sec) {
   const iv = meta.t.findIndex(t => t >= meta.tVertical), V = Array.from(F.subarray((iv * 5 + 1) * n, (iv * 5 + 2) * n)), ivc = V.indexOf(Math.max(...V)), k = FACE[name] / (V[ivc] - Math.min(...V.slice(ivc))), rt = Math.sqrt(k);
   for (let i = 0; i < F.length; i++) F[i] *= [k, k, rt, rt, k][Math.floor(i / n) % 5];
   const T = meta.t.map(t => t * rt), tv = meta.tVertical * rt, td = T[T.length - 1] - tv, bed = { xs: meta.bed.xs * k, xe: meta.bed.xe * k, reef: meta.bed.reef * k, deep: k }, xEnd = meta.bed.xEnd * k;
+  // The solver marks each surface point by where it was at its own start. What is wanted is where it was before the wave came: a wave that runs at speed c past a point moves it by the integral of u / (c - u) along the surface.
+  { const X = F.subarray(0, n), U = F.subarray(2 * n, 3 * n), from = F.slice(4 * n, 5 * n), crest = i => { const y = F.subarray((i * 5 + 1) * n, (i * 5 + 2) * n); return F[i * 5 * n + y.indexOf(Math.max(...y))]; }, i1 = T.findIndex(t => t > T[0] + 1), c = (crest(i1) - crest(0)) / (T[i1] - T[0]), to = new Float64Array(n); let d = 0;
+    for (let i = n - 1; i >= 0; i--) { if (i < n - 1) d += 0.5 * (U[i] / (c - U[i]) + U[i + 1] / (c - U[i + 1])) * (X[i + 1] - X[i]); to[i] = X[i] - d; }
+    for (let i = 0; i < T.length; i++) for (let j = (i * 5 + 4) * n; j < (i * 5 + 5) * n; j++) { const l = F[j]; let a = 0, b = n - 1; while (b - a > 1) { const m = (a + b) >> 1; from[m] <= l ? a = m : b = m; } F[j] = l + mix(to[a] - from[a], to[b] - from[b], clamp((l - from[a]) / (from[b] - from[a] || 1), 0, 1)); }
+  }
   const pr = Object.fromEntries(Object.entries(PROFILE[name]).map(([k, v]) => [k, Array.isArray(v) && v.length === 2 && k !== 'bore' ? v[heavy] : v]));
   const frame = t => { // linear in time between solver steps (steps are ~10x finer than rows)
     let i = 0; while (i < T.length - 2 && T[i + 1] < t) i++; const f = clamp((t - T[i]) / (T[i + 1] - T[i]), 0, 1), g = [];
@@ -65,11 +70,14 @@ function bake(sec) {
     const e = Math.min(0.07, 0.35 * d), toe = sv + (s1 - sv) * 0.42;
     const map = pchip([0, 22, LM.crest, LM.tip - 6, LM.tip, LM.tip + 6, LM.cave, LM.toe, COLS - 1], [s0, mix(s0, sc, 0.72), sc, st - e, st, st + e, sv, toe, s1]);
     for (let c = 0; c < COLS; c++) {
-      const q = map(c), X = at(g[0], s, q), w = ss(0, 10, c) * ss(COLS - 1, COLS - 10, c);
-      put(r, c, 0, X - xc); put(r, c, 1, at(g[1], s, q) * w); put(r, c, 2, at(g[2], s, q)); put(r, c, 3, at(g[3], s, q)); put(r, c, 4, at(g[4], s, q) - X);
+      const q = map(c), X = at(g[0], s, q);
+      put(r, c, 0, X - xc); put(r, c, 1, at(g[1], s, q)); put(r, c, 2, at(g[2], s, q)); put(r, c, 3, at(g[3], s, q)); put(r, c, 4, at(g[4], s, q) - X);
     }
     put(r, META, 0, xc); put(r, META, 1, yc);
   }
+  // Level water at both ends, where the next wave takes over. The flow fades with it as in a wave that runs along unchanged, so no water is lost.
+  for (let r = 0; r <= ROW_T; r++) { const a = Math.max(0, r - 1), b = Math.min(ROW_T, r + 1), run = (get(b, META, 0) - get(a, META, 0)) / (tau[b] - tau[a]), fade = x => ss(-BACK, 1 - BACK, x) * ss(FRONT, FRONT - 1.5, x);
+    for (let c = 0; c < COLS; c++) { const x = get(r, c, 0), y = get(r, c, 1), u = get(r, c, 2), w = fade(x); if (w === 1) continue; put(r, c, 1, y * w); put(r, c, 2, u * w); put(r, c, 3, get(r, c, 3) * w + (u * w - run) * y * (fade(x + 1e-3) - fade(x - 1e-3)) / 2e-3); } }
   // Thicken the falling lip.
   for (let r = 0; r <= ROW_T; r++) {
     const thick = LIP[name] * ss(-0.5, 0.3, tau[r]);

@@ -84,7 +84,8 @@ export function solveFlow({ get, put, td, contact: ic, bed: B }) {
     const bx = Float64Array.from(BEDX, q => clamp(xc + q, x[0], x[COLS - 1])); bx[0] = x[0]; bx[NBED - 1] = x[COLS - 1];
     const s = solveRow({ x, y, u, v, bed, bx, xc, K, ring: post ? [LM.tip, ic] : null, gamma: gamma0 * (size(r) / size0) ** 2 }), end = X => ss(0, 1, X - x[0]); // still water beyond the drawn piece
     for (let i = 0; i < COLS; i++) { const k = end(x[i]); s.u[i] *= k; s.v[i] *= k; } for (let i = 0; i < NBED; i++) s.bu[i] *= end(bx[i]); info.Q.push(s.Q);
-    if (!post) for (let i = 0; i < COLS; i++) { s.u[i] = u[i] * end(x[i]); s.v[i] = v[i] * end(x[i]); } // the tank's own values; the solve gives the same to 1%
+    // Before landing the solve gives the same as the tank to 1-3%, and it also makes good what the baker changes at the shoreward end, where the trough is levelled. At the landing the closed tube has no solve: there the tank's own values stand.
+    if (!post) for (let i = 0; i < COLS; i++) { const k = ss(td - 0.3, td - 0.1, tau[r]); s.u[i] = mix(s.u[i], u[i] * end(x[i]), k); s.v[i] = mix(s.v[i], v[i] * end(x[i]), k); }
     if (r === ROW_T) { for (let i = LM.tip; i < ic; i++) gamma0 += 0.5 * ((s.u[i] + s.u[i + 1]) * (x[i + 1] - x[i]) + (s.v[i] + s.v[i + 1]) * (y[i + 1] - y[i])); size0 = size(r); land = s; info.gamma = gamma0; }
     if (!post) { for (let i = 0; i < COLS; i++) { put(r, i, 2, s.u[i]); put(r, i, 3, s.v[i]); } bu.set(s.bu, r * NBED); } carrier.push({ ...s, xc, p, c });
   }
@@ -103,6 +104,6 @@ export function solveFlow({ get, put, td, contact: ic, bed: B }) {
   }
   // A shape that touches the bed, or whose sheets cross by more than a little, has no sensible flow. Say so here rather than let a board find it.
   const wrong = []; for (let r = 0; r < ROWS; r++) { let v = 0, d = 9; for (let i = 0; i < COLS; i++) { v = Math.max(v, Math.hypot(get(r, i, 2), get(r, i, 3))); d = Math.min(d, ys[r][i] - bed(xs[r][i])); } for (let i = 0; i < NBED; i++) v = Math.max(v, Math.abs(bu[r * NBED + i])); if (!(v < FAST) || d < SHEET) wrong.push([r, v, d]); }
-  if (wrong.length) { const v = Math.max(...wrong.map(w => w[1])), d = Math.min(...wrong.map(w => w[2])); console.warn(`WATER VELOCITY IS WRONG in ${wrong.length} rows (${wrong[0][0]} to ${wrong.at(-1)[0]}) of the section on reef ${reef}, contact column ${ic}: up to ${v.toFixed(1)} sqrt(gL), least depth ${d.toFixed(3)} L. The drawn shape touches the bed or crosses itself; change PROFILE in tools/sections.mjs.`); }
+  if (wrong.length) { const v = Math.max(...wrong.map(w => w[1])), d = Math.min(...wrong.map(w => w[2])); console.warn(`WATER VELOCITY IS WRONG in ${wrong.length} rows (${wrong[0][0]} to ${wrong.at(-1)[0]}) of the section on reef ${reef}, contact column ${ic}: up to ${v.toFixed(1)} sqrt(gL), least depth ${d.toFixed(3)} L. The drawn shape touches the bed or crosses itself; change SECTIONS or PROFILE in tools/sections.mjs.`); }
   return { bu, ex, ey, turb, info };
 }

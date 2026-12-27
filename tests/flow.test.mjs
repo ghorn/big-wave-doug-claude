@@ -3,7 +3,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { atlas, field, KEYS } from './helpers.mjs'; import { CONTACT, FLOW } from '../src/field.js'; import { COLS, WIDTH, META, LM, ROW_T, ROW_V } from '../src/layout.js';
 import { flowAt, bedAt, NBED, BEDX } from '../src/flow.js'; import { solveRow } from '../tools/flow.mjs'; import { pickKernel } from '../tools/bem.mjs';
 const G = 9.81, still = { sets: 0, wind: 0 }, rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647, sorted = a => a.sort((p, q) => p - q), at = (a, q) => a[Math.min(a.length - 1, Math.floor(a.length * q))], mix = (a, b, f) => a + (b - a) * f;
-const smooth = k => { const f = field(k, still); f.chop = () => 0; return f; }, timeOf = (f, w, z, tau) => w.T + (tau - f.clock(w, z, w.T).tau) * w.tu;
+const smooth = k => field(k, { ...still, rough: 0 }), timeOf = (f, w, z, tau) => w.T + (tau - f.clock(w, z, w.T).tau) * w.tu;
 const PHASES = { rising: w => [-3, -2, -1], throwing: w => [0.15, 0.4, 0.7, 0.95], broken: w => [0.3, 2, 3, 4].map(p => p + w.td) };
 
 // Both laws at the peak, from differences in time of the shape and velocity that contact() serves, over the columns that matter.
@@ -101,7 +101,7 @@ test('water moves across the line of the crest', t => {
 });
 // Counts water instead of differencing it: what flows through an upright cut must equal the change of volume shoreward of it, taken from the drawn surface alone. Before landing, one section, neighbours far away.
 test('flow through a cut equals the change of volume beyond it', t => {
-  for (const k of KEYS) { const f = field(k, { ...still, hollow: 0, period: 60 }), o = {}; f.chop = () => 0; const w = f.wave(2), z = w.zp, sp = Math.sqrt(G * w.L); let e = 0, m = 0;
+  for (const k of KEYS) { const f = field(k, { ...still, rough: 0, hollow: 0, period: 60 }), o = {}; const w = f.wave(2), z = w.zp, sp = Math.sqrt(G * w.L); let e = 0, m = 0;
     const volume = (x, X, s) => { let a = 0; const n = 600; for (let i = 0; i < n; i++) for (const h of f.layers(x + (X - x) * (i + 0.5) / n, z, s)) a += (h.up ? h.y : -h.y) * (X - x) / n; return a; };
     for (const tau of [-3, -1, 0.5 * w.td, 0.8 * w.td]) { const s = timeOf(f, w, z, tau), xc = f.crestX(w, z, s), d = 0.03 * w.tu; for (const q of [-1, -0.5, 0, 0.5, 1]) { const x = xc + q * w.L, X = xc + 4.9 * w.L, h = f.layers(x, z, s), n = 400, bed = f.water(x, -1e6, z, s, o).bed; let flux = 0; for (let i = 0; i < n; i++) { const c = f.water(x, bed + (h[0].y - bed) * (i + 0.5) / n, z, s, o); flux += c.u * (h[0].y - bed) / n; }
       const change = (volume(x, X, s + d) - volume(x, X, s - d)) / (2 * d); e = Math.max(e, Math.abs(flux - change) / (sp * w.L)); m = Math.max(m, Math.abs(change) / (sp * w.L)); } }

@@ -1,5 +1,6 @@
-import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K } from './layout.js';
+import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K } from './layout.js'; import { CAP, RIPPLES, TILE } from './rough.js';
 const f = x => Number.isInteger(x) ? x + '.0' : String(x);
+export const RIP_B = 0.45; // height of the ripple tile as stored
 export const GRID = [.55, .45, 6500]; // alongshore rows: linear, cubic (denser at the pocket) and the skirt out to the horizon
 export const NOISE = `
 float h11(float n){return fract(sin(n)*43758.5453);}
@@ -21,7 +22,11 @@ uniform vec4 uQ[4];                      // lo,scale of uA0 then uA1
 uniform vec4 uB0;                        // dir back peakWidth tanPeel
 uniform vec4 uB1;                        // reach channel wrap C
 uniform vec4 uB2;                        // wedge wedgeWidth layerA layerB
-uniform vec4 uB3;                        // chop k sqrt(k) time
+uniform vec4 uRx[2],uRz[2],uRa[2],uRp[2]; // chop: kx, kz, height and phase of eight waves
+uniform vec4 uRg;                        // sum of their slopes, share of it along x, gain on the face, ripple height
+uniform float uRb;                       // strongest ripples allowed
+uniform vec4 uSh[2];                     // shelf: A z0 l0 half | m tread riser q
+uniform vec4 uBo[2];                     // boils: x z radius height now
 uniform vec4 uW[3];                      // prev,self,next: t-T, L, tu, zp
 uniform vec4 uV[3];                      // m seed td index
 const int META=${META};const float CREST=${f(LM.crest)},TIP=${f(LM.tip)},CAVE=${f(LM.cave)},TOE=${f(LM.toe)},LAST=${f(COLS - 1)};
@@ -50,9 +55,7 @@ J clockLite(int k,float z){ // everything that needs no texture
 J clock(int k,float z){vec4 w=uW[k],v=uV[k];J j=clockLite(k,z);j.meta=atlas0(META,j.row,v.x);j.crest=j.xr+j.shift+w.y*j.meta.x;return j;}
 Prev prevClock;
 J joints(float z){J j=clock(1,z),p=clock(0,z);prevClock=Prev(p.crest,p.xr,p.open,p.te,p.tau);j.front=.5*(j.crest+p.crest);j.rear=.5*(j.crest+clock(2,z).crest);return j;}
-float chop(vec2 p,out vec2 g){
- float k=uB3.y,q=uB3.z,t=uB3.w;vec4 kx=vec4(.31,.22,-.63,.55)*k,kz=vec4(.12,-.41,.37,.86)*k,a=vec4(.42,.30,.20,.14)*uB3.x;
- vec4 ph=kx*p.x+kz*p.y+vec4(1.55,-1.9,2.5,-3.1)*t*q,c=cos(ph)*a;g=vec2(dot(c,kx),dot(c,kz));return dot(sin(ph),a);}
+float chop(vec2 p,out vec2 g){float h=0.;g=vec2(0);for(int i=0;i<2;i++){vec4 q=uRx[i]*p.x+uRz[i]*p.y+uRp[i],c=cos(q)*uRa[i];h+=dot(sin(q),uRa[i]);g+=vec2(dot(c,uRx[i]),dot(c,uRz[i]));}return h;}
 float fade(J j,float x){return ss(0.,.8*(j.crest-j.rear),x-j.rear)*ss(0.,.8*(j.front-j.crest),j.front-x);}
 struct P{vec2 p;float row,label;};
 P section(J j,int col,float z){
@@ -64,10 +67,25 @@ P section(J j,int col,float z){
  y*=ss(0.,.9*w.y,x-j.rear)*ss(0.,.9*w.y,j.front-x);
  o.p=vec2(x,y);o.label=x;return o;}
 float labelAt(P p,int col){return p.label+uW[1].y*atlas1(col,p.row,uV[1].x).x;}   // material coordinate: where this water started
+int span(int c){int d=20-abs(c-56);return d>0?1+min(7,d>>1):1;}
+float dss(float a,float b,float x){x=(x-a)/(b-a);return x<=0.||x>=1.?0.:6.*x*(1.-x)/(b-a);}
+struct Bump{float h,l,z,rip,q;}; // displacement along the normal, its slopes along the label and z, strength of the ripples, squeeze
+// Chop, steps and strength of the ripples at one place: the maths of WaveField.bumpy() and src/rough.js. ds: the section from the column behind to the one ahead, dl: change of label over it, fd: fade().
+Bump bumps(J j,float c,float x,float z,float label,vec2 ds,float dl,float fd){
+ float l=length(ds),tx=l>1e-4?ds.x/l:1.,q=mix(1.,l>1e-4?clamp(abs(dl)/l,.25,4.5):1.,fd),td=uV[1].z,W=ss(.05,.5,tx),th=ss(-1.1,-.35,j.te);Bump b=Bump(0.,0.,0.,0.,q);
+ if(th>0.&&c>=0.){float s=20.*ss(td-.3,td+.2,j.te);W*=1.-th*ss(46.,60.,c)*(1.-ss(131.+s,145.+s,c));}
+ if(W<=0.||uRg.x<=0.)return b;
+ float on=c<0.?0.:ss(-3.,-1.,j.te)*ss(46.,62.,c)*(1.-ss(160.,182.,c)),G=(1.+.25*(sin(.083*x+.031*z+1.)+sin(.052*z-.049*x+4.)))*sqrt(q)*mix(1.,uRg.z,on),g=W*min(G,${f(CAP.chop)}/(uRg.x*sqrt(q*q*uRg.y+1.-uRg.y)));
+ vec2 u=vec2(0),v=u;float h=0.;if(fd>0.)h+=fd*chop(vec2(label,z),u);if(fd<1.)h+=(1.-fd)*chop(vec2(x,z),v);u=mix(v,u,fd)*g;b.h=h*g;b.l=u.x;b.z=u.y;b.rip=W*min(G*uRg.w,uRb/max(1.,q));
+ if(uSh[0].x>0.&&c>=0.){vec4 H=uSh[0],K=uSh[1];float a=(z-H.y)/H.w,m=label-H.z-K.x*(z-H.y),e=K.y+K.z;if(abs(a)<1.&&m>0.&&m<e){
+  float E=(1.-a*a)*(1.-a*a),A=H.x*W*min(1.,K.w/q)*ss(-2.8,-1.4,j.te)*(1.-ss(.45*td,td,j.te)),s=ss(0.,K.y,m)-ss(K.y,e,m),sl=E*A*(dss(0.,K.y,m)-dss(K.y,e,m));b.h+=A*E*s;b.l+=sl;b.z+=A*s*-4.*a*(1.-a*a)/H.w-K.x*sl;}}
+ for(int i=0;i<2;i++)if(uBo[i].w>0.){vec2 a=(vec2(x,z)-uBo[i].xy)/uBo[i].z;float d=dot(a,a),e=d>16.?0.:exp(-d),A=W*uBo[i].w;b.h+=A*(1.-.7*d)*e;a*=A*e*-2.*(1.7-.7*d)/uBo[i].z;b.l+=a.x;b.z+=a.y;b.rip*=1.-.85*e;}
+ return b;}
 `;
 export const PARITY_VS = `#version 300 es
 ${SURFACE}
-in vec2 aP;out vec4 oP;void main(){J j=joints(aP.y);P p=section(j,int(aP.x+.5),aP.y);vec2 g;float lb=labelAt(p,int(aP.x+.5));oP=vec4(p.p.x,p.p.y+mix(chop(vec2(p.p.x,aP.y),g),chop(vec2(lb,aP.y),g),fade(j,p.p.x)),lb,j.te);gl_Position=vec4(0);}`;
+in vec2 aP;out vec4 oP;out vec4 oB;void main(){int c=int(aP.x+.5);float z=aP.y;J j=joints(z);P p=section(j,c,z);int ca=max(c-span(c),0),cb=min(c+span(c),int(LAST));P a=section(j,ca,z),b=section(j,cb,z);vec2 ds=b.p-a.p;float lb=labelAt(p,c),fd=fade(j,p.p.x),l=length(ds);
+ Bump m=bumps(j,float(c),p.p.x,z,lb,ds,labelAt(b,cb)-labelAt(a,ca),fd);vec2 T=l>1e-4?ds/l:vec2(1,0);oP=vec4(p.p+m.h*vec2(c>0&&c<int(LAST)?-T.y*fd:0.,T.x),lb,j.te);oB=vec4(m.h,m.l,m.z,m.rip);gl_Position=vec4(0);}`;
 export const PARITY_FS = `#version 300 es
 precision mediump float;out vec4 c;void main(){c=vec4(1);}`;
 
@@ -78,18 +96,18 @@ const float GRID_A=${f(GRID[0])},GRID_B=${f(GRID[1])},GRID_C=${f(GRID[2])};
 in vec2 aG;                              // column code, alongshore parameter
 uniform mat4 uVP;uniform vec3 uEye;uniform vec4 uGrid; // zc inner rowStep foamLife
 uniform vec2 uOuter;                     // 1 if this strip is the seaward / shoreward end
-out vec3 vPos;out vec3 vN;out vec3 vT;out vec4 vUV;out vec4 vS;out vec4 vK;out vec4 vF;out vec4 vQ;
+out vec3 vPos;out vec3 vN;out vec3 vT;out vec4 vUV;out vec4 vS;out vec4 vK;out vec4 vF;out vec4 vQ;out vec3 vR; // ripples: slope along T, along z, and how much they follow the label instead of x
 void main(){
  float k=aG.y,k3=k*k*k,z=uGrid.x+uGrid.y*(GRID_A*k+GRID_B*k3)+GRID_C*k3*k3*k;J j=joints(z);vec4 w=uW[1],v=uV[1];float L=w.y;
  float rear=mix(j.rear,min(j.rear,j.crest)-9000.,uOuter.x),front=mix(j.front,j.front+9000.,uOuter.y);
- float c=aG.x;vec3 pos,N,T;vec4 aux=vec4(0,2.,0.,3.1416);float label,stretch=1.;int col=int(clamp(c,0.,LAST)+.5);
+ float c=aG.x;vec3 pos,N,T;vec4 aux=vec4(0,2.,0.,3.1416);float label,stretch=1.,dl=1.;vec2 ds=vec2(1,0),raw=ds;int col=int(clamp(c,0.,LAST)+.5);
  P p=section(j,col,z);vec4 aux0=atlas1(col,p.row,v.x);p.label+=L*aux0.x;
  if(c<0.){float q=1.+c/21.;q=uOuter.x>.5?1.-pow(1.-q,3.5):q;float x0=p.p.x;x0=max(x0,j.rear);float x=mix(rear,x0,q);pos=vec3(x,0,z);label=x+L*aux0.x;N=vec3(0,1,0);T=vec3(1,0,0);}
  else if(c>LAST){float q=(c-LAST)/13.;q=uOuter.y>.5?pow(q,3.5):q;float x=mix(p.p.x,front+.08*L*(1.-uOuter.y),q);pos=vec3(x,0,z);label=x;N=vec3(0,1,0);T=vec3(1,0,0);} // laps over the next strip, whose rows differ, or the sky shows through the joint
  else{
-  P a=section(j,max(col-1,0),z),b=section(j,min(col+1,int(LAST)),z);float e=.02*L;J je=clock(1,z+e);je.front=j.front+je.crest-j.crest;je.rear=j.rear+je.crest-j.crest;P q=section(je,col,z+e);
-  vec2 ds=b.p-a.p;float l=max(length(ds),1e-4);if(l<1e-3*L)ds=(c<30.||c>TOE||j.te>v.z+2.||j.amp<.25?vec2(1e-2,0.):vec2(1e-3,-1e-2))*L*.1,l=length(ds);
-  stretch=clamp((labelAt(b,min(col+1,int(LAST)))-labelAt(a,max(col-1,0)))/l,.12,1.6);T=vec3(ds/l,0);
+  int ca=max(col-span(col),0),cb=min(col+span(col),int(LAST));P a=section(j,ca,z),b=section(j,cb,z);float e=.02*L;J je=clock(1,z+e);je.front=j.front+je.crest-j.crest;je.rear=j.rear+je.crest-j.crest;P q=section(je,col,z+e);
+  ds=raw=b.p-a.p;dl=labelAt(b,cb)-labelAt(a,ca);float l=max(length(ds),1e-4);if(l<1e-3*L)ds=(c<30.||c>TOE||j.te>v.z+2.||j.amp<.25?vec2(1e-2,0.):vec2(1e-3,-1e-2))*L*.1,l=length(ds);
+  stretch=clamp(dl/l,.12,1.6);T=vec3(ds/l,0);
   vec3 dz=vec3(q.p-p.p,e);N=normalize(cross(dz,vec3(ds,0)));pos=vec3(p.p,z);label=p.label;aux=aux0;}
  // ---- foam state from the break clock ----
  float post=j.te-v.z,reefOn=1.-ss(.25,.75,j.open),sp=sqrt(9.81*L),tq=w.x*sp/L;
@@ -112,8 +130,8 @@ void main(){
  Prev pj=prevClock;float Lp=uW[0].y,pAge=(pj.crest-label)/(.72*sqrt(9.81*Lp)),pr=ss(0.,Lp,label-pj.xr-.3*Lp)*(1.-ss(.25,.75,pj.open))*ss(.4,1.2,pj.te-uV[0].z);
  float resid=max(own*exp(-max(ownAge,0.)/uGrid.w)*step(-.2*L,j.crest-pos.x)*(1.-ss(9.,14.,j.tau)),pr*exp(-max(pAge,0.)/uGrid.w)*step(j.crest-.2*L,pos.x+1e-3)*(1.-ss(9.,14.,pj.tau)));
  if(uOuter.y>.5)resid*=1.-ss(L*3.,L*14.,pos.x-j.crest);
- vec2 cg,cq;float kk=c>LAST?0.:fade(j,pos.x);float ch=mix(chop(vec2(pos.x,z),cq),chop(vec2(label,z),cg),kk);pos.y+=ch;
- N=normalize(N-T*mix(cq.x*T.x,cg.x*stretch,kk)-vec3(0,0,mix(cq.y,cg.y,kk)));
+ float kk=c>LAST?0.:fade(j,pos.x),rl=length(raw);Bump bm=bumps(j,c>LAST?-1.:c,pos.x,z,label,raw,dl,kk);{vec2 t=rl>1e-4?raw/rl:vec2(1,0);float near=1.-ss(300.,1100.,distance(pos,uEye));bm.h*=near;pos+=vec3(c>0.&&c<LAST?-t.y*kk*bm.h:0.,t.x*bm.h,0); // chop is under a pixel far out, where the mesh is too coarse for it
+  N=normalize(N-T*bm.l*bm.q*near-vec3(0,0,bm.z*near));vR=vec3(bm.rip*bm.q/stretch,bm.rip,kk);}
  // Whitewater frame: sd runs over the crest and down the front, so the roller can pour down it for ever without a reset.
  // Foam behind the crest and ahead of the toe sits on still water instead (world x). roll says which of the two rules.
  float bump=0.,sd=dx+ss(CREST-4.,CREST+10.,c)*(j.meta.y*L*j.amp-p.p.y*(c>CAVE?.25:1.)),roll=0.,xs=pos.x;vec2 pw=vec2(1);
@@ -193,6 +211,10 @@ precision highp float;in vec2 vP;out vec4 o;
 float h(float n){return fract(sin(n*91.7)*43758.5453);}
 void main(){vec2 p=vP*3.14159265;float H=0.;vec2 g=vec2(0);for(int i=0;i<72;i++){float a=float(i),m=pow(h(a),1.6)*30.+2.,th=(h(a+77.)-.5)*3.6+.3;vec2 k=floor(vec2(cos(th),sin(th))*m+.5);float l=max(length(k),1.);float A=pow(l,-1.35);float ph=dot(k,p)+h(a+13.)*6.283;float s=sin(ph);H+=A*s;g+=A*cos(ph)*k;}
  o=vec4(g*.11+.5,H*.5+.5,1);}`;
+// The ripple tile of src/rough.js: rg = slope, b = height
+export const RIPPLE_FS = `#version 300 es
+precision highp float;in vec2 vP;out vec4 o;uniform vec4 uM[${RIPPLES.length}];uniform float uTop;
+void main(){vec2 p=(vP*.5+.5)*6.28318531,g=vec2(0);float H=0.;for(int i=0;i<${RIPPLES.length};i++){vec4 m=uM[i];float q=dot(m.xy,p)+m.w;H+=m.z*sin(q);g+=m.z*cos(q)*m.xy;}o=vec4(g*${f(+(2 * Math.PI / TILE.size).toFixed(8))}/uTop*.5+.5,H*${f(RIP_B)}+.5,1);}`;
 // Tileable foam: r = lace network, g = bubbles, b = broad blotches, a = billow height
 export const FOAM_FS = `#version 300 es
 precision highp float;in vec2 vP;out vec4 o;
@@ -215,8 +237,9 @@ void main(){vec2 u=vP*.5+.5,e=vec2(1./512.,0.);float b=bil(u);o=vec4((vec2(bil(u
 
 export const WATER_FS = `#version 300 es
 precision highp float;precision highp int;
-in vec3 vPos;in vec3 vN;in vec3 vT;in vec4 vUV;in vec4 vS;in vec4 vK;in vec4 vF;in vec4 vQ;out vec4 o;
-uniform sampler2D uDet,uFoam,uBil,uEnv,uWake;uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uDeep,uScat,uAbs,uBot;uniform vec4 uM; // clarity bed L wind
+in vec3 vPos;in vec3 vN;in vec3 vT;in vec4 vUV;in vec4 vS;in vec4 vK;in vec4 vF;in vec4 vQ;in vec3 vR;out vec4 o;
+uniform vec4 uRr;                        // ripple tile: cos and sin of the wind over its size, how far it has slid, steepest slope times size
+uniform sampler2D uDet,uFoam,uBil,uEnv,uWake,uRip;uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uDeep,uScat,uAbs,uBot;uniform vec4 uM; // clarity bed L wind
 uniform vec4 uT;                         // time, exposure, debug mode, lagoon
 uniform vec4 uWk;                        // wake patch: x0 z0 1/size on
 uniform float uExp;
@@ -230,9 +253,11 @@ void main(){
  // Winding tells the two sides of the lip apart; billows fold over themselves, so whitewater is always seen from outside.
  bool back=gl_FrontFacing&&vK.w<.02&&vS.x>CREST&&vS.x<176.&&vS.z>-1.;{float s=back?-1.:1.;N=normalize(N+V*s*max(0.,.06-s*dot(N,V)));}
  float lk=1./sqrt(uM.z/10.);vec2 uv=vUV.xy;float t=uT.x,pn=ss(.22,.68,.65*vQ.w+.35*vUV.w);
- // detail slopes ride with the water: uv is the material label, so ripples are drawn up the face
- vec4 d1=texture(uDet,uv*.047*lk+vec2(.013,.007)*t*lk),d2=texture(uDet,uv.yx*.171*lk-vec2(.021,.015)*t),d3=texture(uDet,uv*.63*lk+vec2(-.05,.03)*t);
- float far=exp(-dist/(55.*uM.z));vec2 sl=((d1.xy-.5)*.55+(d2.xy-.5)*.50*far+(d3.xy-.5)*.42*exp(-dist/(12.*uM.z)))*(.26+.024*uM.w)*mix(1.,.62,ss(.02,.35,vS.w));
+ // slopes ride with the water, so ripples are drawn up the face. d1: the ripples a board feels, on the label (vUV.z) of a wave and on x between waves. d2, d3: finer still, for the light only
+ vec2 r1=vec2(uRr.x*vUV.z+uRr.y*uv.y-uRr.z,uRr.x*uv.y-uRr.y*vUV.z),r2=vec2(uRr.x*vPos.x+uRr.y*uv.y-uRr.z,uRr.x*uv.y-uRr.y*vPos.x),r2x=dFdx(r2),r2y=dFdy(r2);
+ vec4 d1=texture(uRip,r1);if(vR.z<.995)d1=mix(textureGrad(uRip,r2,r2x,r2y),d1,vR.z);vec2 rs1=(d1.xy-.5)*uRr.w;rs1=vec2(uRr.x*rs1.x-uRr.y*rs1.y,uRr.y*rs1.x+uRr.x*rs1.y)*vR.xy;
+ vec4 d2=texture(uDet,uv.yx*.171*lk-vec2(.021,.015)*t),d3=texture(uDet,uv*.63*lk+vec2(-.05,.03)*t);
+ float far=exp(-dist/(55.*uM.z));vec2 sl=rs1+((d2.xy-.5)*.50*far+(d3.xy-.5)*.42*exp(-dist/(12.*uM.z)))*(.26+.024*uM.w)*mix(1.,.62,ss(.02,.35,vS.w));
  vec2 wk=vec2(0);float wfoam=0.;
  if(uWk.w>.5){vec2 q=(vUV.zy-uWk.xy)*uWk.z;if(all(greaterThan(q,vec2(.01)))&&all(lessThan(q,vec2(.99)))){vec4 W=texture(uWake,q);float e=1./256.;wk=vec2(texture(uWake,q+vec2(e,0)).x-texture(uWake,q-vec2(e,0)).x,texture(uWake,q+vec2(0,e)).x-texture(uWake,q-vec2(0,e)).x)*uWk.z*128.;wfoam=W.z;}}
  vec3 Tz=normalize(vec3(0,0,1)-N*N.z);vec3 n=normalize(N-(sl.x+wk.x)*vT*1.-(sl.y+wk.y)*Tz);
@@ -243,7 +268,7 @@ void main(){
  vec3 skyA=mix(uHor,uZen,.45)*1.0;
  float NL=dot(n,uSun);
  // ---- body colour
- float th=vK.x;vec3 trans=exp(-uAbs*th*(1.6+.4*uM.z/10.))*(.45+.75*d1.b+.35*d2.b);
+ float th=vK.x;vec3 trans=exp(-uAbs*th*(1.6+.4*uM.z/10.))*(.24+1.17*d1.b+.35*d2.b);
  float vs=max(dot(-V,uSun),0.);
  vec3 light=skyA*amb+uSunCol*sunv*(.35+.65*max(NL,0.));
  float up=ss(-.05,.55,vS.w);

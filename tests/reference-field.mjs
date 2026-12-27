@@ -1,6 +1,6 @@
 // The plain brute-force query that src/field.js must reproduce: walk the waves in order, then build all 200 surface points.
-// Kept for tests and the benchmark only. Clock, swell, chop, fade and the slant of the crest line are shared, because the query does not change them.
-import { WaveField, CH, G, smooth, rowOf2 } from '../src/field.js'; import { COLS, WIDTH, META, LM } from '../src/layout.js'; import { atlas } from './helpers.mjs';
+// Kept for tests and the benchmark only. Clock, swell, chop, fade, the slant of the crest line, the strength of the bumps and what ripples add to a hit are shared, because the query does not change them.
+import { WaveField, CH, G, smooth, rowOf2 } from '../src/field.js'; import { COLS, WIDTH, META, LM } from '../src/layout.js'; import { atlas } from './helpers.mjs'; import { span, gains, shelf, boil } from '../src/rough.js';
 const mix = (a, b, f) => a + (b - a) * f;
 export const reference = (k, s) => new ReferenceField(atlas, k, s);
 export class ReferenceField extends WaveField {
@@ -13,17 +13,21 @@ export class ReferenceField extends WaveField {
     this.crestX(w, z, t, o); const c = o.crest; o.prev = this.crestX(this.wave(w.i - 1), z, t, {}); o.next = this.crestX(this.wave(w.i + 1), z, t, {});
     o.front = 0.5 * (c + o.prev); o.rear = 0.5 * (c + o.next); return o;
   }
-  // Surface point for column col (0..COLS-1) of wave w. j is from joints().
-  point(w, j, col, z, t, o = {}) {
+  // Surface point for column col (0..COLS-1) of wave w, without bumps. j is from joints().
+  bare(w, j, col, z, t, o = {}) {
     const g = (col - LM.tip) / 7, rag = 0.035 * Math.exp(-g * g) * (Math.sin(z * 0.83 / Math.sqrt(w.L / 10) + w.seed * 5) + 0.6 * Math.sin(z * 1.9 / Math.sqrt(w.L / 10) + w.seed * 9)) * smooth(-0.2, 0.5, j.te);
     const row = rowOf2(j.te + rag, w.td), L = w.L, base = j.xr + j.shift, sp = Math.sqrt(G * L);
     const xm = this.fetch(META, j.row, w, 0);
     let x = base + L * (xm + this.fetch(col, row, w, 0)), y = L * j.amp * this.fetch(col, row, w, 1);
     if (col < 30) x = Math.max(x, j.rear); else if (col > LM.cave) x = Math.min(x, j.front);
     const taper = smooth(0, 0.9 * L, x - j.rear) * smooth(0, 0.9 * L, j.front - x); y *= taper;
-    o.D = L * this.fetch(col, row, w, 4); o.label = x + o.D; o.x = x;
-    o.y = y + mix(this.chop(x, z, t), this.chop(o.label, z, t), this.fade(j, x));
+    o.D = L * this.fetch(col, row, w, 4); o.label = x + o.D; o.x = x; o.y = y;
     o.u = sp * taper * this.life(j.tau, j.open) * this.fetch(col, row, w, 2); o.v = sp * j.amp * taper * this.fetch(col, row, w, 3); o.col = col; return o;
+  }
+  point(w, j, col, z, t, o = {}) { // with chop and steps: moved along the normal through its two neighbours
+    const p = this.bare(w, j, col, z, t, o), a = this.bare(w, j, Math.max(0, col - span(col)), z, t), b = this.bare(w, j, Math.min(COLS - 1, col + span(col)), z, t), l = Math.hypot(b.x - a.x, b.y - a.y), tx = l > 1e-4 ? (b.x - a.x) / l : 1, ty = l > 1e-4 ? (b.y - a.y) / l : 0, q = l > 1e-4 ? Math.min(4.5, Math.max(0.25, Math.abs(b.label - a.label) / l)) : 1, f = this.fade(j, p.x); if (!this.R.on) return p;
+    const k = gains(this.R, p.x, z, col, j.te, w.td, q, tx, f, {}), h = k.g * mix(this.chop(p.x, z, t), this.chop(p.label, z, t), f) + k.k * ((w.shelf ? Math.min(1, w.shelf.q / k.q) * shelf(w.shelf, p.label, z, j.te, w.td, 0) : 0) + boil(this.R, p.x, z, t));
+    p.y += h * tx; if (col > 0 && col < COLS - 1) p.x -= h * ty * f; return p;
   }
   owner(x, z, t) { // which wave strip covers x
     const n = Math.floor(t / this.s.period); let best = null;
@@ -33,20 +37,19 @@ export class ReferenceField extends WaveField {
   // Every water surface at (x, z), top first. One layer on open water; three where the lip overhangs.
   layers(x, z, t) {
     const { w, j } = this.owner(x, z, t), out = [], a = {}, b = {}; this.point(w, j, 0, z, t, a);
-    if (x < a.x) { const r = this.flat(x, z, t, 0); r.y = mix(r.y, this.chop(x + a.D, z, t), this.fade(j, x)); return [r]; }
-    let p = a, q = b; const slant = this.slant(w, z, t).k; // u is the part along x of water that moves across the crest line
+    if (x < a.x) return [this.flat(x, z, t, a.D, {}, this.fade(j, x))];
+    let p = a, q = b; const slice = this.slice(w, j, z, t, this.ragged(w, j, z)), slant = this.slant(w, z, t).k; // u is the part along x of water that moves across the crest line
     for (let c = 1; c < COLS; c++) {
       this.point(w, j, c, z, t, q);
       if ((p.x <= x) !== (q.x <= x)) {
-        const f = (x - p.x) / (q.x - p.x), dx = q.x - p.x, dy = q.y - p.y, l = Math.hypot(dx, dy) || 1;
-        out.push({ y: mix(p.y, q.y, f), nx: -dy / l, ny: dx / l, u: slant * mix(p.u, q.u, f), v: mix(p.v, q.v, f), col: c - 1 + f, tau: j.te, td: w.td, wave: w.i, up: dx > 0 });
+        const f = (x - p.x) / (q.x - p.x), h = { y: mix(p.y, q.y, f), u: slant * mix(p.u, q.u, f), v: mix(p.v, q.v, f), w: 0, col: c - 1 + f, tau: j.te, td: w.td, wave: w.i, up: q.x > p.x };
+        this.bumpy(slice, c - 1); this.bumpy(slice, c); this.feel(slice, c, f, x, h); out.push(h);
       }
       const s = p; p = q; q = s;
     }
     if (!out.length) return [this.flat(x, z, t, 0)];
     return out.sort((m, n) => n.y - m.y);
   }
-  flat(x, z, t, D) { return { y: this.chop(x + D, z, t), nx: 0, ny: 1, u: 0, v: 0, col: -1, tau: -99, td: 1, wave: null, up: true }; }
   // Surface seen from height y: the sheet directly under a body, plus any roof above it.
   contact(x, y, z, t, slack = 0.5) {
     const L = this.layers(x, z, t); let under = null, roof = null;

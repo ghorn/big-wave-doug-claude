@@ -2,7 +2,7 @@
 // tests/parity checks that the two agree. Nothing here keeps state, so any instant can be
 // evaluated directly: seek, replay, rollback and network sync need no history.
 import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, rowOf, tauOf } from './layout.js';
-import { BREAKS } from './breaks.js'; import { flowOf, outline, flowAt, bedAt } from './flow.js';
+import { BREAKS } from './breaks.js'; import { flowOf, outline, flowAt, bedAt } from './flow.js'; import { makeRough, sea, span, gains, shelfOf, shelf, boil, TILE } from './rough.js';
 export const G = 9.81, CH = 8;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f;
 export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -25,17 +25,21 @@ export function plan(atlas) {
   plans.set(atlas, P = { runs, r0, r1 }); return P;
 }
 // Scratch for queries. Reused, never read before it is written, except that a crest already worked out for the same wave, z and t is not worked out again.
-const tilt = { x: 0, t: 0, k: 1 }, J0 = () => ({ tau: 0, te: 0, open: 0, along: 0, xr: 0, amp: 0, shift: 0, row: 0, crest: 0, prev: 0, next: 0, front: 0, rear: 0 }), P0 = () => ({ D: 0, label: 0, x: 0, y: 0, u: 0, v: 0, col: 0, row: 0, k: 0 });
-const slots = Array.from({ length: 8 }, () => ({ w: null, z: 0, t: 0, j: J0() })), hits = Array.from({ length: COLS }, () => ({ y: 0, nx: 0, ny: 0, u: 0, v: 0, w: 0, turbulence: 0, col: 0, tau: 0, td: 0, wave: null, up: true })), pa = P0(), pb = P0(), ja = J0(), jb = J0();
+const tilt = { x: 0, t: 0, a: 0, k: 1 }, J0 = () => ({ tau: 0, te: 0, open: 0, along: 0, xr: 0, amp: 0, shift: 0, row: 0, crest: 0, prev: 0, next: 0, front: 0, rear: 0 }), P0 = () => ({ D: 0, label: 0, x: 0, y: 0, u: 0, v: 0, col: 0, row: 0, k: 0 });
+const slots = Array.from({ length: 8 }, () => ({ w: null, z: 0, t: 0, j: J0() })), hits = Array.from({ length: COLS }, () => ({ y: 0, nx: 0, ny: 0, nz: 0, u: 0, v: 0, w: 0, turbulence: 0, dx: 0, dy: 0, du: 0, dv: 0, dw: 0, ry: 0, ru: 0, rv: 0, col: 0, tau: 0, td: 0, wave: null, up: true })), pa = P0(), pb = P0(), ja = J0(), jb = J0();
+// Columns of one slice, worked out as they are asked for and kept for the last few slices: x y l row = the smooth section, X Y = with the chop and steps on it, q tx f = squeeze, how level, blend between waves, g b k = gains().
+const slice = () => ({ w: null, z: 0, t: 0, rag: 0, j: null, id: 0, had: new Int32Array(COLS), got: new Int32Array(COLS), ...Object.fromEntries(['x', 'y', 'l', 'row', 'X', 'Y', 'q', 'tx', 'ty', 'f', 'g', 'b', 'k'].map(k => [k, new Float64Array(COLS)])) }), slices = Array.from({ length: 8 }, slice); let turn = 0, stamp = 0;
+const bump = { l: 0, z: 0, v: 0, u: 0, w: 0, rh: 0, rl: 0, rz: 0, rv: 0, sl: 0, sz: 0, sv: 0, bl: 0, bz: 0, bv: 0, calm: 1 }, gain = { g: 0, b: 0, k: 0, q: 1 }, clear = o => { o.l = o.z = o.v = o.u = o.w = o.rh = o.rl = o.rz = o.rv = o.sl = o.sz = o.sv = o.bl = o.bz = o.bv = 0; o.calm = 1; return o; };
+const rowRate = (te, td) => te <= -T_PRE ? 0 : te <= 0 ? ROW_V / T_PRE : te <= td ? (ROW_T - ROW_V) / td : te >= td + T_POST ? 0 : (ROWS - 1 - ROW_T) * POST_K / (Math.log(1 + POST_K) * (T_POST + POST_K * (te - td)));
 const blend = (D, a, b, f, m) => { const n = WIDTH * CH; return mix(mix(D[a], D[a + n], f), mix(D[b], D[b + n], f), m); }; // one channel at a in section A and b in section B
 const roofOf = (L, n, y) => { let r = -1; for (let i = 0; i < n; i++) if (!L[i].up && L[i].y > y) r = i; return r; }; // the lowest roof; a body under it can never stand on the sheet above
 const underOf = (L, n, y, roof) => { for (let i = 0; i < n; i++) if (L[i].up && L[i].y <= y && (roof < 0 || L[i].y < L[roof].y)) return i; return n - 1; };
 export const FLOW = { w: 0, turbulence: 1, stride: 2 }; // what contactMany() writes to its flow array
-export const CONTACT = { y: 0, nx: 1, ny: 2, u: 3, v: 4, roof: 5, tau: 6, col: 7, stride: 8 }; // what contactMany() writes for each point
+export const CONTACT = { y: 0, nx: 1, ny: 2, u: 3, v: 4, roof: 5, tau: 6, col: 7, nz: 8, depth: 9, stride: 10 }; // what contactMany() writes for each point. depth: surface to sea floor
 
 export class WaveField {
   constructor(atlas, key = 'pipeline', settings = {}) { this.atlas = atlas; this.set(key, settings); }
-  // settings: size, period, angle, hollow, wind, sets (multipliers / absolutes), seed
+  // settings: size, period, angle, hollow, wind, sets (multipliers / absolutes), seed, rough and shelves (multipliers for bumps and how often a wave has a shelf)
   set(key, settings = {}) {
     const b = BREAKS[key]; if (!b) throw new Error('unknown break ' + key);
     const s = { size: 1, period: b.period, angle: b.angle, hollow: b.hollow, wind: b.wind, sets: 1, seed: 1, ...settings };
@@ -46,7 +50,7 @@ export class WaveField {
     this.tda = this.atlas.sections[this.ia].td; this.tdb = this.atlas.sections[this.ib].td;
     // How many waves behind the newest one can still be standing somewhere on the reef.
     const r = b.reach + b.channel; this.before = Math.max(1, Math.ceil(((Math.hypot(r, b.peakWidth) - b.peakWidth) * this.tan / this.C + 14 * Math.sqrt(this.L * 1.2 / G)) / s.period));
-    this.lag = this.slowest(); this.plan = plan(this.atlas); this.flow = flowOf(this.atlas, this.ia, this.ib); this.cache = new Map(); return this;
+    this.R = makeRough(b, s); this.lag = this.slowest(); this.plan = plan(this.atlas); this.flow = flowOf(this.atlas, this.ia, this.ib); this.cache = new Map(); return this;
   }
   // Swell schedule: wave i reaches the peak at T. Sets rise and fall in size.
   wave(i) {
@@ -54,7 +58,7 @@ export class WaveField {
     const { def: b, s } = this, n = b.setSize, ph = ((i % n) + n) % n, env = Math.sin(Math.PI * (ph + 0.7) / (n + 0.4));
     const L = this.L * (1 - s.sets * b.setDepth * (1 - env) + s.sets * b.jitter * 0.5 * (hash(i, s.seed) - 0.5));
     const m = Math.round(clamp(s.hollow + 0.5 * s.sets * (hash(i, s.seed + 9) - 0.5), 0, 1) * 48) / 48; // steps, so the renderer can keep a blended copy per wave
-    w = { i, T: i * s.period + s.sets * b.jitter * s.period * (hash(i, s.seed + 3) - 0.5), L, tu: Math.sqrt(L / G), zp: s.sets * b.peakWidth * 1.3 * (hash(i, s.seed + 5) - 0.5), m, seed: 6.283 * hash(i, s.seed + 7), td: mix(this.tda, this.tdb, m) };
+    w = { i, T: i * s.period + s.sets * b.jitter * s.period * (hash(i, s.seed + 3) - 0.5), L, tu: Math.sqrt(L / G), zp: s.sets * b.peakWidth * 1.3 * (hash(i, s.seed + 5) - 0.5), m, seed: 6.283 * hash(i, s.seed + 7), td: mix(this.tda, this.tdb, m), shelf: null }; w.shelf = shelfOf(this.R, b, s, i, L, w.zp, z => this.clock(w, z, 0).xr);
     if (this.cache.size > 512) this.cache.clear(); this.cache.set(i, w); return w;
   }
   // Waves that can matter at time t, shoreward first.
@@ -102,27 +106,33 @@ export class WaveField {
     this.crestX(w, z, t, o); const c = o.crest; o.prev = this.crestX(this.wave(w.i - 1), z, t, {}); o.next = this.crestX(this.wave(w.i + 1), z, t, {});
     o.front = 0.5 * (c + o.prev); o.rear = 0.5 * (c + o.next); return o;
   }
-  chop(x, z, t) { // small wind sea carried on the surface, metres
-    const a = this.def.chop * (0.4 + this.s.wind / 12), k = 1 / Math.sqrt(this.def.scale / 10);
-    return a * (0.42 * Math.sin((0.31 * x + 0.12 * z) * k + 1.55 * t * Math.sqrt(k)) + 0.30 * Math.sin((0.22 * x - 0.41 * z) * k - 1.9 * t * Math.sqrt(k)) + 0.20 * Math.sin((-0.63 * x + 0.37 * z) * k + 2.5 * t * Math.sqrt(k)) + 0.14 * Math.sin((0.55 * x + 0.86 * z) * k - 3.1 * t * Math.sqrt(k)));
-  }
+  chop(x, z, t, k = 1, o = null) { return this.R.on ? sea(this.R, x, z, t, k, o) : 0; } // k times the height of the wind sea at (x, z), metres; o collects slopes, speeds and ripples
+  waves(x, label, z, t, f, o) { return (f > 0 ? this.chop(label, z, t, f, o) : 0) + (f < 1 ? this.chop(x, z, t, 1 - f, o) : 0); } // it rides with the water on a wave, and stands on x between waves
   ragged(w, j, z) { const f = smooth(-0.2, 0.5, j.te); return f && (Math.sin(z * 0.83 / Math.sqrt(w.L / 10) + w.seed * 5) + 0.6 * Math.sin(z * 1.9 / Math.sqrt(w.L / 10) + w.seed * 9)) * f; }
-  // Surface point for column col (0..COLS-1) of wave w. j is from joints().
+  slice(w, j, z, t, rag) { for (const s of slices) if (s.w === w && s.z === z && s.t === t && s.rag === rag) return s; const s = slices[turn = turn + 1 & 7]; s.w = w; s.j = j; s.z = z; s.t = t; s.rag = rag; s.id = ++stamp; return s; }
+  // The smooth section at column c: x, y and label.
+  smooth(s, c) {
+    if (s.had[c] === s.id) return; s.had[c] = s.id; const { w, j } = s, row = rowOf2(j.te + RAG[c] * s.rag, w.td), L = w.L, D = this.atlas.data, S = this.atlas.stride, r0 = Math.floor(row), f = row - r0, at = (r0 * WIDTH + c) * CH, a = this.ia * S + at, b = this.ib * S + at, m = w.m;
+    let x = j.xr + j.shift + L * (this.fetch(META, j.row, w, 0) + blend(D, a, b, f, m)); if (c < 30) x = Math.max(x, j.rear); else if (c > LM.cave) x = Math.min(x, j.front);
+    s.row[c] = row; s.x[c] = x; s.y[c] = L * j.amp * blend(D, a + 1, b + 1, f, m) * smooth(0, 0.9 * L, x - j.rear) * smooth(0, 0.9 * L, j.front - x); s.l[c] = x + L * blend(D, a + 4, b + 4, f, m);
+  }
+  // The same column with the chop and steps on it: moved along the normal of the section, straight up at the joints.
+  bumpy(s, c) {
+    if (s.got[c] === s.id) return; s.got[c] = s.id; const k = span(c), a = Math.max(0, c - k), b = Math.min(COLS - 1, c + k); this.smooth(s, a); this.smooth(s, c); this.smooth(s, b);
+    const { w, j, z, t } = s, R = this.R, x = s.x[c], ex = s.x[b] - s.x[a], ey = s.y[b] - s.y[a], l = Math.sqrt(ex * ex + ey * ey), ok = l > 1e-4, tx = ok ? ex / l : 1, ty = ok ? ey / l : 0, q = ok ? clamp(Math.abs(s.l[b] - s.l[a]) / l, 0.25, 4.5) : 1, f = this.fade(j, x); let h = 0; gain.g = gain.b = gain.k = 0;
+    s.tx[c] = tx; s.ty[c] = ty; s.f[c] = f; if (R.on) { gains(R, x, z, c, j.te, w.td, q, tx, f, gain); if (gain.k > 0) { h = gain.g * this.waves(x, s.l[c], z, t, f); if (w.shelf) h += gain.k * Math.min(1, w.shelf.q / gain.q) * shelf(w.shelf, s.l[c], z, j.te, w.td, 0); if (R.boils.length) h += gain.k * boil(R, x, z, t); } }
+    s.q[c] = q; s.g[c] = gain.g; s.b[c] = gain.b; s.k[c] = gain.k; s.X[c] = x - (c && c < COLS - 1 ? h * ty * f : 0); s.Y[c] = s.y[c] + h * tx;
+  }
+  // Surface point for column col (0..COLS-1) of wave w, as the mesh is drawn: chop and steps, but not the ripples. j is from joints().
   point(w, j, col, z, t, o = {}, rag = this.ragged(w, j, z)) {
-    const row = rowOf2(j.te + RAG[col] * rag, w.td), L = w.L, base = j.xr + j.shift, sp = Math.sqrt(G * L), D = this.atlas.data, S = this.atlas.stride, r0 = Math.floor(row), f = row - r0, at = (r0 * WIDTH + col) * CH, a = this.ia * S + at, b = this.ib * S + at, m = w.m;
-    const xm = this.fetch(META, j.row, w, 0);
-    let x = base + L * (xm + blend(D, a, b, f, m)), y = L * j.amp * blend(D, a + 1, b + 1, f, m);
-    if (col < 30) x = Math.max(x, j.rear); else if (col > LM.cave) x = Math.min(x, j.front);
-    const taper = smooth(0, 0.9 * L, x - j.rear) * smooth(0, 0.9 * L, j.front - x); y *= taper;
-    o.D = L * blend(D, a + 4, b + 4, f, m); o.label = x + o.D; o.x = x;
-    o.y = y + mix(this.chop(x, z, t), this.chop(o.label, z, t), this.fade(j, x));
-    o.row = row; o.k = taper * this.life(j.tau, j.open); o.u = sp * o.k * blend(D, a + 2, b + 2, f, m); o.v = sp * j.amp * taper * blend(D, a + 3, b + 3, f, m); o.col = col; return o;
+    const s = this.slice(w, j, z, t, rag); this.bumpy(s, col); const row = s.row[col], sp = Math.sqrt(G * w.L), D = this.atlas.data, S = this.atlas.stride, r0 = Math.floor(row), f = row - r0, at = (r0 * WIDTH + col) * CH, a = this.ia * S + at, b = this.ib * S + at, x = s.x[col], taper = smooth(0, 0.9 * w.L, x - j.rear) * smooth(0, 0.9 * w.L, j.front - x);
+    o.label = s.l[col]; o.x = s.X[col]; o.y = s.Y[col]; o.row = row; o.k = taper * this.life(j.tau, j.open); o.u = sp * o.k * blend(D, a + 2, b + 2, f, w.m); o.v = sp * j.amp * taper * blend(D, a + 3, b + 3, f, w.m); o.col = col; return o;
   }
   // How the reef's zero (in x) and the break clock change along z. Measured from clock(), so it follows any change made there.
   // k: the sections run along x, but the water moves across the crest line, which slants by s metres in x per metre of z. A slice longer by sqrt(1 + s^2) than the true cross-section
   // must carry 1 / (1 + s^2) of its speed along x, and -s times that along z. Then water still moves with the surface, and no volume is lost, in three dimensions.
   slant(w, z, t) {
-    this.clock(w, z - 0.05, t, ja); this.clock(w, z + 0.05, t, jb); tilt.x = (jb.xr + jb.shift - ja.xr - ja.shift) * 10; tilt.t = ja.te > -T_PRE ? (jb.te - ja.te) * 10 : 0;
+    this.clock(w, z - 0.05, t, ja); this.clock(w, z + 0.05, t, jb); tilt.x = (jb.xr + jb.shift - ja.xr - ja.shift) * 10; tilt.a = (jb.amp - ja.amp) * 10; tilt.t = ja.te > -T_PRE ? (jb.te - ja.te) * 10 : 0;
     const row = rowOf2(0.5 * (ja.te + jb.te), w.td), r = Math.floor(row), f = row - r, C = this.flow.C, a = this.ia * ROWS + r, b = this.ib * ROWS + r, s = tilt.x + w.L * tilt.t * mix(mix(C[a], C[a + 1], f), mix(C[b], C[b + 1], f), w.m); tilt.k = 1 / (1 + s * s); return tilt;
   }
   // Speed along the wave and turbulence of surface water between columns c and c + 1 of the points a and b.
@@ -143,8 +153,8 @@ export class WaveField {
   // Fills hits[] with every water surface at (x, z), top first, and returns how many. Tests column x positions only; the full point is built either side of a crossing.
   cross(x, z, t) {
     const { w, j } = this.strip(x, z, t), D = this.atlas.data, S = this.atlas.stride, { runs, r0, r1 } = this.plan, k = Math.floor(j.row), f = j.row - k, m = w.m, L = w.L, base = j.xr + j.shift, xm = this.fetch(META, j.row, w, 0), A = this.ia * S, B = this.ib * S, a = A + k * WIDTH * CH, b = B + k * WIDTH * CH, last = COLS - 1;
-    const x0 = Math.max(base + L * (xm + blend(D, a, b, f, m)), j.rear); if (x < x0) { this.flat(x, z, t, 0, hits[0]); hits[0].y = mix(hits[0].y, this.chop(x + L * blend(D, a + 4, b + 4, f, m), z, t), this.fade(j, x)); return 1; }
-    const ra = (this.ia * ROWS + k) * 2, rb = (this.ib * ROWS + k) * 2, rag = this.ragged(w, j, z); let lo = Math.min(runs[ra], runs[ra + 2], runs[rb], runs[rb + 2]), hi = Math.max(runs[ra + 1], runs[ra + 3], runs[rb + 1], runs[rb + 3]), n = 0;
+    const x0 = Math.max(base + L * (xm + blend(D, a, b, f, m)), j.rear); if (x < x0) { this.flat(x, z, t, L * blend(D, a + 4, b + 4, f, m), hits[0], this.fade(j, x)); return 1; }
+    const ra = (this.ia * ROWS + k) * 2, rb = (this.ib * ROWS + k) * 2, rag = this.ragged(w, j, z); let sl = null, lo = Math.min(runs[ra], runs[ra + 2], runs[rb], runs[rb + 2]), hi = Math.max(runs[ra + 1], runs[ra + 3], runs[rb + 1], runs[rb + 3]), n = 0;
     if (rag) { lo = Math.min(lo, r0); hi = Math.max(hi, r1); } if (x >= j.front) { lo = 0; hi = last; } hi = Math.max(lo, hi); // at or past the front joint the clamped columns count too
     for (let c = 0, to, p = x >= x0; c < last; c = to) { // p: column c is at or seaward of x
       let e = to = c < lo ? lo : c < hi ? c + 1 : last, q; // a whole rising run at once, single columns through the overturning part
@@ -153,19 +163,42 @@ export class WaveField {
       else q = base + L * (xm + blend(D, a + e * CH, b + e * CH, f, m)) <= x;
       if (q !== p) {
         for (let u = c; e - u > 1;) { const h = (u + e) >> 1; if (base + L * (xm + blend(D, a + h * CH, b + h * CH, f, m)) <= x === p) u = h; else e = h; }
-        this.point(w, j, e - 1, z, t, pa, rag); this.point(w, j, e, z, t, pb, rag); const g = (x - pa.x) / (pb.x - pa.x), dx = pb.x - pa.x, dy = pb.y - pa.y, l = Math.sqrt(dx * dx + dy * dy) || 1, y = mix(pa.y, pb.y, g), free = hits[n]; let i = n++;
-        for (; i > 0 && hits[i - 1].y < y; i--) hits[i] = hits[i - 1]; hits[i] = free; // keep the list sorted, top first
-        free.y = y; free.nx = -dy / l; free.ny = dx / l; free.u = mix(pa.u, pb.u, g); free.v = mix(pa.v, pb.v, g); free.col = e - 1 + g; free.tau = j.te; free.td = w.td; free.wave = w.i; free.up = dx > 0; if (n === 1) this.slant(w, z, t); this.extras(w, pa, pb, g, free.u, free); p = q;
+        // The smooth section crosses x between e - 1 and e; the bumps move that by a few columns at most.
+        sl ||= this.slice(w, j, z, t, rag); const X = sl.X, Y = sl.Y; this.bumpy(sl, e - 1); this.bumpy(sl, e); while (e > 1 && X[e - 1] <= x !== p) this.bumpy(sl, --e - 1); while (e < last && X[e] <= x === p) this.bumpy(sl, ++e);
+        this.point(w, j, e - 1, z, t, pa, rag); this.point(w, j, e, z, t, pb, rag); const dx = X[e] - X[e - 1], g = dx ? (x - X[e - 1]) / dx : 0, free = hits[n]; if (!n) this.slant(w, z, t);
+        free.y = mix(Y[e - 1], Y[e], g); free.u = mix(pa.u, pb.u, g); free.v = mix(pa.v, pb.v, g); free.col = e - 1 + g; free.tau = j.te; free.td = w.td; free.wave = w.i; free.up = dx > 0; this.extras(w, pa, pb, g, free.u, free); this.feel(sl, e, g, x, free);
+        let i = n++; for (; i > 0 && hits[i - 1].y < free.y; i--) hits[i] = hits[i - 1]; hits[i] = free; p = q; // keep the list sorted, top first
       }
     }
     if (!n) { this.flat(x, z, t, 0, hits[0]); n = 1; } return n;
   }
+  // Finishes the hit between columns e - 1 and e: ripples, the normal in three dimensions, and the motion of the bumps on top of that of the water.
+  // d.. and r.. keep the part of position and speed that belongs to the chop and steps, and to the ripples, for water().
+  feel(s, e, g, x, h) {
+    const { w, j, z, t } = s, R = this.R, D = this.atlas.data, S = this.atlas.stride, L = w.L, i = e - 1, o = clear(bump), at = a => mix(a[i], a[e], g), q = at(s.q), f = at(s.f), label = at(s.l), k = at(s.k); let tx = at(s.tx), ty = at(s.ty), v = 0, along = 0; const l = Math.sqrt(tx * tx + ty * ty) || 1; tx /= l; ty /= l;
+    const x0 = at(s.x), y0 = at(s.y), dx = s.X[e] - s.X[i], dy = s.Y[e] - s.Y[i], m = Math.sqrt(dx * dx + dy * dy) || 1; let sx = dx / m, sy = dy / m, hl = 0, hz = 0; h.dx = x - x0; h.dy = h.y - y0; h.ry = h.ru = h.rv = h.du = h.dv = h.dw = 0;
+    if (R.on && k > 0) {
+      this.waves(x, label, z, t, f, o); const G = at(s.g); let b = at(s.b), c = 0; if (w.shelf) { c = k * Math.min(1, w.shelf.q / Math.max(q, 0.25)); shelf(w.shelf, label, z, j.te, w.td, 1 / w.tu, o); } if (R.boils.length) { boil(R, x, z, t, o); b *= o.calm; }
+      v = G * o.v + c * o.sv + k * o.bv; along = G * o.u; hl = G * o.l + c * o.sl; hz = G * o.z + c * o.sz + k * o.bz; const r = b * o.rl * (f ? q : 1), nx = sx - r * sy, ny = sy + r * sx, n = Math.sqrt(nx * nx + ny * ny); sx = nx / n; sy = ny / n; hl += b * o.rl; hz += b * o.rz;
+      h.ry = b * o.rh / Math.max(0.05, Math.abs(tx)); h.y += h.ry; h.du = along * tx - v * ty * f; h.dv = along * ty + v * tx; h.dw = G * o.w; h.ru = -b * o.rv * ty * f; h.rv = b * o.rv * tx; h.u += h.du + h.ru; h.v += h.dv + h.rv; h.w += h.dw;
+    }
+    // Along z: how column e - 1 + g moves with the reef's zero and the break clock, then the slope of the bumps there.
+    const rate = rowRate(j.te, w.td) * tilt.t, step = (c, n) => { const r = Math.floor(s.row[c]), a = this.ia * S + (r * WIDTH + c) * CH + n, b = this.ib * S + (r * WIDTH + c) * CH + n, K = WIDTH * CH; return mix(D[a + K] - D[a], D[b + K] - D[b], w.m); }, r = Math.floor(j.row), K = WIDTH * CH, A = this.ia * S + (r * WIDTH + META) * CH, B = this.ib * S + (r * WIDTH + META) * CH;
+    const xz = tilt.x + L * rate * (mix(D[A + K] - D[A], D[B + K] - D[B], w.m) + mix(step(i, 0), step(e, 0), g)), lz = xz + L * rate * mix(step(i, 4), step(e, 4), g), b = hl * lz + hz, yz = L * j.amp * rate * mix(step(i, 1), step(e, 1), g) + (j.amp ? y0 * tilt.a / j.amp : 0);
+    const nz = sy * (xz - b * ty * f) - sx * (yz + b * tx), n = Math.sqrt(1 + nz * nz); h.nx = -sy / n; h.ny = sx / n; h.nz = nz / n;
+  }
   // Every water surface at (x, z), top first. One layer on open water; three where the lip overhangs.
-  layers(x, z, t) { const n = this.cross(x, z, t), out = []; for (let i = 0; i < n; i++) { const h = hits[i]; out.push({ y: h.y, nx: h.nx, ny: h.ny, u: h.u, v: h.v, w: h.w, turbulence: h.turbulence, col: h.col, tau: h.tau, td: h.td, wave: h.wave, up: h.up }); } return out; }
-  flat(x, z, t, D, o = {}) { o.y = this.chop(x + D, z, t); o.nx = 0; o.ny = 1; o.u = 0; o.v = 0; o.w = 0; o.turbulence = 0; o.col = -1; o.tau = -99; o.td = 1; o.wave = null; o.up = true; return o; }
+  layers(x, z, t) { const n = this.cross(x, z, t), out = []; for (let i = 0; i < n; i++) { const h = hits[i]; out.push({ y: h.y, nx: h.nx, ny: h.ny, nz: h.nz, u: h.u, v: h.v, w: h.w, turbulence: h.turbulence, col: h.col, tau: h.tau, td: h.td, wave: h.wave, up: h.up }); } return out; }
+  // Open water, off the ends of the section. D: how far this water has been moved, f: how much the bumps follow that instead of x.
+  flat(x, z, t, D, o = {}, f = 0) {
+    const R = this.R, q = clear(bump), g = gain; let h = 0, b = 0; g.g = g.b = 0; if (R.on) { h = this.waves(x, x + D, z, t, f, q); gains(R, x, z, -1, -99, 1, 1, 1, 0, g); b = g.b; if (R.boils.length) { h = g.g * h + boil(R, x, z, t, q); b *= q.calm; } else h *= g.g; }
+    const sx = g.g * q.l + q.bl + b * q.rl, sz = g.g * q.z + q.bz + b * q.rz, n = Math.sqrt(1 + sx * sx + sz * sz); o.nx = -sx / n; o.ny = 1 / n; o.nz = -sz / n; o.dx = 0; o.dy = h; o.ry = b * q.rh; o.y = h + o.ry; o.du = o.u = g.g * q.u; o.dv = g.g * q.v + q.bv; o.ru = 0; o.rv = b * q.rv; o.v = o.dv + o.rv; o.dw = o.w = g.g * q.w;
+    o.turbulence = 0; o.col = -1; o.tau = -99; o.td = 1; o.wave = null; o.up = true; return o;
+  }
+  bottom(x, z) { return this.floor ? this.floor.height(x, z) : -this.def.bed; } // height of the ground. Give the field a SeaFloor (src/floor.js) as .floor for the surveyed one
   // Surface seen from height y: the sheet directly under a body, plus any roof above it.
   contact(x, y, z, t, slack = 0.5) {
-    const L = this.layers(x, z, t), r = roofOf(L, L.length, y); return { surface: L[underOf(L, L.length, y + slack, r)], roof: r < 0 ? null : L[r], layers: L, inside: r >= 0 };
+    const L = this.layers(x, z, t), r = roofOf(L, L.length, y), s = L[underOf(L, L.length, y + slack, r)]; s.depth = s.y - this.bottom(x, z); return { surface: s, roof: r < 0 ? null : L[r], layers: L, inside: r >= 0 };
   }
   // contact() for many bodies at one instant, without an object per result. points is x, y, z, x, y, z, ...; out gets CONTACT.stride numbers for each, laid out as in CONTACT.
   // roof is the height of the roof, or Infinity in the open. Points that share z are cheaper when they follow one another.
@@ -174,7 +207,7 @@ export class WaveField {
     if (count * 3 > points.length || count * CONTACT.stride > out.length || flow && count * FLOW.stride > flow.length) throw new RangeError('contactMany: array too short for ' + count + ' points');
     for (let i = 0, o = 0; i < count; i++, o += CONTACT.stride) {
       const y = points[i * 3 + 1], n = this.cross(points[i * 3], points[i * 3 + 2], t), r = roofOf(hits, n, y), h = hits[underOf(hits, n, y + slack, r)];
-      out[o] = h.y; out[o + 1] = h.nx; out[o + 2] = h.ny; out[o + 3] = h.u; out[o + 4] = h.v; out[o + 5] = r < 0 ? Infinity : hits[r].y; out[o + 6] = h.tau; out[o + 7] = h.col; if (flow) { flow[i * 2] = h.w; flow[i * 2 + 1] = h.turbulence; }
+      out[o] = h.y; out[o + 1] = h.nx; out[o + 2] = h.ny; out[o + 3] = h.u; out[o + 4] = h.v; out[o + 5] = r < 0 ? Infinity : hits[r].y; out[o + 6] = h.tau; out[o + 7] = h.col; out[o + 8] = h.nz; out[o + 9] = h.y - this.bottom(points[i * 3], points[i * 3 + 2]); if (flow) { flow[i * 2] = h.w; flow[i * 2 + 1] = h.turbulence; }
     }
     return out;
   }
@@ -186,7 +219,9 @@ export class WaveField {
     const air = sheets <= 0; if (air) while (k + 1 < n && (sheets += hits[++k].up ? 1 : -1) <= 0); else while (!hits[k].up) k--; // k: the surface of the water that the point is in, or of the next water below it
     const L = w.L, A = this.life(j.tau, j.open) > 0 ? j.amp / this.life(j.tau, j.open) : 1, X = (x - j.xr - j.shift) / L, S = this.atlas.sections; o.bed = L * A * mix(bedAt(S[this.ia], X), bedAt(S[this.ib], X), w.m);
     o.air = air; o.depth = hits[k].y - y; o.u = o.v = o.w = o.turbulence = 0;
-    if (o.air || hits[k].col < 0) return o; this.slant(w, z, t); return flowAt(outline(this, w, j, z, t, RAG, rowOf2), L, x, Math.max(y, o.bed), tilt.x, tilt.t, o, tilt.k);
+    // The bumps carry the water under them along and fade with depth, each kind at the rate of its average length. Below them the flow is that of the smooth wave, taken where this water would be without them.
+    if (air) return o; const h = hits[k], e = Math.exp(-this.R.k * o.depth), r = Math.exp(-TILE.decay * o.depth); if (h.col >= 0) { this.slant(w, z, t); flowAt(outline(this, w, j, z, t, RAG, rowOf2), L, x - h.dx * e, Math.max(y - h.dy * e - h.ry * r, o.bed), tilt.x, tilt.t, o, tilt.k); }
+    o.u += h.du * e + h.ru * r; o.v += h.dv * e + h.rv * r; o.w += h.dw * e; return o;
   }
 }
 export function rowOf2(te, td) { return clamp(rowOf(te, td), 0, ROWS - 1.001); }

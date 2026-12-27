@@ -131,23 +131,35 @@ vec3 clouds(vec3 d,vec3 c){if(d.y<.015)return c;vec2 p=d.xz/(d.y+.12)*1.15+vec2(
  float k=smoothstep(1.-uSkyP.y,1.45-uSkyP.y,n*1.15+n2*.28)*smoothstep(.015,.16,d.y),m=max(dot(d,uSun),0.);
  vec3 lit=mix(uHor*1.05,uSunCol*.82,.40)+uSunCol*.6*pow(m,8.);return mix(c,mix(lit,uZen*.9+uHor*.25,smoothstep(.45,.95,n)*.55),k*.86);}
 float ridge(float a,float f,float s){return fbm2(vec2(a*f+s,s*3.7));}
+float palms(float az,float e,float n,float s,float px){ // one row of palms: leaning trunk, drooping star of fronds
+ float u=az*n+s,i=floor(u),r=h11(i*1.7+s),q=h11(i*3.1+s*2.),H=.030+.026*r,y=clamp(e/H,0.,1.5),x=(fract(u)-.5-.5*(q-.5))/n-(q-.5)*.016*y*y;
+ float k=smoothstep(.0010+px,.0010-px*.5,abs(x))*step(e,H);vec2 v=vec2(x,e-H+70.*x*x);float a=atan(v.y,v.x);
+ return max(k,smoothstep(px,-px,length(v)-.0125*(.32+.68*pow(abs(cos(a*3.5+q*6.)),.8))));}
 vec4 land(vec3 d){ // colour, coverage; painted on the horizon ring by azimuth
  float az=atan(d.z,d.x),e=d.y/length(d.xz);int L=int(uSkyP.z+.5);vec3 fog=uHor;float cov=0.;vec3 c=vec3(0);
  float sh=smoothstep(2.05,1.15,abs(az)); // shore half of the ring, +x
- float px=fwidth(e)+1e-4;if(sh<=0.&&L!=4||e-px>.30)return vec4(0);
- if(L==1){float h=(.05+.20*pow(ridge(az,2.6,3.),1.5)+.03*ridge(az,14.,8.))*sh;float h2=(.02+.10*ridge(az,5.,12.))*sh;
-  cov=smoothstep(h+px,h-px,e);float t=ridge(az*1.5+e*3.,30.,2.);c=mix(vec3(.035,.085,.045),vec3(.09,.16,.07),t)*(.55+1.1*ridge(az*6.,9.,5.));c=mix(c,fog,.42+.25*smoothstep(0.,.2,e));
-  float k=smoothstep(h2+px,h2-px,e);c=mix(c,mix(vec3(.02,.06,.03),fog,.22)*(.7+.6*t),k);}
- else if(L==2){float h=(.018+.055*ridge(az,3.,21.))*sh,pm=.020+.018*pow(vn2(vec2(az*95.,2.)),2.)+.008*vn2(vec2(az*320.,7.));pm*=sh;
-  cov=smoothstep(h+px,h-px,e);c=mix(mix(vec3(.06,.09,.05),vec3(.12,.13,.07),ridge(az,40.,1.)),fog,.5);float k=smoothstep(pm+px,pm-px,e);c=mix(c,vec3(.03,.05,.025)*(.8+.6*vn2(vec2(az*300.,e*300.))),k);float sd=smoothstep(.0065+px,.0065-px,e)*sh;c=mix(c,vec3(.72,.60,.42)*uSunCol,sd);cov=max(cov,k);}
- else if(L==3){float a=az-.55,h=(.030*smoothstep(.95,.35,abs(a))+.018*ridge(az,3.,4.)*sh+.006*ridge(az,30.,2.)*sh)*step(.01,sh);
-  cov=smoothstep(h+px,h-px,e);c=mix(vec3(.12,.11,.08)*(.6+.9*ridge(az*4.,22.,3.)),vec3(.06,.08,.05),smoothstep(.6*h,h,e));c=mix(c,fog,.45);
-  float dm=length(vec2((a+.12)*1.,e-.044));float dome=smoothstep(.0085+px,.0085-px,dm);c=mix(c,vec3(.8),dome*.8);cov=max(cov,dome*step(.03,e));}
- else if(L==4){float a=.62-az,cl=.066*smoothstep(-.02,.10,a)*smoothstep(1.5,.7,a)+.02*sh*step(.1,a);cl*=1.-.10*ridge(az,26.,2.);
-  cov=smoothstep(cl+px,cl-px,e)*step(.004,cl);c=mix(vec3(.42,.33,.22)*(.55+.8*vn2(vec2(az*60.,e*220.))),vec3(.16,.17,.10),smoothstep(.75*cl,cl,e));
-  float b=step(abs(a-.13),.028)*step(e,cl+.012),tw=step(abs(a-.125),.0055)*step(e,cl+.034),cap=step(abs(a-.125),.008)*step(abs(e-cl-.034),.0022);
-  if(cl>.02){c=mix(c,vec3(.62,.55,.43),b*step(cl*.96,e));c=mix(c,vec3(.75,.12,.08),tw*step(cl,e));c=mix(c,vec3(.2),cap);cov=max(cov,max(b,max(tw,cap)));}
-  c=mix(c,fog,.36);}
+ float px=fwidth(e)+1e-4;if(sh<=0.&&L!=4||e-px>.34)return vec4(0);
+ if(L==1){ // high green ridges cut by valleys, a lower spur in front, a line of palms at the water
+  sh=smoothstep(2.05,1.45,abs(az));float r=ridge(az,2.6,3.),v=1.-abs(2.*vn2(vec2(az*4.3,5.))-1.),h=(.035+.23*pow(r,1.35)+.050*v*v+.018*ridge(az,17.,8.)+.012*ridge(az,70.,4.))*sh,h2=(.018+.10*ridge(az,5.,12.))*sh,h3=(.007+.008*vn2(vec2(az*120.,4.)))*sh;
+  cov=smoothstep(h+px,h-px,e);float t=ridge(az*1.5+e*3.,30.,2.),g=ridge(az*7.+e*9.,3.,5.);c=mix(vec3(.018,.060,.026),vec3(.075,.16,.055),t)*(.35+1.3*g);c=mix(c,fog,.20+.30*smoothstep(.03,.24,e));
+  float k=smoothstep(h2+px,h2-px,e);c=mix(c,mix(vec3(.012,.048,.018),fog,.10)*(.6+.8*t),k);c=mix(c,vec3(.010,.032,.012),smoothstep(h3+px,h3-px,e));}
+ else if(L==2){ // sand right behind the break, palms standing over it, low ridge inland
+  float h=(.020+.050*ridge(az,3.,21.))*sh,pm=(.016+.010*vn2(vec2(az*95.,2.))+.004*vn2(vec2(az*320.,7.)))*sh;
+  cov=smoothstep(h+px,h-px,e);c=mix(mix(vec3(.06,.09,.05),vec3(.12,.13,.07),ridge(az,40.,1.)),fog,.5);
+  float k=smoothstep(pm+px,pm-px,e);if(sh>.02){float ee=e/sh;k=max(k,max(palms(az,ee,23.,.3,px),palms(az,ee,37.,.7,px)));}
+  c=mix(c,vec3(.022,.038,.018)*(.7+.7*vn2(vec2(az*300.,e*300.))),k);cov=max(cov,k);float sd=smoothstep(.0085+px,.0085-px,e)*smoothstep(0.,.25,sh);c=mix(c,vec3(.72,.60,.42)*uSunCol,sd);}
+ else if(L==3){ // coast range far off; the point itself, flat on top, dropping to rocks on the right, with its radar dome
+  float a=az-.55,far=(.012+.050*ridge(az,2.2,4.))*sh,h=.046*smoothstep(-.62,-.30,a)*smoothstep(.36,.27,a)*(.86+.22*ridge(az,9.,2.))+.004*ridge(az,60.,6.),rk=.022*smoothstep(.030,.004,abs(a-.42))+.013*smoothstep(.022,.003,abs(a-.50))+.017*smoothstep(.012,.002,abs(a-.465));
+  h=max(h*step(-.62,a)*step(a,.40),rk);cov=smoothstep(far+px,far-px,e);c=mix(vec3(.07,.09,.08),fog,.62);
+  float k=smoothstep(h+px,h-px,e)*step(.002,h);vec3 cl=mix(vec3(.036,.031,.022)*(.40+1.2*ridge(az*4.+e*2.,22.,3.)),vec3(.012,.017,.010),smoothstep(.62*h,.9*h,e));c=mix(c,mix(cl,fog,.09),k);cov=max(cov,k);
+  vec2 q=vec2(a+.13,e-.056);float dome=smoothstep(.0135+px,.0135-px,length(q)),base=step(abs(q.x),.0085)*step(.036,e)*step(e,.050),mast=step(abs(a+.055),.0013)*step(.036,e)*step(e,.066);
+  c=mix(c,vec3(.10),max(base,mast)*.8);c=mix(c,vec3(.95)*(.62+.38*smoothstep(-.01,.012,q.y)),dome);cov=max(cov,max(dome,max(base,mast)));}
+ else if(L==4){ // to the right facing shore: high cliff, stepping down to a low point that carries the fort and lighthouse
+  float a=1.78-az,cl=(.026+.046*smoothstep(.07,.30,a))*smoothstep(-.035,.012,a)*smoothstep(1.75,1.0,a)*(1.-.10*ridge(az,26.,2.)),dune=.013*smoothstep(-1.9,-1.2,az)*step(.2,a);
+  cl=max(cl,dune);cov=smoothstep(cl+px,cl-px,e)*step(.003,cl);c=mix(vec3(.066,.046,.028)*(.40+1.1*vn2(vec2(az*60.,e*220.)))*(.75+.5*vn2(vec2(az*17.,3.))),vec3(.022,.025,.013),smoothstep(.78*cl,cl,e));
+  float fx=a-.060,f0=.0235,b=step(abs(fx),.034)*step(e,f0+.0135+.0025*step(.5,fract(fx*140.))),tx=abs(fx+.008),tw=step(tx,.0052)*step(e,f0+.034),cap=step(tx,.0074)*step(abs(e-f0-.034),.0016),lamp=step(tx,.0036)*step(e,f0+.043)*step(f0+.034,e);
+  c=mix(c,vec3(.13,.105,.07),b*step(f0-.002,e));c=mix(c,vec3(.30,.016,.010),tw*step(f0+.0135,e));c=mix(c,vec3(.02),max(cap,lamp));cov=max(cov,max(b,max(tw,max(cap,lamp))));
+  c=mix(c,fog,.10);}
  return vec4(c*(.55+.6*uSunCol),cov*step(-.002,e));}
 vec3 skyFull(vec3 d){vec3 c=clouds(d,skyBase(d));vec4 l=land(d);return mix(c,l.rgb,l.a);}
 `;

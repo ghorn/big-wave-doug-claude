@@ -21,17 +21,17 @@ export const BREAKS = {
   },
   mavericks: {
     name: 'Mavericks', place: 'California · right · deep reef', sec: ['mavericks-a', 'mavericks-b'],
-    dir: 1, angle: 44, back: 0.8, peakWidth: 26, reach: 280, channel: 45, wrap: 0.0006,
+    dir: 1, angle: 44, back: 0.8, peakWidth: 26, reach: 286, channel: 45, wrap: 0.0009,
     scale: 24, period: 18, setSize: 3, setDepth: 0.25, jitter: 0.12, hollow: 0.4, wind: 6,
-    chop: 0.16, foamLife: 11, bed: 9, lagoon: 0,
+    chop: 0.30, foamLife: 11, bed: 9, lagoon: 0,
     water: { deep: [0.006, 0.030, 0.036], scatter: [0.022, 0.135, 0.115], absorb: [0.55, 0.20, 0.22], bottom: [0.10, 0.12, 0.09], clarity: 0.12 },
     sky: { sunAz: 215, sunEl: 21, zenith: [0.16, 0.25, 0.37], horizon: [0.55, 0.61, 0.66], sun: [1.0, 0.86, 0.66], haze: 0.62, cloud: 0.50, land: 'pillar' },
   },
   nazare: {
     name: 'Nazaré', place: 'Portugal · left · canyon peak', sec: ['nazare-a', 'nazare-b'],
     // Usually ridden left, away from the cliff and lighthouse (+z here). The right is there too, but it closes out sooner.
-    dir: -1, angle: 47, back: 0.7, peakWidth: 42, reach: 340, channel: 90, wrap: -0.0004, wedge: 0.34, wedgeWidth: 120,
-    scale: 38, period: 17, setSize: 3, setDepth: 0.25, jitter: 0.10, hollow: 0.35, wind: 10,
+    dir: -1, angle: 47, back: 0.7, peakWidth: 42, reach: 356, channel: 90, wrap: 0.0007, wedge: 0.42, wedgeWidth: 230,
+    scale: 36, period: 17, setSize: 3, setDepth: 0.25, jitter: 0.10, hollow: 0.35, wind: 10,
     chop: 0.42, foamLife: 14, bed: 15, lagoon: 0,
     water: { deep: [0.007, 0.036, 0.046], scatter: [0.026, 0.150, 0.135], absorb: [0.52, 0.17, 0.18], bottom: [0.24, 0.20, 0.13], clarity: 0.08 },
     sky: { sunAz: 200, sunEl: 26, zenith: [0.14, 0.27, 0.50], horizon: [0.60, 0.69, 0.76], sun: [1.0, 0.90, 0.74], haze: 0.5, cloud: 0.46, land: 'farol' },

@@ -42,7 +42,7 @@ Combine them freely. They stay correct while paused, and nothing is worked out a
 | Water on the surface | `field.contactMany()` around the pocket: the highest sheet of water, and the lowest where a lip hangs over. The underside of the lip is in the slice and the surface error |
 | Slice through the wave | `field.water()` below the surface, at the place set by "Whitewater to open face", and optionally the wind above. Lines: water surface, real seafloor, and the bottom the flow was computed with (dashed), below which there are no arrows |
 | Wind, level sheet | `wind()` at one height. Grey dots are places under water or ground |
-| Surface error | How fast the drawn surface moves outward, less how fast the water at it does. Red: the surface outruns its water. Blue: water comes through the surface. The scale is narrow, 2 to 5 m/s, because most errors are small. What is beyond it is dark red or dark blue, and counted |
+| Surface error | How fast the drawn surface moves outward, less how fast the water at it does. Red: the surface outruns its water. Blue: water comes through the surface. The scale is narrow, 5 m/s either way at normal size, because most errors are small. What is beyond it is dark red or dark blue, and counted |
 | Probe | Tap the water. Place, height, depth, tilt, turbulence, water and air velocity, and the last 4.5 s and next 1.5 s at that place. "Keep it beside the pocket" holds its distance from the pocket from then on. A pin goes when the break changes |
 | Water mesh | The same vertex shader as the water, drawn as lines, coloured by detail level |
 | Ground and seafloor | The drawn ground mesh, and the bottom as the physics reads it |
@@ -50,7 +50,7 @@ Combine them freely. They stay correct while paused, and nothing is worked out a
 
 **An arrow is what the engine answered.** It starts where the question was asked and ends at that place plus velocity times the time written in the legend (0.20 s and up). A test checks this for every arrow, to 0.005 m/s. Orange is water, violet is air, lighter is faster. Colours stop at the top of the scale: anything faster is drawn **white and counted** in the legend, and its length is never cut. Faint arrows are inside or behind the water. The white arrow is the scale.
 
-"Less the wave" subtracts one velocity from every arrow: that of the crest, or of the pocket, which also runs along the reef. The legend says how much. The breaking point starts at the peak infinitely fast, so in the first half second after the first landing "less the pocket" is large and changes quickly.
+"Less the wave" subtracts one velocity from every arrow: that of the crest, or of the pocket, which also runs along the reef. The legend says how much. The breaking point starts at the peak infinitely fast, so "less the pocket" is large and changes quickly for its first half second: 40 to 70 m/s along the reef, then about 20.
 
 Links: `?views=surface,slice,air,error,probe,wires,ground,boxes`, `&air=natural|strong`, `&frame=still|crest|pocket`, `&height=10`, `&seconds=0.3`, `&pin=x,z`.
 
@@ -78,7 +78,7 @@ Measured on the third or fourth wave of the set, then again a second way: the su
 - **Surface against its water: real, mostly small.** On the top sheet, half of all points agree within 0.05 m/s (Teahupo'o), 0.07 (Pipeline), 0.16 (Mavericks) and 0.31 (Nazaré); 95% within 0.29, 0.34, 0.50 and 0.88. Part of that is chop, which moves the surface but is not in the water velocity.
 - **The lip and closing tube are worse: real.** Single places are off by 10 to 20 m/s after the lip lands. Mavericks, t = 58.80 s, x 89.8, y 0.8, z 49.8: surface -14.8, water +2.9 to +3.9 m/s. Nazaré, t = 54.59, x 75.1, y 7.1, z -61: surface 19 to 20, water 4.
 - **Seaward edge at landing: real.** Around column 6 the surface drops with little water moving. Nazaré, t = 52.59, x -56.9, y 2.0, z 14: surface -11.7, water -1.6.
-- **Air through the surface: only in slivers.** 95% of points are within 0.14 m/s. The exceptions are gaps of a few centimetres as the tube shuts (Nazaré, t = 56.09, x 100.3, z -86), the foot of the landed lip (Nazaré, t = 55.34, x 79.7, y 2.7, z 64: 11 m/s) and the lip's face (Teahupo'o, t = 48.61, x 43.3, y 4.3, z -95.5: 6.6 m/s).
+- **Air through the surface: only in slivers.** 95% of points are within 0.14 m/s (first way only). The exceptions are gaps of a few centimetres as the tube shuts (Nazaré, t = 56.09, x 100.3, z -86), the foot of the landed lip (Nazaré, t = 55.34, x 79.7, y 2.7, z 64: 11 m/s) and the lip's face (Teahupo'o, t = 48.61, x 43.3, y 4.3, z -95.5: 6.6 m/s).
 - **Water speed behind the landed lip: steep, not a jump.** Between columns 148 and 151 the speed changes by about 15 m/s across half a metre, and smoothly: Nazaré, t = 58.59, x 132.7, z -136. A place it passes over sees that in 1/60 s. At Teahupo'o, t = 49.61, x 64.9, z -80.5, it does jump, because the front edge of the landed lip passes and the top of the water becomes another sheet (column 150 to 74, 0.3 m higher).
 - **Two bottoms: real.** The flow was computed over a flat or gently sloping bottom, not the real one. Under the pocket: 2.5 m against 5 to 11 m at Teahupo'o, 7 m against 12 to 20 m at Mavericks, 9 to 11 m against 15 to 18 m at Nazaré. Pipeline is close, 2.4 against 2.4 to 3.3 m.
 

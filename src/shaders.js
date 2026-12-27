@@ -1,4 +1,4 @@
-import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K } from './layout.js';
+import { BEND } from './field.js'; import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K } from './layout.js';
 const f = x => Number.isInteger(x) ? x + '.0' : String(x);
 export const GRID = [.55, .45, 6500]; // alongshore rows: linear, cubic (denser at the pocket) and the skirt out to the horizon
 export const NOISE = `
@@ -18,13 +18,15 @@ export const SURFACE = `
 precision highp float;precision highp int;precision highp sampler2DArray;
 uniform highp usampler2DArray uA0,uA1;   // X Y u v | label thickness skyLo skyHi, already blended for each wave
 uniform vec4 uQ[4];                      // lo,scale of uA0 then uA1
-uniform vec4 uB0;                        // dir back peakWidth tanPeel
-uniform vec4 uB1;                        // reach channel wrap C
+uniform vec4 uB0;                        // - back peakWidth -
+uniform vec4 uB1;                        // - channel wrap C
 uniform vec4 uB2;                        // wedge wedgeWidth layerA layerB
 uniform vec4 uB3;                        // chop k sqrt(k) time
 uniform vec4 uW[3];                      // prev,self,next: t-T, L, tu, zp
 uniform vec4 uV[3];                      // m seed td index
-const int META=${META};const float CREST=${f(LM.crest)},TIP=${f(LM.tip)},CAVE=${f(LM.cave)},TOE=${f(LM.toe)},LAST=${f(COLS - 1)};
+uniform vec4 uKind[3];                   // tan dx limit fast: how this wave breaks, see src/kinds.js
+uniform vec4 uRide[3];                   // dir reach after wedge
+const float BEND2=${f(BEND * BEND)};const int META=${META};const float CREST=${f(LM.crest)},TIP=${f(LM.tip)},CAVE=${f(LM.cave)},TOE=${f(LM.toe)},LAST=${f(COLS - 1)};
 struct J{float te,tau,xr,shift,amp,open,row,crest,front,rear;vec4 meta;};
 struct Prev{float crest,xr,open,te,tau;};
 float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
@@ -37,13 +39,14 @@ float rowOf(float t,float td){
 vec4 atlas0(int col,float row,float layer){int r=int(row),a=int(layer);float q=row-float(r);return uQ[0]+uQ[1]*mix(vec4(texelFetch(uA0,ivec3(col,r,a),0)),vec4(texelFetch(uA0,ivec3(col,r+1,a),0)),q);}
 vec4 atlas1(int col,float row,float layer){int r=int(row),a=int(layer);float q=row-float(r);return uQ[2]+uQ[3]*mix(vec4(texelFetch(uA1,ivec3(col,r,a),0)),vec4(texelFetch(uA1,ivec3(col,r+1,a),0)),q);}
 J clockLite(int k,float z){ // everything that needs no texture
- vec4 w=uW[k],v=uV[k];J j;float zr=uB0.x*(z-w.w),pw=uB0.z,d=sqrt(zr*zr+pw*pw)-pw,xr=d*(zr>=0.?1.:uB0.y)*uB0.w;
+ vec4 w=uW[k],v=uV[k],q=uKind[k],r=uRide[k];J j;float zr=r.x*(z-w.w),pw=uB0.z,d=sqrt(zr*zr+pw*pw)-pw,u=d-q.w;
+ float xr=(d+(r.z-1.)*.5*(u+sqrt(u*u+BEND2)+q.w-sqrt(q.w*q.w+BEND2)))*(zr>=0.?1.:uB0.y)*q.x;
  float n=.5*sin(z/61.+v.y*1.7)+.3*sin(z/23.+v.y*2.9)+.2*sin(z/9.1+v.y*4.3);
  j.tau=(w.x-xr/uB1.w)/w.z+.22*n;
- j.open=ss(uB1.x-uB1.y,uB1.x+uB1.y,zr>=0.?zr:-zr*(.55+.45*uB0.y));
- j.te=softmin(j.tau,mix(18.,-1.5,sqrt(j.open)),.35);
- float g=zr/uB2.y,wedge=uB2.x>0.?1.+uB2.x*(exp(-g*g)-.35):1.;
- j.xr=xr-uB1.z*zr*zr;
+ j.open=ss(r.y-uB1.y,r.y+uB1.y,zr>=0.?zr:-zr*(.55+.45*uB0.y));
+ j.te=softmin(j.tau,mix(q.z<2.?mix(q.z,-1.5,ss(q.z+.8,q.z+4.,j.tau)):q.z,-1.5,sqrt(j.open)),.35);
+ float g=zr/uB2.y,wedge=uB2.x>0.?1.+uB2.x*r.w*(exp(-g*g)-.35):1.;
+ j.xr=xr+q.y-uB1.z*z*z;
  j.amp=wedge*(1.-.45*j.open)*mix(.62,1.,ss(-13.,-2.5,j.tau))*(1.-ss(mix(10.,6.,j.open),mix(14.,9.,j.open),j.tau));
  j.shift=uB1.w*w.z*(min(j.te+${f(T_PRE)},0.)+(j.tau-j.te));
  j.row=rowOf(j.te,v.z);return j;}
@@ -312,7 +315,7 @@ void main(){
   float burst=.40+1.15*vn2(vec2(z*2.6/L,v.y+9.));bool up=g.y<.40;te=v.z+mix(-.04,up?.45:1.4,g.x*g.x);col=int(CAVE)+19+int(6.*h.w*h.w);
   v0=up?vec3((.10+.40*h.y)*sp,(.45+.85*h.z)*sp*burst,(g.w-.5)*.30*sp):vec3((.10+.85*h.y)*sp,(.25+1.05*h.z*h.z)*sp*burst,(g.w-.5)*.5*sp);
   life=(up?.9:.7)+1.1*g.z;size=up?.030+.050*h.w*h.w:.010+.040*h.w*h.w;al=up?.80:.90;drag=up?1.:.5;crisp=up?.45:1.;}
- else if(kind<.84){te=v.z+mix(.5,1.1,g.x);col=int(CAVE)-6;v0=vec3(.8*sp,(.02+.22*h.y)*sp,uB0.x*(z>w.w||uB0.y<.99?1.:-1.)*(1.2+1.3*h.z)*sp);life=.8+.7*g.z;size=.04+.07*g.w;al=.13;drag=1.5;}
+ else if(kind<.84){te=v.z+mix(.5,1.1,g.x);col=int(CAVE)-6;v0=vec3(.8*sp,(.02+.22*h.y)*sp,uRide[1].x*(z>w.w||uB0.y<.99?1.:-1.)*(1.2+1.3*h.z)*sp);life=.8+.7*g.z;size=.04+.07*g.w;al=.13;drag=1.5;}
  else{te=v.z+mix(1.,7.5,g.x);col=int(mix(CREST,TIP,g.y));v0=vec3((.45+.55*h.y)*sp,(.12+.40*h.z*h.z)*sp,(g.w-.5)*.4*sp);life=.5+.9*g.z;size=.016+.045*g.w*g.w;al=.50;drag=.7;crisp=.6;}
  float tauNow=j.tau,age=(tauNow-te)*w.z;life*=sqrt(L/10.);if(age<0.||age>life)return;
  float row=rowOf(te,v.z);vec4 a=atlas0(col,row,v.x);float xm=atlas0(META,row,v.x).x;

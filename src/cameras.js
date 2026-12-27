@@ -14,24 +14,29 @@ export const CAMERAS = {
 
 // Which wave a viewer is watching at time t, plus a blend into the one after it.
 // The view stays through the whole ride and a few seconds of whitewater, then moves to the next wave still to break.
+// A wave that shuts down early is watched for as long as a usual one, so short closeouts bring no quick cuts.
 // Pass the index being watched to stay on it; without one the answer depends on t alone.
-const LINGER = 5, PAN = 2.4, early = (field, i) => { const w = field.wave(i); return w.T - 0.3 * w.tu; };
-export function watchUntil(field, i) { const w = field.wave(i), ride = w.T + field.breakSeconds(w); return Math.max(ride, Math.min(ride + LINGER, early(field, i + 1))); }
+const LINGER = 5, PAN = 2.4, TURN = 5, early = (field, i) => { const w = field.wave(i); return w.T - 0.3 * w.tu; };
+export function watchUntil(field, i) { const w = field.wave(i), ride = w.T + field.breakSeconds(w); return Math.max(ride, Math.min(Math.max(ride, w.T + field.rideTime) + LINGER, early(field, i + 1))); }
 export function waveAfter(field, i) { const stop = watchUntil(field, i); let n = i + 1; while (early(field, n) < stop - 1) n++; return n; }
 export function focusWave(field, t, hint) {
   let i = hint; const p = field.s.period;
   if (i === undefined || t < field.wave(i).T - 2 * p || t > watchUntil(field, i) + 3 * p) { i = Math.floor(t / p) - field.before - 2; while (watchUntil(field, i) < t && i < t / p + 3) i++; }
   while (watchUntil(field, i) <= t) i = waveAfter(field, i);
-  const stop = watchUntil(field, i); return { w: field.wave(i), next: field.wave(waveAfter(field, i)), f: smooth(stop - PAN, stop, t) };
+  const stop = watchUntil(field, i), w = field.wave(i), next = field.wave(waveAfter(field, i)); return { w, next, f: smooth(stop - (w.dir === next.dir ? PAN + Math.min(TURN - PAN, Math.abs(w.zp - next.zp) / 80) : TURN), stop, t) }; // slower when the next wave peaks far away or runs the other way
 }
 
 // Frame of reference at the pocket: where the lip is part-way through its throw.
 function pocket(field, w, t, tau) {
-  const b = field.def, z = glide(field, w, t, tau), x = field.crestX(w, z, t);
-  return { x, z, L: w.L, s: b.dir };
+  const z = glide(field, w, t, tau), x = field.crestX(w, z, t);
+  return { x, z, L: Math.sqrt(w.L * field.L), s: w.dir }; // half way to a fixed distance, or a small wave would fill the frame like a big one
 }
-// Keeps pace with the peel, then eases to a stop at the end of the reef instead of halting dead.
-function glide(field, w, t, tau) { const b = field.def, m = b.reach * 0.9, k = b.reach * 0.07, d = Math.abs(field.peelZ(w, t, tau, { min: 0, max: 9 * m }) - w.zp), e = (d - m) / k; return w.zp + b.dir * Math.max(0, d - k * (e > 30 ? e : Math.log1p(Math.exp(e)))); }
+// Keeps pace with the peel, then eases to a stop at the end of the reef instead of halting dead. It never chases a part that falls all at once: it follows a reef line no straighter than
+// 0.65 of the break's usual one, stops where the wave starts to shut down, and near the peak if the whole wall goes together.
+function glide(field, w, t, tau) {
+  const least = 0.65 * field.tan, tan = Math.max(w.tan, least), m = w.tan < least && w.after <= 1 ? w.reach * 0.35 : Math.min(w.reach * 0.9, w.after < 1 ? w.fast : Infinity), k = w.reach * 0.07;
+  const d = Math.abs(field.peelZ({ ...w, tan, after: Math.max(w.tan * w.after, least) / tan }, t, tau, { min: 0, max: 9 * m }) - w.zp), e = (d - m) / k; return w.zp + w.dir * Math.max(0, d - k * (e > 30 ? e : Math.log1p(Math.exp(e))));
+}
 // Middle of the pocket under the falling lip, a little behind its landing: half way along the throw, half way between roof and face.
 // With no pocket to sit in, before the lip throws and once the foam has filled it, it waits on the water just in front.
 // Reads the section itself, without the ragged lip edge, which would shake the view several times a second.
@@ -39,7 +44,7 @@ function tube(field, w, t) {
   const tau = w.td * 0.86, z = glide(field, w, t, tau), j = field.joints(w, z, t), L = w.L, P = c => ({ x: j.crest + L * field.fetch(c, j.row, w, 0), y: L * j.amp * field.fetch(c, j.row, w, 1) }), back = P(LM.cave).x, throwL = Math.max(0, P(LM.tip).x - back) / L, mid = back + 0.5 * throwL * L;
   const cross = (x, from, to) => { let a = P(from); for (let c = from + 1; c <= to; c++) { const b = P(c); if ((a.x <= x) !== (b.x <= x)) return mix(a.y, b.y, (x - a.x) / (b.x - a.x)); a = b; } return a.y; };
   const gap = (cross(mid, LM.tip, LM.cave) - cross(mid, LM.cave, COLS - 1)) / L, k = smooth(0.03, 0.12, gap) * smooth(0.02, 0.12, throwL), x = mid + (1 - k) * 0.25 * L, y = cross(x, LM.cave, COLS - 1) + L * mix(0.13, gap / 2, k);
-  return { x, y: k > 0 ? y : Math.max(y, field.layers(x, z, t)[0].y + 0.1 * L), z, L, s: field.def.dir };
+  return { x, y: k > 0 ? y : Math.max(y, field.layers(x, z, t)[0].y + 0.1 * L), z, L, s: w.dir };
 }
 // Views as offsets from the pocket: [shoreward, up, down the line], in wave lengths L. at = moment of the throw the camera keeps level with, as a share of the fall.
 const BASE = {
@@ -70,8 +75,9 @@ export function cameraAt(field, name, t, orbit = { yaw: 0, pitch: 0, zoom: 1 }, 
   const { w, next, f } = focusWave(field, t, hint), a = view(field, name, w, t);
   let cam = a;
   if (f > 0 && name !== 'barrel') {
-    const b = view(field, name, next, t), up = 4 * f * (1 - f) * Math.max(0, 1.15 * field.L - Math.min(a.eye[1], b.eye[1])); // a low camera climbs over the wave it is leaving
-    cam = { eye: a.eye.map((q, i) => mix(q, b.eye[i], f) + (i === 1 ? up : 0)), target: a.target.map((q, i) => mix(q, b.target[i], f)), fov: a.fov };
+    const b = view(field, name, next, t), up = (1 - (1 - Math.min(1, f / 0.12)) ** 2) * (1 - smooth(0.3, 1, f)) * Math.max(0, 1.15 * w.L - Math.min(a.eye[1], b.eye[1])); // a low camera climbs over the wave it is leaving, and looks up less than it climbs, so it does not nod
+    const target = a.target.map((q, i) => mix(q, b.target[i], f) + (i === 1 ? 0.6 * up : 0)), arm = v => [Math.atan2(v.eye[2] - v.target[2], v.eye[0] - v.target[0]), Math.hypot(v.eye[0] - v.target[0], v.eye[2] - v.target[2])], [p, P] = arm(a), [q, Q] = arm(b), yaw = p + f * Math.atan2(Math.sin(q - p), Math.cos(q - p)), r = mix(P, Q, f); // swings round the wave when the next one runs the other way
+    cam = { eye: [target[0] + r * Math.cos(yaw), mix(a.eye[1], b.eye[1], f) + up, target[2] + r * Math.sin(yaw)], target, fov: a.fov };
   }
   if (orbit.yaw || orbit.pitch || orbit.zoom !== 1) {
     const d = cam.eye.map((q, i) => q - cam.target[i]), r = Math.hypot(...d), yaw = Math.atan2(d[2], d[0]) + orbit.yaw, pitch = Math.max(-0.35, Math.min(1.5, Math.asin(d[1] / r) + orbit.pitch)), R = name === 'barrel' ? r : r * orbit.zoom;
@@ -80,6 +86,6 @@ export function cameraAt(field, name, t, orbit = { yaw: 0, pitch: 0, zoom: 1 }, 
     else cam = { ...cam, eye: cam.target.map((q, i) => q + o[i]) };
   }
   // Never put the camera under open water.
-  if (name !== 'barrel') { const top = field.layers(cam.eye[0], cam.eye[2], t)[0].y; if (cam.eye[1] < top + 0.09 * field.L) cam = { ...cam, eye: [cam.eye[0], top + 0.09 * field.L, cam.eye[2]] }; }
-  cam.focus = field.peelZ(w, t, w.td * 0.5, { min: -field.def.reach, max: field.def.reach }); cam.wave = w; return cam;
+  if (name !== 'barrel') { const lift = field.layers(cam.eye[0], cam.eye[2], t)[0].y + 0.09 * mix(w.L, next.L, f) - cam.eye[1], [x, y, z] = cam.eye, [X, Y, Z] = cam.target; if (lift > 0) cam = { ...cam, eye: [x, y + lift, z], target: [X, Y + 0.6 * lift, Z] }; }
+  cam.focus = glide(field, w, t, w.td * 0.5); cam.wave = w; return cam;
 }

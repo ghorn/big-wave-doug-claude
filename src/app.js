@@ -1,9 +1,9 @@
-import { loadAtlas } from './atlas.js'; import { WaveEngine } from './engine.js'; import { BREAKS } from './breaks.js';
+import { loadAtlas } from './atlas.js'; import { WaveEngine } from './engine.js'; import { BREAKS } from './breaks.js'; import { KINDS, swellName } from './kinds.js';
 import { CAMERAS, cameraAt, focusWave } from './cameras.js'; import { Governor } from './governor.js'; import { COLS, LM } from './layout.js';
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), num = (k, d) => q.has(k) && isFinite(+q.get(k)) ? +q.get(k) : d;
 const SLIDERS = [
   ['size', 'Size', 0.5, 1.45, 0.01, v => `${Math.round(v * 100)}%`], ['period', 'Seconds between waves', 9, 24, 0.5, v => `${v.toFixed(1)} s`], ['angle', 'Peel angle', 22, 70, 1, v => `${v}°`],
-  ['hollow', 'Hollowness', 0, 1, 0.01, v => `${Math.round(v * 100)}%`], ['sets', 'Set variation', 0, 1.5, 0.05, v => `${Math.round(v * 100)}%`], ['wind', 'Offshore wind', 0, 25, 1, v => `${v} kt`],
+  ['hollow', 'Hollowness', 0, 1, 0.01, v => `${Math.round(v * 100)}%`], ['sets', 'Set variation', 0, 1.5, 0.05, v => `${Math.round(v * 100)}%`], ['swell', 'Swell angle', -1, 1, 0.05, (v, k) => swellName(k, v)], ['wind', 'Offshore wind', 0, 25, 1, v => `${v} kt`],
 ];
 // The last break, camera and settings come back on relaunch. A link with parameters wins.
 const KEY = 'wave-lab:view', saved = (() => { try { return location.search ? {} : JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })(), pick = (o, ...k) => k.find(x => Object.hasOwn(o, x || ''));
@@ -30,13 +30,14 @@ async function start() {
   const engine = wave.engine = new WaveEngine($('gl'), atlas, { break: state.key, quality: ['high', 'medium', 'low'].includes(q.get('quality')) ? q.get('quality') : mobile ? 'medium' : 'high', antialias: q.get('aa') !== '0' });
   const F = engine.field, C = $('gl'); wave.atlas = atlas;
   for (const [k, , lo, hi] of SLIDERS) { const v = q.has(k) ? num(k) : saved.set?.[k]; if (Number.isFinite(v)) state.set[k] = Math.min(hi, Math.max(lo, v)); }
+  if (KINDS[state.key].kinds.some(k => k.key === q.get('kind'))) state.set.kind = q.get('kind'); // every wave of one kind, for looking at it
   const watch = (i, lead = 1.5) => { const w = F.wave(i); state.focus = i; state.t = w.T - lead * w.tu; }, firstWave = () => watch(1 + Math.round(F.def.setSize / 2), 1.2), focus = () => focusWave(F, state.t, state.focus).w; wave.focusIndex = () => focus().i; wave.focusOf = (t, i) => focusWave(F, t, i).w.i;
   const apply = () => { engine.setBreak(state.key, state.set); if (q.has('sun') && engine.skyOver?.key !== state.key) engine.setSky({ sunEl: num('sun'), key: state.key }); };
   const labels = () => {
     $('name').textContent = F.def.name; $('place').textContent = F.def.place;
     for (const b of $('breaks').children) b.setAttribute('aria-pressed', b.dataset.k === state.key); for (const b of $('cams').children) b.setAttribute('aria-pressed', b.dataset.k === state.cam);
     $('play').textContent = state.playing ? '❚❚' : '▶'; $('play').setAttribute('aria-label', state.playing ? 'Pause' : 'Play'); $('speed').textContent = `${state.speed}×`;
-    for (const [k, , , , , f] of SLIDERS) { $('s-' + k).value = F.s[k]; $('o-' + k).textContent = f(F.s[k]); }
+    for (const [k, , , , , f] of SLIDERS) { $('s-' + k).value = F.s[k]; $('o-' + k).textContent = f(F.s[k], F.key); }
   };
   const pickBreak = k => { state.key = k; state.set = {}; apply(); firstWave(); labels(); save(); };
   const pickCam = k => { state.cam = k; state.orbit = { yaw: 0, pitch: 0, zoom: 1 }; labels(); save(); };
@@ -69,7 +70,7 @@ async function start() {
   apply(); firstWave(); if (q.has('t')) { state.t = num('t', state.t); state.focus = undefined; } labels(); engine.debug = num('debug', 0); $('debug').value = engine.debug;
   if (q.has('panel')) { panel(true); tab(q.get('panel') || 'swell'); } if (q.has('bare')) for (const e of document.querySelectorAll('header,footer')) e.style.display = 'none'; if (q.has('z')) $('probeZ').value = num('z');
 
-  const frame = wave.frame = t => { engine.resize(C.clientWidth, C.clientHeight, q.has('dpr') ? num('dpr') : $('auto').checked ? gov.dpr : undefined); state.focus = focusWave(F, t, state.focus).w.i; engine.render(t, wave.cam = wave.view(F, state.cam, t, state.focus, state.orbit)); if (!wave.frames++) $('loading').hidden = true; if (q.has('hold') && wave.frames >= 2) wave.hold = true; };
+  const frame = wave.frame = t => { engine.resize(C.clientWidth, C.clientHeight, q.has('dpr') ? num('dpr') : $('auto').checked ? gov.dpr : undefined); { const w = focusWave(F, t, state.focus).w; state.focus = w.i; if ($('kind').textContent !== w.name) $('kind').textContent = w.name; } engine.render(t, wave.cam = wave.view(F, state.cam, t, state.focus, state.orbit)); if (!wave.frames++) $('loading').hidden = true; if (q.has('hold') && wave.frames >= 2) wave.hold = true; };
   let last = performance.now(), gaps = [], cpu = [], gpu = [], ui = 0; engine.onGpu = v => { gpu.push(v); if (gpu.length > 120) gpu.shift(); };
   const loop = now => {
     requestAnimationFrame(loop); const gap = now - last; last = now; if (wave.hold || engine.gl.isContextLost()) return; // asked for first, so no error below can stop the wave for good
@@ -89,14 +90,14 @@ function drawPerf(e, gaps, cpu, gpu) {
   $('perf').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
 }
 function drawSection(e, t, w) { // the same query a game would use for contact
-  const F = e.field, b = F.def, z = F.peelZ(w, t, w.td * 0.72 + 3.2 * (0.5 - $('probeZ').value) * 2, { min: 0, max: b.reach }), j = F.joints(w, z, t), c = $('section'), d = devicePixelRatio || 1, W = c.clientWidth, H = 190;
+  const F = e.field, z = F.peelZ(w, t, w.td * 0.72 + 3.2 * (0.5 - $('probeZ').value) * 2, { min: 0, max: w.reach }), j = F.joints(w, z, t), c = $('section'), d = devicePixelRatio || 1, W = c.clientWidth, H = 190;
   if (c.width !== Math.round(W * d)) { c.width = Math.round(W * d); c.height = H * d; } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
   const k = W / (2.6 * w.L), X = x => W * 0.52 + (x - j.crest) * k, Y = y => H * 0.80 - y * k, P = []; for (let i = 0; i < COLS; i++) P.push(F.point(w, j, i, z, t, {}));
   g.beginPath(); g.moveTo(0, H); for (const p of P) g.lineTo(X(p.x), Y(p.y)); g.lineTo(W, H); g.closePath(); g.fillStyle = '#2b7f95'; g.fill();
   g.strokeStyle = '#0b2b36'; g.lineWidth = 1.5; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(X(p.x), Y(p.y)) : g.moveTo(X(p.x), Y(p.y))); g.stroke();
   g.strokeStyle = '#c2410c'; g.lineWidth = 1; g.beginPath(); for (let i = 40; i < LM.toe; i += 5) { const p = P[i]; g.moveTo(X(p.x), Y(p.y)); g.lineTo(X(p.x) + p.u * k * 0.12 * w.tu, Y(p.y) - p.v * k * 0.12 * w.tu); } g.stroke();
   const px = P[LM.tip].x - 0.12 * w.L, L = F.layers(px, z, t); g.setLineDash([4, 4]); g.strokeStyle = '#0b2b36'; g.beginPath(); g.moveTo(X(px), 0); g.lineTo(X(px), H); g.stroke(); g.setLineDash([]); g.fillStyle = '#ffd479'; for (const l of L) { g.beginPath(); g.arc(X(px), Y(l.y), 4.5, 0, 7); g.fill(); g.stroke(); }
-  $('zOut').textContent = `${Math.abs(z - w.zp).toFixed(0)} m ${b.dir < 0 ? 'left' : 'right'} of the peak`; $('layers').innerHTML = L.map((l, i) => `<tr><td>${L.length > 1 ? ['Top of lip', 'Roof', 'Face'][i] || 'Lower' : 'Surface'}</td><td>${l.y.toFixed(1)}</td><td>${l.u.toFixed(1)}</td><td>${l.v.toFixed(1)}</td></tr>`).join('');
+  $('zOut').textContent = `${Math.abs(z - w.zp).toFixed(0)} m ${w.dir < 0 ? 'left' : 'right'} of the peak`; $('layers').innerHTML = L.map((l, i) => `<tr><td>${L.length > 1 ? ['Top of lip', 'Roof', 'Face'][i] || 'Lower' : 'Surface'}</td><td>${l.y.toFixed(1)}</td><td>${l.u.toFixed(1)}</td><td>${l.v.toFixed(1)}</td></tr>`).join('');
   $('sectionNote').textContent = j.te <= w.td ? 'Computed: potential-flow section, up to lip touchdown.' : 'Authored: after the lip lands the tube collapse and whitewater are shaped by hand.';
 }
 export { SLIDERS };

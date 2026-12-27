@@ -2,11 +2,14 @@
 // tests/parity checks that the two agree. Nothing here keeps state, so any instant can be
 // evaluated directly: seek, replay, rollback and network sync need no history.
 import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, rowOf, tauOf } from './layout.js';
-import { BREAKS } from './breaks.js'; import { flowOf, outline, flowAt, bedAt } from './flow.js';
+import { BREAKS } from './breaks.js'; import { KINDS, shares } from './kinds.js'; import { flowOf, outline, flowAt, bedAt } from './flow.js';
 export const G = 9.81, CH = 8;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f;
 export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+// The reef line: how far in the reef's edge lies, over the tangent of the peel angle, at d metres along it from the peak. Its slope goes from 1 to w.after around d = w.fast, over about BEND metres.
+export const BEND = 12, reefAt = (w, d) => { const u = d - w.fast; return d + (w.after - 1) * 0.5 * (u + Math.sqrt(u * u + BEND * BEND) + w.fast - Math.sqrt(w.fast * w.fast + BEND * BEND)); };
+export const reefInverse = (w, y) => { const A = 0.5 * (w.after - 1), m = y - w.fast - A * (w.fast - Math.sqrt(w.fast * w.fast + BEND * BEND)); return w.fast + ((1 + A) * m - A * Math.sqrt(m * m + w.after * BEND * BEND)) / w.after; };
 const softmin = (a, b, k) => { const m = Math.min(a, b), d = Math.abs(a - b) / k; return m - k * Math.log1p(Math.exp(-d)); };
 // The ragged lip shifts the section clock by RAG[column] times ragged(), which stays within +-RAG_MAX.
 const RAG = Float64Array.from({ length: COLS }, (_, c) => { const g = (c - LM.tip) / 7; return 0.035 * Math.exp(-g * g); }), RAG_MAX = 1.6;
@@ -35,50 +38,65 @@ export const CONTACT = { y: 0, nx: 1, ny: 2, u: 3, v: 4, roof: 5, tau: 6, col: 7
 
 export class WaveField {
   constructor(atlas, key = 'pipeline', settings = {}) { this.atlas = atlas; this.set(key, settings); }
-  // settings: size, period, angle, hollow, wind, sets (multipliers / absolutes), seed
+  // settings: size, period, angle, hollow, wind, sets (multipliers / absolutes), swell (its angle, -1 to 1), seed, kind (a key from src/kinds.js: every wave is of that kind)
   set(key, settings = {}) {
     const b = BREAKS[key]; if (!b) throw new Error('unknown break ' + key);
-    const s = { size: 1, period: b.period, angle: b.angle, hollow: b.hollow, wind: b.wind, sets: 1, seed: 1, ...settings };
+    const s = { size: 1, period: b.period, angle: b.angle, hollow: b.hollow, wind: b.wind, sets: 1, swell: 0, seed: 1, ...settings };
     this.key = key; this.def = b; this.s = s;
     this.L = b.scale * s.size; this.C = C0 * Math.sqrt(G * this.L);
     this.tan = Math.tan(clamp(s.angle, 12, 75) * Math.PI / 180);
     this.ia = this.atlas.index[b.sec[0]]; this.ib = this.atlas.index[b.sec[1]];
     this.tda = this.atlas.sections[this.ia].td; this.tdb = this.atlas.sections[this.ib].td;
-    // How many waves behind the newest one can still be standing somewhere on the reef.
-    const r = b.reach + b.channel; this.before = Math.max(1, Math.ceil(((Math.hypot(r, b.peakWidth) - b.peakWidth) * this.tan / this.C + 14 * Math.sqrt(this.L * 1.2 / G)) / s.period));
-    this.lag = this.slowest(); this.plan = plan(this.atlas); this.flow = flowOf(this.atlas, this.ia, this.ib); this.cache = new Map(); return this;
+    this.kinds = KINDS[key].kinds; if (s.kind && !this.kinds.some(k => k.key === s.kind)) throw new Error(`unknown kind ${s.kind} at ${key}`); this.shares = shares(key, s.swell, s.size, s.sets); this.cache = new Map();
+    const on = this.kinds.filter((k, i) => s.kind ? k.key === s.kind : this.shares[i] > 0); this.sizes = on.flatMap(k => k.size || [1, 1]);
+    // The ride of the main kind, seconds; how many waves behind the newest one can still be standing somewhere on the reef; and how far from the middle any wave reaches.
+    const span = on.flatMap(k => [0, 1].map(q => ({ ...this.shape(k, s.size * (k.size || [1])[0] * (1 - s.sets * b.setDepth), n => n === 21 ? 1 : q), L: this.L * (k.size || [1, 1])[1] }))), end = w => this.ride(w, w.reach + b.channel) + Math.max(0, w.dx) / this.C; this.rideTime = this.breakSeconds({ ...this.shape(this.kinds[0], 1, () => 0.5), tu: Math.sqrt(this.L / G), td: this.tda });
+    this.before = Math.max(1, Math.ceil(Math.max(...span.map(w => end(w) + 14 * Math.sqrt(w.L * 1.2 / G))) / s.period)); this.span = Math.max(...span.map(w => Math.abs(w.at) + w.reach));
+    Object.assign(this, this.bounds()); this.plan = plan(this.atlas); this.flow = flowOf(this.atlas, this.ia, this.ib); return this;
   }
-  // Swell schedule: wave i reaches the peak at T. Sets rise and fall in size.
+  // What sets one kind of wave apart, with every range drawn by r(n), 0 to 1. tan: slope of the reef line. dx, at: where it breaks, metres further in and along the reef. Bigger waves break further out.
+  shape(k, size, r) {
+    const b = this.def, a = this.s.angle, q = (v, n, d) => v ? mix(v[0], v[1], r(n)) : d;
+    return { kind: k.key, name: k.name, dir: b.dir * (k.dir || 1), tan: Math.tan(clamp(q(k.angle, 21, b.angle) * a / b.angle, 4, 75) * Math.PI / 180), at: b.dir * q(k.at, 22, 0), dx: q(k.out, 23, 0) - b.seaward * (size - 1), limit: q(k.limit, 24, this.old), fast: q(k.fast, 25, 1000), after: k.after || 1, reach: k.reach || b.reach, wedge: k.wedge ?? 1, hollow: q(k.hollow, 26, 0) };
+  }
+  // The kind of wave i. A kind with set = 1 or -1 comes more often among the big or small waves of a set, by as much as it comes less often among the others.
+  pick(i, e) {
+    const { kinds: K, s } = this; if (s.kind) return K.find(k => k.key === s.kind); let u = hash(i, s.seed + 60); // with seed 1 the first waves shown, 2 to 4, are of the main kind
+    for (let n = K.length - 1; n; n--) if ((u -= this.shares[n] * (1 + (K[n].set || 0) * e)) < 0) return K[n]; return K[0];
+  }
+  // Swell schedule: wave i breaks at the peak at T. Without its kind's dx it would have been there at due. Sets rise and fall in size.
   wave(i) {
     let w = this.cache.get(i); if (w) return w;
-    const { def: b, s } = this, n = b.setSize, ph = ((i % n) + n) % n, env = Math.sin(Math.PI * (ph + 0.7) / (n + 0.4));
-    const L = this.L * (1 - s.sets * b.setDepth * (1 - env) + s.sets * b.jitter * 0.5 * (hash(i, s.seed) - 0.5));
-    const m = Math.round(clamp(s.hollow + 0.5 * s.sets * (hash(i, s.seed + 9) - 0.5), 0, 1) * 48) / 48; // steps, so the renderer can keep a blended copy per wave
-    w = { i, T: i * s.period + s.sets * b.jitter * s.period * (hash(i, s.seed + 3) - 0.5), L, tu: Math.sqrt(L / G), zp: s.sets * b.peakWidth * 1.3 * (hash(i, s.seed + 5) - 0.5), m, seed: 6.283 * hash(i, s.seed + 7), td: mix(this.tda, this.tdb, m) };
+    const { def: b, s } = this, n = b.setSize, ph = ((i % n) + n) % n, envAt = p => Math.sin(Math.PI * (p + 0.7) / (n + 0.4)), env = envAt(ph), all = Array.from({ length: n }, (_, p) => envAt(p)), mean = all.reduce((a, c) => a + c, 0) / n;
+    const k = this.pick(i, (env - mean) / Math.max(...all.map(e => Math.abs(e - mean)), 1e-9)), r = p => 0.5 + Math.min(1, Math.abs(s.sets)) * (hash(i, s.seed + p) - 0.5), L = this.L * (k.size ? mix(k.size[0], k.size[1], r(27)) : 1) * (1 - s.sets * b.setDepth * (1 - env) + s.sets * b.jitter * 0.5 * (hash(i, s.seed) - 0.5));
+    const kind = this.shape(k, L / b.scale, r), m = Math.round(clamp(s.hollow + kind.hollow + 0.5 * s.sets * (hash(i, s.seed + 9) - 0.5), 0, 1) * 48) / 48; // steps, so the renderer can keep a blended copy per wave
+    const due = i * s.period + s.sets * b.jitter * s.period * (hash(i, s.seed + 3) - 0.5); w = { i, ...kind, due, T: due + kind.dx / this.C, L, tu: Math.sqrt(L / G), zp: kind.at + s.sets * b.peakWidth * 1.3 * (hash(i, s.seed + 5) - 0.5), m, seed: 6.283 * hash(i, s.seed + 7), td: mix(this.tda, this.tdb, m) };
     if (this.cache.size > 512) this.cache.clear(); this.cache.set(i, w); return w;
   }
   // Waves that can matter at time t, shoreward first.
   active(t, before = 3, after = 5) {
     const n = Math.floor(t / this.s.period), out = []; for (let i = n - before; i <= n + after; i++) out.push(this.wave(i)); return out;
   }
-  // Least value of crest - C (t - T) + wrap zr^2 over every wave and moment of this swell. Crests ride at C until the section starts and then fall behind it.
-  slowest() {
-    const { def: b, s, L, C } = this, spread = Math.abs(s.sets) * b.jitter * 0.25; let e0 = 1, e1 = 0; for (let k = 0; k < b.setSize; k++) { const e = Math.sin(Math.PI * (k + 0.7) / (b.setSize + 0.4)); e0 = Math.min(e0, e); e1 = Math.max(e1, e); }
-    const dip = e => 1 - s.sets * b.setDepth * (1 - e), l0 = L * Math.max(0, Math.min(dip(e0), dip(e1)) - spread), l1 = L * (Math.max(dip(e0), dip(e1)) + spread), k0 = C * Math.sqrt(l0 / G), k1 = C * Math.sqrt(l1 / G), td = Math.max(this.tda, this.tdb);
-    const x = r => Math.min(this.atlas.data[this.ia * this.atlas.stride + (r * WIDTH + META) * CH], this.atlas.data[this.ib * this.atlas.stride + (r * WIDTH + META) * CH]), low = v => Math.min(l0 * v, l1 * v); let m = T_PRE * k0 + low(x(0));
-    for (let r = 0; r < ROWS - 1; r++) { const te = r === ROWS - 2 ? Math.max(18, td + T_POST) : tauOf(r + 1, td); m = Math.min(m, -te * (te > 0 ? k1 : k0) + low(Math.min(x(r), x(r + 1)))); }
-    return m - 0.22 * k1;
+  // How far a crest can be from C (t - due) - wrap z^2 over every wave and moment of this swell. Crests ride at C until the section starts and then fall behind it.
+  // lag is the least value. old is the latest section time at which no wave can be caught by the one behind it: 14 on ordinary swells, less when giant waves come close together. There whitewater rides on unchanged while it fades.
+  bounds() {
+    const { def: b, s, L, C } = this, spread = Math.abs(s.sets) * b.jitter * 0.25, D = this.atlas.data, X = (r, f) => f(...[this.ia, this.ib].map(i => D[(i * this.atlas.stride) + (r * WIDTH + META) * CH])), dip = Array.from({ length: b.setSize }, (_, k) => 1 - s.sets * b.setDepth * (1 - Math.sin(Math.PI * (k + 0.7) / (b.setSize + 0.4))));
+    const s0 = Math.sqrt(L * Math.min(...this.sizes) * Math.max(0, Math.min(...dip) - spread)), s1 = Math.sqrt(L * Math.max(...this.sizes) * (Math.max(...dip) + spread)), k = C / Math.sqrt(G), td = Math.max(this.tda, this.tdb), wave = (q, te, x) => q * (q * x - k * te), low = (te, x) => wave(x > 0 ? clamp(k * te / (2 * x), s0, s1) : s1, te, x), ragged = 0.22 * k * s1;
+    let high = -1e9; const least = []; for (let r = 0; r < ROWS - 1; r++) { const x = Math.max(X(r, Math.max), X(r + 1, Math.max)); high = Math.max(high, wave(s0, tauOf(r, td), x), wave(s1, tauOf(r, td), x)); least.push(low(tauOf(r + 1, td), Math.min(X(r, Math.min), X(r + 1, Math.min)))); }
+    high = Math.max(high, T_PRE * k * s1 + s1 * s1 * X(0, Math.max), T_PRE * k * s0 + s0 * s0 * X(0, Math.max));
+    const room = C * s.period * (1 - Math.abs(s.sets) * b.jitter) - high - 2 * ragged - 0.5 * L; let m = 1e9, r = 0; for (; r < ROWS - 1 && (tauOf(r + 1, td) < td + 2 || room + least[r] > 0); r++) m = Math.min(m, least[r]);
+    return { lag: Math.min(m, low(-T_PRE, X(0, Math.min))) - ragged, old: Math.min(T_POST, tauOf(r, td)) };
   }
   // Break clock at alongshore position z: everything that does not depend on the column.
   clock(w, z, t, o = {}) {
-    const b = this.def, zr = b.dir * (z - w.zp), pw = b.peakWidth, d = Math.sqrt(zr * zr + pw * pw) - pw, side = zr >= 0 ? 1 : b.back;
-    const along = d * side, xr = along * this.tan;
+    const b = this.def, zr = w.dir * (z - w.zp), pw = b.peakWidth, d = Math.sqrt(zr * zr + pw * pw) - pw, side = zr >= 0 ? 1 : b.back;
+    const along = d * side, xr = reefAt(w, d) * side * w.tan;
     const n = 0.5 * Math.sin(z / 61 + w.seed * 1.7) + 0.3 * Math.sin(z / 23 + w.seed * 2.9) + 0.2 * Math.sin(z / 9.1 + w.seed * 4.3);
     const tau = (t - w.T - xr / this.C) / w.tu + 0.22 * n;
-    const open = smooth(b.reach - b.channel, b.reach + b.channel, zr >= 0 ? zr : -zr * (0.55 + 0.45 * b.back)), cap = mix(18, -1.5, Math.sqrt(open));
+    const open = smooth(w.reach - b.channel, w.reach + b.channel, zr >= 0 ? zr : -zr * (0.55 + 0.45 * b.back)), cap = mix(w.limit < 2 ? mix(w.limit, -1.5, smooth(w.limit + 0.8, w.limit + 4, tau)) : w.limit, -1.5, Math.sqrt(open)); // a wave that only caps leans back again
     const te = softmin(tau, cap, 0.35);
-    const wedge = b.wedge ? 1 + b.wedge * (Math.exp(-((zr / b.wedgeWidth) ** 2)) - 0.35) : 1;
-    o.tau = tau; o.te = te; o.open = open; o.along = along; o.xr = xr - b.wrap * zr * zr;
+    const wedge = b.wedge ? 1 + b.wedge * w.wedge * (Math.exp(-((zr / b.wedgeWidth) ** 2)) - 0.35) : 1;
+    o.tau = tau; o.te = te; o.open = open; o.along = along; o.xr = xr + w.dx - b.wrap * z * z; // the bend of the crest belongs to the reef, not to the wave, so waves that peak in different places cannot cross
     o.amp = wedge * (1 - 0.45 * open) * mix(0.62, 1, smooth(-13, -2.5, tau)) * this.life(tau, open);
     o.shift = this.C * w.tu * (Math.min(te + T_PRE, 0) + (tau - te));
     return o;
@@ -87,12 +105,15 @@ export class WaveField {
   // 1 inside a wave's strip, 0 at the joints with its neighbours, where both must agree on the wind chop.
   fade(j, x) { return smooth(0, 0.8 * (j.crest - j.rear), x - j.rear) * smooth(0, 0.8 * (j.front - j.crest), j.front - x); }
   // Alongshore position where the break clock reads tau on the down-the-line side (inverse of clock(), without its ragged term).
-  peelZ(w, t, tau, { min = 0, max = this.def.reach } = {}) {
-    const b = this.def, along = this.C * (t - w.T - tau * w.tu) / this.tan, d = Math.max(0, along) + b.peakWidth, zr = clamp(Math.sqrt(d * d - b.peakWidth ** 2), min, max);
-    return w.zp + b.dir * zr;
+  peelZ(w, t, tau, { min = 0, max = w.reach } = {}) {
+    const p = this.def.peakWidth, y = this.C * (t - w.T - tau * w.tu) / w.tan, d = p + (y > 0 ? Math.max(0, reefInverse(w, y)) : 0), zr = clamp(Math.sqrt(d * d - p * p), min, max);
+    return w.zp + w.dir * zr;
   }
-  breakSeconds(w) { const b = this.def, r = b.reach * 0.86; return (Math.hypot(r, b.peakWidth) - b.peakWidth) * this.tan / this.C + w.td * w.tu; }
-  get peelSpeed() { return this.C / this.tan; }
+  ride(w, zr) { const p = this.def.peakWidth; return reefAt(w, Math.hypot(zr, p) - p) * w.tan / this.C; } // seconds the break takes to run zr metres from the peak
+  breakSeconds(w) { return this.ride(w, w.reach * 0.86) + w.td * w.tu; }
+  get peelSpeed() { return this.C / this.tan; } // of a usual wave
+  // Speed along the reef of a tube that keeps its shape. Where the reef line falls all at once nothing travels: the air is shut in.
+  tubeSpeed(w, along) { const d = Math.abs(along), s = d - w.fast, a = w.tan * (1 + (w.after - 1) * 0.5 * (1 + s / Math.sqrt(s * s + BEND * BEND))); return this.C * a / Math.max(a, 0.4) ** 2 * along / (d + this.def.peakWidth); }
   fetch(col, row, w, c) { // one channel, blended in time and between the two sections
     const D = this.atlas.data, S = this.atlas.stride, r0 = Math.floor(row), f = row - r0, a = (r0 * WIDTH + col) * CH + c, b = a + WIDTH * CH, A = this.ia * S, B = this.ib * S;
     return mix(mix(D[A + a], D[A + b], f), mix(D[B + a], D[B + b], f), w.m);
@@ -132,8 +153,8 @@ export class WaveField {
   // The strip that covers x is the first wave, from the oldest that can still stand, whose rear joint is not shoreward of x.
   // No crest can lag further than this.lag, so every wave before the start chosen here is known to end shoreward of x.
   strip(x, z, t) {
-    const P = this.s.period, b = this.def, n = Math.floor(t / P), lo = n - this.before - 1, hi = n + 90, far = Math.abs(z) + Math.abs(this.s.sets) * b.peakWidth * 0.65;
-    const k = Math.ceil((t - (x + Math.max(0, b.wrap) * far * far - this.lag) / this.C) / P - Math.abs(this.s.sets * b.jitter) / 2 - 0.5 - 1e-6); let i = k > lo ? Math.min(k, hi) + 0 : lo; // + 0: ceil gives -0, which would become a wave number
+    const P = this.s.period, b = this.def, n = Math.floor(t / P), lo = n - this.before - 1, hi = n + 90;
+    const k = Math.ceil((t - (x + b.wrap * z * z - this.lag) / this.C) / P - Math.abs(this.s.sets * b.jitter) / 2 - 0.5 - 1e-6); let i = k > lo ? Math.min(k, hi) + 0 : lo; // + 0: ceil gives -0, which would become a wave number
     for (let p = this.crestSlot(i - 1, z, t), s = this.crestSlot(i, z, t); ; i++) {
       const q = this.crestSlot(i + 1, z, t), j = s.j; j.prev = p.j.crest; j.next = q.j.crest; j.front = 0.5 * (j.crest + j.prev); j.rear = 0.5 * (j.crest + j.next);
       if (!(x < j.rear) || x > j.front || i >= hi) return s; p = s; s = q;

@@ -11,12 +11,12 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="src/app.css">
 <link rel="preload" href="data/sections.bin.gz" as="fetch" crossorigin><link rel="preload" href="data/flow.bin.gz" as="fetch" crossorigin><link rel="preload" href="data/sections.json" as="fetch" crossorigin>
-<link rel="modulepreload" href="src/atlas.js"><link rel="modulepreload" href="src/engine.js"><link rel="modulepreload" href="src/field.js"><link rel="modulepreload" href="src/flow.js"><link rel="modulepreload" href="src/shaders.js"><link rel="modulepreload" href="src/layout.js"><link rel="modulepreload" href="src/math.js"><link rel="modulepreload" href="src/breaks.js"><link rel="modulepreload" href="src/cameras.js"><link rel="modulepreload" href="src/governor.js">
+<link rel="modulepreload" href="src/atlas.js"><link rel="modulepreload" href="src/engine.js"><link rel="modulepreload" href="src/field.js"><link rel="modulepreload" href="src/flow.js"><link rel="modulepreload" href="src/shaders.js"><link rel="modulepreload" href="src/layout.js"><link rel="modulepreload" href="src/math.js"><link rel="modulepreload" href="src/breaks.js"><link rel="modulepreload" href="src/kinds.js"><link rel="modulepreload" href="src/cameras.js"><link rel="modulepreload" href="src/governor.js">
 </head>
 <body>
 <canvas id="gl" role="img" aria-label="Breaking wave. Drag to look around."></canvas>
 <header>
-  <div class="title"><h1 id="name">Pipeline</h1><p id="place"></p></div>
+  <div class="title"><h1 id="name">Pipeline</h1><p id="place"></p><p id="kind"></p></div>
   <nav id="breaks" class="seg" aria-label="Break"></nav>
 </header>
 <aside id="panel" hidden>

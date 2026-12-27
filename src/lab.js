@@ -1,0 +1,36 @@
+// The measuring screen: live numbers while it runs, then a table and one button that copies everything.
+import { BREAKS } from './breaks.js'; import { benchmark, report, MODES } from './bench.js';
+const $ = id => document.getElementById(id), cap = s => s[0].toUpperCase() + s.slice(1);
+export async function runLab(wave, opts = {}) {
+  let again = true; document.body.classList.add('measuring'); $('lab').hidden = false;
+  try { while (again) {
+    const stop = new AbortController(); show(true); table([]); $('labStop').onclick = () => stop.abort(); $('labStop').focus({ preventScroll: true });
+    let r; try { r = wave.lastReport = await benchmark(wave, { ...opts, signal: stop.signal, onUpdate: live }); } catch (e) { if (e.name === 'AbortError') return; r = null; again = await finish(null, e.message); continue; }
+    again = await finish(r);
+  } } finally { document.body.classList.remove('measuring'); $('lab').hidden = true; }
+}
+const show = on => { $('labRun').hidden = !on; $('labDone').hidden = $('labActions').hidden = on; $('labText').hidden = true; $('copied').textContent = ''; $('lab').scrollTop = 0; };
+function live(u) {
+  const p = Math.round(u.progress * 100), left = u.progress > 0.04 ? Math.ceil(u.elapsed / u.progress * (1 - u.progress)) : null; $('labBar').firstElementChild.style.transform = `scaleX(${u.progress})`; $('labBar').setAttribute('aria-valuenow', p);
+  $('labPhase').innerHTML = u.index ? `${BREAKS[u.key].name}, ${u.mode}<br>${u.index} of ${u.total}${left === null ? '' : ` · ${left} s left`}` : u.phase; $('labFps').textContent = u.fps ? u.fps.toFixed(0) : '–';
+  const s = u.stats || {}, rows = [['Display', u.refresh ? `${u.refresh.toFixed(0)} Hz` : '–'], ['Canvas', s.width ? `${s.width}×${s.height}` : '–'], ['Slowest gap', u.gaps.length ? `${Math.max(...u.gaps).toFixed(0)} ms` : '–'], ['Triangles', s.tris ? `${Math.round(s.tris / 1000)}k` : '–'], ['Full cost', u.cost ? `${u.cost.toFixed(1)} ms` : '–'], ['Spray', s.particles ? s.particles.toLocaleString() : '0']];
+  $('labStats').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); plot(u.gaps.slice(-120), 1000 / (u.refresh || 60)); table(u.runs, u);
+}
+function plot(g, ideal) { // one bar per frame; the line is a frame delivered on time
+  const c = $('labGaps'), d = devicePixelRatio || 1, W = c.clientWidth, H = 56; if (c.width !== Math.round(W * d)) { c.width = Math.round(W * d); c.height = H * d; } const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H); const y = v => Math.min(H, v / (ideal * 3) * H), w = W / 120;
+  g.forEach((v, i) => { x.fillStyle = v > ideal * 1.5 ? '#ff8a5c' : '#6fc3d4'; x.fillRect(i * w, H - y(v), Math.max(1, w - 1), y(v)); }); x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(0, H - y(ideal), W, 1);
+}
+function table(runs, now = {}) {
+  const at = (k, m) => runs.find(r => r.key === k && r.mode === m), cell = (k, m) => { const r = at(k, m); return r ? `<td>${r.fps.toFixed(0)} fps<small>${r.cost.toFixed(1)} ms</small></td>` : now.key === k && now.mode === m ? '<td class="live">measuring</td>' : '<td>·</td>'; };
+  $('labTable').innerHTML = `<thead><tr><th>Break</th>${MODES.map(m => `<th>${cap(m)}</th>`).join('')}</tr></thead><tbody>${Object.entries(BREAKS).map(([k, b]) => `<tr><td>${b.name}</td>${MODES.map(m => cell(k, m)).join('')}</tr>`).join('')}</tbody>`;
+}
+function finish(r, problem) {
+  show(false); $('copy').hidden = !r; $('labTable').hidden = !r;
+  if (r) { table(r.runs); const ok = MODES.filter(m => r.runs.filter(x => x.mode === m).every(x => x.p95 < 1.5 * 1000 / r.refresh)), best = ok[ok.length - 1], worst = r.runs.reduce((a, b) => b.cost > a.cost ? b : a);
+    $('labSummary').textContent = (best ? `${cap(best)} keeps up with this ${r.refresh.toFixed(0)} Hz display on every break.` : `No mode keeps up with this ${r.refresh.toFixed(0)} Hz display on every break.`) + ` The heaviest frame is ${BREAKS[worst.key].name} in ${worst.mode}: about ${worst.cost.toFixed(1)} ms of work.` + (r.refresh < 45 ? ' The display is held near 30 Hz, which usually means Low Power Mode is on.' : ''); }
+  else $('labSummary').textContent = problem;
+  const text = r && report(r); $('labText').value = text || '';
+  $('copy').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch { $('labText').hidden = false; $('labText').focus(); $('labText').select(); try { ok = document.execCommand('copy'); } catch { /* select by hand */ } } $('copied').textContent = ok ? 'Copied. Paste it into your chat with Claude.' : 'Select the text below and copy it.'; };
+  $('share').hidden = !r || !navigator.share; $('share').onclick = () => navigator.share({ title: 'Wave Lab benchmark', text }).catch(() => {});
+  return new Promise(done => { $('labClose').onclick = () => done(false); $('again').onclick = () => done(true); });
+}

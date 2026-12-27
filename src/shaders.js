@@ -43,27 +43,28 @@ J clock(int k,float z){
  j.te=softmin(j.tau,mix(18.,-1.5,sqrt(j.open)),.35);
  float g=zr/uB2.y,wedge=uB2.x>0.?1.+uB2.x*(exp(-g*g)-.35):1.;
  j.xr=xr-uB1.z*zr*zr;
- j.amp=wedge*(1.-.45*j.open)*mix(.62,1.,ss(-13.,-2.5,j.tau))*(1.-ss(10.,14.,j.tau));
+ j.amp=wedge*(1.-.45*j.open)*mix(.62,1.,ss(-13.,-2.5,j.tau))*(1.-ss(mix(10.,6.,j.open),mix(14.,9.,j.open),j.tau));
  j.shift=uB1.w*w.z*(min(j.te+${f(T_PRE)},0.)+(j.tau-j.te));
  j.row=rowOf(j.te,v.z);j.meta=atlas(uA0,META,j.row,v.x);j.crest=j.xr+j.shift+w.y*j.meta.x;return j;}
 J joints(float z){J j=clock(1,z);j.front=.5*(j.crest+clock(0,z).crest);j.rear=.5*(j.crest+clock(2,z).crest);return j;}
 float chop(vec2 p,out vec2 g){
  float k=uB3.y,q=uB3.z,t=uB3.w;vec4 kx=vec4(.31,.22,-.63,.55)*k,kz=vec4(.12,-.41,.37,.86)*k,a=vec4(.42,.30,.20,.14)*uB3.x;
  vec4 ph=kx*p.x+kz*p.y+vec4(1.55,-1.9,2.5,-3.1)*t*q,c=cos(ph)*a;g=vec2(dot(c,kx),dot(c,kz));return dot(sin(ph),a);}
+float fade(J j,float x){return ss(0.,.8*(j.crest-j.rear),x-j.rear)*ss(0.,.8*(j.front-j.crest),j.front-x);}
 struct P{vec2 p;float row,label;};
 P section(J j,int col,float z){
  vec4 w=uW[1],v=uV[1];float g=(float(col)-TIP)/7.,s=1./sqrt(w.y/10.);
  float rag=.05*exp(-g*g)*(sin(z*1.9*s+v.y*5.)+.7*sin(z*4.3*s+v.y*9.))*ss(-.2,.5,j.te),row=rowOf(j.te+rag,v.z);
  P o;o.row=row;vec2 q=atlas(uA0,col,row,v.x).xy;
  float x=j.xr+j.shift+w.y*(j.meta.x+q.x),y=w.y*j.amp*q.y;
- if(col<30)x=max(x,j.rear);else if(float(col)>TOE)x=min(x,j.front);
+ if(col<30)x=max(x,j.rear);else if(float(col)>CAVE)x=min(x,j.front);
  y*=ss(0.,.9*w.y,x-j.rear)*ss(0.,.9*w.y,j.front-x);
  o.p=vec2(x,y);o.label=x;return o;}
 float labelAt(P p,int col){return p.label+uW[1].y*atlas(uA1,col,p.row,uV[1].x).x;}   // material coordinate: where this water started
 `;
 export const PARITY_VS = `#version 300 es
 ${SURFACE}
-in vec2 aP;out vec4 oP;void main(){J j=joints(aP.y);P p=section(j,int(aP.x+.5),aP.y);vec2 g;float lb=labelAt(p,int(aP.x+.5));oP=vec4(p.p.x,p.p.y+chop(vec2(lb,aP.y),g),lb,j.te);gl_Position=vec4(0);}`;
+in vec2 aP;out vec4 oP;void main(){J j=joints(aP.y);P p=section(j,int(aP.x+.5),aP.y);vec2 g;float lb=labelAt(p,int(aP.x+.5));oP=vec4(p.p.x,p.p.y+mix(chop(vec2(p.p.x,aP.y),g),chop(vec2(lb,aP.y),g),fade(j,p.p.x)),lb,j.te);gl_Position=vec4(0);}`;
 export const PARITY_FS = `#version 300 es
 precision mediump float;out vec4 c;void main(){c=vec4(1);}`;
 
@@ -79,11 +80,11 @@ void main(){
  float rear=mix(j.rear,min(j.rear,j.crest)-9000.,uOuter.x),front=mix(j.front,j.front+9000.,uOuter.y);
  float c=aG.x;vec3 pos,N,T;vec4 aux=vec4(0,2.,0.,3.1416);float label,stretch=1.;int col=int(clamp(c,0.,LAST)+.5);
  P p=section(j,col,z);vec4 aux0=atlas(uA1,col,p.row,v.x);p.label+=L*aux0.x;
- if(c<0.){float q=1.+c/21.;q=uOuter.x>.5?1.-pow(1.-q,3.5):q;float x0=p.p.x;x0=max(x0,j.rear);float x=mix(rear,x0,q);pos=vec3(x,0,z);label=x+(p.label-p.p.x)*pow(q,.7);N=vec3(0,1,0);T=vec3(1,0,0);}
+ if(c<0.){float q=1.+c/21.;q=uOuter.x>.5?1.-pow(1.-q,3.5):q;float x0=p.p.x;x0=max(x0,j.rear);float x=mix(rear,x0,q);pos=vec3(x,0,z);label=x+L*aux0.x;N=vec3(0,1,0);T=vec3(1,0,0);}
  else if(c>LAST){float q=(c-LAST)/13.;q=uOuter.y>.5?pow(q,3.5):q;float x=mix(p.p.x,front,q);pos=vec3(x,0,z);label=x;N=vec3(0,1,0);T=vec3(1,0,0);}
  else{
   P a=section(j,max(col-1,0),z),b=section(j,min(col+1,int(LAST)),z);float e=.02*L;J je=clock(1,z+e);je.front=j.front+je.crest-j.crest;je.rear=j.rear+je.crest-j.crest;P q=section(je,col,z+e);
-  vec2 ds=b.p-a.p;float l=max(length(ds),1e-4);if(l<1e-3*L)ds=vec2(1e-3,-1e-2)*L*.1,l=length(ds);
+  vec2 ds=b.p-a.p;float l=max(length(ds),1e-4);if(l<1e-3*L)ds=(c<30.||c>TOE?vec2(1e-2,0.):vec2(1e-3,-1e-2))*L*.1,l=length(ds);
   stretch=clamp((labelAt(b,min(col+1,int(LAST)))-labelAt(a,max(col-1,0)))/l,.12,1.6);T=vec3(ds/l,0);
   vec3 dz=vec3(q.p-p.p,e);N=normalize(cross(dz,vec3(ds,0)));pos=vec3(p.p,z);label=p.label;aux=aux0;}
  // ---- foam state from the break clock ----
@@ -98,16 +99,16 @@ void main(){
   if(c>CAVE)body=max(body,land*exp(-pow(max(0.,dist)/(L*(.32+.10*min(post,3.))),2.))*ss(-.25*L,-.02*L,dist));
   float collapse=ss(.9,1.9,post);if(c>TIP&&c<=CAVE+30.)body=max(body,collapse);
   if(c<=CREST)body=max(body,ss(.6,2.0,post)*exp(-pow(dC/(-.55),2.)*1.));
-  body*=reefOn*(1.-ss(7.,12.5,post));
+  body*=reefOn*(1.-ss(7.,12.5,j.tau-v.z));
  }
  float feather=(c>=0.&&c<=LAST)?exp(-pow((c-TIP)/6.,2.))*ss(-.35,.35,j.te)*reefOn*(1.-ss(.4,1.,post)):0.;
  // time since whitewater last passed this patch of water, from this wave or the one before it
  float ownAge=(j.crest-pos.x)/cb,own=ss(.0,.7*L,label-j.xr-.3*L)*ss(.4,1.2,post)*reefOn;
  J pj=clock(0,z);float pAge=(pj.crest-label)/(.72*sqrt(9.81*uW[0].y)),pr=ss(0.,1.2*L,label-pj.xr-.3*L)*(1.-ss(.25,.75,pj.open))*ss(.4,1.2,pj.te-uV[0].z);
- float resid=max(own*exp(-max(ownAge,0.)/uGrid.w)*step(-.2*L,j.crest-pos.x),pr*exp(-max(pAge,0.)/uGrid.w)*step(j.crest-.2*L,pos.x+1e-3));
+ float resid=max(own*exp(-max(ownAge,0.)/uGrid.w)*step(-.2*L,j.crest-pos.x)*(1.-ss(9.,14.,j.tau)),pr*exp(-max(pAge,0.)/uGrid.w)*step(j.crest-.2*L,pos.x+1e-3)*(1.-ss(9.,14.,pj.tau)));
  if(uOuter.y>.5)resid*=1.-ss(L*3.,L*14.,pos.x-j.crest);
- vec2 cg;float ch=chop(vec2(label,z),cg);pos.y+=ch;
- N=normalize(N-T*cg.x*stretch-vec3(0,0,cg.y));
+ vec2 cg,cq;float kk=c>LAST?0.:fade(j,pos.x);float ch=mix(chop(vec2(pos.x,z),cq),chop(vec2(label,z),cg),kk);pos.y+=ch;
+ N=normalize(N-T*mix(cq.x*T.x,cg.x*stretch,kk)-vec3(0,0,mix(cq.y,cg.y,kk)));
  // billowing whitewater
  float bump=0.;
  if(body>.02){
@@ -137,7 +138,7 @@ vec4 land(vec3 d){ // colour, coverage; painted on the horizon ring by azimuth
  else if(L==3){float a=az-.55,h=(.030*smoothstep(.95,.35,abs(a))+.018*ridge(az,3.,4.)*sh+.006*ridge(az,30.,2.)*sh)*step(.01,sh);
   cov=smoothstep(h+px,h-px,e);c=mix(vec3(.12,.11,.08)*(.6+.9*ridge(az*4.,22.,3.)),vec3(.06,.08,.05),smoothstep(.6*h,h,e));c=mix(c,fog,.45);
   float dm=length(vec2((a+.12)*1.,e-.044));float dome=smoothstep(.0085+px,.0085-px,dm);c=mix(c,vec3(.8),dome*.8);cov=max(cov,dome*step(.03,e));}
- else if(L==4){float a=az+.62,cl=.066*smoothstep(-.02,.10,a)*smoothstep(1.5,.7,a)+.02*sh*step(.1,a);cl*=1.-.10*ridge(az,26.,2.);
+ else if(L==4){float a=.62-az,cl=.066*smoothstep(-.02,.10,a)*smoothstep(1.5,.7,a)+.02*sh*step(.1,a);cl*=1.-.10*ridge(az,26.,2.);
   cov=smoothstep(cl+px,cl-px,e)*step(.004,cl);c=mix(vec3(.42,.33,.22)*(.55+.8*vn2(vec2(az*60.,e*220.))),vec3(.16,.17,.10),smoothstep(.75*cl,cl,e));
   float b=step(abs(a-.13),.028)*step(e,cl+.012),tw=step(abs(a-.125),.0055)*step(e,cl+.034),cap=step(abs(a-.125),.008)*step(abs(e-cl-.034),.0022);
   if(cl>.02){c=mix(c,vec3(.62,.55,.43),b*step(cl*.96,e));c=mix(c,vec3(.75,.12,.08),tw*step(cl,e));c=mix(c,vec3(.2),cap);cov=max(cov,max(b,max(tw,cap)));}

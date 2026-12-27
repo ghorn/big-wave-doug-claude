@@ -10,6 +10,6 @@ import { decodeAtlas } from 'wave/atlas.js';
 window.WAVE_ATLAS = async () => { const raw = Uint8Array.from(atob(document.getElementById('atlas').textContent), c => c.charCodeAt(0)); return decodeAtlas(${info}, await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); };
 import('wave/app.js');
 </script>`;
-const html = r('index.html').toString().replace(/<link rel="manifest"[^\n]*\n/, () => `<link rel="icon" href="data:image/png;base64,${r('icons/icon-192.png').toString('base64')}">\n`).replace('<link rel="stylesheet" href="src/app.css">', () => `<style>${r('src/app.css')}</style>`).replace('<script type="module" src="src/app.js"></script>', () => boot);
+const html = r('index.html').toString().replace(/<link rel="(?:preload|modulepreload)"[^>]*>\n?/g, '').replace(/<link rel="manifest"[^\n]*\n/, () => `<link rel="icon" href="data:image/png;base64,${r('icons/icon-192.png').toString('base64')}">\n`).replace('<link rel="stylesheet" href="src/app.css">', () => `<style>${r('src/app.css')}</style>`).replace('<script type="module" src="src/app.js"></script>', () => boot);
 if (html.includes('src/app')) throw new Error('unbundled reference left'); mkdirSync(new URL('../dist', import.meta.url), { recursive: true });
 writeFileSync(new URL('../dist/wave-engine.html', import.meta.url), html); console.log(`dist/wave-engine.html ${(html.length / 1e6).toFixed(2)} MB`);

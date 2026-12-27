@@ -20,6 +20,8 @@ export class WaveField {
     this.tan = Math.tan(clamp(s.angle, 12, 75) * Math.PI / 180);
     this.ia = this.atlas.index[b.sec[0]]; this.ib = this.atlas.index[b.sec[1]];
     this.tda = this.atlas.sections[this.ia].td; this.tdb = this.atlas.sections[this.ib].td;
+    // How many waves behind the newest one can still be standing somewhere on the reef.
+    const r = b.reach + b.channel; this.before = Math.max(1, Math.ceil(((Math.hypot(r, b.peakWidth) - b.peakWidth) * this.tan / this.C + 14 * Math.sqrt(this.L * 1.2 / G)) / s.period));
     this.cache = new Map(); return this;
   }
   // Swell schedule: wave i reaches the peak at T. Sets rise and fall in size.
@@ -45,10 +47,13 @@ export class WaveField {
     const te = softmin(tau, cap, 0.35);
     const wedge = b.wedge ? 1 + b.wedge * (Math.exp(-((zr / b.wedgeWidth) ** 2)) - 0.35) : 1;
     o.tau = tau; o.te = te; o.open = open; o.along = along; o.xr = xr - b.wrap * zr * zr;
-    o.amp = wedge * (1 - 0.45 * open) * mix(0.62, 1, smooth(-13, -2.5, tau)) * (1 - smooth(10, 14, tau));
+    o.amp = wedge * (1 - 0.45 * open) * mix(0.62, 1, smooth(-13, -2.5, tau)) * this.life(tau, open);
     o.shift = this.C * w.tu * (Math.min(te + T_PRE, 0) + (tau - te));
     return o;
   }
+  life(tau, open) { return 1 - smooth(mix(10, 6, open), mix(14, 9, open), tau); } // a broken section dies sooner off the end of the reef
+  // 1 inside a wave's strip, 0 at the joints with its neighbours, where both must agree on the wind chop.
+  fade(j, x) { return smooth(0, 0.8 * (j.crest - j.rear), x - j.rear) * smooth(0, 0.8 * (j.front - j.crest), j.front - x); }
   // Alongshore position where the break clock reads tau on the down-the-line side (inverse of clock(), without its ragged term).
   peelZ(w, t, tau, { min = 0, max = this.def.reach } = {}) {
     const b = this.def, along = this.C * (t - w.T - tau * w.tu) / this.tan, d = Math.max(0, along) + b.peakWidth, zr = clamp(Math.sqrt(d * d - b.peakWidth ** 2), min, max);
@@ -75,21 +80,21 @@ export class WaveField {
     const row = rowOf2(j.te + rag, w.td), L = w.L, base = j.xr + j.shift, sp = Math.sqrt(G * L);
     const xm = this.fetch(META, j.row, w, 0);
     let x = base + L * (xm + this.fetch(col, row, w, 0)), y = L * j.amp * this.fetch(col, row, w, 1);
-    if (col < 30) x = Math.max(x, j.rear); else if (col > LM.toe) x = Math.min(x, j.front);
-    y *= smooth(0, 0.9 * L, x - j.rear) * smooth(0, 0.9 * L, j.front - x);
+    if (col < 30) x = Math.max(x, j.rear); else if (col > LM.cave) x = Math.min(x, j.front);
+    const taper = smooth(0, 0.9 * L, x - j.rear) * smooth(0, 0.9 * L, j.front - x); y *= taper;
     o.D = L * this.fetch(col, row, w, 4); o.label = x + o.D; o.x = x;
-    o.y = y + this.chop(o.label, z, t);
-    o.u = sp * this.fetch(col, row, w, 2); o.v = sp * j.amp * this.fetch(col, row, w, 3); o.col = col; return o;
+    o.y = y + mix(this.chop(x, z, t), this.chop(o.label, z, t), this.fade(j, x));
+    o.u = sp * taper * this.life(j.tau, j.open) * this.fetch(col, row, w, 2); o.v = sp * j.amp * taper * this.fetch(col, row, w, 3); o.col = col; return o;
   }
   owner(x, z, t) { // which wave strip covers x
     const n = Math.floor(t / this.s.period); let best = null;
-    for (let i = n - 5; i <= n + 90; i++) { const w = this.wave(i), j = this.joints(w, z, t); if (x <= j.front && x >= j.rear) return { w, j }; if (!best || x < j.rear) best = { w, j }; if (x > j.front) break; }
+    for (let i = n - this.before - 1; i <= n + 90; i++) { const w = this.wave(i), j = this.joints(w, z, t); if (x <= j.front && x >= j.rear) return { w, j }; if (!best || x < j.rear) best = { w, j }; if (x > j.front) break; }
     return best;
   }
   // Every water surface at (x, z), top first. One layer on open water; three where the lip overhangs.
   layers(x, z, t) {
     const { w, j } = this.owner(x, z, t), out = [], a = {}, b = {}; this.point(w, j, 0, z, t, a);
-    if (x < a.x) return [this.flat(x, z, t, a.D * clamp((x - j.rear) / Math.max(1e-6, a.x - j.rear), 0, 1))];
+    if (x < a.x) { const r = this.flat(x, z, t, 0); r.y = mix(r.y, this.chop(x + a.D, z, t), this.fade(j, x)); return [r]; }
     let p = a, q = b;
     for (let c = 1; c < COLS; c++) {
       this.point(w, j, c, z, t, q);
@@ -106,7 +111,8 @@ export class WaveField {
   // Surface seen from height y: the sheet directly under a body, plus any roof above it.
   contact(x, y, z, t, slack = 0.5) {
     const L = this.layers(x, z, t); let under = null, roof = null;
-    for (const l of L) { if (l.up && l.y <= y + slack && !under) under = l; if (!l.up && l.y > y) roof = l; }
+    for (const l of L) if (!l.up && l.y > y) roof = l; // the lowest roof; a body under it can never stand on the sheet above
+    for (const l of L) if (l.up && l.y <= y + slack && (!roof || l.y < roof.y)) { under = l; break; }
     return { surface: under || L[L.length - 1], roof, layers: L, inside: !!roof };
   }
 }

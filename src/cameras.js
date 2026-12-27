@@ -12,23 +12,28 @@ export const CAMERAS = {
   drone: { name: 'Drone', hint: 'High and wide' },
 };
 
-// Which wave a viewer cares about at time t, plus a blend into the following one.
-export function focusWave(field, t) {
-  const end = i => { const w = field.wave(i); return w.T + field.breakSeconds(w); };
-  const n = Math.floor(t / field.s.period); let i = n - 3;
-  while (i < n + 2 && Math.min(end(i), field.wave(i + 1).T - 0.3 * w0(field, i + 1)) < t) i++;
-  const stop = Math.min(end(i), field.wave(i + 1).T - 0.3 * w0(field, i + 1));
-  return { w: field.wave(i), next: field.wave(i + 1), f: smooth(stop - 1.6, stop, t) };
+// Which wave a viewer is watching at time t, plus a blend into the one after it.
+// The view stays through the whole ride and a few seconds of whitewater, then moves to the next wave still to break.
+// Pass the index being watched to stay on it; without one the answer depends on t alone.
+const LINGER = 5, PAN = 2.4, early = (field, i) => { const w = field.wave(i); return w.T - 0.3 * w.tu; };
+export function watchUntil(field, i) { const w = field.wave(i), ride = w.T + field.breakSeconds(w); return Math.max(ride, Math.min(ride + LINGER, early(field, i + 1))); }
+export function waveAfter(field, i) { const stop = watchUntil(field, i); let n = i + 1; while (early(field, n) < stop - 1) n++; return n; }
+export function focusWave(field, t, hint) {
+  let i = hint; const p = field.s.period;
+  if (i === undefined || t < field.wave(i).T - 2 * p || t > watchUntil(field, i) + 3 * p) { i = Math.floor(t / p) - field.before - 2; while (watchUntil(field, i) < t && i < t / p + 3) i++; }
+  while (watchUntil(field, i) <= t) i = waveAfter(field, i);
+  const stop = watchUntil(field, i); return { w: field.wave(i), next: field.wave(waveAfter(field, i)), f: smooth(stop - PAN, stop, t) };
 }
-const w0 = (field, i) => field.wave(i).tu;
 
 // Frame of reference at the pocket: where the lip is part-way through its throw.
 function pocket(field, w, t, tau) {
-  const b = field.def, z = field.peelZ(w, t, tau, { min: 0, max: b.reach * 0.86 }), x = field.crestX(w, z, t);
+  const b = field.def, z = glide(field, w, t, tau), x = field.crestX(w, z, t);
   return { x, z, L: w.L, s: b.dir };
 }
+// Keeps pace with the peel, then eases to a stop at the end of the reef instead of halting dead.
+function glide(field, w, t, tau) { const b = field.def, m = b.reach * 0.9, k = b.reach * 0.07, d = Math.abs(field.peelZ(w, t, tau, { min: 0, max: 9 * m }) - w.zp), e = (d - m) / k; return w.zp + b.dir * Math.max(0, d - k * (e > 30 ? e : Math.log1p(Math.exp(e)))); }
 function tube(field, w, t) { // centre of the cavity a little behind the falling lip
-  const tau = w.td * 0.86, z = field.peelZ(w, t, tau, { min: 0, max: field.def.reach * 0.86 }), j = field.joints(w, z, t), pts = [];
+  const tau = w.td * 0.86, z = glide(field, w, t, tau), j = field.joints(w, z, t), pts = [];
   for (let c = LM.tip; c <= LM.toe - 10; c += 4) { const p = field.point(w, j, c, z, t, {}); pts.push([p.x, p.y]); }
   const x = pts.reduce((a, p) => a + p[0], 0) / pts.length, lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1]));
   return { x, y: mix(lo, hi, 0.46), z, L: w.L, s: field.def.dir };
@@ -41,8 +46,8 @@ const VIEWS = {
   lineup(f, w, t) { const p = pocket(f, w, t, w.td * 0.4), { L, s } = p; return { eye: [p.x - 3.6 * L, 1.25 * L, p.z + s * 3.4 * L], target: [p.x + 0.6 * L, 0.1 * L, p.z - s * 0.2 * L], fov: 42 }; },
   drone(f, w, t) { const p = pocket(f, w, t, w.td * 0.4), { L, s } = p; return { eye: [p.x + 5.6 * L, 5.2 * L, p.z + s * 5.2 * L], target: [p.x - 0.2 * L, 0, p.z - s * 0.4 * L], fov: 44 }; },
 };
-export function cameraAt(field, name, t, orbit = { yaw: 0, pitch: 0, zoom: 1 }) {
-  const { w, next, f } = focusWave(field, t), v = VIEWS[name] || VIEWS.follow, a = v(field, w, t);
+export function cameraAt(field, name, t, orbit = { yaw: 0, pitch: 0, zoom: 1 }, hint) {
+  const { w, next, f } = focusWave(field, t, hint), v = VIEWS[name] || VIEWS.follow, a = v(field, w, t);
   let cam = a;
   if (f > 0 && name !== 'barrel') { const b = v(field, next, t); cam = { eye: a.eye.map((q, i) => mix(q, b.eye[i], f)), target: a.target.map((q, i) => mix(q, b.target[i], f)), fov: a.fov }; }
   if (orbit.yaw || orbit.pitch || orbit.zoom !== 1) {

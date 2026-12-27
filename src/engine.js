@@ -32,7 +32,7 @@ export class WaveEngine {
     gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(p));
     const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i), k = a.name.replace('[0]', ''); u[k] = gl.getUniformLocation(p, a.name); } return { p, u };
   }
-  vao(bufs, index) { const gl = this.gl, v = gl.createVertexArray(); gl.bindVertexArray(v); for (const [loc, data, n] of bufs) { gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0); } if (index) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW); } gl.bindVertexArray(null); return v; }
+  vao(bufs, index) { const gl = this.gl, v = gl.createVertexArray(), made = this.made = [], buf = () => { const o = gl.createBuffer(); made.push(o); return o; }; gl.bindVertexArray(v); for (const [loc, data, n] of bufs) { gl.bindBuffer(gl.ARRAY_BUFFER, buf()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0); } if (index) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW); } gl.bindVertexArray(null); return v; }
   atlasTex(ch) {
     const gl = this.gl, n = this.atlas.sections.length, d = new Float32Array(WIDTH * ROWS * n * 4); for (let i = 0; i < WIDTH * ROWS * n; i++) for (let c = 0; c < 4; c++) d[i * 4 + c] = this.atlas.data[i * 8 + ch + c];
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA32F, WIDTH, ROWS, n); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, WIDTH, ROWS, n, gl.RGBA, gl.FLOAT, d);
@@ -46,10 +46,10 @@ export class WaveEngine {
   bakeTex(w, h, prog) { const gl = this.gl, r = this.target(w, h, false, true); this.pass(prog, r); gl.bindTexture(gl.TEXTURE_2D, r.t); gl.generateMipmap(gl.TEXTURE_2D); const a = gl.getExtension('EXT_texture_filter_anisotropic'); if (a) gl.texParameterf(gl.TEXTURE_2D, a.TEXTURE_MAX_ANISOTROPY_EXT, 8); return r.t; }
   pass(prog, r) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, r ? r.f : null); if (r) gl.viewport(0, 0, r.w, r.h); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.useProgram(prog.p); gl.bindVertexArray(this.tri); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
   setQuality(q) {
-    const gl = this.gl, c = this.q = typeof q === 'string' ? { name: q, ...QUALITY[q] } : q; if (this.meshes) this.meshes.forEach(m => gl.deleteVertexArray(m.vao));
+    const gl = this.gl, c = this.q = typeof q === 'string' ? { name: q, ...QUALITY[q] } : q; if (this.meshes) this.meshes.forEach(m => { gl.deleteVertexArray(m.vao); m.bufs.forEach(o => gl.deleteBuffer(o)); });
     const mesh = (rows, step) => { const cols = []; for (let i = -REAR; i < 0; i++) cols.push(i); for (let i = 0; i < COLS; i++) if (i % step === 0 || i === COLS - 1) cols.push(i); for (let i = 1; i <= FRONT; i++) cols.push(COLS - 1 + i);
       const n = cols.length, v = new Float32Array(n * rows * 2), ix = new Uint32Array((n - 1) * (rows - 1) * 6); let k = 0; for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) { v[(r * n + i) * 2] = cols[i]; v[(r * n + i) * 2 + 1] = r / (rows - 1) * 2 - 1; }
-      for (let r = 0; r < rows - 1; r++) for (let i = 0; i < n - 1; i++) { const a = r * n + i; ix.set([a, a + 1, a + n, a + 1, a + n + 1, a + n], k); k += 6; } return { vao: this.vao([[0, v, 2]], ix), n: ix.length, tris: ix.length / 3, verts: n * rows }; };
+      for (let r = 0; r < rows - 1; r++) for (let i = 0; i < n - 1; i++) { const a = r * n + i; ix.set([a, a + 1, a + n, a + 1, a + n + 1, a + n], k); k += 6; } return { vao: this.vao([[0, v, 2]], ix), bufs: this.made, n: ix.length, tris: ix.length / 3, verts: n * rows }; };
     this.meshes = [mesh(c.rows, c.near), mesh(c.rows >> 1, 2), mesh(Math.max(60, c.rows >> 2), 5)];
   }
   setBreak(key, settings) { this.field.set(key, settings); this.envDirty = true; }
@@ -83,7 +83,7 @@ export class WaveEngine {
     gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); this.breakUniforms(u, t); this.sky(u, t); gl.uniform1f(u.uExp, this.exposure);
     const w = b.water; gl.uniform3fv(u.uDeep, w.deep); gl.uniform3fv(u.uScat, w.scatter); gl.uniform3fv(u.uAbs, w.absorb); gl.uniform3fv(u.uBot, w.bottom); gl.uniform4f(u.uM, w.clarity, b.bed, F.L, F.s.wind); gl.uniform4f(u.uT, t, this.L.p[0], this.debug, b.lagoon); gl.uniform4f(u.uWk, this.wakeOrigin[0], this.wakeOrigin[1], 1 / this.wakeSize, this.wakeOn ? 1 : 0);
     const inner = Math.max(b.reach * 1.25, 10 * F.L), zc = Math.max(-b.reach, Math.min(b.reach, this.focusZ)); gl.uniform4f(u.uGrid, zc, inner, 6500, b.foamLife);
-    const waves = F.active(t, 1, 6).sort((a, c) => a.i - c.i); let tris = 0; const spray = [];
+    const waves = F.active(t, F.before, 6).sort((a, c) => a.i - c.i); let tris = 0; const spray = [];
     waves.forEach((wv, k) => {
       this.waveUniforms(u, wv, t); gl.uniform2f(u.uOuter, k === waves.length - 1 ? 1 : 0, k === 0 ? 1 : 0); const j = F.clock(wv, wv.zp, t), j2 = F.clock(wv, b.dir * b.reach * 0.8, t); const hot = j.te > -3 && j2.te < 5, m = this.meshes[hot ? 0 : j.te > -9 ? 1 : 2]; if (j.te > -0.6 && j2.te < 12) spray.push(wv);
       gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); tris += m.tris;

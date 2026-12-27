@@ -75,7 +75,7 @@ function bake(sec) {
       // stage A: keep the thrown sheet, shrink the cavity about the contact point
       if (i <= LM.tip) { const f = ss(LM.crest, LM.tip, i); x = x0 + (px - tx) * f; y = mix(y0 * hold, py, ss(LM.tip - 8, LM.tip, i) * 0) + 0 * f; if (i > LM.crest) y = mix(y0 * hold, y0, f); }
       else if (i <= ic) { x = px + (x0 - (i < (LM.tip + ic) / 2 ? mix(tx, cx, (i - LM.tip) / (ic - LM.tip)) : cx)) * sig; y = py + (y0 - cy) * sig; }
-      else { const f = (i - ic) / (COLS - 1 - ic); x = mix(px, tail, 1 - (1 - f) * (1 - f) * (1 - f) * 0.35 - (1 - f) * 0.65); y = y0 * end; }
+      else { const f = (i - ic) / (COLS - 1 - ic); x = mix(x0 + adv * (1 - f), mix(px, tail, 1 - (1 - f) ** 3 * 0.35 - (1 - f) * 0.65), ss(0, 0.8, p)); y = y0 * end; }
       // stage B: whitewater bore
       let bx, by; const front = 0.95 * Hb + 0.35;
       if (i <= LM.crest) { bx = x0; by = y0 / Hc * Hb; }

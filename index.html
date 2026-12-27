@@ -10,27 +10,29 @@
 <meta name="apple-mobile-web-app-title" content="Wave Lab"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="src/app.css">
+<link rel="preload" href="data/sections.bin.gz" as="fetch" crossorigin><link rel="preload" href="data/sections.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="src/atlas.js"><link rel="modulepreload" href="src/engine.js"><link rel="modulepreload" href="src/field.js"><link rel="modulepreload" href="src/shaders.js"><link rel="modulepreload" href="src/layout.js"><link rel="modulepreload" href="src/math.js"><link rel="modulepreload" href="src/breaks.js"><link rel="modulepreload" href="src/cameras.js"><link rel="modulepreload" href="src/governor.js">
 </head>
 <body>
-<canvas id="gl" aria-label="Breaking wave. Drag to look around."></canvas>
+<canvas id="gl" role="img" aria-label="Breaking wave. Drag to look around."></canvas>
 <header>
   <div class="title"><h1 id="name">Pipeline</h1><p id="place"></p></div>
   <nav id="breaks" class="seg" aria-label="Break"></nav>
 </header>
 <aside id="panel" hidden>
-  <div class="tabs seg" role="tablist"><button role="tab" data-tab="swell" aria-selected="true">Swell</button><button role="tab" data-tab="section" aria-selected="false">Section</button><button role="tab" data-tab="perf" aria-selected="false">Performance</button><button id="closePanel" aria-label="Close panel">✕</button></div>
-  <section data-pane="swell"><div id="sliders"></div><button id="reset" class="btn">Reset this break</button></section>
-  <section data-pane="section" hidden>
+  <div class="tabrow"><div class="tabs seg" role="tablist"><button role="tab" data-tab="swell" id="tab-swell" aria-controls="pane-swell" aria-selected="true">Swell</button><button role="tab" data-tab="section" id="tab-section" aria-controls="pane-section" aria-selected="false">Section</button><button role="tab" data-tab="perf" id="tab-perf" aria-controls="pane-perf" aria-selected="false">Performance</button></div><button id="closePanel" class="btn" aria-label="Close panel">✕</button></div>
+  <section data-pane="swell" id="pane-swell" role="tabpanel" aria-labelledby="tab-swell"><div id="sliders"></div><button id="reset" class="btn">Reset this break</button></section>
+  <section data-pane="section" id="pane-section" role="tabpanel" aria-labelledby="tab-section" hidden>
     <canvas id="section" height="190"></canvas>
     <label class="row">Whitewater to open face <output id="zOut"></output><input id="probeZ" type="range" min="0" max="1" step="0.001" value="0.5"></label>
     <table><thead><tr><th>Sheet</th><th>Height m</th><th>Shoreward m/s</th><th>Up m/s</th></tr></thead><tbody id="layers"></tbody></table>
     <p class="note" id="sectionNote"></p>
     <label class="row pick">Colour the water by <select id="debug"><option value="0">Normal shading</option><option value="1">Break phase</option><option value="2">Water labels (stretch)</option><option value="3">Thickness, sky, sun</option></select></label>
   </section>
-  <section data-pane="perf" hidden>
+  <section data-pane="perf" id="pane-perf" role="tabpanel" aria-labelledby="tab-perf" hidden>
     <dl id="perf"></dl>
     <label class="row pick">Quality <select id="quality"><option>high</option><option>medium</option><option>low</option></select></label>
-    <button id="bench" class="btn">Measure this device</button><p class="note" id="benchOut">Runs all four breaks for 5 seconds each at the current quality.</p><button id="copy" class="btn" hidden>Copy full results</button>
+    <button id="bench" class="btn go">Measure this device</button><p class="note">All four breaks in low, medium and high. About a minute. Turn off Low Power Mode first, and leave the app open.</p>
     <label class="row pick">Lower resolution if frames slow down <input id="auto" type="checkbox" checked></label>
   </section>
 </aside>
@@ -41,8 +43,27 @@
   <nav id="cams" class="seg" aria-label="Camera"></nav>
   <button id="tune" class="btn" aria-expanded="false">Adjust</button>
 </footer>
+<section id="lab" role="dialog" aria-labelledby="labTitle" hidden>
+  <div id="labRun">
+    <div class="labhead"><h2 id="labTitle">Measuring this device</h2><button id="labStop" class="btn">Stop</button></div>
+    <div class="now"><div><strong id="labFps">–</strong><span>frames per second</span></div><p id="labPhase"></p></div>
+    <div id="labBar" role="progressbar" aria-label="Benchmark progress" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+    <canvas id="labGaps" height="56" role="img" aria-label="Time between recent frames"></canvas>
+    <dl id="labStats"></dl>
+  </div>
+  <div id="labDone" hidden>
+    <div class="labhead"><h2>Results</h2><button id="labClose" class="btn">Close</button></div>
+    <p id="labSummary"></p>
+  </div>
+  <table id="labTable"></table>
+  <div id="labActions" hidden>
+    <button id="copy" class="btn go">Copy results for Claude</button><button id="share" class="btn" hidden>Share</button><button id="again" class="btn">Run again</button>
+    <p id="copied" class="note" role="status"></p><textarea id="labText" readonly hidden aria-label="Benchmark results"></textarea>
+  </div>
+</section>
 <button id="update" class="btn" hidden>New version ready. Tap to update</button>
-<div id="fail" hidden></div>
+<div id="fail" role="alert" hidden><p id="failText"></p><button id="reload" class="btn go">Reload</button></div>
+<p id="loading">Loading the wave</p>
 <script type="module" src="src/app.js"></script>
 </body>
 </html>

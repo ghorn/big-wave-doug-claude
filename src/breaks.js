@@ -5,7 +5,7 @@
 export const BREAKS = {
   teahupoo: {
     name: "Teahupo'o", place: 'Tahiti · left · coral slab', sec: ['teahupoo-a', 'teahupoo-b'],
-    dir: -1, angle: 33, back: 0.55, peakWidth: 14, reach: 120, channel: 22, wrap: 0.0016,
+    dir: -1, angle: 33, back: 0.55, peakWidth: 14, reach: 150, channel: 22, wrap: 0.0016,
     scale: 12.5, period: 15, setSize: 4, setDepth: 0.22, jitter: 0.10, hollow: 0.55, wind: 4,
     chop: 0.05, foamLife: 5.5, bed: 2.6, lagoon: 1,
     water: { deep: [0.004, 0.055, 0.085], scatter: [0.02, 0.34, 0.36], absorb: [0.42, 0.075, 0.055], bottom: [0.34, 0.38, 0.28], clarity: 0.85 },
@@ -13,7 +13,7 @@ export const BREAKS = {
   },
   pipeline: {
     name: 'Pipeline', place: "O'ahu · left · limestone reef", sec: ['pipeline-a', 'pipeline-b'],
-    dir: -1, angle: 38, back: 0.9, peakWidth: 10, reach: 135, channel: 20, wrap: 0.0004,
+    dir: -1, angle: 38, back: 0.9, peakWidth: 10, reach: 165, channel: 20, wrap: 0.0004,
     scale: 10.5, period: 14, setSize: 5, setDepth: 0.28, jitter: 0.14, hollow: 0.5, wind: 9,
     chop: 0.07, foamLife: 6.5, bed: 3.2, lagoon: 0.35,
     water: { deep: [0.004, 0.045, 0.075], scatter: [0.02, 0.26, 0.27], absorb: [0.46, 0.09, 0.07], bottom: [0.42, 0.38, 0.27], clarity: 0.6 },
@@ -21,15 +21,16 @@ export const BREAKS = {
   },
   mavericks: {
     name: 'Mavericks', place: 'California · right · deep reef', sec: ['mavericks-a', 'mavericks-b'],
-    dir: 1, angle: 44, back: 0.8, peakWidth: 26, reach: 230, channel: 45, wrap: 0.0006,
+    dir: 1, angle: 44, back: 0.8, peakWidth: 26, reach: 280, channel: 45, wrap: 0.0006,
     scale: 24, period: 18, setSize: 3, setDepth: 0.25, jitter: 0.12, hollow: 0.4, wind: 6,
     chop: 0.16, foamLife: 11, bed: 9, lagoon: 0,
     water: { deep: [0.006, 0.030, 0.036], scatter: [0.022, 0.135, 0.115], absorb: [0.55, 0.20, 0.22], bottom: [0.10, 0.12, 0.09], clarity: 0.12 },
     sky: { sunAz: 215, sunEl: 21, zenith: [0.16, 0.25, 0.37], horizon: [0.55, 0.61, 0.66], sun: [1.0, 0.86, 0.66], haze: 0.62, cloud: 0.50, land: 'pillar' },
   },
   nazare: {
-    name: 'Nazaré', place: 'Portugal · canyon peak · both ways', sec: ['nazare-a', 'nazare-b'],
-    dir: 1, angle: 47, back: 1.0, peakWidth: 42, reach: 300, channel: 90, wrap: -0.0004, wedge: 0.34, wedgeWidth: 120,
+    name: 'Nazaré', place: 'Portugal · left · canyon peak', sec: ['nazare-a', 'nazare-b'],
+    // Usually ridden left, away from the cliff and lighthouse (+z here). The right is there too, but it closes out sooner.
+    dir: -1, angle: 47, back: 0.7, peakWidth: 42, reach: 340, channel: 90, wrap: -0.0004, wedge: 0.34, wedgeWidth: 120,
     scale: 38, period: 17, setSize: 3, setDepth: 0.25, jitter: 0.10, hollow: 0.35, wind: 10,
     chop: 0.42, foamLife: 14, bed: 15, lagoon: 0,
     water: { deep: [0.007, 0.036, 0.046], scatter: [0.026, 0.150, 0.135], absorb: [0.52, 0.17, 0.18], bottom: [0.24, 0.20, 0.13], clarity: 0.08 },

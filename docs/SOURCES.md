@@ -18,6 +18,7 @@ Gathered and checked on 26 December 2026. "Checked" means a second reader confir
 - **Pipeline** is the only break here with a measured peel angle: 35 to 40° ([Walker, Palmer and Kukea](https://icce-ojs-tamu.tdl.org/icce/article/download/2894/2558/12435), checked). The other three angles are art direction.
 - **Teahupo'o**: reef described as nearly 1:1 rising from deep water, against about 1:10 for Pipeline ([WSL](https://www.worldsurfleague.com/posts/266359/what-makes-teahupoo-tick), surf media).
 - **Nazaré**: swell refracts and reflects along the canyon edge ([2026 preprint](https://egusphere.copernicus.org/preprints/2026/egusphere-2026-2778/), not peer reviewed). The engine only imitates the resulting wedge.
+- **Nazaré, direction**: both ways break, but the left is described as the usual ride, and rights as rarely taken because currents pull toward the rocks by the cliff ([SurferToday](https://www.surfertoday.com/surfing/14701-how-to-successfully-ride-a-big-wave-in-nazare); [Wannasurf](https://en.wannasurf.com/spot/Europe/Portugal/North_Beira/praia_do_norte) lists right and left). Read as search excerpts only: neither page would open for a full check. The demo runs it as a left with a shorter, closing-out right.
 - **Mavericks**: a shallow bedrock ridge focuses long-period westerly swell ([NOAA](https://sanctuaries.noaa.gov/news/press/2007/pr041607_items.html), checked).
 
 ## Other surf products

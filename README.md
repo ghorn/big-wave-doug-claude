@@ -21,6 +21,7 @@ node tools/serve.mjs                   # http://127.0.0.1:8931
 node --test tests/*.test.mjs           # atlas, surface, contact, cameras
 node tests/browser/parity.mjs          # GPU surface against CPU surface
 node tests/browser/pwa.mjs             # offline start and updates
+node tests/browser/ui.mjs              # every control, with real touch events
 node tests/browser/bench.mjs 5 1280x720 1 high
 node tools/solve.mjs && node tools/bake.mjs && node tools/pages.mjs   # rebuild the waves (several minutes)
 node tools/bundle.mjs                  # single file: dist/wave-engine.html

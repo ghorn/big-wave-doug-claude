@@ -52,21 +52,20 @@ Time and sea are cut into cells. A cell's whole numbers decide if, where and whe
 1. The start point slides to the nearest crest. Steeper crests break more often.
 2. How many break follows the wind there and then: cover W = 3.18e-5 (U - 3.70)^3 up to about 10 m/s, 4.82e-6 (U + 1.98)^3 above (Callaghan and others 2008).
 3. The front stands 10 to 60 cm out of the water (chosen: about half the height of the wave that breaks). From a board that is nearly all one sees of a whitecap, so it is drawn: the sea it hides is painted white, and from 15 m off the drawn surface is raised. `contact()` does not know of it.
-4. The front runs ahead for a second or two, then leaves foam that the water carries and that fades with a time of 2.3 to 4 s (field averages: 1.4 to 4.8 s).
+4. The front runs ahead for .5 to 2 s: a solid arc that tapers, with rounded lobes in front, torn behind, often in 2 to 5 pieces. It leaves a web of foam that stays where it is on the water. As the web ages its holes open and its walls thin out; it does not turn grey. It fades with a time of 1.8 to 3.8 s (field averages: 1.4 to 4.8 s).
+5. Crest lengths follow a power law, l^-2.6 from 1.1 m up, cut off at a longest crest that also follows the wind there and then: about 5 m at 15 knots, 8 at 20, 14 at 25. So a gust brings more whitecaps and longer ones. Short, middle and long ones have their own cells; short ones are asked for near the eye only, long ones up to 1.1 km out.
 
 | Wind | Cover, counted | Law used | Monahan and O'Muircheartaigh 1980 | Schwendeman and Thomson 2015 |
 |---|---|---|---|---|
 | under 3.7 m/s | 0 | 0 | tiny | 0 |
-| 6 m/s | .040% | .039% | .173% | .023% |
-| 8 m/s | .28% | .25% | .46% | .14% |
-| 10 m/s | .88% | .80% | .99% | .42% |
-| 14 m/s | 2.08% | 1.97% | 3.11% | 1.68% |
+| 6 m/s | .039% | .039% | .173% | .023% |
+| 8 m/s | .27% | .25% | .46% | .14% |
+| 10 m/s | .80% | .80% | .99% | .42% |
+| 14 m/s | 2.05% | 1.97% | 3.11% | 1.68% |
 
-Whitecaps break at 2 to 3 m/s, as measured in the open sea (2 to 3.5), and are about twice as long as they are deep.
+Counted without gusts at 20 separate moments. Published laws differ by several times below 8 m/s. Older ones counted old foam that newer ones leave out. The whiteness of the drawn picture is within 10% of the law at 6, 8, 10 and 13 m/s.
 
-Counted without gusts, over 2 to 45 km2 a wind, at 20 separate moments. Published laws differ by several times below 8 m/s. Older ones counted old foam that newer ones leave out. The whiteness of the drawn picture is within 20% of the law at 6, 8, 10 and 13 m/s.
-
-From 12 m/s foam is also drawn out in streaks along the wind (by eye). They are light only and not counted in the cover. In a gale there are more whitecaps than can be asked for one by one; beyond their reach (about 350 m at 18 m/s) simpler white patches with the same mean cover take over, and further off an even whitening.
+From about 19 knots foam is also drawn out in thin dotted streaks along the wind, in rows some metres apart (compared with the pictures below). They follow the local wind, are light only and are not counted in the cover. Beyond the reach of each class of whitecap, simpler white patches of about its size and the same mean cover take over, and further off an even whitening.
 
 ### Checked against open data
 
@@ -79,14 +78,25 @@ From 12 m/s foam is also drawn out in streaks along the wind (by eye). They are 
 
 The law gives up to 1.6 times this cover. It is kept: published laws differ by more, and this is one data set. If the sea looks too white at 20 or 30 knots, this is the first number to lower.
 
-**Pictures of the sea with measured wind.** Guimaraes and others (2020), CC BY 4.0: grey stereo pictures from towers 11 to 45 m up. The Adriatic and Black Sea recordings come with wind measured on the tower, 6 to 16 m/s once brought to 10 m. Two Black Sea recordings (BS06, BS07) disagree with the table in the paper and may be swapped: not used. No picture from this set has been compared with the engine yet.
+**Pictures of the sea with measured wind.** Guimaraes and others (2020), CC BY 4.0: grey stereo pictures from towers 11 to 45 m up. The Adriatic and Black Sea recordings come with wind measured on the tower, 6 to 16 m/s once brought to 10 m. For two Black Sea recordings (BS06, BS07) the wind in the data files is used; the table in the paper disagrees with it.
+
+The sea was drawn from the height and tilt of those cameras, 12 moments a wind, and measured with the same program as the pictures. Real / drawn:
+
+| Recording, wind | White | Patches of .1 m2 or more on 1000 m2 | Of 1 m2 or more | Areas go as A to the power |
+|---|---|---|---|---|
+| BS07, 8.7 m/s | .33% / .34% | 4.1 / 6.7 | .4 / .6 | -1.90 / -1.76 |
+| AA01, 10.5 | 1.74% / .73% | 14.6 / 10.0 | 2.9 / 1.4 | -1.69 / -1.72 |
+| AA02, 13.1 | 1.67% / 1.49% | 15.6 / 21.0 | 2.4 / 3.0 | -1.76 / -1.74 |
+| BS06, 15.6 | 1.90% / 2.58% | 27.4 / 34.6 | 3.7 / 5.7 | -1.86 / -1.67 |
+
+A recording lasts minutes, so its cover is uncertain by a third or so. AA01 is whiter than AA02 in less wind; no law of wind alone gives both. The first two rows were measured just before a last, small change to the streaks, which hardly show at those winds. Drawn whitecaps are spread too evenly: real ones come in groups. The longest real crests (up to 21 m) are longer than any drawn in these samples (13 m).
 
 ### Repeats and known faults
 
 Seen from straight above at 30, 70 and 200 m, at 5, 8 and 12 m/s, the picture was compared with itself at every shift. Nothing stands out at the 16 m of the ripple tile (likeness .08 or less; 1 is a copy).
 
-- From about 200 m up, whitecaps look like stamped diamonds, too even in size. Real ones range from small to very long.
-- From a board, 15, 20 and 25 knots do not yet look clearly different.
+- Whitecaps from 10, 30 and 100 m up at 25 knots: likeness .14 at most.
+- A streak row repeats after 628 m.
 
 ## Wind at the breaks
 
@@ -109,8 +119,9 @@ Counted, not timed. **No phone has been measured.**
 | Triangles | 109,440 | 69,120 | 36,608 |
 | Whitecap cells asked, at most (4 corners each) | 26,000 | 16,000 | 9,000 |
 
-- **Each vertex:** 48 waves, 1 texture read within reach of whitecaps. **Each pixel:** 48 waves; 7 texture reads on bare water near the viewer, up to 12 in foam and streaks. Toward the sun two hashes and sines for the sparkle; past the reach of whitecaps, two hashes.
-- **Each frame:** ripple tile 256 x 256, gust map 160 x 256 at 36 sines and cosines a texel, whitecap map 512 x 1024 when any gust can raise one. On open water every cell asked is worked out in full, at each of its 4 corners: 36 gust waves, then 24 waves 5 times over. The early test that saves work at the breaks saves nothing here.
+- **Each vertex:** 48 waves, 1 texture read within reach of whitecaps. **Each pixel:** 48 waves; 7 texture reads on bare water near the viewer, up to 11 in foam and streaks; far off, foam takes none. Toward the sun two hashes and sines for the sparkle; past the reach of whitecaps, two hashes.
+- **Each frame:** ripple tile 256 x 256, gust map 160 x 256 at 36 sines and cosines a texel, whitecap map 512 x 1024 when any gust can raise one. Each cell asked costs 36 gust waves at each of its 4 corners; those that the wind there does not rule out (40% at 15 knots, 74% at 20) then cost 24 waves 5 times over.
+- **Against the version before,** whole frames on a software renderer: the same at 15 knots, 4% dearer at 20 (streaks now start there), a third cheaper or more at 25.
 - **CPU:** one `contact()` about 8-10 microseconds on a shared, loaded machine.
 
 | Added at the breaks | |
@@ -129,13 +140,13 @@ Add an entry to `OPEN` in `src/places.js`. It appears in the app by itself. `win
 ## Checks
 
 - `tests/gust.test.mjs`, `sea.test.mjs`, `caps.test.mjs`, `shore.test.mjs`: laws and independent sums, never one run against another.
-- `node tests/browser/sea.mjs`: GPU against CPU, gusts dark and more white with more wind as seen from a board, nothing left behind by a visit to a break. Waves within .7 mm, ripple slopes .0011, gusts .005 m/s, no whitecap missing at 7, 10 and 15 m/s.
+- `node tests/browser/sea.mjs`: GPU against CPU, gusts dark and more white with more wind as seen from a board, nothing left behind by a visit to a break. Waves within .7 mm, ripple slopes .0011, gusts .005 m/s, no whitecap missing at 7, 10 and 15 m/s. The check of white from a board takes three seas: one large whitecap close by can be half of all the white in eight pictures.
 
 ## What is known, and how well
 
 - **Sourced:** growth with fetch, steepness, cover, lifetime range, speed of the breaking front, direction of the shore effects, slow gust spreads.
 - **Assumed:** both delays, 1.2 for slow patches, surface drift of 3% of the wind, how short waves answer a gust (mean square slope goes with the 2.6th power of the wind, the top of the published range, so that gusts show).
-- **By eye:** colours, sparkle, height of the white fronts, foam lace, streaks, sizes of the shore effects. Compared with weather-service photographs of known wind (Beaufort 3 to 8).
+- **By eye:** colours, sparkle, height of the white fronts, sizes of the shore effects. Compared with weather-service photographs of known wind (Beaufort 3 to 8).
 
 ## Not done
 
@@ -151,6 +162,7 @@ Add an entry to `OPEN` in `src/places.js`. It appears in the app by itself. `win
 | Source | Used for |
 |---|---|
 | [Callaghan and others 2008](https://data-ww3.ifremer.fr/BIB/Callaghan_etal_GRL2008.pdf) | cover against wind |
+| Guimaraes and others 2020, stereo pictures, CC BY 4.0 | sizes and numbers of whitecaps, foam web, streaks |
 | [Schwendeman and Thomson 2015](https://staff.washington.edu/jmt3rd/Publications/Schwendeman_Thomson-2015-whitecapcoverage.pdf) | cover, and other laws beside it |
 | Monahan and O'Muircheartaigh 1980 | cover, to compare |
 | Callaghan and others 2012; Kleiss and Melville 2011 | how long foam lasts; how a breaking front grows |

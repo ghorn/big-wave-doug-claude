@@ -1,7 +1,10 @@
 // What the wind does to the skin of the sea, for everything in view: two small maps drawn once a frame and read by the water's shaders, at the breaks (src/shaders.js) and in open water (src/open.glsl.js).
 // uGust: wind above or below its mean, over the mean: now, as ripples feel it, as breaking feels it. uCaps: foam of whitecaps: breaking front, foam left behind, how fresh, how high the front stands (m). Both use the layout of VIEW_GLSL. docs/SEA.md.
-import { GUST_FS, NMODE, gustOf } from './gust.js'; import { CAPS_VS, CAPS_FS, capUniforms, Breakers } from './caps.js'; import { SKY_VS } from './shaders.js';
-export const GUST_MAP = [160, 256], CAPS_MAP = [512, 1024], REACH = 1100; // texels across and up; metres to which whitecaps are drawn one by one
+import { GUST_FS, NMODE, gustOf } from './gust.js'; import { CAPS_VS, CAPS_FS, capUniforms, cellsOf, Breakers } from './caps.js'; import { SKY_VS } from './shaders.js';
+// How far out, in metres, the sea in the picture goes, if all of it is near; and how far whitecaps of each class are drawn from a height of h metres: short ones are lost to the eye sooner from low down
+export const seenOf = (cam, aspect) => { const d = [0, 1, 2].map(i => cam.target[i] - cam.eye[i]), l = Math.hypot(...d), f = d.map(v => v / l), h = Math.hypot(f[0], f[2]) || 1e-6, T = Math.tan(cam.fov * Math.PI / 360), A = T * aspect, a = Math.abs(cam.roll || 0), up = T + A * a, across = A + T * a, y = f[1] + h * up; return y > -0.03 ? 1e9 : (cam.eye[1] + 3) * Math.max(...[-1, 1].map(q => Math.hypot(h - f[1] * up * q, across) / -(f[1] + h * up * q))) + 10; }, reachOf = h => [clamp(40 + 8 * h, 50, 130), clamp(130 + 20 * h, 150, 380), REACH];
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+export const GUST_MAP = [160, 256], CAPS_MAP = [512, 1024], REACH = 1100; // texels across and up; metres to which the longest whitecaps are drawn one by one
 export const BUDGET = { high: 26000, medium: 16000, low: 9000 }; // most cells asked per frame. In a storm the reach shrinks to fit and the far sea is whitened evenly
 // Middle direction, half angle and nearest scale that hold all of the sea a camera sees.
 export function viewOf(cam, aspect, reach) {
@@ -13,7 +16,7 @@ export function viewOf(cam, aspect, reach) {
 export function boxOf(v, r) { const p = [[v.x, v.z]], n = 16; for (let i = 0; i <= n; i++) { const a = Math.atan2(v.s, v.c) + v.half * (2 * i / n - 1); p.push([v.x + r * Math.cos(a), v.z + r * Math.sin(a)]); } const X = p.map(q => q[0]), Z = p.map(q => q[1]); return [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)]; }
 export class SeaSkin {
   constructor(engine) {
-    this.e = engine; const e = engine; this.gustP = e.program(SKY_VS, GUST_FS, ['aP']); this.gustT = e.target(...GUST_MAP, true); this.capsT = null; this.a = new Float32Array(NMODE * 4); this.b = new Float32Array(NMODE * 4); this.c = new Float32Array(NMODE); this.enc = e.hdr ? [1, 0] : [0.5, 0.5]; this.shown = 0; this.reach = REACH;
+    this.e = engine; const e = engine; this.gustP = e.program(SKY_VS, GUST_FS, ['aP']); this.gustT = e.target(...GUST_MAP, true); this.capsT = null; this.a = new Float32Array(NMODE * 4); this.b = new Float32Array(NMODE * 4); this.c = new Float32Array(NMODE); this.enc = e.hdr ? [1, 0] : [0.5, 0.5]; this.shown = 0; this.reach = REACH; this.far = [REACH, REACH, REACH]; this.share = [0, 0, 0];
   }
   // For uniforms of any shader that uses VIEW_GLSL
   put(u) { const gl = this.e.gl, v = this.view; gl.uniform4f(u.uPo, v.c, v.s, 1 / (2 * v.half), v.r0); gl.uniform4f(u.uPv, v.x, v.z, 1 / Math.log(1 + v.R / v.r0), v.R); }
@@ -21,13 +24,13 @@ export class SeaSkin {
   draw(t, cam, aspect, gust, caps) {
     this.t = t; const e = this.e, gl = e.gl, v = this.view = viewOf(cam, aspect, 12000), P = this.gustP, u = P.u; gl.useProgram(P.p); this.put(u); const n = gust.pack(v.x, v.z, t, this.a, this.b, this.c);
     gl.uniform1i(u.uGn, n); gl.uniform4fv(u.uGa, this.a); gl.uniform4fv(u.uGb, this.b); gl.uniform1fv(u.uGc, this.c); gl.uniform4f(u.uGo, v.x, v.z, gust.U ? this.enc[0] / gust.U : 0, this.enc[1]); e.pass(P, this.gustT); this.shown = 0; this.on = !!caps?.on; if (!this.on) return;
-    this.capsP ||= e.program(CAPS_VS, CAPS_FS, ['aP']); this.capsT ||= e.target(...CAPS_MAP, false); const most = BUDGET[e.q.name] || BUDGET.high; let r = REACH, box; for (let i = 0; i < 24; i++, r *= 0.88) { box = boxOf(v, r); const c = caps.cell, m = 4 * caps.len; if ((box[2] - box[0] + m) * (box[3] - box[1] + m) / (c * c) * caps.slots <= most) break; } this.reach = r;
-    const [w, h] = CAPS_MAP, Q = this.capsP; v.R = r; gl.bindFramebuffer(gl.FRAMEBUFFER, this.capsT.f); gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(Q.p); this.put(Q.u); gl.uniform2f(Q.u.uCs, w, h); const k = capUniforms(gl, Q.u, caps, box, t, { w, h, eye: cam.eye[1], pixel: 2 * Math.tan(cam.fov * Math.PI / 360) / e.canvas.height });
+    this.capsP ||= e.program(CAPS_VS, CAPS_FS, ['aP']); this.capsT ||= e.target(...CAPS_MAP, false); const most = BUDGET[e.q.name] || BUDGET.high; const seen = seenOf(cam, aspect), want = reachOf(cam.eye[1]).map(r => Math.min(r, seen)); let f = 1, boxes; for (let i = 0; i < 40; i++, f *= 0.93) { this.far = want.map(r => r * f); boxes = this.far.map(r => boxOf(v, r)); if (caps.of.reduce((n, q, i) => { const c = cellsOf(q, boxes[i]); return n + c[2] * c[3] * (q.slots || 0); }, 0) <= most) break; } this.share = caps.of.map(q => q.share); const r = this.reach = this.far[2], box = boxes[2];
+    const [w, h] = CAPS_MAP, Q = this.capsP; v.R = r; gl.bindFramebuffer(gl.FRAMEBUFFER, this.capsT.f); gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(Q.p); this.put(Q.u); gl.uniform2f(Q.u.uCs, w, h); const k = capUniforms(gl, Q.u, caps, box, t, { w, h, boxes, reach: this.far, eye: cam.eye[1], pixel: 2 * Math.tan(cam.fov * Math.PI / 360) / e.canvas.height });
     gl.enable(gl.BLEND); gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, gl.ONE); gl.bindVertexArray(e.quad); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, k); gl.blendEquation(gl.FUNC_ADD); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); this.shown = k; v.R = 12000;
   }
   // Both maps for a water shader. uPc: how to turn the gust map's height into the whitecap map's, its reach, whether there is one, and a clock.
   bind(u, unit) {
-    const gl = this.e.gl, v = this.view; this.put(u); gl.uniform4f(u.uPc, 1 / Math.log(1 + this.reach / v.r0), this.reach, this.on ? 1 : 0, this.t % 512); gl.uniform2f(u.uPe, ...this.enc); [['uGust', this.gustT.t], ['uCaps', this.capsT?.t || this.gustT.t]].forEach(([n, x], i) => { if (!u[n]) return; gl.activeTexture(gl.TEXTURE0 + unit + i); gl.bindTexture(gl.TEXTURE_2D, x); gl.uniform1i(u[n], unit + i); }); gl.activeTexture(gl.TEXTURE0);
+    const gl = this.e.gl, v = this.view; this.put(u); gl.uniform4f(u.uPc, 1 / Math.log(1 + this.reach / v.r0), this.reach, this.on ? 1 : 0, this.t % 512); gl.uniform2f(u.uPe, ...this.enc); gl.uniform3f(u.uCapR, ...this.far); gl.uniform3f(u.uCapS, ...this.share); [['uGust', this.gustT.t], ['uCaps', this.capsT?.t || this.gustT.t]].forEach(([n, x], i) => { if (!u[n]) return; gl.activeTexture(gl.TEXTURE0 + unit + i); gl.bindTexture(gl.TEXTURE_2D, x); gl.uniform1i(u[n], unit + i); }); gl.activeTexture(gl.TEXTURE0);
   }
 }
 export { gustOf, Breakers };

@@ -1,0 +1,1 @@
+{ "name": "wave-engine", "private": true, "version": "0.1.0", "type": "module", "scripts": { "start": "node tools/serve.mjs", "test": "node --test tests/", "bake": "node tools/bake.mjs", "solve": "node tools/solve.mjs", "bench": "node tests/browser/bench.mjs", "parity": "node tests/browser/parity.mjs" } }

@@ -9,7 +9,7 @@ export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return 
 const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 const softmin = (a, b, k) => { const m = Math.min(a, b), d = Math.abs(a - b) / k; return m - k * Math.log1p(Math.exp(-d)); };
 // The ragged lip shifts the section clock by RAG[column] times ragged(), which stays within +-RAG_MAX.
-const RAG = Float64Array.from({ length: COLS }, (_, c) => { const g = (c - LM.tip) / 7; return 0.05 * Math.exp(-g * g); }), RAG_MAX = 1.7;
+const RAG = Float64Array.from({ length: COLS }, (_, c) => { const g = (c - LM.tip) / 7; return 0.035 * Math.exp(-g * g); }), RAG_MAX = 1.6;
 // What a query may skip, measured once from the atlas. x rises with the column over [0, a] and [b, last] of each row, so those runs can be bisected.
 // The lip band [r0, r1] is every column that the ragged term can move by more than TINY wave units; only outside it is the term left out of the search.
 // TINY is below the last bit of x: a body placed exactly on a surface point must get the same answer, and in the collapsed tube 30 columns share one x.
@@ -105,7 +105,7 @@ export class WaveField {
     const a = this.def.chop * (0.4 + this.s.wind / 12), k = 1 / Math.sqrt(this.def.scale / 10);
     return a * (0.42 * Math.sin((0.31 * x + 0.12 * z) * k + 1.55 * t * Math.sqrt(k)) + 0.30 * Math.sin((0.22 * x - 0.41 * z) * k - 1.9 * t * Math.sqrt(k)) + 0.20 * Math.sin((-0.63 * x + 0.37 * z) * k + 2.5 * t * Math.sqrt(k)) + 0.14 * Math.sin((0.55 * x + 0.86 * z) * k - 3.1 * t * Math.sqrt(k)));
   }
-  ragged(w, j, z) { const f = smooth(-0.2, 0.5, j.te); return f && (Math.sin(z * 1.9 / Math.sqrt(w.L / 10) + w.seed * 5) + 0.7 * Math.sin(z * 4.3 / Math.sqrt(w.L / 10) + w.seed * 9)) * f; }
+  ragged(w, j, z) { const f = smooth(-0.2, 0.5, j.te); return f && (Math.sin(z * 0.83 / Math.sqrt(w.L / 10) + w.seed * 5) + 0.6 * Math.sin(z * 1.9 / Math.sqrt(w.L / 10) + w.seed * 9)) * f; }
   // Surface point for column col (0..COLS-1) of wave w. j is from joints().
   point(w, j, col, z, t, o = {}, rag = this.ragged(w, j, z)) {
     const row = rowOf2(j.te + RAG[col] * rag, w.td), L = w.L, base = j.xr + j.shift, sp = Math.sqrt(G * L), D = this.atlas.data, S = this.atlas.stride, r0 = Math.floor(row), f = row - r0, at = (r0 * WIDTH + col) * CH, a = this.ia * S + at, b = this.ib * S + at, m = w.m;

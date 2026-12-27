@@ -15,7 +15,7 @@ export class ReferenceField extends WaveField {
   }
   // Surface point for column col (0..COLS-1) of wave w. j is from joints().
   point(w, j, col, z, t, o = {}) {
-    const g = (col - LM.tip) / 7, rag = 0.05 * Math.exp(-g * g) * (Math.sin(z * 1.9 / Math.sqrt(w.L / 10) + w.seed * 5) + 0.7 * Math.sin(z * 4.3 / Math.sqrt(w.L / 10) + w.seed * 9)) * smooth(-0.2, 0.5, j.te);
+    const g = (col - LM.tip) / 7, rag = 0.035 * Math.exp(-g * g) * (Math.sin(z * 0.83 / Math.sqrt(w.L / 10) + w.seed * 5) + 0.6 * Math.sin(z * 1.9 / Math.sqrt(w.L / 10) + w.seed * 9)) * smooth(-0.2, 0.5, j.te);
     const row = rowOf2(j.te + rag, w.td), L = w.L, base = j.xr + j.shift, sp = Math.sqrt(G * L);
     const xm = this.fetch(META, j.row, w, 0);
     let x = base + L * (xm + this.fetch(col, row, w, 0)), y = L * j.amp * this.fetch(col, row, w, 1);

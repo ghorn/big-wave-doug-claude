@@ -51,7 +51,7 @@ Air along the wave, m/s, as the face goes vertical, no gusts, two peak-widths do
 
 ## Typical wind (`TYPICAL`, `SHOREWARD`)
 
-Shoreward bearings (Teahupo'o 45, Pipeline 125, Mavericks 90, Nazaré 100) are inferred from best-wind directions, good to about 20 degrees. Speeds marked * are my judgement. All pages were read except where marked excerpt.
+Shoreward bearings (Teahupo'o 47, Pipeline 112, Mavericks 90, Nazaré 100) come from the axes of the seafloor survey. Published best-wind directions, good to about 20 degrees, agree: 45 and 125 at the first two. Speeds marked * are my judgement. All pages were read except where marked excerpt.
 
 | Break | Winds | Source |
 |---|---|---|

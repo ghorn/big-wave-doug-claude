@@ -8,8 +8,8 @@ const CH = 8, clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) =>
 const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 // ---- directions and settings ------------------------------------------------------------------
-// Compass bearing of our +x (shoreward) at each break: where pure offshore wind comes FROM. Read off published best-wind directions, good to about 20 degrees. See docs/WIND.md.
-export const SHOREWARD = { teahupoo: 45, pipeline: 125, mavericks: 90, nazare: 100 };
+// Compass bearing of our +x (shoreward) at each break: where pure offshore wind comes FROM. From the seafloor survey's axes (tests/map.test.mjs compares). Published best-wind directions agree to about 15 degrees. See docs/WIND.md.
+export const SHOREWARD = { teahupoo: 47, pipeline: 112, mavericks: 90, nazare: 100 };
 // dir is where the air is going, in degrees: 0 onshore (+x), 90 toward +z, 180 offshore (-x), 270 toward -z. Weather reports say where wind comes from: convert with this.
 export const dirFromCompass = (from, shoreward) => (((from + 180 - (typeof shoreward === 'string' ? SHOREWARD[shoreward] : shoreward)) % 360) + 360) % 360;
 // Typical days: compass direction the wind comes from, speed in knots at 10 m. sourced: 'both', 'direction' or 'none' (the rest is a judgement).

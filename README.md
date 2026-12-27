@@ -23,6 +23,7 @@ node tests/query-bench.mjs             # cost of a contact query, against the br
 node tests/browser/parity.mjs          # GPU surface against CPU surface
 node tests/browser/pwa.mjs             # offline start and updates
 node tests/browser/ui.mjs              # every control, with real touch events
+node tests/browser/map.mjs             # the map, with real touch events (about 2 minutes)
 node tests/browser/bench.mjs 5 1280x720 1 high
 node tools/solve.mjs && node tools/bake.mjs && node tools/pages.mjs   # rebuild the waves (several minutes)
 node tests/browser/floor.mjs           # GPU seafloor against CPU seafloor
@@ -64,4 +65,6 @@ Waves break in different ways, some of them the other way along the reef: `engin
 
 The real seafloor, shore and rocks are drawn, above and below water. Give them to the engine with `engine.setFloor(await loadFloor())`; then `engine.floor` answers depth and collisions, and `engine.under` says whether the camera is in the water. See [Seafloor](docs/FLOOR.md).
 
-[Kinds of wave](docs/KINDS.md) · [Water velocity](docs/FLOW.md) · [Bumps](docs/ROUGH.md) · [Wind](docs/WIND.md) · [Debug views](docs/DEBUG.md) · [Seafloor](docs/FLOOR.md) · [Solver](docs/RUST.md) · [Later spots](docs/ROADMAP.md) · [Results and limits](docs/RESULTS.md) · [Sources](docs/SOURCES.md)
+The corner map shows real depths, the waves now standing, the camera and the wind, and takes markers for riders and buoys. See [Map](docs/MAP.md).
+
+[Kinds of wave](docs/KINDS.md) · [Water velocity](docs/FLOW.md) · [Bumps](docs/ROUGH.md) · [Wind](docs/WIND.md) · [Debug views](docs/DEBUG.md) · [Seafloor](docs/FLOOR.md) · [Map](docs/MAP.md) · [Solver](docs/RUST.md) · [Later spots](docs/ROADMAP.md) · [Results and limits](docs/RESULTS.md) · [Sources](docs/SOURCES.md)

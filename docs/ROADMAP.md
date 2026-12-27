@@ -9,7 +9,10 @@ Not started. Four breaks come first: Teahupo'o, Pipeline, Mavericks and Nazaré.
 | San Diego: Black's, Swami's | Beach peak; reef point right | Ordinary-size, softer waves; longer rides |
 | Santa Cruz: Steamer Lane | Point break | Long point-break peel over several sections |
 | San Francisco: Ocean Beach | Beach break | Shifting sandbar peaks |
+| Skeleton Bay, Namibia | Sand-bottom point left | A very long, fast barrel along a sand spit; cameras and reef line for rides far longer than today's |
+| Shipstern Bluff, Tasmania | Reef slab right | Large steps that rise up the face; builds on the shelves planned for Mavericks |
 | Crissy Field, 3rd Avenue | Open water, wingfoil | A wind-driven sea with no breaking wave, strong wind, tidal current |
+| Hood River, Oregon | Open water, wingfoil | River wind against current, which steepens the swell; river banks instead of open sea |
 | Maui north shore, **undecided** | Open water, wingfoil and downwind | Trade wind and swell, outer reef; see below |
 | Maui channel, **undecided** | Open water, downwind | Large open-ocean wind swell travelling with the rider |
 

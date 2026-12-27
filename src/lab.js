@@ -9,10 +9,15 @@ export async function runLab(wave, opts = {}) {
     again = await finish(r);
   } } finally { document.body.classList.remove('measuring'); $('lab').hidden = true; }
 }
-const show = on => { $('labRun').hidden = !on; $('labDone').hidden = $('labActions').hidden = on; $('labText').hidden = true; $('copied').textContent = ''; $('lab').scrollTop = 0; };
+// Where a frame goes: one row per break, milliseconds.
+function split(r) {
+  const p = r?.parts || []; $('labParts').hidden = !p.length; if (!p.length) return; const f = v => v.toFixed(1);
+  $('labParts').innerHTML = `<caption>Where a ${p[0].mode} frame goes, in ms</caption><thead><tr><th>Break</th><th>Wave shape</th><th>Water shading</th><th>Spray</th><th>Sky</th></tr></thead><tbody>${p.map(x => `<tr><td>${BREAKS[x.key].name}</td><td>${f(x.shape)}</td><td>${f(x.shading)}</td><td>${f(x.spray)}</td><td>${f(x.sky)}</td></tr>`).join('')}</tbody>`;
+}
+const show = on => { $('labParts').hidden = true; $('labRun').hidden = !on; $('labDone').hidden = $('labActions').hidden = on; $('labText').hidden = true; $('copied').textContent = ''; $('lab').scrollTop = 0; };
 function live(u) {
   const p = Math.round(u.progress * 100), left = u.progress > 0.04 ? Math.ceil(u.elapsed / u.progress * (1 - u.progress)) : null; $('labBar').firstElementChild.style.transform = `scaleX(${u.progress})`; $('labBar').setAttribute('aria-valuenow', p);
-  $('labPhase').innerHTML = u.index ? `${BREAKS[u.key].name}, ${u.mode}<br>${u.index} of ${u.total}${left === null ? '' : ` · ${left} s left`}` : u.phase; $('labFps').textContent = u.fps ? u.fps.toFixed(0) : '–';
+  $('labPhase').innerHTML = u.breaking ? `${u.phase}<br>${u.index} of ${u.count}${left === null ? '' : ` · ${left} s left`}` : u.index ? `${BREAKS[u.key].name}, ${u.mode}<br>${u.index} of ${u.total}${left === null ? '' : ` · ${left} s left`}` : u.phase; $('labFps').textContent = u.fps ? u.fps.toFixed(0) : '–';
   const s = u.stats || {}, rows = [['Display', u.refresh ? `${u.refresh.toFixed(0)} Hz` : '–'], ['Canvas', s.width ? `${s.width}×${s.height}` : '–'], ['Slowest gap', u.gaps.length ? `${Math.max(...u.gaps).toFixed(0)} ms` : '–'], ['Triangles', s.tris ? `${Math.round(s.tris / 1000)}k` : '–'], ['Full cost', u.cost ? `${u.cost.toFixed(1)} ms` : '–'], ['Spray', s.particles ? s.particles.toLocaleString() : '0']];
   $('labStats').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); plot(u.gaps.slice(-120), 1000 / (u.refresh || 60)); table(u.runs, u);
 }
@@ -29,7 +34,7 @@ function finish(r, problem) {
   if (r) { table(r.runs); const ok = MODES.filter(m => r.runs.filter(x => x.mode === m).every(x => x.p95 < 1.5 * 1000 / r.refresh)), best = ok[ok.length - 1], worst = r.runs.reduce((a, b) => b.cost > a.cost ? b : a);
     $('labSummary').textContent = (best ? `${cap(best)} keeps up with this ${r.refresh.toFixed(0)} Hz display on every break.` : `No mode keeps up with this ${r.refresh.toFixed(0)} Hz display on every break.`) + ` The heaviest frame is ${BREAKS[worst.key].name} in ${worst.mode}: about ${worst.cost.toFixed(1)} ms of work.` + (r.refresh < 45 ? ' The display is held near 30 Hz, which usually means Low Power Mode is on.' : ''); }
   else $('labSummary').textContent = problem;
-  const text = r && report(r); $('labText').value = text || '';
+  split(r); const text = r && report(r); $('labText').value = text || '';
   $('copy').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch { $('labText').hidden = false; $('labText').focus(); $('labText').select(); try { ok = document.execCommand('copy'); } catch { /* select by hand */ } } $('copied').textContent = ok ? 'Copied. Paste it into your chat with Claude.' : 'Select the text below and copy it.'; };
   $('share').hidden = !r || !navigator.share; $('share').onclick = () => navigator.share({ title: 'Wave Lab benchmark', text }).catch(() => {});
   return new Promise(done => { $('labClose').onclick = () => done(false); $('again').onclick = () => done(true); });

@@ -1,0 +1,14 @@
+// Where the GPU time goes, without a GPU timer: draw the same frame with parts left out and take differences.
+// Every variant is drawn in turn, round after round, so heat and clock changes fall on all of them alike.
+// Differences are estimates. A phone GPU overlaps work, so parts removed together can cost less than their sum.
+const VARIANTS = { full: {}, noSpray: { noSpray: true }, water: { noSpray: true, noSky: true }, flat: { noSpray: true, noSky: true, flat: true }, empty: { noSpray: true, noSky: true, noWater: true }, half: {} };
+export async function gpuBreakdown(wave, { cam, w, rounds = 6, frames = 4, tick, onRound = () => {} }) {
+  const e = wave.engine, gl = e.gl, px = new Uint8Array(4), sum = {}, C = e.canvas, finish = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px), names = Object.keys(VARIANTS), dpr = e.maxDpr(C.clientWidth, C.clientHeight), times = [0.8, 2, 3.2, 4.4];
+  const draw = (name, i) => { const t = w.T + times[i % times.length]; e.only = VARIANTS[name]; e.render(t, wave.view(e.field, cam, t, w.i)); finish(); };
+  for (let r = 0; r < rounds; r++) for (const [i, name] of names.entries()) {
+    await tick(); const d = name === 'half' ? dpr / 2 : dpr, was = C.width; e.resize(C.clientWidth, C.clientHeight, d); draw(name, 0); if (r === 0 || C.width !== was) draw(name, 0); // settle: new program or canvas
+    const s = performance.now(); for (let f = 0; f < frames; f++) draw(name, f); sum[name] = (sum[name] || 0) + performance.now() - s; onRound((r + (i + 1) / names.length) / rounds);
+  }
+  e.only = null; const m = k => sum[k] / (rounds * frames), n = v => +v.toFixed(2);
+  return { total: n(m('full')), shape: n(m('flat') - m('empty')), shading: n(m('water') - m('flat')), spray: n(m('full') - m('noSpray')), sky: n(m('noSpray') - m('water')), fixed: n(m('empty')), halfTotal: n(m('half')), frames: rounds * frames };
+}

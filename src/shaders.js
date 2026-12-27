@@ -70,6 +70,9 @@ in vec2 aP;out vec4 oP;void main(){J j=joints(aP.y);P p=section(j,int(aP.x+.5),a
 export const PARITY_FS = `#version 300 es
 precision mediump float;out vec4 c;void main(){c=vec4(1);}`;
 
+// Same outputs as the water shader's inputs, almost no work: separates the cost of the wave's shape from its shading.
+export const FLAT_FS = `#version 300 es
+precision highp float;in vec3 vPos;in vec3 vN;in vec3 vT;in vec2 vUV;in vec4 vS;in vec4 vK;in vec4 vF;in vec3 vQ;out vec4 o;void main(){o=vec4(fract(vPos.x+vN.x+vT.x+vUV.x+vS.x+vK.x+vF.x+vQ.x),0.,0.,1.);}`;
 export const WATER_VS = `#version 300 es
 ${SURFACE}
 ${NOISE}

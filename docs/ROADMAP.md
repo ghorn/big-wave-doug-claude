@@ -35,6 +35,15 @@ Ideas only. Do not start these without a decision.
 
 Shared pieces, in useful order: the wind field, water velocity below the surface, an open-water sea made of many wave trains, then crossing waves.
 
+## Seeing the place and the physics
+
+Asked for, and being built for the first four breaks. Every later spot needs them too.
+
+- **Coastlines.** The real land behind each break, from open elevation data, lit by the same sun and haze as the sea. Realistic, and worth looking at.
+- **Minimap.** Depth colours and contours, shoreline, rocks and reef, with the live waves, whitewater, wind, swell and viewpoint on top. Later the rider, and gust patches for wingfoiling.
+- **Wind you can see.** Particles carried by the same wind function the wing will feel.
+- **Debug views.** Arrows for water and wind velocity, on the surface and in a slice through the wave; mesh, seafloor and contact points. They draw the numbers the physics returns, not a copy, so a wrong number is visible.
+
 ## Maui: undecided
 
 Candidates, all on the same stretch of north shore: Kanaha (one of the island's most popular wingfoil beaches), Ho'okipa (reef waves, best known for windsurfing) and Kahului Harbor (surf and wingfoil). The Maliko run is a downwind course of about 9.5 to 10 miles along that coast, ending at Kanaha or the harbour, so one long course might cover several of them. A Maui channel crossing would be a separate map. Not checked yet: exact positions, and whether one map can hold them at a useful scale.

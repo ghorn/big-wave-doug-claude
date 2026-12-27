@@ -54,7 +54,7 @@ engine.field.contactMany(points, t, out);
 const o = CONTACT.stride * i, height = out[o + CONTACT.y], roof = out[o + CONTACT.roof]; // roof is Infinity unless body i is inside the barrel
 ```
 
-`CONTACT` also names `nx ny` (surface normal), `u v` (water velocity), `tau` (break clock) and `col` (place on the section, -1 on open water). Points with the same `z` are cheaper next to each other.
+`CONTACT` also names `nx ny nz` (surface normal), `u v` (velocity of the water, bumps included), `depth` (surface to sea floor), `tau` (break clock) and `col` (place on the section, -1 on open water). Points with the same `z` are cheaper next to each other.
 
 `engine.field.water(x, y, z, t)` gives the water at any depth: velocity in three directions, turbulence, depth, or air. See [water velocity](docs/FLOW.md).
 
@@ -62,4 +62,4 @@ const o = CONTACT.stride * i, height = out[o + CONTACT.y], roof = out[o + CONTAC
 
 Surveyed seafloor and rocks for all four breaks are in `src/floor.js`, not drawn yet: [Seafloor](docs/FLOOR.md).
 
-[Water velocity](docs/FLOW.md) · [Wind](docs/WIND.md) · [Seafloor](docs/FLOOR.md) · [Solver](docs/RUST.md) · [Later spots](docs/ROADMAP.md) · [Results and limits](docs/RESULTS.md) · [Sources](docs/SOURCES.md)
+[Water velocity](docs/FLOW.md) · [Bumps](docs/ROUGH.md) · [Wind](docs/WIND.md) · [Seafloor](docs/FLOOR.md) · [Solver](docs/RUST.md) · [Later spots](docs/ROADMAP.md) · [Results and limits](docs/RESULTS.md) · [Sources](docs/SOURCES.md)

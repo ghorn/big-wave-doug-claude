@@ -56,4 +56,4 @@ const o = CONTACT.stride * i, height = out[o + CONTACT.y], roof = out[o + CONTAC
 
 `+x` is shoreward, `+y` up, `+z` to the right facing shore. Units are metres and seconds.
 
-[Results and limits](docs/RESULTS.md) · [Sources](docs/SOURCES.md)
+[Wind](docs/WIND.md) · [Results and limits](docs/RESULTS.md) · [Sources](docs/SOURCES.md)

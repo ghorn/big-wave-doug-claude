@@ -6,10 +6,11 @@ export function patchMesh() { const v = new Float32Array(N * N * 3), ix = []; fo
 export const patchAt = eye => [0, 2].map(i => Math.round(eye[i] / STEP) * STEP); // whole steps, so the bottom does not swim as the eye moves
 const SEA = `uniform sampler2D uFoam;
 uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uDeep,uScat,uAbs;uniform float uExp;uniform vec4 uSea; // murk, depth of the eye, time, L
-vec3 down(float D){return (mix(uHor,uZen,.45)*.8+uSunCol*.8*uSun.y)*exp(-(uAbs+uSea.x)*1.2*8.*(1.-exp(-max(D,0.)/8.)));} // daylight left at a depth; it levels off, or nothing could be seen under a big wave
+const vec3 GREEN=vec3(.75,1.,1.2); // what floats in murky water takes blue first
+vec3 down(float D){return (mix(uHor,uZen,.45)*.8+uSunCol*.8*uSun.y)*exp(-(uAbs+uSea.x*GREEN)*1.2*6.*(1.-exp(-max(D,0.)/6.)));} // daylight left at a depth; it levels off, or nothing could be seen under a big wave
 vec3 sunIn(){return vec3(uSun.xz*.75,sqrt(1.-.5625*(1.-uSun.y*uSun.y))).xzy;}
-vec3 loss(){return uAbs*.8+uSea.x*.7;} // per metre along a line of sight
-vec3 murk(vec3 d){vec3 S=sunIn();float up=d.y*min(uSea.y,1./loss().g);return (uScat*1.15+uDeep*1.5)*down(uSea.y-up)*(.62+.30*d.y+.9*pow(max(dot(d,S),0.),5.));} // water without end in direction d
+vec3 loss(){return uAbs*.8+uSea.x*GREEN*.7;} // per metre along a line of sight
+vec3 murk(vec3 d){vec3 S=sunIn();float up=d.y*min(uSea.y,1./loss().g);return (uScat*1.15+uDeep*1.5+uSea.x*vec3(.30,.24,.17))*down(uSea.y-up)*(.62+.30*d.y+.9*pow(max(dot(d,S),0.),5.));} // water without end in direction d
 float shafts(vec3 d){vec3 S=sunIn(),X=normalize(cross(S,vec3(0,0,1))),Y=cross(S,X);float an=atan(dot(d,Y),dot(d,X))*.15915494; // beams spread from the sun's place
  return 1.+2.2*(texture(uFoam,vec2(an*2.,uSea.z*.012)).b*texture(uFoam,vec2(an*3.+.4,-uSea.z*.017)).b-.25)*max(dot(d,S),0.)*exp(-.12*uSea.y);}
 vec3 through(vec3 c,vec3 d,float dist){return mix(murk(d)*shafts(d),c,exp(-loss()*dist));}`;

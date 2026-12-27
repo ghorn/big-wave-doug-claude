@@ -45,7 +45,9 @@ export class WaveField {
     this.ia = this.atlas.index[b.sec[0]]; this.ib = this.atlas.index[b.sec[1]];
     this.tda = this.atlas.sections[this.ia].td; this.tdb = this.atlas.sections[this.ib].td;
     // The surge that a broken wave turns into. Without one: no hold, and it goes on at swell speed once it is flat.
-    this.surge = b.surge ? { ...b.surge, on: 1 } : { hold: 18, speed: this.C, last: 1e9, edge: 1e4, on: 0 };
+    // A big wave ends up about 6.5 m further in for each metre of L it has over the one before, so close, uneven sets must run faster or they would overtake.
+    const catchUp = (6.5 * Math.abs(s.sets) * (0.9 * b.setDepth + 0.5 * b.jitter) + 0.8) * this.L / (s.period * Math.max(0.2, 1 - Math.abs(s.sets) * b.jitter));
+    this.surge = b.surge ? { ...b.surge, on: 1, speed: Math.min(this.C, Math.max(b.surge.speed, catchUp)) } : { hold: 18, speed: this.C, last: 1e9, edge: 1e4, on: 0 };
     // How many waves behind the newest one can still be standing somewhere on the reef.
     const r = b.reach + b.channel, old = b.surge ? b.surge.hold * Math.sqrt(this.L * 1.2 / G) + b.surge.last : 14 * Math.sqrt(this.L * 1.2 / G); this.before = Math.max(1, Math.ceil(((Math.hypot(r, b.peakWidth) - b.peakWidth) * this.tan / this.C + old) / s.period));
     this.lag = this.slowest(); this.plan = plan(this.atlas); this.flow = flowOf(this.atlas, this.ia, this.ib); this.cache = new Map(); return this;
@@ -81,7 +83,8 @@ export class WaveField {
     const te = softmin(tau, cap, 0.35), late = (tau - softmin(tau, this.surge.hold, 0.35)) * w.tu; // late: seconds as a surge
     const wedge = b.wedge ? 1 + b.wedge * (Math.exp(-((zr / b.wedgeWidth) ** 2)) - 0.35) : 1;
     o.tau = tau; o.te = te; o.open = open; o.along = along; o.xr = xr - b.wrap * zr * zr;
-    this.life(tau, open, late, z, o); o.amp = wedge * (1 - 0.45 * open) * mix(0.62, 1, smooth(-13, -2.5, tau)) * o.life;
+    this.life(tau, open, late, z, o); if (b.beach) { const e = b.beach[0] + b.beach[1] * z, X = o.xr + w.L * Math.min(1.05 * tau, 0.66 + 0.745 * tau), f = 1 - smooth(e - mix(18, 45, smooth(1.5, 4, tau)), e + 8, X); o.life *= f; o.push *= f; } // where the crest is, to about 0.2 L
+    o.amp = wedge * (1 - 0.45 * open) * mix(0.62, 1, smooth(-13, -2.5, tau)) * o.life;
     o.shift = this.C * w.tu * (Math.min(te + T_PRE, 0) + (tau - te)) - (this.surge.on ? this.C * late - this.run(late, Math.sqrt(G * w.L)) : 0);
     return o;
   }
@@ -93,8 +96,8 @@ export class WaveField {
   }
   // Metres a surge has run after s seconds. sp is sqrt(g L). Once flat it goes back to swell speed, so that waves stay in order.
   run(s, sp) { const S = this.surge; return S.speed * s + (0.8 * sp - S.speed) * SETTLE * (1 - Math.exp(-s / SETTLE)) + (this.C - S.speed) * Math.max(0, s - S.last); }
-  // 1 inside a wave's strip, 0 at the joints with its neighbours, where both must agree on the wind chop.
-  fade(j, x) { return smooth(0, 0.8 * (j.crest - j.rear), x - j.rear) * smooth(0, 0.8 * (j.front - j.crest), j.front - x); }
+  // How far the wind chop moves with the water: 1 inside a wave's strip, 0 at the joints with its neighbours, where both must agree on it, and 0 once the wave is gone.
+  fade(j, x) { return j.life * smooth(0, 0.8 * (j.crest - j.rear), x - j.rear) * smooth(0, 0.8 * (j.front - j.crest), j.front - x); }
   // Alongshore position where the break clock reads tau on the down-the-line side (inverse of clock(), without its ragged term).
   peelZ(w, t, tau, { min = 0, max = this.def.reach } = {}) {
     const b = this.def, along = this.C * (t - w.T - tau * w.tu) / this.tan, d = Math.max(0, along) + b.peakWidth, zr = clamp(Math.sqrt(d * d - b.peakWidth ** 2), min, max);

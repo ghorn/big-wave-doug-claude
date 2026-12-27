@@ -5,6 +5,7 @@
 // water.absorb and water.murk: light lost per metre to the water and to what floats in it. Assumed, chosen for the look of each place: no optical survey was used. bed: depth drawn until the seafloor has loaded. swash: foam where the water ends, 0 to 1 (assumed).
 // surge: whitewater that runs on over a shallow bottom. hold: clock at which the broken shape stops changing and only shrinks. speed: m/s it settles to, about sqrt(g depth) for 7 to 10 m of water.
 // last: seconds until it is gone. edge: from this z on, over 70 m, the bottom is too deep to keep it alive (Mavericks' sand channel). Sizes and times are assumed, speeds and edge read off the map.
+// beach: the waterline as x = beach[0] + beach[1] z, read off the map, where it lies within reach of the broken wave. Broken waves shrink over the last 45 m before it, others over the last 18 m, so none stands on dry sand.
 export const BREAKS = {
   teahupoo: {
     name: "Teahupo'o", place: 'Tahiti · left · coral slab', sec: ['teahupoo-a', 'teahupoo-b'],
@@ -18,7 +19,7 @@ export const BREAKS = {
     name: 'Pipeline', place: "O'ahu · left · limestone reef", sec: ['pipeline-a', 'pipeline-b'],
     dir: -1, angle: 38, back: 0.9, peakWidth: 10, reach: 165, channel: 20, wrap: 0.0004,
     scale: 10.5, period: 14, setSize: 5, setDepth: 0.28, jitter: 0.14, hollow: 0.5, wind: 9,
-    chop: 0.07, foamLife: 6.5, bed: 3.4, swash: 0.8,
+    chop: 0.07, foamLife: 6.5, bed: 3.4, swash: 0.8, beach: [100, -0.6],
     water: { deep: [0.003, 0.022, 0.040], scatter: [0.014, 0.145, 0.185], absorb: [0.46, 0.09, 0.07], murk: 0.06 },
     sky: { sunAz: 160, sunEl: 17, zenith: [0.12, 0.25, 0.50], horizon: [0.88, 0.70, 0.52], sun: [1.0, 0.78, 0.50], haze: 0.42, cloud: 0.38, land: 'oahu' },
   },

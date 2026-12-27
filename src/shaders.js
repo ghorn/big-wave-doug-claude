@@ -23,10 +23,11 @@ uniform vec4 uB1;                        // reach channel wrap C
 uniform vec4 uB2;                        // wedge wedgeWidth layerA layerB
 uniform vec4 uB3;                        // chop k sqrt(k) time
 uniform vec4 uB4;                        // surge: hold speed last (0: none) edge
+uniform vec3 uB5;                        // beach: x z-slope on
 uniform vec4 uW[3];                      // prev,self,next: t-T, L, tu, zp
 uniform vec4 uV[3];                      // m seed td index
 const int META=${META};const float CREST=${f(LM.crest)},TIP=${f(LM.tip)},CAVE=${f(LM.cave)},TOE=${f(LM.toe)},LAST=${f(COLS - 1)};
-struct J{float te,tau,xr,shift,amp,open,push,row,crest,front,rear;vec4 meta;};
+struct J{float te,tau,xr,shift,amp,open,push,life,row,crest,front,rear;vec4 meta;};
 struct Prev{float crest,xr,open,te,foam;};
 float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
 float softmin(float a,float b,float k){float d=abs(a-b)/k;return min(a,b)-k*log(1.+exp(-d));}
@@ -47,19 +48,19 @@ J clockLite(int k,float z){ // everything that needs no texture
  if(uB4.z>0.){float s=(j.tau-softmin(j.tau,uB4.x,.35))*w.z,p=pow(max(0.,1.-s/uB4.z),.6),keep=a+(1.-a)*(1.-ss(uB4.w,uB4.w+70.,z))*(1.-ss(.02,.4,j.open));j.push=keep*p;life=keep*p*p;
   lost=uB1.w*s-uB4.y*s-(.8*sqrt(9.81*w.y)-uB4.y)*${f(SETTLE)}*(1.-exp(-s/${f(SETTLE)}))-(uB1.w-uB4.y)*max(0.,s-uB4.z);}
  float g=zr/uB2.y,wedge=uB2.x>0.?1.+uB2.x*(exp(-g*g)-.35):1.;
- j.xr=xr-uB1.z*zr*zr;
+ j.xr=xr-uB1.z*zr*zr;if(uB5.z>0.){float e=uB5.x+uB5.y*z,q=1.-ss(e-mix(18.,45.,ss(1.5,4.,j.tau)),e+8.,j.xr+w.y*min(1.05*j.tau,.66+.745*j.tau));life*=q;j.push*=q;}
  j.amp=wedge*(1.-.45*j.open)*mix(.62,1.,ss(-13.,-2.5,j.tau))*life;
- j.shift=uB1.w*w.z*(min(j.te+${f(T_PRE)},0.)+(j.tau-j.te))-lost;
+ j.life=life;j.shift=uB1.w*w.z*(min(j.te+${f(T_PRE)},0.)+(j.tau-j.te))-lost;
  j.row=rowOf(j.te,v.z);return j;}
 J clock(int k,float z){vec4 w=uW[k],v=uV[k];J j=clockLite(k,z);j.meta=atlas0(META,j.row,v.x);j.crest=j.xr+j.shift+w.y*j.meta.x;return j;}
 // How white the water still is: fades with the break clock, or with the surge where there is one.
-float white(J j,float from,float to,float from0){return max(1.-ss(from,to,j.tau-from0),uB4.z>0.?.9*ss(0.,.75,j.push)*ss(uB4.x-1.,uB4.x+1.,j.tau):0.);}
+float white(J j,float from,float to,float from0){return max(1.-ss(from,to,j.tau-from0),uB4.z>0.?.9*ss(0.,.4,j.push)*ss(uB4.x-1.,uB4.x+1.,j.tau):0.);}
 Prev prevClock;
 J joints(float z){J j=clock(1,z),p=clock(0,z);prevClock=Prev(p.crest,p.xr,p.open,p.te,white(p,9.,14.,0.));j.front=.5*(j.crest+p.crest);j.rear=.5*(j.crest+clock(2,z).crest);return j;}
 float chop(vec2 p,out vec2 g){
  float k=uB3.y,q=uB3.z,t=uB3.w;vec4 kx=vec4(.31,.22,-.63,.55)*k,kz=vec4(.12,-.41,.37,.86)*k,a=vec4(.42,.30,.20,.14)*uB3.x;
  vec4 ph=kx*p.x+kz*p.y+vec4(1.55,-1.9,2.5,-3.1)*t*q,c=cos(ph)*a;g=vec2(dot(c,kx),dot(c,kz));return dot(sin(ph),a);}
-float fade(J j,float x){return ss(0.,.8*(j.crest-j.rear),x-j.rear)*ss(0.,.8*(j.front-j.crest),j.front-x);}
+float fade(J j,float x){return j.life*ss(0.,.8*(j.crest-j.rear),x-j.rear)*ss(0.,.8*(j.front-j.crest),j.front-x);}
 struct P{vec2 p;float row,label;};
 P section(J j,int col,float z){
  vec4 w=uW[1],v=uV[1];float g=(float(col)-TIP)/7.,s=1./sqrt(w.y/10.);
@@ -96,7 +97,7 @@ void main(){
   P a=section(j,max(col-1,0),z),b=section(j,min(col+1,int(LAST)),z);float e=.02*L;J je=clock(1,z+e);je.front=j.front+je.crest-j.crest;je.rear=j.rear+je.crest-j.crest;P q=section(je,col,z+e);
   vec2 ds=b.p-a.p;float l=max(length(ds),1e-4);if(l<1e-3*L)ds=(c<30.||c>TOE||j.te>v.z+2.||j.amp<.25?vec2(1e-2,0.):vec2(1e-3,-1e-2))*L*.1,l=length(ds);
   stretch=clamp((labelAt(b,min(col+1,int(LAST)))-labelAt(a,max(col-1,0)))/l,.12,1.6);T=vec3(ds/l,0);
-  vec3 dz=vec3(q.p-p.p,e);N=normalize(cross(dz,vec3(ds,0)));pos=vec3(p.p,z);label=p.label;aux=aux0;}
+  vec3 dz=vec3(q.p-p.p,e);N=normalize(cross(dz,vec3(ds,0)));pos=vec3(p.p,z);label=p.label;aux=mix(aux,aux0,j.life);} // a wave that has sunk away shades nothing
  // ---- foam state from the break clock ----
  float post=j.te-v.z,reefOn=1.-ss(.25,.75,j.open),sp=sqrt(9.81*L),tq=w.x*sp/L;
  float dx=pos.x-j.crest,dC=dx/L,cb=.72*sp,dist=pos.x-(j.xr+j.shift+L*(j.meta.x+j.meta.z)),pb=post,rg=1.;
@@ -164,7 +165,7 @@ vec4 land(vec3 d){ // colour, coverage. Far land only, painted on the horizon ri
   float k=smoothstep(h2+px,h2-px,e);c=mix(c,mix(vec3(.012,.048,.018),fog,.10)*(.6+.8*t),k);c=mix(c,vec3(.010,.032,.012),smoothstep(h3+px,h3-px,e));}
  else if(L==2){ // low ridge inland; palms along the top of the beach, where the map puts it
   float h=(.020+.050*ridge(az,3.,21.))*sh;vec2 w=d.xz/length(d.xz);float s=(uRow.z-dot(uRow.xy,uAt.xz))/dot(uRow.xy,w),u=(dot(uAt.xz,vec2(-uRow.y,uRow.x))+s*dot(w,vec2(-uRow.y,uRow.x)))*.005,ee=(uAt.y+e*s-uRow.w)*.005,q=px*abs(s)*.005,pm=.016+.010*vn2(vec2(u*95.,2.))+.004*vn2(vec2(u*320.,7.)); // drawn in units of 200 m
-  cov=smoothstep(h+px,h-px,e);c=mix(mix(vec3(.06,.09,.05),vec3(.12,.13,.07),ridge(az,40.,1.)),fog,.5);
+  cov=smoothstep(h+px,h-px,e);c=mix(mix(vec3(.022,.045,.022),vec3(.055,.075,.035),ridge(az,40.,1.)),fog,.10);
   float k=0.;if(s>0.&&s<4e3&&ee<.09){k=max(smoothstep(pm+q,pm-q,ee),max(palms(u,ee,23.,.3,q),palms(u,ee,37.,.7,q)));}
   c=mix(c,mix(vec3(.022,.038,.018)*(.7+.7*vn2(vec2(u*300.,ee*300.))),fog,clamp(s/6e3,0.,.6)),k);cov=max(cov,k);}
  else if(L==3){float h=(.012+.050*ridge(az,2.2,4.))*sh;cov=smoothstep(h+px,h-px,e);c=mix(vec3(.05,.07,.06)*(.7+.6*ridge(az*3.+e*4.,20.,3.)),fog,.45);} // coast range

@@ -111,7 +111,7 @@ test('no speed blows up, and air is air, also where drawn sheets cross', t => {
   for (const k of KEYS) { const r = rng(9), o = {}; let top = 0, side = 0, n = 0, f; for (let i = 0; i < 3000; i++) { if (i % 60 === 0) f = field(k, i % 120 ? { size: 0.5 + r() * 1.1, period: 9 + r() * 15, angle: 22 + 48 * r(), hollow: r(), wind: 25 * r(), sets: 1.5 * r(), seed: 1 + Math.floor(99 * r()) } : {});
     const w = f.wave(3 + Math.floor(r() * 5)), z = (r() - 0.5) * 2.2 * f.def.reach, s = i % 2 ? timeOf(f, w, z, w.td + r() * 1.5) : timeOf(f, w, z, -3 + r() * (w.td + 9)), x = f.crestX(w, z, s) + (r() * 2.5 - 0.7) * w.L, h = f.layers(x, z, s), bed = f.water(x, -1e6, z, s, o).bed;
     for (let m = 0; m < 25; m++) { const y = bed + (h[0].y + 0.02 * w.L - bed) * (m + r()) / 25; f.water(x, y, z, s, o); let inside = 0; for (const q of h) if (q.y >= y) inside += q.up ? 1 : -1; assert.equal(o.air, inside <= 0); assert.ok(o.air ? o.depth <= 0 : o.depth >= 0); if (o.air) continue; n++; top = Math.max(top, Math.hypot(o.u, o.v) / Math.sqrt(G * f.owner(x, z, s).w.L)); side = Math.max(side, Math.abs(o.w) / Math.sqrt(G * f.owner(x, z, s).w.L)); } }
-    t.diagnostic(`${k}: ${n} points, fastest ${top.toFixed(2)}, along the wave ${side.toFixed(2)}`); assert.ok(top < 3 && side < 1.8, `${k} ${top} ${side}`); }
+    t.diagnostic(`${k}: ${n} points, fastest ${top.toFixed(2)}, along the wave ${side.toFixed(2)}`); assert.ok(top < 3 && side < 1.5, `${k} ${top} ${side}`); }
 });
 // With w: the surface must move with the water in three dimensions, y_t + u y_x + w y_z = v. Along the reef, before landing. A w that is not matched by a smaller u fails this.
 test('the surface moves with the water in three dimensions', t => {

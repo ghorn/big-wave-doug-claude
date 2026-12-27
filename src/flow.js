@@ -43,7 +43,7 @@ export function flowOf(atlas, ...want) { // want: the sections about to be used;
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const q = r - ROW_T, j = q * COLS + c, u = at(r, c, 2) - (f && q >= 0 ? f.ex[j] : 0), v = at(r, c, 3) - (f && q >= 0 ? f.ey[j] : 0); F[(o + r * COLS + c) * 4] = u; F[(o + r * COLS + c) * 4 + 1] = v; T[(o + r * COLS + c) * 2 + 1] = f && q >= 0 ? f.turb[q * COLS + c] : 0;
     }
-    // Rate of change of the potential at a fixed point. Computed rows: differenced from row to row, and it then agrees with Bernoulli's law at zero pressure.
+    // Rate of change of the potential at a fixed point. Computed rows: Bernoulli's law at zero pressure for the potential, which differences from row to row agree with to 1-3%; those differences for the stream function.
     // Broken rows: that of a shape moving at the crest's speed, -speed * (u - iv).
     for (let r = 0; r <= ROW_T; r++) { // potential and stream function by adding up from the still water in front
       const k = r * COLS, x0 = at(r, 0, 0), x1 = at(r, COLS - 1, 0), xc = at(r, META, 0);
@@ -52,10 +52,10 @@ export function flowOf(atlas, ...want) { // want: the sections about to be used;
     }
     for (let r = 0; r < ROWS; r++) { const a = Math.max(0, r - 8), b = Math.min(ROWS - 1, r + 8); C[s * ROWS + r] = (at(b, META, 0) - at(a, META, 0)) / (tau[b] - tau[a]); }
     for (let r = 0; r < ROWS; r++) {
-      const q = Math.min(r, ROW_T), k = ss(0, 0.8, tau[r] - tau[ROW_T]), i0 = Math.max(r > ROW_T ? ROW_T : 0, r - 8), i1 = Math.min(r > ROW_T ? ROWS - 1 : ROW_T, r + 8), speed = (at(i1, META, 0) - at(i0, META, 0)) / (tau[i1] - tau[i0]);
+      const q = Math.min(r, ROW_T), k = ss(0, 0.3, tau[r] - tau[ROW_T]), i0 = Math.max(r > ROW_T ? ROW_T : 0, r - 8), i1 = Math.min(r > ROW_T ? ROWS - 1 : ROW_T, r + 8), speed = (at(i1, META, 0) - at(i0, META, 0)) / (tau[i1] - tau[i0]);
       for (let c = 0; c < COLS; c++) {
         const e = (o + r * COLS + c) * 4, E = (o + q * COLS + c) * 4, u = F[E], v = F[E + 1], mx = k < 1 ? rate(m => at(m, c, 0) + at(m, META, 0), q) : 0, my = k < 1 ? rate(m => at(m, c, 1), q) : 0, ex = f && r > ROW_T ? f.ex[(r - ROW_T) * COLS + c] : 0;
-        F[e + 2] = -speed * F[e]; F[e + 3] = speed * F[e + 1]; if (k < 1) { F[e + 2] = mix(rate(m => phi[m * COLS + c], q) - mx * u - my * v, F[e + 2], k); F[e + 3] = mix(rate(m => psi[m * COLS + c], q) - my * u + mx * v, F[e + 3], k); } T[(o + r * COLS + c) * 2] = F[e + 2] - speed * ex;
+        F[e + 2] = -speed * F[e]; F[e + 3] = speed * F[e + 1]; if (k < 1) { F[e + 2] = mix(-0.5 * (u * u + v * v) - at(q, c, 1), F[e + 2], k); F[e + 3] = mix(rate(m => psi[m * COLS + c], q) - my * u + mx * v, F[e + 3], k); } T[(o + r * COLS + c) * 2] = F[e + 2] - speed * ex;
       }
       if (f) for (let b = 0; b < NBED; b++) { const j = (ob + r * NBED + b) * 2, i = q * NBED + b, u = f.bu[i], g = slope(sec, xb[i]), mx = k < 1 ? rate(m => xb[m * NBED + b], q) : 0; B[j] = f.bu[r * NBED + b]; B[j + 1] = -speed * B[j]; if (k < 1) B[j + 1] = mix(rate(m => pb[m * NBED + b], q) - mx * u * (1 + g * g), B[j + 1], k); }
     }

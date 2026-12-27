@@ -8,13 +8,13 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b 
 // names: map position (not the wave's axes, so they stay put if the wave is moved), text, kind.
 // tides: Pillar Point Harbor and Waialua Bay are NOAA's mean lower low and higher high water (stations 9414131 and 1612668). Teahupo'o and Nazaré are round figures from general knowledge.
 export const CHARTS = {
-  teahupoo: { small: [-300, 290, -330, 160], large: [-480, 900, -620, 640], tides: [-0.15, 0.15], levels: [2, 5, 10, 20, 30, 50, 100, 200, 300], few: [10, 50, 200],
+  teahupoo: { small: [-300, 290, -330, 160], large: [-480, 900, -620, 640], tides: [-0.15, 0.15], levels: [2, 5, 10, 20, 30, 50, 100, 200, 300], few: [10, 50, 200], credit: 'Shom 2023 (Licence Ouverte 2.0)',
     names: [[250, -210, 'Pass', 'water'], [560, 330, 'Lagoon', 'water'], [-560, 60, 'Outer slope', 'water']] },
-  pipeline: { small: [-330, 170, -300, 115], large: [-470, 260, -400, 400], tides: [-0.28, 0.31], levels: [1, 2, 3, 4, 5, 6, 8, 10, 12, 14], few: [3, 5, 10],
+  pipeline: { small: [-330, 170, -300, 115], large: [-470, 260, -400, 400], tides: [-0.28, 0.31], levels: [1, 2, 3, 4, 5, 6, 8, 10, 12, 14], few: [3, 5, 10], credit: 'USACE',
     names: [[168, 20, "'Ehukai Beach", 'land']] },
-  mavericks: { small: [-330, 700, -560, 380], large: [-270, 770, -625, 425], tides: [-0.91, 0.80], levels: [2, 5, 10, 15, 20, 25], few: [5, 10, 20],
+  mavericks: { small: [-330, 700, -560, 380], large: [-270, 770, -625, 425], tides: [-0.91, 0.80], levels: [2, 5, 10, 15, 20, 25], few: [5, 10, 20], credit: 'USGS',
     names: [[365, -132, 'Sail Rock', 'rock'], [560, -520, 'Pillar Point', 'land']] },
-  nazare: { small: [-420, 1090, -760, 500], large: [-860, 1100, -960, 1160], tides: [0.4, 3.6], levels: [2, 5, 10, 15, 20, 25, 30, 50, 75, 100, 125, 150], few: [10, 20, 50, 100],
+  nazare: { small: [-420, 1090, -760, 500], large: [-860, 1100, -960, 1160], tides: [0.4, 3.6], levels: [2, 5, 10, 15, 20, 25, 30, 50, 75, 100, 125, 150], few: [10, 20, 50, 100], credit: 'EMODnet Bathymetry 2024 (CC BY 4.0), Direção-Geral do Território (CC BY)',
     names: [[760, -620, 'Praia do Norte', 'land'], [902, 284, 'Fort and lighthouse', 'land'], [120, 860, 'Nazaré Canyon', 'water']] },
 };
 export const chartOf = (key, floor) => { // a place without its own entry shows its whole seafloor

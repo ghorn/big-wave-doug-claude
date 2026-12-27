@@ -16,12 +16,12 @@ export class WaveEngine {
     this.debug = 0; this.exposure = 0.92; this.fog = 0; this.stats = {}; this.focusZ = 0; this.sprayOn = true; this.wakeOn = false;
     this.programs = {
       water: this.program(S.WATER_VS, S.WATER_FS, ['aG']), sky: this.program(S.SKY_VS, S.SKY_FS, ['aP']), env: this.program(S.SKY_VS, S.ENV_FS, ['aP']),
-      detail: this.program(S.SKY_VS, S.DETAIL_FS, ['aP']), foam: this.program(S.SKY_VS, S.FOAM_FS, ['aP']), spray: this.program(S.SPRAY_VS, S.SPRAY_FS, ['aQ']), wake: this.program(S.SKY_VS, S.WAKE_FS, ['aP']),
+      detail: this.program(S.SKY_VS, S.DETAIL_FS, ['aP']), foam: this.program(S.SKY_VS, S.FOAM_FS, ['aP']), billow: this.program(S.SKY_VS, S.BILLOW_FS, ['aP']), spray: this.program(S.SPRAY_VS, S.SPRAY_FS, ['aQ']), wake: this.program(S.SKY_VS, S.WAKE_FS, ['aP']),
     };
     this.tri = this.vao([[0, new Float32Array([-1, -1, 3, -1, -1, 3]), 2]]);
     this.quad = this.vao([[0, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), 2]]);
     this.tex = { a0: this.atlasTex(), a1: this.atlasTex() }; this.slots = []; this.slotOf = new Map();
-    this.tex.detail = this.bakeTex(512, 512, this.programs.detail); this.tex.foam = this.bakeTex(1024, 1024, this.programs.foam);
+    this.tex.detail = this.bakeTex(512, 512, this.programs.detail); this.tex.foam = this.bakeTex(1024, 1024, this.programs.foam); this.tex.billow = this.bakeTex(512, 512, this.programs.billow);
     this.wake = [0, 1].map(() => this.target(256, 256, true)); this.wakeHit = [0, 0, 1, 0]; this.wakeOrigin = [0, 0]; this.wakeSize = 60;
     this.setQuality(opts.quality || 'high'); this.setBreak(this.field.key, opts.settings);
   }
@@ -60,12 +60,12 @@ export class WaveEngine {
       const n = cols.length, v = new Float32Array(n * rows * 2), ix = new Uint32Array((n - 1) * (rows - 1) * 6); let k = 0; for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) { v[(r * n + i) * 2] = cols[i]; v[(r * n + i) * 2 + 1] = r / (rows - 1) * 2 - 1; }
       // Triangles are grouped by alongshore block (one contiguous index range each, so blocks can be culled) and by narrow column bands inside it, so transformed vertices are reused.
       const groups = []; for (let g = 0; g < GROUPS; g++) { const r0 = Math.round(g * (rows - 1) / GROUPS), r1 = Math.round((g + 1) * (rows - 1) / GROUPS), start = k; for (let c = 0; c < n - 1; c += BAND) for (let r = r0; r < r1; r++) for (let i = c; i < Math.min(n - 1, c + BAND); i++) { const a = r * n + i; ix.set([a, a + 1, a + n, a + 1, a + n + 1, a + n], k); k += 6; } groups.push({ k0: r0 / (rows - 1) * 2 - 1, k1: r1 / (rows - 1) * 2 - 1, start, n: k - start, r0, r1 }); }
-      return { vao: this.vao([[0, v, 2]], ix), bufs: this.made, n: ix.length, tris: ix.length / 3, verts: n * rows, groups }; };
+      return { vao: this.vao([[0, v, 2]], ix), bufs: this.made, step: 2 / (rows - 1), n: ix.length, tris: ix.length / 3, verts: n * rows, groups }; };
     this.meshes = [mesh(c.rows, c.near), mesh(c.rows >> 1, 2), mesh(Math.max(60, c.rows >> 2), 5)];
   }
   // Contiguous runs of alongshore blocks whose bounding box can touch the view.
   visible(wv, m, t, vp, zc, inner, last, first) {
-    const F = this.field, L = wv.L, up = 1.25 * L * (1 + (F.def.wedge || 0)) + 3 * F.def.chop, dn = -0.35 * L - 3 * F.def.chop, runs = [], zAt = k => zc + inner * k + 6500 * k ** 7, J = {}; let run = null;
+    const F = this.field, L = wv.L, up = 1.25 * L * (1 + (F.def.wedge || 0)) + 3 * F.def.chop, dn = -0.35 * L - 3 * F.def.chop, runs = [], zAt = k => zc + inner * (S.GRID[0] * k + S.GRID[1] * k ** 3) + S.GRID[2] * k ** 7, J = {}; let run = null;
     const ends = k => { F.joints(wv, zAt(k), t, J); return [last ? Math.min(J.rear, J.crest) - 9000 : J.rear, first ? J.front + 9000 : J.front]; }; let a = ends(-1);
     for (const g of m.groups) { const mid = ends((g.k0 + g.k1) / 2), b = ends(g.k1), pad = 1.5 * L, x0 = Math.min(a[0], b[0], mid[0]) - pad, x1 = Math.max(a[1], b[1], mid[1]) + pad, z0 = zAt(g.k0), z1 = zAt(g.k1); a = b; let out = 63;
       for (let c = 0; c < 8 && out; c++) { const x = c & 1 ? x1 : x0, y = c & 2 ? up : dn, z = c & 4 ? z1 : z0, X = vp[0] * x + vp[4] * y + vp[8] * z + vp[12], Y = vp[1] * x + vp[5] * y + vp[9] * z + vp[13], Z = vp[2] * x + vp[6] * y + vp[10] * z + vp[14], W = vp[3] * x + vp[7] * y + vp[11] * z + vp[15]; out &= (X < -W) | (X > W) << 1 | (Y < -W) << 2 | (Y > W) << 3 | (Z < -W) << 4 | (Z > W) << 5; }
@@ -108,22 +108,23 @@ export class WaveEngine {
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
     // water strips
     const P = this.programs.water, u = P.u; gl.useProgram(P.p); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
-    this.bind(P, [['uA0', this.tex.a0, 1], ['uA1', this.tex.a1, 1], ['uDet', this.tex.detail], ['uFoam', this.tex.foam], ['uEnv', this.env.t], ['uWake', this.wake[0].t]]);
+    this.bind(P, [['uA0', this.tex.a0, 1], ['uA1', this.tex.a1, 1], ['uDet', this.tex.detail], ['uFoam', this.tex.foam], ['uBil', this.tex.billow], ['uEnv', this.env.t], ['uWake', this.wake[0].t]]);
     gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); this.breakUniforms(u, t); this.sky(u, t); gl.uniform1f(u.uExp, this.exposure);
     const w = b.water; gl.uniform3fv(u.uDeep, w.deep); gl.uniform3fv(u.uScat, w.scatter); gl.uniform3fv(u.uAbs, w.absorb); gl.uniform3fv(u.uBot, w.bottom); gl.uniform4f(u.uM, w.clarity, b.bed, F.L, F.s.wind); gl.uniform4f(u.uT, t, this.L.p[0], this.debug, b.lagoon); gl.uniform4f(u.uWk, this.wakeOrigin[0], this.wakeOrigin[1], 1 / this.wakeSize, this.wakeOn ? 1 : 0);
-    const inner = Math.max(b.reach * 1.25, 10 * F.L), zc = Math.max(-b.reach, Math.min(b.reach, this.focusZ)); gl.uniform4f(u.uGrid, zc, inner, 6500, b.foamLife);
+    const inner = Math.max(b.reach * 1.25, 10 * F.L), dz = inner * S.GRID[0] * this.meshes[0].step, zc = Math.round(Math.max(-b.reach, Math.min(b.reach, this.focusZ)) / dz) * dz; // whole rows, so the mesh does not swim through the foam as the view moves
     let tris = 0; const spray = []; this.drawn = [];
     waves.forEach((wv, k) => {
-      const j = F.clock(wv, wv.zp, t), j2 = F.clock(wv, b.dir * b.reach * 0.8, t); const hot = j.te > -3 && j2.te < 5, m = this.meshes[hot ? 0 : j.te > -9 ? 1 : 2]; if (j.te > -0.6 && j2.te < 12) spray.push(wv);
+      const j = F.clock(wv, wv.zp, t), j2 = F.clock(wv, b.dir * (b.reach - b.channel), t); const hot = j.te > -3 && j2.te < wv.td + 8.5, // full detail until the billows have flattened (old in WATER_VS)
+        m = this.meshes[hot ? 0 : j.te > -9 ? 1 : 2]; if (j.te > -0.6 && j2.te < 12) spray.push(wv);
       const runs = this.visible(wv, m, t, vp, zc, inner, k === waves.length - 1, k === 0); this.drawn.push({ wv, m, runs }); if (!runs.length) return;
-      this.waveUniforms(u, wv, t); gl.uniform2f(u.uOuter, k === waves.length - 1 ? 1 : 0, k === 0 ? 1 : 0); gl.bindVertexArray(m.vao); for (const r of runs) { gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, r.start * 4); tris += r.n / 3; }
+      this.waveUniforms(u, wv, t); gl.uniform4f(u.uGrid, zc, inner, m.step, b.foamLife); gl.uniform2f(u.uOuter, k === waves.length - 1 ? 1 : 0, k === 0 ? 1 : 0); gl.bindVertexArray(m.vao); for (const r of runs) { gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, r.start * 4); tris += r.n / 3; }
     });
     // sky behind everything
     const K = this.programs.sky; gl.useProgram(K.p); this.sky(K.u, t); gl.uniform1f(K.u.uExp, this.exposure); gl.uniformMatrix4fv(K.u.uInv, false, inv); gl.bindVertexArray(this.tri); gl.drawArrays(gl.TRIANGLES, 0, 3);
     let parts = 0;
     if (this.sprayOn && !this.debug) { const R = this.programs.spray, r = R.u; gl.useProgram(R.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); this.bind(R, [['uA0', this.tex.a0, 1], ['uA1', this.tex.a1, 1], ['uFoam', this.tex.foam]]); this.breakUniforms(r, t); gl.uniform3fv(r.uSunCol, this.L.sunCol); gl.uniform3fv(r.uZen, this.L.zen); gl.uniform3fv(r.uHor, this.L.hor); gl.uniform1f(r.uExp, this.exposure); gl.uniformMatrix4fv(r.uVP, false, vp); gl.uniform3f(r.uRight, view[0], view[4], view[8]); gl.uniform3f(r.uUp, view[1], view[5], view[9]); gl.uniform3fv(r.uEye, cam.eye);
       const z0 = -b.reach * 1.05, z1 = b.reach * 1.05; gl.uniform4f(r.uP, z0, z1, F.s.wind, this.q.spray); gl.bindVertexArray(this.quad); for (const wv of spray) { let bound = false, first = 0; const cells = 32, td = wv.td;
-        for (const [share, sel, from, to] of [[0.34, 0.1, -0.35, 1.05 * td + 2.68], [0.40, 0.5, td - 0.04, td + 3.68], [0.10, 0.8, td + 0.5, td + 2.59], [0.16, 0.9, td + 1, td + 8.89]]) { const per = Math.round(this.q.spray * share / cells);
+        for (const [share, sel, from, to] of [[0.28, 0.1, -0.35, 1.05 * td + 2.68], [0.64, 0.5, td - 0.04, td + 3.68], [0.10, 0.8, td + 0.5, td + 2.59], [0.22, 0.9, td + 1, td + 8.89]]) { const per = Math.round(this.q.spray * share / cells);
           for (const [c, n] of this.sprayRuns(wv, t, from, to, cells)) { if (!bound) { this.waveUniforms(r, wv, t); bound = true; } gl.uniform4f(r.uK, first + c * per, c, per, sel); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n * per); parts += n * per; } first += cells * per; } } gl.depthMask(true); gl.disable(gl.BLEND); }
     if (q) { gl.endQuery(this.timer.TIME_ELAPSED_EXT); this.queries.push(q); }
     while (this.queries.length && gl.getQueryParameter(this.queries[0], gl.QUERY_RESULT_AVAILABLE)) { const d = this.queries.shift(); if (!gl.getParameter(this.timer.GPU_DISJOINT_EXT)) { this.gpuMs = gl.getQueryParameter(d, gl.QUERY_RESULT) / 1e6; this.onGpu && this.onGpu(this.gpuMs); } gl.deleteQuery(d); }

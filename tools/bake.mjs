@@ -10,6 +10,8 @@ const root = new URL('..', import.meta.url), CH = 8; // X Y u v | label thicknes
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, f) => a + (b - a) * f;
 const BACK = 5.2, FRONT = 5.0;
 const TUBE = { teahupoo: 1.7, pipeline: 1.35, mavericks: 0.95, nazare: 0.7 };
+const SPLASH = { teahupoo: 0.75, pipeline: 0.62, mavericks: 0.55, nazare: 0.42 }; // authored: height of the splash-up over the crest height
+const LIP = { teahupoo: 0.035, pipeline: 0.016, mavericks: 0.022, nazare: 0.008 }; // authored: extra thickness of the falling lip, on its outer side. The solved sheet is thinner than the real slabs.
 
 function pchip(X, Y) { // monotone cubic
   const n = X.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d.push((Y[i + 1] - Y[i]) / (X[i + 1] - X[i]));
@@ -53,6 +55,9 @@ function bake(sec) {
       const q = map(c), X = at(g[0], s, q), w = ss(0, 10, c) * ss(COLS - 1, COLS - 10, c);
       put(r, c, 0, X - xc); put(r, c, 1, at(g[1], s, q) * w); put(r, c, 2, at(g[2], s, q)); put(r, c, 3, at(g[3], s, q)); put(r, c, 4, at(g[4], s, q) - X);
     }
+    const thick = LIP[sec.key.split('-')[0]] * ss(-0.5, 0.3, tau);
+    if (thick > 0) { const X = Array.from({ length: COLS }, (_, c) => get(r, c, 0)), Y = Array.from({ length: COLS }, (_, c) => get(r, c, 1));
+      for (let c = LM.crest + 1; c < LM.tip + 3; c++) { const gx = X[c + 1] - X[c - 1], gy = Y[c + 1] - Y[c - 1], k = thick * ss(LM.crest, LM.tip - 14, c) * ss(LM.tip + 3, LM.tip - 5, c) / (Math.hypot(gx, gy) || 1); put(r, c, 0, X[c] - gy * k); put(r, c, 1, Y[c] + gx * k); put(r, c, 4, get(r, c, 4) + gy * k); } }
     put(r, META, 0, xc + Math.sqrt(1 + sec.H) * Math.min(0, tv + tau)); put(r, META, 1, yc); // steady translation before the tank starts
   }
   // Zero the vertical-crossing location: x = 0 where the face first goes vertical.
@@ -65,27 +70,29 @@ function bake(sec) {
   const cTD = (get(R, META, 0) - get(R - 6, META, 0)) / (tauOf(R, td) - tauOf(R - 6, td)), cB = Math.min(cTD, Math.sqrt(meta.bed.reef + 0.55 * Hc));
   const ref = p => get(R, META, 0) + cB * p + (cTD - cB) * 1.5 * (1 - Math.exp(-p / 1.5));
   const tail = P0(COLS - 1)[0];
+  // Ahead of the landing the columns slide in to where the splash needs them, and read the undisturbed water where they arrive.
+  const ahead = (from, f) => from + (tail - from) * (0.13 * f + 0.87 * f ** 2.6), still = (x, k) => { let i = ic; while (i < COLS - 2 && get(R, i + 1, 0) < x) i++; return mix(get(R, i, k), get(R, i + 1, k), clamp((x - get(R, i, 0)) / (get(R, i + 1, 0) - get(R, i, 0)), 0, 1)); };
   for (let r = R + 1; r < ROWS; r++) {
     const p = tauOf(r, td) - td, sig = 1 - 0.38 * ss(0, Tt, p) - 0.62 * ss(Tt * 0.7, Tt * 1.5, p), m = ss(Tt * 0.55, Tt * 2.1, p), end = 1 - ss(T_POST * 0.6, T_POST, p);
     const Hb = Hc * (0.30 + 0.62 * Math.exp(-p / 3.2)) * end, hold = Hc * (1 - 0.16 * ss(0, Tt * 1.4, p)) / Hc;
-    const adv = 0.25 * Hc * ss(0, 1.2, p), splash = 0.55 * Hc * ss(0, 0.45, p) * Math.exp(-p / 1.1) * end, wS = 0.55 * Hc + 0.35 * p * Math.exp(-p / 2);
+    const adv = 0.25 * Hc * ss(0, 1.2, p), splash = SPLASH[sec.key.split('-')[0]] * Hc * ss(0, 0.45, p) * Math.exp(-p / 1.1) * end, wS = 0.35 * Hc + 0.35 * p * Math.exp(-p / 2);
     const px = cx + adv, py = cy;
     for (let i = 0; i < COLS; i++) {
       const [x0, y0] = P0(i); let x, y;
       // stage A: keep the thrown sheet, shrink the cavity about the contact point
       if (i <= LM.tip) { const f = ss(LM.crest, LM.tip, i); x = x0 + (px - tx) * f; y = mix(y0 * hold, py, ss(LM.tip - 8, LM.tip, i) * 0) + 0 * f; if (i > LM.crest) y = mix(y0 * hold, y0, f); }
       else if (i <= ic) { x = px + (x0 - (i < (LM.tip + ic) / 2 ? mix(tx, cx, (i - LM.tip) / (ic - LM.tip)) : cx)) * sig; y = py + (y0 - cy) * sig; }
-      else { const f = (i - ic) / (COLS - 1 - ic); x = mix(x0 + adv * (1 - f), mix(px, tail, 1 - (1 - f) ** 3 * 0.35 - (1 - f) * 0.65), ss(0, 0.8, p)); y = y0 * end; }
+      else { const f = (i - ic) / (COLS - 1 - ic); x = mix(x0 + adv * (1 - f), ahead(px, f), ss(0, 0.6, p)); y = still(x, 1) * end; }
       // stage B: whitewater bore
       let bx, by; const front = 0.95 * Hb + 0.35;
       if (i <= LM.crest) { bx = x0; by = y0 / Hc * Hb; }
       else if (i <= ic) { const f = clamp((i - LM.crest) / (LM.tip - LM.crest), 0, 1); bx = front * Math.sin(f * Math.PI / 2) ** 0.85; by = Hb * Math.cos(f * Math.PI / 2) ** 1.15 + cy * end * f; if (i > LM.tip) { by = cy * end; bx = front; } }
-      else { const f = (i - ic) / (COLS - 1 - ic); bx = mix(front, tail, 1 - (1 - f) ** 3 * 0.35 - (1 - f) * 0.65); by = y0 * end; }
+      else { const f = (i - ic) / (COLS - 1 - ic); bx = ahead(front, f); by = still(bx, 1) * end; }
       x = mix(x, bx, m); y = mix(y, by, m);
-      if (i > ic) { const q = (x - mix(px, front, m)) / wS; y += splash * q * Math.exp(1 - q) * ss(0, 0.12, q); }
+      if (i > ic) { const q = (x - mix(px, front, m)) / wS; y += splash * q * Math.exp((1 - q * q) / 2) * ss(0, 0.12, q); }
       const w = ss(0, 10, i) * ss(COLS - 1, COLS - 10, i);
       put(r, i, 0, x); put(r, i, 1, y * w);
-      const l0 = get(R, i, 4); put(r, i, 4, l0 * (i > ic ? Math.exp(-p * 1.2) : 1));
+      put(r, i, 4, i > ic ? still(x, 4) * Math.exp(-p * 1.2) : get(R, i, 4));
     }
     put(r, META, 0, ref(p)); put(r, META, 1, Math.max(...Array.from({ length: COLS }, (_, i) => get(r, i, 1))));
   }
@@ -114,9 +121,14 @@ function bake(sec) {
       if (bestLen < 0) lo = hi = Math.PI / 2;
       put(r, i, 5, th); put(r, i, 6, lo); put(r, i, 7, hi);
     }
+    if (r > ROW_V && r <= ROW_T) { const cap = get(r, LM.tip - 10, 5) * 1.2; for (let i = LM.tip - 9; i < LM.tip + 9; i++) put(r, i, 5, Math.min(get(r, i, 5), cap)); } // at the rim the inward ray runs along the sheet; light only has to cross it
     for (const c of [5, 6, 7]) { const a = Array.from({ length: COLS }, (_, i) => get(r, i, c)); for (let i = 1; i < COLS - 1; i++) put(r, i, c, 0.25 * a[i - 1] + 0.5 * a[i] + 0.25 * a[i + 1]); }
+    const shut = r > ROW_T ? ss(Tt * 1.1, Tt * 2.1, tauR[r] - td) : 0; // the shut tube is a line of points: it takes the light of the water on either side
+    if (shut > 0) for (const c of [5, 6, 7]) { const i0 = LM.tip - 3, i1 = ic + 3, a = get(r, i0, c), b = get(r, i1, c); for (let i = i0 + 1; i < i1; i++) put(r, i, c, mix(get(r, i, c), mix(a, b, (i - i0) / (i1 - i0)), shut)); }
     put(r, META, 2, get(r, ic, 0)); put(r, META, 3, get(r, ic, 1)); put(r, META, 4, tauR[r]);
   }
+  // While the tube shuts, thickness and open sky jump from one column to the next. Spread the jump over a few rows and columns, or it draws the mesh.
+  for (let n = 0; n < 6; n++) for (const c of [5, 6, 7]) for (let r = ROW_T + 2; r < ROWS - 1; r++) for (let i = 1; i < COLS - 1; i++) { const k = 0.25 * ss(ROW_T + 1, ROW_T + 8, r); put(r, i, c, mix(get(r, i, c), 0.5 * (get(r, i - 1, c) + get(r, i + 1, c)), k)); put(r, i, c, mix(get(r, i, c), 0.5 * (get(r - 1, i, c) + get(r + 1, i, c)), k)); }
   return { out, info: { key: sec.key, td, tTube: Tt, contact: ic, crestAtBreak: get(ROW_V, META, 1), tauStart: -tv, reef: meta.bed.reef, slope: sec.slope, energyDrift: meta.energyDrift, massDrift: meta.massDrift / meta.mass0, frames: meta.frames, wallSeconds: meta.wallSeconds } };
 }
 if (!isMainThread) parentPort.postMessage(bake(workerData)); else {

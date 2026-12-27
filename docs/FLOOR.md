@@ -76,7 +76,7 @@ A real wave breaks when its height is roughly the depth.
 | Bottom, where it can be seen | 2 | 4 |
 | Same, inside the fine box (rocks) | 2 | 6 |
 | Water less than about 1 m deep | | 3 more, for foam |
-| Drawn ground | | 7, and no water behind it |
+| Drawn ground | | 9, two of them for the satellite's colours and to hide the pattern's repeat, and no water behind it |
 
 No full-screen pass was added. Under water the murk pass replaces the sky and bubbles replace spray.
 

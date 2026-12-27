@@ -60,6 +60,7 @@ Names were matched to the tops in the data by position. Height error at 60 rando
 - **Relief finer than the map** (tree crowns, gullies, layered rock) is pattern, not data. So is each tree's spot, kind and size, and each house. Pillar Point's trees are cut to 30%, because its scrub is mapped as trees; that is from memory. No house stands within 130 m of the fort at Nazaré.
 - **Haze** is one formula for near and far (`src/haze.js`), with a length set by each break's `haze`: about 21 km at Teahupo'o's kind of air, 9 km in the haziest. It fades to the sky's colour at the horizon. Chosen by eye.
 - **Cloud shadows** drift over the land. They do not follow the drawn clouds. There are no cloud caps on the peaks.
+- **From the air** a faint change of shade shows where the near ground of Nazaré meets the hills behind; the heights meet exactly.
 - **Lights, roads, harbour walls, boats, the pier at Pillar Point and Nazaré's beach tents** are missing.
 
 ## How it works

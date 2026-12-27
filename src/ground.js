@@ -19,8 +19,6 @@ export function landMesh(floor) {
   const c = GROUNDS[floor.key], X = lines(c.x), Z = lines(c.z), nx = X.length, nz = Z.length, h = new Float32Array(nx * nz), v = new Float32Array(nx * nz * 3), s = new Float32Array(nx * nz * 4), ix = [], blocks = [], two = [0, 0], C = floor.c, S = floor.s; let tris = 0;
   for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { const a = X[i] - floor.ax, b = Z[j] - floor.az, x = C * a + S * b, z = C * b - S * a; h[k] = floor.height(x, z); v[k * 3] = x; v[k * 3 + 1] = h[k]; v[k * 3 + 2] = z; shares(floor, x, z, two); s[k * 4 + 2] = two[0]; s[k * 4 + 3] = two[1]; }
   for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { const a = i ? 1 : 0, b = i < nx - 1 ? 1 : 0, c = j ? 1 : 0, d = j < nz - 1 ? 1 : 0, p = (h[k + b] - h[k - a]) / (X[i + b] - X[i - a]), q = (h[k + d * nx] - h[k - c * nx]) / (Z[j + d] - Z[j - c]); s[k * 4] = C * p + S * q; s[k * 4 + 1] = C * q - S * p; }
-  // Dry slopes are smoothed: the map's own squares are wider than this mesh and would show as a quilt.
-  for (let n = 0; n < 2; n++) { const q = s.slice(); for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i; if (h[k] > 2 && X[i + 1] - X[i] > 4 && Z[j + 1] - Z[j] > 4) for (const e of [0, 1]) s[k * 4 + e] = (2 * q[k * 4 + e] + q[k * 4 - 4 + e] + q[k * 4 + 4 + e] + q[(k - nx) * 4 + e] + q[(k + nx) * 4 + e]) / 6; } }
   const world = new Map(), side = (n, f) => Array.from({ length: n }, (_, m) => { const [i, j] = f(m), k = j * nx + i; world.set(X[i] + ',' + Z[j], [v[k * 3], v[k * 3 + 1], v[k * 3 + 2]]); return [X[i], h[k] + floor.tide, Z[j]]; });
   const edge = { rect: [X[0], Z[0], X[nx - 1], Z[nz - 1]], sides: [side(nz, m => [0, m]), side(nz, m => [nx - 1, m]), side(nx, m => [m, 0]), side(nx, m => [m, nz - 1])], world };
   for (let J = 0; J < nz - 1; J += BLOCK) for (let I = 0; I < nx - 1; I += BLOCK) { const b = { start: ix.length, n: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 };
@@ -65,12 +63,12 @@ in vec3 vPos;in vec3 vN;in vec4 vG;in vec2 vU;out vec4 o;uniform vec2 uGreen;uni
 ${FLOOR_GLSL}${LIT}${TONE}
 void main(){vec3 V=uEye-vPos,gx=dFdx(vPos),gy=dFdy(vPos);float dist=length(V),y=vPos.y,lod=log2(max(length(gx.xz),length(gy.xz))+1e-4);V/=dist;vec2 m=floorMap(vPos.xz);
  floorFine=textureLod(uFloorT,(m+.5)/128.,max(lod,0.)).rg;vec3 n=normalize(vN),c=floorAlbedo(vG,vPos.xz,lod);float side=smoothstep(.85,.55,n.y),rock=1.-clamp(vG.z,0.,1.);
- vec4 r1=texture(uFoam,m*.043),r2=mix(texture(uFoam,vec2(vPos.x,y*1.5)*.035),texture(uFoam,vec2(vPos.z,y*1.5)*.035+.3),n.x*n.x/(n.x*n.x+n.z*n.z+1e-4));float grit=mix(r1.a+.35*r1.r,r2.a+.4*r2.r,side); // cracks and blocks; steep faces are layered
+ vec4 r0=texture(uFoam,(m*mat2(.8,.6,-.6,.8))*.0113+.3),r1=mix(texture(uFoam,m*.043),r0,.7*smoothstep(uGr.z*2.,uGr.z*4.,y)),r2=mix(texture(uFoam,vec2(vPos.x,y*1.5)*.035),texture(uFoam,vec2(vPos.z,y*1.5)*.035+.3),n.x*n.x/(n.x*n.x+n.z*n.z+1e-4));float grit=mix(r1.a+.35*r1.r,r2.a+.4*r2.r,side); // cracks and blocks; steep faces are layered
  c*=mix(1.+.12*(r1.b-.5),.25+.95*grit,rock);
  float sway=floorFine.y,wet=1.-smoothstep(uGr.z*.55,uGr.z,y+.18*uGr.z*(sway+2.*r1.b-1.)),green=smoothstep(0.,7.,m.x-uGreen.x+4.*sway)*smoothstep(0.,2.5,y-uGreen.y+sway)*(1.-side);
- if(uMax>0.){vec3 q=pow(texture(uColour,(vU+.5)/vec2(textureSize(uColour,0))).rgb,vec3(2.2))*uMax;float leaf=smoothstep(.02,.2,(q.g-max(q.r,q.b))/max(q.g,1e-3));q=mix(q,q*vec3(1.28,1.05,.74),leaf);c=mix(c,q*mix(mix(.85+.3*r1.b,.35+.95*grit,rock),.55+.9*r1.a,leaf),smoothstep(uGr.z*1.3,uGr.z*3.2,y)*(1.-.45*rock*(1.-leaf)));}else
+ float leaf=0.;if(uMax>0.){vec3 q=pow(texture(uColour,(vU+.5)/vec2(textureSize(uColour,0))).rgb,vec3(2.2))*uMax;leaf=smoothstep(.02,.2,(q.g-max(q.r,q.b))/max(q.g,1e-3));q=mix(q,q*vec3(1.28,1.05,.74),leaf);c=mix(c,q*mix(mix(.85+.3*r1.b,.35+.95*grit,rock),.5+.5*r1.b+.5*r0.a,leaf),smoothstep(uGr.z*1.3,uGr.z*3.2,y)*(1.-.45*rock*(1.-leaf)));}else
  c=mix(c,mix(vec3(.030,.045,.016),vec3(.085,.085,.035),clamp(r1.b*.8+.3*r1.a,0.,1.)),green);c*=mix(1.,.42,wet);c=mix(c,c*vec3(.8,1.,.62),wet*rock*(1.-smoothstep(0.,uGr.z*.6,y))); // wet is dark; weed below that
- c*=lit(n)*mix(1.,.6+.5*grit,rock);
+ c*=lit(n)*mix(1.,.6+.5*grit,rock*(1.-leaf*smoothstep(uGr.z,uGr.z*3.,y)));
  vec3 R=reflect(-V,n);R.y=abs(R.y);c+=wet*env(R,3.)*(.02+.6*pow(1.-max(dot(n,V),0.),5.))*(.4+.6*(1.-rock));
  o=vec4(tone(air(c,V,dist,y)),1);}`;
 export const PROP_VS = `#version 300 es

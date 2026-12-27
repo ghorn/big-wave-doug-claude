@@ -53,7 +53,7 @@ J clockLite(int k,float z){ // everything that needs no texture
  j.row=rowOf(j.te,v.z);return j;}
 J clock(int k,float z){vec4 w=uW[k],v=uV[k];J j=clockLite(k,z);j.meta=atlas0(META,j.row,v.x);j.crest=j.xr+j.shift+w.y*j.meta.x;return j;}
 // How white the water still is: fades with the break clock, or with the surge where there is one.
-float white(J j,float from,float to,float from0){return max(1.-ss(from,to,j.tau-from0),uB4.z>0.?.9*ss(0.,.3,j.push)*ss(uB4.x-1.,uB4.x+1.,j.tau):0.);}
+float white(J j,float from,float to,float from0){return max(1.-ss(from,to,j.tau-from0),uB4.z>0.?.9*ss(0.,.75,j.push)*ss(uB4.x-1.,uB4.x+1.,j.tau):0.);}
 Prev prevClock;
 J joints(float z){J j=clock(1,z),p=clock(0,z);prevClock=Prev(p.crest,p.xr,p.open,p.te,white(p,9.,14.,0.));j.front=.5*(j.crest+p.crest);j.rear=.5*(j.crest+clock(2,z).crest);return j;}
 float chop(vec2 p,out vec2 g){

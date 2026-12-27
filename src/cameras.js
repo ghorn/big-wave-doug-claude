@@ -10,6 +10,7 @@ export const CAMERAS = {
   shore: { name: 'Beach', hint: 'Long lens from the beach' },
   lineup: { name: 'Outside', hint: 'Behind the wave, looking in' },
   drone: { name: 'Drone', hint: 'High and wide' },
+  under: { name: 'Under', hint: 'Under water near the take-off, wave passing over' },
 };
 
 // Which wave a viewer is watching at time t, plus a blend into the one after it.
@@ -57,29 +58,38 @@ const OWN = {
   },
   nazare: {
     follow: { eye: [1.45, 0.14, 1.65], target: [0.28, 0.38, -0.2], fov: 46 }, channel: { eye: [2.3, 0.18, 6.5], target: [0.2, 0.30, 0], fov: 16 },
-    shore: { from: [1500, 112, 430], target: [0, -0.25, 0], fov: 8 },        // long lens from high on the town's cliff: the fort and its lighthouse in front, the wave behind them
+    shore: { from: [1500, 112, 534], target: [0, -0.25, 0], fov: 8.5 },        // long lens from high on the town's cliff: the fort and its lighthouse in front, the wave behind them
     lineup: { eye: [-2.8, 1.35, 2.2], target: [0.5, 0.25, -0.1], fov: 42 }, // back of the peak, headland and lighthouse beyond
     drone: { eye: [4.4, 2.3, -5.4], target: [0.1, 0.3, 2.0], fov: 42 },    // from the cliff top by the lighthouse, wave running away north
   },
 };
+// Waits on the shoulder just past the take-off, at the depth where the wave goes over it, and looks back at the peak and up at the surface.
+function below(f, w) { const s = f.def.dir, L = w.L, z = w.zp + s * 1.5 * L, o = f.clock(w, z, w.T), c = f.crestX(w, z, w.T + (0.5 * w.td - o.tau) * w.tu); return { eye: [c + 0.8 * L, 0, z], target: [c + 0.35 * L, 0.36 * L, z - s * L], fov: 70, near: 0.05 }; }
+// Height of an eye under water: 40% of the way up from the bottom, or higher where the water is murky, but at least 0.6 m clear of it and of the surface, or half way where the water is thinner than that.
+const level = (bed, top, clear) => { const gap = Math.min(0.6, (top - bed) / 2); return Math.min(top - gap, Math.max(-clear, bed + Math.max(gap, -0.4 * bed))); };
+// Seafloor under a camera, or the level stand-in until the maps have loaded.
+const ground = (f, x, z) => f.floor ? f.floor.height(x, z) : -f.def.bed;
 function view(f, name, w, t) {
+  if (name === 'under') return below(f, w);
   if (name === 'barrel') { const p = tube(f, w, t), { L, s } = p; return { eye: [p.x, p.y, p.z], target: [p.x + 0.32 * L, p.y + 0.02 * L, p.z + s * 2 * L], fov: 82, near: 0.05 }; }
   const v = { ...(BASE[name] || BASE.follow), ...OWN[f.key]?.[name] }, p = pocket(f, w, t, w.td * v.at), { L, s } = p, at = ([x, y, z]) => [p.x + x * L, y * L, p.z + s * z * L]; return { eye: v.from || at(v.eye), target: at(v.target), fov: v.fov }; // from: a fixed place on land, in metres
 }
 export function cameraAt(field, name, t, orbit = { yaw: 0, pitch: 0, zoom: 1 }, hint) {
   const { w, next, f } = focusWave(field, t, hint), a = view(field, name, w, t);
   let cam = a;
-  if (f > 0 && name !== 'barrel') {
-    const b = view(field, name, next, t), up = 4 * f * (1 - f) * Math.max(0, 1.15 * field.L - Math.min(a.eye[1], b.eye[1])); // a low camera climbs over the wave it is leaving
+  const inside = name === 'barrel' || name === 'under'; if (f > 0 && name !== 'barrel') {
+    const b = view(field, name, next, t), up = inside ? 0 : 4 * f * (1 - f) * Math.max(0, 1.15 * field.L - Math.min(a.eye[1], b.eye[1])); // a low camera climbs over the wave it is leaving
     cam = { eye: a.eye.map((q, i) => mix(q, b.eye[i], f) + (i === 1 ? up : 0)), target: a.target.map((q, i) => mix(q, b.target[i], f)), fov: a.fov };
   }
   if (orbit.yaw || orbit.pitch || orbit.zoom !== 1) {
-    const d = cam.eye.map((q, i) => q - cam.target[i]), r = Math.hypot(...d), yaw = Math.atan2(d[2], d[0]) + orbit.yaw, pitch = Math.max(-0.35, Math.min(1.5, Math.asin(d[1] / r) + orbit.pitch)), R = name === 'barrel' ? r : r * orbit.zoom;
+    const d = cam.eye.map((q, i) => q - cam.target[i]), r = Math.hypot(...d), yaw = Math.atan2(d[2], d[0]) + orbit.yaw, pitch = Math.max(-0.35, Math.min(1.5, Math.asin(d[1] / r) + orbit.pitch)), R = inside ? r : r * orbit.zoom;
     const o = [Math.cos(pitch) * Math.cos(yaw) * R, Math.sin(pitch) * R, Math.cos(pitch) * Math.sin(yaw) * R];
-    if (name === 'barrel') cam = { ...cam, target: cam.eye.map((q, i) => q - o[i]), fov: Math.max(30, Math.min(105, cam.fov * orbit.zoom)) };
+    if (inside) cam = { ...cam, target: cam.eye.map((q, i) => q - o[i]), fov: Math.max(30, Math.min(105, cam.fov * orbit.zoom)) };
     else cam = { ...cam, eye: cam.target.map((q, i) => q + o[i]) };
   }
   // Never put the camera under open water.
-  if (name !== 'barrel') { const top = field.layers(cam.eye[0], cam.eye[2], t)[0].y; if (cam.eye[1] < top + 0.09 * field.L) cam = { ...cam, eye: [cam.eye[0], top + 0.09 * field.L, cam.eye[2]] }; }
-  cam.focus = field.peelZ(w, t, w.td * 0.5, { min: -field.def.reach, max: field.def.reach }); cam.wave = w; return cam;
+  if (!inside) { const top = field.layers(cam.eye[0], cam.eye[2], t)[0].y; if (cam.eye[1] < top + 0.09 * field.L) cam = { ...cam, eye: [cam.eye[0], top + 0.09 * field.L, cam.eye[2]] }; }
+  if (name === 'under') { const [x, , z] = cam.eye, bed = ground(field, x, z), L = field.layers(x, z, t), y = level(bed, L[L.length - 1].y, 1.4 / (field.def.water.absorb[1] + field.def.water.murk)), up = y - cam.eye[1]; cam = { ...cam, eye: [x, y, z], target: [cam.target[0], cam.target[1] + up, cam.target[2]] }; }
+  else { const y = ground(field, cam.eye[0], cam.eye[2]) + 1.7; if (cam.eye[1] < y) cam = { ...cam, eye: [cam.eye[0], y, cam.eye[2]] }; } // nor inside the ground
+  cam.focus = name === 'under' ? cam.eye[2] : field.peelZ(w, t, w.td * 0.5, { min: -field.def.reach, max: field.def.reach }); cam.wave = w; return cam;
 }

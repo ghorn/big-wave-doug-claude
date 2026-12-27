@@ -44,7 +44,7 @@ export function floorTextures(gl, floor, old = null) {
   return { base: grid(floor.base), fine: grid(floor.fine || { w: 1, h: 1, data: new Float32Array(4) }), tile: make(gl.RG16F, gl.RG, mips, gl.LINEAR_MIPMAP_LINEAR, gl.REPEAT) };
 }
 // A level bottom, for use until the maps have loaded.
-export const levelFloor = (key, depth) => ({ key, ax: 0, az: 0, c: 1, s: 0, tide: 0, base: { x0: 0, z0: 0, cell: 1, w: 2, h: 2, data: Float32Array.from({ length: 4 * FLOOR_CH }, (_, i) => [-depth, 0, 1, 0][i & 3]) }, fine: null, tile: new Float32Array(TILE * TILE * 2) });
+export const levelFloor = (key, depth) => ({ key, height: () => -depth, ax: 0, az: 0, c: 1, s: 0, tide: 0, base: { x0: 0, z0: 0, cell: 1, w: 2, h: 2, data: Float32Array.from({ length: 4 * FLOOR_CH }, (_, i) => [-depth, 0, 1, 0][i & 3]) }, fine: null, tile: new Float32Array(TILE * TILE * 2) });
 // Sets every uniform of the chunk on the program in use, a WebGLProgram or a table of its uniform locations. unit is the first of three free texture units.
 export function bindFloor(gl, program, floor, tex, unit) {
   const u = n => program instanceof WebGLProgram ? gl.getUniformLocation(program, n) : program[n], box = l => l ? [l.x0, l.z0, l.cell, l.blend || 0] : [0, 0, 1, 0];

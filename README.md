@@ -19,6 +19,7 @@ The wave is a pure function of time. There is no simulation state, so seeking, r
 ```
 node tools/serve.mjs                   # http://127.0.0.1:8931
 node --test tests/*.test.mjs           # atlas, surface, contact, cameras
+node tests/query-bench.mjs             # cost of a contact query, against the brute-force one
 node tests/browser/parity.mjs          # GPU surface against CPU surface
 node tests/browser/pwa.mjs             # offline start and updates
 node tests/browser/ui.mjs              # every control, with real touch events
@@ -40,6 +41,18 @@ engine.render(t, { eye, target, fov });
 const hit = engine.field.contact(x, y, z, t); // surface under a body, roof above it, water velocity, inside-the-barrel flag
 engine.disturb(label, z);                     // local ripples and foam that ride on the water
 ```
+
+For many bodies, ask once per step with flat arrays. It gives the same answers as `contact()` without creating an object for each:
+
+```js
+import { CONTACT } from './src/field.js';
+const points = new Float64Array(3 * n), out = new Float64Array(CONTACT.stride * n);   // keep and reuse both
+// fill points with x, y, z, x, y, z, ...
+engine.field.contactMany(points, t, out);
+const o = CONTACT.stride * i, height = out[o + CONTACT.y], roof = out[o + CONTACT.roof]; // roof is Infinity unless body i is inside the barrel
+```
+
+`CONTACT` also names `nx ny` (surface normal), `u v` (water velocity), `tau` (break clock) and `col` (place on the section, -1 on open water). Points with the same `z` are cheaper next to each other.
 
 `+x` is shoreward, `+y` up, `+z` to the right facing shore. Units are metres and seconds.
 

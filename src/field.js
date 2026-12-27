@@ -1,13 +1,35 @@
 // The wave, as a pure function of time. The same maths runs in src/shaders.js on the GPU;
 // tests/parity checks that the two agree. Nothing here keeps state, so any instant can be
 // evaluated directly: seek, replay, rollback and network sync need no history.
-import { COLS, WIDTH, META, ROWS, LM, C0, T_PRE, T_POST, rowOf } from './layout.js';
+import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, rowOf, tauOf } from './layout.js';
 import { BREAKS } from './breaks.js';
 export const G = 9.81, CH = 8;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f;
 export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 const softmin = (a, b, k) => { const m = Math.min(a, b), d = Math.abs(a - b) / k; return m - k * Math.log1p(Math.exp(-d)); };
+// The ragged lip shifts the section clock by RAG[column] times ragged(), which stays within +-RAG_MAX.
+const RAG = Float64Array.from({ length: COLS }, (_, c) => { const g = (c - LM.tip) / 7; return 0.05 * Math.exp(-g * g); }), RAG_MAX = 1.7;
+// What a query may skip, measured once from the atlas. x rises with the column over [0, a] and [b, last] of each row, so those runs can be bisected.
+// The lip band [r0, r1] is every column that the ragged term can move by more than TINY wave units; only outside it is the term left out of the search.
+const TINY = 1e-12, plans = new WeakMap();
+export function plan(atlas) {
+  let P = plans.get(atlas); if (P) return P; const D = atlas.data, S = atlas.stride, n = atlas.sections.length, runs = new Uint8Array(n * ROWS * 2), step = new Float64Array(COLS), row = WIDTH * CH;
+  for (let s = 0; s < n; s++) for (let r = 0; r < ROWS; r++) {
+    const o = s * S + r * row; let a = 0, b = COLS - 1; while (a < COLS - 1 && D[o + (a + 1) * CH] >= D[o + a * CH]) a++; while (b > 0 && D[o + (b - 1) * CH] <= D[o + b * CH]) b--; runs[(s * ROWS + r) * 2] = a; runs[(s * ROWS + r) * 2 + 1] = b;
+    if (r) for (let c = 0; c < COLS; c++) step[c] = Math.max(step[c], Math.abs(D[o + c * CH] - D[o - row + c * CH]));
+  }
+  const rate = Math.max(ROW_V / T_PRE, (ROW_T - ROW_V) / Math.min(...atlas.sections.map(s => s.td)), (ROWS - 1 - ROW_T) * POST_K / (T_POST * Math.log(1 + POST_K))); // fastest rows per unit of section time
+  let r0 = COLS, r1 = -1; for (let c = 0; c < COLS; c++) if (RAG_MAX * RAG[c] * rate * step[c] > TINY) { r0 = Math.min(r0, c); r1 = c; }
+  plans.set(atlas, P = { runs, r0, r1 }); return P;
+}
+// Scratch for queries. Reused, never read before it is written, except that a crest already worked out for the same wave, z and t is not worked out again.
+const J0 = () => ({ tau: 0, te: 0, open: 0, along: 0, xr: 0, amp: 0, shift: 0, row: 0, crest: 0, prev: 0, next: 0, front: 0, rear: 0 }), P0 = () => ({ D: 0, label: 0, x: 0, y: 0, u: 0, v: 0, col: 0 });
+const slots = Array.from({ length: 8 }, () => ({ w: null, z: 0, t: 0, j: J0() })), hits = Array.from({ length: COLS }, () => ({ y: 0, nx: 0, ny: 0, u: 0, v: 0, col: 0, tau: 0, td: 0, wave: null, up: true })), pa = P0(), pb = P0();
+const blend = (D, a, b, f, m) => { const n = WIDTH * CH; return mix(mix(D[a], D[a + n], f), mix(D[b], D[b + n], f), m); }; // one channel at a in section A and b in section B
+const roofOf = (L, n, y) => { let r = -1; for (let i = 0; i < n; i++) if (!L[i].up && L[i].y > y) r = i; return r; }; // the lowest roof; a body under it can never stand on the sheet above
+const underOf = (L, n, y, roof) => { for (let i = 0; i < n; i++) if (L[i].up && L[i].y <= y && (roof < 0 || L[i].y < L[roof].y)) return i; return n - 1; };
+export const CONTACT = { y: 0, nx: 1, ny: 2, u: 3, v: 4, roof: 5, tau: 6, col: 7, stride: 8 }; // what contactMany() writes for each point
 
 export class WaveField {
   constructor(atlas, key = 'pipeline', settings = {}) { this.atlas = atlas; this.set(key, settings); }
@@ -22,7 +44,7 @@ export class WaveField {
     this.tda = this.atlas.sections[this.ia].td; this.tdb = this.atlas.sections[this.ib].td;
     // How many waves behind the newest one can still be standing somewhere on the reef.
     const r = b.reach + b.channel; this.before = Math.max(1, Math.ceil(((Math.hypot(r, b.peakWidth) - b.peakWidth) * this.tan / this.C + 14 * Math.sqrt(this.L * 1.2 / G)) / s.period));
-    this.cache = new Map(); return this;
+    this.lag = this.slowest(); this.plan = plan(this.atlas); this.cache = new Map(); return this;
   }
   // Swell schedule: wave i reaches the peak at T. Sets rise and fall in size.
   wave(i) {
@@ -36,6 +58,14 @@ export class WaveField {
   // Waves that can matter at time t, shoreward first.
   active(t, before = 3, after = 5) {
     const n = Math.floor(t / this.s.period), out = []; for (let i = n - before; i <= n + after; i++) out.push(this.wave(i)); return out;
+  }
+  // Least value of crest - C (t - T) + wrap zr^2 over every wave and moment of this swell. Crests ride at C until the section starts and then fall behind it.
+  slowest() {
+    const { def: b, s, L, C } = this, spread = Math.abs(s.sets) * b.jitter * 0.25; let e0 = 1, e1 = 0; for (let k = 0; k < b.setSize; k++) { const e = Math.sin(Math.PI * (k + 0.7) / (b.setSize + 0.4)); e0 = Math.min(e0, e); e1 = Math.max(e1, e); }
+    const dip = e => 1 - s.sets * b.setDepth * (1 - e), l0 = L * Math.max(0, Math.min(dip(e0), dip(e1)) - spread), l1 = L * (Math.max(dip(e0), dip(e1)) + spread), k0 = C * Math.sqrt(l0 / G), k1 = C * Math.sqrt(l1 / G), td = Math.max(this.tda, this.tdb);
+    const x = r => Math.min(this.atlas.data[this.ia * this.atlas.stride + (r * WIDTH + META) * CH], this.atlas.data[this.ib * this.atlas.stride + (r * WIDTH + META) * CH]), low = v => Math.min(l0 * v, l1 * v); let m = T_PRE * k0 + low(x(0));
+    for (let r = 0; r < ROWS - 1; r++) { const te = r === ROWS - 2 ? Math.max(18, td + T_POST) : tauOf(r + 1, td); m = Math.min(m, -te * (te > 0 ? k1 : k0) + low(Math.min(x(r), x(r + 1)))); }
+    return m - 0.22 * k1;
   }
   // Break clock at alongshore position z: everything that does not depend on the column.
   clock(w, z, t, o = {}) {
@@ -74,46 +104,66 @@ export class WaveField {
     const a = this.def.chop * (0.4 + this.s.wind / 12), k = 1 / Math.sqrt(this.def.scale / 10);
     return a * (0.42 * Math.sin((0.31 * x + 0.12 * z) * k + 1.55 * t * Math.sqrt(k)) + 0.30 * Math.sin((0.22 * x - 0.41 * z) * k - 1.9 * t * Math.sqrt(k)) + 0.20 * Math.sin((-0.63 * x + 0.37 * z) * k + 2.5 * t * Math.sqrt(k)) + 0.14 * Math.sin((0.55 * x + 0.86 * z) * k - 3.1 * t * Math.sqrt(k)));
   }
+  ragged(w, j, z) { const f = smooth(-0.2, 0.5, j.te); return f && (Math.sin(z * 1.9 / Math.sqrt(w.L / 10) + w.seed * 5) + 0.7 * Math.sin(z * 4.3 / Math.sqrt(w.L / 10) + w.seed * 9)) * f; }
   // Surface point for column col (0..COLS-1) of wave w. j is from joints().
-  point(w, j, col, z, t, o = {}) {
-    const g = (col - LM.tip) / 7, rag = 0.05 * Math.exp(-g * g) * (Math.sin(z * 1.9 / Math.sqrt(w.L / 10) + w.seed * 5) + 0.7 * Math.sin(z * 4.3 / Math.sqrt(w.L / 10) + w.seed * 9)) * smooth(-0.2, 0.5, j.te);
-    const row = rowOf2(j.te + rag, w.td), L = w.L, base = j.xr + j.shift, sp = Math.sqrt(G * L);
+  point(w, j, col, z, t, o = {}, rag = this.ragged(w, j, z)) {
+    const row = rowOf2(j.te + RAG[col] * rag, w.td), L = w.L, base = j.xr + j.shift, sp = Math.sqrt(G * L), D = this.atlas.data, S = this.atlas.stride, r0 = Math.floor(row), f = row - r0, at = (r0 * WIDTH + col) * CH, a = this.ia * S + at, b = this.ib * S + at, m = w.m;
     const xm = this.fetch(META, j.row, w, 0);
-    let x = base + L * (xm + this.fetch(col, row, w, 0)), y = L * j.amp * this.fetch(col, row, w, 1);
+    let x = base + L * (xm + blend(D, a, b, f, m)), y = L * j.amp * blend(D, a + 1, b + 1, f, m);
     if (col < 30) x = Math.max(x, j.rear); else if (col > LM.cave) x = Math.min(x, j.front);
     const taper = smooth(0, 0.9 * L, x - j.rear) * smooth(0, 0.9 * L, j.front - x); y *= taper;
-    o.D = L * this.fetch(col, row, w, 4); o.label = x + o.D; o.x = x;
+    o.D = L * blend(D, a + 4, b + 4, f, m); o.label = x + o.D; o.x = x;
     o.y = y + mix(this.chop(x, z, t), this.chop(o.label, z, t), this.fade(j, x));
-    o.u = sp * taper * this.life(j.tau, j.open) * this.fetch(col, row, w, 2); o.v = sp * j.amp * taper * this.fetch(col, row, w, 3); o.col = col; return o;
+    o.u = sp * taper * this.life(j.tau, j.open) * blend(D, a + 2, b + 2, f, m); o.v = sp * j.amp * taper * blend(D, a + 3, b + 3, f, m); o.col = col; return o;
   }
-  owner(x, z, t) { // which wave strip covers x
-    const n = Math.floor(t / this.s.period); let best = null;
-    for (let i = n - this.before - 1; i <= n + 90; i++) { const w = this.wave(i), j = this.joints(w, z, t); if (x <= j.front && x >= j.rear) return { w, j }; if (!best || x < j.rear) best = { w, j }; if (x > j.front) break; }
-    return best;
+  crestSlot(i, z, t) { const w = this.wave(i), s = slots[i & 7]; if (s.w !== w || s.z !== z || s.t !== t) { this.crestX(w, z, t, s.j); s.w = w; s.z = z; s.t = t; } return s; }
+  // The strip that covers x is the first wave, from the oldest that can still stand, whose rear joint is not shoreward of x.
+  // No crest can lag further than this.lag, so every wave before the start chosen here is known to end shoreward of x.
+  strip(x, z, t) {
+    const P = this.s.period, b = this.def, n = Math.floor(t / P), lo = n - this.before - 1, hi = n + 90, far = Math.abs(z) + Math.abs(this.s.sets) * b.peakWidth * 0.65;
+    const k = Math.ceil((t - (x + Math.max(0, b.wrap) * far * far - this.lag) / this.C) / P - Math.abs(this.s.sets * b.jitter) / 2 - 0.5 - 1e-6); let i = k > lo ? Math.min(k, hi) + 0 : lo; // + 0: ceil gives -0, which would become a wave number
+    for (let p = this.crestSlot(i - 1, z, t), s = this.crestSlot(i, z, t); ; i++) {
+      const q = this.crestSlot(i + 1, z, t), j = s.j; j.prev = p.j.crest; j.next = q.j.crest; j.front = 0.5 * (j.crest + j.prev); j.rear = 0.5 * (j.crest + j.next);
+      if (!(x < j.rear) || x > j.front || i >= hi) return s; p = s; s = q;
+    }
+  }
+  owner(x, z, t) { const s = this.strip(x, z, t); return { w: s.w, j: { ...s.j } }; } // which wave strip covers x
+  // Fills hits[] with every water surface at (x, z), top first, and returns how many. Tests column x positions only; the full point is built either side of a crossing.
+  cross(x, z, t) {
+    const { w, j } = this.strip(x, z, t), D = this.atlas.data, S = this.atlas.stride, { runs, r0, r1 } = this.plan, k = Math.floor(j.row), f = j.row - k, m = w.m, L = w.L, base = j.xr + j.shift, xm = this.fetch(META, j.row, w, 0), A = this.ia * S, B = this.ib * S, a = A + k * WIDTH * CH, b = B + k * WIDTH * CH, last = COLS - 1;
+    const x0 = Math.max(base + L * (xm + blend(D, a, b, f, m)), j.rear); if (x < x0) { this.flat(x, z, t, 0, hits[0]); hits[0].y = mix(hits[0].y, this.chop(x + L * blend(D, a + 4, b + 4, f, m), z, t), this.fade(j, x)); return 1; }
+    const ra = (this.ia * ROWS + k) * 2, rb = (this.ib * ROWS + k) * 2, rag = this.ragged(w, j, z); let lo = Math.min(runs[ra], runs[ra + 2], runs[rb], runs[rb + 2]), hi = Math.max(runs[ra + 1], runs[ra + 3], runs[rb + 1], runs[rb + 3]), n = 0;
+    if (rag) { lo = Math.min(lo, r0); hi = Math.max(hi, r1); } if (x >= j.front) { lo = 0; hi = last; } hi = Math.max(lo, hi); // at or past the front joint the clamped columns count too
+    for (let c = 0, to, p = x >= x0; c < last; c = to) { // p: column c is at or seaward of x
+      let e = to = c < lo ? lo : c < hi ? c + 1 : last, q; // a whole rising run at once, single columns through the overturning part
+      if (e > LM.cave && x >= j.front) q = true;
+      else if (rag && e >= r0 && e <= r1) { const r = rowOf2(j.te + RAG[e] * rag, w.td), g = Math.floor(r), o = (g * WIDTH + e) * CH; q = base + L * (xm + blend(D, A + o, B + o, r - g, m)) <= x; }
+      else q = base + L * (xm + blend(D, a + e * CH, b + e * CH, f, m)) <= x;
+      if (q !== p) {
+        for (let u = c; e - u > 1;) { const h = (u + e) >> 1; if (base + L * (xm + blend(D, a + h * CH, b + h * CH, f, m)) <= x === p) u = h; else e = h; }
+        this.point(w, j, e - 1, z, t, pa, rag); this.point(w, j, e, z, t, pb, rag); const g = (x - pa.x) / (pb.x - pa.x), dx = pb.x - pa.x, dy = pb.y - pa.y, l = Math.sqrt(dx * dx + dy * dy) || 1, y = mix(pa.y, pb.y, g), free = hits[n]; let i = n++;
+        for (; i > 0 && hits[i - 1].y < y; i--) hits[i] = hits[i - 1]; hits[i] = free; // keep the list sorted, top first
+        free.y = y; free.nx = -dy / l; free.ny = dx / l; free.u = mix(pa.u, pb.u, g); free.v = mix(pa.v, pb.v, g); free.col = e - 1 + g; free.tau = j.te; free.td = w.td; free.wave = w.i; free.up = dx > 0; p = q;
+      }
+    }
+    if (!n) { this.flat(x, z, t, 0, hits[0]); n = 1; } return n;
   }
   // Every water surface at (x, z), top first. One layer on open water; three where the lip overhangs.
-  layers(x, z, t) {
-    const { w, j } = this.owner(x, z, t), out = [], a = {}, b = {}; this.point(w, j, 0, z, t, a);
-    if (x < a.x) { const r = this.flat(x, z, t, 0); r.y = mix(r.y, this.chop(x + a.D, z, t), this.fade(j, x)); return [r]; }
-    let p = a, q = b;
-    for (let c = 1; c < COLS; c++) {
-      this.point(w, j, c, z, t, q);
-      if ((p.x <= x) !== (q.x <= x)) {
-        const f = (x - p.x) / (q.x - p.x), dx = q.x - p.x, dy = q.y - p.y, l = Math.hypot(dx, dy) || 1;
-        out.push({ y: mix(p.y, q.y, f), nx: -dy / l, ny: dx / l, u: mix(p.u, q.u, f), v: mix(p.v, q.v, f), col: c - 1 + f, tau: j.te, td: w.td, wave: w.i, up: dx > 0 });
-      }
-      const s = p; p = q; q = s;
-    }
-    if (!out.length) return [this.flat(x, z, t, 0)];
-    return out.sort((m, n) => n.y - m.y);
-  }
-  flat(x, z, t, D) { return { y: this.chop(x + D, z, t), nx: 0, ny: 1, u: 0, v: 0, col: -1, tau: -99, td: 1, wave: null, up: true }; }
+  layers(x, z, t) { const n = this.cross(x, z, t), out = []; for (let i = 0; i < n; i++) { const h = hits[i]; out.push({ y: h.y, nx: h.nx, ny: h.ny, u: h.u, v: h.v, col: h.col, tau: h.tau, td: h.td, wave: h.wave, up: h.up }); } return out; }
+  flat(x, z, t, D, o = {}) { o.y = this.chop(x + D, z, t); o.nx = 0; o.ny = 1; o.u = 0; o.v = 0; o.col = -1; o.tau = -99; o.td = 1; o.wave = null; o.up = true; return o; }
   // Surface seen from height y: the sheet directly under a body, plus any roof above it.
   contact(x, y, z, t, slack = 0.5) {
-    const L = this.layers(x, z, t); let under = null, roof = null;
-    for (const l of L) if (!l.up && l.y > y) roof = l; // the lowest roof; a body under it can never stand on the sheet above
-    for (const l of L) if (l.up && l.y <= y + slack && (!roof || l.y < roof.y)) { under = l; break; }
-    return { surface: under || L[L.length - 1], roof, layers: L, inside: !!roof };
+    const L = this.layers(x, z, t), r = roofOf(L, L.length, y); return { surface: L[underOf(L, L.length, y + slack, r)], roof: r < 0 ? null : L[r], layers: L, inside: r >= 0 };
+  }
+  // contact() for many bodies at one instant, without an object per result. points is x, y, z, x, y, z, ...; out gets CONTACT.stride numbers for each, laid out as in CONTACT.
+  // roof is the height of the roof, or Infinity in the open. Points that share z are cheaper when they follow one another.
+  contactMany(points, t, out = new Float64Array(Math.floor(points.length / 3) * CONTACT.stride), count = Math.floor(points.length / 3), slack = 0.5) {
+    if (count * 3 > points.length || count * CONTACT.stride > out.length) throw new RangeError('contactMany: array too short for ' + count + ' points');
+    for (let i = 0, o = 0; i < count; i++, o += CONTACT.stride) {
+      const y = points[i * 3 + 1], n = this.cross(points[i * 3], points[i * 3 + 2], t), r = roofOf(hits, n, y), h = hits[underOf(hits, n, y + slack, r)];
+      out[o] = h.y; out[o + 1] = h.nx; out[o + 2] = h.ny; out[o + 3] = h.u; out[o + 4] = h.v; out[o + 5] = r < 0 ? Infinity : hits[r].y; out[o + 6] = h.tau; out[o + 7] = h.col;
+    }
+    return out;
   }
 }
 export function rowOf2(te, td) { return clamp(rowOf(te, td), 0, ROWS - 1.001); }

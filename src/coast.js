@@ -30,7 +30,7 @@ export async function decodeCoast(info, key, buffer, nap = () => {}) {
 }
 let table; export async function loadCoast(key, base = new URL('../data/', import.meta.url), nap = () => new Promise(r => setTimeout(r))) {
   const get = async f => { const r = await fetch(new URL(f, base)); if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); return r; };
-  const [a, b] = await Promise.all([table ||= get('coast.json').then(r => r.json()).catch(e => { table = null; throw e; }), get(`coast-${key}.bin.gz`).then(r => r.arrayBuffer())]); return decodeCoast(a, key, await gunzip(b), nap);
+  const [a, b] = await Promise.all([table ||= get('coast.json').then(r => r.json()).catch(e => { table = null; throw e; }), get(`coast-${key}.bin.gz`).then(r => r.arrayBuffer())]); const d = await decodeCoast(a, key, await gunzip(b), nap); await nap(); const see = weights(d); await nap(); errors(d, see); await nap(); return d;
 }
 
 export class Coast {
@@ -54,17 +54,17 @@ function weights({ w, h, height, R, tide }) {
   return o;
 }
 const WIDE = 32; // no triangle spans more than 2 * WIDE columns
-function errors(coast) {
-  if (coast.err) return coast.err; const { w, h, height, R, tide } = coast.data, err = new Float32Array(w * h), see = weights(coast.data), n = h - 1, H = (i, j) => height[j * w + i], own = (i, j, a, b, c, d) => { const p = H(i, j), q = (H(a, b) + H(c, d)) / 2, t = tide - 3; if (p < t && q < t) return 0; const m = Math.abs(p - tide) < 4 && R[j] < 5000 ? 1 : see[j * w + i] / 255; return m * Math.abs(p - q) / R[j]; };
+function errors(data, see = weights(data)) {
+  if (data.err) return data.err; const { w, h, height, R, tide } = data, err = new Float32Array(w * h), n = h - 1, H = (i, j) => height[j * w + i], own = (i, j, a, b, c, d) => { const p = H(i, j), q = (H(a, b) + H(c, d)) / 2, t = tide - 3; if (p < t && q < t) return 0; const m = Math.abs(p - tide) < 4 && R[j] < 5000 ? 1 : see[j * w + i] / 255; return m * Math.abs(p - q) / R[j]; };
   const up = (k, i, j) => { if (i >= 0 && j >= 0 && i < w && j < h) { const v = err[j * w + i]; if (v > err[k]) err[k] = v; } };
   for (let s = 1; s <= n / 2; s *= 2) {
     for (let j = 0; j < h; j += s) for (let i = (j / s & 1) ? 0 : s; i < w; i += 2 * s) { const k = j * w + i, f = i / s & 1; err[k] = s >= WIDE ? 9 : f ? own(i, j, i - s, j, i + s, j) : own(i, j, i, j - s, i, j + s); if (s > 1) { const t = s / 2; up(k, i - t, j - t); up(k, i + t, j - t); up(k, i - t, j + t); up(k, i + t, j + t); } }
     for (let j = s; j < h; j += 2 * s) for (let i = s; i < w; i += 2 * s) { const k = j * w + i, e = ((i - s) / (2 * s) + (j - s) / (2 * s)) & 1 ? 1 : -1; err[k] = s >= WIDE ? 9 : own(i, j, i - s, j + e * s, i + s, j - e * s); up(k, i - s, j); up(k, i + s, j); up(k, i, j - s); up(k, i, j + s); }
   }
-  return coast.err = err;
+  return data.err = err;
 }
 function halve(coast, tol) { // triples of grid points
-  const { w, h } = coast.data, err = errors(coast), n = h - 1, out = [], go = (ax, ay, bx, by, cx, cy) => { const mx = ax + bx >> 1, my = ay + by >> 1; if (Math.abs(ax - cx) + Math.abs(ay - cy) > 1 && err[my * w + mx] > tol) { go(cx, cy, ax, ay, mx, my); go(bx, by, cx, cy, mx, my); } else out.push(ay * w + ax, by * w + bx, cy * w + cx); };
+  const { w, h } = coast.data, err = errors(coast.data), n = h - 1, out = [], go = (ax, ay, bx, by, cx, cy) => { const mx = ax + bx >> 1, my = ay + by >> 1; if (Math.abs(ax - cx) + Math.abs(ay - cy) > 1 && err[my * w + mx] > tol) { go(cx, cy, ax, ay, mx, my); go(bx, by, cx, cy, mx, my); } else out.push(ay * w + ax, by * w + bx, cy * w + cx); };
   for (let i = 0; i < (w - 1) / n; i++) { const x = i * n, X = x + n; if (i & 1) { go(x, n, X, 0, X, n); go(X, 0, x, n, x, 0); } else { go(x, 0, X, n, X, 0); go(X, n, x, 0, x, n); } } return out;
 }
 // The hole in the middle is the seafloor map's own mesh (rect, in map metres, and the points along its edge), so the two meet point for point.

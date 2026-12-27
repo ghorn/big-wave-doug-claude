@@ -27,6 +27,7 @@ node tests/browser/bench.mjs 5 1280x720 1 high
 node tools/solve.mjs && node tools/bake.mjs && node tools/pages.mjs   # rebuild the waves (several minutes)
 node tests/browser/floor.mjs           # GPU seafloor against CPU seafloor
 node tools/floor.mjs --peel            # real depth under each peel line
+python3 tools/coast.py WORK            # rebuild the land behind the breaks (about 3 GB of downloads)
 node tools/bundle.mjs                  # single file: dist/wave-engine.html
 ```
 
@@ -60,6 +61,6 @@ const o = CONTACT.stride * i, height = out[o + CONTACT.y], roof = out[o + CONTAC
 
 `+x` is shoreward, `+y` up, `+z` to the right facing shore. Units are metres and seconds.
 
-The real seafloor, shore and rocks are drawn, above and below water. Give them to the engine with `engine.setFloor(await loadFloor())`; then `engine.floor` answers depth and collisions, and `engine.under` says whether the camera is in the water. See [Seafloor](docs/FLOOR.md).
+The real seafloor, shore and rocks are drawn, above and below water. Give them to the engine with `engine.setFloor(await loadFloor())`; then `engine.floor` answers depth and collisions, and `engine.under` says whether the camera is in the water. See [Seafloor](docs/FLOOR.md). The hills behind come from `engine.addCoast(await loadCoast(key))`, one file per break. See [Coastlines](docs/COAST.md).
 
-[Water velocity](docs/FLOW.md) · [Wind](docs/WIND.md) · [Seafloor](docs/FLOOR.md) · [Solver](docs/RUST.md) · [Later spots](docs/ROADMAP.md) · [Results and limits](docs/RESULTS.md) · [Sources](docs/SOURCES.md)
+[Water velocity](docs/FLOW.md) · [Wind](docs/WIND.md) · [Seafloor](docs/FLOOR.md) · [Coastlines](docs/COAST.md) · [Solver](docs/RUST.md) · [Later spots](docs/ROADMAP.md) · [Results and limits](docs/RESULTS.md) · [Sources](docs/SOURCES.md)

@@ -32,7 +32,7 @@ precision highp float;precision highp int;
 in vec3 vPos;in vec2 vX;out vec4 o;
 uniform vec3 uSun,uSunCol,uZen,uHor,uDeep,uScat;uniform vec3 uEye;uniform float uExp;uniform sampler2D uEnv,uFoam,uDet,uTile,uGust,uCaps;
 uniform vec4 uRi[2];uniform vec4 uRs;     // each copy of the tile: cos and sin over its size, where the origin falls on it | strength of ripples and of the finest, encoding
-uniform vec4 uPc;uniform vec2 uPe;uniform vec2 uRow;uniform vec4 uSe,uSf; // uRow: the origin along and across the wind, for the streaks; whitecap map; gust encoding | wind, -, haze, half the height of the sea | heading, width of a pixel at 1 m, far whitecaps
+uniform vec4 uPc;uniform vec2 uPe;uniform vec2 uRow;uniform vec4 uSe,uSf; // uRow: the origin along and across the wind, for the streaks; whitecap map; gust encoding | wind, where the water ends (0: do not fade), haze, half the height of the sea | heading, width of a pixel at 1 m, far whitecaps
 uniform mat3x2 uTx[5];                    // from X to pictures: foam twice, foam drawn out along the wind, finest ripples twice. LOOKS in src/open.js
 ${VIEW_GLSL}${SEA_GLSL}${TONE}${LAYER}
 float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
@@ -43,7 +43,7 @@ float flecks(vec2 X,float W,float wide,float size){if(W<=0.||wide>=1.)return W;v
  float s=float(h&1023u)/1024.+uPc.w/8.;h=(h^uint(int(s)&63))*0x846ca68bu;h^=h>>14;float a=fract(s)/.5;if(a>1.||float(h&4095u)/4096.>W*21.5)return W*wide;float r=float((h>>12)&15u)/15.,q=.18+.28*r*r;vec2 e=fract(p)-mix(vec2(q),vec2(1.-q),vec2(float((h>>16)&15u),float((h>>20)&15u))/15.);
  e.y+=q*(.16*sin(3.*e.x/q+float(h>>24))+.12*sin(8.*e.x/q+float(h>>20)));e/=q*vec2(1.,.8*(.6+.4*a));return mix((1.-.8*a)*(.6+.8*float((h>>24)&15u)/15.)*ss(1.4,.6,dot(e,e)),W,wide);} // 8 s a turn, of which 4 white; a lit cell is .0932 white on average
 // Sparkle: a pixel that holds many small faces still flashes, for only a few of them mirror the sun at a time. A cell of about a pixel lights up for a moment, by its own number; the mean over cells and time is 1.
-float flash(vec2 X,float s){ivec2 c=ivec2(floor(X/s));uint h=uint(c.x)*0x8da6b343u^uint(c.y)*0xd8163841u;h=(h^(h>>15))*0x7feb352du;h^=h>>13;float q=.5+.5*sin(6.2831853*float(h&65535u)/65536.+float(2+int(h>>30))*uWp[${GROUPS - 1}].w);q*=q;q*=q;q*=q;return q*5.09;} // the clock is the phase of the shortest wave; .5+.5 sin to the 8th power averages 1/5.09
+float flash(vec2 X,float s){ivec2 c=ivec2(floor(X/s));uint h=uint(c.x)*0x8da6b343u^uint(c.y)*0xd8163841u;h=(h^(h>>15))*0x7feb352du;h^=h>>13;float q=.5+.5*sin(6.2831853*float(h&65535u)/65536.+float(1+int(h>>31))*uWp[${GROUPS - 1}].w);q*=q;q*=q;q*=q;return q*5.09;} // the clock is the phase of the shortest wave; .5+.5 sin to the 8th power averages 1/5.09
 void main(){
  vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec2 away=normalize(V.xz+1e-6),qa=vec2(-away.y,away.x)*dist*uSf.z,qb=away*dist*uSf.z/sqrt(V.y*V.y+.004);float U=uSe.x;
  vec2 m=polar(vX);vec3 g=(textureLod(uGust,clamp(m,.002,.998),0.).xyz-uPe.y)/uPe.x;float gain=U>0.?pow(clamp(1.+g.y,.15,2.),1.3)*clamp((U*(1.+g.y)-.8)/2.2,.05,1.)/clamp((U-.8)/2.2,.05,1.):0.,Ub=U*(1.+g.z); // OpenSea.gain()
@@ -65,7 +65,7 @@ void main(){
  vec3 body=uDeep*(.35+light)+uScat*light*(.045+.10*thin)+uScat*uSunCol*(.03+.55*back)*thin;if(R.y<0.)sky=mix(sky,body*2.,ss(0.,-.3,R.y));
  // ---- sun: the share of small faces that happen to mirror it
  vec3 H=normalize(uSun+V);float hn=max(dot(n,H),1e-3),v2=lost+.0012,tn=(1./(hn*hn)-1.)/(2.*v2),spec=(.02+.98*pow(1.-max(dot(V,H),0.),5.))*exp(-min(tn,60.))/(6.2832*v2)/(4.*nv*hn*hn*hn*hn);
- if(spec>.003){float l=log2(max(lat,1e-4)*1.4),b=exp2(floor(l)),few=(1.-near)*clamp(3.*length(qa)/length(qb),0.,1.)*ss(.002,.012,lost);if(few>.01)spec*=mix(1.,mix(flash(vX,b),flash(vX,2.*b),l-floor(l)),few);} // seen at a low angle a pixel holds too many to tell apart
+ if(spec>.003){float few=exp(-150.*lat*lat)*(1.-near)*clamp(3.*length(qa)/length(qb),0.,1.)*ss(.002,.012,lost);if(few>.02){float l=log2(max(lat,1e-4)*1.4),b=exp2(floor(l));spec*=mix(1.,mix(flash(vX,b),flash(vX,2.*b),l-floor(l)),few);}} // far off, or at a low angle, a pixel holds too many to tell apart: they run together into a smooth bright path
  vec3 c=mix(body,sky,F)+uSunCol*min(spec*1.6,9.)*ss(-.02,.1,dot(n,uSun));
  // ---- foam
  float r=length(vX-uPv.xy),hot=0.,D=0.,fresh=0.,all=cover(Ub)*uSf.w;
@@ -79,4 +79,4 @@ void main(){
  c=mix(c,(uScat*1.1+vec3(.05,.07,.08))*light,.28*D*fresh*(1.-foam)); // bubbles under a fresh patch
  float a=max(max(foam,solid),all);if(a>.001){float nl=max(dot(n,uSun),0.);vec3 w=mix(vec3(.72,.80,.82),vec3(.94,.95,.96),max(solid,.5*fresh))*(mix(uHor,uZen,.45)*(.70+.30*n.y)+uSunCol*(.30+.62*nl))*(D>.01?.86+.20*f1.a:.96);c=mix(c,w,a);}
  float fog=1.-exp(-pow(dist*layer(0.,uEye.y,150.)/mix(16000.,5200.,uSe.z),1.3));c=mix(c,env(normalize(vec3(-V.x,.012,-V.z)),1.5),clamp(fog,0.,1.));
- o=vec4(tone(c),1);}`;
+ o=vec4(tone(c),uSe.y>0.?ss(.98,.67,r/uSe.y):1.);}`; // from high up the end of the mesh would show: its last third fades into the sea that the sky shader paints

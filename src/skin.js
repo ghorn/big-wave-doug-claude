@@ -21,12 +21,12 @@ export class SeaSkin {
   // For uniforms of any shader that uses VIEW_GLSL
   put(u) { const gl = this.e.gl, v = this.view; gl.uniform4f(u.uPo, v.c, v.s, 1 / (2 * v.half), v.r0); gl.uniform4f(u.uPv, v.x, v.z, 1 / Math.log(1 + v.R / v.r0), v.R); }
   // caps: a Breakers, or null. The whitecap map is left alone, and costs nothing, while no gust of this wind can make one.
-  draw(t, cam, aspect, gust, caps) {
-    this.t = t; const e = this.e, gl = e.gl, v = this.view = viewOf(cam, aspect, 12000), P = this.gustP, u = P.u; gl.useProgram(P.p); this.put(u); const n = gust.pack(v.x, v.z, t, this.a, this.b, this.c);
+  draw(t, cam, aspect, gust, caps, wide = 12000) { // wide: metres to which gusts are drawn
+    this.t = t; const e = this.e, gl = e.gl, v = this.view = viewOf(cam, aspect, wide), P = this.gustP, u = P.u; gl.useProgram(P.p); this.put(u); const n = gust.pack(v.x, v.z, t, this.a, this.b, this.c);
     gl.uniform1i(u.uGn, n); gl.uniform4fv(u.uGa, this.a); gl.uniform4fv(u.uGb, this.b); gl.uniform1fv(u.uGc, this.c); gl.uniform4f(u.uGo, v.x, v.z, gust.U ? this.enc[0] / gust.U : 0, this.enc[1]); e.pass(P, this.gustT); this.shown = 0; this.on = !!caps?.on; if (!this.on) return;
     this.capsP ||= e.program(CAPS_VS, CAPS_FS, ['aP']); this.capsT ||= e.target(...CAPS_MAP, false); const most = BUDGET[e.q.name] || BUDGET.high; const seen = seenOf(cam, aspect), want = reachOf(cam.eye[1]).map(r => Math.min(r, seen)); let f = 1, boxes; for (let i = 0; i < 40; i++, f *= 0.93) { this.far = want.map(r => r * f); boxes = this.far.map(r => boxOf(v, r)); if (caps.of.reduce((n, q, i) => { const c = cellsOf(q, boxes[i]); return n + c[2] * c[3] * (q.slots || 0); }, 0) <= most) break; } this.share = caps.of.map(q => q.share); const r = this.reach = this.far[2], box = boxes[2];
     const [w, h] = CAPS_MAP, Q = this.capsP; v.R = r; gl.bindFramebuffer(gl.FRAMEBUFFER, this.capsT.f); gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(Q.p); this.put(Q.u); gl.uniform2f(Q.u.uCs, w, h); const k = capUniforms(gl, Q.u, caps, box, t, { w, h, boxes, reach: this.far, eye: cam.eye[1], pixel: 2 * Math.tan(cam.fov * Math.PI / 360) / e.canvas.height });
-    gl.enable(gl.BLEND); gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, gl.ONE); gl.bindVertexArray(e.quad); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, k); gl.blendEquation(gl.FUNC_ADD); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); this.shown = k; v.R = 12000;
+    gl.enable(gl.BLEND); gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, gl.ONE); gl.bindVertexArray(e.quad); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, k); gl.blendEquation(gl.FUNC_ADD); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); this.shown = k; v.R = wide;
   }
   // Both maps for a water shader. uPc: how to turn the gust map's height into the whitecap map's, its reach, whether there is one, and a clock.
   bind(u, unit) {

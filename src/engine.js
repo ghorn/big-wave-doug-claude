@@ -3,7 +3,7 @@ import { WaveField, G } from './field.js';
 import { COLS, WIDTH, ROWS, LM } from './layout.js';
 import * as S from './shaders.js';
 import { mul, invert, perspective, lookAt } from './math.js'; import { phases, pulse, ripples, RIPPLES, TILE } from './rough.js'; import { SeaFloor } from './floor.js'; import { floorTextures, bindFloor, levelFloor } from './floor.glsl.js'; import * as D from './ground.js'; import * as U from './under.js'; import { Draw } from './draw.js'; import { CoastView } from './coast.glsl.js';
-import { OpenSea } from './sea.js'; import { OPEN } from './places.js'; import { OpenView } from './open.js'; import { SeaSkin, gustOf } from './skin.js'; import { shoreCaps } from './caps.js'; // open water, gusts and whitecaps: docs/SEA.md
+import { OpenSea } from './sea.js'; import { OPEN } from './places.js'; import { OpenView, HIGH, farOf } from './open.js'; import { SeaSkin, gustOf } from './skin.js'; import { shoreCaps } from './caps.js'; // open water, gusts and whitecaps: docs/SEA.md
 const LAYERS = 22, GROUPS = 25, BAND = 6, BASE = 22, REAR = 21, FRONT = 13;
 export const QUALITY = {
   high: { rows: 426, near: 1, spray: 15000, dpr: 2, pixels: 3.6e6 }, medium: { rows: 301, near: 2, spray: 8000, dpr: 1.5, pixels: 1.6e6 }, low: { rows: 201, near: 2, spray: 3500, dpr: 1, pixels: 1e6 },
@@ -144,9 +144,9 @@ export class WaveEngine {
   flatWater() { return this.programs.flat ||= this.program(S.WATER_VS, S.FLAT_FS, ['aG']); }
   get skin() { return this.seaSkin ||= new SeaSkin(this); } // what the wind does to the surface: src/skin.js
   renderOpen(t, cam, t0, q) {
-    const gl = this.gl, W = this.canvas.width, H = this.canvas.height, proj = perspective(cam.fov * Math.PI / 180, W / H, cam.near || 0.12, 2e4), at = o => mul(proj, lookAt(cam.eye.map((v, i) => v - o[i]), cam.target.map((v, i) => v - o[i]), cam.roll || 0)), vp = this.vp = at([0, 0, 0]), d = cam.target.map((v, i) => v - cam.eye[i]), inv = invert(mul(proj, lookAt([0, 0, 0], d, cam.roll || 0))); this.cam = cam; this.shownT = t; this.under = false; this.drawn = [];
-    const only = this.only || {}, tris = only.noWater ? (gl.bindFramebuffer(gl.FRAMEBUFFER, null), gl.viewport(0, 0, W, H), gl.clear(gl.DEPTH_BUFFER_BIT), 0) : (this.openView ||= new OpenView(this)).frame(t, cam, at); this.lap('submit');
-    if (!only.noSky) { const K = this.programs.sky; gl.useProgram(K.p); this.bind(K, [['uEnv', this.env.t]]); this.sky(K.u, t, cam.eye); gl.uniform1f(K.u.uExp, this.exposure); gl.uniformMatrix4fv(K.u.uInv, false, inv); gl.bindVertexArray(this.tri); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    const gl = this.gl, W = this.canvas.width, H = this.canvas.height, proj = perspective(cam.fov * Math.PI / 180, W / H, cam.near || 0.12, 1.43 * farOf(cam.eye[1])), at = o => mul(proj, lookAt(cam.eye.map((v, i) => v - o[i]), cam.target.map((v, i) => v - o[i]), cam.roll || 0)), vp = this.vp = at([0, 0, 0]), d = cam.target.map((v, i) => v - cam.eye[i]), inv = invert(mul(proj, lookAt([0, 0, 0], d, cam.roll || 0))); this.cam = cam; this.shownT = t; this.under = false; this.drawn = [];
+    const only = this.only || {}, sky = () => { const K = this.programs.sky; gl.useProgram(K.p); this.bind(K, [['uEnv', this.env.t]]); this.sky(K.u, t, cam.eye); gl.uniform1f(K.u.uExp, this.exposure); gl.uniformMatrix4fv(K.u.uInv, false, inv); gl.bindVertexArray(this.tri); gl.drawArrays(gl.TRIANGLES, 0, 3); }, first = !only.noSky && !only.noWater && cam.eye[1] > HIGH, tris = only.noWater ? (gl.bindFramebuffer(gl.FRAMEBUFFER, null), gl.viewport(0, 0, W, H), gl.clear(gl.DEPTH_BUFFER_BIT), 0) : (this.openView ||= new OpenView(this)).frame(t, cam, at, first && sky); this.lap('submit');
+    if (!only.noSky && !first) sky();
     this.finish(t, cam, vp, q, { tris, particles: 0, t0, waves: this.field.used.length });
   }
   // The end of every frame: debug views, GPU timer, counts

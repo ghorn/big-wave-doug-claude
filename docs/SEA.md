@@ -97,6 +97,7 @@ Seen from straight above at 30, 70 and 200 m, at 5, 8 and 12 m/s, the picture wa
 
 - Whitecaps from 10, 30 and 100 m up at 25 knots: likeness .14 at most.
 - A streak row repeats after 628 m.
+- Sun glitter: single sparks show only where a pixel covers less than some 15 cm of water; further off they run together into a smooth bright path. From the drone the change in 1/60 s fell from 12.6 to 1.5 of 255. Close to the water it still changes fast, because the ripples move past.
 
 ## Wind at the breaks
 
@@ -122,6 +123,7 @@ Counted, not timed. **No phone has been measured.**
 - **Each vertex:** 48 waves, 1 texture read within reach of whitecaps. **Each pixel:** 48 waves; 7 texture reads on bare water near the viewer, up to 11 in foam and streaks; far off, foam takes none. Toward the sun two hashes and sines for the sparkle; past the reach of whitecaps, two hashes.
 - **Each frame:** ripple tile 256 x 256, gust map 160 x 256 at 36 sines and cosines a texel, whitecap map 512 x 1024 when any gust can raise one. Each cell asked costs 36 gust waves at each of its 4 corners; those that the wind there does not rule out (40% at 15 knots, 74% at 20) then cost 24 waves 5 times over.
 - **Against the version before,** whole frames on a software renderer: the same at 15 knots, 4% dearer at 20 (streaks now start there), a third cheaper or more at 25.
+- **From more than 60 m up** the sky is drawn before the sea, over the whole picture, so that the end of the sea can fade into it. The sea reaches 14 km, and further from above 300 m, up to 112 km, with the same triangles.
 - **CPU:** one `contact()` about 8-10 microseconds on a shared, loaded machine.
 
 | Added at the breaks | |
@@ -140,7 +142,7 @@ Add an entry to `OPEN` in `src/places.js`. It appears in the app by itself. `win
 ## Checks
 
 - `tests/gust.test.mjs`, `sea.test.mjs`, `caps.test.mjs`, `shore.test.mjs`: laws and independent sums, never one run against another.
-- `node tests/browser/sea.mjs`: GPU against CPU, gusts dark and more white with more wind as seen from a board, nothing left behind by a visit to a break. Waves within .7 mm, ripple slopes .0011, gusts .005 m/s, no whitecap missing at 7, 10 and 15 m/s. The check of white from a board takes three seas: one large whitecap close by can be half of all the white in eight pictures.
+- `node tests/browser/sea.mjs`: GPU against CPU, gusts dark and more white with more wind as seen from a board, nothing left behind by a visit to a break, smooth sun glitter from a drone, no edge of the sea from 2 km up. Waves within .7 mm, ripple slopes .0011, gusts .005 m/s, no whitecap missing at 7, 10 and 15 m/s. The check of white from a board takes three seas: one large whitecap close by can be half of all the white in eight pictures.
 
 ## What is known, and how well
 

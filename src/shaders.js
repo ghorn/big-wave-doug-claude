@@ -1,4 +1,4 @@
-import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K } from './layout.js';
+import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K } from './layout.js'; import { FLOOR_GLSL } from './floor.glsl.js';
 const f = x => Number.isInteger(x) ? x + '.0' : String(x);
 export const GRID = [.55, .45, 6500]; // alongshore rows: linear, cubic (denser at the pocket) and the skirt out to the horizon
 export const NOISE = `
@@ -216,12 +216,12 @@ void main(){vec2 u=vP*.5+.5,e=vec2(1./512.,0.);float b=bil(u);o=vec4((vec2(bil(u
 export const WATER_FS = `#version 300 es
 precision highp float;precision highp int;
 in vec3 vPos;in vec3 vN;in vec3 vT;in vec4 vUV;in vec4 vS;in vec4 vK;in vec4 vF;in vec4 vQ;out vec4 o;
-uniform sampler2D uDet,uFoam,uBil,uEnv,uWake;uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uDeep,uScat,uAbs,uBot;uniform vec4 uM; // clarity bed L wind
-uniform vec4 uT;                         // time, exposure, debug mode, lagoon
+uniform sampler2D uDet,uFoam,uBil,uEnv,uWake;uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uDeep,uScat,uAbs;uniform vec4 uM; // murk - L wind
+uniform vec4 uT;                         // time, haze, debug mode, -
 uniform vec4 uWk;                        // wake patch: x0 z0 1/size on
 uniform float uExp;
 const float CREST=${f(LM.crest)},TIP=${f(LM.tip)},CAVE=${f(LM.cave)};
-${TONE}
+${TONE}${FLOOR_GLSL}
 float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
 vec3 env(vec3 d,float lod){return textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),lod-1.).rgb;}  // the map is 512x256; lods are quoted for 1024x512
 void main(){
@@ -247,10 +247,15 @@ void main(){
  float vs=max(dot(-V,uSun),0.);
  vec3 light=skyA*amb+uSunCol*sunv*(.35+.65*max(NL,0.));
  float up=ss(-.05,.55,vS.w);
- vec3 body=uDeep*(.35+light)+uScat*light*(.16+.40*up*(1.-n.y*.6));
+ // ---- the bottom: light goes down to it and back up, and is lost exponentially along both ways. What the water itself sends back grows with the same path.
+ vec3 bt=vec3(0),deep=vec3(1);float over=ss(CREST-4.,TIP,vS.x)*(1.-ss(CAVE,CAVE+5.,vS.x))*ss(-1.2,0.,vS.z)*(1.-ss(1.5,3.,vS.y)),see=(1.-over)*(1.-.75*up),depth=vPos.y-floorBroad(floorMap(vPos.xz)).x; // over: the lip has air under it
+ {vec3 K=uAbs+uM.x;float mv=sqrt(1.-(1.-V.y*V.y)*.5625),way=1./mv+1./sqrt(1.-(1.-uSun.y*uSun.y)*.5625);
+  if(see>.02&&K.g*depth*way<5.5){float lod=log2(max(length(gx.xz),length(gy.xz))+1e-4);vec2 q=vPos.xz-(V.xz*.75/mv-n.xz*.3)*max(depth,0.);vec4 g=floorRead(q,lod); // where the bent line of sight meets the bottom
+   depth=max(vPos.y-g.x,.02);vec3 path=exp(-K*depth*way);float play=1.+(d1.b*d2.b*4.-1.)*.55*sunv*ss(0.,1.2,depth)*exp(-.22*depth-1.2*max(lod+2.,0.)); // light gathered by the ripples
+   bt=floorAlbedo(g,q,lod)*path*light*play*see;deep=1.-path*see;}}
+ vec3 body=(uDeep*(.35+light)+uScat*light*(.07+.40*up*(1.-n.y*.6)))*deep;
  body+=uScat*2.1*trans*(skyA*.42+uSunCol*(.14+.62*pow(vs,3.)))*(.3+.7*ss(.0,.5,vS.w));
- float depth=max(uM.y*(.6+.4*uT.w)+vPos.y,.3);
- if(uM.x>.01&&vPos.x>-uM.z*4.){float path=depth*(1.+1./max(NV,.25))*.62;vec3 bt=uBot*(.55+.9*textureGrad(uFoam,vPos.xz*.011,gx.xz*.011,gy.xz*.011).b*textureGrad(uFoam,vPos.xz*.041+.3,gx.xz*.041,gy.xz*.041).a);body+=bt*exp(-uAbs*path)*light*uM.x*ss(-uM.z*4.,uM.z*1.5,vPos.x-0.)*(1.-.75*up);}
+ body+=bt;
  body=mix(body,(uScat*1.5+vec3(.05,.07,.07))*light,.42*ss(.05,.8,vF.x)*pn);
  // ---- reflection
  vec3 R=reflect(-V,n);float tr=atan(R.y,R.x);if(tr<-1.5708)tr+=6.28319;float ro=ss(lo-.24,lo+.02,tr)*(1.-ss(hi-.02,hi+.24,tr));ro=mix(1.,ro,ss(.12,.75,length(R.xy))*.9);

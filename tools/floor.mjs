@@ -63,7 +63,7 @@ function mavericks(src) {
   for (const k of rock) m.d[k] = 0.8 + (m.d[k] - 0.8) * (P - 0.8) / (peak - 0.8);
   const rough = rms(minus(m, blur(m, 5)), 8), raised = new Set(rock);
   const kind = (x, z) => { const k = clamp(Math.round(z - G.z0), 0, G.h - 1) * G.w + clamp(Math.round(x - G.x0), 0, G.w - 1), e = m.d[k], o = raised.has(k) ? HANDMADE : gap.d[k] ? INTERPOLATED : SURVEYED; return (!gap.d[k] && rough.d[k] < 0.09 && e < 3 ? SAND : e < 0.3 && e > -12 ? ALGAE : ROCK) + 4 * o; };
-  const main = mean(m, -602, -402, 4, 320, 220), miss = lost(m, main, 8), rocks = grid(296.5, -210.5, 1, 185, 171, (x, z) => near(m, x, z));
+  const main = mean(m, -602, -598, 4, 320, 269), miss = lost(m, main, 8), rocks = grid(296.5, -210.5, 1, 185, 171, (x, z) => near(m, x, z));
   return { place: 'Mavericks', zero: 'mean sea level', cell: '1 m map from 2 m sonar and lidar', x: 90, growth: 'algae', tile: { style: 'ledges', grain: 31, seed: 3 }, source: 'usgs',
     layers: [layer('reef', main, kind, (x, z) => Math.min(0.6, at(miss, x, z)), { step: 0.1 }), layer('rocks', rocks, kind, (x, z) => (kind(x, z) & 3) === SAND ? -0.02 : 0.08, { blend: 8 })], check: { fine: m, raw, gap } };
 }

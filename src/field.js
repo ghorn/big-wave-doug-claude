@@ -46,7 +46,7 @@ export class WaveField {
     this.tda = this.atlas.sections[this.ia].td; this.tdb = this.atlas.sections[this.ib].td;
     // The surge that a broken wave turns into. Without one: no hold, and it goes on at swell speed once it is flat.
     // A big wave ends up about 6.5 m further in for each metre of L it has over the one before, so close, uneven sets must run faster or they would overtake.
-    const catchUp = (6.5 * Math.abs(s.sets) * (0.9 * b.setDepth + 0.5 * b.jitter) + 0.8) * this.L / (s.period * Math.max(0.2, 1 - Math.abs(s.sets) * b.jitter));
+    const catchUp = (6.5 * Math.abs(s.sets) * (0.9 * b.setDepth + 0.5 * b.jitter) + 1.4) * this.L / (s.period * Math.max(0.2, 1 - Math.abs(s.sets) * b.jitter));
     this.surge = b.surge ? { ...b.surge, on: 1, speed: Math.min(this.C, Math.max(b.surge.speed, catchUp)) } : { hold: 18, speed: this.C, last: 1e9, edge: 1e4, on: 0 };
     // How many waves behind the newest one can still be standing somewhere on the reef.
     const r = b.reach + b.channel, old = b.surge ? b.surge.hold * Math.sqrt(this.L * 1.2 / G) + b.surge.last : 14 * Math.sqrt(this.L * 1.2 / G); this.before = Math.max(1, Math.ceil(((Math.hypot(r, b.peakWidth) - b.peakWidth) * this.tan / this.C + old) / s.period));

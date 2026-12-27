@@ -1,6 +1,6 @@
 // The drawn ground: beach, cliffs, rocks and the reef's edge as real geometry from the seafloor map, plus the few buildings that stand on them.
 // What lies under water is drawn by the water itself (WATER_FS in src/shaders.js); this mesh starts a little below the waterline, so rocks bare as the water drops.
-import { FLOOR_GLSL } from './floor.glsl.js'; import { TONE } from './shaders.js';
+import { cover } from './floor.js'; import { FLOOR_GLSL } from './floor.glsl.js'; import { TONE } from './shaders.js';
 // Lines of the mesh along x and z in the wave's axes, as [from, to, step]: fine where the shore is, coarse behind it. The last lines run on to the horizon, where the edge of the map goes on.
 // wet: height the swash keeps dark, metres. green: plants grow shoreward of map x = green[0] and above green[1] metres. Both assumed, not surveyed.
 const FAR = [400, 1300, 3500, 9000];
@@ -12,16 +12,19 @@ export const GROUNDS = {
 };
 const LOW = -2.6, BLOCK = 24; // ground lower than LOW stays under water at all times
 const lines = l => { const o = []; for (const [a, b, s] of l) for (let v = a; v <= b + 1e-6; v += s) if (!o.length || v > o.at(-1)) o.push(v); return [...FAR.map(v => o[0] - v).reverse(), ...o, ...FAR.map(v => o.at(-1) + v)]; };
+// Shares of sand and growth at a point, smoothed as the GPU smooths them.
+function shares(F, x, z, o) { const X = F.mapX(x, z), Z = F.mapZ(x, z), k = F.fine ? cover(F.fine, X, Z) : 0; o[0] = o[1] = 0; for (const [l, m] of [[F.base, 1 - k], [F.fine, k]]) if (m > 0) { const u = Math.max(0, Math.min(l.w - 1, (X - l.x0) / l.cell)), v = Math.max(0, Math.min(l.h - 1, (Z - l.z0) / l.cell)), i = Math.min(u | 0, l.w - 2), j = Math.min(v | 0, l.h - 2), f = u - i, g = v - j, a = (j * l.w + i) * 4, b = a + l.w * 4; for (const c of [2, 3]) o[c - 2] += m * ((l.data[a + c] * (1 - f) + l.data[a + 4 + c] * f) * (1 - g) + (l.data[b + c] * (1 - f) + l.data[b + 4 + c] * f) * g); } }
+// v: x, height, z of each corner. s: slope along x and z, share of sand, share of growth. All worked out here, so that drawing reads no texture for the shape.
 export function landMesh(floor) {
-  const c = GROUNDS[floor.key], X = lines(c.x), Z = lines(c.z), nx = X.length, nz = Z.length, h = new Float32Array(nx * nz), v = new Float32Array(nx * nz * 3), ix = [], blocks = []; let tris = 0;
-  const gap = (A, i) => Math.min(A[Math.min(i + 1, A.length - 1)] - A[Math.min(i, A.length - 2)], A[Math.max(i, 1)] - A[Math.max(i - 1, 0)]);
-  for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { h[k] = floor.height(X[i], Z[j]); v[k * 3] = X[i]; v[k * 3 + 1] = Z[j]; v[k * 3 + 2] = Math.max(gap(X, i), gap(Z, j)); }
+  const c = GROUNDS[floor.key], X = lines(c.x), Z = lines(c.z), nx = X.length, nz = Z.length, h = new Float32Array(nx * nz), v = new Float32Array(nx * nz * 3), s = new Float32Array(nx * nz * 4), ix = [], blocks = [], two = [0, 0]; let tris = 0;
+  for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { h[k] = floor.height(X[i], Z[j]); v[k * 3] = X[i]; v[k * 3 + 1] = h[k]; v[k * 3 + 2] = Z[j]; shares(floor, X[i], Z[j], two); s[k * 4 + 2] = two[0]; s[k * 4 + 3] = two[1]; }
+  for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { const a = i ? 1 : 0, b = i < nx - 1 ? 1 : 0, c = j ? 1 : 0, d = j < nz - 1 ? 1 : 0; s[k * 4] = (h[k + b] - h[k - a]) / (X[i + b] - X[i - a]); s[k * 4 + 1] = (h[k + d * nx] - h[k - c * nx]) / (Z[j + d] - Z[j - c]); }
   for (let J = 0; J < nz - 1; J += BLOCK) for (let I = 0; I < nx - 1; I += BLOCK) { const b = { start: ix.length, n: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 };
     for (let j = J; j < Math.min(nz - 1, J + BLOCK); j++) for (let i = I; i < Math.min(nx - 1, I + BLOCK); i++) { const a = j * nx + i, q = [a, a + 1, a + nx, a + nx + 1], top = Math.max(...q.map(k => h[k])); if (top < LOW) continue; // the diagonal follows the flatter pair, or ridges turn into saw teeth
       Math.abs(h[a] - h[a + nx + 1]) < Math.abs(h[a + 1] - h[a + nx]) ? ix.push(a, a + nx + 1, a + 1, a, a + nx, a + nx + 1) : ix.push(a, a + nx, a + 1, a + 1, a + nx, a + nx + 1);
       b.x0 = Math.min(b.x0, X[i]); b.x1 = Math.max(b.x1, X[i + 1]); b.z0 = Math.min(b.z0, Z[j]); b.z1 = Math.max(b.z1, Z[j + 1]); b.y0 = Math.min(b.y0, ...q.map(k => h[k])); b.y1 = Math.max(b.y1, top); }
     b.n = ix.length - b.start; if (b.n) { b.y0 -= 1; b.y1 += 1; blocks.push(b); tris += b.n / 3; } }
-  return { v, index: new Uint32Array(ix), blocks, tris };
+  return { v, s, tide: floor.tide, index: new Uint32Array(ix), blocks, tris };
 }
 export function boxSeen(m, b) { let out = 63; for (let c = 0; c < 8 && out; c++) { const x = c & 1 ? b.x1 : b.x0, y = c & 2 ? b.y1 : b.y0, z = c & 4 ? b.z1 : b.z0, X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13], W = m[3] * x + m[7] * y + m[11] * z + m[15]; out &= (X < -W) | (X > W) << 1 | (Y < -W) << 2 | (Y > W) << 3 | (W < 0) << 4; } return !out; }
 
@@ -49,10 +52,8 @@ vec3 air(vec3 c,vec3 V,float dist){float fog=1.-exp(-pow(dist/(uGr.x*mix(260.,10
 vec3 lit(vec3 n){return mix(uHor,uZen,.45)*(.52+.48*n.y)+uSunCol*max(dot(n,uSun),0.);}`;
 export const LAND_VS = `#version 300 es
 precision highp float;precision highp int;
-${FLOOR_GLSL}
-in vec3 aG;uniform mat4 uVP;uniform vec4 uPatch;out vec3 vPos;out vec3 vN;out vec4 vG; // aG: x z spacing. uPatch: x0 z0 scale
-void main(){vec2 p=uPatch.xy+aG.xy*uPatch.z;float e=aG.z*uPatch.z,l=max(log2(e)-1.,0.);vec4 g=floorRead(p,l);e=clamp(e,1.,12.);
- vN=vec3(g.x-floorRead(p+vec2(e,0),l).x,e,g.x-floorRead(p+vec2(0,e),l).x);vG=g;vPos=vec3(p.x,g.x,p.y);gl_Position=uVP*vec4(vPos,1);}`;
+in vec3 aP;in vec4 aS;uniform mat4 uVP;uniform float uDrop;out vec3 vPos;out vec3 vN;out vec4 vG; // uDrop: how far the tide has risen since the mesh was built
+void main(){vPos=aP-vec3(0,uDrop,0);vN=vec3(-aS.x,1,-aS.y);vG=vec4(vPos.y,0,aS.zw);gl_Position=uVP*vec4(vPos,1);}`;
 export const LAND_FS = `#version 300 es
 precision highp float;precision highp int;
 in vec3 vPos;in vec3 vN;in vec4 vG;out vec4 o;uniform vec2 uGreen;

@@ -30,6 +30,11 @@ void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec2 uv=vUV.xy;float l
  float f=clamp(max(vK.w*1.25,vF.x*.75),0.,1.);
  if(f>.01){vec4 a=texture(uFoam,uv*.045*lk+.02*s),b=texture(uFoam,uv.yx*.15*lk+.4);float h=a.r*.55+a.a*.5+b.r*.35,m=smoothstep(1.05-f,1.45-f,h+.1);c=mix(c,down(0.)*vec3(.62,.74,.76)*(.30+.65*b.a*a.b+.35*a.a),m*.96);}
  o=vec4(tone(through(c,-V,dist)),1);}`;
+export const BED_VS = `#version 300 es
+precision highp float;precision highp int;
+${FLOOR_GLSL}
+in vec3 aG;uniform mat4 uVP;uniform vec2 uPatch;out vec3 vPos;out vec3 vN;out vec4 vG; // aG: x z spacing, from uPatch
+void main(){vec2 p=uPatch+aG.xy;float e=aG.z,l=log2(e);vec4 g=floorRead(p,l);vN=vec3(g.x-floorRead(p+vec2(e,0),l).x,e,g.x-floorRead(p+vec2(0,e),l).x);vG=g;vPos=vec3(p.x,g.x,p.y);gl_Position=uVP*vec4(vPos,1);}`;
 export const BED_FS = `#version 300 es
 precision highp float;precision highp int;in vec3 vPos;in vec3 vN;in vec4 vG;out vec4 o;uniform sampler2D uDet;
 ${FLOOR_GLSL}${SEA}${TONE}

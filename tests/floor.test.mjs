@@ -10,10 +10,11 @@ test('detail patterns are repeatable, level, rms 1 and seamless', () => {
 test('depths agree with points read off the original surveys', () => { // map coordinates: x, z, depth, tolerance; tolerances allow for the coarser map and the invented detail
   const points = {
     mavericks: [[14, -14, 5.8, 1], [10, 0, 6.6, 1], [45, 0, 16.7, 1.3], [-200, 0, 16.9, 1.2], [110, 0, 11.8, 1.5], [0, 250, 23.3, 1], [0, 400, 24.6, 0.5], [-400, 270, 27.9, 0.6], [0, -250, 11, 1.2]],
-    pipeline: [[0, 107, 6.9, 1], [0, 255, 6.9, 1], [0, 0, 3.4, 0.5], [40, 0, 2.5, 0.5], [-100, 0, 6.6, 0.5], [-200, -100, 11.7, 0.5], [-200, 20, 7.9, 0.5]],
+    pipeline: [[0, 107, 6.9, 1], [0, 255, 6.9, 1], [0, 0, 3.4, 0.5], [40, 0, 2.5, 0.5], [-100, 0, 6.6, 0.5], [-200, -100, 11.7, 0.5], [-200, 20, 7.9, 0.5], [170, -100, -3.9, 0.4], [120, -200, 1.7, 0.4], [60, -280, 3.6, 0.5], [20, -340, 4.5, 0.5]],
     teahupoo: [[-41, -8, 6.8, 1], [-141, -8, 8.6, 1.2], [-241, -8, 24, 2], [-341, -8, 54, 3], [-41, -58, 13, 1.5], [-41, 42, 1, 0.8]],
     nazare: [[0, 0, 16.5, 0.5], [-1000, 0, 27, 1], [200, 0, 12, 0.5], [400, 0, 8.6, 0.5], [600, 0, 5.4, 0.8]],
   };
+  assert.ok(data.breaks.pipeline.layers[0].kind.every(v => v >> 2 === 0), 'all of the Pipeline map is surveyed'); // the last four Pipeline points are in the corner the prepared grid left out
   for (const [k, list] of Object.entries(points)) { const f = map(k); for (const [x, z, d, tol] of list) close(f.depth(x, z), d, tol, `${k} at ${x}, ${z}`); }
 });
 test('the waves start where the checked take-off points are, on swell from a sensible direction', () => {

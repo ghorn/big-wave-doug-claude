@@ -7,7 +7,7 @@ A real-time breaking wave for a browser game. It evokes four breaks: Teahupo'o, 
 ## How it works
 
 1. **Solve offline.** `tools/bem.mjs` computes overturning waves in a 2D tank (fully nonlinear potential flow, boundary elements). There are eight runs, two per break, each with its own reef slope, depth, wave height and dip of the water around the wave.
-2. **Bake.** `tools/bake.mjs` lines the runs up on crest, lip, cavity and trough, and stores surface shape and water velocity in a 1.7 MB atlas.
+2. **Bake.** `tools/bake.mjs` lines the runs up on crest, lip, cavity and trough, and stores surface shape and water velocity in a 1.8 MB atlas.
 3. **Sweep at run time.** A break clock runs along the reef, so each position reads the atlas at its own moment. That makes the wave peel. Two sections blend to vary hollowness.
 
 The wave is a pure function of time. There is no simulation state, so seeking, replay and network sync are exact.

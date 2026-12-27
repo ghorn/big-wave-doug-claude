@@ -1,4 +1,4 @@
-import { loadAtlas } from './atlas.js'; import { loadFloor } from './floor.js'; import { WaveEngine } from './engine.js'; import { BREAKS } from './breaks.js';
+import { loadAtlas } from './atlas.js'; import { loadFloor } from './floor.js'; import { loadCoast } from './coast.js'; import { WaveEngine } from './engine.js'; import { BREAKS } from './breaks.js';
 import { CAMERAS, cameraAt, focusWave } from './cameras.js'; import { Governor } from './governor.js'; import { COLS, LM } from './layout.js';
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), num = (k, d) => q.has(k) && isFinite(+q.get(k)) ? +q.get(k) : d;
 const SLIDERS = [
@@ -31,7 +31,9 @@ async function start() {
   const F = engine.field, C = $('gl'); wave.atlas = atlas; let floorAt = Infinity;
   for (const [k, , lo, hi] of SLIDERS) { const v = q.has(k) ? num(k) : saved.set?.[k]; if (Number.isFinite(v)) state.set[k] = Math.min(hi, Math.max(lo, v)); }
   const watch = (i, lead = 1.5) => { const w = F.wave(i); state.focus = i; state.t = w.T - lead * w.tu; }, firstWave = () => watch(1 + Math.round(F.def.setSize / 2), 1.2), focus = () => focusWave(F, state.t, state.focus).w; wave.focusIndex = () => focus().i; wave.focusOf = (t, i) => focusWave(F, t, i).w.i;
-  const apply = () => { engine.setBreak(state.key, state.set); if (q.has('sun') && engine.skyOver?.key !== state.key) engine.setSky({ sunEl: num('sun'), key: state.key }); };
+  // The land behind the break: one file per break, fetched when that break is first shown and the seafloor is in.
+  const lands = {}, land = async k => { if (lands[k] || !engine.floorData) return; lands[k] = true; try { engine.addCoast(await (window.WAVE_COAST ? window.WAVE_COAST(k) : loadCoast(k))); } catch (e) { lands[k] = false; console.warn('no coast', e); } };
+  const apply = () => { engine.setBreak(state.key, state.set); land(state.key); if (q.has('sun') && engine.skyOver?.key !== state.key) engine.setSky({ sunEl: num('sun'), key: state.key }); };
   const labels = () => {
     $('name').textContent = F.def.name; $('place').textContent = F.def.place;
     for (const b of $('breaks').children) b.setAttribute('aria-pressed', b.dataset.k === state.key); for (const b of $('cams').children) b.setAttribute('aria-pressed', b.dataset.k === state.cam);
@@ -79,7 +81,7 @@ async function start() {
   };
   requestAnimationFrame(loop);
   // The seafloor follows once the wave is on screen. Without it (an old cache, a lost connection) the bottom stays level and everything else works.
-  requestAnimationFrame(() => setTimeout(async () => { try { engine.setFloor(await (window.WAVE_FLOOR ? window.WAVE_FLOOR() : loadFloor())); } catch (e) { console.warn('no seafloor', e); } floorAt = wave.frames; }));
+  requestAnimationFrame(() => setTimeout(async () => { try { engine.setFloor(await (window.WAVE_FLOOR ? window.WAVE_FLOOR() : loadFloor())); } catch (e) { console.warn('no seafloor', e); } await land(state.key); floorAt = wave.frames; }));
   wave.benchmark = async o => (await import('./bench.js')).benchmark(wave, o);
   const measure = wave.measure = async o => { const { runLab } = await import('./lab.js'); panel(false); await runLab(wave, o); govern(); gaps = []; labels(); }; $('bench').onclick = () => measure(); if (q.has('bench')) measure({ seconds: num('bench', 3.5) || 3.5 });
 }

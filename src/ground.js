@@ -1,30 +1,32 @@
 // The drawn ground: beach, cliffs, rocks and the reef's edge as real geometry from the seafloor map, plus the few buildings that stand on them.
 // What lies under water is drawn by the water itself (WATER_FS in src/shaders.js); this mesh starts a little below the waterline, so rocks bare as the water drops.
-import { cover } from './floor.js'; import { FLOOR_GLSL } from './floor.glsl.js'; import { TONE } from './shaders.js';
-// Lines of the mesh along x and z in the wave's axes, as [from, to, step]: fine where the shore is, coarse behind it. The last lines run on to the horizon, where the edge of the map goes on.
+import { cover } from './floor.js'; import { FLOOR_GLSL } from './floor.glsl.js'; import { TONE, NOISE, SKY_FN } from './shaders.js'; import { HAZE } from './haze.js';
+// Lines of the mesh along x and z in the map's own axes, as [from, to, step]: fine where the shore is. They stop at the map's edge, where src/coast.js takes over, point for point.
 // wet: height the swash keeps dark, metres. green: plants grow shoreward of map x = green[0] and above green[1] metres. Both assumed, not surveyed.
-const FAR = [400, 1300, 3500, 9000];
 export const GROUNDS = {
-  teahupoo: { x: [[-40, 240, 4], [250, 720, 10], [740, 1160, 20]], z: [[-900, -300, 20], [-290, 130, 4], [140, 600, 10], [620, 900, 20]], wet: 0.6, green: [-1e4, 1.3] },
-  pipeline: { x: [[20, 330, 4]], z: [[-520, 500, 5]], wet: 1.3, green: [204, 4.5] },
-  mavericks: { x: [[380, 510, 6], [512, 690, 1.5], [694, 880, 5]], z: [[-634, -430, 6], [-424, -246, 9], [-240, -76, 1.5], [-70, 200, 9]], wet: 2.2, green: [-1e4, 17] },
-  nazare: { x: [[570, 765, 7], [771, 1000, 3], [1010, 1100, 10]], z: [[-1200, 90, 12], [99, 420, 3]], wet: 3, green: [-1e4, 9] },
+  teahupoo: { x: [[-80, 200, 4], [210, 690, 10], [700, 1000, 10]], z: [[-700, -310, 10], [-300, 100, 4], [110, 800, 10]], wet: 0.6, green: [-1e4, 1.3] },
+  pipeline: { x: [[20, 211, 3.5]], z: [[-380, 449, 5]], wet: 1.3, green: [204, 4.5] },
+  mavericks: { x: [[177, 307, 6], [309, 487, 1.5], [491, 673, 5]], z: [[-598, -395, 6], [-389, -211, 9], [-205, -41, 1.5], [-35, 235, 9]], wet: 2.2, green: [-1e4, 17] },
+  nazare: { x: [[570, 765, 7], [771, 1000, 3], [1010, 1100, 10]], z: [[-1000, 90, 10], [99, 420, 3]], wet: 3, green: [-1e4, 9] },
 };
 const LOW = -2.6, BLOCK = 24; // ground lower than LOW stays under water at all times
-const lines = l => { const o = []; for (const [a, b, s] of l) for (let v = a; v <= b + 1e-6; v += s) if (!o.length || v > o.at(-1)) o.push(v); return [...FAR.map(v => o[0] - v).reverse(), ...o, ...FAR.map(v => o.at(-1) + v)]; };
+const lines = l => { const o = []; for (const [a, b, s] of l) for (let v = a; v <= b + 1e-6; v += s) if (!o.length || v > o.at(-1)) o.push(v); return o; };
 // Shares of sand and growth at a point, smoothed as the GPU smooths them.
 function shares(F, x, z, o) { const X = F.mapX(x, z), Z = F.mapZ(x, z), k = F.fine ? cover(F.fine, X, Z) : 0; o[0] = o[1] = 0; for (const [l, m] of [[F.base, 1 - k], [F.fine, k]]) if (m > 0) { const u = Math.max(0, Math.min(l.w - 1, (X - l.x0) / l.cell)), v = Math.max(0, Math.min(l.h - 1, (Z - l.z0) / l.cell)), i = Math.min(u | 0, l.w - 2), j = Math.min(v | 0, l.h - 2), f = u - i, g = v - j, a = (j * l.w + i) * 4, b = a + l.w * 4; for (const c of [2, 3]) o[c - 2] += m * ((l.data[a + c] * (1 - f) + l.data[a + 4 + c] * f) * (1 - g) + (l.data[b + c] * (1 - f) + l.data[b + 4 + c] * f) * g); } }
 // v: x, height, z of each corner. s: slope along x and z, share of sand, share of growth. All worked out here, so that drawing reads no texture for the shape.
+// Laid out along the map's axes and turned into the wave's. edge: the outer lines, for the far land to join on to, in map metres and as drawn.
 export function landMesh(floor) {
-  const c = GROUNDS[floor.key], X = lines(c.x), Z = lines(c.z), nx = X.length, nz = Z.length, h = new Float32Array(nx * nz), v = new Float32Array(nx * nz * 3), s = new Float32Array(nx * nz * 4), ix = [], blocks = [], two = [0, 0]; let tris = 0;
-  for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { h[k] = floor.height(X[i], Z[j]); v[k * 3] = X[i]; v[k * 3 + 1] = h[k]; v[k * 3 + 2] = Z[j]; shares(floor, X[i], Z[j], two); s[k * 4 + 2] = two[0]; s[k * 4 + 3] = two[1]; }
-  for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { const a = i ? 1 : 0, b = i < nx - 1 ? 1 : 0, c = j ? 1 : 0, d = j < nz - 1 ? 1 : 0; s[k * 4] = (h[k + b] - h[k - a]) / (X[i + b] - X[i - a]); s[k * 4 + 1] = (h[k + d * nx] - h[k - c * nx]) / (Z[j + d] - Z[j - c]); }
+  const c = GROUNDS[floor.key], X = lines(c.x), Z = lines(c.z), nx = X.length, nz = Z.length, h = new Float32Array(nx * nz), v = new Float32Array(nx * nz * 3), s = new Float32Array(nx * nz * 4), ix = [], blocks = [], two = [0, 0], C = floor.c, S = floor.s; let tris = 0;
+  for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { const a = X[i] - floor.ax, b = Z[j] - floor.az, x = C * a + S * b, z = C * b - S * a; h[k] = floor.height(x, z); v[k * 3] = x; v[k * 3 + 1] = h[k]; v[k * 3 + 2] = z; shares(floor, x, z, two); s[k * 4 + 2] = two[0]; s[k * 4 + 3] = two[1]; }
+  for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { const a = i ? 1 : 0, b = i < nx - 1 ? 1 : 0, c = j ? 1 : 0, d = j < nz - 1 ? 1 : 0, p = (h[k + b] - h[k - a]) / (X[i + b] - X[i - a]), q = (h[k + d * nx] - h[k - c * nx]) / (Z[j + d] - Z[j - c]); s[k * 4] = C * p + S * q; s[k * 4 + 1] = C * q - S * p; }
+  const world = new Map(), side = (n, f) => Array.from({ length: n }, (_, m) => { const [i, j] = f(m), k = j * nx + i; world.set(X[i] + ',' + Z[j], [v[k * 3], v[k * 3 + 1], v[k * 3 + 2]]); return [X[i], h[k] + floor.tide, Z[j]]; });
+  const edge = { rect: [X[0], Z[0], X[nx - 1], Z[nz - 1]], sides: [side(nz, m => [0, m]), side(nz, m => [nx - 1, m]), side(nx, m => [m, 0]), side(nx, m => [m, nz - 1])], world };
   for (let J = 0; J < nz - 1; J += BLOCK) for (let I = 0; I < nx - 1; I += BLOCK) { const b = { start: ix.length, n: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 };
     for (let j = J; j < Math.min(nz - 1, J + BLOCK); j++) for (let i = I; i < Math.min(nx - 1, I + BLOCK); i++) { const a = j * nx + i, q = [a, a + 1, a + nx, a + nx + 1], top = Math.max(...q.map(k => h[k])); if (top < LOW) continue; // the diagonal follows the flatter pair, or ridges turn into saw teeth
       Math.abs(h[a] - h[a + nx + 1]) < Math.abs(h[a + 1] - h[a + nx]) ? ix.push(a, a + nx + 1, a + 1, a, a + nx, a + nx + 1) : ix.push(a, a + nx, a + 1, a + 1, a + nx, a + nx + 1);
-      b.x0 = Math.min(b.x0, X[i]); b.x1 = Math.max(b.x1, X[i + 1]); b.z0 = Math.min(b.z0, Z[j]); b.z1 = Math.max(b.z1, Z[j + 1]); b.y0 = Math.min(b.y0, ...q.map(k => h[k])); b.y1 = Math.max(b.y1, top); }
+      for (const k of q) { b.x0 = Math.min(b.x0, v[k * 3]); b.x1 = Math.max(b.x1, v[k * 3]); b.z0 = Math.min(b.z0, v[k * 3 + 2]); b.z1 = Math.max(b.z1, v[k * 3 + 2]); } b.y0 = Math.min(b.y0, ...q.map(k => h[k])); b.y1 = Math.max(b.y1, top); }
     b.n = ix.length - b.start; if (b.n) { b.y0 -= 1; b.y1 += 1; blocks.push(b); tris += b.n / 3; } }
-  return { v, s, tide: floor.tide, index: new Uint32Array(ix), blocks, tris };
+  return { v, s, tide: floor.tide, index: new Uint32Array(ix), blocks, tris, edge };
 }
 export function boxSeen(m, b) { let out = 63; for (let c = 0; c < 8 && out; c++) { const x = c & 1 ? b.x1 : b.x0, y = c & 2 ? b.y1 : b.y0, z = c & 4 ? b.z1 : b.z0, X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13], W = m[3] * x + m[7] * y + m[11] * z + m[15]; out &= (X < -W) | (X > W) << 1 | (Y < -W) << 2 | (Y > W) << 3 | (W < 0) << 4; } return !out; }
 
@@ -46,9 +48,10 @@ export function propMesh(floor) {
   return new Float32Array(out);
 }
 const LIT = `
-uniform sampler2D uEnv,uFoam;uniform vec3 uEye,uSun,uSunCol,uZen,uHor;uniform float uExp;uniform vec4 uGr; // L haze wet time
+uniform sampler2D uEnv,uFoam;uniform vec3 uEye;uniform float uExp;uniform vec4 uGr; // L haze wet time
+${NOISE}${SKY_FN}${HAZE}
 vec3 env(vec3 d,float lod){return textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),lod).rgb;}
-vec3 air(vec3 c,vec3 V,float dist){float fog=1.-exp(-pow(dist/(uGr.x*mix(260.,105.,uGr.y)),1.35));return mix(c,env(normalize(vec3(-V.x,.012,-V.z)),1.5),clamp(fog,0.,1.));}
+vec3 air(vec3 c,vec3 V,float dist,float y){return haze(c,V,dist,y);}
 vec3 lit(vec3 n){return mix(uHor,uZen,.45)*(.52+.48*n.y)+uSunCol*max(dot(n,uSun),0.);}`;
 export const LAND_VS = `#version 300 es
 precision highp float;precision highp int;
@@ -66,9 +69,9 @@ void main(){vec3 V=uEye-vPos,gx=dFdx(vPos),gy=dFdy(vPos);float dist=length(V),y=
  c=mix(c,mix(vec3(.030,.045,.016),vec3(.085,.085,.035),clamp(r1.b*.8+.3*r1.a,0.,1.)),green);c*=mix(1.,.42,wet);c=mix(c,c*vec3(.8,1.,.62),wet*rock*(1.-smoothstep(0.,uGr.z*.6,y))); // wet is dark; weed below that
  c*=lit(n)*mix(1.,.6+.5*grit,rock);
  vec3 R=reflect(-V,n);R.y=abs(R.y);c+=wet*env(R,3.)*(.02+.6*pow(1.-max(dot(n,V),0.),5.))*(.4+.6*(1.-rock));
- o=vec4(tone(air(c,V,dist)),1);}`;
+ o=vec4(tone(air(c,V,dist,y)),1);}`;
 export const PROP_VS = `#version 300 es
 in vec3 aP,aN,aC;uniform mat4 uVP;out vec3 vPos;out vec3 vN;out vec3 vC;void main(){vPos=aP;vN=aN;vC=aC;gl_Position=uVP*vec4(aP,1);}`;
 export const PROP_FS = `#version 300 es
 precision highp float;in vec3 vPos;in vec3 vN;in vec3 vC;out vec4 o;${LIT}${TONE}
-void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec3 n=normalize(vN);if(dot(n,V)<0.)n=-n;o=vec4(tone(air(vC*lit(n)*(.85+.3*texture(uFoam,vPos.xz*.03+vPos.y*.05).b),V,dist)),1);}`;
+void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec3 n=normalize(vN);if(dot(n,V)<0.)n=-n;o=vec4(tone(air(vC*lit(n)*(.85+.3*texture(uFoam,vPos.xz*.03+vPos.y*.05).b),V,dist,vPos.y)),1);}`;

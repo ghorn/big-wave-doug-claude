@@ -144,36 +144,12 @@ void main(){
 `;
 export const SKY_FN = `
 uniform vec3 uSun,uSunCol,uZen,uHor;uniform vec4 uSkyP; // haze cloud land time
-uniform vec3 uAt;uniform vec4 uRow; // the eye | Pipeline's row of palms, a line on the ground: normal x z, distance from the origin, height of the ground
 vec3 skyBase(vec3 d){float y=max(d.y,0.);vec3 c=mix(uHor,uZen,1.-exp(-y*mix(5.5,2.6,uSkyP.x)));float m=max(dot(d,uSun),0.);
  c+=uSunCol*(.22*pow(m,6.)+.38*pow(m,60.))*mix(.6,1.,uSkyP.x);return c;}
 vec3 clouds(vec3 d,vec3 c){if(d.y<.015)return c;vec2 p=d.xz/(d.y+.12)*1.15+vec2(uSkyP.w*.004,0.);float n=fbm2(p*1.3),n2=fbm2(p*3.1+9.);
  float k=smoothstep(1.-uSkyP.y,1.45-uSkyP.y,n*1.15+n2*.28)*smoothstep(.015,.16,d.y),m=max(dot(d,uSun),0.);
  vec3 lit=mix(uHor*1.05,uSunCol*.82,.40)+uSunCol*.6*pow(m,8.);return mix(c,mix(lit,uZen*.9+uHor*.25,smoothstep(.45,.95,n)*.55),k*.86);}
-float ridge(float a,float f,float s){return fbm2(vec2(a*f+s,s*3.7));}
-float palms(float az,float e,float n,float s,float px){ // one row of palms: leaning trunk, drooping star of fronds
- float u=az*n+s,i=floor(u),r=h11(i*1.7+s),q=h11(i*3.1+s*2.),H=.030+.026*r,y=clamp(e/H,0.,1.5),x=(fract(u)-.5-.5*(q-.5))/n-(q-.5)*.016*y*y;
- float k=smoothstep(.0010+px,.0010-px*.5,abs(x))*step(e,H);vec2 v=vec2(x,e-H+70.*x*x);float a=atan(v.y,v.x);
- return max(k,smoothstep(px,-px,length(v)-.0125*(.32+.68*pow(abs(cos(a*3.5+q*6.)),.8))));}
-vec4 land(vec3 d){ // colour, coverage. Far land only, painted on the horizon ring by azimuth; everything near is real ground, see src/ground.js
- float az=atan(d.z,d.x),e=d.y/length(d.xz);int L=int(uSkyP.z+.5);vec3 fog=uHor;float cov=0.;vec3 c=vec3(0);
- float sh=smoothstep(2.05,1.15,abs(az)); // shore half of the ring, +x
- float px=fwidth(e)+1e-4;if(sh<=0.||e<-.002||e-px>(L==1?.36:L==2?.30:.12))return vec4(0);
- if(L==1){ // high green ridges cut by valleys, a lower spur in front, a line of palms at the water
-  sh=smoothstep(2.05,1.45,abs(az));float r=ridge(az,2.6,3.),v=1.-abs(2.*vn2(vec2(az*4.3,5.))-1.),h=(.035+.23*pow(r,1.35)+.050*v*v+.018*ridge(az,17.,8.)+.012*ridge(az,70.,4.))*sh,h2=(.018+.10*ridge(az,5.,12.))*sh,h3=(.007+.008*vn2(vec2(az*120.,4.)))*sh;
-  cov=smoothstep(h+px,h-px,e);float t=ridge(az*1.5+e*3.,30.,2.),g=ridge(az*7.+e*9.,3.,5.);c=mix(vec3(.018,.060,.026),vec3(.075,.16,.055),t)*(.35+1.3*g);c=mix(c,fog,.20+.30*smoothstep(.03,.24,e));
-  float k=smoothstep(h2+px,h2-px,e);c=mix(c,mix(vec3(.012,.048,.018),fog,.10)*(.6+.8*t),k);c=mix(c,vec3(.010,.032,.012),smoothstep(h3+px,h3-px,e));}
- else if(L==2){ // low ridge inland; palms along the top of the beach, where the map puts it
-  float h=(.020+.050*ridge(az,3.,21.))*sh;vec2 w=d.xz/length(d.xz);float s=(uRow.z-dot(uRow.xy,uAt.xz))/dot(uRow.xy,w),u=(dot(uAt.xz,vec2(-uRow.y,uRow.x))+s*dot(w,vec2(-uRow.y,uRow.x)))*.005,ee=(uAt.y+e*s-uRow.w)*.005,q=px*abs(s)*.005,pm=.016+.010*vn2(vec2(u*95.,2.))+.004*vn2(vec2(u*320.,7.)); // drawn in units of 200 m
-  cov=smoothstep(h+px,h-px,e);c=mix(mix(vec3(.022,.045,.022),vec3(.055,.075,.035),ridge(az,40.,1.)),fog,.10);
-  float k=0.;if(s>0.&&s<4e3&&ee<.09){k=max(smoothstep(pm+q,pm-q,ee),max(palms(u,ee,23.,.3,q),palms(u,ee,37.,.7,q)));}
-  c=mix(c,mix(vec3(.022,.038,.018)*(.7+.7*vn2(vec2(u*300.,ee*300.))),fog,clamp(s/6e3,0.,.6)),k);cov=max(cov,k);}
- else if(L==3){float h=(.012+.050*ridge(az,2.2,4.))*sh;cov=smoothstep(h+px,h-px,e);c=mix(vec3(.05,.07,.06)*(.7+.6*ridge(az*3.+e*4.,20.,3.)),fog,.45);} // coast range
- else if(L==4){ // the town's high cliff behind the fort, falling to pine hills along the north beach. Heights and distance (1.7 km) assumed
-  vec2 w=d.xz/length(d.xz);float b=dot(uAt.xz,w),s=-b+sqrt(max(b*b-dot(uAt.xz,uAt.xz)+2.9e6,0.)),a=atan(uAt.z+s*w.y,uAt.x+s*w.x),g=(uAt.y+e*s)/1700.,h=(.016+.010*ridge(a,4.,2.)+.004*ridge(a,40.,5.)+.046*smoothstep(-.18,.06,a)*(1.-.06*ridge(a,30.,2.)))*smoothstep(.33,.17,a)*smoothstep(-1.9,-1.2,a),p2=px*s/1700.;
-  cov=smoothstep(h+p2,h-p2,g);c=mix(mix(vec3(.16,.125,.08)*(.6+.8*vn2(vec2(a*90.,g*260.))),vec3(.030,.042,.018),max(smoothstep(.80*h,.9*h,g),smoothstep(-.02,-.14,a))),fog,.30);}
- return vec4(c*(.55+.6*uSunCol),cov*step(-.002,e));}
-vec3 skyFull(vec3 d){vec3 c=clouds(d,skyBase(d));vec4 l=land(d);return mix(c,l.rgb,l.a);}
+vec3 skyFull(vec3 d){return clouds(d,skyBase(d));} // the land in front of it is real: src/coast.js
 `;
 export const TONE = `
 vec3 tone(vec3 c){c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}`;

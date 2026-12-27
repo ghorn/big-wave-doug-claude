@@ -70,9 +70,9 @@ Time and sea are cut into cells. A cell's whole numbers decide if, where and whe
 | 10 m/s | .77% | .80% | .99% | .42% |
 | 14 m/s | 1.97% | 1.97% | 3.11% | 1.68% |
 
-Counted without gusts at 20 separate moments. Published laws differ by several times below 8 m/s. Older ones counted old foam that newer ones leave out. Seen from 260 m straight above, single whitecaps make the picture as white as the law says to within 10% at 6, 8, 10 and 13 m/s. That is an average over a picture whose corners lie beyond their reach: right below it is about 1.5 times the law, because thin foam shows brighter than its share.
+Counted without gusts at 20 separate moments. Published laws differ by several times below 8 m/s. Older ones counted old foam that newer ones leave out. Seen from 260 m straight above, single whitecaps make the picture as white as the law says to within 5% at 6, 8 and 10 m/s, and a quarter less at 13 (medium quality: they reach less far there). That is an average over a picture whose corners lie beyond their reach: right below it is about 1.5 times the law, because thin foam shows brighter than its share.
 
-From about 19 knots foam is also drawn out along the wind in faint, long, thin lace, in uneven rows that come and go (compared with the pictures below). They follow the local wind, are light only and are not counted in the cover. Beyond the reach of each class of whitecap, simpler white patches of about its size take over; as they shrink below a pixel they are drawn larger and fainter, and end as an even whitening. From 260 m to 6 km up the picture stays as white as it is near by, to within about 20%.
+From about 19 knots foam is also drawn out along the wind in faint, long, thin lace, in uneven rows that come and go (compared with the pictures below). They follow the local wind, are light only and are not counted in the cover. Beyond the reach of each class of whitecap, simpler white patches of about its size, torn along their length, take over; as they shrink below a pixel they are drawn larger and fainter, and end as an even whitening. From 260 m to 6 km up the picture stays as white as it is near by, to within about 20%.
 
 ### Checked against open data
 
@@ -131,7 +131,7 @@ Counted, not timed. **No phone has been measured.**
 
 - **Each vertex:** 48 waves, 1 texture read within reach of whitecaps. **Each pixel:** 48 waves; 7 texture reads on bare water near the viewer, up to 11 in foam and streaks; far off, foam takes none. Toward the sun two hashes and sines for the sparkle; past the reach of whitecaps, two hashes.
 - **Each frame:** ripple tile 256 x 256, gust map 160 x 256 at 36 sines and cosines a texel, whitecap map 512 x 1024 when any gust can raise one. Each cell asked costs 36 gust waves at each of its 4 corners; those that the wind there does not rule out (40% at 15 knots, 74% at 20) then cost 24 waves 9 times over.
-- **Against the version before,** whole frames on a software renderer: 3% cheaper at 15 knots, 2 to 6% dearer at 20, nearly half cheaper from a board at 25.
+- **Against the version before,** whole frames on a software renderer: 3% cheaper at 15 knots, 2 to 7% dearer at 20, two fifths cheaper from a board at 25.
 - **From more than 60 m up** the sky is drawn before the sea, over the whole picture, so that the end of the sea can fade into it. The sea reaches 14 km, and further from above 300 m, up to 112 km, with the same triangles.
 - **CPU:** one `contact()` about 8-10 microseconds on a shared, loaded machine.
 

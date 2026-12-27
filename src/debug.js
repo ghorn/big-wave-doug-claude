@@ -3,8 +3,8 @@
 import { CONTACT, FLOW, G } from './field.js'; import { COLS } from './layout.js'; import { windOf } from './windviz.js'; import { focusWave } from './cameras.js'; import { boxSeen } from './ground.js'; import { WATER_VS } from './shaders.js'; import { nearer } from './draw.js';
 // One hue per thing, light for fast: orange is water, violet is air. Surface error: blue and red either side of grey. Mesh levels: three hues. Checked for colour blindness with the dataviz validator.
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), ramp = (...s) => { const c = s.map(hex), N = 64; return Array.from({ length: N + 1 }, (_, i) => { const x = i / N * (c.length - 1), k = Math.min(c.length - 2, x | 0); return [...c[k].map((v, j) => v + (c[k + 1][j] - v) * (x - k)), 1]; }); };
-export const STOPS = { water: ['#7d3410', '#b84c16', '#e76624', '#f79a5c', '#ffd2a8'], air: ['#4a3a9e', '#6f5fd0', '#9887ef', '#bdb1fa', '#e4deff'], error: ['#338ced', '#7fb2e8', '#8b9196', '#e6928f', '#eb4a4c'], mesh: ['#e76624', '#00a888', '#338ced'] };
-const RAMP = { water: ramp(...STOPS.water), air: ramp(...STOPS.air), error: ramp(...STOPS.error).map((c, i) => [c[0], c[1], c[2], 0.55 + 0.45 * Math.min(1, Math.abs(i - 32) / 10)]) }, OVER = [1, 1, 1, 1], INK = [0.94, 0.95, 0.95, 1], MESH = STOPS.mesh.map(hex);
+export const STOPS = { water: ['#7d3410', '#b84c16', '#e76624', '#f79a5c', '#ffd2a8'], air: ['#4a3a9e', '#6f5fd0', '#9887ef', '#bdb1fa', '#e4deff'], error: ['#338ced', '#7fb2e8', '#8b9196', '#e6928f', '#eb4a4c'], beyond: ['#0b3f87', '#7d0d12'], mesh: ['#e76624', '#00a888', '#338ced'] };
+const RAMP = { water: ramp(...STOPS.water), air: ramp(...STOPS.air), error: ramp(...STOPS.error).map((c, i) => [c[0], c[1], c[2], 0.55 + 0.45 * Math.min(1, Math.abs(i - 32) / 10)]) }, OVER = [1, 1, 1, 1], BEYOND = [hex(STOPS.beyond[0]), hex(STOPS.beyond[1])], INK = [0.94, 0.95, 0.95, 1], MESH = STOPS.mesh.map(hex);
 const round = v => [2, 5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100].find(q => q >= v) || Math.ceil(v / 50) * 50;
 const hyp = (a, b, c) => Math.sqrt(a * a + b * b + c * c);
 
@@ -54,7 +54,7 @@ export class Views { // an engine.extras entry
     if (!this.any) return; const c0 = performance.now(), F = e.field, D = e.debug, on = this.on, o = this.o, w = cam.wave || focusWave(F, t).w, zp = cam.focus ?? F.peelZ(w, t, w.td * 0.5), L = F.L; e.cullVp = on.boxes && o.hold ? this.held ||= new Float32Array(vp) : this.held = null;
     e.cam = cam; if (this.first) { const p = this.first; this.first = null; this.tap(t, ...p); }
     if (on.wires) this.wires(e, t, cam, vp); if (on.ground) this.ground(e, cam, vp, w, zp, t);
-    if (F.s !== this.s) this.stamp++; const key = [t, this.stamp, w.i, zp.toFixed(3), !!e.floor].join(); this.s = F.s;
+    if (F.s !== this.s) this.stamp++; const key = [t, this.stamp, w.i, zp.toFixed(3), !!e.floor].join(); if (this.pin && this.pin.of !== F.key) this.pin = this.pin.of ? null : { ...this.pin, of: F.key }; this.s = F.s; this.w = w; // a pin belongs to its break
     if (key !== this.key) { // while time stands still nothing is worked out again
       this.key = key; const V = this.V = waveVelocity(F, w, zp, t, o.frame), max = this.max = this.top(F, V), k = { F, D, t, w, zp, L, V, max, s: this.seconds };
       if (on.surface) this.surface(k); if (on.slice) this.slice(k); if (on.air) this.air(k); if (on.error) this.error(k); if (on.probe) this.probe(k); this.lead = [F.crestX(w, zp, t), zp];
@@ -92,21 +92,22 @@ export class Views { // an engine.extras entry
     this.notes.air = { n: b.n - wet, over: k.over, top: k.top, wet };
   }
   error(k) {
-    const { F, w, L, t, zp } = k, b = k.D.batch('v:error', { width: 0.075 * L, through: 0, min: 3, max: 12, casing: 0 }).reset(), cols = this.cols ||= Array.from({ length: 34 }, (_, i) => 10 + Math.round(i * 5.3)), all = [], out = [], dz = 0.22 * L, z0 = Math.round(zp / dz), top = this.errorTop = round(0.5 * Math.sqrt(G * L)); let over = 0, worst = null;
-    for (let j = -12; j <= 12; j++) for (const p of surfaceError(F, w, (z0 + j) * dz, t, cols, out)) { const v = p.error, c = Math.abs(v) > top ? (over++, OVER) : RAMP.error[Math.round(32 + 32 * v / top)]; b.dot(p.x, p.y, p.z, c); all.push(Math.abs(v)); if (!worst || Math.abs(v) > Math.abs(worst.error)) worst = p; }
+    const { F, w, L, t, zp } = k, b = k.D.batch('v:error', { width: 0.075 * L, through: 0, min: 3, max: 12, casing: 0 }).reset(), cols = this.cols ||= Array.from({ length: 34 }, (_, i) => 10 + Math.round(i * 5.3)), all = [], out = [], dz = 0.22 * L, z0 = Math.round(zp / dz), top = this.errorTop = round(0.25 * Math.sqrt(G * L)); let over = 0, worst = null;
+    for (let j = -12; j <= 12; j++) for (const p of surfaceError(F, w, (z0 + j) * dz, t, cols, out)) { const v = p.error, c = Math.abs(v) > top ? (over++, BEYOND[+(v > 0)]) : RAMP.error[Math.round(32 + 32 * v / top)]; b.dot(p.x, p.y, p.z, c); all.push(Math.abs(v)); if (!worst || Math.abs(v) > Math.abs(worst.error)) worst = p; }
     all.sort((a, b) => a - b); const at = q => all[Math.floor(q * (all.length - 1))] || 0; this.notes.error = { n: all.length, over, half: at(0.5), p95: at(0.95), worst };
   }
   // ---- the pinned probe ----
   tap(t, px, py) { // CSS pixels on the canvas
     const c = this.engine.cam, C = this.engine.canvas, W = C.clientWidth, H = C.clientHeight, ty = Math.tan(c.fov * Math.PI / 360), nm = a => { const l = Math.hypot(...a); return a.map(v => v / l); }, f = nm(c.target.map((v, i) => v - c.eye[i])), r = nm([-f[2], 0, f[0]]), u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]], X = (2 * px / W - 1) * ty * W / H, Y = (1 - 2 * py / H) * ty, d = nm(f.map((v, i) => v + X * r[i] + Y * u[i])), F = this.engine.field;
-    const p = castToWater(F, c.eye, d, t); if (!p) return false; const s = F.contact(p[0], p[1], p[2], t, 0.05), low = s.layers.length > 1 && s.surface === s.layers.at(-1); this.pin = { x: p[0], z: p[2], low, lead: this.leadAt(t, c) }; this.stamp++; return true;
+    const p = castToWater(F, c.eye, d, t); if (!p) return false; const s = F.contact(p[0], p[1], p[2], t, 0.05), low = s.layers.length > 1 && s.surface === s.layers.at(-1); this.pin = { x: p[0], z: p[2], low }; this.stamp++; return true;
   }
-  leadAt(t, cam) { const F = this.engine.field, w = cam.wave || focusWave(F, t).w, z = cam.focus; return { w, x: F.crestX(w, z, t), z }; }
-  // Where the probe is at time t: fixed to the map, or keeping its place beside the pocket.
-  pinAt(t) { const p = this.pin, F = this.engine.field; if (!this.o.follow) return p; const w = p.lead.w, z = F.peelZ(w, t, w.td * 0.5, { min: -F.def.reach, max: F.def.reach }); return { ...p, x: p.x + F.crestX(w, z, t) - p.lead.x, z: p.z + z - p.lead.z }; }
+  pocketAt(t) { const F = this.engine.field, w = this.w, z = F.peelZ(w, t, w.td * 0.5, { min: -F.def.reach, max: F.def.reach }); return [F.crestX(w, z, t), z]; }
+  // Kept beside the pocket, the probe holds its distance from it from the moment that was switched on, and goes over to the next wave with the camera. Switched off, it stays where it is.
+  anchor(t) { const p = this.pin; if (this.o.follow === !!p.off) return; const [x, z] = this.pocketAt(t); if (p.off) { p.x = x + p.off[0]; p.z = z + p.off[1]; p.off = null; } else p.off = [p.x - x, p.z - z]; }
+  pinAt(t) { const p = this.pin; if (!p.off) return p; const [x, z] = this.pocketAt(t); return { ...p, x: x + p.off[0], z: z + p.off[1] }; }
   probe(k) {
-    const b = k.D.batch('v:probe', { through: 0.7, width: 0.012 * k.L, max: 5, min: 2.2, scale: k.s }).reset(); k.over = k.top = 0; if (!this.pin) { this.notes.probe = null; return; }
-    const p = this.pinAt(k.t), q = this.notes.probe = probeAt(this.engine, p.x, p.z, k.t, p.low), { x, y, z } = q; b.dot(x, y, z, INK, 0.03 * k.L); this.put(b, 'water', k, x, y, z, ...q.v); b.line(x, y, z, x, y + 2, z, [0.75, 0.79, 0.8, 0.8], 0.004 * k.L); this.put(b, 'air', k, x, y + 2, z, ...q.air); const s = 0.12 * k.L / k.s; b.arrow(x, y, z, q.n[0] * s, q.n[1] * s, q.n[2] * s, INK); // the normal has no speed: drawn 0.12 L long
+    const b = k.D.batch('v:probe', { top: 1, through: 0.7, width: 0.012 * k.L, max: 5, min: 2.2, scale: k.s }).reset(); k.over = k.top = 0; if (!this.pin) { this.notes.probe = null; return; }
+    this.anchor(k.t); const p = this.pinAt(k.t), q = this.notes.probe = probeAt(this.engine, p.x, p.z, k.t, p.low), { x, y, z } = q; b.dot(x, y, z, INK, 0.03 * k.L); this.put(b, 'water', k, x, y, z, ...q.v); q.fast = [k.over]; b.line(x, y, z, x, y + 2, z, [0.75, 0.79, 0.8, 0.8], 0.004 * k.L); this.put(b, 'air', k, x, y + 2, z, ...q.air); const s = 0.12 * k.L / k.s; b.arrow(x, y, z, q.n[0] * s, q.n[1] * s, q.n[2] * s, INK); q.fast[1] = k.over - q.fast[0]; // the normal has no speed: drawn 0.12 L long
   }
   history(t, n = 90, span = 6) { const p = []; for (let i = 0; i <= n; i++) { const s = t + (i / n - 0.75) * span, a = this.pinAt(s), c = this.engine.field.contact(a.x, a.low ? -1e3 : 1e3, a.z, s).surface; p.push({ t: s - t, y: c.y, v: hyp(c.u, c.v, c.w) }); } return p; } // exact at any time, past or to come: the wave needs no recording
   // ---- meshes ----
@@ -140,7 +141,7 @@ export class Views { // an engine.extras entry
   // A white arrow of a round speed, square to the line of sight beside the pocket, at the same scale as the rest. The page puts its number next to it.
   reference(D, F, cam, t, L) {
     const [x, z] = this.lead, dx = cam.eye[0] - x, dz = cam.eye[2] - z, l = Math.hypot(dx, dz) || 1, r = [dz / l, 0, -dx / l], v = round(this.max * 0.35), k = v * this.seconds, d = Math.min(0.9 * L, 0.4 * l), X = x + dx / l * d - r[0] * k / 2, Z = z + dz / l * d - r[2] * k / 2, Y = Math.max(F.layers(X, Z, t)[0].y, F.layers(X + r[0] * k, Z + r[2] * k, t)[0].y) + 0.1 * L;
-    D.batch('v:ref', { width: 0.014 * L, through: 0.8, scale: this.seconds, min: 2.5, max: 5 }).reset().arrow(X, Y, Z, r[0] * v, 0, r[2] * v, INK); this.ref = { v, from: [X, Y, Z], to: [X + r[0] * k, Y, Z + r[2] * k] };
+    D.batch('v:ref', { top: 2, width: 0.014 * L, through: 0.8, scale: this.seconds, min: 2.5, max: 5 }).reset().arrow(X, Y, Z, r[0] * v, 0, r[2] * v, INK); this.ref = { v, from: [X, Y, Z], to: [X + r[0] * k, Y, Z + r[2] * k] };
   }
 }
 // The three different edges of each pair of triangles that the engine writes as a b c, b d c.

@@ -67,4 +67,6 @@ table { width: 100%; border-collapse: collapse; font-size: 13px; } th { text-ali
 #panel { z-index: 1; }
 @media (max-width: 1080px) { #readout { top: calc(112px + max(14px, env(safe-area-inset-top))); max-height: calc(100dvh - 200px); } }
 @media (max-width: 760px) { .card { width: 184px; padding: 6px 8px; } #readout { max-height: calc(100dvh - 250px); } }
-@media (max-height: 460px) { #readout { top: calc(56px + max(14px, env(safe-area-inset-top))); max-height: calc(100dvh - 130px); } .card canvas { height: 24px; } #probeCard { width: 384px; columns: 2; column-gap: 14px; } }
+@media (max-width: 480px) and (orientation: portrait) { #readout { right: max(16px, env(safe-area-inset-right)); flex-wrap: nowrap; } .card { width: auto; } #legend:has(> div + div) { columns: 2; column-gap: 14px; } #legend > div { break-inside: avoid; } #legend > div + div { margin-top: 0; padding-bottom: 5px; } #probeCard { position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(118px + max(14px, env(safe-area-inset-bottom))); } } /* a phone held upright: the legend wide and low above the wave, the probe under it */
+@media (max-height: 460px) { #readout { top: calc(56px + max(14px, env(safe-area-inset-top))); max-height: calc(100dvh - 130px); } #probeCard { width: 384px; } }
+@media (max-width: 480px) and (orientation: portrait), (max-height: 460px) { #probeCard:not(:empty) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; } #probeCard > div + div { margin-top: 0; } .card canvas { height: 28px; } }

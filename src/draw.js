@@ -10,7 +10,7 @@ export function colorOf(c) { // '#rrggbb', '#rrggbbaa' or [r, g, b, a] from 0 to
   v = [1, 3, 5, 7].map(i => i < c.length ? parseInt(c.slice(i, i + 2), 16) / 255 : 1); rgba.set(c, v); return v;
 }
 export class Batch { // a growing list of marks in one flat array
-  constructor(o = {}) { this.data = new Float32Array(0); this.n = 0; this.dirty = true; Object.assign(this, { width: 0.06, through: 0.35, min: 1.6, max: 5, casing: 0.6, scale: 1 }, o); } // through: strength where something is in front. min, max: thickness on screen, CSS pixels
+  constructor(o = {}) { this.data = new Float32Array(0); this.n = 0; this.dirty = true; Object.assign(this, { width: 0.06, through: 0.35, min: 1.6, max: 5, casing: 0.6, scale: 1, top: 0 }, o); } // top: sets with a higher number are drawn over the others. through: strength where something is in front. min, max: thickness on screen, CSS pixels
   reset() { this.n = 0; this.dirty = true; return this; }
   mark(ax, ay, az, bx, by, bz, c, kind, width) {
     const S = MARK.stride; if ((this.n + 1) * S > this.data.length) { const d = new Float32Array(Math.max(64 * S, this.data.length * 2)); d.set(this.data); this.data = d; }
@@ -50,7 +50,7 @@ export class Draw {
   clear(name) { for (const [k, b] of this.sets) if (name === undefined || k === name) { if (b.vao) { this.engine.gl.deleteVertexArray(b.vao); this.engine.gl.deleteBuffer(b.buf); } this.sets.delete(k); } }
   // Called by the engine at the end of a frame.
   frame(e, t, cam, vp) {
-    this.calls = this.marks = 0; const gl = e.gl, list = [...this.sets.values()].filter(b => b.n); if (!list.length) return;
+    this.calls = this.marks = 0; const gl = e.gl, list = [...this.sets.values()].filter(b => b.n); if (!list.length) return; list.sort((a, b) => a.top - b.top);
     const P = this.program ||= e.program(MARK_VS, MARK_FS, []), W = e.canvas.width, H = e.canvas.height, dpr = W / (e.canvas.clientWidth || W); gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.uVP, false, nearer(vp, cam.eye, 0.995)); const z0 = vp[2] * cam.eye[0] + vp[6] * cam.eye[1] + vp[10] * cam.eye[2] + vp[14];
     gl.uniform4f(P.u.uPx, W / 2, H / 2, dpr, H / 2 / Math.tan(cam.fov * Math.PI / 360)); gl.uniform1f(P.u.uP, dpr); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     for (const b of list) {

@@ -9,7 +9,7 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b 
 // tides: Pillar Point Harbor and Waialua Bay are NOAA's mean lower low and higher high water (stations 9414131 and 1612668). Teahupo'o and Nazaré are round figures from general knowledge.
 export const CHARTS = {
   teahupoo: { small: [-300, 290, -330, 160], large: [-480, 900, -620, 640], tides: [-0.15, 0.15], levels: [2, 5, 10, 20, 30, 50, 100, 200, 300], few: [10, 50, 200], credit: 'Shom 2023 (Licence Ouverte 2.0)',
-    names: [[250, -210, 'Pass', 'water'], [560, 330, 'Lagoon', 'water'], [-560, 60, 'Outer slope', 'water']] },
+    names: [[330, -350, 'Pass', 'water'], [560, 330, 'Lagoon', 'water'], [-560, 60, 'Outer slope', 'water']] },
   pipeline: { small: [-330, 170, -300, 115], large: [-470, 260, -400, 400], tides: [-0.28, 0.31], levels: [1, 2, 3, 4, 5, 6, 8, 10, 12, 14], few: [3, 5, 10], credit: 'USACE',
     names: [[168, 20, "'Ehukai Beach", 'land']] },
   mavericks: { small: [-330, 700, -560, 380], large: [-270, 770, -625, 425], tides: [-0.91, 0.80], levels: [2, 5, 10, 15, 20, 25], few: [5, 10, 20], credit: 'USGS',
@@ -68,7 +68,7 @@ export function* paintChart(floor, view, ratio, pixels, { marks = false, few = f
   const x0 = view.wx(0.5 / ratio, 0.5 / ratio), z0 = view.wz(0.5 / ratio, 0.5 / ratio), at = (i, j) => [x0 + i * dx.x + j * dy.x, z0 + i * dx.z + j * dy.z];
   for (let j = 0, k = 0; j < h; j++) { let x = x0 + j * dy.x, z = z0 + j * dy.z; for (let i = 0; i < w; i++, k++, x += dx.x, z += dx.z) H[k] = floor.height(x, z); if (j % 6 === 5) yield; }
   // Anything finer than about one survey cell is invented (docs/FLOOR.md), so under water the shading and the contours use heights smoothed over that length: S. T is scratch.
-  const S = spare.S?.length >= n ? spare.S : (spare.S = new Float32Array(n)), T = spare.T?.length >= n ? spare.T : (spare.T = new Float32Array(n)), rad = clamp(Math.round(0.8 * floor.base.cell / m), 1, 40);
+  const S = spare.S?.length >= n ? spare.S : (spare.S = new Float32Array(n)), T = spare.T?.length >= n ? spare.T : (spare.T = new Float32Array(n)), rad = clamp(Math.round(0.8 * floor.base.cell / m), 1, 400);
   yield* blurRows(H, T, w, h, rad); yield* blurRows(T, S, h, w, rad); // each pass turns the grid over, so two make it whole again
   // Light from the top left, as maps have it. Heights are exaggerated for the shading only, more on the nearly level seafloor than on land.
   const boost = (few ? 5 : 4) * Math.sqrt(clamp(m, 1, 4)), hatch = Math.round(7 * ratio), wide = Math.max(1, Math.round(0.8 * ratio));

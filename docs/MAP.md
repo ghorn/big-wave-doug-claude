@@ -9,18 +9,18 @@ The shore is at the top on both maps, because the engine, the cameras and a surf
 | | From | Notes |
 |---|---|---|
 | Depth colours, shading, shoreline | `floor.height` | One run from turquoise to navy, darker all the way down. Light from the top left. Relief is exaggerated about 4 to 10 times in the shading only |
-| Contours, labelled on the large map | same, smoothed over about one survey cell | Finer detail is invented (docs/FLOOR.md), so it is left out of lines and shading |
+| Contours, labelled on the large map | same, smoothed over about one survey cell | Finer detail is invented (docs/FLOOR.md), so it is left out of lines and shading at every zoom. Closed loops under about 15 pixels round are dropped, so **a single small rock or hole may have no line** |
 | Dries at low water | `tides` in `CHARTS` | See below. Teahupo'o's reef also bares in deep troughs; that is not marked |
 | Hatched, dotted | `floor.origin` | Hatched: estimated or made by hand. Dotted: interpolated. Large map only |
 | Dark, blank | `floor.inside` | No survey. Pipeline's map is turned, so its corners are blank |
 | Crest lines | `field.crestX` for every wave in view | Fainter where the wave is lower. They fade out at the sides, where the reef no longer shapes them |
-| White | break clock past the lip's landing | The pale area behind is foam, about `foamLife` long. Its length is judgement |
+| White | break clock past the lip's landing | Paler as the wave dies, and gone below about 0.1 to 0.5 m. The pale area behind is foam, about `foamLife` long. Its length is judgement |
 | Amber dot and arrow | `field.peelZ` | Where the lip is half way through its throw, and which way that place moves |
 | White pointer and wedge | the camera | As wide as the picture. At the edge of the map it points to a camera that is off it |
 | Wind | `windFor(field)` | The arrow goes where the air goes; the words say where it comes **from** |
 | Swell | +x | All four breaks send their waves along +x |
 
-**Large map.** Tap: depth, material, origin and wind at that point. Drag, pinch, wheel, or arrow keys, `+`, `-`, Enter. `m` opens and closes it. **Look from here** stands the camera there at eye height, facing the wave; drag to turn, pinch to zoom, pick any camera to leave. Layers: contours; wind (pale patches are gusts, dark ones lulls, streaks run with the air and are longer in a gust, all at 3 m up from `wind.gustAt`); the line where each wave of one set throws its lip. The seafloor is repainted sharply after each zoom.
+**Large map.** Tap: depth, material, origin and wind at that point. Drag, pinch, wheel, or arrow keys, `+`, `-`, Enter. `m` opens and closes it. **Look from here** stands the camera there at eye height, facing the wave; drag to turn, pinch to zoom, pick any camera to leave. Layers: contours; wind (pale patches are gusts, dark ones lulls, streaks run with the air and are longer in a gust, all at 3 m up from `wind.gustAt`); the line where each wave of one set throws its lip. The seafloor is repainted sharply after each zoom. Changing the break clears the tapped point. Upright screens under 600 pixels high leave out the colour scale and the wind line to make room.
 
 Gust patches are averages over about 30 pixels, since one pixel covers several metres and many small gusts. They leave out what the waves do to the air.
 
@@ -60,7 +60,7 @@ Phone cost is unmeasured, and the browser's own time to rasterise and lay the ca
 ## Measured, sourced, chosen
 
 - **Sourced:** depths and their credits (docs/FLOOR.md). Tides at Mavericks (Pillar Point Harbor, station 9414131: -0.91 to +0.80 m about mean sea level) and Pipeline (Waialua Bay, 1612668: -0.28 to +0.31) are NOAA's mean lower low and higher high water, 1983-2001, US Government data.
-- **General knowledge, not looked up:** tides at Teahupo'o (0.3 m in all) and Nazaré (0.4 to 3.6 m above the map's zero); the names, and their positions to about 100 m.
+- **General knowledge, not looked up:** tides at Teahupo'o (0.3 m in all) and Nazaré (0.4 to 3.6 m above the map's zero); the names, and their positions to about 100 m. "Pass" is placed on the channel in the depth data.
 - **By eye:** colours, areas shown, contour depths, line widths, foam length. Marks have a dark edge and their own shape, so none depends on colour alone.
 
 `node --test tests/map.test.mjs` checks the geometry, bearings, crests against `contact()`, and painted colours and lines against the floor. `node tests/browser/map.mjs` drives it with touches, upright and on its side.

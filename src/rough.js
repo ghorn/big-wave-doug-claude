@@ -60,9 +60,9 @@ export function gains(R, x, z, c, te, td, q, tx, fade, o) {
 // mark: water mark, in L from the reef's zero, of the water 43% up the face as that turns vertical. It belongs to the solved sections: measure it again when they change.
 // A shelf belongs to one wave and to one patch of water, so it climbs the face as the water does: a tread that stands out from the face, then a drop of about its own height.
 // A height, z0 middle, l0 label at its upper edge there, half half-width along the wave, m how much it follows the crest line, tread and riser in metres of label.
-export function shelfOf(R, def, s, i, L, zp, at) {
-  const d = def.shelf; if (!d || !R.on || hash(i, s.seed + 13) >= d.share * clamp(s.sets, 0, 1) * (s.shelves ?? 1) * mix(1, d.windy, clamp((Math.abs(s.wind) - def.chop.knots[0]) / (def.chop.knots[1] - def.chop.knots[0]), 0, 1))) return null;
-  const h = k => hash(i, s.seed + 13 + k), z0 = zp + def.dir * def.reach * mix(0.12, 0.6, h(1)), A = mix(d.height[0], d.height[1], h(2) ** 1.6) * L / def.scale, e = at(z0), m = d.skew * mix(0.5, 1.5, h(3)) * (at(z0 + 1) - e);
+export function shelfOf(R, def, s, { i, L, zp, dir, reach, limit }, at) {
+  const d = limit < 2 ? null : def.shelf; if (!d || !R.on || hash(i, s.seed + 13) >= d.share * clamp(s.sets, 0, 1) * (s.shelves ?? 1) * mix(1, d.windy, clamp((Math.abs(s.wind) - def.chop.knots[0]) / (def.chop.knots[1] - def.chop.knots[0]), 0, 1))) return null;
+  const h = k => hash(i, s.seed + 13 + k), z0 = zp + dir * reach * mix(0.12, 0.6, h(1)), A = mix(d.height[0], d.height[1], h(2) ** 1.6) * L / def.scale, e = at(z0), m = d.skew * mix(0.5, 1.5, h(3)) * (at(z0 + 1) - e);
   const tread = 1.5 + 3.5 * A, riser = 2.6 * A; return { A, z0, l0: e + d.mark * L - tread - riser / 2, half: 0.75 * mix(d.width[0], d.width[1], h(4)), m, tread, riser }; // the drop is half way up the face as that turns vertical
 }
 // Share of its height a shelf keeps where the face is steep or the water squeezed: together they stay below CAP.step. tx, ty: direction of the section. fade: 1 on the wave, 0 at its joints, where the next wave has no such shelf.

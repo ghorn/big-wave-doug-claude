@@ -1,4 +1,4 @@
-import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, SETTLE } from './layout.js'; import { CAP, RIPPLES, TILE } from './rough.js'; import { FLOOR_GLSL } from './floor.glsl.js';
+import { BEND } from './field.js'; import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, SETTLE } from './layout.js'; import { CAP, RIPPLES, TILE } from './rough.js'; import { FLOOR_GLSL } from './floor.glsl.js';
 const f = x => Number.isInteger(x) ? x + '.0' : String(x);
 export const RIP_B = 0.45; // height of the ripple tile as stored
 export const GRID = [.55, .45, 6500]; // alongshore rows: linear, cubic (denser at the pocket) and the skirt out to the horizon
@@ -19,19 +19,22 @@ export const SURFACE = `
 precision highp float;precision highp int;precision highp sampler2DArray;
 uniform highp usampler2DArray uA0,uA1;   // X Y u v | label thickness skyLo skyHi, already blended for each wave
 uniform vec4 uQ[4];                      // lo,scale of uA0 then uA1
-uniform vec4 uB0;                        // dir back peakWidth tanPeel
-uniform vec4 uB1;                        // reach channel wrap C
+uniform vec4 uB0;                        // - back peakWidth -
+uniform vec4 uB1;                        // - channel wrap C
 uniform vec4 uB2;                        // wedge wedgeWidth layerA layerB
 uniform vec4 uRx[2],uRz[2],uRa[2],uRp[2]; // chop: kx, kz, height and phase of eight waves
 uniform vec4 uRg;                        // sum of their slopes, share of it along x, gain on the face, ripple height
 uniform float uRb;                       // strongest ripples allowed
 uniform vec4 uSh[2];                     // shelf: A z0 l0 half | m tread riser
 uniform vec4 uBo[2];                     // boils: x z radius height now
-uniform vec4 uB4;                        // surge: hold speed last (0: none) edge
+uniform vec4 uB4;                        // surge: hold rate last (0: none) edge
+uniform vec3 uB6;                        // where it slows: e0 ea eb
 uniform vec3 uB5;                        // beach: x z-slope on
 uniform vec4 uW[3];                      // prev,self,next: t-T, L, tu, zp
 uniform vec4 uV[3];                      // m seed td index
-const int META=${META};const float CREST=${f(LM.crest)},TIP=${f(LM.tip)},CAVE=${f(LM.cave)},TOE=${f(LM.toe)},LAST=${f(COLS - 1)};
+uniform vec4 uKind[3];                   // tan dx limit fast: how this wave breaks, see src/kinds.js
+uniform vec4 uRide[3];                   // dir reach after wedge
+const float BEND2=${f(BEND * BEND)};const int META=${META};const float CREST=${f(LM.crest)},TIP=${f(LM.tip)},CAVE=${f(LM.cave)},TOE=${f(LM.toe)},LAST=${f(COLS - 1)};
 struct J{float te,tau,xr,shift,amp,open,push,life,row,crest,front,rear;vec4 meta;};
 struct Prev{float crest,xr,open,te,foam;};
 float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
@@ -44,22 +47,24 @@ float rowOf(float t,float td){
 vec4 atlas0(int col,float row,float layer){int r=int(row),a=int(layer);float q=row-float(r);return uQ[0]+uQ[1]*mix(vec4(texelFetch(uA0,ivec3(col,r,a),0)),vec4(texelFetch(uA0,ivec3(col,r+1,a),0)),q);}
 vec4 atlas1(int col,float row,float layer){int r=int(row),a=int(layer);float q=row-float(r);return uQ[2]+uQ[3]*mix(vec4(texelFetch(uA1,ivec3(col,r,a),0)),vec4(texelFetch(uA1,ivec3(col,r+1,a),0)),q);}
 J clockLite(int k,float z){ // everything that needs no texture
- vec4 w=uW[k],v=uV[k];J j;float zr=uB0.x*(z-w.w),pw=uB0.z,d=sqrt(zr*zr+pw*pw)-pw,xr=d*(zr>=0.?1.:uB0.y)*uB0.w;
+ vec4 w=uW[k],v=uV[k],q=uKind[k],r=uRide[k];J j;float zr=r.x*(z-w.w),pw=uB0.z,d=sqrt(zr*zr+pw*pw)-pw,u=d-q.w;
+ float xr=(d+(r.z-1.)*.5*(u+sqrt(u*u+BEND2)+q.w-sqrt(q.w*q.w+BEND2)))*(zr>=0.?1.:uB0.y)*q.x;
  float n=.5*sin(z/61.+v.y*1.7)+.3*sin(z/23.+v.y*2.9)+.2*sin(z/9.1+v.y*4.3);
  j.tau=(w.x-xr/uB1.w)/w.z+.22*n;
- j.open=ss(uB1.x-uB1.y,uB1.x+uB1.y,zr>=0.?zr:-zr*(.55+.45*uB0.y));
- j.te=softmin(j.tau,mix(uB4.x,-1.5,sqrt(j.open)),.35);
- float a=1.-ss(mix(10.,6.,j.open),mix(14.,9.,j.open),j.tau),life=a,lost=0.;j.push=a; // see WaveField.life() and run()
- if(uB4.z>0.){float s=(j.tau-softmin(j.tau,uB4.x,.35))*w.z,p=pow(max(0.,1.-s/uB4.z),.6),keep=a+(1.-a)*(1.-ss(uB4.w,uB4.w+70.,z))*(1.-ss(.02,.4,j.open));j.push=keep*p;life=keep*p*p;
-  lost=uB1.w*s-uB4.y*s-(.8*sqrt(9.81*w.y)-uB4.y)*${f(SETTLE)}*(1.-exp(-s/${f(SETTLE)}))-(uB1.w-uB4.y)*max(0.,s-uB4.z);}
- float g=zr/uB2.y,wedge=uB2.x>0.?1.+uB2.x*(exp(-g*g)-1.):1.;
- j.xr=xr-uB1.z*zr*zr;if(uB5.z>0.){float e=uB5.x+uB5.y*z,q=1.-ss(e-mix(18.,45.,ss(1.5,4.,j.tau)),e+8.,j.xr+w.y*min(1.05*j.tau,.66+.745*j.tau));life*=q;j.push*=q;}
+ j.open=ss(r.y-uB1.y,r.y+uB1.y,zr>=0.?zr:-zr*(.55+.45*uB0.y));
+ j.te=softmin(j.tau,mix(q.z<2.?mix(q.z,-1.5,ss(q.z+.8,q.z+4.,j.tau)):q.z,-1.5,sqrt(j.open)),.35);
+ float a=1.-ss(mix(10.,6.,j.open),mix(14.,9.,j.open),j.tau),life=a;j.push=a; // see WaveField.life()
+ if(uB4.z>0.){float s=(j.tau-softmin(j.tau,uB4.x,.35))*w.z,p=pow(max(0.,1.-s/uB4.z),.6),keep=a+(q.z<2.?0.:1.-a)*(1.-ss(uB4.w,uB4.w+70.,z))*(1.-ss(.02,.4,j.open));j.push=keep*p;life=keep*p*p;}
+ float g=zr/uB2.y,wedge=uB2.x>0.?1.+uB2.x*r.w*(exp(-g*g)-1.):1.;
+ j.xr=xr+q.y-uB1.z*z*z;if(uB5.z>0.){float e=uB5.x+uB5.y*z,q=1.-ss(e-mix(18.,45.,ss(1.5,4.,j.tau)),e+8.,j.xr+w.y*min(1.05*j.tau,.66+.745*j.tau));life*=q;j.push*=q;}
  j.amp=wedge*(1.-.45*j.open)*mix(.62,1.,ss(-13.,-6.,j.tau))*life;
- j.life=life;j.shift=uB1.w*w.z*(min(j.te+${f(T_PRE)},0.)+(j.tau-j.te))-lost;
+ j.life=life;j.shift=uB1.w*w.z*(min(j.te+${f(T_PRE)},0.)+(j.tau-j.te));
  j.row=rowOf(j.te,v.z);return j;}
-J clock(int k,float z){vec4 w=uW[k],v=uV[k];J j=clockLite(k,z);j.meta=atlas0(META,j.row,v.x);j.crest=j.xr+j.shift+w.y*j.meta.x;return j;}
+J clock(int k,float z){vec4 w=uW[k],v=uV[k];J j=clockLite(k,z);j.meta=atlas0(META,j.row,v.x);j.crest=j.xr+j.shift+w.y*j.meta.x;
+ if(uB4.z>0.){float p=uB0.z,u=j.crest-uB6.x-(z>=0.?uB6.y:uB6.z)*(sqrt(z*z+p*p)-p);if(u>0.){float m=(uB4.y-1.)*(u-${f(SETTLE)}*(1.-exp(-u/${f(SETTLE)})));j.crest+=m;j.shift+=m;}} // WaveField.settle()
+ return j;}
 // How white the water still is: fades with the break clock, or with the surge where there is one.
-float white(J j,float from,float to,float from0){return max(1.-ss(from,to,j.tau-from0),uB4.z>0.?.9*ss(0.,.4,j.push)*ss(uB4.x-1.,uB4.x+1.,j.tau):0.);}
+float white(J j,float from,float to,float from0){return max(1.-ss(from,to,j.tau-from0),uB4.z>0.?.9*ss(2.,3.,j.te)*ss(0.,.4,j.push)*ss(uB4.x-1.,uB4.x+1.,j.tau):0.);}
 Prev prevClock;
 J joints(float z){J j=clock(1,z),p=clock(0,z);prevClock=Prev(p.crest,p.xr,p.open,p.te,white(p,9.,14.,0.));j.front=.5*(j.crest+p.crest);j.rear=.5*(j.crest+clock(2,z).crest);return j;}
 float chop(vec2 p,out vec2 g){float h=0.;g=vec2(0);for(int i=0;i<2;i++){vec4 q=uRx[i]*p.x+uRz[i]*p.y+uRp[i],c=cos(q)*uRa[i];h+=dot(sin(q),uRa[i]);g+=vec2(dot(c,uRx[i]),dot(c,uRz[i]));}return h;}
@@ -134,6 +139,7 @@ void main(){
   body*=reefOn*white(j,7.,12.5,v.z);
  }
  float feather=(c>=0.&&c<=LAST)?exp(-pow((c-TIP)/(c<TIP?10.:6.),2.))*ss(-.45,.45,j.te)*reefOn*(1.-ss(.4,1.,post)):0.;
+ if(uKind[1].z<2.&&c>=0.&&c<=LAST){float s=(z-w.w)/(1.7*L),low=mix(TIP+2.,CAVE+16.,ss(.4,3.5,j.tau));feather=max(feather,exp(-s*s)*ss(CREST-6.,CREST+6.,c)*(1.-ss(low-16.,low,c))*ss(-.1,.5,j.tau)*(1.-ss(2.5,5.5,j.tau)));} // a wave that only caps: a patch of foam at the peak slides part way down and dies
  // time since whitewater last passed this patch of water, from this wave or the one before it; both strips of a joint use the same formula
  float ownAge=(j.crest-pos.x)/cb,own=ss(0.,L,pos.x-j.xr-.3*L)*ss(.4,1.2,post)*reefOn;
  Prev pj=prevClock;float Lp=uW[0].y,pAge=(pj.crest-label)/(.72*sqrt(9.81*Lp)),pr=ss(0.,Lp,label-pj.xr-.3*Lp)*(1.-ss(.25,.75,pj.open))*ss(.4,1.2,pj.te-uV[0].z);
@@ -348,9 +354,9 @@ void main(){
   float burst=.40+1.15*vn2(vec2(z*2.6/L,v.y+9.));bool up=g.y<.40;te=v.z+mix(-.04,up?.45:1.4,g.x*g.x);col=int(CAVE)+19+int(6.*h.w*h.w);
   v0=up?vec3((.10+.40*h.y)*sp,(.45+.85*h.z)*sp*burst,(g.w-.5)*.30*sp):vec3((.10+.85*h.y)*sp,(.25+1.05*h.z*h.z)*sp*burst,(g.w-.5)*.5*sp);
   life=(up?.9:.7)+1.1*g.z;size=up?.030+.050*h.w*h.w:.010+.040*h.w*h.w;al=up?.80:.90;drag=up?1.:.5;crisp=up?.45:1.;}
- else if(kind<.84){te=v.z+mix(.5,1.1,g.x);col=int(CAVE)-6;v0=vec3(.8*sp,(.02+.22*h.y)*sp,uB0.x*(z>w.w||uB0.y<.99?1.:-1.)*(1.2+1.3*h.z)*sp);life=.8+.7*g.z;size=.04+.07*g.w;al=.13;drag=1.5;}
+ else if(kind<.84){te=v.z+mix(.5,1.1,g.x);col=int(CAVE)-6;v0=vec3(.8*sp,(.02+.22*h.y)*sp,uRide[1].x*(z>w.w||uB0.y<.99?1.:-1.)*(1.2+1.3*h.z)*sp);life=.8+.7*g.z;size=.04+.07*g.w;al=.13;drag=1.5;}
  else{te=v.z+mix(1.,7.5,g.x);col=int(mix(CREST,TIP,g.y));v0=vec3((.45+.55*h.y)*sp,(.12+.40*h.z*h.z)*sp,(g.w-.5)*.4*sp);life=.5+.9*g.z;size=.016+.045*g.w*g.w;al=.50;drag=.7;crisp=.6;}
- float tauNow=j.tau,age=(tauNow-te)*w.z;life*=sqrt(L/10.);if(age<0.||age>life)return;
+ float tauNow=j.tau,age=(tauNow-te)*w.z;life*=sqrt(L/10.);if(age<0.||age>life||uKind[1].z<2.&&te>uKind[1].z)return; // a wave that only caps never throws the rest
  float row=rowOf(te,v.z);vec4 a=atlas0(col,row,v.x);float xm=atlas0(META,row,v.x).x;
  vec3 p0=vec3(j.xr+L*(xm+a.x),L*j.amp*a.y,z);v0.xy+=a.zw*sp*vec2(.55,kind<.34?.2:.0);
  float k=drag/sqrt(L/10.),ek=exp(-k*age),e=(1.-ek)/k;vec3 vt=vec3(-hw*.8,-9.81/k*.55,0.);if(kind<.34||(kind>.74&&kind<.84))vt.y=-.9;vec3 p=p0+vt*age+(v0-vt)*e,vel=vt+(v0-vt)*ek;

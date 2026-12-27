@@ -8,7 +8,7 @@ export class ReferenceField extends WaveField {
     const D = this.atlas.data, S = this.atlas.stride, r0 = Math.floor(row), f = row - r0, a = (r0 * WIDTH + col) * CH + c, b = a + WIDTH * CH, A = this.ia * S, B = this.ib * S;
     return mix(mix(D[A + a], D[A + b], f), mix(D[B + a], D[B + b], f), w.m);
   }
-  crestX(w, z, t, o = {}) { this.clock(w, z, t, o); o.row = rowOf2(o.te, w.td); o.crest = o.xr + o.shift + w.L * this.fetch(META, o.row, w, 0); return o.crest; }
+  crestX(w, z, t, o = {}) { this.clock(w, z, t, o); o.row = rowOf2(o.te, w.td); o.crest = o.xr + o.shift + w.L * this.fetch(META, o.row, w, 0); this.settle(o, z); return o.crest; }
   joints(w, z, t, o = {}) { // strip limits shared with the neighbouring waves
     this.crestX(w, z, t, o); const c = o.crest; o.prev = this.crestX(this.wave(w.i - 1), z, t, {}); o.next = this.crestX(this.wave(w.i + 1), z, t, {});
     o.front = 0.5 * (c + o.prev); o.rear = 0.5 * (c + o.next); return o;

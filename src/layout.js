@@ -4,7 +4,7 @@ export const META = 200;            // extra column: per-row metadata
 export const WIDTH = 201;
 export const ROW_V = 63, ROW_T = 99, ROWS = 200;  // rows of "face goes vertical" and "lip touches down"
 export const T_PRE = 6, T_POST = 14, POST_K = 5;  // section time units, sqrt(L/g)
-export const SETTLE = 6; // seconds a surge takes to slow down to its final speed
+export const SETTLE = 60; // metres over which a broken wave slows down to the speed of a surge
 export const LM = { crest: 44, tip: 78, cave: 130, toe: 176 };   // landmark columns
 export const C0 = 1.0;              // offshore phase speed / sqrt(gL)
 export function rowOf(tau, td) {

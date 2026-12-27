@@ -169,7 +169,7 @@ export function makeWind(settings = {}, field = null) {
     out[0] = bu + pull + side; out[1] = g[1] + bob + bu * bx + bw * bz + A * (dx - ds * dh) + rel * T * dlee * r * ex - wake * dh + rate * lift[3] * amp * L + side * dh; out[2] = bw - pull * cz;
     // Under the outline of a breaking wave there is only the air in the tube, or in the pocket below the lip. A tube that keeps its shape while it travels carries its air with it.
     const tube = smooth(0, 0.15 * L, -s) * smooth(0.08, 0.2, h / L) * smooth(-0.8, 0, j.te) * (1 - smooth(1.5, 3, j.te - w.td));
-    if (tube) { const p = F.def.dir * F.peelSpeed * j.along / (Math.abs(j.along) + F.def.peakWidth); out[0] = mix(out[0], c + cz * p, tube); out[1] = mix(out[1], 0, tube); out[2] = mix(out[2], p, tube); }
+    if (tube) { const p = w.dir * F.tubeSpeed(w, j.along); out[0] = mix(out[0], c + cz * p, tube); out[1] = mix(out[1], 0, tube); out[2] = mix(out[2], p, tube); }
     skin(x, y, z, t, out, w, j); return out;
   }
   wind.settings = s; wind.mean = mean; wind.z0 = z0; wind.ustar = ustar; wind.sigma = sigma; wind.surface = surfaceWind(s); wind.gustAt = (x, y, z, t, o = new Float64Array(3)) => { gusts(x, y, z, t, 0); o.set(g); return o; };

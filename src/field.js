@@ -12,7 +12,8 @@ const softmin = (a, b, k) => { const m = Math.min(a, b), d = Math.abs(a - b) / k
 const RAG = Float64Array.from({ length: COLS }, (_, c) => { const g = (c - LM.tip) / 7; return 0.05 * Math.exp(-g * g); }), RAG_MAX = 1.7;
 // What a query may skip, measured once from the atlas. x rises with the column over [0, a] and [b, last] of each row, so those runs can be bisected.
 // The lip band [r0, r1] is every column that the ragged term can move by more than TINY wave units; only outside it is the term left out of the search.
-const TINY = 1e-12, plans = new WeakMap();
+// TINY is below the last bit of x: a body placed exactly on a surface point must get the same answer, and in the collapsed tube 30 columns share one x.
+const TINY = 1e-17, plans = new WeakMap();
 export function plan(atlas) {
   let P = plans.get(atlas); if (P) return P; const D = atlas.data, S = atlas.stride, n = atlas.sections.length, runs = new Uint8Array(n * ROWS * 2), step = new Float64Array(COLS), row = WIDTH * CH;
   for (let s = 0; s < n; s++) for (let r = 0; r < ROWS; r++) {

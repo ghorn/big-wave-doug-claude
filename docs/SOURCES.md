@@ -21,6 +21,8 @@ Gathered and checked on 26 December 2026. "Checked" means a second reader confir
 - **Nazaré, direction**: both ways break, but the left is described as the usual ride, and rights as rarely taken because currents pull toward the rocks by the cliff ([SurferToday](https://www.surfertoday.com/surfing/14701-how-to-successfully-ride-a-big-wave-in-nazare); [Wannasurf](https://en.wannasurf.com/spot/Europe/Portugal/North_Beira/praia_do_norte) lists right and left). Read as search excerpts only: neither page would open for a full check. The demo runs it as a left with a shorter, closing-out right.
 - **Mavericks**: a shallow bedrock ridge focuses long-period westerly swell ([NOAA](https://sanctuaries.noaa.gov/news/press/2007/pr041607_items.html), checked).
 
+Seafloor maps, their credits and licences: [FLOOR.md](FLOOR.md).
+
 ## Other surf products
 
 - **[True Surf](https://www.meta.com/blog/true-surf-launch/)**: blended 2D animations of vertical slices, with a custom 2D water simulation as animation reference. No frame rate, solver or collision design disclosed. [Surfline](https://www.surfline.com/surf-news/introducing-true-surf-vr/5buR5InlKMMMi2tVdZ1KUh) describes hourly condition inputs, not per-frame fluid simulation.

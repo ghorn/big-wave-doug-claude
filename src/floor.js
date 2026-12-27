@@ -1,0 +1,115 @@
+// The seafloor and rocks: depth, normal, material and solid ground at any (x, z).
+// Same axes as the wave: +x shoreward, +y up, +z right facing shore, y = 0 is still water. Where the data comes from: docs/FLOOR.md.
+// The wave does not feel this floor. src/floor.glsl.js reads the same arrays on the GPU.
+import { gunzip } from './atlas.js';
+
+// Where the break sits on its map. at: map position (x, z) of the wave's origin. turn: degrees the wave's axes are turned on the map, + from +x toward +z,
+// which is clockwise on a compass. tide: still water above the map's zero, metres (mean sea level, but lowest tide at Nazaré).
+export const FLOORS = {
+  teahupoo: { at: [-41, -8], turn: 12, tide: 0 },
+  pipeline: { at: [0, 0], turn: -17, tide: 0 },
+  mavericks: { at: [-203, 35], turn: 0, tide: 0 },
+  nazare: { at: [0, 0], turn: 0, tide: 2 },
+};
+export const MATERIALS = ['sand', 'rock', 'algae', 'coral'];                       // what material() returns indexes this
+export const ORIGINS = ['surveyed', 'interpolated', 'estimated', 'handmade'];      // and origin() this
+export const FLOOR_CH = 4, TILE = 128;                                             // per cell: height, detail strength, share of sand, share of growth
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x, unzig = v => (v >>> 1) ^ -(v & 1);
+
+// Bytes per layer: height differences (high bytes, then low bytes), kind (material + 4 * origin), detail strength on every info.coarse-th cell.
+export function decodeFloor(info, buffer) {
+  const b = new Uint8Array(buffer), breaks = {}; let p = 0;
+  for (const [key, def] of Object.entries(info.breaks)) breaks[key] = { ...def, layers: def.layers.map(l => {
+    const { w, h } = l, n = w * h, K = info.coarse, rw = Math.ceil((w - 1) / K) + 1, rh = Math.ceil((h - 1) / K) + 1, q = new Int32Array(n), data = new Float32Array(n * FLOOR_CH);
+    if (p + 3 * n + rw * rh > b.length) throw new Error('seafloor size mismatch');
+    const lo = p + n, kind = b.slice(p + 2 * n, p + 3 * n), ro = p + 3 * n; let top = -Infinity;
+    for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i++) {
+      const d = unzig(b[p + i] << 8 | b[lo + i]); q[i] = d + (k ? q[i - 1] : 0) + (j ? q[i - w] : 0) - (k && j ? q[i - w - 1] : 0);
+      const u = k / K, v = j / K, a = Math.min(u | 0, rw - 2), c = Math.min(v | 0, rh - 2), f = u - a, g = v - c, r = ro + c * rw + a, m = kind[i] & 3, o = i * FLOOR_CH;
+      data[o] = q[i] * l.step; data[o + 1] = info.detail * (-128 + (b[r] * (1 - f) + b[r + 1] * f) * (1 - g) + (b[r + rw] * (1 - f) + b[r + rw + 1] * f) * g); data[o + 2] = m === 0 ? 1 : 0; data[o + 3] = m > 1 ? 1 : 0;
+      top = Math.max(top, data[o] + 4 * Math.abs(data[o + 1]));
+    }
+    p = ro + rw * rh; return { ...l, data, kind, top };
+  }) };
+  if (p !== b.length) throw new Error('seafloor size mismatch');
+  return { info, breaks, tiles: {} };
+}
+export async function loadFloor(base = new URL('../data/', import.meta.url)) {
+  const get = async f => { const r = await fetch(new URL(f, base)); if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); return r; };
+  const [a, b] = await Promise.all([get('floor.json').then(r => r.json()), get('floor.bin.gz').then(r => r.arrayBuffer())]);
+  return decodeFloor(a, await gunzip(b));
+}
+
+// Invented relief finer than a map cell: two TILE x TILE metre patterns that repeat, each mean 0 and rms 1, multiplied by the map's detail strength.
+// Where the strength is positive the break's own pattern is used (ledges, grooves, pits, ripples); where it is negative, plain lumps. Interleaved: pattern, lumps.
+// Values are whole 1/256ths, so every device and the GPU hold the same numbers.
+export function makeTile({ style, grain = 0, seed = 1 }) {
+  let s = seed * 0x9e3779b1 >>> 0; const rnd = () => { s = s + 0x6d2b79f5 >>> 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const N = TILE, W = 2 * Math.PI / N, across = (grain + 90) * Math.PI / 180, out = new Float32Array(N * N * 2);
+  // Whole-number waves, so the tile has no seam. spread: how far crests may stray from the grain, radians.
+  const waves = (n, lo, hi, spread) => Array.from({ length: n }, (_, i) => { const L = lo * (hi / lo) ** ((i + rnd()) / n), d = across + spread * (2 * rnd() - 1), k = Math.round(Math.cos(d) * N / L), m = Math.round(Math.sin(d) * N / L); return [k * W, m * W, 6.2832 * rnd(), k || m ? 1 / Math.hypot(k, m) : 0]; });
+  const sum = (list, x, z) => { let v = 0, a = 0; for (const w of list) { v += w[3] * Math.sin(w[0] * x + w[1] * z + w[2]); a += w[3] * w[3]; } return v / Math.sqrt(a / 2); };
+  const bend = waves(5, 26, 64, Math.PI), gate = waves(6, 18, 50, Math.PI), fine = waves(20, 2.6, 11, Math.PI);
+  const main = { ledges: waves(6, 4.5, 12, 0.5), grooves: waves(3, 9, 16, 0.2), pits: waves(12, 4, 10, Math.PI), ripples: waves(12, 4, 14, 0.5) }[style]; if (!main) throw new Error('unknown floor style ' + style);
+  for (let z = 0, i = 0; z < N; z++) for (let x = 0; x < N; x++, i += 2) {
+    const b = sum(bend, x, z), g = sum(gate, x, z), f = sum(fine, x, z); let v = 0;
+    if (style === 'ledges') { main.forEach((w, n) => { const t = (w[0] * x + w[1] * z + w[2] + 1.3 * b) / 6.2832, q = t - Math.floor(t); v += ((q < 0.72 ? q / 0.72 : (1 - q) / 0.28) - 0.5) * (0.6 + 0.5 * Math.sin(1.7 * g + 2 * n)); }); v += 0.45 * f; } // tilted beds: a long back and a short broken face
+    else if (style === 'grooves') { main.forEach((w, n) => { v -= Math.max(0, Math.sin(w[0] * x + w[1] * z + w[2] + 0.7 * b)) ** 6 * clamp(0.4 + 0.9 * Math.sin(1.8 * g + 2.1 * n), 0, 1.2); }); v += 0.12 * f + 0.1 * g; } // flat ridges cut by narrow grooves that start, stop and join
+    else if (style === 'pits') { const n = sum(main, x, z); v = 0.6 * n + 0.3 * f - 1.1 * Math.max(0, n - 0.9); }                                 // small hollows eaten into limestone
+    else v = sum(main, x, z);
+    out[i] = v; out[i + 1] = f - 0.35 * Math.abs(f) + 0.3 * g;
+  }
+  for (let c = 0; c < 2; c++) {
+    const at = (i, j) => out[((j % N) * N + i % N) * 2 + c]; let m = 0, e = 0; for (let i = c; i < out.length; i += 2) m += out[i] / (N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = at(i, j) - m, b = at(i + 1, j) - m, p = at(i, j + 1) - m, q = at(i + 1, j + 1) - m; e += (4 * (a * a + b * b + p * p + q * q) + 4 * (a * b + a * p + b * q + p * q) + 2 * (a * q + b * p)) / 36; } // mean square of the interpolated surface, exact for a bilinear patch
+    const k = 256 / Math.sqrt(e / (N * N)); for (let i = c; i < out.length; i += 2) out[i] = clamp(Math.round((out[i] - m) * k), -1024, 1024) / 256;
+  }
+  return out;
+}
+
+const got = new Float64Array(FLOOR_CH), RING = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
+function read(l, x, z, w) { // adds w times the layer's height and detail strength to got[]
+  const u = clamp((x - l.x0) / l.cell, 0, l.w - 1), v = clamp((z - l.z0) / l.cell, 0, l.h - 1), i = Math.min(u | 0, l.w - 2), j = Math.min(v | 0, l.h - 2), f = u - i, g = v - j, D = l.data, a = (j * l.w + i) * FLOOR_CH, b = a + l.w * FLOOR_CH;
+  const p = w * (1 - f) * (1 - g), q = w * f * (1 - g), r = w * (1 - f) * g, s = w * f * g;
+  got[0] += p * D[a] + q * D[a + 4] + r * D[b] + s * D[b + 4]; got[1] += p * D[a + 1] + q * D[a + 5] + r * D[b + 1] + s * D[b + 5];
+}
+// How much a fine layer counts: 0 outside its box, 1 from l.blend metres inside, so there is no step at its edge.
+export function cover(l, x, z) { const d = Math.min(x - l.x0, z - l.z0, l.x0 + (l.w - 1) * l.cell - x, l.z0 + (l.h - 1) * l.cell - z) / l.blend; return d <= 0 ? 0 : d >= 1 ? 1 : d * d * (3 - 2 * d); }
+
+export class SeaFloor {
+  constructor(data, key = 'pipeline', place = {}) { this.data = data; this.set(key, place); }
+  set(key, place = {}) { // place overrides at, turn or tide
+    const b = this.data.breaks[key]; if (!b) throw new Error('no seafloor for ' + key);
+    const s = { ...FLOORS[key], ...place }, a = s.turn * Math.PI / 180;
+    this.key = key; this.def = b; this.place = s; this.tide = s.tide; this.ax = s.at[0]; this.az = s.at[1]; this.c = Math.cos(a); this.s = Math.sin(a);
+    this.base = b.layers[0]; this.fine = b.layers[1] || null; this.tile = this.data.tiles[key] ||= makeTile(b.tile);
+    this.top = Math.max(...b.layers.map(l => l.top)) - s.tide; return this;
+  }
+  mapX(x, z) { return this.ax + this.c * x - this.s * z; }
+  mapZ(x, z) { return this.az + this.s * x + this.c * z; }
+  // Height of the ground above still water: negative under water, positive on rocks and land.
+  height(x, z) {
+    const X = this.ax + this.c * x - this.s * z, Z = this.az + this.s * x + this.c * z, l = this.fine, w = l ? cover(l, X, Z) : 0; got[0] = got[1] = 0;
+    if (w < 1) read(this.base, X, Z, 1 - w); if (w > 0) read(l, X, Z, w);
+    const i = Math.floor(X), j = Math.floor(Z), f = X - i, g = Z - j, T = this.tile, M = TILE - 1, n = got[1], k = n < 0 ? 1 : 0, a = (j & M) * TILE * 2 + k, b = (j + 1 & M) * TILE * 2 + k, p = (i & M) * 2, q = (i + 1 & M) * 2;
+    return got[0] + Math.abs(n) * ((T[a + p] * (1 - f) + T[a + q] * f) * (1 - g) + (T[b + p] * (1 - f) + T[b + q] * f) * g) - this.tide;
+  }
+  depth(x, z) { return -this.height(x, z); } // still water to the bottom; negative where the ground is dry
+  normal(x, z, out = [0, 1, 0], e = 0.5) {
+    const nx = this.height(x - e, z) - this.height(x + e, z), nz = this.height(x, z - e) - this.height(x, z + e), l = Math.sqrt(nx * nx + 4 * e * e + nz * nz);
+    out[0] = nx / l; out[1] = 2 * e / l; out[2] = nz / l; return out;
+  }
+  kind(x, z) { const X = this.mapX(x, z), Z = this.mapZ(x, z), l = this.fine && cover(this.fine, X, Z) > 0.5 ? this.fine : this.base; return l.kind[clamp(Math.round((Z - l.z0) / l.cell), 0, l.h - 1) * l.w + clamp(Math.round((X - l.x0) / l.cell), 0, l.w - 1)]; }
+  material(x, z) { return this.kind(x, z) & 3; }
+  origin(x, z) { return this.kind(x, z) >> 2; } // how far to trust the spot; detail finer than a cell is always invented
+  inside(x, z) { const X = this.mapX(x, z), Z = this.mapZ(x, z), l = this.base; return X >= l.x0 && Z >= l.z0 && X <= l.x0 + (l.w - 1) * l.cell && Z <= l.z0 + (l.h - 1) * l.cell; } // beyond the map the edge value goes on
+  solid(x, y, z) { return y < this.height(x, z); } // the ground is a height field: no caves or overhangs
+  // How far a ball of radius r sinks into the ground or into a wall beside it; 0 when clear. out gets the direction to push it.
+  hit(x, y, z, r, out = [0, 1, 0]) {
+    if (y - r > this.top) return 0;
+    const over = this.height(x, z) - y; this.normal(x, z, out); if (over >= 0) return over * out[1] + r; // centre buried: follow the slope out
+    let deep = r + over * out[1];
+    for (const [c, s] of RING) if (this.height(x + r * c, z + r * s) > y) { let a = 0, b = r; for (let i = 0; i < 5; i++) { const m = (a + b) / 2; if (this.height(x + m * c, z + m * s) > y) b = m; else a = m; } if (r - a > deep) { deep = r - a; out[0] = -c; out[1] = 0; out[2] = -s; } }
+    return Math.max(0, deep);
+  }
+}

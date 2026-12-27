@@ -7,7 +7,7 @@ A real-time breaking wave for a browser game. It evokes four breaks: Teahupo'o, 
 ## How it works
 
 1. **Solve offline.** `tools/bem.mjs` computes overturning waves in a 2D tank (fully nonlinear potential flow, boundary elements). There are eight runs, two per break, each with a different reef slope, depth and wave height.
-2. **Bake.** `tools/bake.mjs` lines the runs up on crest, lip, cavity and trough, and stores surface shape and water velocity in a 1.5 MB atlas.
+2. **Bake.** `tools/bake.mjs` lines the runs up on crest, lip, cavity and trough, and stores surface shape and water velocity in a 1.7 MB atlas.
 3. **Sweep at run time.** A break clock runs along the reef, so each position reads the atlas at its own moment. That makes the wave peel. Two sections blend to vary hollowness.
 
 The wave is a pure function of time. There is no simulation state, so seeking, replay and network sync are exact.
@@ -18,13 +18,15 @@ The wave is a pure function of time. There is no simulation state, so seeking, r
 
 ```
 node tools/serve.mjs                   # http://127.0.0.1:8931
-node --test tests/*.test.mjs           # atlas, surface, contact, cameras
+node --test tests/*.test.mjs           # atlas, surface, contact, cameras, seafloor
 node tests/query-bench.mjs             # cost of a contact query, against the brute-force one
 node tests/browser/parity.mjs          # GPU surface against CPU surface
 node tests/browser/pwa.mjs             # offline start and updates
 node tests/browser/ui.mjs              # every control, with real touch events
 node tests/browser/bench.mjs 5 1280x720 1 high
 node tools/solve.mjs && node tools/bake.mjs && node tools/pages.mjs   # rebuild the waves (several minutes)
+node tests/browser/floor.mjs           # GPU seafloor against CPU seafloor
+node tools/floor.mjs --peel            # real depth under each peel line
 node tools/bundle.mjs                  # single file: dist/wave-engine.html
 ```
 
@@ -56,4 +58,6 @@ const o = CONTACT.stride * i, height = out[o + CONTACT.y], roof = out[o + CONTAC
 
 `+x` is shoreward, `+y` up, `+z` to the right facing shore. Units are metres and seconds.
 
-[Wind](docs/WIND.md) · [Results and limits](docs/RESULTS.md) · [Sources](docs/SOURCES.md)
+Surveyed seafloor and rocks for all four breaks are in `src/floor.js`, not drawn yet: [Seafloor](docs/FLOOR.md).
+
+[Wind](docs/WIND.md) · [Seafloor](docs/FLOOR.md) · [Solver](docs/RUST.md) · [Later spots](docs/ROADMAP.md) · [Results and limits](docs/RESULTS.md) · [Sources](docs/SOURCES.md)

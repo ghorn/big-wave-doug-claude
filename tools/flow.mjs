@@ -6,7 +6,7 @@ import { NBED, BEDX, bedAt, tangent, extraRound } from '../src/flow.js';
 import { pickKernel } from './bem.mjs';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, f) => a + (b - a) * f;
 // Whitewater, from measurements (docs/FLOW.md): surface water in the roller moves at about 1.1 times the bore; sqrt(k) is a small part of sqrt(g depth).
-const ROLL = 1.1, TURB = 0.15;
+const ROLL = 1.1, TURB = 0.15, FAST = 4; // no water in a breaking wave goes faster than FAST sqrt(gL)
 const NW = 5, GAP = 0.03, HOLE = 0.02, SHEET = 0.015, NEAR = 2.5e-3, WIDE = 3, CALM = 5; // wall nodes; width of the join where the landed lip meets the face; radius of the smallest cavity that is still solved as a hole; thinnest sheet of water kept over it; columns closer than this share a node; rows averaged in time, before and after landing
 
 // Interior Neumann problem by Cauchy-integral boundary elements, as in bem.mjs but for several closed loops with the water on the left of each.
@@ -104,5 +104,8 @@ export function solveFlow({ get, put, td, contact: ic, bedX, reef, moved }) {
       turb[j] = TURB * Math.sqrt(reef + H) * alive * ss(0, 0.4, p) * (i > ic ? 1 - ss(ic, ic + 20, i) : Math.exp(-Math.max(0, xc - x[i]) / 1.5)) * (i > LM.tip && i < ic ? mix(0.3, 1, shut) : 1);
     }
   }
+  // A shape that touches the bed, or whose sheets cross by more than a little, has no sensible flow. Say so here rather than let a board find it.
+  const wrong = []; for (let r = 0; r < ROWS; r++) { let v = 0, d = 9; for (let i = 0; i < COLS; i++) { v = Math.max(v, Math.hypot(get(r, i, 2), get(r, i, 3))); d = Math.min(d, ys[r][i] - bed(xs[r][i])); } for (let i = 0; i < NBED; i++) v = Math.max(v, Math.abs(bu[r * NBED + i])); if (!(v < FAST) || d < SHEET) wrong.push([r, v, d]); }
+  if (wrong.length) { const v = Math.max(...wrong.map(w => w[1])), d = Math.min(...wrong.map(w => w[2])); console.warn(`WATER VELOCITY IS WRONG in ${wrong.length} rows (${wrong[0][0]} to ${wrong.at(-1)[0]}) of the section on reef ${reef}, contact column ${ic}: up to ${v.toFixed(1)} sqrt(gL), least depth ${d.toFixed(3)} L. The drawn shape touches the bed or crosses itself; change PROFILE in tools/sections.mjs.`); }
   return { bu, ex, ey, turb, info };
 }

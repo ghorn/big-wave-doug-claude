@@ -35,12 +35,13 @@ function* inside(f, taus, n, seed, near = 0.03) {
     const y = mix(s.y, o.bed, r()), p = f.water(x, y, z, t, {}); if (!p.air && p.depth > near * w.L && y - o.bed > 0.03 * w.L) yield { x, y, z, t, w, p };
   }
 }
-test('no volume is lost below the surface', t => {
+// One slice at a time: undo the share of u that the slant of the crest line gives to w (WaveField.slant). The three-dimensional laws have their own test below.
+test('no volume is lost in a slice below the surface', t => {
   for (const k of KEYS) for (const [p, taus, near, limit] of [['before landing', w => [-3, 0.98 * w.td], 0.03, 0.01], ['broken, below the roller', w => [w.td + 0.5, w.td + 6], 0.28, 0.05]]) {
     const f = smooth(k); let a = 0, b = 0, n = 0; for (const { x, y, z, t: s, w } of inside(f, taus, 700, 5, near)) {
       if (p !== 'before landing') { let m = 1e9; for (let q = -0.3; q <= 0.3; q += 0.03) for (const h of f.layers(x + q * w.L, z, s)) m = Math.min(m, Math.hypot(q, (h.y - y) / w.L)); if (m < near) continue; } // the roller's reach is measured to the nearest surface, not straight up
       const d = 1e-3 * w.L, g = (dx, dy) => f.water(x + dx, y + dy, z, s, {}), l = g(-d, 0), r = g(d, 0), u = g(0, d), v = g(0, -d); if (l.air || r.air || u.air || v.air) continue;
-      const ux = r.u - l.u, vy = u.v - v.v, uy = u.u - v.u, vx = r.v - l.v; a += (ux + vy) ** 2; b += (ux ** 2 + vy ** 2 + uy ** 2 + vx ** 2) / 2; n++; }
+      const k = f.slant(w, z, s).k, ux = (r.u - l.u) / k, vy = u.v - v.v, uy = (u.u - v.u) / k, vx = r.v - l.v; a += (ux + vy) ** 2; b += (ux ** 2 + vy ** 2 + uy ** 2 + vx ** 2) / 2; n++; }
     const e = Math.sqrt(a / b); t.diagnostic(`${k} ${p}: divergence ${(100 * e).toFixed(2)}% of the velocity gradient, ${n} points`); assert.ok(n > 60 && e < limit, `${k} ${p}: ${e} over ${n} points`);
   }
 });
@@ -90,9 +91,31 @@ test('water() joins contact() at the surface, and knows air from water', t => {
 test('contactMany gives the same w and turbulence as contact', () => {
   for (const k of KEYS) { const f = field(k), r = rng(21), n = 200, s = f.wave(3).T + 2, P = new Float64Array(3 * n), F = new Float64Array(FLOW.stride * n); for (let i = 0; i < n; i++) { const z = (r() - 0.5) * 2 * f.def.reach; P[i * 3] = f.crestX(f.wave(3), z, s) + (r() * 4 - 2) * f.L; P[i * 3 + 1] = r() * 8; P[i * 3 + 2] = z; }
     const out = f.contactMany(P, s, undefined, n, 0.5, F); for (let i = 0; i < n; i++) { const c = f.contact(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], s).surface; assert.equal(out[i * CONTACT.stride + CONTACT.u], c.u); assert.equal(F[i * 2 + FLOW.w], c.w); assert.equal(F[i * 2 + FLOW.turbulence], c.turbulence); } }
+  assert.throws(() => field('pipeline').contactMany(new Float64Array(6), 0, undefined, 2, 0.5, new Float64Array(2)), RangeError);
 });
 // The wave comes in at an angle, so the water must too: near the crest far down the line it moves across the crest line, not straight at the shore.
 test('water moves across the line of the crest', t => {
   for (const k of KEYS) { const f = smooth(k), w = f.wave(2), E = []; for (let i = 0; i < 20; i++) { const z = w.zp + (0.35 + 0.03 * i) * f.def.reach * -Math.sign(f.def.dir ?? 1), s = timeOf(f, w, z, -1.5), g = (f.crestX(w, z + 0.5, s) - f.crestX(w, z - 0.5, s)), c = f.contact(f.crestX(w, z, s), 99, z, s).surface; E.push(Math.abs(c.w + g * c.u) / Math.hypot(c.u, c.w)); }
     sorted(E); t.diagnostic(`${k}: off by ${at(E, 0.5).toFixed(3)} of the speed, worst ${E.at(-1).toFixed(3)}`); assert.ok(at(E, 0.5) < 0.25, `${k} ${at(E, 0.5)}`); }
+});
+// Counts water instead of differencing it: what flows through an upright cut must equal the change of volume shoreward of it, taken from the drawn surface alone. Before landing, one section, neighbours far away.
+test('flow through a cut equals the change of volume beyond it', t => {
+  for (const k of KEYS) { const f = field(k, { ...still, hollow: 0, period: 60 }), o = {}; f.chop = () => 0; const w = f.wave(2), z = w.zp, sp = Math.sqrt(G * w.L); let e = 0, m = 0;
+    const volume = (x, X, s) => { let a = 0; const n = 600; for (let i = 0; i < n; i++) for (const h of f.layers(x + (X - x) * (i + 0.5) / n, z, s)) a += (h.up ? h.y : -h.y) * (X - x) / n; return a; };
+    for (const tau of [-3, -1, 0.5 * w.td, 0.8 * w.td]) { const s = timeOf(f, w, z, tau), xc = f.crestX(w, z, s), d = 0.03 * w.tu; for (const q of [-1, -0.5, 0, 0.5, 1]) { const x = xc + q * w.L, X = xc + 4.9 * w.L, h = f.layers(x, z, s), n = 400, bed = f.water(x, -1e6, z, s, o).bed; let flux = 0; for (let i = 0; i < n; i++) { const c = f.water(x, bed + (h[0].y - bed) * (i + 0.5) / n, z, s, o); flux += c.u * (h[0].y - bed) / n; }
+      const change = (volume(x, X, s + d) - volume(x, X, s - d)) / (2 * d); e = Math.max(e, Math.abs(flux - change) / (sp * w.L)); m = Math.max(m, Math.abs(change) / (sp * w.L)); } }
+    t.diagnostic(`${k}: worst ${e.toFixed(3)} against flows up to ${m.toFixed(2)}, in sqrt(gL) L`); assert.ok(e < 0.08 * m, `${k} ${e} of ${m}`); }
+});
+// Anywhere in the water, at any depth, on every slider setting: speeds stay sane, and a point is water exactly where the sheets above it leave it inside. Drawn sheets cross while the tube closes.
+test('no speed blows up, and air is air, also where drawn sheets cross', t => {
+  for (const k of KEYS) { const r = rng(9), o = {}; let top = 0, side = 0, n = 0, f; for (let i = 0; i < 3000; i++) { if (i % 60 === 0) f = field(k, i % 120 ? { size: 0.5 + r() * 1.1, period: 9 + r() * 15, angle: 22 + 48 * r(), hollow: r(), wind: 25 * r(), sets: 1.5 * r(), seed: 1 + Math.floor(99 * r()) } : {});
+    const w = f.wave(3 + Math.floor(r() * 5)), z = (r() - 0.5) * 2.2 * f.def.reach, s = i % 2 ? timeOf(f, w, z, w.td + r() * 1.5) : timeOf(f, w, z, -3 + r() * (w.td + 9)), x = f.crestX(w, z, s) + (r() * 2.5 - 0.7) * w.L, h = f.layers(x, z, s), bed = f.water(x, -1e6, z, s, o).bed;
+    for (let m = 0; m < 25; m++) { const y = bed + (h[0].y + 0.02 * w.L - bed) * (m + r()) / 25; f.water(x, y, z, s, o); let inside = 0; for (const q of h) if (q.y >= y) inside += q.up ? 1 : -1; assert.equal(o.air, inside <= 0); assert.ok(o.air ? o.depth <= 0 : o.depth >= 0); if (o.air) continue; n++; top = Math.max(top, Math.hypot(o.u, o.v) / Math.sqrt(G * f.owner(x, z, s).w.L)); side = Math.max(side, Math.abs(o.w) / Math.sqrt(G * f.owner(x, z, s).w.L)); } }
+    t.diagnostic(`${k}: ${n} points, fastest ${top.toFixed(2)}, along the wave ${side.toFixed(2)}`); assert.ok(top < 3 && side < 1.5, `${k} ${top} ${side}`); }
+});
+// With w: the surface must move with the water in three dimensions, y_t + u y_x + w y_z = v. Along the reef, before landing. A w that is not matched by a smaller u fails this.
+test('the surface moves with the water in three dimensions', t => {
+  const LIMIT = { teahupoo: 0.28, pipeline: 0.08, mavericks: 0.12, nazare: 0.12 }; for (const k of KEYS) { const f = smooth(k), r = rng(31), w = f.wave(4), L = w.L; let a = 0, b = 0, n = 0; for (let i = 0; i < 2500; i++) { const z = w.zp + (r() - 0.5) * 2 * f.def.reach, s = timeOf(f, w, z, -4 + r() * (w.td + 4)), j = f.joints(w, z, s), x = j.crest + (r() * 3 - 1.5) * L, h = f.layers(x, z, s); if (j.open > 0.02 || j.te > w.td || h.length > 1) continue;
+    const d = 0.02 * L, dt = 0.02 * w.tu, Y = (p, q, m) => { const g = f.layers(x + p, z + q, s + m); return g.length > 1 ? NaN : g[0].y; }, yx = (Y(d, 0, 0) - Y(-d, 0, 0)) / (2 * d), yz = (Y(0, d, 0) - Y(0, -d, 0)) / (2 * d), yt = (Y(0, 0, dt) - Y(0, 0, -dt)) / (2 * dt); if (!(Math.abs(yx) < 1.5) || !Number.isFinite(yz + yt)) continue; a += (yt + h[0].u * yx + h[0].w * yz - h[0].v) ** 2; b += h[0].v ** 2; n++; }
+    const e = Math.sqrt(a / b); t.diagnostic(`${k}: ${(100 * e).toFixed(1)}% of the upward speed, ${n} points`); assert.ok(n > 300 && e < LIMIT[k], `${k} ${e} ${n}`); }
 });

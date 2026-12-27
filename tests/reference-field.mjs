@@ -1,5 +1,5 @@
 // The plain brute-force query that src/field.js must reproduce: walk the waves in order, then build all 200 surface points.
-// Kept for tests and the benchmark only. Clock, swell, chop and fade are shared, because the query does not change them.
+// Kept for tests and the benchmark only. Clock, swell, chop, fade and the slant of the crest line are shared, because the query does not change them.
 import { WaveField, CH, G, smooth, rowOf2 } from '../src/field.js'; import { COLS, WIDTH, META, LM } from '../src/layout.js'; import { atlas } from './helpers.mjs';
 const mix = (a, b, f) => a + (b - a) * f;
 export const reference = (k, s) => new ReferenceField(atlas, k, s);
@@ -34,12 +34,12 @@ export class ReferenceField extends WaveField {
   layers(x, z, t) {
     const { w, j } = this.owner(x, z, t), out = [], a = {}, b = {}; this.point(w, j, 0, z, t, a);
     if (x < a.x) { const r = this.flat(x, z, t, 0); r.y = mix(r.y, this.chop(x + a.D, z, t), this.fade(j, x)); return [r]; }
-    let p = a, q = b;
+    let p = a, q = b; const slant = this.slant(w, z, t).k; // u is the part along x of water that moves across the crest line
     for (let c = 1; c < COLS; c++) {
       this.point(w, j, c, z, t, q);
       if ((p.x <= x) !== (q.x <= x)) {
         const f = (x - p.x) / (q.x - p.x), dx = q.x - p.x, dy = q.y - p.y, l = Math.hypot(dx, dy) || 1;
-        out.push({ y: mix(p.y, q.y, f), nx: -dy / l, ny: dx / l, u: mix(p.u, q.u, f), v: mix(p.v, q.v, f), col: c - 1 + f, tau: j.te, td: w.td, wave: w.i, up: dx > 0 });
+        out.push({ y: mix(p.y, q.y, f), nx: -dy / l, ny: dx / l, u: slant * mix(p.u, q.u, f), v: mix(p.v, q.v, f), col: c - 1 + f, tau: j.te, td: w.td, wave: w.i, up: dx > 0 });
       }
       const s = p; p = q; q = s;
     }

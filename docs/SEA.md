@@ -35,6 +35,11 @@ In wind just too light to foil, a rider waits for the whitecaps to arrive, then 
 - Dark water 200 m upwind foretells the wind on a wing by 27 s at 7 m/s (correlation .91). Whitecaps come about 20 s behind the front of a gust (.77): dark water says it is coming, whitecaps say it has arrived.
 - **Tested:** a gust seen upwind reaches the viewer when its speed says. Whitecap cover 300 m upwind foretells the wind here: at a 7 m/s mean, the wind turns foilable .54 of the time after the busiest quarter, .17 at any time, and never after the quietest quarter.
 - **From 1.5 m above the water at 9 to 13 knots** (looked at in pictures, a gust or a lull 150 m upwind): at 9 knots only darker water and a rare fleck of white; at 11 a dark band with a handful of white flecks just under the horizon; at 13 a dark band with a dozen or so, and none in a lull. The dark is always the clearer sign: at 150 m a whitecap is one or two pixels high.
+- **How fast should breaking answer a gust?** No measurement of it was found, so 30 s stays an assumption. What is measured speaks for slow, not fast:
+  - Waves grow by .04 +- .02 (u*/c)^2 omega a second in energy (Plant 1982, as given by later authors). At 7 m/s that is a factor e in 100 to 300 s for waves of 1.5 m and 440 to 1,330 s for 4 m (computed). Breaking can settle a few times sooner than that, for it rises steeply with steepness; how many times is not known. In the laboratory waves of centimetres answered at about their growth rate (Uz and others 2003, abstract only).
+  - Wind acts on a steep wave directly too, but little: from no wind to a moderate one the threshold of breaking moved by 2%, in groups of waves in a tank (Saket and others 2015).
+  - Above 9 m/s falling wind has more whitecaps than rising wind, seen over 2.5 hours (Callaghan and others 2008).
+  - So a lag of 4 to 8 s would be a choice for the game, not physics. It is one number, `LAG.most` in `src/gust.js`. Correlation at 7 m/s of the wind that breaking feels 100, 200, 300 m upwind with the change of wind about to come, before the chance of single whitecaps is added: .32, .43, .50 at 30 s; .40, .51, .58 at 20 s; .60, .68, .71 at 8 s; .73, .75, .75 at 4 s.
 - Patches move at one speed for each band and change shape because bands differ. They are not sharper at the front, though real gusts are.
 
 ## Waves
@@ -169,6 +174,7 @@ Add an entry to `OPEN` in `src/places.js`. It appears in the app by itself. `win
 |---|---|
 | [Callaghan and others 2008](https://data-ww3.ifremer.fr/BIB/Callaghan_etal_GRL2008.pdf) | cover against wind |
 | Lenain and Melville 2017, J. Phys. Oceanogr. 47 | steepness of the waves of 3 to 10 m |
+| Plant 1982, J. Geophys. Res. 87 (formula read in [Matsuda and others 2022](https://arxiv.org/abs/2201.07390)); [Saket and others 2015](https://arxiv.org/abs/1508.07702); Uz and others 2003 | how fast breaking may answer a gust |
 | Guimaraes and others 2020, stereo pictures, CC BY 4.0 | sizes and numbers of whitecaps, foam web, streaks |
 | [Schwendeman and Thomson 2015](https://staff.washington.edu/jmt3rd/Publications/Schwendeman_Thomson-2015-whitecapcoverage.pdf) | cover, and other laws beside it |
 | Monahan and O'Muircheartaigh 1980 | cover, to compare |

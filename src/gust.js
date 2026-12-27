@@ -7,7 +7,7 @@ const TAU = 2 * Math.PI, hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 3
 export const sin = p => { p *= 0.15915494309189535; p += 0.25; p = 0.25 - Math.abs(p - Math.floor(p) - 0.5); const y = p * p; return p * (6.283185307179586 + y * (-41.34170224039975 + y * (81.60524927607504 + y * (-76.70585975306136 + y * (42.05869394489765 + y * -15.09464257682298))))); }, cos = p => sin(p + 1.5707963267948966);
 // Periods in seconds and spread over mean wind of each band, from one-minute airport records (OPENWATER.md, section 2), times 1.25. Large patches travel at 1.2 times the 10 m wind (assumed).
 export const SLOW = [[180, 480, 0.045], [480, 900, 0.036], [900, 1800, 0.033], [1800, 3600, 0.030]].map(([a, b, s]) => [a, b, 1.25 * s]), CARRY = 1.2, NSLOW = 12;
-export const LAG = { ripple: 2, most: 30, drift: 0.8 }; // s; longest lag of breaking, s; m/s at which breaking waves carry their history along. Assumed: see lagOf()
+export const LAG = { ripple: 2, most: 30, drift: 0.8 }; // s; longest lag of breaking, s; m/s at which breaking waves carry their history along. Assumed, and rather short than long: docs/SEA.md, How fast should breaking answer a gust?
 export const lagOf = U => Math.min(LAG.most, 30 * (9 / Math.max(U, 1)) ** 2);
 // Rows of 5: number along the wind, across it, spread over mean wind, how much of it is across (as in gustModes), phase; then angular frequency.
 export function slowModes(seed, U) {

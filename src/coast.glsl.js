@@ -30,7 +30,7 @@ ${NOISE}${SKY_FN}${TONE}${HAZE}
 void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec4 R=texture(uRelief,vU);vec3 c=pow(texture(uColour,vU).rgb,vec3(2.2))*uMax;
  vec3 n=vec3(R.x*2.-1.,0.,R.y*2.-1.);n.y=sqrt(max(1.-dot(n,n),.02));
  float lum=dot(c,vec3(.3,.6,.1)),plant=smoothstep(.02,.20,(c.g-max(c.r,c.b))/max(c.g,1e-3)),tree=plant*smoothstep(.085,.045,lum),side=smoothstep(.93,.62,n.y),flank=n.z*n.z/(n.x*n.x+n.z*n.z+1e-4);
- c=mix(c,c*vec3(1.28,1.05,.74),plant); // satellites see leaves through blue air
+ c=mix(c,c*vec3(1.28,1.05,.74),plant); c.b=min(c.b,mix(c.b,c.g*.42,plant)); // satellites see leaves through blue air
  vec4 b1=texture(uCrowns,vPos.xz/170.),b2=mix(texture(uGully,vec2(vPos.z,vPos.y*.3)/780.+.3),texture(uGully,vec2(vPos.x,vPos.y*.3)/780.),flank); // crowns; and gullies that run down the slope, finer than the mesh
  float rib=side*max(tree,.7);vec2 s=(b1.xy-.5)*mix(.3,1.9,tree)+(b2.x-.5)*4.*rib*vec2(flank,1.-flank);
  float hole=mix(1.,.25+1.25*b1.b,tree)*mix(1.,.62+.85*b2.b,rib);
@@ -51,7 +51,7 @@ export const PLANT_FS = `#version 300 es
 precision highp float;in vec3 vPos;in vec2 vU;in vec3 vC;flat in float vSway;out vec4 o;uniform sampler2D uAtlas;uniform vec3 uEye;uniform float uExp;uniform vec3 uLeaf;
 ${NOISE}${SKY_FN}${TONE}${HAZE}
 void main(){vec4 t=texture(uAtlas,vU);float a=clamp((t.a-.42)/max(fwidth(t.a),.02)+.5,0.,1.);if(a<.05)discard;vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec3 r=normalize(vec3(V.z,0.,-V.x)),n=normalize(r*vC.y*.8+vec3(0,.45+.5*vC.z,0)+V*.5);
- vec3 q=t.rgb/max(t.a,.02),c=mix(vec3(.20,.165,.125),uLeaf*vC.x,q.g)*(.25+1.1*q.r);float s=max(dot(n,uSun),0.)*.8+.2*pow(max(dot(-V,uSun),0.),3.);
+ vec3 q=t.rgb/max(t.a,.02),c=mix(vec3(.115,.10,.082),uLeaf*vC.x,q.g)*(.25+1.1*q.r);float s=max(dot(n,uSun),0.)*.8+.2*pow(max(dot(-V,uSun),0.),3.);
  c*=mix(uHor,uZen,.45)*(.5+.5*n.y)*(.55+.45*(vC.z*.5+.5))+uSunCol*s*(.35+.65*(vC.z*.5+.5));o=vec4(tone(haze(c,V,dist,vPos.y)),a);}`;
 
 // Walls with rows of dark windows, roofs with a darker weathered side.

@@ -20,28 +20,32 @@ export const OPEN_VS = `#version 300 es
 precision highp float;
 ${SEA_GLSL}${VIEW_GLSL}
 uniform sampler2D uCaps;uniform vec4 uPc; // height of breaking fronts, m
-in vec2 aG;uniform mat4 uVP;uniform vec4 uMe,uMf;out vec3 vPos;out vec2 vX; // uMe: cos, sin, half angle, nearest scale | eye x z less the origin, log(1 + R / r0), corners apart as a share of distance
+in vec2 aG;uniform mat4 uVP;uniform vec4 uMe,uMf;uniform vec4 uSf;uniform vec2 uRow;out vec3 vPos;out vec2 vX;out float vRow; // uRow: the origin along and across the wind. vRow: how much of a wind streak runs here, in uneven rows some metres apart that come and go; slow enough for the corners of the mesh. uMe: cos, sin, half angle, nearest scale | eye x z less the origin, log(1 + R / r0), corners apart as a share of distance
 void main(){float r=uMe.w*(exp(aG.y*uMf.z)-1.),a=aG.x*mix(uMe.z,3.1416,exp(-r*.25));vX=uMf.xy+r*vec2(uMe.x*cos(a)-uMe.y*sin(a),uMe.y*cos(a)+uMe.x*sin(a));
  vPos=vec3(vX.x,0,vX.y)+heave(vX,uMf.w*(r+uMe.w));if(uPc.z>.5&&r<uPc.y){vec2 q=polar(vX);vPos.y+=textureLod(uCaps,vec2(q.x,q.y*uPc.x/uPv.z),0.).a*smoothstep(15.,40.,r)*smoothstep(.99,.7,r/uPc.y);} // white water stands up: drawn from 15 m off, where no board is
+ vRow=0.;if(r<150.){float x=dot(uSf.xy,vX)+uRow.x,y=uSf.x*vX.y-uSf.y*vX.x+uRow.y,a=sin(.11*x+.31*y);vRow=smoothstep(0.,1.05,.5*sin(1.7*y+1.3*a+.9*sin(.19*x))+.3*sin(.63*y-.17*x+1.6*sin(.19*x))+.35*sin(.07*x+2.*a-.43*y))*smoothstep(-.9,.7,sin(.23*x+2.3*y)+.7*sin(.41*x-1.1*y+2.*a));}
  gl_Position=uVP*vec4(vPos,1);}`; // positions are measured from an origin near the eye
 export const RIPPLE_SEA_FS = `#version 300 es
 precision highp float;in vec2 vP;out vec4 o;uniform vec4 uRa[${TILE.n}];uniform vec2 uRe; // waves across p q, slope of each at unit strength, phase
 void main(){vec2 u=(vP*.5+.5)*6.28318531,g=vec2(0);float h=0.;for(int i=0;i<${TILE.n};i++){vec4 m=uRa[i];float q=dot(m.xy,u)+m.w,s=m.z*sin(q);g-=s*m.xy*inversesqrt(dot(m.xy,m.xy));h+=m.z*cos(q);}o=vec4(g*uRe.x+uRe.y,h*uRe.x+uRe.y,dot(g,g)*uRe.x*.5);}`;
 export const OPEN_FS = `#version 300 es
 precision highp float;precision highp int;
-in vec3 vPos;in vec2 vX;out vec4 o;
+in vec3 vPos;in vec2 vX;in float vRow;out vec4 o;
 uniform vec3 uSun,uSunCol,uZen,uHor,uDeep,uScat;uniform vec3 uEye;uniform float uExp;uniform sampler2D uEnv,uFoam,uDet,uTile,uGust,uCaps;
 uniform vec4 uRi[2];uniform vec4 uRs;     // each copy of the tile: cos and sin over its size, where the origin falls on it | strength of ripples and of the finest, encoding
-uniform vec4 uPc;uniform vec2 uPe;uniform vec2 uRow;uniform vec4 uSe,uSf; // uRow: the origin along and across the wind, for the streaks; whitecap map; gust encoding | wind, where the water ends (0: do not fade), haze, half the height of the sea | heading, width of a pixel at 1 m, far whitecaps
+uniform vec4 uPc;uniform vec2 uPe;uniform vec4 uSe,uSf; // whitecap map; gust encoding | wind, where the water ends (0: do not fade), haze, half the height of the sea | heading, width of a pixel at 1 m, far whitecaps
 uniform mat3x2 uTx[5];                    // from X to pictures: foam twice, foam drawn out along the wind, finest ripples twice. LOOKS in src/open.js
 ${VIEW_GLSL}${SEA_GLSL}${TONE}${LAYER}
 float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
 vec3 env(vec3 d,float lod){return textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),lod).rgb;} // 512 across: a texel is .0123 rad
 ${COVER_GLSL}${BEYOND_GLSL}
-// White water beyond the reach of single whitecaps: patches that light up and fade, cell by cell, so that a share W of the sea is white. size: of a cell, over 6 by 3 m. wide: how much of a cell a pixel covers; where that is most of it, only the mean is left.
-float flecks(vec2 X,float W,float wide,float size){if(W<=0.||wide>=1.)return W;vec2 p=vec2(uSf.x*X.y-uSf.y*X.x,dot(uSf.xy,X))/(vec2(6,3)*size);p.x+=.37*floor(p.y);ivec2 c=ivec2(floor(p));uint h=uint(c.x)*0x8da6b343u^uint(c.y)*0xd8163841u;h=(h^(h>>15))*0x7feb352du;h^=h>>13;
- float s=float(h&1023u)/1024.+uPc.w/8.;h=(h^uint(int(s)&63))*0x846ca68bu;h^=h>>14;float a=fract(s)/.5;if(a>1.||float(h&4095u)/4096.>W*21.5)return W*wide;float r=float((h>>12)&15u)/15.,q=.18+.28*r*r;vec2 e=fract(p)-mix(vec2(q),vec2(1.-q),vec2(float((h>>16)&15u),float((h>>20)&15u))/15.);
- e.y+=q*(.16*sin(3.*e.x/q+float(h>>24))+.12*sin(8.*e.x/q+float(h>>20)));e/=q*vec2(1.,.8*(.6+.4*a));return mix((1.-.8*a)*(.6+.8*float((h>>24)&15u)/15.)*ss(1.4,.6,dot(e,e)),W,wide);} // 8 s a turn, of which 4 white; a lit cell is .0932 white on average
+// White water beyond the reach of single whitecaps: patches that light up and fade, cell by cell, so that a share W of the sea is white. foot: what a pixel covers, over what the smallest cell holds. Where that is more than 1 the cells are larger and fainter, and faint white shows brighter than its share: less of it keeps the picture as white as among single whitecaps (tests/browser/sea.mjs)
+// and more of them lit, but fainter: single flecks run together with distance into a pale tone. The mean stays W.
+float lit(vec2 p,float W,float most,int n){float A=W*21.5/min(1.,most);p.x+=.37*floor(p.y);ivec2 c=ivec2(floor(p));uint h=uint(c.x+n*7919)*0x8da6b343u^uint(c.y)*0xd8163841u;h=(h^(h>>15))*0x7feb352du;h^=h>>13;
+ float s=float(h&1023u)/1024.+uPc.w/8.;h=(h^uint(int(s)&63))*0x846ca68bu;h^=h>>14;float a=fract(s)/.5;if(a>1.||float(h&4095u)/4096.>most)return 0.;float r=float((h>>12)&15u)/15.,q=.18+.28*r*r;vec2 e=fract(p)-mix(vec2(q),vec2(1.-q),vec2(float((h>>16)&15u),float((h>>20)&15u))/15.);
+ e.y+=q*(.16*sin(3.*e.x/q+float(h>>24))+.12*sin(8.*e.x/q+float(h>>20)));e/=q*vec2(1.,.8*(.6+.4*a));A*=(1.-.8*a)*(.6+.8*float((h>>24)&15u)/15.)*ss(1.4,.6,dot(e,e));return A;} // 8 s a turn, of which 4 white; a lit cell is .0932 white on average
+float fleck(vec2 p,float W,int n){float most=W*21.5*exp2(float(2*n));return mix(W,lit(p,W,most,n),inversesqrt(max(1.,most)));} // many in one cell: what is left of their differences
+float flecks(vec2 X,float W,float foot,float size){float l=max(0.,log2(foot));W*=.93-.18*ss(0.,1.5,l);if(W<=0.||l>=5.)return W;vec2 p=vec2(uSf.x*X.y-uSf.y*X.x,dot(uSf.xy,X))/(vec2(6,3)*size);int n=int(l);float m=exp2(-float(n)),u=l-float(n),v=0.;v=fleck(p*m,W,n)*(1.-u);if(u>0.)v+=fleck(p*m*.5,W,n+1)*u;return mix(v,W,ss(3.,5.,l));}
 // Sparkle: a pixel that holds many small faces still flashes, for only a few of them mirror the sun at a time. A cell of about a pixel lights up for a moment, by its own number; the mean over cells and time is 1.
 float flash(vec2 X,float s){ivec2 c=ivec2(floor(X/s));uint h=uint(c.x)*0x8da6b343u^uint(c.y)*0xd8163841u;h=(h^(h>>15))*0x7feb352du;h^=h>>13;float q=.5+.5*sin(6.2831853*float(h&65535u)/65536.+float(1+int(h>>31))*uWp[${GROUPS - 1}].w);q*=q;q*=q;q*=q;return q*5.09;} // the clock is the phase of the shortest wave; .5+.5 sin to the 8th power averages 1/5.09
 void main(){
@@ -69,13 +73,12 @@ void main(){
  vec3 c=mix(body,sky,F)+uSunCol*min(spec*1.6,9.)*ss(-.02,.1,dot(n,uSun));
  // ---- foam
  float r=length(vX-uPv.xy),hot=0.,D=0.,fresh=0.,all=cover(Ub)*uSf.w;
- if(uPc.z>.5){float w=ss(.99,.9,r/uPc.y);if(w>0.){vec2 q=polar(vX+rip*.6);vec4 k=textureLod(uCaps,vec2(q.x,q.y*uPc.x/uPv.z),0.);hot=k.r*w;D=k.g*w;fresh=k.b;}all*=beyond(r);}if(all>0.){float z=uPc.z<.5?1.:r<uCapR.y?.33:r<uCapR.z?.6:1.;all=flecks(vX,all,ss(.1,.9,max(lat/9.,length(qb)/4.5)/z),z);} // where only the short ones are missing, they are small
- vec4 f1=vec4(.5,.72,0,.72),f2=f1;float foam=0.,solid=0.,windy=U>0.&&dist<180.?clamp((Ub-9.3)/6.7,0.,1.)*ss(180.,100.,dist):0.;vec3 X1=vec3(vX,1);
- if(windy>0.){float x=dot(uSf.xy,vX)+uRow.x,y=uSf.x*vX.y-uSf.y*vX.x+uRow.y,a=sin(.11*x+.31*y),b=sin(.19*x),s=.25*(sin(1.7*y+1.3*a+.9*b)+.6*sin(.63*y-.17*x+1.6*b)+.7*sin(.07*x+2.*a-.43*y))-1.26+.16*windy; // streaks: foam that the wind has drawn out into thin dotted lines, in rows some metres apart
-  if(s>-.93){s+=.7*textureGrad(uFoam,uTx[2]*X1,mat2(uTx[2])*qa,mat2(uTx[2])*qb).r+.14;D=max(D,(.34+.12*windy)*min(1.,9.*windy)*ss(-.10,.10,s));}} // between the rows, most of the water, nothing is read
+ if(uPc.z>.5){float w=ss(1.,.99,r/uPc.y);if(w>0.){vec2 q=polar(vX+rip*.6);vec4 k=textureLod(uCaps,vec2(q.x,q.y*uPc.x/uPv.z),0.);hot=k.r*w;D=k.g*w;fresh=k.b;}all*=beyond(r);}if(all>0.){float z=uPc.z<.5?1.:r<uCapR.y?.33:r<uCapR.z?.6:1.;all=flecks(vX,all,max(lat/1.1,length(qb)/2.)/z,z);} // where only the short ones are missing, they are small.
+ vec4 f1=vec4(.5,.72,0,.72),f2=f1;float foam=0.,solid=0.;vec3 X1=vec3(vX,1);
+ if(vRow>.02&&dist<130.){float windy=ss(9.4,17.,Ub)*ss(130.,50.,dist),row=vRow-.35*(1.-windy);if(windy>0.&&row>.02){vec4 k=textureGrad(uFoam,uTx[2]*X1,mat2(uTx[2])*qa,mat2(uTx[2])*qb);float th=1.-.55*row;foam=ss(th-.15,th+.40,k.r)*(.12+.22*windy)*ss(0.,.2,windy)*(.5+.7*k.g);}} // streaks: foam that the wind has drawn out into long thin lace. Between the rows nothing is read
  if(D>.01){float far=ss(.08,.4,max(lat,.4*length(qb)));if(far<1.){f1=textureGrad(uFoam,uTx[0]*X1+.004*rip,mat2(uTx[0])*qa,mat2(uTx[0])*qb);f2=textureGrad(uFoam,uTx[1]*X1+.006*rip,mat2(uTx[1])*qa,mat2(uTx[1])*qb);} // far off only the mean shows, and nothing is read
   float lace=f1.r+.3*f2.r-.15,th=1.-D,tone=.62+.28*D; // the share of lace above th is D. So foam that ages opens holes and its walls thin out; it does not go grey
-  foam=mix(ss(th-.06,th+.06,lace)*(.55+.6*ss(0.,.3,lace-th))*ss(0.,.05,D),D,far)*tone*(.7+.4*f2.g);solid=mix(ss(.3,.62,hot+.55*(lace-.5)),hot,far);}
+  foam=max(foam,mix(ss(th-.06,th+.06,lace)*(.55+.6*ss(0.,.3,lace-th))*ss(0.,.05,D),D,far)*tone*(.7+.4*f2.g));solid=mix(ss(.3,.62,hot+.55*(lace-.5)),hot,far);}
  c=mix(c,(uScat*1.1+vec3(.05,.07,.08))*light,.28*D*fresh*(1.-foam)); // bubbles under a fresh patch
  float a=max(max(foam,solid),all);if(a>.001){float nl=max(dot(n,uSun),0.);vec3 w=mix(vec3(.72,.80,.82),vec3(.94,.95,.96),max(solid,.5*fresh))*(mix(uHor,uZen,.45)*(.70+.30*n.y)+uSunCol*(.30+.62*nl))*(D>.01?.86+.20*f1.a:.96);c=mix(c,w,a);}
  float fog=1.-exp(-pow(dist*layer(0.,uEye.y,150.)/mix(16000.,5200.,uSe.z),1.3));c=mix(c,env(normalize(vec3(-V.x,.012,-V.z)),1.5),clamp(fog,0.,1.));

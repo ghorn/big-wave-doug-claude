@@ -19,6 +19,11 @@ export const mssAll = U => 0.00512 * U + 0.003 * Math.min(1, U / 2), mssLong = U
 // A wave of frequency w (rad/s, on still water) that meets a stream of speed u along its heading: number and height change so that what it carries is kept. A stream of a quarter of its speed against it stops it: null.
 export function onStream(w, u) { const c0 = G / w, q = 1 + 4 * u / c0; if (q <= 0.02) return null; const c = c0 / 2 * (1 + Math.sqrt(q)); return { k: w / (c + u), gain: c0 / Math.sqrt(c * (c + 2 * u)) }; }
 
+// Energy (m2) that waves between wave numbers a and b have at least, well past the peak of the wind sea: omnidirectional spectrum B k^-3, where B rises as the root of k and levels off at .007 from k = .015 g / u*^2 on
+// (Lenain and Melville 2017, lidar, winds to 11 m/s; their constant is .01 to .025). u*: friction velocity, with a drag of (.75 + .067 U) / 1000 (Garratt 1977). The growth laws alone leave the waves of 2 to 10 m too low, most of all in an old sea.
+export const satB = (k, U) => 0.007 * Math.min(1, Math.sqrt(k * U * U * (0.75 + 0.067 * U) * 1e-3 / (0.015 * G)));
+export const saturated = (a, b, U) => satB(Math.sqrt(a * b), U) / 2 * (a ** -2 - b ** -2);
+
 // ---- the list of waves ----
 // Rows of w: kx kz k a sigma (rad/s, felt by the water) omega (at a fixed place) phase. The first NS are swell, then twelve about the peak of the wind sea with equal energy, then NT shorter ones down to SHORT.
 export function makeWaves({ U, dir, fetch, swell, current: [cu, cw], seed }) {
@@ -31,9 +36,10 @@ export function makeWaves({ U, dir, fetch, swell, current: [cu, cw], seed }) {
     const N = 1500, lo = 0.6 * wp, hi = Math.max(top, wp * 6), dw = (hi - lo) / N, S = Float64Array.from({ length: N }, (_, i) => jonswap(lo + (i + 0.5) * dw, wp)), all = S.reduce((a, b) => a + b, 0), cum = new Float64Array(N + 1); for (let i = 0; i < N; i++) cum[i + 1] = cum[i] + S[i] / all * g.m0;
     const E = f => { const x = clamp((f - lo) / dw, 0, N), i = Math.min(N - 1, Math.floor(x)); return mix(cum[i], cum[i + 1], x - i); }, find = e => { let i = 0; while (i < N - 1 && cum[i + 1] < e) i++; return lo + dw * (i + (e - cum[i]) / Math.max(1e-30, cum[i + 1] - cum[i])); };
     const cut = Math.min(top, 1.75 * wp), Ec = E(cut); // wave i of the peak stands for one twelfth of the energy below cut
-    const put = (i, a, b, j, wide) => { const e = E(b) - E(a); if (!(e > 0)) return; let f = find(E(a) + e * (0.1 + 0.8 * hash(i, seed + 92))); const u = (j * 0.618034 + 0.35 * hash(i, seed + 93) + hash(7, seed + 93)) % 1, v = 2 * u - 1, d = head + wide * v * (0.45 + 0.55 * v * v), k = f * f / G; at(i, k, d, Math.min(Math.sqrt(2 * e), 0.3 / k), f, TAU * hash(i, seed + 94)); g.kept += e; }; // v: more waves near the wind's own heading
-    for (let j = 0; j < n; j++) put(NS + j, find(Ec * j / n + 1e-12), find(Ec * (j + 1) / n), j, 0.85);
-    if (cut < top) for (let j = 0; j < NT; j++) put(NS + n + j, cut * (top / cut) ** (j / NT), cut * (top / cut) ** ((j + 1) / NT), j, 1.15); // headings widen from the peak to the short waves
+    const put = (i, a, b, j, wide, share, least) => { const own = E(b) - E(a), e = Math.max(own * share, least); if (!(e > 0)) return; let f = find(E(a) + own * (0.1 + 0.8 * hash(i, seed + 92))); const u = (j * 0.618034 + 0.35 * hash(i, seed + 93) + hash(7, seed + 93)) % 1, v = 2 * u - 1, d = head + wide * v * (0.45 + 0.55 * v * v), k = f * f / G; at(i, k, d, Math.min(Math.sqrt(2 * e), 0.3 / k), f, TAU * hash(i, seed + 94)); g.kept += e; }; // v: more waves near the wind's own heading
+    const edge = j => (cut * (top / cut) ** (j / NT)) ** 2 / G, floor = j => saturated(edge(j), edge(j + 1), Ur); let more = 0; if (cut < top) for (let j = 0; j < NT; j++) more += Math.max(0, floor(j) - E(cut * (top / cut) ** ((j + 1) / NT)) + E(cut * (top / cut) ** (j / NT))); const less = Math.max(0.5, 1 - more / Ec); // what the short waves have more, those about the peak have less: the whole stays what the law of growth says
+    for (let j = 0; j < n; j++) put(NS + j, find(Ec * j / n + 1e-12), find(Ec * (j + 1) / n), j, 0.85, less, 0);
+    if (cut < top) for (let j = 0; j < NT; j++) put(NS + n + j, cut * (top / cut) ** (j / NT), cut * (top / cut) ** ((j + 1) / NT), j, 1.15, 1, floor(j)); // headings widen from the peak to the short waves
   }
   return { w, g, head, trains };
 }

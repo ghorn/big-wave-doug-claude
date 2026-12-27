@@ -5,7 +5,7 @@ import { GUST_FS, NMODE, gustOf } from './gust.js'; import { CAPS_VS, CAPS_FS, c
 export const seenOf = (cam, aspect) => { const d = [0, 1, 2].map(i => cam.target[i] - cam.eye[i]), l = Math.hypot(...d), f = d.map(v => v / l), h = Math.hypot(f[0], f[2]) || 1e-6, T = Math.tan(cam.fov * Math.PI / 360), A = T * aspect, a = Math.abs(cam.roll || 0), up = T + A * a, across = A + T * a, y = f[1] + h * up; return y > -0.03 ? 1e9 : (cam.eye[1] + 3) * Math.max(...[-1, 1].map(q => Math.hypot(h - f[1] * up * q, across) / -(f[1] + h * up * q))) + 10; }, reachOf = h => [clamp(40 + 8 * h, 50, 130), clamp(130 + 20 * h, 150, 380), REACH];
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 export const GUST_MAP = [160, 256], CAPS_MAP = [512, 1024], REACH = 1100; // texels across and up; metres to which the longest whitecaps are drawn one by one
-export const BUDGET = { high: 26000, medium: 16000, low: 9000 }; // most cells asked per frame. In a storm the reach shrinks to fit and the far sea is whitened evenly
+export const BUDGET = { high: 17000, medium: 16000, low: 9000 }; // most cells asked per frame. In a storm the reach shrinks to fit and the far sea is whitened evenly
 // Middle direction, half angle and nearest scale that hold all of the sea a camera sees.
 export function viewOf(cam, aspect, reach) {
   const d = [0, 1, 2].map(i => cam.target[i] - cam.eye[i]), l = Math.hypot(...d), f = d.map(v => v / l), h = Math.hypot(f[0], f[2]) || 1e-6, az = Math.atan2(f[2], f[0]), T = Math.tan(cam.fov * Math.PI / 360), A = T * aspect, r = [-f[2] / h, 0, f[0] / h], u = [-f[1] * f[0] / h, h, -f[1] * f[2] / h], roll = Math.abs(cam.roll || 0); let half = 0;

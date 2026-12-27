@@ -7,13 +7,14 @@ export const ONSET = 3.7, cover = U => U > ONSET ? 0.01 * Math.min(3.18e-3 * (U 
 export const COVER_GLSL = `float cover(float u){return u>${ONSET}?.01*min(3.18e-3*pow(u-${ONSET},3.),4.82e-4*pow(u+1.98,3.)):0.;}`;
 export const OTHERS = { 'Monahan & O\'Muircheartaigh 1980': U => 3.84e-6 * U ** 3.41, 'Schwendeman & Thomson 2015': U => U > 3.87 ? 2.81e-5 * (U - 3.87) ** 2.76 : 0 }; // to compare with
 // How big: crest lengths follow a power law, many short ones and few long, cut off at a longest crest that grows with the same wind there and then. So a gust brings more of them and longer ones.
-const SLOT = 2, STEEP = 1, NB = 24, SLIDE = 4, END = 1.5, KEEP = 3.2, POW = 1.6, NQ = 16, Q0 = 3, DQ = 1.75;
+const SLOT = 2, STEEP = 1, NB = 24, SLIDE = 3, END = 1.5, KEEP = 3.2, POW = 1.6, NQ = 16, Q0 = 3, DQ = 1.75;
 // SLOT: s, length of a cell in time. STEEP: spreads; flatter crests never break. NB: waves that count. SLIDE: steps from a random point to the crest. END, KEEP: when breaking stops, in lives, and when foam is gone, in fading times.
 // POW: whitecaps longer than l go as l^-1.6 (areas then as A^-1.8: 1.7 to 1.9 in stereo pictures of the sea at 9 to 16 m/s). NQ, Q0, DQ: table of rates against wind.
 export const CLASS = [[1.1, 2.2], [2.2, 5], [5, 22]]; // m of crest. Each class has its own cells: short ones are asked for near the eye only, long ones hundreds of metres out
 export const longest = (U, cap) => Math.min(cap, 2.4 + 2.2 * (Math.max(0, U - ONSET) / 4) ** 2); // longest crest, m: 5 at 15 knots, 8 at 20, 14 at 25. cap: what the sea can hold
 const runOf = l => 0.6 * l / (1 + l / 20), lifeOf = l => 0.12 + 0.4 * Math.sqrt(l), fadeOf = l => Math.min(3.8, 1.4 + 0.4 * l ** 0.8), thickOf = l => Math.min(0.9, 0.16 + 0.05 * l); // how far a front runs, m; its life, s; how fast foam fades, s; how thick the solid front is, m
 const foamOf = l => 0.295 * l ** 2.15 / (1 + l / 25); // m2 s of foam that one of length l gives, on average over the shapes below: fitted to them, checked by tests/caps.test.mjs
+const HOP = 2, NEAR = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]; // how far whitecaps look for a group, over the length of the waves that break; downwind and across
 const cut = r => 1 - ss(0.7, 1.25, r);
 // 32-bit whole-number noise, the same to the last bit in both languages
 const mixer = h => { h = Math.imul(h ^ (h >>> 16), 0x7feb352d); h = Math.imul(h ^ (h >>> 15), 0x846ca68b); return (h ^ (h >>> 16)) >>> 0; };
@@ -34,15 +35,20 @@ export class Breakers {
     const N = 600; let h = 0; for (let i = 0; i < N; i++) h += this.steep(this.crest(roll(i, 1, 0, 9) * 4000, roll(i, 2, 0, 9) * 4000, roll(i, 3, 0, 9) * 900).s) / N;
     const near = this.rate(this.U + 0.8 * gust.sigma + 0.3), high = this.rate(this.U + 2 * gust.sigma + 0.3), most = thin?.most ?? 1, whole = sum(CLASS[0][0], CLASS[2][1], l => l ** (-POW - 1) * cut(l / near.L) * foamOf(l));
     this.of = CLASS.map(([a, b]) => { const S = (a ** -POW - b ** -POW) / POW, top = longest(this.U + 3 * gust.sigma, this.cap0); if (1.25 * top < a) return { a, b, n: 0, share: 0, cell: 1e6, K: 0 };
-      const area = Math.min(0.9 / near.r, 1.15 / high.r) * h / (S * SLOT * most), cell = clamp(Math.sqrt(area), 1.5, 150), big = Math.min(b, 1.25 * top);
-      return { a, b, cell, K: cell * cell * SLOT * S / h, slots: Math.ceil((END * lifeOf(big) + KEEP * fadeOf(big)) / SLOT) + 1, share: sum(a, b, l => l ** (-POW - 1) * cut(l / near.L) * foamOf(l)) / whole, pa: a ** -POW, pb: b ** -POW, reach: big + 0.6 * len }; });
+      const area = Math.min(0.8 / near.r, 1.05 / high.r) * h / (S * SLOT * most), cell = clamp(Math.sqrt(area), 1.5, 150), big = Math.min(b, 1.25 * top);
+      return { a, b, cell, K: cell * cell * SLOT * S / h, slots: Math.ceil((END * lifeOf(big) + KEEP * fadeOf(big)) / SLOT) + 1, share: sum(a, b, l => l ** (-POW - 1) * cut(l / near.L) * foamOf(l)) / whole, pa: a ** -POW, pb: b ** -POW, reach: big + (HOP + 0.6) * len }; });
     this.cell = this.of[0].cell; this.slots = this.of[0].slots;
   }
   steep(s) { return clamp((s - STEEP) / 0.7, 0, 1); } // chance that a crest breaks, by how steep it is
   rate(U) { const x = clamp((U - Q0) / DQ, 0, NQ - 1.001), i = Math.floor(x), f = x - i, T = this.table; return { r: cover(U) * (T[i * 2] + (T[i * 2 + 2] - T[i * 2]) * f), L: T[i * 2 + 1] + (T[i * 2 + 3] - T[i * 2 + 1]) * f }; }
-  // From (X, Z) along the wind to the nearest crest of the wave field weighted by steepness: where the water is squeezed most. s: how steep, in spreads. dx, dz: the way that crest faces.
+  // Of (X, Z) and four places about it, the one where the waves in step make the strongest group. So whitecaps come together on the high waves of a set, as at sea, and leave the water between bare.
+  group(X, Z, t) {
+    const { w, ids, ca, sa } = this, q = HOP * this.len; let top = -1, x = X, z = Z; for (const [u, v] of NEAR) { const x1 = X + q * (u * ca - v * sa), z1 = Z + q * (u * sa + v * ca); let c = 0, s = 0; for (const i of ids) { const j = i * 7, p = w[j] * x1 + w[j + 1] * z1 - w[j + 5] * t + w[j + 6], a = w[j + 2] * w[j + 3]; c += a * Math.cos(p); s += a * Math.sin(p); }
+      const e = c * c + s * s; if (e > top) { top = e; x = x1; z = z1; } } return [x, z];
+  }
+  // From the group nearest (X, Z) along the wind to the nearest crest of the wave field weighted by steepness: where the water is squeezed most. s: how steep, in spreads. dx, dz: the way that crest faces.
   crest(X, Z, t) {
-    const { w, ids, ca, sa } = this, big = 0.15 * this.len; let s = 0, fx = 0, fz = 0;
+    [X, Z] = this.group(X, Z, t); const { w, ids, ca, sa } = this, big = 0.15 * this.len; let s = 0, fx = 0, fz = 0;
     for (let n = 0; n <= SLIDE; n++) { let a = 0, b = 0; s = fx = fz = 0; for (const i of ids) { const j = i * 7, kx = w[j], kz = w[j + 1], p = kx * X + kz * Z - w[j + 5] * t + w[j + 6], q = w[j + 2] * w[j + 3], c = q * Math.cos(p), u = kx * ca + kz * sa; s += c; a -= q * u * Math.sin(p); b -= c * u * u; fx += c * kx; fz += c * kz; }
       if (n < SLIDE) { const d = b < 0 ? clamp(-a / b, -big, big) : a < 0 ? -big : big; X += d * ca; Z += d * sa; } }
     const l = Math.hypot(fx, fz), d = l > 1e-9 ? (fx * ca + fz * sa) / l : 0, k = ss(0.2, 0.6, d); fx = ca + (l > 1e-9 ? fx / l - ca : 0) * k; fz = sa + (l > 1e-9 ? fz / l - sa : 0) * k; const m = Math.hypot(fx, fz); return { X, Z, s: s / this.sig, dx: fx / m, dz: fz / m };
@@ -88,18 +94,18 @@ void main(){gl_Position=vec4(2,2,2,1);vA=vB=vC=vD=vE=vec4(0);
  for(int q=0;q<7;q++)r[q]=float(mixer(h0^uint(q+16*(4*uCj[w].z+w))*0x165667b1u)>>8)/16777216.;
  float T=uCa.x+(float(n%ns)-r[0])*${f(SLOT)};if(T<0.)return; // seconds since it was born
  float l=pow(C.x+(C.y-C.x)*r[4],-1./${f(POW)}),life=.12+.4*sqrt(l),fade=min(3.8,1.4+.4*pow(l,.8)),run=.6*l/(1.+l/20.);if(T>1.5*life+${f(KEEP)}*fade)return;
- vec2 X=B.xy+(vec2(di,dj)+vec2(r[1],r[2]))*B.z,o=uCe.xy;float slack=l+.6*uCa.y+.5*T;{vec2 e=X+o-uPv.xy;float d=length(e);if(d>C.z+slack||d>slack&&abs(atan(uPo.x*e.y-uPo.y*e.x,dot(uPo.xy,e)))*uPo.z>.5+asin(min(1.,slack/d))*uPo.z)return;} // out of view
+ vec2 X=B.xy+(vec2(di,dj)+vec2(r[1],r[2]))*B.z,o=uCe.xy;float slack=l+${f(HOP + 0.6)}*uCa.y+.5*T;{vec2 e=X+o-uPv.xy;float d=length(e);if(d>C.z+slack||d>slack&&abs(atan(uPo.x*e.y-uPo.y*e.x,dot(uPo.xy,e)))*uPo.z>.5+asin(min(1.,slack/d))*uPo.z)return;} // out of view
  float g=0.;for(int m=0;m<uGn;m++){vec4 q=uGa[m];float p=dot(q.xy,X)+q.z+q.w*T;g+=sin(p)*uGb[m].z+cos(p)*uGb[m].w;}
  float U=uCa.w+g,x=clamp((U-${f(Q0)})/${f(DQ)},0.,${NQ - 1.001}),x0=floor(x);vec2 q0=mix(uCt[int(x0)],uCt[int(x0)+1],x-x0);
  float W=B.w*cover(U)*q0.x*(1.-ss(.7,1.25,l/q0.y))*(uCd.y>0.?mix(uCd.z,1.,ss(uCd.x,uCd.x-uCd.y,X.x+o.x)):1.);if(r[3]>=W)return; // the wind there and then rules out many before any wave is added up
- vec2 d=uCc.xy,F=vec2(0);float s=0.,big=.15*uCa.y;
+ vec2 d=uCc.xy,F=vec2(0);float s=0.,big=.15*uCa.y;{float top=-1.;vec2 X0=X;for(int q=0;q<5;q++){vec2 x=X0+${f(HOP)}*uCa.y*(q==0?vec2(0):q==1?d:q==2?-d:q==3?vec2(-d.y,d.x):vec2(d.y,-d.x));float c=0.,e=0.;for(int m=0;m<6;m++){vec4 p=uCx[m]*x.x+uCz[m]*x.y+uCp[m]+uCo[m]*T;c+=dot(uCk[m],cos(p));e+=dot(uCk[m],sin(p));}e=c*c+e*e;if(e>top){top=e;X=x;}}} // to the strongest group near by
  for(int q=0;q<=${SLIDE};q++){float a=0.,b=0.;s=0.;F=vec2(0);for(int m=0;m<6;m++){vec4 p=uCx[m]*X.x+uCz[m]*X.y+uCp[m]+uCo[m]*T,c=uCk[m]*cos(p),u=uCx[m]*d.x+uCz[m]*d.y;s+=dot(c,vec4(1));a-=dot(uCk[m]*u,sin(p));b-=dot(c,u*u);F+=vec2(dot(c,uCx[m]),dot(c,uCz[m]));}
   if(q<${SLIDE})X+=d*(b<0.?clamp(-a/b,-big,big):a<0.?-big:big);}
  if(r[3]>=W*clamp((s*uCa.z-${f(STEEP)})/.7,0.,1.))return;
  float L=length(F),q=L>1e-9?dot(F,d)/L:0.;vec2 D=normalize(d+(L>1e-9?F/L-d:vec2(0))*ss(.2,.6,q));
  X+=o+uCc.zw*T;vec2 c=X+D*run*.5;float e=length(c-uPv.xy),tx=max(e/(uPo.z*uCe.z),(e+uPo.w)/(uPv.z*uCd.w)),grow=max(1.,1.5*tx/run),R=length(vec2(.63*l,.55*run+.18*l+.3))*grow+tx; // too small for the map's grain: drawn larger and fainter
- vec2 m=polar(c)*2.-1.;float tall=.08*pow(l,.65),hide=T<1.5*life?min(tall*e/max(uCh.x-tall,.4),30.):0.,deep=e*e*uCh.y/max(uCh.x-tall,.4),thick=max(.35,.02*e);vD=hide>0.?vec4(max(hide,min(deep,60.)),min(1.,hide/max(deep,.01))/grow,tall,thick):vec4(0);
- float wx=e>R?asin(R/e)*uPo.z*2.:2.,v0=log(1.+max(0.,e-R-2.*vD.w)/uPo.w)*uPv.z,v1=log(1.+(e+R+vD.x+vD.w)/uPo.w)*uPv.z,fade1=ss(C.z,.88*C.z,e);
+ vec2 m=polar(c)*2.-1.;float tall=.08*pow(l,.65),hide=T<1.5*life?min(tall*e/max(uCh.x-tall,.4),30.)*(1.-.55*ss(15.,40.,e)):0.,deep=e*e*uCh.y/max(uCh.x-tall,.4),thick=max(.35,.02*e);vD=hide>0.?vec4(max(hide,min(deep,60.)),min(1.,hide/max(deep,.01))/grow,tall,thick):vec4(0);
+ float wx=e>R?asin(R/e)*uPo.z*2.:2.,v0=log(1.+max(0.,e-R-2.*vD.w)/uPo.w)*uPv.z,v1=log(1.+(e+R+vD.x+vD.w)/uPo.w)*uPv.z,fade1=ss(C.z,.67*C.z,e);
  vA=vec4(c-D*run*.5*grow,D);vB=vec4(T,life,fade,fade1/(grow*grow));vC=vec4(run*grow,l*grow,r[5]*6.2831853,r[6]*6.2831853);vD.yz*=fade1;vE=vec4(min(.9,.16+.05*l)*grow,tx,(.15+.25*pow(l,.7))*grow,ss(2.5,1.,l));gl_Position=vec4(e>R?m.x+wx*aP.x:aP.x*1.,mix(v0,v1,aP.y*.5+.5)*2.-1.,0,1);}`;
 export const CAPS_FS = `#version 300 es
 precision highp float;precision highp int;${RULES}${VIEW_GLSL}
@@ -113,7 +119,7 @@ void main(){vec2 q=gl_FragCoord.xy/uCs;float a=(q.x-.5)/uPo.z,r=uPo.w*(exp(q.y/u
   D=max(0.,.62*exp(-old/.7)+.33*exp(-old/(1.2*vB.z))-.0232)*(1.+max(-1.,n));D*=m*(1.-.25*D);fresh=1.-old/(${f(KEEP)}*vB.z);if(vB.x<1.5*vB.y)hot=weak*m*ss(1.25,.6,(f-p)*run/(th*(.35+.65*edge)))*ss(1.5,1.25,s);}}
  float up=0.;if(vD.x>0.){ // the breaking front stands up out of the water: how far along the line of sight is it from here? k: metres, less than 0 if it lies beyond
   vec2 V=normalize(X+vA.xy-uPv.xy);float dv=V.y*vA.z-V.x*vA.w,du=dot(V,vA.zw),k=0.,c=v,F=f*run-.4*vE.x;for(int i=0;i<3;i++){c=v-k*dv;float g=u-k*du+arc(c)-F,m=-du-.8*c/vC.y*dv;k=clamp(k-g*(m<0.?-1.:1.)/max(abs(m),.02),-2.*vD.w,vD.x);}
-  c=v-k*dv;float q=(u-k*du+arc(c)-F)/max(th,.3),w=beads(c,f,s,edge)*exp(-q*q)*ss(1.5,1.,s);w*=min(1.,.25+1.5*edge)*(.55+.27*sin(2.3*c+vC.z)+.23*sin(6.1*c+vC.w));up=w*exp(-k*k/(vD.w*vD.w));hot=max(hot,max(vD.y*ss(0.,.5,w-.9*max(k,0.)/vD.x)*step(0.,k),min(1.,.5*vD.x/vD.w)*up*vB.w));up*=vD.z;}
+  c=v-k*dv;float q=(u-k*du+arc(c)-F)/max(th,.3),w=beads(c,f,s,edge)*exp(-q*q)*ss(1.5,1.,s);w*=(.12+.88*ss(1.,.25,abs(2.*c/vC.y)))*(.55+.27*sin(2.3*c+vC.z)+.23*sin(6.1*c+vC.w));up=w*exp(-k*k/(vD.w*vD.w));hot=max(hot,max(vD.y*ss(0.,.5,w-.9*max(k,0.)/vD.x)*step(0.,k),min(1.,.5*vD.x/vD.w)*up*ss(-.5,.1,k/vD.w)*vB.w));up*=vD.z;}
  if(hot+D+up<=.004)discard;o=vec4(hot,max(D,hot),fresh,up);}`;
 // Uniforms for CAPS_VS at time t; returns how many instances there are. box: of resting places. map: w h, texels; eye, pixel; boxes and reach, one for each class, if not all are to be drawn as far out.
 export function capUniforms(gl, u, B, box, t, map) {
@@ -134,7 +140,7 @@ export function shoreCaps(F) {
   return new Breakers({ w, gust: gustOf(F), head: Math.atan2(R.sin, R.cos), U: A.kn * 0.514444, seed: F.s.seed, peak: 14, thin });
 }
 // Share of the white that is not in the map at r metres from the eye: each class of whitecaps is drawn only so far out. uCapR: how far. uCapS: its share of the cover.
-export const BEYOND_GLSL = `uniform vec3 uCapR,uCapS;float beyond(float r){return 1.-dot(uCapS,1.-smoothstep(.88*uCapR,uCapR,vec3(r)));}`;
+export const BEYOND_GLSL = `uniform vec3 uCapR,uCapS;float beyond(float r){return 1.-dot(uCapS,1.-smoothstep(.67*uCapR,uCapR,vec3(r)));}`;
 // For the water's pixel shader: how much more or less rippled the water at p is than usual, foam left by whitecaps, breaking fronts, and how white the sea is beyond the map. One read, two while whitecaps are about.
 export const WIND_GLSL = `${VIEW_GLSL}uniform sampler2D uGust,uCaps;uniform vec4 uPc,uSk;uniform vec2 uPe; // uSk: wind m/s, thin: from, over, least
 ${BEYOND_GLSL}

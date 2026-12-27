@@ -8,7 +8,7 @@ const SLIDERS = [
 // The last break, camera and settings come back on relaunch. A link with parameters wins.
 const KEY = 'wave-lab:view', saved = (() => { try { return location.search ? {} : JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })(), pick = (o, ...k) => k.find(x => Object.hasOwn(o, x || ''));
 const state = { key: pick(BREAKS, q.get('break'), saved.key) || 'pipeline', cam: pick(CAMERAS, q.get('cam'), saved.cam) || 'follow', t: 0, focus: undefined, playing: !q.has('paused') && !matchMedia('(prefers-reduced-motion: reduce)').matches, speed: num('speed', 1), orbit: { yaw: num('yaw', 0), pitch: num('pitch', 0), zoom: num('zoom', 1) }, set: {}, tab: 'swell' };
-const wave = window.wave = { frames: 0, state, view: (F, cam, t, focus, orbit) => { const m = cameraAt(F, cam, t, orbit, focus), C = $('gl'); m.fov = fitFov(m.fov, C.clientWidth / C.clientHeight); wave.engine.focusZ = m.focus; return m; } };
+const wave = window.wave = { frames: 0, state, view: (F, cam, t, focus, orbit) => { const m = cam === 'look' ? wave.map.viewFrom(F, t, orbit, focus) : cameraAt(F, cam, t, orbit, focus), C = $('gl'); m.fov = fitFov(m.fov, C.clientWidth / C.clientHeight); wave.engine.focusZ = m.focus; return m; } };
 const fail = e => { console.error(e); $('fail').hidden = false; $('failText').textContent = `The wave stopped. ${e.message}`; $('loading').hidden = true; };
 $('reload').onclick = () => location.reload();
 try { await start(); } catch (e) { fail(e); }
@@ -23,7 +23,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || q.has('sw
   }).catch(e => console.warn('offline copy unavailable', e));
 }
 
-function save() { if (!location.search) try { localStorage.setItem(KEY, JSON.stringify({ key: state.key, cam: state.cam, set: state.set })); } catch { /* private browsing */ } }
+function save() { if (!location.search) try { localStorage.setItem(KEY, JSON.stringify({ key: state.key, cam: state.cam, set: state.set, map: wave.map?.prefs || saved.map })); } catch { /* private browsing */ } }
 
 async function start() {
   const atlas = await (window.WAVE_ATLAS ? window.WAVE_ATLAS() : loadAtlas()), mobile = matchMedia('(pointer: coarse)').matches;
@@ -38,7 +38,7 @@ async function start() {
     $('play').textContent = state.playing ? '❚❚' : '▶'; $('play').setAttribute('aria-label', state.playing ? 'Pause' : 'Play'); $('speed').textContent = `${state.speed}×`;
     for (const [k, , , , , f] of SLIDERS) { $('s-' + k).value = F.s[k]; $('o-' + k).textContent = f(F.s[k]); }
   };
-  const pickBreak = k => { state.key = k; state.set = {}; apply(); firstWave(); labels(); save(); };
+  const pickBreak = k => { if (state.cam === 'look') state.cam = 'follow'; state.key = k; state.set = {}; apply(); firstWave(); labels(); save(); };
   const pickCam = k => { state.cam = k; state.orbit = { yaw: 0, pitch: 0, zoom: 1 }; labels(); save(); };
   const button = (host, k, text, fn, title) => { const b = document.createElement('button'); b.textContent = text; b.dataset.k = k; if (title) b.title = title; b.onclick = fn; host.append(b); };
   for (const [k, b] of Object.entries(BREAKS)) button($('breaks'), k, b.name, () => pickBreak(k)); for (const [k, c] of Object.entries(CAMERAS)) button($('cams'), k, c.name, () => pickCam(k), c.hint);
@@ -75,11 +75,14 @@ async function start() {
     requestAnimationFrame(loop); const gap = now - last; last = now; if (wave.hold || engine.gl.isContextLost()) return; // asked for first, so no error below can stop the wave for good
     gaps.push(gap); if (gaps.length > 120) gaps.shift(); if (state.playing) state.t += Math.min(0.1, gap / 1000) * state.speed; if (!document.hidden) gov.push(gap);
     const c0 = performance.now(); try { frame(state.t); } catch (e) { wave.hold = true; fail(e); return; } cpu.push(performance.now() - c0); if (cpu.length > 120) cpu.shift();
+    try { wave.map?.tick(now); } catch (e) { console.error(e); wave.map = null; } // the map must never stop the wave
     if (!$('panel').hidden && now - ui > 90) { ui = now; if (state.tab === 'section') drawSection(engine, state.t, focus()); if (state.tab === 'perf') drawPerf(engine, gaps, cpu, gpu); }
   };
   requestAnimationFrame(loop);
   // The seafloor follows once the wave is on screen. Without it (an old cache, a lost connection) the bottom stays level and everything else works.
   requestAnimationFrame(() => setTimeout(async () => { try { engine.setFloor(await (window.WAVE_FLOOR ? window.WAVE_FLOOR() : loadFloor())); } catch (e) { console.warn('no seafloor', e); } floorAt = wave.frames; }));
+  // The map (src/minimap.js) loads after the first frame too. ?map=0 leaves it out, ?map=large opens it.
+  if (q.get('map') !== '0') requestAnimationFrame(() => setTimeout(async () => { try { const { MiniMap } = await import('./minimap.js'); wave.map = new MiniMap(wave, { host: document.querySelector('header'), panel: $('pane-swell'), prefs: saved.map, go: { look: () => pickCam('look'), save } }); if (q.get('map') === 'large') wave.map.show(true); } catch (e) { console.warn('no map', e); } }));
   wave.benchmark = async o => (await import('./bench.js')).benchmark(wave, o);
   const measure = wave.measure = async o => { const { runLab } = await import('./lab.js'); panel(false); await runLab(wave, o); govern(); gaps = []; labels(); }; $('bench').onclick = () => measure(); if (q.has('bench')) measure({ seconds: num('bench', 3.5) || 3.5 });
 }

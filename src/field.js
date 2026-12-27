@@ -29,7 +29,7 @@ export class WaveField {
     let w = this.cache.get(i); if (w) return w;
     const { def: b, s } = this, n = b.setSize, ph = ((i % n) + n) % n, env = Math.sin(Math.PI * (ph + 0.7) / (n + 0.4));
     const L = this.L * (1 - s.sets * b.setDepth * (1 - env) + s.sets * b.jitter * 0.5 * (hash(i, s.seed) - 0.5));
-    const m = clamp(s.hollow + 0.5 * s.sets * (hash(i, s.seed + 9) - 0.5), 0, 1);
+    const m = Math.round(clamp(s.hollow + 0.5 * s.sets * (hash(i, s.seed + 9) - 0.5), 0, 1) * 48) / 48; // steps, so the renderer can keep a blended copy per wave
     w = { i, T: i * s.period + s.sets * b.jitter * s.period * (hash(i, s.seed + 3) - 0.5), L, tu: Math.sqrt(L / G), zp: s.sets * b.peakWidth * 1.3 * (hash(i, s.seed + 5) - 0.5), m, seed: 6.283 * hash(i, s.seed + 7), td: mix(this.tda, this.tdb, m) };
     if (this.cache.size > 512) this.cache.clear(); this.cache.set(i, w); return w;
   }

@@ -28,10 +28,10 @@ function save() { if (!location.search) try { localStorage.setItem(KEY, JSON.str
 async function start() {
   const atlas = await (window.WAVE_ATLAS ? window.WAVE_ATLAS() : loadAtlas()), mobile = matchMedia('(pointer: coarse)').matches;
   const engine = wave.engine = new WaveEngine($('gl'), atlas, { break: state.key, quality: ['high', 'medium', 'low'].includes(q.get('quality')) ? q.get('quality') : mobile ? 'medium' : 'high', antialias: q.get('aa') !== '0' });
-  const F = engine.field; wave.atlas = atlas;
+  const F = engine.field, C = $('gl'); wave.atlas = atlas;
   for (const [k, , lo, hi] of SLIDERS) { const v = q.has(k) ? num(k) : saved.set?.[k]; if (Number.isFinite(v)) state.set[k] = Math.min(hi, Math.max(lo, v)); }
   const watch = (i, lead = 1.5) => { const w = F.wave(i); state.focus = i; state.t = w.T - lead * w.tu; }, firstWave = () => watch(1 + Math.round(F.def.setSize / 2), 1.2), focus = () => focusWave(F, state.t, state.focus).w; wave.focusIndex = () => focus().i; wave.focusOf = (t, i) => focusWave(F, t, i).w.i;
-  const apply = () => { engine.setBreak(state.key, state.set); if (q.has('sun')) engine.setSky({ sunEl: num('sun') }); };
+  const apply = () => { engine.setBreak(state.key, state.set); if (q.has('sun') && engine.skyOver?.key !== state.key) engine.setSky({ sunEl: num('sun'), key: state.key }); };
   const labels = () => {
     $('name').textContent = F.def.name; $('place').textContent = F.def.place;
     for (const b of $('breaks').children) b.setAttribute('aria-pressed', b.dataset.k === state.key); for (const b of $('cams').children) b.setAttribute('aria-pressed', b.dataset.k === state.cam);
@@ -51,11 +51,11 @@ async function start() {
   const panel = on => { $('panel').hidden = !on; $('tune').setAttribute('aria-expanded', on); }; $('tune').onclick = () => panel($('panel').hidden); $('closePanel').onclick = () => { panel(false); $('tune').focus(); };
   const tab = k => { state.tab = k; for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === k); for (const p of document.querySelectorAll('[data-pane]')) p.hidden = p.dataset.pane !== k; };
   for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => tab(b.dataset.tab);
-  $('debug').onchange = e => { engine.debug = +e.target.value; }; $('quality').value = engine.q.name; let gov; const govern = () => { gov = new Governor(Math.min(devicePixelRatio || 1, engine.q.dpr)); }; govern(); $('quality').onchange = e => { engine.setQuality(e.target.value); govern(); }; $('auto').onchange = govern;
+  $('debug').onchange = e => { engine.debug = +e.target.value; }; $('quality').value = engine.q.name; let gov; addEventListener('resize', () => govern()); const govern = () => { gov = new Governor(engine.maxDpr(C.clientWidth, C.clientHeight)); }; govern(); $('quality').onchange = e => { engine.setQuality(e.target.value); govern(); }; $('auto').onchange = govern;
   addEventListener('keydown', e => { if (wave.hold || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT/.test(e.target.tagName)) return; const k = e.key.toLowerCase(), bk = Object.keys(BREAKS), ck = Object.keys(CAMERAS);
     if (k === ' ' && e.target.tagName !== 'BUTTON') { toggle(); e.preventDefault(); } else if (+k >= 1 && +k <= 4) pickBreak(bk[k - 1]); else if (k === 'c') pickCam(ck[(ck.indexOf(state.cam) + 1) % ck.length]); else if (k === 'arrowright') state.t += state.playing ? 1 : 0.05; else if (k === 'arrowleft') state.t -= state.playing ? 1 : 0.05; else if (k === 'escape') panel(false); });
   // look around
-  const pts = new Map(); let pinch = 0; const C = $('gl');
+  const pts = new Map(); let pinch = 0;
   // iOS can swallow the end of a touch (a system gesture, a notification). The first finger of a new touch clears anything left behind.
   const drop = e => { pts.delete(e.pointerId); pinch = 0; }; C.onpointerup = C.onpointercancel = C.onlostpointercapture = drop; addEventListener('blur', () => pts.clear());
   C.onpointerdown = e => { if (e.isPrimary) pts.clear(); pts.set(e.pointerId, e); pinch = 0; try { C.setPointerCapture(e.pointerId); } catch { /* already released */ } };

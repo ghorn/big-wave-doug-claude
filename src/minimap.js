@@ -147,6 +147,7 @@ export class MiniMap {
   fit() { // sits between header and footer, whatever height they have on this screen
     const h = document.querySelector('header')?.getBoundingClientRect(), f = document.querySelector('footer')?.getBoundingClientRect(), s = this.chart.style; s.top = `${Math.round((h?.bottom || 4) + 8)}px`; s.bottom = `${Math.round(innerHeight - (f?.top || innerHeight - 4) + 8)}px`; s.right = this.crowded() ? '' : `calc(${Math.max(16, 0)}px + 340px)`;
   }
+  halt() { this.tick = () => {}; this.open = false; this.button.hidden = this.chart.hidden = true; } // after an error: gone, and the wave goes on
   viewFrom(F, t, orbit, hint) { return lookFrom(F, this.look, t, orbit, hint); }
   // ---- per frame. The app calls this after drawing a frame; it is not called while a benchmark holds the app.
   tick(now) {

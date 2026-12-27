@@ -75,7 +75,7 @@ async function start() {
     requestAnimationFrame(loop); const gap = now - last; last = now; if (wave.hold || engine.gl.isContextLost()) return; // asked for first, so no error below can stop the wave for good
     gaps.push(gap); if (gaps.length > 120) gaps.shift(); if (state.playing) state.t += Math.min(0.1, gap / 1000) * state.speed; if (!document.hidden) gov.push(gap);
     const c0 = performance.now(); try { frame(state.t); } catch (e) { wave.hold = true; fail(e); return; } cpu.push(performance.now() - c0); if (cpu.length > 120) cpu.shift();
-    try { wave.map?.tick(now); } catch (e) { console.error(e); wave.map = null; } // the map must never stop the wave
+    try { wave.map?.tick(now); } catch (e) { console.error(e); wave.map.halt(); } // the map must never stop the wave
     if (!$('panel').hidden && now - ui > 90) { ui = now; if (state.tab === 'section') drawSection(engine, state.t, focus()); if (state.tab === 'perf') drawPerf(engine, gaps, cpu, gpu); }
   };
   requestAnimationFrame(loop);

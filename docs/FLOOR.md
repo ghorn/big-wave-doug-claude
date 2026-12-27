@@ -84,10 +84,10 @@ No full-screen pass was added. Under water the murk pass replaces the sky and bu
 
 ## Where waves end
 
-- **Surge** (`surge` in `src/breaks.js`, Mavericks and Nazaré): 8 clock units after breaking, the shape stops changing and runs on, slowing to 8.5 or 10 m/s and shrinking to nothing in about a minute. At Mavericks it is about 1 to 2 m high when it reaches the rocks. It dies past z = 100 to 170, over the sand channel. Size and duration are authored. With close, uneven sets it runs faster, or big waves would overtake small ones: at the ends of the sliders up to 20 m/s, too fast for that depth.
+- **Surge** (`surge` in `src/breaks.js`, Mavericks and Nazaré): 8 clock units after breaking, the shape stops changing and runs on, shrinking to nothing in about a minute. At Mavericks it is about 1 to 2 m high when it reaches the rocks. It dies past z = 100 to 170, over the sand channel. Size and duration are authored. Past a line on the inner reef every crest slows from swell speed to 8.5 or 10 m/s over about 60 m. That speed depends on the place, not on the wave, as it does in shallow water, so waves of different kinds and sizes cannot overtake each other there.
 - **Beach** (`beach`, Pipeline): waves shrink to nothing at a straight line fitted to the waterline. Water and momentum are lost there, not returned: no backwash.
 - Rocks do not block, split or splash the water; it passes through them and foams where it is thin.
-- Teahupo'o's trough falls below reef shallower than 2 m, up to 0.9 m in a random sample, and the reef is drawn dry there. Reefs do that, but here nobody computed it.
+- Teahupo'o's trough falls below reef shallower than about 2.6 m, up to 0.9 m in a random sample, and the reef is drawn dry there. Reefs do that, but here nobody computed it.
 
 ## Rebuild and credits
 

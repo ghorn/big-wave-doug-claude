@@ -34,7 +34,7 @@ Shares are for size 100%. Size shifts some of them (`big`), the middle of a set 
 
 A wave carries its own direction `dir`, reef line slope `tan`, place `zp` and `dx`, furthest break time `limit`, and `fast` and `after`: beyond `fast` metres from the peak the reef line runs at `after` times its slope. A small `after` drops the rest of the wave almost at once; a large one turns a straight wall back into a shoulder. The slope changes smoothly over about 12 m. Two extra vectors per wave carry this to the GPU.
 
-- **Waves never cross.** The search bound and the age at which old whitewater stops slowing down are worked out from the wave atlas for the swell in use. Tests try every pair of kinds at the ends of the sliders.
+- **Waves never cross.** The search bound is worked out from the wave atlas for the swell in use, and old whitewater slows down by place, not by age (see [where waves end](FLOOR.md#where-waves-end)). Tests try every pair of kinds at the ends of the sliders.
 - **Cameras** follow each wave's own direction and length. They never chase a part that falls all at once, watch a closeout for as long as a usual ride, and take longer to turn when the next wave runs the other way.
 - **For a game**: `field.wave(i)` has `kind`, `name` and `dir`. `setBreak(key, { swell: 0.5 })` sets the angle, `{ kind: 'backdoor' }` makes every wave that kind, as does `?kind=backdoor` in the address. The benchmark uses the main kind only.
 

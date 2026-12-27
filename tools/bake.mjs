@@ -3,22 +3,48 @@
 // potential flow is not valid once the surface reconnects.
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { COLS, META, WIDTH, ROWS, ROW_V, ROW_T, LM, rowOf, tauOf, T_POST } from '../src/layout.js';
-import { SECTIONS } from './sections.mjs';
+import { SECTIONS, PROFILE } from './sections.mjs';
 import { Worker, isMainThread, workerData, parentPort } from 'worker_threads';
 import { fileURLToPath } from 'url';
 const root = new URL('..', import.meta.url), CH = 8; // X Y u v | label thickness skyLo skyHi
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, f) => a + (b - a) * f;
 const BACK = 5.2, FRONT = 5.0;
-const TUBE = { teahupoo: 1.7, pipeline: 1.35, mavericks: 0.95, nazare: 0.7 };
 
 function pchip(X, Y) { // monotone cubic
   const n = X.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d.push((Y[i + 1] - Y[i]) / (X[i + 1] - X[i]));
   m[0] = d[0]; m[n - 1] = d[n - 2]; for (let i = 1; i < n - 1; i++) { const h0 = X[i] - X[i - 1], h1 = X[i + 1] - X[i]; m[i] = d[i - 1] * d[i] <= 0 ? 0 : 3 * (h0 + h1) / ((2 * h1 + h0) / d[i - 1] + (h1 + 2 * h0) / d[i]); }
   return q => { let i = 0; while (i < n - 2 && q > X[i + 1]) i++; const h = X[i + 1] - X[i], t = (q - X[i]) / h, t2 = t * t, t3 = t2 * t; return Y[i] * (2 * t3 - 3 * t2 + 1) + h * m[i] * (t3 - 2 * t2 + t) + Y[i + 1] * (3 * t2 - 2 * t3) + h * m[i + 1] * (t3 - t2); };
 }
+const reshaped = pr => pr.fall !== 1 || pr.reach !== 1 || pr.drop !== 1 || pr.dip || pr.ledge || pr.rise[0];
+// Per-break shape on top of the solve: scale the throw about the crest, let the face below run out to the computed trough, pull the trough down.
+// The surface still carries its water: the normal velocity is taken again from the motion of the reshaped surface.
+function reshape({ pr, td, get, put, skew, c }) {
+  let ic = LM.cave, bd = 9; for (let i = LM.cave + 4; i < COLS; i++) { const q = Math.hypot(get(ROW_T, i, 0) - get(ROW_T, LM.tip, 0), get(ROW_T, i, 1) - get(ROW_T, LM.tip, 1)); if (q < bd) { bd = q; ic = i; } }
+  const tau = Array.from({ length: ROW_T + 1 }, (_, r) => tauOf(r, td));
+  for (let r = 0; r <= ROW_T; r++) {
+    const f = ss(-0.25, 0.85 * td, tau[r]), kx = mix(1, pr.reach, f), ky = mix(1, pr.drop, f), H = get(r, LM.crest, 1), xi = get(r, ic, 0), dip = pr.dip * ss(-3.5, 0.6 * td, tau[r]), lip = ss(0, td, tau[r]) ** 2, lag = c * skew(tau[r]), tall = 1 - pr.rise[0] * (1 - ss(pr.rise[1], pr.rise[2], tau[r]));
+    for (let i = 0; i < COLS; i++) {
+      const X = get(r, i, 0), Y = get(r, i, 1), D = get(r, i, 4); let x = X, y = Y;
+      if (i > LM.crest) { const out = i <= ic ? 0 : ss(0, pr.ramp, X - xi); x = X * mix(kx, 1, out); y = H + (Y - H) * mix(ky, 1, out); }
+      if (dip) y -= dip * (i <= LM.tip ? lip * ss(LM.crest, LM.tip, i) : i < ic ? mix(lip * (1 - ss(LM.tip, LM.cave, i)), 1, ss(LM.cave - 25, ic, i)) : 1 - ss(xi + 0.5, xi + 2.6, X));
+      if (pr.ledge) y += pr.ledge * Math.sin(17 * (X + D)) * ss(0.02, 0.10, y) * ss(LM.cave - 8, LM.cave + 6, i) * (1 - ss(LM.toe - 14, LM.toe, i)) * ss(-3, -1, tau[r]);
+      put(r, i, 0, x); put(r, i, 1, y * tall); put(r, i, 4, X + D + lag - x);
+    }
+    put(r, META, 0, get(r, META, 0) - lag); put(r, META, 1, get(r, META, 1) * tall);
+  }
+  for (let r = 0; r <= ROW_T; r++) {
+    const a = Math.max(0, r - 1), b = Math.min(ROW_T, r + 1), dt = tau[b] - tau[a];
+    for (let i = 0; i < COLS; i++) {
+      const mx = (get(b, i, 0) + get(b, META, 0) - get(a, i, 0) - get(a, META, 0)) / dt, my = (get(b, i, 1) - get(a, i, 1)) / dt, i0 = Math.max(0, i - 1), i1 = Math.min(COLS - 1, i + 1); let gx = get(r, i1, 0) - get(r, i0, 0), gy = get(r, i1, 1) - get(r, i0, 1); const l = Math.hypot(gx, gy) || 1; gx /= l; gy /= l;
+      const un = my * gx - mx * gy, ut = get(r, i, 2) * gx + get(r, i, 3) * gy; put(r, i, 2, ut * gx - un * gy); put(r, i, 3, ut * gy + un * gx);
+    }
+  }
+}
 function bake(sec) {
   const meta = JSON.parse(readFileSync(new URL(`build/${sec.key}.json`, root))), raw = readFileSync(new URL(`build/${sec.key}.bin`, root));
-  const F = new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4), n = meta.ns, tv = meta.tVertical, td = meta.tEnd - tv;
+  const F = new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4), n = meta.ns, tv = meta.tVertical, heavy = sec.key.endsWith('b') ? 1 : 0;
+  const pr = Object.fromEntries(Object.entries(PROFILE[sec.key.split('-')[0]]).map(([k, v]) => [k, Array.isArray(v) && v.length === 2 && k !== 'bore' ? v[heavy] : v])), tdSolved = meta.tEnd - tv, td = tdSolved * pr.fall;
+  const src = tau => tau <= 0 ? tau : tau + (tdSolved - td) * (Math.min(tau, td) / td) ** 2; // solver time shown at section time tau
   if (meta.reason !== 'touchdown') throw new Error(sec.key + ' did not reach touchdown: ' + meta.reason);
   const xEnd = meta.bed.xEnd, T = meta.t;
   const frame = t => { // linear in time between solver steps (steps are ~10x finer than rows)
@@ -30,7 +56,7 @@ function bake(sec) {
   // Landmarks per row, in arclength
   const fr = [], lm = [];
   for (let r = 0; r <= ROW_T; r++) {
-    const tau = tauOf(r, td), g = frame(tv + tau), [x, y] = g, m = n + 2, s = new Float64Array(m); for (let i = 1; i < m; i++) s[i] = s[i - 1] + Math.hypot(x[i] - x[i - 1], y[i] - y[i - 1]);
+    const tau = tauOf(r, td), g = frame(tv + src(tau)), [x, y] = g, m = n + 2, s = new Float64Array(m); for (let i = 1; i < m; i++) s[i] = s[i - 1] + Math.hypot(x[i] - x[i - 1], y[i] - y[i - 1]);
     let ic = 1; for (let i = 1; i < m - 1; i++) if (y[i] > y[ic]) ic = i;
     { const a = y[ic - 1], b = y[ic], c = y[ic + 1]; var sc = s[ic] + 0.25 * (s[ic + 1] - s[ic - 1]) * clamp((a - c) / (a - 2 * b + c || 1), -1, 1); }
     let tip = -1, cave = -1; for (let i = ic; i < m - 2; i++) { if (tip < 0 && x[i + 1] < x[i]) tip = cave = i; if (tip > 0) { if (x[i] > x[tip] + 1e-9) break; if (x[i] < x[cave]) cave = i; } }
@@ -55,38 +81,44 @@ function bake(sec) {
     }
     put(r, META, 0, xc + Math.sqrt(1 + sec.H) * Math.min(0, tv + tau)); put(r, META, 1, yc); // steady translation before the tank starts
   }
+  if (reshaped(pr)) reshape({ pr, td, get, put, skew: tau => src(tau) - tau, c: (get(ROW_T, META, 0) - get(ROW_V, META, 0)) / tdSolved });
   // Zero the vertical-crossing location: x = 0 where the face first goes vertical.
   const xV = get(ROW_V, META, 0); for (let r = 0; r <= ROW_T; r++) put(r, META, 0, get(r, META, 0) - xV);
 
   // ---- authored continuation -------------------------------------------------
   const R = ROW_T, P0 = i => [get(R, i, 0), get(R, i, 1)], Hc = get(R, META, 1);
   const [tx, ty] = P0(LM.tip); let ic = LM.cave, bd = 9; for (let i = LM.cave + 4; i < COLS; i++) { const [x, y] = P0(i), q = Math.hypot(x - tx, y - ty); if (q < bd) { bd = q; ic = i; } }
-  const [cx, cy] = P0(ic), Tt = TUBE[sec.key.split('-')[0]] * (sec.key.endsWith('b') ? 1.15 : 1);
+  const [cx, cy] = P0(ic), Tt = pr.tube;
   const cTD = (get(R, META, 0) - get(R - 6, META, 0)) / (tauOf(R, td) - tauOf(R - 6, td)), cB = Math.min(cTD, Math.sqrt(meta.bed.reef + 0.55 * Hc));
   const ref = p => get(R, META, 0) + cB * p + (cTD - cB) * 1.5 * (1 - Math.exp(-p / 1.5));
   const tail = P0(COLS - 1)[0];
   for (let r = R + 1; r < ROWS; r++) {
     const p = tauOf(r, td) - td, sig = 1 - 0.38 * ss(0, Tt, p) - 0.62 * ss(Tt * 0.7, Tt * 1.5, p), m = ss(Tt * 0.55, Tt * 2.1, p), end = 1 - ss(T_POST * 0.6, T_POST, p);
-    const Hb = Hc * (0.30 + 0.62 * Math.exp(-p / 3.2)) * end, hold = Hc * (1 - 0.16 * ss(0, Tt * 1.4, p)) / Hc;
+    const Hb = Hc * (0.92 - pr.bore[0] + pr.bore[0] * Math.exp(-p / pr.bore[1])) * end, hold = Hc * (1 - 0.16 * ss(0, Tt * 1.4, p)) / Hc;
     const adv = 0.25 * Hc * ss(0, 1.2, p), splash = 0.55 * Hc * ss(0, 0.45, p) * Math.exp(-p / 1.1) * end, wS = 0.55 * Hc + 0.35 * p * Math.exp(-p / 2);
-    const px = cx + adv, py = cy;
+    const low = pr.tumble ? 1 - ss(0, pr.tumble, p) : 1, fill = pr.dip ? Math.exp(-p / 2.5) : 1, px = cx + adv, py = cy * low * fill;
     for (let i = 0; i < COLS; i++) {
-      const [x0, y0] = P0(i); let x, y;
+      const x0 = get(R, i, 0); let y0 = get(R, i, 1), x, y; if (i > ic) y0 *= low * fill;
       // stage A: keep the thrown sheet, shrink the cavity about the contact point
-      if (i <= LM.tip) { const f = ss(LM.crest, LM.tip, i); x = x0 + (px - tx) * f; y = mix(y0 * hold, py, ss(LM.tip - 8, LM.tip, i) * 0) + 0 * f; if (i > LM.crest) y = mix(y0 * hold, y0, f); }
+      if (i <= LM.tip) { const f = ss(LM.crest, LM.tip, i); x = x0 + (px - tx) * f; y = mix(y0 * hold, y0 + py - cy, f); }
       else if (i <= ic) { x = px + (x0 - (i < (LM.tip + ic) / 2 ? mix(tx, cx, (i - LM.tip) / (ic - LM.tip)) : cx)) * sig; y = py + (y0 - cy) * sig; }
       else { const f = (i - ic) / (COLS - 1 - ic); x = mix(x0 + adv * (1 - f), mix(px, tail, 1 - (1 - f) ** 3 * 0.35 - (1 - f) * 0.65), ss(0, 0.8, p)); y = y0 * end; }
       // stage B: whitewater bore
       let bx, by; const front = 0.95 * Hb + 0.35;
       if (i <= LM.crest) { bx = x0; by = y0 / Hc * Hb; }
-      else if (i <= ic) { const f = clamp((i - LM.crest) / (LM.tip - LM.crest), 0, 1); bx = front * Math.sin(f * Math.PI / 2) ** 0.85; by = Hb * Math.cos(f * Math.PI / 2) ** 1.15 + cy * end * f; if (i > LM.tip) { by = cy * end; bx = front; } }
+      else if (i <= ic) { const f = clamp((i - LM.crest) / (LM.tip - LM.crest), 0, 1); bx = front * Math.sin(f * Math.PI / 2) ** 0.85; by = Hb * Math.cos(f * Math.PI / 2) ** 1.15 + py * end * f; if (i > LM.tip) { by = py * end; bx = front; } }
       else { const f = (i - ic) / (COLS - 1 - ic); bx = mix(front, tail, 1 - (1 - f) ** 3 * 0.35 - (1 - f) * 0.65); by = y0 * end; }
       x = mix(x, bx, m); y = mix(y, by, m);
-      if (i > ic) { const q = (x - mix(px, front, m)) / wS; y += splash * q * Math.exp(1 - q) * ss(0, 0.12, q); }
+      if (i > ic) { const q = (x - mix(px, front, m)) / wS; y += pr.slap * splash * q * Math.exp(1 - q) * ss(0, 0.12, q); }
       const w = ss(0, 10, i) * ss(COLS - 1, COLS - 10, i);
       put(r, i, 0, x); put(r, i, 1, y * w);
       const l0 = get(R, i, 4); put(r, i, 4, l0 * (i > ic ? Math.exp(-p * 1.2) : 1));
     }
+    // The closing cavity stays under the sheet that covers it; a roof that would come through shows as a dark hole in the foam.
+    const at = (x, from, to, def) => { let y = -9; for (let i = from; i < to; i++) { const a = get(r, i, 0), b = get(r, i + 1, 0); if ((a <= x) !== (b <= x)) y = Math.max(y, mix(get(r, i, 1), get(r, i + 1, 1), (x - a) / (b - a))); } return y > -9 ? y : def; };
+    const under = i => at(get(r, i, 0), LM.crest, LM.tip, 9) - (pr.tumble ? 0.05 : 0.022) * ss(0, 0.25, p) * ss(LM.tip, LM.tip + 14, i) * (1 - ss(ic - 12, ic, i));
+    for (let i = LM.cave; i < ic; i++) put(r, i, 1, Math.min(get(r, i, 1), under(i)));
+    for (let i = LM.tip + 1; i < LM.cave; i++) { const y = get(r, i, 1), lim = under(i); if (y > lim) put(r, i, 1, Math.max(lim, Math.min(y, at(get(r, i, 0), LM.cave, ic, -9)))); }
     put(r, META, 0, ref(p)); put(r, META, 1, Math.max(...Array.from({ length: COLS }, (_, i) => get(r, i, 1))));
   }
   // Smooth authored rows once in time, then derive velocities: normal part equals the mesh's normal motion

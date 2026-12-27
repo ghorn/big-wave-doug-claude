@@ -3,8 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Wave Engine</title>
-<link rel="icon" href="data:,">
+<title>Wave Lab</title>
+<meta name="description" content="A real-time breaking wave engine: Teahupo'o, Pipeline, Mavericks and Nazaré in the browser.">
+<meta name="theme-color" content="#0b1d26">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wave Lab"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="src/app.css">
 </head>
 <body>
@@ -26,7 +30,8 @@
   <section data-pane="perf" hidden>
     <dl id="perf"></dl>
     <label class="row pick">Quality <select id="quality"><option>high</option><option>medium</option><option>low</option></select></label>
-    <button id="bench" class="btn">Measure this device</button><p class="note" id="benchOut">Runs all four breaks for 5 seconds each with animation-frame pacing.</p>
+    <button id="bench" class="btn">Measure this device</button><p class="note" id="benchOut">Runs all four breaks for 5 seconds each at the current quality.</p><button id="copy" class="btn" hidden>Copy full results</button>
+    <label class="row pick">Lower resolution if frames slow down <input id="auto" type="checkbox" checked></label>
   </section>
 </aside>
 <footer>
@@ -36,6 +41,7 @@
   <nav id="cams" class="seg" aria-label="Camera"></nav>
   <button id="tune" class="btn" aria-expanded="false">Adjust</button>
 </footer>
+<button id="update" class="btn" hidden>New version ready. Tap to update</button>
 <div id="fail" hidden></div>
 <script type="module" src="src/app.js"></script>
 </body>

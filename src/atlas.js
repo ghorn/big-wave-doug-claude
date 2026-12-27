@@ -12,7 +12,9 @@ export function decodeAtlas(info, buffer) {
 }
 export async function loadAtlas(base = new URL('../data/', import.meta.url)) {
   const get = async f => { const r = await fetch(new URL(f, base)); if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); return r; };
-  const [a, b] = await Promise.all([get('sections.json').then(r => r.json()), get('sections.bin').then(r => r.arrayBuffer())]);
-  return decodeAtlas(a, b);
+  const [a, b] = await Promise.all([get('sections.json').then(r => r.json()), get('sections.bin.gz').then(r => r.arrayBuffer())]);
+  return decodeAtlas(a, await gunzip(b));
 }
 export { CH, META, ROW_V, ROW_T, rowOf };
+// Shipped pre-compressed because static hosts do not reliably gzip binary files. Tolerates a server that already decoded it.
+export async function gunzip(b) { const h = new Uint8Array(b, 0, 2); return h[0] === 0x1f && h[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; }

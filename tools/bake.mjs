@@ -126,9 +126,8 @@ for (const b of baked) for (let i = 0; i < b.out.length; i++) { const c = i % CH
 // 16-bit quantised, delta coded along time so generic gzip/brotli does well.
 const N = WIDTH * ROWS * CH, q = new Uint16Array(N * baked.length);
 baked.forEach((b, s) => { for (let c = 0; c < CH; c++) for (let x = 0; x < WIDTH; x++) { let prev = 0; for (let r = 0; r < ROWS; r++) { const v = Math.round((b.out[(r * WIDTH + x) * CH + c] - lo[c]) / (hi[c] - lo[c]) * 65535); q[s * N + (c * WIDTH + x) * ROWS + r] = (v - prev) & 65535; prev = v; } } });
-writeFileSync(new URL('data/sections.bin', root), Buffer.from(q.buffer));
+const { gzipSync } = await import('zlib'); writeFileSync(new URL('data/sections.bin.gz', root), gzipSync(Buffer.from(q.buffer), { level: 9 }));
 writeFileSync(new URL('data/sections.json', root), JSON.stringify({ version: 1, lo, hi, sections: baked.map(b => b.info) }, null, 1));
-const { gzipSync } = await import('zlib');
 console.log(baked.length, 'sections', (q.byteLength / 1e6).toFixed(2), 'MB raw', (gzipSync(Buffer.from(q.buffer), { level: 9 }).length / 1e6).toFixed(2), 'MB gzip', ((performance.now() - t0) / 1000).toFixed(1) + 's');
 for (const b of baked) console.log(b.info.key, 'td', b.info.td.toFixed(3), 'crest', b.info.crestAtBreak.toFixed(3), 'contact col', b.info.contact);
 }

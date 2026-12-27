@@ -6,9 +6,14 @@ const SLIDERS = [
   ['hollow', 'Hollowness', 0, 1, 0.01, v => `${Math.round(v * 100)}%`], ['sets', 'Set variation', 0, 1.5, 0.05, v => `${Math.round(v * 100)}%`], ['wind', 'Offshore wind', 0, 25, 1, v => `${v} kt`],
 ];
 const state = { key: BREAKS[q.get('break')] ? q.get('break') : 'pipeline', cam: CAMERAS[q.get('cam')] ? q.get('cam') : 'follow', t: 0, playing: !q.has('paused'), speed: num('speed', 1), orbit: { yaw: num('yaw', 0), pitch: num('pitch', 0), zoom: num('zoom', 1) }, set: {}, tab: 'swell' };
-const wave = window.wave = { frames: 0, state };
+const wave = window.wave = { frames: 0, state, scale: 1 };
 const fail = e => { console.error(e); $('fail').hidden = false; $('fail').textContent = `The wave could not start. ${e.message}`; };
 try { await start(); } catch (e) { fail(e); }
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || q.has('sw')) && !q.has('hold')) {
+  const had = !!navigator.serviceWorker.controller; let going = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !going) { going = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js').then(r => { const offer = w => { $('update').hidden = false; $('update').onclick = () => w.postMessage('update'); }; if (r.waiting && had) offer(r.waiting); r.addEventListener('updatefound', () => { const w = r.installing; w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w); }); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }); }).catch(e => console.warn('offline copy unavailable', e));
+}
 
 async function start() {
   const atlas = await (window.WAVE_ATLAS ? window.WAVE_ATLAS() : loadAtlas()), mobile = matchMedia('(pointer: coarse)').matches;
@@ -36,7 +41,7 @@ async function start() {
   const panel = on => { $('panel').hidden = !on; $('tune').setAttribute('aria-expanded', on); }; $('tune').onclick = () => panel($('panel').hidden); $('closePanel').onclick = () => { panel(false); $('tune').focus(); };
   const tab = k => { state.tab = k; for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === k); for (const p of document.querySelectorAll('[data-pane]')) p.hidden = p.dataset.pane !== k; };
   for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => tab(b.dataset.tab);
-  $('debug').onchange = e => { engine.debug = +e.target.value; }; $('quality').value = engine.q.name; $('quality').onchange = e => engine.setQuality(e.target.value);
+  $('debug').onchange = e => { engine.debug = +e.target.value; }; $('quality').value = engine.q.name; $('quality').onchange = e => { engine.setQuality(e.target.value); wave.scale = 1; }; $('auto').onchange = () => { wave.scale = 1; };
   addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT/.test(e.target.tagName)) return; const k = e.key.toLowerCase(), bk = Object.keys(BREAKS), ck = Object.keys(CAMERAS);
     if (k === ' ' && e.target.tagName !== 'BUTTON') { toggle(); e.preventDefault(); } else if (+k >= 1 && +k <= 4) pickBreak(bk[k - 1]); else if (k === 'c') pickCam(ck[(ck.indexOf(state.cam) + 1) % ck.length]); else if (k === 'arrowright') state.t += state.playing ? 1 : 0.05; else if (k === 'arrowleft') state.t -= state.playing ? 1 : 0.05; else if (k === 'escape') panel(false); });
   // look around
@@ -45,22 +50,24 @@ async function start() {
   C.onpointermove = e => { const p = pts.get(e.pointerId); if (!p) return; pts.set(e.pointerId, e); if (pts.size === 1) { state.orbit.yaw += (e.clientX - p.clientX) * 0.005; state.orbit.pitch += (e.clientY - p.clientY) * 0.004; } else { const [a, b] = [...pts.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pinch) zoom(pinch / d); pinch = d; } };
   const zoom = f => { state.orbit.zoom = Math.max(0.25, Math.min(4, state.orbit.zoom * f)); }; C.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
   C.addEventListener('webglcontextlost', e => { e.preventDefault(); fail(new Error('The graphics context was lost. Reload the page.')); });
+  C.addEventListener('webglcontextrestored', () => location.reload()); // iOS drops the context of apps left in the background
 
   apply(); state.t = num('t', firstWave()); labels(); engine.debug = num('debug', 0); $('debug').value = engine.debug;
   if (q.has('panel')) { panel(true); tab(q.get('panel') || 'swell'); } if (q.has('bare')) for (const e of document.querySelectorAll('header,footer')) e.style.display = 'none'; if (q.has('z')) $('probeZ').value = num('z');
 
-  const frame = wave.frame = t => { engine.resize(C.clientWidth, C.clientHeight, q.has('dpr') ? num('dpr') : undefined); const cam = wave.cam = cameraAt(F, state.cam, t, state.orbit); cam.fov = fitFov(cam.fov, C.clientWidth / C.clientHeight); engine.focusZ = cam.focus; engine.render(t, cam); wave.frames++; if (q.has('hold') && wave.frames >= 2) wave.hold = true; };
+  const frame = wave.frame = t => { engine.resize(C.clientWidth, C.clientHeight, q.has('dpr') ? num('dpr') : Math.min(devicePixelRatio || 1, engine.q.dpr) * wave.scale); const cam = wave.cam = cameraAt(F, state.cam, t, state.orbit); cam.fov = fitFov(cam.fov, C.clientWidth / C.clientHeight); engine.focusZ = cam.focus; engine.render(t, cam); wave.frames++; if (q.has('hold') && wave.frames >= 2) wave.hold = true; };
   let last = performance.now(), gaps = [], cpu = [], gpu = [], ui = 0; engine.onGpu = v => { gpu.push(v); if (gpu.length > 120) gpu.shift(); };
   const loop = now => {
     if (wave.hold) { requestAnimationFrame(loop); last = now; return; }
     const dt = Math.min(0.1, (now - last) / 1000); gaps.push(now - last); if (gaps.length > 120) gaps.shift(); last = now; if (state.playing) state.t += dt * state.speed;
+    if (gaps.length >= 60 && $('auto').checked && !document.hidden) { const slow = pct(gaps, .5) > 19 && wave.scale > 0.5; if (slow) { wave.scale = Math.max(0.5, wave.scale * 0.85); gaps = []; } }
     const c0 = performance.now(); try { frame(state.t); } catch (e) { fail(e); return; } cpu.push(performance.now() - c0); if (cpu.length > 120) cpu.shift();
     if (!$('panel').hidden && now - ui > 90) { ui = now; if (state.tab === 'section') drawSection(engine, state.t); if (state.tab === 'perf') drawPerf(engine, gaps, cpu, gpu); }
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
   const { benchmark } = await import('./bench.js'); wave.benchmark = o => benchmark(wave, o);
-  $('bench').onclick = async () => { $('bench').disabled = true; const r = await wave.benchmark({ seconds: 5, onStep: s => { $('benchOut').textContent = s; } }); $('benchOut').textContent = r.runs.map(x => `${BREAKS[x.key].name}: ${x.fps.toFixed(1)} fps, p95 ${x.p95.toFixed(1)} ms${x.gpu ? `, GPU ${x.gpu.toFixed(1)} ms` : ''}`).join(' · '); $('bench').disabled = false; labels(); };
+  $('bench').onclick = async () => { $('bench').disabled = true; const r = await wave.benchmark({ seconds: 5, onStep: s => { $('benchOut').textContent = s; } }); $('benchOut').textContent = r.runs.map(x => `${BREAKS[x.key].name}: ${x.fps.toFixed(1)} fps, p95 ${x.p95.toFixed(1)} ms${x.gpu ? `, GPU ${x.gpu.toFixed(1)} ms` : ''}`).join(' · '); $('copy').hidden = false; $('copy').onclick = async () => { const s = JSON.stringify(r); try { await navigator.clipboard.writeText(s); $('copy').textContent = 'Copied'; } catch { prompt('Copy these results', s); } }; $('bench').disabled = false; labels(); };
 }
 // Portrait screens keep enough width to show the pocket.
 function fitFov(fov, aspect) { return aspect >= 1.25 ? fov : Math.max(fov, Math.min(78, 2 * Math.atan(Math.tan(fov * Math.PI / 360) * 1.25 / aspect) * 180 / Math.PI)); }

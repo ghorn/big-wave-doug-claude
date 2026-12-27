@@ -2,7 +2,7 @@
 import { createServer } from 'http'; import { readFile } from 'fs/promises'; import { gzipSync } from 'zlib';
 import { fileURLToPath } from 'url'; import { join, normalize, extname, sep } from 'path';
 const root = fileURLToPath(new URL('..', import.meta.url)), port = +(process.argv[2] || process.env.PORT || 8931);
-const type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.bin': 'application/octet-stream', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
+const type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.bin': 'application/octet-stream', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 createServer(async (q, r) => {
   try {
     let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html';

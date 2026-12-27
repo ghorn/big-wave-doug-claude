@@ -31,11 +31,11 @@ export function decodeFlow(info, buffer) {
 }
 // Everything a query needs, worked out once per atlas: for each section, row and column
 //   F: u, v of the flow without the layer on top, then the rate of change of potential and stream function at a fixed point
-//   T: rate of change of potential with the layer on top included, turbulence      B: bed speed, rate of change of potential on the bed
+//   T: rate of change of potential with the layer on top included, turbulence      B: bed speed, rate of change of potential on the bed      C: crest speed, one per row
 const ready = new WeakMap();
 export function flowOf(atlas, ...want) { // want: the sections about to be used; the others wait
-  let Q = ready.get(atlas); const n = atlas.sections.length, D = atlas.data; if (!Q) ready.set(atlas, Q = { F: new Float32Array(n * ROWS * COLS * 4), T: new Float32Array(n * ROWS * COLS * 2), B: new Float32Array(n * ROWS * NBED * 2), done: new Set() });
-  const { F, T, B, done } = Q; if (want.every(s => done.has(s))) return Q;
+  let Q = ready.get(atlas); const n = atlas.sections.length, D = atlas.data; if (!Q) ready.set(atlas, Q = { F: new Float32Array(n * ROWS * COLS * 4), T: new Float32Array(n * ROWS * COLS * 2), B: new Float32Array(n * ROWS * NBED * 2), C: new Float32Array(n * ROWS), done: new Set() });
+  const { F, T, B, C, done } = Q; if (want.every(s => done.has(s))) return Q;
   const phi = new Float64Array(ROWS * COLS), psi = new Float64Array(ROWS * COLS), pb = new Float64Array(ROWS * NBED), xb = new Float64Array(ROWS * NBED);
   for (const s of want) { if (done.has(s)) continue; done.add(s);
     const sec = atlas.sections[s], at = (r, c, k) => D[s * atlas.stride + (r * WIDTH + c) * CH + k], f = atlas.flow && atlas.flow[s], tau = Array.from({ length: ROWS }, (_, r) => tauOf(r, sec.td)), o = s * ROWS * COLS, ob = s * ROWS * NBED;
@@ -50,6 +50,7 @@ export function flowOf(atlas, ...want) { // want: the sections about to be used;
       for (let c = COLS - 2; c >= 0; c--) { const dx = at(r, c, 0) - at(r, c + 1, 0), dy = at(r, c, 1) - at(r, c + 1, 1), a = (o + k + c) * 4, u = 0.5 * (F[a] + F[a + 4]), v = 0.5 * (F[a + 1] + F[a + 5]); phi[k + c] = phi[k + c + 1] + u * dx + v * dy; psi[k + c] = psi[k + c + 1] + u * dy - v * dx; }
       for (let b = NBED - 1; b >= 0; b--) { const i = r * NBED + b; xb[i] = xc + (b === 0 ? x0 : b === NBED - 1 ? x1 : clamp(BEDX[b], x0, x1)); if (f && b < NBED - 1) { const h = bedAt(sec, xb[i + 1]) - bedAt(sec, xb[i]), dx = xb[i + 1] - xb[i], g = h / dx || 0; pb[i] = pb[i + 1] - 0.5 * (f.bu[i] + f.bu[i + 1]) * dx * (1 + g * g); } }
     }
+    for (let r = 0; r < ROWS; r++) { const a = Math.max(0, r - 8), b = Math.min(ROWS - 1, r + 8); C[s * ROWS + r] = (at(b, META, 0) - at(a, META, 0)) / (tau[b] - tau[a]); }
     for (let r = 0; r < ROWS; r++) {
       const q = Math.min(r, ROW_T), k = sec.reshaped ? 1 : ss(0, 0.8, tau[r] - tau[ROW_T]), i0 = Math.max(r > ROW_T ? ROW_T : 0, r - 8), i1 = Math.min(r > ROW_T ? ROWS - 1 : ROW_T, r + 8), speed = (at(i1, META, 0) - at(i0, META, 0)) / (tau[i1] - tau[i0]);
       for (let c = 0; c < COLS; c++) {
@@ -67,7 +68,7 @@ export function tangent(at, r, c) { for (let k = 1, l; ; k++) { const a = Math.m
 
 // ---- One query ------------------------------------------------------------
 const NW = 3, SPARE = 64, NN = COLS + SPARE + NBED + 2 * NW, G = 9.81, LAYER = 0.35, MIX = 0.5, SKIN = 0.06; // thickness of the roller and reach of its turbulence, in crest heights; skin in L
-const slot = () => ({ w: null, z: 0, t: 0, f: null, n: 0, s1: 0, post: false, soft: 0, A: 1, life: 1, H: 0, x0: 0, xa: 0, xb: 0, X: new Float64Array(NN), Y: new Float64Array(NN), U: new Float64Array(NN), V: new Float64Array(NN), P: new Float64Array(NN), S: new Float64Array(NN), ax: new Float64Array(NN), ay: new Float64Array(NN), al: new Float64Array(NN), ex: new Float64Array(NN), ey: new Float64Array(NN), ep: new Float64Array(NN), tb: new Float64Array(NN) });
+const slot = () => ({ w: null, z: 0, t: 0, f: null, n: 0, s1: 0, post: false, soft: 0, top: 0, A: 1, life: 1, H: 0, x0: 0, xa: 0, xb: 0, X: new Float64Array(NN), Y: new Float64Array(NN), U: new Float64Array(NN), V: new Float64Array(NN), P: new Float64Array(NN), S: new Float64Array(NN), ax: new Float64Array(NN), ay: new Float64Array(NN), al: new Float64Array(NN), ex: new Float64Array(NN), ey: new Float64Array(NN), ep: new Float64Array(NN), tb: new Float64Array(NN) });
 const slots = Array.from({ length: 8 }, slot), cut = new Uint8Array(COLS); let turn = 0;
 // The outline of the water in the slice at z, with the velocity on it, in section units: x from the reef's zero, y divided by the local height factor.
 // Kept for the last few slices, so points that share z and t are cheap when they follow one another.
@@ -96,15 +97,19 @@ export function outline(field, w, j, z, t, RAG, rowOf2) {
   for (let i = NW; i > 0; i--) put(xa, mix(deep(xa), ya, i / (NW + 1)), 0, 0, 0);
   for (let i = 0; i < NBED; i++) { const x = i === 0 ? xa : i === NBED - 1 ? xb : clamp(xm + BEDX[i], xa, xb), g = (deep(x + 0.01) - deep(x - 0.01)) / 0.02, e = life * ss(0, 0.9, x - xa) * ss(0, 0.9, xb - x), u = e * bed(i, 0); put(x, deep(x), u, u * g, e * bed(i, 1)); }
   for (let i = 1; i <= NW; i++) put(xb, mix(deep(xb), yb, i / (NW + 1)), 0, 0, 0); s.n = n; s.xa = xa; s.xb = xb;
-  for (let i = 0; i < n; i++) { const p = i ? i - 1 : n - 1, q = i + 1 < n ? i + 1 : 0; s.ax[i] = 0.5 * (X[q] - X[p]); s.ay[i] = 0.5 * (Y[q] - Y[p]); s.al[i] = Math.hypot(s.ax[i], s.ay[i]); }
-  return s;
+  s.top = 0; for (let i = 0; i < n; i++) { s.top = Math.max(s.top, U[i] * U[i] + V[i] * V[i]); const p = i ? i - 1 : n - 1, q = i + 1 < n ? i + 1 : 0; s.ax[i] = 0.5 * (X[q] - X[p]); s.ay[i] = 0.5 * (Y[q] - Y[p]); s.al[i] = Math.hypot(s.ax[i], s.ay[i]); }
+  s.top = Math.sqrt(s.top); return s;
 }
-// Velocity at world point (x, y), which must be in the water. sx, st: how the reef's zero and the break clock change along z.
+// Velocity at world point (x, y), which must be in the water. sx, st: how the reef's zero and the break clock change along z. k: see WaveField.slant().
 // Weighted mean of the outline with weights (step along it) / (distance to it), both complex: an analytic function that equals the outline's values on it, so no volume is lost.
-export function flowAt(s, L, x, y, sx, st, o) {
+export function flowAt(s, L, x, y, sx, st, o, k = 1) {
   const sp = Math.sqrt(G * L), px = (x - s.x0) / L, py = y / (L * s.A), { X, Y, U, V, P, S, ax, ay } = s; let nu = 0, nv = 0, np = 0, nq = 0, dr = 0, di = 0, hit = -1;
   for (let i = 0; i < s.n; i++) { const dx = X[i] - px, dy = Y[i] - py, d = dx * dx + dy * dy; if (d < 1e-16) { hit = i; break; } const e = 1 / d, wr = (ax[i] * dx + ay[i] * dy) * e, wi = (ay[i] * dx - ax[i] * dy) * e; dr += wr; di += wi; nu += wr * U[i] + wi * V[i]; nv += wi * U[i] - wr * V[i]; np += wr * P[i] - wi * S[i]; nq += wi * P[i] + wr * S[i]; }
-  const e = 1 / (dr * dr + di * di); let u = (nu * dr + nv * di) * e, v = -(nv * dr - nu * di) * e, p = (np * dr + nq * di) * e, tb = 0; if (hit >= 0) { u = U[hit]; v = V[hit]; p = P[hit]; }
+  const m2 = dr * dr + di * di, e = 1 / Math.max(m2, 1e-9); let u = (nu * dr + nv * di) * e, v = -(nv * dr - nu * di) * e, p = (np * dr + nq * di) * e, tb = 0; if (hit >= 0) { u = U[hit]; v = V[hit]; p = P[hit]; }
+  // Inside, the weights add up to 2 pi i (pi i on the outline, 0 outside it) and no speed exceeds the largest on the outline. Where either fails the outline is too coarse: it has half the columns,
+  // two sheets can be closer than its nodes, and drawn sheets can cross. There, use the plain average of the outline nearby.
+  const far = hit >= 0 ? 0 : Math.max(1 - ss(1.5, 2.5, Math.sqrt(m2)), s.top > 0 ? ss(1, 1.2, Math.sqrt(u * u + v * v) / s.top) : 0);
+  if (far > 0) { let w = 0, a = 0, b = 0, c = 0; for (let i = 0; i < s.n; i++) { const dx = X[i] - px, dy = Y[i] - py, g = s.al[i] / (dx * dx + dy * dy); w += g; a += g * U[i]; b += g * V[i]; c += g * P[i]; } u = mix(u, a / w, far); v = mix(v, b / w, far); p = mix(p, c / w, far); }
   if (s.post) { // the layer on top: nearest surface water, fading with distance from the surface
     let ew = 0, eu = 0, ev = 0, ep = 0, et = 0, cu = 0, cv = 0, cp = 0, near = 1e9, at = 0; for (let i = 0; i < s.s1; i++) { const dx = X[i] - px, dy = Y[i] - py, d = dx * dx + dy * dy + 1e-12, q = s.al[i] / d; if (d < near) { near = d; at = i; } ew += q; eu += q * s.ex[i]; ev += q * s.ey[i]; ep += q * s.ep[i]; et += q * s.tb[i]; cu += q * U[i]; cv += q * V[i]; cp += q * P[i]; }
     for (let i = Math.max(0, at - 1); i <= at && i < s.s1 - 1; i++) { const a = X[i + 1] - X[i], b = Y[i + 1] - Y[i], g = clamp(((px - X[i]) * a + (py - Y[i]) * b) / (a * a + b * b || 1), 0, 1), dx = X[i] + g * a - px, dy = Y[i] + g * b - py; near = Math.min(near, dx * dx + dy * dy); }
@@ -112,5 +117,5 @@ export function flowAt(s, L, x, y, sx, st, o) {
     u += f * eu; v += f * ev; p += f * ep; tb = et / ew * Math.exp(-d / MIX);
   }
   const ends = ss(0, 0.3, px - s.xa) * ss(0, 0.3, s.xb - px); u *= ends; v *= ends; p *= ends; // exactly still at the joint with the next wave; it was within about 0.03 sqrt(gL) of that already
-  o.u = sp * u; o.v = sp * s.A * v; o.w = -sx * o.u + L * sp * st * p; o.turbulence = sp * tb; return o;
+  o.w = k * sp * (L * st * p - sx * u); o.u = k * sp * u; o.v = sp * s.A * v; o.turbulence = sp * tb; return o;
 }

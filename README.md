@@ -38,7 +38,7 @@ Needs Node 22. Browser tests use a Chrome already on the machine, or `CHROME=/pa
 import { loadAtlas } from './src/atlas.js';
 import { WaveEngine } from './src/engine.js';
 const engine = new WaveEngine(canvas, await loadAtlas(), { break: 'pipeline' });
-engine.setBreak('mavericks', { size: 1.1, period: 18, angle: 44, hollow: 0.6, wind: 6 });
+engine.setBreak('mavericks', { size: 1.1, period: 18, angle: 44, hollow: 0.6, wind: 6, swell: 0.5 }); // swell: angle, -1 to 1
 engine.render(t, { eye, target, fov });
 const hit = engine.field.contact(x, y, z, t); // surface under a body, roof above it, water velocity, inside-the-barrel flag
 engine.disturb(label, z);                     // local ripples and foam that ride on the water
@@ -58,8 +58,10 @@ const o = CONTACT.stride * i, height = out[o + CONTACT.y], roof = out[o + CONTAC
 
 `engine.field.water(x, y, z, t)` gives the water at any depth: velocity in three directions, turbulence, depth, or air. See [water velocity](docs/FLOW.md).
 
+Waves break in different ways, some of them the other way along the reef: `engine.field.wave(i)` names the kind. See [kinds of wave](docs/KINDS.md).
+
 `+x` is shoreward, `+y` up, `+z` to the right facing shore. Units are metres and seconds.
 
 Surveyed seafloor and rocks for all four breaks are in `src/floor.js`, not drawn yet: [Seafloor](docs/FLOOR.md).
 
-[Water velocity](docs/FLOW.md) · [Wind](docs/WIND.md) · [Seafloor](docs/FLOOR.md) · [Solver](docs/RUST.md) · [Later spots](docs/ROADMAP.md) · [Results and limits](docs/RESULTS.md) · [Sources](docs/SOURCES.md)
+[Kinds of wave](docs/KINDS.md) · [Water velocity](docs/FLOW.md) · [Wind](docs/WIND.md) · [Seafloor](docs/FLOOR.md) · [Solver](docs/RUST.md) · [Later spots](docs/ROADMAP.md) · [Results and limits](docs/RESULTS.md) · [Sources](docs/SOURCES.md)

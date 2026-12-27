@@ -49,7 +49,7 @@ async function start() {
   apply(); state.t = num('t', firstWave()); labels(); engine.debug = num('debug', 0); $('debug').value = engine.debug;
   if (q.has('panel')) { panel(true); tab(q.get('panel') || 'swell'); } if (q.has('bare')) for (const e of document.querySelectorAll('header,footer')) e.style.display = 'none'; if (q.has('z')) $('probeZ').value = num('z');
 
-  const frame = wave.frame = t => { engine.resize(C.clientWidth, C.clientHeight, q.has('dpr') ? num('dpr') : undefined); const cam = wave.cam = cameraAt(F, state.cam, t, state.orbit); engine.focusZ = cam.focus; engine.render(t, cam); wave.frames++; if (q.has('hold') && wave.frames >= 2) wave.hold = true; };
+  const frame = wave.frame = t => { engine.resize(C.clientWidth, C.clientHeight, q.has('dpr') ? num('dpr') : undefined); const cam = wave.cam = cameraAt(F, state.cam, t, state.orbit); cam.fov = fitFov(cam.fov, C.clientWidth / C.clientHeight); engine.focusZ = cam.focus; engine.render(t, cam); wave.frames++; if (q.has('hold') && wave.frames >= 2) wave.hold = true; };
   let last = performance.now(), gaps = [], cpu = [], gpu = [], ui = 0; engine.onGpu = v => { gpu.push(v); if (gpu.length > 120) gpu.shift(); };
   const loop = now => {
     if (wave.hold) { requestAnimationFrame(loop); last = now; return; }
@@ -62,6 +62,8 @@ async function start() {
   const { benchmark } = await import('./bench.js'); wave.benchmark = o => benchmark(wave, o);
   $('bench').onclick = async () => { $('bench').disabled = true; const r = await wave.benchmark({ seconds: 5, onStep: s => { $('benchOut').textContent = s; } }); $('benchOut').textContent = r.runs.map(x => `${BREAKS[x.key].name}: ${x.fps.toFixed(1)} fps, p95 ${x.p95.toFixed(1)} ms${x.gpu ? `, GPU ${x.gpu.toFixed(1)} ms` : ''}`).join(' · '); $('bench').disabled = false; labels(); };
 }
+// Portrait screens keep enough width to show the pocket.
+const fitFov = (fov, aspect) => aspect >= 1.25 ? fov : Math.max(fov, Math.min(78, 2 * Math.atan(Math.tan(fov * Math.PI / 360) * 1.25 / aspect) * 180 / Math.PI));
 const pct = (a, p) => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
 function drawPerf(e, gaps, cpu, gpu) {
   const s = e.stats, f = (v, u) => isFinite(v) ? v.toFixed(2) + u : 'not exposed', rows = [['Frames per second', (1000 * gaps.length / gaps.reduce((a, b) => a + b, 0)).toFixed(1)], ['Frame gap, 95th percentile', f(pct(gaps, .95), ' ms')], ['Main thread, median', f(pct(cpu, .5), ' ms')], ['GPU, median', f(pct(gpu, .5), ' ms')], ['Triangles', s.tris.toLocaleString()], ['Spray sprites', s.particles.toLocaleString()], ['Canvas', `${s.width} × ${s.height}`], ['Wave atlas on GPU', (e.atlasBytes / 1e6).toFixed(1) + ' MB']];

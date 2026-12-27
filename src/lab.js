@@ -9,10 +9,10 @@ export async function runLab(wave, opts = {}) {
     again = await finish(r);
   } } finally { document.body.classList.remove('measuring'); $('lab').hidden = true; }
 }
-// Where a frame goes: one row per break, milliseconds.
+// Where a frame goes: one group per mode, one row per break, milliseconds.
 function split(r) {
-  const p = r?.parts || []; $('labParts').hidden = !p.length; if (!p.length) return; const f = v => v.toFixed(1);
-  $('labParts').innerHTML = `<caption>Where a ${p[0].mode} frame goes, in ms</caption><thead><tr><th>Break</th><th>Wave shape</th><th>Water shading</th><th>Spray</th><th>Sky</th></tr></thead><tbody>${p.map(x => `<tr><td>${BREAKS[x.key].name}</td><td>${f(x.shape)}</td><td>${f(x.shading)}</td><td>${f(x.spray)}</td><td>${f(x.sky)}</td></tr>`).join('')}</tbody>`;
+  const p = r?.parts || []; $('labParts').hidden = !p.length; if (!p.length) return; const f = v => Math.max(0, v).toFixed(1);
+  $('labParts').innerHTML = `<caption>Where a frame goes, in ms</caption>${[...new Set(p.map(x => x.mode))].map(m => `<tbody><tr><th>${cap(m)}</th><th>Wave shape</th><th>Water shading</th><th>Spray</th><th>Sky</th></tr>${p.filter(x => x.mode === m).map(x => `<tr><td>${BREAKS[x.key].name}</td><td>${f(x.shape)}</td><td>${f(x.shading)}</td><td>${f(x.spray)}</td><td>${f(x.sky)}</td></tr>`).join('')}</tbody>`).join('')}`;
 }
 const show = on => { $('labParts').hidden = true; $('labRun').hidden = !on; $('labDone').hidden = $('labActions').hidden = on; $('labText').hidden = true; $('copied').textContent = ''; $('lab').scrollTop = 0; };
 function live(u) {

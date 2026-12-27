@@ -9,6 +9,7 @@ export const CAMERAS = {
   barrel: { name: 'Inside', hint: 'Travelling under the lip' },
   shore: { name: 'Beach', hint: 'Long lens from the beach' },
   lineup: { name: 'Outside', hint: 'Behind the wave, looking in' },
+  coast: { name: 'Coast', hint: 'From out at sea, the wave and the land behind it' },
   drone: { name: 'Drone', hint: 'High and wide' },
   under: { name: 'Under', hint: 'Under water near the take-off, wave passing over' },
 };
@@ -51,9 +52,9 @@ function tube(field, w, t) {
 // Views as offsets from the pocket: [shoreward, up, down the line], in wave lengths L. at = moment of the throw the camera keeps level with, as a share of the fall.
 const BASE = {
   follow: { at: 0.5, eye: [1.45, 0.34, 2.15], target: [0.12, 0.27, -0.25], fov: 43 }, channel: { at: 0.55, eye: [1.25, 0.30, 6.5], target: [0.12, 0.26, 0], fov: 15 },
-  shore: { at: 0.4, eye: [11, 0.75, 3.6], target: [0, 0.22, 0.5], fov: 21 }, lineup: { at: 0.4, eye: [-3.6, 1.25, 3.4], target: [0.6, 0.1, -0.2], fov: 42 }, drone: { at: 0.4, eye: [5.6, 5.2, 5.2], target: [-0.2, 0, -0.4], fov: 44 },
+  shore: { at: 0.4, eye: [11, 0.75, 3.6], target: [0, 0.22, 0.5], fov: 21 }, lineup: { at: 0.4, eye: [-3.6, 1.25, 3.4], target: [0.6, 0.1, -0.2], fov: 42 }, drone: { at: 0.4, eye: [5.6, 5.2, 5.2], target: [-0.2, 0, -0.4], fov: 44 }, coast: { at: 0.6, eye: [-8, 2.3, 4], target: [1.5, 1.6, -0.6], fov: 40 },
 };
-// Tall waves are shot from low on the water so they stand over the horizon. Landmarks are placed by azimuth (land() in src/shaders.js), so these views also decide what is behind the wave.
+// Tall waves are shot from low on the water so they stand over the horizon. The land behind is real (src/coast.js), so these views also decide what is seen of it.
 const OWN = {
   teahupoo: { follow: { target: [0.32, 0.20, -0.30] }, channel: { target: [0.28, 0.20, 0] } }, // the lip lands further out and lower
   pipeline: { shore: { eye: [9, 0.33, 3.4], target: [0, 0.24, 0.5], fov: 19 } }, // eye level on the sand
@@ -61,11 +62,13 @@ const OWN = {
     follow: { eye: [1.65, 0.16, 2.05], target: [0.22, 0.31, -0.2], fov: 41 }, channel: { eye: [1.9, 0.17, 6.5], target: [0.12, 0.28, 0], fov: 14.5 },
     shore: { eye: [9.5, 0.30, 4.4], target: [0, 0.28, 0.2], fov: 18 },
     lineup: { eye: [-3.0, 1.3, 1.7], target: [0.7, 0.15, -0.3], fov: 42 }, // over the back of the wave to the rocks and the bluff behind them
+    coast: { target: [1.5, 1.6, -3.3] }, // the bluff and its white domes in the picture, also on a phone held upright
   },
   nazare: {
     follow: { eye: [1.25, 0.08, 1.3], target: [0.22, 0.25, -0.16], fov: 46 }, channel: { eye: [1.8, 0.12, 5.1], target: [0.16, 0.20, 0], fov: 15 },
     shore: { from: [1500, 112, 534], target: [0, -0.2, 0], fov: 8.5 },        // long lens from high on the town's cliff: the fort and its lighthouse in front, the wave behind them
     lineup: { eye: [-2.2, 1.06, 1.7], target: [0.4, 0.2, -0.08], fov: 42 }, // back of the peak, headland and lighthouse beyond
+    coast: { target: [1.5, 1.5, 1.3] },
     drone: { eye: [3.45, 1.8, -4.2], target: [0.1, 0.22, 1.6], fov: 42 },    // from the cliff top by the lighthouse, wave running away north
   },
 };
@@ -74,7 +77,7 @@ function below(f, w) { const s = w.dir, L = w.L, z = w.zp + s * 1.5 * L, o = f.c
 // Height of an eye under water: 40% of the way up from the bottom, or higher where the water is murky, but at least 0.6 m clear of it and of the surface, or half way where the water is thinner than that.
 const level = (bed, top, clear) => { const gap = Math.min(0.6, (top - bed) / 2); return Math.min(top - gap, Math.max(-clear, bed + Math.max(gap, -0.4 * bed))); };
 // Seafloor under a camera, or the level stand-in until the maps have loaded.
-const ground = (f, x, z) => f.floor ? f.floor.height(x, z) : -f.def.bed;
+const ground = (f, x, z) => !f.floor ? -f.def.bed : f.coast && !f.floor.inside(x, z) ? f.coast.height(x, z) : f.floor.height(x, z); // past the map's edge, the hills of src/coast.js
 function view(f, name, w, t) {
   if (name === 'under') return below(f, w);
   if (name === 'barrel') { const p = tube(f, w, t), { L, s } = p; return { eye: [p.x, p.y, p.z], target: [p.x + 0.32 * L, p.y + 0.02 * L, p.z + s * 2 * L], fov: 82, near: 0.05, dry: true }; }

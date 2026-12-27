@@ -68,7 +68,7 @@ A real wave breaks when its height is roughly the depth.
 - **Through the water** (`WATER_FS`): depth is the moving surface minus the floor. Light is lost exponentially along the bent path down and back, per colour, by `water.absorb` plus `water.murk`. Both are chosen by eye, not measured. Lost light uncovers the water's own colour, so only shallow pale bottom turns turquoise.
 - **Dry and barely covered ground** (`src/ground.js`): a mesh on the CPU's heights, finer round rocks, drawn before the water so that hidden water is not shaded, and only the blocks in view. Wet band, swash foam, plants and building sizes are assumed. Nazaré's fort and lighthouse stand at the map's position. The station on Pillar Point is placed from memory, to about 100 m.
 - **Under water** (`src/under.js`): when the eye is in the water, `engine.under` is true and a separate set of shaders draws the surface from below (refraction, with the mirror past 48.6 degrees), 73 x 73 points of seafloor, bubbles and murk. Light is dimmed by depth, exposure opens to make up for 60% of the green light lost, so it darkens when a wave goes over, and waves cast no shadows. The first dive compiles four programs. A camera with `dry: true` (Inside) never switches, because a collapsing lip passes over it for a few frames of most rides. Camera: Under.
-- **Painted land** is now only what is far away: ridges, Pipeline's palms (on a line at the top of the real beach) and Nazaré's town cliff.
+- **Behind and beside it** the real hills start where this map ends: [the coastlines](COAST.md). Past the map's edge the floor sinks by 12 m per km and never rises above water; that is a stand-in, not a depth.
 
 | Texture reads per pixel | Before | Now |
 |---|---|---|
@@ -76,7 +76,7 @@ A real wave breaks when its height is roughly the depth.
 | Bottom, where it can be seen | 2 | 4 |
 | Same, inside the fine box (rocks) | 2 | 6 |
 | Water less than about 1 m deep | | 3 more, for foam |
-| Drawn ground | | 7, and no water behind it |
+| Drawn ground | | 9, two of them for the satellite's colours and to hide the pattern's repeat, and no water behind it |
 
 No full-screen pass was added. Under water the murk pass replaces the sky and bubbles replace spray.
 

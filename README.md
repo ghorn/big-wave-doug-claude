@@ -28,6 +28,7 @@ node tests/browser/bench.mjs 5 1280x720 1 high
 node tools/solve.mjs && node tools/bake.mjs && node tools/pages.mjs   # rebuild the waves (several minutes)
 node tests/browser/floor.mjs           # GPU seafloor against CPU seafloor
 node tools/floor.mjs --peel            # real depth under each peel line
+python3 tools/coast.py WORK            # rebuild the land behind the breaks (about 3 GB of downloads)
 node tools/bundle.mjs                  # single file: dist/wave-engine.html
 ```
 
@@ -63,8 +64,8 @@ Waves break in different ways, some of them the other way along the reef: `engin
 
 `+x` is shoreward, `+y` up, `+z` to the right facing shore. Units are metres and seconds.
 
-The real seafloor, shore and rocks are drawn, above and below water. Give them to the engine with `engine.setFloor(await loadFloor())`; then `engine.floor` answers depth and collisions, and `engine.under` says whether the camera is in the water. See [Seafloor](docs/FLOOR.md).
+The real seafloor, shore and rocks are drawn, above and below water. Give them to the engine with `engine.setFloor(await loadFloor())`; then `engine.floor` answers depth and collisions, and `engine.under` says whether the camera is in the water. See [Seafloor](docs/FLOOR.md). The hills behind come from `engine.addCoast(await loadCoast(key))`, one file per break. See [Coastlines](docs/COAST.md).
 
 The corner map shows real depths, the waves now standing, the camera and the wind, and takes markers for riders and buoys. See [Map](docs/MAP.md).
 
-[Kinds of wave](docs/KINDS.md) · [Water velocity](docs/FLOW.md) · [Bumps](docs/ROUGH.md) · [Wind](docs/WIND.md) · [Debug views](docs/DEBUG.md) · [Seafloor](docs/FLOOR.md) · [Map](docs/MAP.md) · [Solver](docs/RUST.md) · [Later spots](docs/ROADMAP.md) · [Results and limits](docs/RESULTS.md) · [Sources](docs/SOURCES.md)
+[Kinds of wave](docs/KINDS.md) · [Water velocity](docs/FLOW.md) · [Bumps](docs/ROUGH.md) · [Wind](docs/WIND.md) · [Debug views](docs/DEBUG.md) · [Seafloor](docs/FLOOR.md) · [Map](docs/MAP.md) · [Coastlines](docs/COAST.md) · [Solver](docs/RUST.md) · [Later spots](docs/ROADMAP.md) · [Results and limits](docs/RESULTS.md) · [Sources](docs/SOURCES.md)

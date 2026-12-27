@@ -1,7 +1,9 @@
 import { BEND } from './field.js'; import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, SETTLE, WRAP } from './layout.js'; import { CAP, RIPPLES, TILE } from './rough.js'; import { FLOOR_GLSL } from './floor.glsl.js';
 const f = x => Number.isInteger(x) ? x + '.0' : String(x);
 export const RIP_B = 0.45; // height of the ripple tile as stored
-export const GRID = [.55, .45, 6500]; // alongshore rows: linear, cubic (denser at the pocket) and the skirt out to the horizon
+export const SEA = 40000; // metres of water drawn to seaward and to each side: from a cliff of 110 m the horizon is 38 km off
+export const GRID = [.55, .45, SEA]; // alongshore rows: linear, cubic (denser at the pocket) and the skirt out to the horizon, which leaves the rows near the wave as they are
+export const rowZ = (k, zc, inner) => zc + inner * (GRID[0] * k + GRID[1] * k ** 3) + GRID[2] * k ** 15;
 export const NOISE = `
 float h11(float n){return fract(sin(n)*43758.5453);}
 vec3 h33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
@@ -112,11 +114,11 @@ uniform mat4 uVP;uniform vec3 uEye;uniform vec4 uGrid; // zc inner rowStep foamL
 uniform vec2 uOuter;                     // 1 if this strip is the seaward / shoreward end
 out vec3 vPos;out vec3 vN;out vec3 vT;out vec4 vUV;out vec4 vS;out vec4 vK;out vec4 vF;out vec4 vQ;out vec3 vR; // ripples: slope along T, along z, and how much they follow the label instead of x
 void main(){
- float k=aG.y,k3=k*k*k,z=uGrid.x+uGrid.y*(GRID_A*k+GRID_B*k3)+GRID_C*k3*k3*k;J j=joints(z);vec4 w=uW[1],v=uV[1];float L=w.y;
- float rear=mix(j.rear,min(j.rear,j.crest)-9000.,uOuter.x),front=mix(j.front,j.front+9000.,uOuter.y);
+ float k=aG.y,k3=k*k*k,z=uGrid.x+uGrid.y*(GRID_A*k+GRID_B*k3)+GRID_C*k3*k3*k3*k3*k3;J j=joints(z);vec4 w=uW[1],v=uV[1];float L=w.y;
+ float rear=mix(j.rear,min(j.rear,j.crest)-${f(SEA)},uOuter.x),front=mix(j.front,j.front+9000.,uOuter.y);
  float c=aG.x;vec3 pos,N,T;vec4 aux=vec4(0,2.,0.,3.1416);float label,stretch=1.,dl=1.;vec2 ds=vec2(1,0),raw=ds;int col=int(clamp(c,0.,LAST)+.5);
  P p=section(j,col,z);vec4 aux0=atlas1(col,p.row,v.x);p.label+=L*aux0.x;
- if(c<0.){float q=1.+c/21.;q=uOuter.x>.5?1.-pow(1.-q,3.5):q;float x0=p.p.x;x0=max(x0,j.rear);float x=mix(rear,x0,q);pos=vec3(x,0,z);label=x+L*aux0.x;N=vec3(0,1,0);T=vec3(1,0,0);}
+ if(c<0.){float q=1.+c/21.;q=uOuter.x>.5?1.-pow(1.-q,4.):q;float x0=p.p.x;x0=max(x0,j.rear);float x=mix(rear,x0,q);pos=vec3(x,0,z);label=x+L*aux0.x;N=vec3(0,1,0);T=vec3(1,0,0);}
  else if(c>LAST){float q=(c-LAST)/13.;q=uOuter.y>.5?pow(q,3.5):q;float x=mix(p.p.x,front+.2*L*(1.-uOuter.y),q);pos=vec3(x,0,z);label=x;N=vec3(0,1,0);T=vec3(1,0,0);} // laps over the next strip, whose rows differ, or the sky shows through the joint
  else{
   int ca=max(col-span(col),0),cb=min(col+span(col),int(LAST));P a=section(j,ca,z),b=section(j,cb,z);float e=.02*L;J je=clock(1,z+e);je.front=j.front+je.crest-j.crest;je.rear=j.rear+je.crest-j.crest;P q=section(je,col,z+e);
@@ -170,36 +172,12 @@ void main(){
 `;
 export const SKY_FN = `
 uniform vec3 uSun,uSunCol,uZen,uHor;uniform vec4 uSkyP; // haze cloud land time
-uniform vec3 uAt;uniform vec4 uRow; // the eye | Pipeline's row of palms, a line on the ground: normal x z, distance from the origin, height of the ground
 vec3 skyBase(vec3 d){float y=max(d.y,0.);vec3 c=mix(uHor,uZen,1.-exp(-y*mix(5.5,2.6,uSkyP.x)));float m=max(dot(d,uSun),0.);
  c+=uSunCol*(.22*pow(m,6.)+.38*pow(m,60.))*mix(.6,1.,uSkyP.x);return c;}
 vec3 clouds(vec3 d,vec3 c){if(d.y<.015)return c;vec2 p=d.xz/(d.y+.12)*1.15+vec2(uSkyP.w*.004,0.);float n=fbm2(p*1.3),n2=fbm2(p*3.1+9.);
  float k=smoothstep(1.-uSkyP.y,1.45-uSkyP.y,n*1.15+n2*.28)*smoothstep(.015,.16,d.y),m=max(dot(d,uSun),0.);
  vec3 lit=mix(uHor*1.05,uSunCol*.82,.40)+uSunCol*.6*pow(m,8.);return mix(c,mix(lit,uZen*.9+uHor*.25,smoothstep(.45,.95,n)*.55),k*.86);}
-float ridge(float a,float f,float s){return fbm2(vec2(a*f+s,s*3.7));}
-float palms(float az,float e,float n,float s,float px){ // one row of palms: leaning trunk, drooping star of fronds
- float u=az*n+s,i=floor(u),r=h11(i*1.7+s),q=h11(i*3.1+s*2.),H=.030+.026*r,y=clamp(e/H,0.,1.5),x=(fract(u)-.5-.5*(q-.5))/n-(q-.5)*.016*y*y;
- float k=smoothstep(.0010+px,.0010-px*.5,abs(x))*step(e,H);vec2 v=vec2(x,e-H+70.*x*x);float a=atan(v.y,v.x);
- return max(k,smoothstep(px,-px,length(v)-.0125*(.32+.68*pow(abs(cos(a*3.5+q*6.)),.8))));}
-vec4 land(vec3 d){ // colour, coverage. Far land only, painted on the horizon ring by azimuth; everything near is real ground, see src/ground.js
- float az=atan(d.z,d.x),e=d.y/length(d.xz);int L=int(uSkyP.z+.5);vec3 fog=uHor;float cov=0.;vec3 c=vec3(0);
- float sh=smoothstep(2.05,1.15,abs(az)); // shore half of the ring, +x
- float px=fwidth(e)+1e-4;if(sh<=0.||e<-.002||e-px>(L==1?.36:L==2?.30:.12))return vec4(0);
- if(L==1){ // high green ridges cut by valleys, a lower spur in front, a line of palms at the water
-  sh=smoothstep(2.05,1.45,abs(az));float r=ridge(az,2.6,3.),v=1.-abs(2.*vn2(vec2(az*4.3,5.))-1.),h=(.035+.23*pow(r,1.35)+.050*v*v+.018*ridge(az,17.,8.)+.012*ridge(az,70.,4.))*sh,h2=(.018+.10*ridge(az,5.,12.))*sh,h3=(.007+.008*vn2(vec2(az*120.,4.)))*sh;
-  cov=smoothstep(h+px,h-px,e);float t=ridge(az*1.5+e*3.,30.,2.),g=ridge(az*7.+e*9.,3.,5.);c=mix(vec3(.018,.060,.026),vec3(.075,.16,.055),t)*(.35+1.3*g);c=mix(c,fog,.20+.30*smoothstep(.03,.24,e));
-  float k=smoothstep(h2+px,h2-px,e);c=mix(c,mix(vec3(.012,.048,.018),fog,.10)*(.6+.8*t),k);c=mix(c,vec3(.010,.032,.012),smoothstep(h3+px,h3-px,e));}
- else if(L==2){ // low ridge inland; palms along the top of the beach, where the map puts it
-  float h=(.020+.050*ridge(az,3.,21.))*sh;vec2 w=d.xz/length(d.xz);float s=(uRow.z-dot(uRow.xy,uAt.xz))/dot(uRow.xy,w),u=(dot(uAt.xz,vec2(-uRow.y,uRow.x))+s*dot(w,vec2(-uRow.y,uRow.x)))*.005,ee=(uAt.y+e*s-uRow.w)*.005,q=px*abs(s)*.005,pm=.016+.010*vn2(vec2(u*95.,2.))+.004*vn2(vec2(u*320.,7.)); // drawn in units of 200 m
-  cov=smoothstep(h+px,h-px,e);c=mix(mix(vec3(.014,.042,.020),vec3(.034,.066,.030),ridge(az,40.,1.)),mix(fog,uZen,.5),.14);
-  float k=0.;if(s>0.&&s<4e3&&ee<.09){k=max(smoothstep(pm+q,pm-q,ee),max(palms(u,ee,23.,.3,q),palms(u,ee,37.,.7,q)));}
-  c=mix(c,mix(vec3(.022,.038,.018)*(.7+.7*vn2(vec2(u*300.,ee*300.))),fog,clamp(s/2e4,0.,.6)),k);cov=max(cov,k);}
- else if(L==3){float h=(.012+.050*ridge(az,2.2,4.))*sh;cov=smoothstep(h+px,h-px,e);c=mix(vec3(.05,.07,.06)*(.7+.6*ridge(az*3.+e*4.,20.,3.)),fog,.45);} // coast range
- else if(L==4){ // the town's high cliff behind the fort, falling to pine hills along the north beach. Heights and distance (1.7 km) assumed
-  vec2 w=d.xz/length(d.xz);float b=dot(uAt.xz,w),s=-b+sqrt(max(b*b-dot(uAt.xz,uAt.xz)+2.9e6,0.)),a=atan(uAt.z+s*w.y,uAt.x+s*w.x),g=(uAt.y+e*s)/1700.,h=(.016+.010*ridge(a,4.,2.)+.004*ridge(a,40.,5.)+.046*smoothstep(-.18,.06,a)*(1.-.06*ridge(a,30.,2.)))*smoothstep(.33,.17,a)*smoothstep(-1.9,-1.2,a),p2=px*s/1700.;
-  cov=smoothstep(h+p2,h-p2,g);c=mix(mix(vec3(.16,.125,.08)*(.6+.8*vn2(vec2(a*90.,g*260.))),vec3(.030,.042,.018),max(smoothstep(.80*h,.9*h,g),smoothstep(-.02,-.14,a))),fog,.30);}
- return vec4(c*(.55+.6*uSunCol),cov*step(-.002,e));}
-vec3 skyFull(vec3 d){vec3 c=clouds(d,skyBase(d));vec4 l=land(d);return mix(c,l.rgb,l.a);}
+vec3 skyFull(vec3 d){return clouds(d,skyBase(d));} // the land in front of it is real: src/coast.js
 `;
 export const TONE = `
 vec3 tone(vec3 c){c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}`;
@@ -273,7 +251,7 @@ void main(){
  vec2 wk=vec2(0);float wfoam=0.;
  if(uWk.w>.5){vec2 q=(vUV.zy-uWk.xy)*uWk.z;if(all(greaterThan(q,vec2(.01)))&&all(lessThan(q,vec2(.99)))){vec4 W=texture(uWake,q);float e=1./256.;wk=vec2(texture(uWake,q+vec2(e,0)).x-texture(uWake,q-vec2(e,0)).x,texture(uWake,q+vec2(0,e)).x-texture(uWake,q-vec2(0,e)).x)*uWk.z*128.;wfoam=W.z;}}
  vec3 Tz=normalize(vec3(0,0,1)-N*N.z);vec3 n=normalize(N-(sl.x+wk.x)*vT*1.-(sl.y+wk.y)*Tz);
- float NV=dot(n,V);if(back){n=-n;NV=-NV;}NV=max(NV,.02);
+ float NV=dot(n,V);if(back){n=-n;NV=-NV;}if(NV<.05){n=normalize(n+V*(.05-NV));NV=.05;} // a ripple's far side cannot be seen, and its reflection would come from below: thin dark lines
  // sky interval in the section plane -> direct sun, ambient and what a reflected ray sees
  float lo=vK.y,hi=vK.z,ts=atan(uSun.y,uSun.x),w=.16;float sunv=ss(lo-w,lo+w,ts)*(1.-ss(hi-w,hi+w,ts));sunv=mix(sunv,1.,uSun.z*uSun.z*.25);
  float amb=clamp((cos(lo)-cos(hi))*.5,0.,1.);amb=.10+.90*amb;
@@ -295,7 +273,8 @@ void main(){
  body+=bt;
  body=mix(body,(uScat*1.5+vec3(.05,.07,.07))*light,.42*ss(.05,.8,vF.x)*pn);
  // ---- reflection
- vec3 R=reflect(-V,n);float tr=atan(R.y,R.x);if(tr<-1.5708)tr+=6.28319;float ro=ss(lo-.24,lo+.02,tr)*(1.-ss(hi-.02,hi+.24,tr));ro=mix(1.,ro,ss(.12,.75,length(R.xy))*.9);
+ vec3 R=reflect(-V,n),Rb=reflect(-V,normalize(mix(N*(back?-1.:1.),n,.3)));float tr=atan(Rb.y,Rb.x);if(tr<-1.5708)tr+=6.28319; // what hides the sky is the wave, not the next ripple, which mirrors the sky itself
+ float ro=ss(lo-.24,lo+.02,tr)*(1.-ss(hi-.02,hi+.24,tr));ro=mix(1.,ro,ss(.12,.75,length(Rb.xy))*.9*(1.-ss(8.,25.,dist/uM.z)));
  float sig=mix(.13,.24,clamp(dist/(28.*uM.z),0.,1.))+.004*uM.w;vec3 nf=normalize(mix(N*(back?-1.:1.),n,.65));float F=.02+.98*pow(1.-clamp(dot(nf,V),0.,1.),5.*exp(-2.69*sig))/(1.+22.7*pow(sig,1.5));
  vec3 rs=env(vec3(R.x,abs(R.y)+.01,R.z),4.7+.9*clamp(dist/(30.*uM.z),0.,1.));if(R.y<0.)rs=mix(rs,uDeep*2.+uScat*.4*light,ss(0.,-.25,R.y));
  vec3 inner=uScat*(.55*skyA+.5*uSunCol*trans)+uDeep;vec3 refl=mix(inner,rs,ro);

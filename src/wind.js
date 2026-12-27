@@ -1,7 +1,7 @@
 // The air. One pure function wind(x, y, z, t, out) shared by a wing, a sail, spray and the sea surface: out[0..2] = air velocity in m/s along +x (shoreward), +y (up), +z (right, facing shore).
 // Three layers: a log profile over a rough sea, gusts that travel downwind, and the way a big wave moves the air. docs/WIND.md explains each and says what is left out.
-// Works with no wave (field = null). Keeps no state: the same arguments always give the same air. A field must be set up before makeWind() and left alone after.
-import { COLS, WIDTH, META, ROWS, LM } from './layout.js';
+// Works with no wave (field = null). Keeps no state: the same arguments always give the same air. A field must be set up before makeWind(); a wind made before the last field.set() throws when asked.
+import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, T_POST, POST_K } from './layout.js';
 import { G, smooth } from './field.js';
 export const KNOT = 0.514444, KAPPA = 0.4, CHARNOCK = 0.011;
 const CH = 8, clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f, dss = (a, b, x) => { const q = clamp((x - a) / (b - a), 0, 1); return 6 * q * (1 - q) / (b - a); };
@@ -23,7 +23,8 @@ export const typical = (key, day) => { const d = TYPICAL[key][day]; return { spe
 // Air off the land is about twice as gusty as air off the open sea (WMO coastal gust factors).
 export const defaultGust = dir => 1 + smooth(-0.3, 0.7, -Math.cos(dir * Math.PI / 180));
 // The settings hook. The old slider still means knots of offshore wind; windDir, gust and windSeed may be passed to field.set() beside it.
-export function windFor(field, over = {}) { const s = field.s; return makeWind({ speed: s.wind * KNOT, dir: s.windDir ?? 180, gust: s.gust, seed: s.windSeed ?? s.seed, ...over }, field); }
+// A negative slider blows the other way.
+export function windFor(field, over = {}) { const s = field.s; return makeWind({ speed: Math.abs(s.wind) * KNOT, dir: (s.windDir ?? 180) + (s.wind < 0 ? 180 : 0), gust: s.gust, seed: s.windSeed ?? s.seed, ...over }, field); }
 // What the chop and spray should see: the steady 10 m wind, without gusts or wave effects, and the friction speed that builds ripples.
 export function surfaceWind({ speed = 0, dir = 180 } = {}) { const a = dir * Math.PI / 180, { ustar, z0 } = seaProfile(speed); return { speed, knots: speed / KNOT, dir, u: snap(speed * Math.cos(a)), w: snap(speed * Math.sin(a)), ustar, z0 }; }
 const snap = v => Math.abs(v) < 1e-12 ? 0 : v;
@@ -78,7 +79,14 @@ export function airTable(atlas, s) {
         if (!k) { const h2 = d[i] * d[i]; steep[r][i] = (1 - c) * h2 / (1 + h2); } const sq = lv / soft, ex = Math.exp(-sq); a += steep[r][i] * soft * sq * ex; b += (steep[r][i1] - steep[r][i0]) / (2 * DX) * soft * sq * ex; if (k) c += steep[r][i] * (1 - sq) * ex;
         const E = k ? end(i) : 1, x = X0 + i * DX, dE = k ? dss(-5.5, -4.6, x) - dss(4.6, 5.5, x) : 0; T.set([a * E * fall, (b * E + a * dE) * fall, c * end(i) * fall + a * E * dfall, p * E * fall, q * end(i) * fall], ((r * NS + k) * NX + i) * NC); } }
   });
-  return list[s] = { T, label, slope };
+  return list[s] = { T, label, slope, reach: blockReach(atlas, s) };
+}
+// How far, along and up, any column of a block of neighbours can be from the block's middle one, in the same row or as many rows off as the ragged lip may be.
+const BLOCK = 4, NB = Math.ceil((COLS - 1) / BLOCK);
+function blockReach(atlas, s) {
+  const D = atlas.data, o = s * atlas.stride, R = new Float32Array(ROWS * NB * 2), at = (r, c) => o + (r * WIDTH + c) * CH, td = atlas.sections ? atlas.sections[s].td : 1, wide = 1 + Math.ceil(0.09 * Math.max((ROW_T - ROW_V) / td, (ROWS - ROW_T) * POST_K / (T_POST * Math.log(1 + POST_K))));
+  for (let r = 0; r < ROWS; r++) for (let b = 0; b < NB; b++) { const c0 = b * BLOCK, m = at(r, Math.min(COLS - 1, c0 + 2)), h = Math.abs(c0 - LM.tip) < 40 && r > ROW_V - 9 ? wide : 1; for (let q = Math.max(0, r - h); q <= Math.min(ROWS - 1, r + h); q++) for (let c = c0; c <= Math.min(COLS - 1, c0 + BLOCK); c++) { const p = at(q, c), k = (r * NB + b) * 2; R[k] = Math.max(R[k], Math.abs(D[p] - D[m])); R[k + 1] = Math.max(R[k + 1], Math.abs(D[p + 1] - D[m + 1])); } }
+  return R;
 }
 const lift = new Float64Array(NC), ground = new Float64Array(3); // scratch, always written before it is read
 function sample(tab, row, x, s, out, share) { // adds share * table at (row, x, s)
@@ -95,10 +103,12 @@ const rowMix = (F, w, row, c) => { const r = clamp(row / STEP, 0, NR - 1.001), i
 // settings: speed (m/s at 10 m), dir (degrees, see above), gust (1 = open sea, 0 = none, default by direction), seed, waves (false ignores the wave's effect on the air).
 export function makeWind(settings = {}, field = null) {
   const s = { speed: 0, dir: 180, seed: 1, waves: true, ...settings }; s.gust = settings.gust ?? defaultGust(s.dir);
-  const a = s.dir * Math.PI / 180, ca = snap(Math.cos(a)), sa = snap(Math.sin(a)), U10 = s.speed, { ustar, z0 } = seaProfile(U10), sigma = s.gust * seaIntensity(U10) * U10, { m, v, f } = gustModes(s.seed);
-  const mean = y => y > 0 ? ustar / KAPPA * Math.log1p(y / z0) : 0, g = new Float64Array(3), Jz = {}, Jt = {}, A = {}, B = {}; // scratch
+  for (const k of ['speed', 'dir', 'gust', 'seed']) if (!Number.isFinite(s[k]) || (k === 'speed' && s[k] < 0)) throw new RangeError(`wind: ${k} is ${s[k]}`); // or every answer would be NaN
+  const a = s.dir * Math.PI / 180, ca = snap(Math.cos(a)), sa = snap(Math.sin(a)), made = field && field.s, U10 = s.speed, { ustar, z0 } = seaProfile(U10), sigma = s.gust * seaIntensity(U10) * U10, { m, v, f } = gustModes(s.seed);
+  const mean = y => y > 0 ? ustar / KAPPA * Math.log1p(y / z0) : 0, g = new Float64Array(3), Jz = {}, Jt = {}, A = {}, B = {}, low = new Float64Array(NB), seg = new Float64Array(COLS * 9); let Za = {}, Zb = {}, Ta = {}, Tb = {}, swell = 0; // scratch, and the highest chop
   const air = field && s.waves ? { a: airTable(field.atlas, field.ia), b: airTable(field.atlas, field.ib) } : null;
   const chop = field ? (x, z, t) => field.chop(x, z, t) : () => 0, rough = field ? Math.max(0.5, 12 * field.def.chop * (0.4 + field.s.wind / 12)) : 1;
+  if (air) for (let i = 0; i < 4000; i++) swell = Math.max(swell, 1.1 * Math.abs(field.chop(400 * hash(i, 1), 400 * hash(i, 2), 60 * hash(i, 3))));
 
   function gusts(x, y, z, t, lee) { // y above the local surface. lee: extra spread, m/s, from air that has come off the crest
     g[0] = g[1] = g[2] = 0; if (y <= 0 || !(sigma || lee)) return; const l = ca * x + sa * z - U10 * t, c = ca * z - sa * x, hi = clamp((Math.log(Math.max(y, 0.05)) - H0) / (H1 - H0), 0, 1) * (HN - 1.001), h = Math.floor(hi), hf = hi - h;
@@ -108,22 +118,31 @@ export function makeWind(settings = {}, field = null) {
     g[0] = ca * al - sa * ac; g[1] = ay; g[2] = sa * al + ca * ac;
   }
 
-  // Closest point of the real water surface, column by column, and the pull of the air there toward the water's own motion: nothing flows through the surface, and the last few centimetres move with it.
+  // The pull of the real water surface on the air near it: nothing flows through the surface, and the last few centimetres move with the water. Every piece of the outline between two columns
+  // that is about as close as the closest one has a say, weighted by distance. Taking only the closest would make the air jump where two parts of the surface are equally far, as in a tube.
   function skin(x, y, z, t, V, w, j) {
     const F = field, L = w.L, reach = 0.13 * L, base = j.xr + j.shift + L * F.fetch(META, j.row, w, 0), top = F.chop(x, z, t); if (y > 1.25 * L * j.amp + reach + 3 * rough) return;
-    const raw = c => { const dx = base + L * F.fetch(c, j.row, w, 0) - x, dy = L * j.amp * F.fetch(c, j.row, w, 1) + top - y; return dx * dx + dy * dy; }, far = (2.2 * reach + 0.02 * L) ** 2, x0 = base + L * F.fetch(0, j.row, w, 0), x1 = Math.min(j.front, base + L * F.fetch(COLS - 1, j.row, w, 0)), edge = smooth(0, L, x - Math.max(x0, j.rear)) * smooth(0, L, x1 - x); if (!edge) return;
-    let made = false, all = 0, du = 0, dv = 0, dw = 0; const e = 0.01 * L, et = 0.01 * w.tu;
-    for (const [c0, c1, step] of PIECES) {
-      let b = c0, d = Infinity; for (let c = c0; ; c = Math.min(c1, c + step)) { const q = raw(c); if (q < d) { d = q; b = c; } if (c === c1) break; } if (d > far + (step * 0.13 * L) ** 2) continue;
-      for (let st = step >> 1; st; st >>= 1) for (const c of [b - st, b + st]) if (c >= c0 && c <= c1) { const q = raw(c); if (q < d) { d = q; b = c; } } if (d > far) continue;
-      const at = c => { F.point(w, j, c, z, t, A); return (A.x - x) ** 2 + (A.y - y) ** 2; }; d = at(b); for (const dir of [-1, 1]) for (let n = 0; n < 8; n++) { const c = b + dir; if (c < c0 || c > c1) break; const q = at(c); if (q >= d) break; d = q; b = c; } // the ragged lip can sit a few columns away
-      let bc = -1, bf = 0; for (const c of [b - 1, b]) { if (c < c0 || c >= c1) continue; F.point(w, j, c, z, t, A); F.point(w, j, c + 1, z, t, B); const ex = B.x - A.x, ey = B.y - A.y, k = clamp(((x - A.x) * ex + (y - A.y) * ey) / (ex * ex + ey * ey || 1), 0, 1), q = (A.x + k * ex - x) ** 2 + (A.y + k * ey - y) ** 2; if (q <= d + 1e-12 || bc < 0) { d = q; bc = c; bf = k; } }
-      const dist = Math.sqrt(d); if (dist >= reach) continue; if (!made) { F.joints(w, z + e, t, Jz); F.joints(w, z, t + et, Jt); made = true; }
-      F.point(w, j, bc, z, t, A); F.point(w, j, bc + 1, z, t, B); const tx = B.x - A.x, ty = B.y - A.y, px = mix(A.x, B.x, bf), py = mix(A.y, B.y, bf), wu = mix(A.u, B.u, bf), wv = mix(A.v, B.v, bf);
-      F.point(w, Jz, bc, z + e, t, A); F.point(w, Jz, bc + 1, z + e, t, B); const zx = (mix(A.x, B.x, bf) - px) / e, zy = (mix(A.y, B.y, bf) - py) / e; F.point(w, Jt, bc, z, t + et, A); F.point(w, Jt, bc + 1, z, t + et, B); const mx = (mix(A.x, B.x, bf) - px) / et, my = (mix(A.y, B.y, bf) - py) / et;
+    const x0 = Math.max(j.rear, base + L * F.fetch(0, j.row, w, 0)), x1 = Math.min(j.front, base + L * F.fetch(COLS - 1, j.row, w, 0)), edge = smooth(reach, L, x - x0) * smooth(reach, L, x1 - x); if (!edge) return;
+    // Rule out blocks of columns that cannot matter: roughly how far each block's middle is, less how far its columns can be from there.
+    const D = F.atlas.data, S = F.atlas.stride, r0 = Math.floor(j.row), f = j.row - r0, w0 = (1 - w.m) * (1 - f), w1 = (1 - w.m) * f, w2 = w.m * (1 - f), w3 = w.m * f, a = F.ia * S + r0 * WIDTH * CH, b = F.ib * S + r0 * WIDTH * CH, row = WIDTH * CH, Ra = air.a.reach, Rb = air.b.reach, H = L * j.amp, ry = top - y, rag = F.ragged(w, j, z); let near = Infinity;
+    for (let q = 0; q < NB; q++) {
+      const c = Math.min(COLS - 1, q * BLOCK + 2) * CH, u = (r0 * NB + q) * 2, v = u + NB * 2, dx = base - x + L * (w0 * D[a + c] + w1 * D[a + row + c] + w2 * D[b + c] + w3 * D[b + row + c]), up = H * (w0 * D[a + c + 1] + w1 * D[a + row + c + 1] + w2 * D[b + c + 1] + w3 * D[b + row + c + 1]), dy = ry + up, bx = L * (w0 * Ra[u] + w1 * Ra[v] + w2 * Rb[u] + w3 * Rb[v]), by = H * (w0 * Ra[u + 1] + w1 * Ra[v + 1] + w2 * Rb[u + 1] + w3 * Rb[v + 1]);
+      const d = Math.sqrt(dx * dx + dy * dy), sunk = x + dx - bx < j.rear + 0.9 * L || x + dx + bx > j.front - 0.9 * L ? Math.abs(up) + by : 0, r = Math.sqrt(bx * bx + by * by) + sunk, at = rag && Math.abs(q * BLOCK - LM.tip) < 40 ? d + r : d + sunk; if (at < near) near = at; low[q] = d - r - 2 * swell; // the ragged lip, and water flattened near a joint, are not where d says, but no further off than r
+    }
+    const limit = Math.min(reach, 1.15 * (near + 2 * swell) + 0.004 * L); let n = 0, dmin = reach, last = -1;
+    for (let b = 0; b < NB; b++) if (low[b] < limit) for (let c = b * BLOCK, e = Math.min(COLS - 1, c + BLOCK); c < e; c++) {
+      const p = last === c ? B : F.point(w, j, c, z, t, A, rag), ax = p.x, ay = p.y, au = p.u, av = p.v; F.point(w, j, c + 1, z, t, B, rag); last = c + 1;
+      const ex = B.x - ax, ey = B.y - ay, l2 = ex * ex + ey * ey, k = l2 ? clamp(((x - ax) * ex + (y - ay) * ey) / l2, 0, 1) : 0, d = Math.hypot(ax + k * ex - x, ay + k * ey - y); if (d >= limit) continue; dmin = Math.min(dmin, d);
+      const o = n++ * 9; seg[o] = c; seg[o + 1] = d; seg[o + 2] = k; seg[o + 3] = ax; seg[o + 4] = ay; seg[o + 5] = ex; seg[o + 6] = ey; seg[o + 7] = au + k * (B.u - au); seg[o + 8] = av + k * (B.v - av);
+    }
+    if (dmin >= reach) return; const band = 0.15 * dmin + 0.004 * L, e = 0.01 * L, et = 0.01 * w.tu, film = 0.3 * reach, lf = Math.log1p(film / z0); let all = 0, du = 0, dv = 0, dw = 0, zc = -1; F.joints(w, z + e, t, Jz); F.joints(w, z, t + et, Jt); const rz = F.ragged(w, Jz, z + e), rt = F.ragged(w, Jt, z);
+    for (let i = 0; i < n; i++) {
+      const o = i * 9, c = seg[o], d = seg[o + 1], k = seg[o + 2], tx = seg[o + 5], ty = seg[o + 6]; if (d >= dmin + band || d >= reach) continue;
+      if (zc === c) { const a = Za; Za = Zb; Zb = a; const b = Ta; Ta = Tb; Tb = b; } else { F.point(w, Jz, c, z + e, t, Za, rz); F.point(w, Jt, c, z, t + et, Ta, rt); } F.point(w, Jz, c + 1, z + e, t, Zb, rz); F.point(w, Jt, c + 1, z, t + et, Tb, rt); zc = c + 1;
+      const px = seg[o + 3] + k * tx, py = seg[o + 4] + k * ty, zx = (mix(Za.x, Zb.x, k) - px) / e, zy = (mix(Za.y, Zb.y, k) - py) / e, mx = (mix(Ta.x, Tb.x, k) - px) / et, my = (mix(Ta.y, Tb.y, k) - py) / et;
       let nx = -ty, ny = tx, nz = ty * zx - tx * zy; const l = Math.hypot(nx, ny, nz); if (!(l > 1e-9)) continue; nx /= l; ny /= l; nz /= l;
-      const keep = edge * smooth(0, 0.5 * L, px - j.rear) * smooth(0, 0.5 * L, j.front - px), wn = keep * (1 - smooth(0, reach, dist)), film = 0.3 * reach, wt = dist < film ? keep * (1 - Math.log1p(dist / z0) / Math.log1p(film / z0)) : 0, gap = mx * nx + my * ny - (V[0] * nx + V[1] * ny + V[2] * nz), ru = wu - V[0], rv = wv - V[1], rw = -V[2], rn = ru * nx + rv * ny + rw * nz;
-      const share = (1 - smooth(0, reach, dist)) / (d + 1e-6 * L * L); all += share; // the nearest piece decides at a surface, and pieces fade in and out with distance
+      const fade = 1 - smooth(0, reach, d), keep = edge * smooth(0, 0.5 * L, px - j.rear) * smooth(0, 0.5 * L, j.front - px), wn = keep * fade, wt = d < film ? keep * (1 - Math.log1p(d / z0) / lf) : 0, gap = mx * nx + my * ny - (V[0] * nx + V[1] * ny + V[2] * nz), ru = seg[o + 7] - V[0], rv = seg[o + 8] - V[1], rw = -V[2], rn = ru * nx + rv * ny + rw * nz;
+      const share = (1 - smooth(0, band, d - dmin)) * fade * Math.hypot(tx, ty) / (d * d + 1e-7 * L * L) ** 2; all += share;
       du += share * (wn * gap * nx + wt * (ru - rn * nx)); dv += share * (wn * gap * ny + wt * (rv - rn * ny)); dw += share * (wn * gap * nz + wt * (rw - rn * nz));
     }
     if (all) { V[0] += du / all; V[1] += dv / all; V[2] += dw / all; }
@@ -131,6 +150,7 @@ export function makeWind(settings = {}, field = null) {
 
   function wind(x, y, z, t, out = new Float64Array(3)) {
     if (!field) { const q = mean(y); gusts(x, y, z, t, 0); out[0] = ca * q + g[0]; out[1] = g[1]; out[2] = sa * q + g[2]; return out; }
+    if (field.s !== made) throw new Error('wind: the field has been set again; make a new wind');
     // Which wave covers x, how far along its outline we are, and how that outline is moving. The outline fades out toward the joints with the neighbouring waves exactly as the water does.
     const F = field, { w, j } = F.owner(x, z, t), L = w.L, px = (x - j.crest) / L; let h = 0, dh = 0, label = 0, amp = 0, fall = 0;
     if (air) { const a = smooth(0, 0.9 * L, x - j.rear), b = smooth(0, 0.9 * L, j.front - x), r = j.amp * a * b; outline(air, w, j.row, px, ground); label = ground[2] * L; if (Math.abs(px) < 5.5 && r) { amp = r; fall = j.amp * (dss(0, 0.9 * L, x - j.rear) * b - a * dss(0, 0.9 * L, j.front - x)) * L; h = ground[0] * L * amp; dh = ground[1] * amp + ground[0] * fall; } }
@@ -153,4 +173,3 @@ export function makeWind(settings = {}, field = null) {
   wind.settings = s; wind.mean = mean; wind.z0 = z0; wind.ustar = ustar; wind.sigma = sigma; wind.surface = surfaceWind(s); wind.gustAt = (x, y, z, t, o = new Float64Array(3)) => { gusts(x, y, z, t, 0); o.set(g); return o; };
   return wind;
 }
-const PIECES = [[0, LM.tip, 4], [LM.tip, LM.cave, 3], [LM.cave, COLS - 1, 3]]; // top of the wave to the lip tip, underside of the lip, face and trough: each has one closest point that moves smoothly

@@ -10,7 +10,7 @@ wind(x, y, z, t, out);                                       // out[0..2] = u, v
 wind.surface                                                 // steady 10 m wind for chop and spray: u, w, knots, dir, ustar
 ```
 
-Make a new one after `setBreak()` or `field.set()`; keep and reuse `out`. `field.set()` also accepts `windDir`, `gust`, `windSeed`. Pass no field for open air with no wave.
+Make a new one after `setBreak()` or `field.set()`: the old one throws, and so do settings that are not numbers. Keep and reuse `out`. Under the water the answer means nothing: ask `contact()` first. `field.set()` also accepts `windDir`, `gust`, `windSeed`. Pass no field for open air with no wave.
 
 | Setting | Meaning |
 |---|---|
@@ -27,24 +27,25 @@ Make a new one after `setBreak()` or `field.set()`; keep and reuse `out`. `field
 - **In the tube** the air moves with the tube, down the line. This follows from volume if the tube keeps its shape. No spit when it closes.
 - **At the water** the air takes on the water's own motion, so nothing flows through and there is no slip.
 
-Air along the wave, m/s, as the face goes vertical, no gusts (u: minus is offshore):
+Air along the wave, m/s, as the face goes vertical, no gusts, two peak-widths down the line (u: minus is offshore). At Nazaré's peak the calm crest value is twice this:
 
 | | Crest speed | Calm: 2 m over crest | Calm: strongest updraught 2 m off the water | 5 m/s offshore: 2 m over crest | 5 m/s onshore: 2 m over crest |
 |---|---|---|---|---|---|
 | Teahupo'o | 14 | -6.9 | 12 | -13.7 | -0.5 |
 | Pipeline | 13 | -4.2 | 8 | -10.4 | 2.1 |
-| Mavericks | 21 | -10.9 | 13 | -18.3 | -3.5 |
-| Nazaré | 26 | -6.3 | 25 | -12.4 | 0.7 |
+| Mavericks | 21 | -10.8 | 13 | -18.3 | -3.5 |
+| Nazaré | 26 | -5.7 | 25 | -11.8 | 1.1 |
 
 ## Tested, on the present atlas (`node --test tests/wind.test.mjs`)
 
 - Mean at 10 m within 2%; spread within 10% of the ISO sea value; average 3 s gust in 10 minutes within 0.06 of the ISO factor. Up-and-down spread is half the along-wind spread, sideways 0.8.
-- Flow through the surface, 2 cm off exposed water. Until the lip lands: 95% of points under 0.2 m/s, 99% under 0.7. After: 95% under 0.7. The worst single points reach 2 to 14 m/s, at the paper-thin lip edge and in the closing tube.
-- No jumps in x, y, z or t, across wave joints too. Flow over a hill of known shape matches the exact answer.
-- Divergence, typical point: 1% of the velocity gradient in open air, 4 to 8% within 0.15 wave units of the water. Outliers push the RMS to 5 to 12% and 14 to 21%. Gusts alone have none.
-- Cost, JavaScript, busy 2.1 GHz Xeon: 1 µs with no wave, 1.4 to 4 µs above a wave, 8 to 10 µs within a few metres of it, 12 µs far out at Nazaré (finding the wave is the cost). `contact()` takes 3 to 4. First use of a break builds two tables: 60 to 190 ms and 2.5 MB. Not timed on a phone.
+- Flow through the surface, 2 cm off exposed water. Until the lip lands: 95% of points under 0.3 m/s, 99% under 0.8. After: 95% under 0.9. Single points in the closing tube reach 20 m/s.
+- No jumps in x, y, z or t: about 100,000 half-metre paths, each searched down to its steepest step, on this atlas and on one baked with changed shapes. Change is still fast near thin water: up to 16 m/s in 5 cm, above 3 m/s in under 0.1% of steps.
+- Against exact 2D flow of still air pushed by the same wave (`node tests/wind-exact.mjs`), from the crest forward: typical error 12% while the swell is smooth, 19 to 25% as it steepens, 36 to 55% from vertical to landing. **Just over the lip the updraught is then about twice too strong**: 12 for 6 m/s at Mavericks, 20 for 10 at Nazaré. Flow over a hill of known shape matches.
+- Divergence, typical point: 1% of the velocity gradient in open air, 4 to 8% within 0.15 wave units of the water. A few outliers dominate the RMS, 5 to 36% and 13 to 61% depending on the sample. Gusts alone have none.
+- Cost, JavaScript, busy 2.1 GHz Xeon: 0.9 µs with no wave, 4 to 6 µs above a wave, **17 to 23 µs right by the water**, 15 µs far out at Nazaré (finding the wave is the cost). `contact()` takes 3 to 4. First use of a break builds two tables: 60 to 360 ms and 2.7 MB; after that a new wind costs 1 ms. Not timed on a phone.
 
-**Not tested against any measurement:** speeds over an actual breaking wave. The crest speed-up is small-slope theory with a thin-wing correction, used well past its proper range; shelter size and strength are judgement, guided by the papers below.
+**Not tested against any measurement:** speeds over an actual breaking wave. The crest speed-up is small-slope theory with a thin-wing correction, used well past its proper range; shelter size and strength are judgement, guided by the papers below. In the tenth of a second when the face goes vertical the baked crest jerks forward, and the air with it (Mavericks 19, 25, 19 m/s).
 
 **Left out:** pressure on the water and wave growth, stability and thermals, cliffs and headlands, wakes of riders, spit, shear stress (gusts up and along are uncorrelated), and any speed limit: settings beyond the sliders can give hundreds of m/s.
 

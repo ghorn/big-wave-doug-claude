@@ -79,12 +79,12 @@ async function start() {
     gaps.push(gap); if (gaps.length > 120) gaps.shift(); if (state.playing) state.t += Math.min(0.1, gap / 1000) * state.speed; if (!document.hidden) gov.push(gap);
     const c0 = performance.now(); try { frame(state.t); } catch (e) { wave.hold = true; fail(e); return; } cpu.push(performance.now() - c0); if (cpu.length > 120) cpu.shift();
     if (!$('panel').hidden && now - ui > 90) { ui = now; if (state.tab === 'section') drawSection(engine, state.t, focus()); if (state.tab === 'perf') drawPerf(engine, gaps, cpu, gpu); }
-    wave.readout?.(now);
+    if (!engine.quiet) wave.readout?.(now);
   };
   requestAnimationFrame(loop);
   // The seafloor follows once the wave is on screen. Without it (an old cache, a lost connection) the bottom stays level and everything else works.
   requestAnimationFrame(() => setTimeout(async () => { try { engine.setFloor(await (window.WAVE_FLOOR ? window.WAVE_FLOOR() : loadFloor())); } catch (e) { console.warn('no seafloor', e); } floorAt = wave.frames; }));
-  wave.benchmark = async o => { engine.quiet = true; try { return await (await import('./bench.js')).benchmark(wave, o); } finally { engine.quiet = false; } };
+  wave.benchmark = async o => { const was = engine.quiet; engine.quiet = true; try { return await (await import('./bench.js')).benchmark(wave, o); } finally { engine.quiet = was; } }; // quiet: no debug views, no wind streaks
   const measure = wave.measure = async o => { const { runLab } = await import('./lab.js'); panel(false); engine.quiet = true; try { await runLab(wave, o); } finally { engine.quiet = false; } govern(); gaps = []; labels(); }; $('bench').onclick = () => measure(); if (q.has('bench')) measure({ seconds: num('bench', 3.5) || 3.5 });
 }
 // Portrait screens keep enough width to show the pocket.

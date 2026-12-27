@@ -62,4 +62,4 @@ const o = CONTACT.stride * i, height = out[o + CONTACT.y], roof = out[o + CONTAC
 
 The real seafloor, shore and rocks are drawn, above and below water. Give them to the engine with `engine.setFloor(await loadFloor())`; then `engine.floor` answers depth and collisions, and `engine.under` says whether the camera is in the water. See [Seafloor](docs/FLOOR.md).
 
-[Water velocity](docs/FLOW.md) · [Wind](docs/WIND.md) · [Seafloor](docs/FLOOR.md) · [Solver](docs/RUST.md) · [Later spots](docs/ROADMAP.md) · [Results and limits](docs/RESULTS.md) · [Sources](docs/SOURCES.md)
+[Water velocity](docs/FLOW.md) · [Wind](docs/WIND.md) · [Debug views](docs/DEBUG.md) · [Seafloor](docs/FLOOR.md) · [Solver](docs/RUST.md) · [Later spots](docs/ROADMAP.md) · [Results and limits](docs/RESULTS.md) · [Sources](docs/SOURCES.md)

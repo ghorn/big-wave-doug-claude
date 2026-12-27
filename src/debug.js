@@ -45,7 +45,7 @@ export class Views { // an engine.extras entry
   set(o) { Object.assign(this.o, o); this.stamp++; }
   toggle(k, v) { this.on[k] = v; this.stamp++; if (!v) this.drop(k); if (k === 'boxes') { this.engine.boxes = v ? [] : null; if (!v) { this.o.hold = false; this.engine.cullVp = null; } } }
   get any() { return VIEWS.some(k => this.on[k]); }
-  drop(k) { const D = this.engine.debug; for (const n of { surface: ['v:surface'], slice: ['v:slice', 'v:sliceAir', 'v:cut'], air: ['v:air'], ground: [], boxes: ['v:boxes'], probe: ['v:probe'], error: ['v:error'] }[k] || []) D.clear(n); delete this.notes[k]; if (!['surface', 'slice', 'air'].some(q => this.on[q])) { D.clear('v:ref'); this.ref = null; }
+  drop(k) { const D = this.engine.debug; for (const n of { surface: ['v:surface'], slice: ['v:slice', 'v:sliceAir', 'v:cut'], air: ['v:air'], ground: [], boxes: ['v:boxes'], probe: ['v:probe'], error: ['v:error'] }[k] || []) D.clear(n); delete this.notes[k]; if (k === 'slice') delete this.notes.sliceAir; if (!['surface', 'slice', 'air'].some(q => this.on[q])) { D.clear('v:ref'); this.ref = null; }
     const gl = this.engine.gl, free = m => { if (!m) return; gl.deleteVertexArray(m.vao); m.bufs.forEach(b => gl.deleteBuffer(b)); }; if (k === 'wires') { this.gl.wires?.forEach(free); this.gl.wires = null; } if (k === 'ground') { for (const q of ['land', 'bed', 'patch']) { free(this.gl[q]); this.gl[q] = null; } } if (k === 'slice') { free(this.gl.cut); this.gl.cut = null; } }
   // Top of the colour scale for a break: fixed, so that colours can be compared from moment to moment.
   top(F, V) { const s = Math.sqrt(G * F.L), v = hyp(...V); return round(v ? v + 0.9 * s : 1.45 * s); }

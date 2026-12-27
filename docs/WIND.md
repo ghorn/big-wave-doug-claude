@@ -1,6 +1,6 @@
 # Wind
 
-`src/wind.js` gives the air velocity anywhere, for a wing, a sail, spray and the sea surface. It is a pure function: no state, same question, same answer. Nothing in the demo calls it yet.
+`src/wind.js` gives the air velocity anywhere, for a wing, a sail, spray and the sea surface. It is a pure function: no state, same question, same answer. The wind streaks and the debug views in the demo show it: see [Debug views](DEBUG.md).
 
 ```js
 import { makeWind, windFor, typical } from './src/wind.js';

@@ -1,12 +1,12 @@
 // Wind you can see: thin soft streaks carried by wind(x, y, z, t) from src/wind.js, as fine spray or dust looks to a camera with a slow shutter.
 // How: advected on the CPU, a few hundred particles. Each one asks wind() and the water at its own steps, every STEP seconds of wave time, a little ahead of what is shown. Between two answers it follows the
-// one smooth curve (cubic Hermite) that leaves the first place at the first answer and arrives at the second place at the second, so at every step it moves exactly as wind() said. tests/windviz.test.mjs measures
+// one smooth curve (cubic Hermite) that leaves the first place at the first answer and arrives at the second place at the second, so at every step it moves exactly as wind() said. tests/debug.test.mjs measures
 // the difference in between. A streak is that path while the shutter is open: its length is speed x exposure. Nothing is smoothed or limited.
 import { windFor } from './wind.js'; import { G } from './field.js';
-// n: particles. shutter: how long it is open, as a share of the wave's own time sqrt(L / g), so 0.12 s for natural at Pipeline and 0.18 s at Nazaré; a picture of a bigger wave is taken from further off. alpha: strength. px: least thickness, CSS pixels. cm: true thickness.
-export const LEVELS = { natural: { n: 300, shutter: 0.12, alpha: 0.6, px: 1.2, cm: 1.6 }, strong: { n: 640, shutter: 0.30, alpha: 0.75, px: 1.6, cm: 2.5 } };
+// n: particles. shutter: how long it is open, as a share of the wave's own time sqrt(L / g), so 0.12 s for natural at Pipeline and 0.18 s at Nazaré; a picture of a bigger wave is taken from further off. alpha: strength. px: least thickness, CSS pixels. cm: true thickness, for a wave with L = 10 m.
+export const LEVELS = { natural: { n: 300, shutter: 0.12, alpha: 0.6, px: 1.5, cm: 1.6 }, strong: { n: 640, shutter: 0.30, alpha: 0.75, px: 1.6, cm: 2.5 } };
 export const STEP = 1 / 15, AHEAD = 4, KEEP = 16, TRAIL = 6; // steps worked out beyond the one on show, so that a streak about to touch the water has faded first; steps remembered; points along a streak
-const FADE_IN = 0.35, FADE_OUT = 0.5, LEAVE = (AHEAD - 1) * STEP, CLEAR = 0.12, NEAR = 1.2, SLIP = 0.01; // seconds; seconds; seconds of notice before the water; metres off the water, metres from the eye; metres
+const FADE_IN = 0.35, FADE_OUT = 0.5, BLUR = 0.07, LEAVE = (AHEAD - 1) * STEP, CLEAR = 0.12, NEAR = 1.2, SLIP = 0.01; // seconds; seconds; seconds of notice before the water; share of the distance to the pocket where streaks are blurred away; metres off the water, metres from the eye; metres
 const winds = new WeakMap(); export const windOf = F => { let w = winds.get(F.s); if (!w) winds.set(F.s, w = windFor(F)); return w; }; // field.set() makes new settings, and with them a new wind
 
 export class Streaks { // the particles alone, without graphics
@@ -22,7 +22,7 @@ export class Streaks { // the particles alone, without graphics
   step(i) { // one more step: predict from the last two answers and ask there; where the air changes so fast that the guess was more than SLIP off, correct it with the new answer and ask again, twice at most
     const N = this.node, k = this.last[i], a = (i * KEEP + k % KEEP) * 6, b = (i * KEEP + (k + KEEP - 1) % KEEP) * 6, two = k > this.first[i], h = c => two ? 1.5 * N[a + c] - 0.5 * N[b + c] : N[a + c], t = this.time(i, k + 1), c = (i * KEEP + (k + 1) % KEEP) * 6; let x = N[a] + STEP * h(3), y = N[a + 1] + STEP * h(4), z = N[a + 2] + STEP * h(5); this.put(i, k + 1, x, y, z, t);
     for (let n = 0; n < 2; n++) { const X = N[a] + STEP / 2 * (N[a + 3] + N[c + 3]), Y = N[a + 1] + STEP / 2 * (N[a + 4] + N[c + 4]), Z = N[a + 2] + STEP / 2 * (N[a + 5] + N[c + 5]); if (Math.hypot(X - x, Y - y, Z - z) < SLIP) break; x = X; y = Y; z = Z; this.put(i, k + 1, x, y, z, t); }
-    let gap = this.over(x, y, z, t); this.last[i] = k + 1; const was = this.gap[i], fast = STEP * Math.hypot(N[c + 3], N[c + 4], N[c + 5]); this.gap[i] = gap; 
+    let gap = this.over(x, y, z, t); this.last[i] = k + 1; const was = this.gap[i], fast = STEP * Math.hypot(N[c + 3], N[c + 4], N[c + 5]); this.gap[i] = gap;
     if (gap >= CLEAR && !this.dry(i, t - STEP, was, t, gap, fast, Math.min(gap, was) < 1 + fast ? 0 : 1)) gap = -1;
     const m = this.vp, W = m[3] * x + m[7] * y + m[11] * z + m[15], X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13];
     if (gap < CLEAR || !Number.isFinite(x + y + z)) this.stop[i] = Math.min(this.stop[i], this.time(i, k)); // gone by the last good step
@@ -32,7 +32,7 @@ export class Streaks { // the particles alone, without graphics
   spawn(i, t, aged) {
     const { cam, L } = this, R = () => this.rnd(); for (let n = 0; n < 6; n++) {
       let x, y, z; if (R() < 0.5) { z = cam.focus + (R() - 0.5) * 5 * L; x = this.F.crestX(this.w, z, t) + (R() * 3.6 - 1.5) * L; y = 1.5 * L * R() ** 1.6 - 0.1 * L; }
-      else { const u = 2 * R() - 1, v = 2 * R() - 1, d = 2.5 * (this.far / 2.5) ** R(), { r, up, f, tx, ty } = this; x = cam.eye[0] + d * (f[0] + u * tx * r[0] + v * ty * up[0]); y = cam.eye[1] + d * (f[1] + u * tx * r[1] + v * ty * up[1]); z = cam.eye[2] + d * (f[2] + u * tx * r[2] + v * ty * up[2]); if (y > 1.8 * L) continue; }
+      else { const u = 2 * R() - 1, v = 2 * R() - 1, a = Math.max(2.5, 2 * BLUR * this.focus), d = a * (this.far / a) ** R(), { r, up, f, tx, ty } = this; x = cam.eye[0] + d * (f[0] + u * tx * r[0] + v * ty * up[0]); y = cam.eye[1] + d * (f[1] + u * tx * r[1] + v * ty * up[1]); z = cam.eye[2] + d * (f[2] + u * tx * r[2] + v * ty * up[2]); if (y > 1.8 * L) continue; }
       const m = this.vp, W = m[3] * x + m[7] * y + m[11] * z + m[15]; if (W < 0.5 || Math.abs(m[0] * x + m[4] * y + m[8] * z + m[12]) > W || Math.abs(m[1] * x + m[5] * y + m[9] * z + m[13]) > W) continue;
       const k = Math.floor(t / STEP - i / this.n) - (aged ? Math.ceil(this.exposure / STEP) : 0); if ((this.gap[i] = this.over(x, y, z, this.time(i, k))) < 2 * CLEAR) continue;
       const life = 1.6 + 2.2 * R(); this.first[i] = this.last[i] = k; this.put(i, k, x, y, z, this.time(i, k)); this.born[i] = aged ? t - 0.7 * life * R() : t + this.exposure; this.dies[i] = this.born[i] + life; this.stop[i] = Infinity; return true;
@@ -55,28 +55,28 @@ export class Streaks { // the particles alone, without graphics
 }
 const S_VS = `#version 300 es
 precision highp float;layout(location=0)in vec4 a0;layout(location=1)in vec4 a1;layout(location=2)in vec4 a2;layout(location=3)in vec4 a3;layout(location=4)in vec4 a4;
-uniform mat4 uVP;uniform vec4 uPx;uniform vec3 uEye,uSun,uSunCol,uZen,uHor;uniform vec4 uS; // half canvas, pixels per CSS pixel, focal length | least pixels, metres, haze distance, brightness
+uniform mat4 uVP;uniform vec4 uPx;uniform vec3 uEye,uSun,uSunCol,uZen,uHor;uniform vec4 uS;uniform float uNear; // half canvas, pixels per CSS pixel, focal length | least pixels, metres, haze distance, brightness
 out vec2 vQ;out vec4 vC;
 void main(){vec3 p[6]=vec3[6](a0.xyz,vec3(a0.w,a1.xy),vec3(a1.zw,a2.x),a2.yzw,a3.xyz,vec3(a3.w,a4.xy));int i=gl_VertexID>>1;float side=float(gl_VertexID&1)*2.-1.;gl_Position=vec4(2,2,2,1);vQ=vec2(0);vC=vec4(0);if(a4.z<.003)return;
  vec4 A=uVP*vec4(p[max(i-1,0)],1),B=uVP*vec4(p[min(i+1,5)],1),C=uVP*vec4(p[i],1);if(A.w<.2||B.w<.2||C.w<.2)return;vec2 d=(B.xy/B.w-A.xy/A.w)*uPx.xy;float l=length(d);d=l>1e-3?d/l:vec2(1,0);
  float px=uS.y*uPx.w/C.w,w=max(px,uS.x*uPx.z),thin=min(1.,px/w);vec3 V=p[i]-uEye;float dist=length(V);V/=dist; // thinner than a pixel means fainter, not thicker
  vec3 c=mix(uHor,uZen,.35)*.8+uSunCol*(.16+1.1*pow(max(dot(V,uSun),0.),7.)); // the light of the sky, and brighter against the sun, as mist is
- vC=vec4(c,a4.z*uS.w*mix(.45,1.,thin)*exp(-dist/uS.z)*smoothstep(${NEAR.toFixed(1)},${(NEAR * 3).toFixed(1)},dist));vQ=vec2(side,float(i)/5.);gl_Position=vec4(C.xy+vec2(-d.y,d.x)*side*(w+.5*uPx.z)/uPx.xy*C.w,C.zw);}`;
+ vC=vec4(c,a4.z*a4.w*uS.w*mix(.62,1.,thin)*exp(-dist/uS.z)*smoothstep(uNear,uNear*3.,dist));vQ=vec2(side,float(i)/5.);gl_Position=vec4(C.xy+vec2(-d.y,d.x)*side*(w+.5*uPx.z)/uPx.xy*C.w,C.zw);}`;
 const S_FS = `#version 300 es
 precision highp float;in vec2 vQ;in vec4 vC;out vec4 o;uniform float uExp;
 vec3 tone(vec3 c){c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
-void main(){float q=1.-vQ.x*vQ.x,a=vC.a*q*q*smoothstep(0.,.55,vQ.y)*smoothstep(1.,.86,vQ.y);if(a<.002)discard;o=vec4(tone(vC.rgb)*a,a);}`;
+void main(){float q=1.-vQ.x*vQ.x,a=vC.a*q*q*smoothstep(0.,.6,vQ.y)*smoothstep(1.,.75,vQ.y);if(a<.002)discard;o=vec4(tone(vC.rgb)*a,a);}`;
 export class WindViz { // engine.extras entry
   constructor(engine, level) { this.streaks = new Streaks(level); this.shown = 0; this.engine = engine; this.tmp = new Float64Array(6); }
   set(level) { this.streaks.set(level); }
   frame(e, t, cam, vp) {
     this.shown = 0; if (e.under || !cam.wave) return; const F = e.field, S = this.streaks, gl = e.gl, W = e.canvas.width, H = e.canvas.height, ty = Math.tan(cam.fov * Math.PI / 360), tx = ty * W / H, sub = (a, b) => a.map((v, i) => v - b[i]), nm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); }, cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     const f = nm(sub(cam.target, cam.eye)), r = nm(cr(f, [0, 1, 0])), up = cr(r, f), pocket = Math.hypot(cam.wave ? F.crestX(cam.wave, cam.focus, t) - cam.eye[0] : 0, cam.focus - cam.eye[2]), c0 = performance.now();
-    const shown = S.update(F, t, cam, vp, { f, r, up, tx, ty, far: Math.max(5 * F.L, 1.4 * pocket) }), out = S.out, o = this.tmp; let n = 0; if (!shown) return;
-    for (let i = 0; i < S.n; i++) { const a = S.strength(i, t); if (!a) continue; for (let k = 0; k < TRAIL; k++) { S.at(i, t - S.exposure * (1 - k / (TRAIL - 1)), o); out[n * 20 + k * 3] = o[0]; out[n * 20 + k * 3 + 1] = o[1]; out[n * 20 + k * 3 + 2] = o[2]; } out[n * 20 + 18] = a; n++; }
+    const shown = S.update(F, t, cam, vp, { f, r, up, tx, ty, far: Math.max(5 * F.L, 1.4 * pocket), focus: pocket }), out = S.out, o = this.tmp; let n = 0; if (!shown) return;
+    for (let i = 0; i < S.n; i++) { const a = S.strength(i, t); if (!a) continue; for (let k = 0; k < TRAIL; k++) { S.at(i, t - S.exposure * (1 - k / (TRAIL - 1)), o); out[n * 20 + k * 3] = o[0]; out[n * 20 + k * 3 + 1] = o[1]; out[n * 20 + k * 3 + 2] = o[2]; } out[n * 20 + 18] = a; out[n * 20 + 19] = 0.3 + 0.7 * ((i * 0.618034) % 1) ** 2; n++; }
     this.ms = performance.now() - c0; this.shown = n; const P = this.program ||= e.program(S_VS, S_FS, []), u = P.u, L = e.L, dpr = W / (e.canvas.clientWidth || W); gl.useProgram(P.p); if (!this.vao) { this.vao = gl.createVertexArray(); this.buf = gl.createBuffer(); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); for (let i = 0; i < 5; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 80, i * 16); gl.vertexAttribDivisor(i, 1); } }
     gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); if (this.size !== out.byteLength) { gl.bufferData(gl.ARRAY_BUFFER, out.byteLength, gl.DYNAMIC_DRAW); this.size = out.byteLength; } gl.bufferSubData(gl.ARRAY_BUFFER, 0, out, 0, n * 20);
-    gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform4f(u.uPx, W / 2, H / 2, dpr, H / 2 / ty); gl.uniform4f(u.uS, S.q.px / 2, S.q.cm / 200, 40 * F.L, S.q.alpha); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, L.sun); gl.uniform3fv(u.uSunCol, L.sunCol); gl.uniform3fv(u.uZen, L.zen); gl.uniform3fv(u.uHor, L.hor); gl.uniform1f(u.uExp, e.exposure);
+    gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform4f(u.uPx, W / 2, H / 2, dpr, H / 2 / ty); gl.uniform4f(u.uS, S.q.px / 2, S.q.cm / 200 * F.L / 10, 60 * F.L, S.q.alpha); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, L.sun); gl.uniform3fv(u.uSunCol, L.sunCol); gl.uniform3fv(u.uZen, L.zen); gl.uniform3fv(u.uHor, L.hor); gl.uniform1f(u.uExp, e.exposure); gl.uniform1f(u.uNear, Math.max(NEAR, BLUR * pocket)); // what is close to the lens is too far out of focus to show
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 12, n); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
   }
   free() { const gl = this.engine.gl; if (this.vao) { gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.buf); gl.deleteProgram(this.program.p); } this.vao = this.program = null; this.size = 0; }

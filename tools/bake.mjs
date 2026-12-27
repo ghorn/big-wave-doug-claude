@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { COLS, META, WIDTH, ROWS, ROW_V, ROW_T, LM, rowOf, tauOf, T_POST } from '../src/layout.js';
 import { SECTIONS, PROFILE } from './sections.mjs';
+import { solveFlow } from './flow.mjs'; import { encodeFlow } from '../src/flow.js';
 import { Worker, isMainThread, workerData, parentPort } from 'worker_threads';
 import { fileURLToPath } from 'url';
 const root = new URL('..', import.meta.url), CH = 8; // X Y u v | label thickness skyLo skyHi
@@ -143,6 +144,7 @@ function bake(sec) {
       put(r, i, 2, ut * gx - un * gy); put(r, i, 3, ut * gy + un * gx);
     }
   }
+  const flow = solveFlow({ get, put, td, contact: ic, bedX: [meta.bed.xs - xV, meta.bed.xe - xV], reef: meta.bed.reef, moved: reshaped(pr) }); // water velocity that fits these shapes
   // Water thickness behind each point, and the interval of open sky in the section plane.
   const RAYS = 36;
   for (let r = 0; r < ROWS; r++) {
@@ -164,7 +166,7 @@ function bake(sec) {
   }
   // While the tube shuts, thickness and open sky jump from one column to the next. Spread the jump over a few rows and columns, or it draws the mesh.
   for (let n = 0; n < 6; n++) for (const c of [5, 6, 7]) for (let r = ROW_T + 2; r < ROWS - 1; r++) for (let i = 1; i < COLS - 1; i++) { const k = 0.25 * ss(ROW_T + 1, ROW_T + 8, r); put(r, i, c, mix(get(r, i, c), 0.5 * (get(r, i - 1, c) + get(r, i + 1, c)), k)); put(r, i, c, mix(get(r, i, c), 0.5 * (get(r - 1, i, c) + get(r + 1, i, c)), k)); }
-  return { out, info: { key: sec.key, td, tTube: Tt, contact: ic, crestAtBreak: get(ROW_V, META, 1), tauStart: -tv, reef: meta.bed.reef, slope: sec.slope, energyDrift: meta.energyDrift, massDrift: meta.massDrift / meta.mass0, frames: meta.frames, wallSeconds: meta.wallSeconds } };
+  return { out, flow, info: { key: sec.key, td, reshaped: !!reshaped(pr), bed: [meta.bed.xs - xV, meta.bed.xe - xV], tTube: Tt, contact: ic, crestAtBreak: get(ROW_V, META, 1), tauStart: -tv, reef: meta.bed.reef, slope: sec.slope, energyDrift: meta.energyDrift, massDrift: meta.massDrift / meta.mass0, frames: meta.frames, wallSeconds: meta.wallSeconds } };
 }
 if (!isMainThread) parentPort.postMessage(bake(workerData)); else {
 const t0 = performance.now(), secs = SECTIONS.filter(s => existsSync(new URL(`build/${s.key}.json`, root)) || (console.log('missing', s.key), false));
@@ -174,6 +176,7 @@ for (const b of baked) for (let i = 0; i < b.out.length; i++) { const c = i % CH
 const N = WIDTH * ROWS * CH, q = new Uint16Array(N * baked.length);
 baked.forEach((b, s) => { for (let c = 0; c < CH; c++) for (let x = 0; x < WIDTH; x++) { let prev = 0; for (let r = 0; r < ROWS; r++) { const v = Math.round((b.out[(r * WIDTH + x) * CH + c] - lo[c]) / (hi[c] - lo[c]) * 65535); q[s * N + (c * WIDTH + x) * ROWS + r] = (v - prev) & 65535; prev = v; } } });
 const { gzipSync } = await import('zlib'); writeFileSync(new URL('data/sections.bin.gz', root), gzipSync(Buffer.from(q.buffer), { level: 9 }));
+writeFileSync(new URL('data/flow.bin.gz', root), gzipSync(encodeFlow(baked.map(b => b.flow)), { level: 9 }));
 writeFileSync(new URL('data/sections.json', root), JSON.stringify({ version: 1, lo, hi, sections: baked.map(b => b.info) }, null, 1));
 console.log(baked.length, 'sections', (q.byteLength / 1e6).toFixed(2), 'MB raw', (gzipSync(Buffer.from(q.buffer), { level: 9 }).length / 1e6).toFixed(2), 'MB gzip', ((performance.now() - t0) / 1000).toFixed(1) + 's');
 for (const b of baked) console.log(b.info.key, 'td', b.info.td.toFixed(3), 'crest', b.info.crestAtBreak.toFixed(3), 'contact col', b.info.contact);

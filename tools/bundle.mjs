@@ -2,14 +2,15 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'fs'; 
 const r = f => readFileSync(new URL('../' + f, import.meta.url)), mods = readdirSync(new URL('../src', import.meta.url)).filter(f => f.endsWith('.js')), map = {};
 for (const m of mods) map['wave/' + m] = 'data:text/javascript;base64,' + Buffer.from(r('src/' + m).toString().replace(/(from\s*|import\s*\(\s*)(['"])\.\/([\w.-]+\.js)\2/g, '$1$2wave/$3$2')).toString('base64');
-const info = JSON.stringify(JSON.parse(r('data/sections.json'))), bin = r('data/sections.bin.gz').toString('base64'), floorInfo = JSON.stringify(JSON.parse(r('data/floor.json'))), floorBin = r('data/floor.bin.gz').toString('base64');
+const info = JSON.stringify(JSON.parse(r('data/sections.json'))), bin = r('data/sections.bin.gz').toString('base64'), flow = r('data/flow.bin.gz').toString('base64'), floorInfo = JSON.stringify(JSON.parse(r('data/floor.json'))), floorBin = r('data/floor.bin.gz').toString('base64');
 const boot = `<script type="importmap">${JSON.stringify({ imports: map })}</script>
 <script type="text/plain" id="atlas">${bin}</script>
+<script type="text/plain" id="flow">${flow}</script>
 <script type="text/plain" id="floor">${floorBin}</script>
 <script type="module">
 import { decodeAtlas } from 'wave/atlas.js'; import { decodeFloor } from 'wave/floor.js';
 const unpack = async id => new Response(new Blob([Uint8Array.from(atob(document.getElementById(id).textContent), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-window.WAVE_ATLAS = async () => decodeAtlas(${info}, await unpack('atlas'));
+window.WAVE_ATLAS = async () => decodeAtlas(${info}, await unpack('atlas'), await unpack('flow'));
 window.WAVE_FLOOR = async () => decodeFloor(${floorInfo}, await unpack('floor'));
 import('wave/app.js');
 </script>`;

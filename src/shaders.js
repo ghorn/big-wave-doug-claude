@@ -43,7 +43,7 @@ uniform vec4 uKind[3];                   // tan dx limit fast: how this wave bre
 uniform vec4 uRide[3];                   // dir reach after wedge
 const float BEND2=${f(BEND * BEND)};const int META=${META};const float CREST=${f(LM.crest)},TIP=${f(LM.tip)},CAVE=${f(LM.cave)},TOE=${f(LM.toe)},LAST=${f(COLS - 1)};
 struct J{float m,lag,away,te,tau,xr,shift,amp,open,push,life,thin,rise,row,crest,front,rear;vec4 meta;};
-struct Prev{float crest,xr,open,te,foam;};
+struct Prev{float crest,xr,open,te,foam,tau;};
 float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}${KELP_GLSL}
 ${LINEUP_GLSL}
 ${SLAB_GLSL}float softmin(float a,float b,float k){float d=abs(a-b)/k;return min(a,b)-k*log(1.+exp(-d));}
@@ -77,8 +77,14 @@ J clock(int k,float z){vec4 w=uW[k],v=uV[k];J j=clockLite(k,z);j.meta=vec4(blend
  return j;}
 // How white the water still is: fades with the break clock, or with the surge where there is one.
 float white(J j,float from,float to,float from0){return max(1.-ss(from,to,j.tau-from0),uB4.z>0.?.9*ss(2.,3.,j.te)*ss(0.,.4,j.push)*ss(uB4.x-1.,uB4.x+1.,j.tau):0.);}
+// How long foam lies where a wave has been: until well after the next one has gone by, as it is the water that carries it, not the wave. A surge has its own clock.
+float lying(J j){return uB4.z>0.?white(j,9.,14.,0.):1.-ss(17.,27.,j.tau);}
+// Foam is only left where the wave was still white when it went by, ago units of its clock before now: the clock of a dead wave runs on, and a white edge ran on with it to the beach.
+float laid(float tau,float ago){return uB4.z>0.?1.:1.-ss(11.5,14.5,tau-ago);}
+// A broken wave is white for as long as it stands: its crest height j.meta.y goes from .12 m to .03, a front two to three times as tall Without this the foam was gone while there were still metres of it, and it rolled in as a dark green step.
+float stands(J j,float td){return uB4.z>0.?0.:.95*ss(.03,.12,uW[1].y*j.amp*j.meta.y)*ss(.4,1.4,j.te-td);}
 Prev prevClock;
-J joints(float z){J j=clock(1,z),p=clock(0,z);j.meta.zw=blendUV(META,j.row,j.m);prevClock=Prev(p.crest,p.xr,p.open,p.te,white(p,9.,14.,0.));j.front=.5*(j.crest+p.crest);j.rear=.5*(j.crest+clock(2,z).crest);return j;}
+J joints(float z){J j=clock(1,z),p=clock(0,z);j.meta.zw=blendUV(META,j.row,j.m);prevClock=Prev(p.crest,p.xr,p.open,p.te,lying(p),p.tau);j.front=.5*(j.crest+p.crest);j.rear=.5*(j.crest+clock(2,z).crest);return j;}
 float chop(vec2 p,float n,out vec2 g){float h=0.,k=exp2(-n);g=vec2(0);for(int i=0;i<2;i++){vec4 q=uRx[i]*p.x*k+uRz[i]*p.y+uRp[i]+n*(2.1*(vec4(0,1,2,3)+4.*float(i))+1.),c=cos(q)*uRa[i];h+=dot(sin(q),uRa[i]);g+=vec2(dot(c,uRx[i])*k,dot(c,uRz[i]));}return h;} // n: which copy, see src/relief.js
 float fade(J j,float x){return j.life/j.rise*ss(0.,.8*(j.crest-j.rear),x-j.rear)*ss(0.,.8*(j.front-j.crest),j.front-x);}
 struct P{vec2 p;float row,label,m,sway;};
@@ -126,7 +132,7 @@ float rowAt(float k){float k3=k*k*k;return uGrid.x+uGrid.y*(GRID_A*k+GRID_B*k3)+
 Row rowOfZ(float z){Row r;J j=joints(z);vec4 w=uW[1],v=uV[1];float L=w.y,e=.02*L,tq=w.x*sqrt(9.81*L)/L,tb=j.tau*1.5;r.j=j;r.e=clock(1,z+e);r.e.front=j.front+r.e.crest-j.crest;r.e.rear=j.rear+r.e.crest-j.crest;
  r.torn=ragged(z,j.te,L,v.y,v.z);r.tornE=ragged(z+e,r.e.te,L,v.y,v.z);r.late=.42*vn2(vec2(z*2.3/L+v.y*3.,v.y))+.16*vn2(vec2(z*7.9/L,v.y+4.));r.rag=.25+1.05*vn2(vec2(z*1.7/L+v.y,tq*.55))+.6*vn2(vec2(z*5.3/L,tq*1.1+3.));
  r.tongue=r.n=r.m=r.air=0.;if(uB2.x>0.){r.tongue=.62*vn2(vec2(z*2.6/L+v.y,tb))+.38*vn2(vec2(z*6.1/L-v.y,tb*1.7+9.));r.n=vn2(vec2(z*3.1/L+v.y*5.,tq*.35));r.m=vn2(vec2(z*9./L,v.y+tq*.8));}if(uB1.x>0.)r.air=vn2(vec2(z*3.1/L+v.y,w.x*.6));
- r.white=white(j,7.,12.5,v.z);r.old=white(j,9.,14.,0.);r.lead=atlas1(META,j.row,j.m).y;return r;}
+ r.white=max(white(j,7.,12.5,v.z),stands(j,v.z));r.old=lying(j);r.lead=atlas1(META,j.row,j.m).y;return r;}
 `;
 const ROW_GRID = `const float GRID_A=${f(GRID[0])},GRID_B=${f(GRID[1])},GRID_C=${f(GRID[2])};uniform vec4 uGrid; // zc inner rowStep foamLife
 `;
@@ -135,18 +141,20 @@ ${SURFACE}
 ${NOISE}
 ${ROW_GRID}${ROW}
 uniform int uRow;out vec4 o;void main(){Row r=rowOfZ(rowAt((gl_FragCoord.x-.5)*uGrid.z-1.));J j=r.j,e=r.e;Prev p=prevClock;int i=int(gl_FragCoord.y)-uRow;
- o=i==0?vec4(j.m,j.lag,j.away,j.te):i==1?vec4(j.tau,j.xr,j.shift,j.amp):i==2?vec4(j.open,j.push,j.life,j.rise):i==3?vec4(j.row,j.crest,j.front,j.rear):i==4?j.meta:i==5?vec4(p.crest,p.xr,p.open,p.te):i==6?vec4(p.foam,r.torn,r.tornE,r.late):i==7?vec4(e.m,e.lag,e.away,e.te):i==8?vec4(e.xr,e.shift,e.amp,e.meta.x):i==9?vec4(e.crest,r.rag,r.tongue,r.lead):i==10?vec4(r.n,r.m,r.air,r.white):vec4(r.old,j.thin,e.thin,0);}`;
+ o=i==0?vec4(j.m,j.lag,j.away,j.te):i==1?vec4(j.tau,j.xr,j.shift,j.amp):i==2?vec4(j.open,j.push,j.life,j.rise):i==3?vec4(j.row,j.crest,j.front,j.rear):i==4?j.meta:i==5?vec4(p.crest,p.xr,p.open,p.te):i==6?vec4(p.foam,r.torn,r.tornE,r.late):i==7?vec4(e.m,e.lag,e.away,e.te):i==8?vec4(e.xr,e.shift,e.amp,e.meta.x):i==9?vec4(e.crest,r.rag,r.tongue,r.lead):i==10?vec4(r.n,r.m,r.air,r.white):vec4(r.old,j.thin,e.thin,p.tau);}`;
 const ROW_READ = `
 uniform highp sampler2D uRows;uniform int uRow;
 #define ROWT(n) texelFetch(uRows,ivec2(x,uRow+n),0)
 Row readRow(float k){int x=int((k+1.)/uGrid.z+.5);Row r;J j,e;vec4 a=ROWT(0);j.m=a.x;j.lag=a.y;j.away=a.z;j.te=a.w;a=ROWT(1);j.tau=a.x;j.xr=a.y;j.shift=a.z;j.amp=a.w;a=ROWT(2);j.open=a.x;j.push=a.y;j.life=a.z;j.rise=a.w;a=ROWT(3);j.row=a.x;j.crest=a.y;j.front=a.z;j.rear=a.w;j.meta=ROWT(4);
  a=ROWT(5);prevClock.crest=a.x;prevClock.xr=a.y;prevClock.open=a.z;prevClock.te=a.w;a=ROWT(6);prevClock.foam=a.x;r.torn=a.y;r.tornE=a.z;r.late=a.w;e=j;a=ROWT(7);e.m=a.x;e.lag=a.y;e.away=a.z;e.te=a.w;a=ROWT(8);e.xr=a.x;e.shift=a.y;e.amp=a.z;e.meta.x=a.w;a=ROWT(9);e.crest=a.x;r.rag=a.y;r.tongue=a.z;r.lead=a.w;
- a=ROWT(10);r.n=a.x;r.m=a.y;r.air=a.z;r.white=a.w;a=ROWT(11);r.old=a.x;j.thin=a.y;e.thin=a.z;e.front=j.front+e.crest-j.crest;e.rear=j.rear+e.crest-j.crest;r.j=j;r.e=e;return r;}
+ a=ROWT(10);r.n=a.x;r.m=a.y;r.air=a.z;r.white=a.w;a=ROWT(11);r.old=a.x;j.thin=a.y;e.thin=a.z;prevClock.tau=a.w;e.front=j.front+e.crest-j.crest;e.rear=j.rear+e.crest-j.crest;r.j=j;r.e=e;return r;}
 `;
 export const WATER_VS = `#version 300 es
 ${SURFACE}
 ${NOISE}
 const float COARSE=.04;
+// Where the foam of a wave begins, d metres in from the line it broke on. At first that is a line; the water stirs it, and in seconds it is ragged and wide.
+float begins(float d,float L,float age,vec2 p){float q=uB4.z>0.?0.:ss(1.,7.,age);if(q>0.&&d<5.*L)d-=q*2.6*L*vn2(p*.9/L);return ss(0.,L*(1.+1.6*q),d);}
 ${ROW_GRID}${ROW}in vec2 aG;                              // column code, alongshore parameter
 uniform mat4 uVP;uniform vec3 uEye;
 uniform vec4 uFr;                        // torn edge of the lip, see src/fringe.js
@@ -173,7 +181,7 @@ void main(){
  if(c>=0.&&c<=LAST&&post>-.05-uB2.z&&reefOn>0.){
   // ragged alongshore: pb delays the whitening, rg sets how far each tongue of foam runs ahead
   pb-=R.late;if(c>TIP)rg=R.rag;
-  float outer=ss(CREST-10.,TIP,c)*(1.-ss(TIP+2.,TIP+8.,c)),cyy=j.meta.w*L*j.amp;
+  float outer=ss(CREST-10.,TIP,c)*(1.-ss(TIP+2.,TIP+8.,c)),cyy=j.meta.w*L*j.amp,top=j.meta.y*L*j.amp;
   float pc=pb+uB2.z;body=outer*ss(-.02,.75,pc+.5*uB2.z*(R.rag-.9)-.30*(1.-.8*uB2.z)*(TIP-c)/(TIP-CREST));seam=ss(.02,.30,length(vec2(dist,pos.y-cyy))/L);
   if(c>CAVE)body=max(body,ss(-.06,.35,pb)*exp(-pow(max(0.,dist)/(L*(.20+.06*min(post,3.))*rg),2.))*ss(-.25*L,-.02*L,dist));
   if(c>CAVE&&uB2.x>0.){lead=R.lead+uBy.y*12.*max(0.,R.tongue-.36)*ss(.2,1.,post); // tongues of foam run out along the foot and are left behind, new ones all the time
@@ -181,6 +189,7 @@ void main(){
   if(c>CAVE&&uBw.z>0.)body=max(body,min(1.,uBw.z)*ss(-.03,.10,post)*(1.-ss(3.,5.,post))*ss(-.10,-.02,dist/L)*(1.-ss(.40,.50+.12*rg,dist/L))); // the roller of src/billows.js is white from the moment of the landing
   float collapse=ss(.9-.45*uBw.z,1.9-.7*uBw.z,pb);if(c>TIP)body=max(body,collapse*(1.-ss(CAVE+6.,CAVE+14.+20.*rg,c)));
   if(c>CAVE){body=max(body,ss(-.04,.16,mix(post,pb,.3))*(1.-ss(3.,5.5,post))*max(ss(.004,.03+.05*rg,pos.y/L),ss(.02,.06+.03*rg,(pos.y-cyy)/L)*(1.-ss(.3,.45+.3*rg,dist/L)))*ss(-.05*L,.03*L,dist)*.9);film=.78*max(ss(-.06,.6,pb),min(1.,uBw.z)*ss(-.05,.08,post))*exp(-pow(max(0.,dist)/(L*(.55+.10*min(post,4.))*rg),2.))*reefOn*(1.-ss(5.,11.,post));} // thrown water is white, also down in the trough where the lip landed; a thin film runs out ahead of it
+  if(c>TIP&&uB4.z<=0.)body=max(body,ss(3.,6.,post)*ss(.04,.16+.22*rg,pos.y/max(top,.05))); // later on the whole front of what still stands, down to a ragged foot
   if(c<=CREST)body=max(body,ss(.6-.55*uB2.z,2.0-1.1*uB2.z,pc)*exp(-pow(dC/(-.55),2.)*(1.+5.*uB2.z)));else if(c<=TIP)body=max(body,.92*ss(.9-.75*uB2.z,2.4-1.5*uB2.z,pc+.6*uB2.z*(R.rag-.9))); // uB2.z: how much sooner a wave that spills is white from the crest down
   body*=reefOn*R.white;
  }
@@ -193,9 +202,9 @@ void main(){
  if(uB1.x>0.&&c>=0.&&c<=LAST)feather=max(feather,min(1.,uB1.x)*.85*exp(-pow((c-TIP)/(c<TIP?12.:9.+14.*ss(-1.,.3,j.te)),2.))*ss(-1.9,-.3,j.te)*reefOn*(1.-ss(.4,1.,post))*(.35+.65*R.air)); // onshore wind: the crest crumbles before it throws
  if(uKind[1].z<2.&&c>=0.&&c<=LAST){float s=(z-w.w)/(1.7*L),low=mix(TIP+2.,CAVE+16.,ss(.4,3.5,j.tau));feather=max(feather,exp(-s*s)*ss(CREST-6.,CREST+6.,c)*(1.-ss(low-16.,low,c))*ss(-.1,.5,j.tau)*(1.-ss(2.5,5.5,j.tau)));} // a wave that only caps: a patch of foam at the peak slides part way down and dies
  // time since whitewater last passed this patch of water, from this wave or the one before it; both strips of a joint use the same formula
- float ownAge=(j.crest-pos.x)/cb,own=ss(0.,L,pos.x-j.xr-.3*L)*ss(.4,1.2,post)*reefOn;
- Prev pj=prevClock;float Lp=uW[0].y,pAge=(pj.crest-label)/(.72*sqrt(9.81*Lp)),pr=ss(0.,Lp,label-pj.xr-.3*Lp)*(1.-ss(.25,.75,pj.open))*ss(.4,1.2,pj.te-uV[0].z);
- float resid=max(own*exp(-max(ownAge,0.)/uGrid.w)*ss(-.34*L,-.06*L,j.crest-pos.x)*R.old,pr*exp(-max(pAge,0.)/uGrid.w)*step(j.crest-.2*L,pos.x+1e-3)*pj.foam);
+ float ownAge=(j.crest-pos.x)/cb,own=begins(pos.x-j.xr-.3*L,L,ownAge,vec2(pos.x,z))*ss(.4,1.2,post)*reefOn;
+ Prev pj=prevClock;float Lp=uW[0].y,pAge=(pj.crest-label)/(.72*sqrt(9.81*Lp)),pr=begins(label-pj.xr-.3*Lp,Lp,pAge,vec2(label,z))*(uB4.z>0.?(1.-ss(.25,.75,pj.open))*ss(.4,1.2,pj.te-uV[0].z):(1.-ss(.0,.6,pj.open))*ss(.4,mix(1.2,9.,ss(2.,6.,pAge)),pj.te-uV[0].z-(pj.open>0.?5.*vn2(vec2(label,z)*1.3/Lp)*ss(2.,6.,pAge):0.)));
+ float resid=max(own*exp(-max(ownAge,0.)/uGrid.w)*ss(-.34*L,-.06*L,j.crest-pos.x)*R.old*laid(j.tau,max(ownAge,0.)/w.z),pr*exp(-max(pAge,0.)/uGrid.w)*step(j.crest-.2*L,pos.x+1e-3)*pj.foam*laid(pj.tau,max(pAge,0.)/uW[0].z)*(1.-(uB4.z>0.?0.:.9)*(1.-ss(.9*L,1.9*L,pos.x-j.crest))*ss(-3.5,-1.5,j.te)*(1.-ss(0.,1.,post)))); // the last: a wave about to throw draws the water before it up its face, and the foam of the wave before is pulled thin
  // Nazare: waves of the same train broke here before those two, and their foam is still about: a grey skin, thinner with each. The sum of all of them, if they come .77 of a foam life apart
  float skin=0.;if(uB2.x>0.)skin=.85*max(ss(0.,1.4*L,pos.x-j.xr-.1*L)*reefOn*exp(-max(ownAge,0.)/uGrid.w)*ss(-.34*L,-.06*L,j.crest-pos.x),ss(0.,1.4*Lp,label-pj.xr-.1*Lp)*(1.-ss(.25,.75,pj.open))*exp(-max(pAge,0.)/uGrid.w)*(1.-ss(0.,.9,(j.crest-.2*L-pos.x)/max(j.crest-.2*L-j.rear,1.)))); // it rides over a wave that has not broken yet, and is gone where the next strip begins, which knows nothing of it
 ${SLAB_VS}${FRINGE_VS} if(uOuter.y>.5)resid*=1.-ss(L*3.,L*14.,pos.x-j.crest);
@@ -209,6 +218,7 @@ ${SLAB_VS}${FRINGE_VS} if(uOuter.y>.5)resid*=1.-ss(L*3.,L*14.,pos.x-j.crest);
  float bump=0.,sd=dx+ss(CREST-4.,CREST+10.,c)*(j.meta.y*L*j.amp-p.p.y*(c>CAVE&&uB2.x<=0.?.25:1.)),roll=0.,xs=pos.x;vec2 pw=vec2(1);
   // Each wave leaves the water about L further in. Texture coordinates count those shifts, so foam and ripples stay put when the next strip takes over.
  float Lf=uB1.w*uB1.w/${f(C0 * C0 * 9.81)},tex=label-Lf*v.w-(1.-kk)*(dx<0.?Lf+L*aux0.x:ss(TOE,LAST,c)*L*aux0.x);
+ if(uB4.z<=0.&&post>2.)tex=mix(label-L*aux0.x-Lf*(v.w+1.-ss(-2.5*L,1.5*L,dx)),tex,ss(0.,.12,j.life)); // the count goes up at the crest. On a wave that has sunk away nothing hides it there: two thin lines, like a ladder on the flat water. So it is spread out
  vH=skin;if(resid>.004||uB2.x>0.)pw=mix(pw,vec2(vn2(vec2(tex,z)*.62/Lf),vn2(vec2(z,tex)*1.7/Lf)),uB2.x>0.?1.:ss(.004,.25,resid));  // slow noise: patches of open water between the foam, and the warp of its texture
  if(body>.02){
   roll=ss(-.34*L,-.02*L,dx)*(1.-ss(-.04*L,.24*L,dist-lead*L)*ss(.7,1.6,post));
@@ -395,7 +405,7 @@ ${SLAB_FACE} vec2 wk=vec2(0);float wfoam=0.;
  if(!IF_FOAM){f2=FOAM;f3=FOAM;}else{if(foamy)f2=fine(uFoam,uv.yx*fl*2.7+.4,ux.yx*fl*2.7,uy.yx*fl*2.7,FOAM);
  if(foamy||face>0.&&uT.w>.5)f3=textureGrad(uFoam,uv*fl*9.,ux*fl*9.,uy*fl*9.);}
  float lace=clamp(f1.r*.72+f2.r*.34*f1.b+.08*f3.g,0.,1.);float D=max(clamp(vF.x*(.9+.25*uT.w)*(.62+.55*f1.b)*mix(.16,1.12,pn),0.,1.),shore*(.45+.5*f1.b));air.yzw*=(1.-.9*ss(-4.,-1.5,vS.z)*vR.z*ss(CREST-10.,CREST,vS.x))*ss(.8,2.5,depth); // none on a face about to throw, or in the shallows
- float foam=ss(1.02-D,1.30-D*.85,lace+.12)*ss(0.,.12,D)*(LEAN>0?max(ss(LEAST,.17,most),ss(.004,.05,shore)):1.);/* gone before the reads stop at LEAST: cut off there, whole white patches vanished within four frames */
+ float foam=ss(1.02-D,1.30-D*.85,lace+.12)*ss(0.,.12,D)*(LEAN>0?max(ss(LEAST,.17,most),ss(.004,.05,shore)):1.)*(uT.w>.5?1.:max(mix(.5,1.,ss(.15,.65,vF.x)),ss(.004,.05,shore)));/* old foam is thin: water shows through it. The line before: gone before the reads stop at LEAST: cut off there, whole white patches vanished within four frames */
  if(vF.y>.021){vec2 q=vUV.yx/uM.z,ex=ux.yx/uM.z,ey=uy.yx/uM.z;const vec2 a=vec2(.7,.30),b=vec2(2.1,.75); // the lip: torn foam stretched along the throw
   if(uSl.x<=0.)foam=max(foam,.95*ss(0.,.34,min(vF.y,1.)*.82-1.+hex(uFoam,q*a+.1,ex*a,ey*a,FOAM).a*.55+hex(uFoam,q*b+.4,ex*b,ey*b,FOAM).r*.55+(f3.r-.3)*.35));
   if(vF.y>.9){const vec2 e=vec2(3.1,.42),g=vec2(1.15,.24);q+=vec2(.10,.35)*(d2.xy-.5)+vec2(.10,.25)*(d1.xy-.5);float w=clamp((vF.y-1.)*2.5,0.,1.),s=hex(uFoam,q*e+.7,ex*e,ey*e,FOAM).a*.55+hex(uFoam,q*g+.4,ex*g,ey*g,FOAM).a*.55;foam=mix(foam,mix(mix(.12,.36,w),.97,ss(.40,.82,s*1.15+w*.50-.36)),ss(.95,1.12,vF.y));}} // Nazare's curtain: white at the top and along the torn edge, in between dark water shows through broken streaks. As one veil with streaks 40 to 1 it was a pleated cloth

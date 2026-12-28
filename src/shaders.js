@@ -227,7 +227,7 @@ ${SLAB_VS}${FRINGE_VS} if(uOuter.y>.5)resid*=1.-ss(L*3.,L*14.,pos.x-j.crest);
  gl_Position=uVP*vec4(pos,1);}
 `;
 export const WATER_ROWS = WATER_VS.replace('//ROWS', ROW_READ).replace('/*row*/rowOfZ(z)/**/', 'readRow(k)');
-import { SKY_FN, CLOUD_FS, CLOUD_READ } from './clouds.glsl.js'; export { SKY_FN }; export const CLOUDS_FS = CLOUD_FS(NOISE);
+import { SKY_FN, SKY_BASE, CLOUD_FS, CLOUD_READ } from './clouds.glsl.js'; export { SKY_FN }; export const CLOUDS_FS = CLOUD_FS(NOISE);
 export const TONE = `
 vec3 tone(vec3 c){c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
 vec3 onFoam(vec3 s){return mix(s,dot(s,vec3(.3,.5,.2))*vec3(1.10,1.21,1.32),.75*smoothstep(-.1,.25,(s.b-s.r)/max(s.b,1e-3)));} // the light of the sky as white water in shade gives it back: most of what falls there has been on sunlit foam, spray, cloud and sea before, so it is far less blue than the sky
@@ -237,7 +237,7 @@ in vec2 aP;out vec2 vP;void main(){vP=aP;gl_Position=vec4(aP,1.,1.);}`;
 export const SKY_FS = `#version 300 es
 precision highp float;in vec2 vP;out vec4 o;uniform mat4 uInv;uniform float uExp;uniform highp sampler2D uEnv;uniform vec3 uDeep,uScat,uFar; // uFar: height of the eye, distance and power of the haze over the water
 ${NOISE}${SKY_FN}${CLOUD_READ}${TONE}${LAYER}
-void main(){vec4 a=uInv*vec4(vP,1,1);vec3 d=normalize(a.xyz/a.w);vec3 c=cloudsRead(d,skyBase(d));float m=max(dot(d,uSun),0.);c+=uSunCol*exp(-7.*cloudK)*(1.-closed())*(6.*smoothstep(.99993,.99999,m)+.5*pow(m,1500.));if(d.y<-.002){float az=atan(d.z,d.x)*.15915494+.5;c=textureLod(uEnv,vec2(az,.50382),1.5).rgb;
+void main(){vec4 a=uInv*vec4(vP,1,1);vec3 d=normalize(a.xyz/a.w);vec3 c=cloudsRead(d,skyBase(d));float m=max(dot(d,uSun),0.);c+=uSunCol*exp(-7.*cloudK)*(1.-closed())*(6.*smoothstep(.99993,.99999,m)+.5*pow(m,1500.));if(d.y<-.002){float az=atan(d.z,d.x)*.15915494+.5;c=skyBase(normalize(vec3(d.x,.012,d.z)));
  if(uFar.x>0.){vec3 light=mix(uHor,uZen,.45)+uSunCol*(.35+.65*max(uSun.y,0.));float F=.02+.255*pow(1.+d.y,2.62);
   c=mix(mix(uDeep*(.35+light)+uScat*light*.07,textureLod(uEnv,vec2(az,asin(min(-d.y,1.))*.31830989+.5),5.6).rgb,F),c,1.-exp(-pow(uFar.x/-d.y*layer(0.,uFar.x,150.)/uFar.y,uFar.z)));}}
  o=vec4(tone(c),1);}`; // past the end of the water, and where two strips of it do not quite meet: a flat rough sea as WATER_FS would draw it, in the same haze. The sun's disc is seen through the cloud in front of it: a thick one leaves only the glow
@@ -305,6 +305,7 @@ uniform vec4 uSl,uFr;                    // the heavy lip, see src/slab.js, and 
 uniform highp sampler2D uEnv,uWake;uniform sampler2D uDet,uFoam,uBil,uRip;uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uDeep,uScat,uAbs;uniform vec4 uM; // murk swash L wind
 uniform float uDisc;                     // how much of the sun is seen: 1, less behind a cloud (src/skymap.js), 0 where the sky is closed
 uniform vec4 uT;                         // time, haze, debug mode, 1 for Nazare's thick white water
+uniform vec4 uB2;                        // z: spill, as in SURFACE
 uniform float uCurtain;                  // how much the thrown lip is falling water and the face glass (breaks.js)
 uniform vec4 uWk;                        // wake patch: x0 z0 1/size on
 uniform vec3 uOut;uniform vec4 uThru;    // light on the outside of a landed curtain | what a curtain of usual thickness lets into the tube, glass: how smooth the face is
@@ -322,6 +323,7 @@ SIDES(sides,hex)
 SIDES(sides2,fine)
 float lumps(vec3 p,vec3 x,vec3 y,vec3 s,float k,out vec3 g){if(IF_FOAM)return sides2(p,x,y,s,k,g);g=vec3(0);return .52;} // the small ones
 vec3 env(vec3 d,float lod){return textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),lod-1.).rgb;}  // the map is 512x256; lods are quoted for 1024x512
+${SKY_BASE}
 vec3 envUp(vec3 d,float lod){vec3 c=env(d,lod);float w=ss(.80,.975,d.y);if(w>0.)c=mix(c,.25*(c+env(vec3(-d.x,d.y,-d.z),lod)+env(vec3(-d.z,d.y,d.x),lod)+env(vec3(d.z,d.y,-d.x),lod)),w);return c;} // straight up all directions meet in one point, but the blurred map has a colour for each: a hard line down a steep face
 void main(){
 /*rim*/${FRINGE_FS}/*rim*/ vec3 gx=dFdx(vPos),gy=dFdy(vPos);vec4 qx=dFdx(vQ),qy=dFdy(vQ);vec2 ux=dFdx(vUV.xy),uy=dFdy(vUV.xy); // gradients taken outside the branches below
@@ -416,13 +418,13 @@ ${SLAB_LIP}${CURTAIN_LIP}
  if(body2>.02){float ka=fk*1.5,kc=ka*2.9,run=.5*sqrt(9.81*uM.z)*t;vec3 s=pow(abs(normalize(vG)),vec3(5));s=max(s/(s.x+s.y+s.z)-(LEAN>0?.2:.08),0.);s/=s.x+s.y+s.z; // read from the three sides, or steep lumps would draw the tile out into streaks. The water runs forward with the wave (.72 sqrt(gL)) and .5 sqrt(gL) faster, and down the front at that
   if(vQ.z>.02){vec3 p=vec3(vQ.y-2.44*run,vPos.y+run,uv.y),x=vec3(qx.y,gx.y,ux.y),y=vec3(qy.y,gy.y,uy.y);b1=vQ.z*sides(p,x,y,s,ka,G1);b2=vQ.z*lumps(p+3.,x,y,s,kc,G2);G1*=vQ.z;G2*=vQ.z;}
   if(vQ.z<.98){vec3 p=vec3(vQ.y,vPos.y,uv.y),x=vec3(qx.y,gx.y,ux.y),y=vec3(qy.y,gy.y,uy.y),a,b;b1+=(1.-vQ.z)*sides(p+5.,x,y,s,ka,a);b2+=(1.-vQ.z)*lumps(p+9.,x,y,s,kc,b);G1+=(1.-vQ.z)*a;G2+=(1.-vQ.z)*b;}
-  crag=(.45+.55*ss(.16,.66,b1))*(.35+.65*ss(.12,.62,b2));
+  crag=(.45+.55*ss(.16,.66,b1))*(.35+.65*ss(.12,.62,b2));if(uB2.z>0.){crag*=mix(1.,ss(-.1,1.,crag),uB2.z);body2-=.09*(1.-ss(TIP,TIP+2.,vS.x))*(1.-ss(.3,1.,vS.y));} // a wave that spills: its lip is a heap of lumps, not a sheet: deeper hollows, a broken edge
   hgt=clamp((vF.z*.36+b1*.40+b2*.24-.28)*2.,0.,1.);thick=ss(1.02-body2*1.35,1.28-body2*1.35,hgt);G1=(G1*ka+G2*kc*.40)*50.;}
  if(veil>0.){float w=ss(.2,.8,f1.b);vec3 g=(uScat*vec3(3.6,2.6,2.4)+.008)*exp(-uAbs*(.4+1.6*w))*(skyA*.75+uSunCol*(.35+1.1*vs*vs))*(.72+.5*d2.b);c=mix(c,g+refl*F*.5,.85*veil);}
  if(IF_FOAM&&foamy&&foam>.004){float by=exp(-dist/(.4*uM.z))*(1.-ss(.02,.2,vF.y));foam*=mix(1.,(.22+.78*ss(.10,.50,f3.r+.45*(d3.b-.5)))*(.80+.30*f3.g),by);} // foam lying on the water is a net of bubbles: a few steps from the eye its holes are wide enough to see, and without them a patch is a white sheet
  float all=max(foam,thick);
  if(all>.004){
-  vec3 Nb=N*(back?-1.:1.),Ts=normalize(vT-Nb*dot(vT,Nb)+vec3(1e-5,0,0)),Zs=normalize(vec3(0,0,1)-Nb*Nb.z);vec3 fn=normalize(Nb-(G1-Nb*dot(G1,Nb))*uM.z*mix(.024,.018,uT.w)*thick-(lb.y*Ts+lb.x*Zs));
+  vec3 Nb=N*(back?-1.:1.),Ts=normalize(vT-Nb*dot(vT,Nb)+vec3(1e-5,0,0)),Zs=normalize(vec3(0,0,1)-Nb*Nb.z);vec3 fn=normalize(Nb-(G1-Nb*dot(G1,Nb))*uM.z*mix(.024,.018,uT.w)*(1.+2.3*uB2.z)*thick-(lb.y*Ts+lb.x*Zs));
   if(vS.x>143.&&vS.x<172.)crag=mix(crag,.9,.6*thick*ss(143.,147.,vS.x)*(1.-ss(164.,172.,vS.x))*(1.-ss(.6,1.2,vS.y)));float sl2=dot(fn,uSun),fd2=ss(-.45,1.,sl2),ao=mix(1.,mix(mix(uSl.x>0.?.62:.40,.60,uT.w),1.08,crag),thick)*(.36+.64*lb.z),low=mix(1.,(.46+.54*ss(-.02,.36,vS.w+.3*(vF.z-.4)))*(.70+.40*ss(.1,.7,vF.z)),uT.w*thick*ss(.1,.6,vS.y)); // Nazare: the lit side of the wall is its top and the heads of the lumps; below and between them it is in blue-grey shade
   float hid=thick*ss(143.,147.,vS.x)*(1.-ss(164.,172.,vS.x))*ss(.60,1.10,vS.y)*(1.-ss(3.4,4.8,vS.y));ao*=1.-hid*(.34-.30*ss(.10,.50,vS.w));low*=1.-.35*hid; // behind the crowd of src/crowd.js: what is seen between its heads is a hollow, in shade
   float lipf=max(ss(.05,.4,vF.y),uT.w<.5&&vS.x<CAVE&&vS.x>CREST&&vS.z>0.?body2:0.);if(uCurtain>0.&&uT.w<.5&&vF.y>0.)lipf=max(lipf,ss(TIP-1.,TIP+1.5,vS.x)*(1.-ss(CAVE-24.,CAVE-4.,vS.x))*(1.-ss(.3,1.,vS.y))); /* the thin foam under a clear lip has the same light as the thick at its edge */ rq=min(rq,1.-.8*body2*ss(TIP,TIP+2.,vS.x)*(1.-ss(CAVE-24.,CAVE-4.,vS.x)));float inn=lipf*max(back&&vS.x<TIP-2.?1.:0.,ss(TIP-2.,TIP+4.,vS.x))*(1.-ss(.3,1.,vS.y))*(uSl.x>0.?ss(.04,.26,abs(dot(normalize(vN),V))):1./* a sheet on its edge: single pixels of its dark side past a fold were a dotted seam */),ambF=mix(amb,max(amb,.62),ss(.0,.5,vS.y));ambF=mix(mix(ambF,.25*amb,cv),mix(1.15,.46+.40*(1.-rq),inn),max(lipf,.45*uT.w*thick));vec3 wet=mix(uScat*.9+vec3(.42,.50,.52),vec3(.92,.94,.95),mix(1.,ss(-.75,.45,hgt),thick*(uSl.x>0.?.35:1.))); // hollows show the water between the bubbles; under Mavericks' heavy lip the foam is too thick for that
@@ -434,7 +436,7 @@ ${SLAB_LIP}${CURTAIN_LIP}
   if(uSl.x>0.)fc=mix(fc,dot(fc,vec3(.3,.5,.2))*mix(vec3(.98,1.,1.03),mix(hr,uSunCol/max(dot(uSunCol,vec3(.3,.5,.2)),1e-3),.4),warm*(1.-high))*(.72+.42*lb.z),lipf*(1.-inn))*mix(1.,(.42+.58*vE)*(.45+.75*lb.z),inn); // under it: darker the further in
   if(mouth>0.)fc=mix(fc,dot(fc,vec3(.3,.5,.2))*vec3(.80,1.,1.03)*mix(.16,.38,ss(.3,1.3,vS.y))*(.45+1.1*f2.a),mouth);
   c=mix(c,fc,all*mix((.52+.42*f2.r)*(1.-(.28+.22*grey)*uT.w*(1.-lipf)),.985,max(thick,uSl.x>0.?lipf:max(mass,.9*inn))));}
- float fog=1.-exp(-pow(dist*layer(0.,uEye.y,150.)/(uM.z*mix(260.,105.,uT.y)),1.35));vec3 fd=normalize(vec3(-V.x,.012,-V.z));if(LEAN==0||fog>.003)c=mix(c,env(fd,2.5+4.5*ss(.45,.95,V.y)),clamp(fog,0.,1.)); // haze seen straight down is lit from all round: read by compass direction, it drew a star under the eye
+ float fog=1.-exp(-pow(dist*layer(0.,uEye.y,150.)/(uM.z*mix(260.,105.,uT.y)),1.35));if(LEAN==0||fog>.003){float dn=ss(.45,.95,V.y);vec3 hz=skyBase(normalize(vec3(-V.x,.012,-V.z)));if(dn>0.)hz=mix(hz,skyBase(normalize(vec3(uSun.z,.012,-uSun.x))),dn);c=mix(c,hz,clamp(fog,0.,1.));} // the haze has the sky's own colour, not that of land behind it; seen straight down it is lit from all round, so there it is that of the sky across from the sun
  if(uT.z>.5){vec3 q=vec3(.12);if(uT.z<1.5)q=vS.y>0.?mix(vec3(.95,.93,.85),vec3(.75,.35,.2),ss(0.,8.,vS.y)):(vS.z>0.?vec3(.1,.85,.65):mix(vec3(.05,.12,.3),vec3(.1,.5,.8),ss(-6.,0.,vS.z)));
   else if(uT.z<2.5){vec2 g=abs(fract(uv/(.25*uM.z))-.5);q=mix(vec3(.05,.3,.45),vec3(.95),ss(.44,.48,max(g.x,g.y)));}
   else q=vec3(1.-clamp(th/(.6*uM.z),0.,1.),amb,sunv);c=q*(.45+.65*max(n.y*.5+.5,0.));}

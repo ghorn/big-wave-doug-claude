@@ -18,7 +18,7 @@ export function turned(S, kind, { rise = false, gas = true } = {}) { const foil 
 export const SCHEMES = {
   one: {
     name: 'One thumb', idea: 'Point your weight', kinds: ['surf', 'surffoil', 'lie'], thumbs: 1,
-    teach: { surf: ['Slide left or right: he turns that way', 'Slide up to stand tall, down to crouch'], surffoil: ['Slide left or right: he turns that way', 'Slide {N} to climb, {M} to sink'], lie: ['Slide left or right: he turns that way', 'Slide down to brake with the legs'] },
+    teach: { surf: ['Slide left or right: he turns that way', 'Slide up to stand, down to crouch'], surffoil: ['Slide left or right: he turns that way', 'Slide {N}: nose up, he climbs'], lie: ['Slide left or right: he turns that way', 'Slide down to brake with the legs'] },
     learn: { lie: ['lean', 'brake'], surf: ['lean', 'fore'], surffoil: ['lean', 'height'] }, ends: { lie: [pad('Body', ['Nose', 'Brake'])], surf: [pad('Board', C)], surffoil: [pad('Board', N)] },
     map(b, o, m, c, dt, out) {
       if (c.kind === 'lie') { const down = Math.max(0, -b.y); out.roll = b.x; out.fore = b.y > 0 ? b.y : -0.4 * down; out.crouch = 0.35 + 0.65 * down; out.twist = 0.5 * b.x * (1 - down); return; } // braking: both legs down and his weight back. The inner leg helps him turn
@@ -31,7 +31,7 @@ export const SCHEMES = {
     map(b, o, m, c, dt, out) { out.roll = b.x; out.fore = b.y; out.crouch = o.y < 0 ? 0.35 - 0.65 * o.y : 0.35 - 0.35 * o.y; out.twist = o.x; } },
   three: {
     name: 'Body and power', idea: 'One thumb rides, one pulls the wing in', kinds: ['wing'], thumbs: 2, axes: [2, 1],
-    teach: { wing: ['Hold the {o} thumb {P}: the wing pulls', '{B} thumb: sideways turns, {N} climbs'] },
+    teach: { wing: ['Hold the {o} thumb {P}: the wing pulls', '{B} thumb: sideways turns, {N}: nose up'] },
     learn: { wing: ['pull', 'lean'] }, ends: { wing: [pad('Board', N), only('Wing', P)] }, power: true,
     map(b, o, m, c, dt, out) {
       out.roll = b.x; out.fore = b.y; out.sheet = sheetOf(o, m, dt); out.crouch = 0.35 - 0.35 * o.y; out.twist = 0.5 * b.x; // pulling in also braces him low, so one stroke pumps wing and legs together
@@ -47,7 +47,7 @@ export const SCHEMES = {
     } },
   hips: {
     name: 'Hips and shoulders', idea: 'Experimental: one thumb below the waist, one above', kinds: ['surf', 'surffoil'], thumbs: 2, axes: [2, 2], arms: true,
-    teach: { surf: ['{B} thumb: sideways to lean and turn', '{O} thumb: sideways to twist the shoulders', '{O} thumb: down to crouch, up to stand tall'], surffoil: ['{B} thumb: sideways to turn, up to fly {U}', '{O} thumb: sideways to twist the shoulders', 'Quick strokes with the {o} thumb: pump'] },
+    teach: { surf: ['{B} thumb: sideways to lean and turn', '{O} thumb: sideways to twist the shoulders', '{O} thumb: down to crouch, up to stand'], surffoil: ['{B} thumb: sideways to turn, up to fly {U}', '{O} thumb: sideways to twist the shoulders', 'Quick strokes with the {o} thumb: pump'] },
     learn: { surf: ['lean', 'twist', 'crouch'], surffoil: ['lean', 'twist', 'stroke'] }, ends: { surf: [pad('Hips', F), pad('Shoulders', C)], surffoil: [pad('Hips', H), pad('Shoulders', C)] },
     map(b, o, m, c, dt, out) {
       m.arm = clamp((m.arm ?? 0) + (o.on ? dt / 0.15 : -dt / 0.4), 0, 1); out.roll = b.x; out.fore = b.y; out.twist = mix(0.6 * b.x, o.x, m.arm); out.crouch = 0.35 - 0.6 * o.y;
@@ -66,7 +66,7 @@ export const SCHEMES = {
     } },
   look: {
     name: 'Look and lean', idea: 'Experimental: pick where to go; the body works out how', kinds: ['surf', 'surffoil'], thumbs: 2, axes: [2, 2],
-    teach: { surf: ['{O} thumb sideways: look there, and the board goes there', '{B} thumb: up is weight forward, down is back', '{O} thumb: down to crouch, up to stand tall'], surffoil: ['{O} thumb sideways: look there, and the board goes there', '{B} thumb: up to fly {U}, down to fly {D}', 'Quick strokes with the {o} thumb: pump'] },
+    teach: { surf: ['{O} thumb sideways: look there, and the board goes there', '{B} thumb: up is weight forward, down is back', '{O} thumb: down to crouch, up to stand'], surffoil: ['{O} thumb sideways: look there, and the board goes there', '{B} thumb: up to fly {U}, down to fly {D}', 'Quick strokes with the {o} thumb: pump'] },
     learn: { surf: ['look', 'fore', 'crouch'], surffoil: ['look', 'height', 'stroke'] }, ends: { surf: [pad('Body', F), pad('Look', C)], surffoil: [pad('Body', H), pad('Look', C)] },
     map(b, o, m, c, dt, out) {
       out.roll = 0.6 * b.x; out.fore = b.y; out.crouch = 0.35 - 0.5 * o.y;

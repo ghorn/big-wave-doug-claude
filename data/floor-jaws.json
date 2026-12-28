@@ -1,0 +1,54 @@
+{
+ "version": 1,
+ "detail": 0.02,
+ "coarse": 4,
+ "warning": "Not for navigation.",
+ "sources": {
+  "usace": {
+   "credit": "US Army Corps of Engineers (USACE), JALBTCX: 2013 NCMP topobathy lidar, Maui, 1 m, local mean sea level (NOAA Digital Coast 9337)",
+   "licence": "US Government data",
+   "url": "https://www.fisheries.noaa.gov/inport/item/64845"
+  },
+  "cudem": {
+   "credit": "NOAA NCEI: CUDEM 1/9 arc-second, Hawaii, 2021 (NOAA Digital Coast 9428), beyond the lidar, deeper than 25 m",
+   "licence": "US Government data",
+   "url": "https://coast.noaa.gov/htdata/raster2/elevation/NCEI_ninth_Topobathy_Hawaii_9428/"
+  }
+ },
+ "breaks": {
+  "jaws": {
+   "place": "Peʻahi (Jaws), Maui",
+   "zero": "mean sea level",
+   "cell": "1 m lidar",
+   "x": 139.97,
+   "growth": "algae",
+   "tile": {
+    "style": "pits",
+    "grain": 0,
+    "seed": 21
+   },
+   "source": "usace",
+   "layers": [
+    {
+     "name": "reef",
+     "x0": -700,
+     "z0": -640,
+     "cell": 4,
+     "w": 336,
+     "h": 306,
+     "step": 0.1
+    },
+    {
+     "name": "cliff",
+     "x0": 156,
+     "z0": -140,
+     "cell": 2,
+     "w": 126,
+     "h": 271,
+     "step": 0.05,
+     "blend": 10
+    }
+   ]
+  }
+ }
+}

@@ -4,7 +4,7 @@
 const RATE = 30, MODES = ['stand', 'prone', 'kneel', 'tow', 'swim', 'fallen'], clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, f) => a + (b - a) * f;
 // [path, how many numbers, q for a rotation]
 const CORE = [['board.p', 3], ['board.q', 4, 'q'], ['rider.com', 3], ['rider.lean', 1], ['rider.crouch', 1], ['rider.twist', 1], ['rider.feet.0', 3], ['rider.feet.1', 3], ['wing.p', 3], ['wing.q', 4, 'q'], ['wing.sheet', 1]];
-export const REPLAY_CAMERAS = { channel: 'From the channel', drone: 'From a drone' };
+export const REPLAY_CAMERAS = { channel: 'Boat', drone: 'Drone', close: 'Close' };
 
 // The wave under a pose at time t: which way it breaks, its size, and the lowest place for an eye there. Works with WaveField.
 export function waveOf(field, t, pose) { const p = pose.board.p, { w } = field.owner(p[0], p[2], t); return { dir: w.dir, L: w.L, clear: (x, z) => Math.max(field.layers(x, z, t)[0].y + 0.09 * w.L, field.bottom(x, z) + 1.7) }; }
@@ -35,11 +35,13 @@ export function createReplay(seconds = 12, { extra = [] } = {}) {
       const near = f < 0.5 ? a : b; out.wing = wing; for (const { keys, n: m, at, q } of F) { if (m === 1) { put(out, keys, at4(at)); continue; } let v = get(out, keys); if (!v) put(out, keys, v = new Array(m).fill(0)); const s = q ? side(b, at) : 1, s0 = q ? side(E, at) : 1, s3 = q ? side(G, at) : 1; let l = 0; for (let j = 0; j < m; j++) { v[j] = at4(at + j, s, s0, s3); l += v[j] * v[j]; } if (q) { l = Math.sqrt(l) || 1; for (let j = 0; j < 4; j++) v[j] /= l; } }
       if (!W[near]) out.wing = null; out.mode = MODES[M[near]]; return out;
     },
+    // close: from the same boat through a longer lens, for what he does on the board.
     // channel: a boat that stays where it is, past the place where the ride ended, with a long lens. drone: flies along, in front of the face and above it.
     camera(name, pose, wave = {}, aspect = 1.25) {
-      const dir = wave.dir || 1, L = clamp(wave.L || 8, 3, 40), c = n ? calm(now, name === 'channel' ? 0.35 : 0.8) : [...pose.rider.com]; let eye;
-      if (name === 'channel') { if (!view || view.dir !== dir) { const e = n ? calm(replay.end, 0) : c; view = { dir, eye: [e[0] + Math.max(1.6 * L, 12), Math.max(0.22 * L, 2.5), e[2] + dir * Math.max(3 * L, 25)] }; } eye = [...view.eye]; } else eye = [c[0] + Math.max(2 * L, 14), c[1] + Math.max(1.5 * L, 10), c[2] + dir * Math.max(0.9 * L, 7)];
+      const dir = wave.dir || 1, L = clamp(wave.L || 8, 3, 40), c = n ? calm(now, name === 'drone' ? 0.8 : 0.35) : [...pose.rider.com]; let eye;
+      if (name !== 'drone') { if (!view || view.dir !== dir) { const e = n ? calm(replay.end, 0) : c; view = { dir, eye: [e[0] + Math.max(1.6 * L, 12), Math.max(0.22 * L, 2.5), e[2] + dir * Math.max(3 * L, 25)] }; } eye = [...view.eye]; } else eye = [c[0] + Math.max(2 * L, 14), c[1] + Math.max(1.5 * L, 10), c[2] + dir * Math.max(0.9 * L, 7)];
       const least = wave.clear?.(eye[0], eye[2]); if (Number.isFinite(least)) eye[1] = Math.max(eye[1], least); const far = Math.hypot(eye[0] - c[0], eye[1] - c[1], eye[2] - c[2]);
+      if (name === 'close') return { eye, target: c, fov: 2 * Math.atan(((aspect < 1 ? 3 : 2) + 0.05 * L) / far) * 180 / Math.PI };
       const fov = name === 'channel' ? clamp(2 * Math.atan((0.55 * L + 1.5) / far) * 180 / Math.PI, 6, 60) : 44;
       return { eye, target: c, fov: aspect >= 1.25 || !(aspect > 0) ? fov : Math.max(fov, Math.min(78, 2 * Math.atan(Math.tan(fov * Math.PI / 360) * 1.25 / aspect) * 180 / Math.PI)) };
     }

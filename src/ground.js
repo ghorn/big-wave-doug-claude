@@ -4,10 +4,12 @@ import { cover } from './floor.js'; import { finish } from './steps.js'; import 
 // Lines of the mesh along x and z in the map's own axes, as [from, to, step]: fine where the shore is. They stop at the map's edge, where src/coast.js takes over, point for point.
 // wet: height the swash keeps dark, metres. green: plants grow shoreward of map x = green[0] and above green[1] metres. Both assumed, not surveyed.
 // beds: a cliff of level beds: their mean thickness, the height where soil lies on the rock, how far hard beds stand out, how high the sea has undercut the foot; metres, estimated from descriptions. Drawn only: the shape one can touch stays the survey's.
+// dry: takes the place of FIT.dry, for a place with much rough ground of which only the cliff is ever near.
 export const GROUNDS = {
   teahupoo: { x: [[-80, 200, 4], [210, 690, 10], [700, 1000, 10]], z: [[-700, -310, 10], [-300, 100, 4], [110, 800, 10]], wet: 0.6, green: [-1e4, 1.3] },
   pipeline: { x: [[20, 211, 3.5]], z: [[-380, 449, 5]], wet: 1.3, green: [204, 4.5] },
   mavericks: { x: [[177, 307, 6], [309, 487, 1.5], [491, 673, 5]], z: [[-598, -395, 6], [-389, -211, 9], [-205, -41, 1.5], [-35, 235, 9]], wet: 2.2, green: [-1e4, 17] },
+  jaws: { x: [[-60, 140, 8], [148, 404, 3], [412, 640, 6]], z: [[-440, -148, 6], [-142, 398, 3], [404, 580, 6]], wet: 3, green: [-1e4, 9], dry: 0.1 },
   steamer: { x: [[-60, 64, 4], [66, 430, 2], [434, 680, 4]], z: [[-400, -204, 4], [-200, 248, 2], [252, 592, 5]], wet: 1.1, green: [-1e4, 5], beds: [0.55, 7.6, 0.3, 1.5] },
   nazare: { x: [[570, 765, 7], [771, 1000, 3], [1010, 1100, 10]], z: [[-1000, 90, 10], [99, 420, 3]], wet: 3, green: [-1e4, 9] },
 };
@@ -33,7 +35,7 @@ export function* landMeshSteps(floor) {
   // Right-angled triangles halved until FIT holds, as in src/coast.js; the grid is filled up to whole blocks. The outer lines stay whole for the far land to join.
   const w = Math.ceil((nx - 1) / BLOCK) * BLOCK + 1, t = Math.ceil((nz - 1) / BLOCK) * BLOCK + 1, err = new Float32Array(w * t);
   const flat = k => Math.abs(h[k] - h[k + nx + 1]) < Math.abs(h[k + 1] - h[k + nx]), mid = new Float32Array(nx * nz); for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const k = j * nx + i; mid[k] = flat(k) ? (h[k] + h[k + nx + 1]) / 2 : (h[k + 1] + h[k + nx]) / 2; } // which diagonal a whole square gets, and the height in its middle
-  const miss = (y, m) => { if (m < LOW) return y < LOW ? 0 : (y - LOW) / 0.1; const deep = Math.min(-y, -m); return Math.abs(y - m) / (FIT.dry + (deep > 0 ? FIT.wet * deep : 0)); };
+  const miss = (y, m) => { if (m < LOW) return y < LOW ? 0 : (y - LOW) / 0.1; const deep = Math.min(-y, -m); return Math.abs(y - m) / ((c.dry ?? FIT.dry) + (deep > 0 ? FIT.wet * deep : 0)); };
   const looks = (k, d) => { const p = (k - d) * 4, q = (k + d) * 4, deep = Math.max(0, -h[k]); let e = 0; for (let n = 0; n < 4; n++) e = Math.max(e, Math.abs(s[k * 4 + n] - (s[p + n] + s[q + n]) / 2)); return h[k] < LOW ? 0 : e / (FIT.looks * (1 + 4 * deep)); };
   // The worst miss at the points and middles under a triangle with its right angle at k, legs of n steps of du and dv.
   const under = (k, du, dv, n, e) => { const y = h[k], a = (h[k + n * du] - y) / n, b = (h[k + n * dv] - y) / n, c = Math.min(0, du) + Math.min(0, dv); for (let v = 0; v <= n && e <= 1; v++) for (let u = 0, q = k + v * dv; u + v <= n; u++, q += du) { const m = y + u * a + v * b; let x = miss(h[q], m); if (x > e) e = x; if (u + v < n && (x = miss(mid[q + c], m + (a + b) / 2)) > e) e = x; } return e; };
@@ -61,6 +63,19 @@ export function boxSeen(m, b) { let out = 63; for (let c = 0; c < 8 && out; c++)
 
 // Buildings. Where they stand is from the map; their sizes are assumed. x and z are in the wave's axes.
 // Nazaré: the fort of São Miguel on the tip of the headland, with the red lighthouse on its roof. Pillar Point's station is past the edge of Mavericks' map: src/plants.js.
+const CLOTH = [[0.03, 0.04, 0.07], [0.35, 0.33, 0.30], [0.25, 0.05, 0.04], [0.05, 0.10, 0.16], [0.03, 0.03, 0.03], [0.30, 0.22, 0.08]], SKIN = [[0.45, 0.27, 0.18], [0.20, 0.11, 0.07], [0.33, 0.19, 0.12]];
+// Somebody who stands and watches from afar: number i of the crowd, h(i, k) his numbers between 0 and 1.
+function person(x, y, z, i, h) { const t = 0.92 + 0.14 * h(i, 4), top = CLOTH[Math.floor(6 * h(i, 5))], legs = CLOTH[Math.floor(3 * h(i, 6))], skin = SKIN[Math.floor(3 * h(i, 7))];
+  return [['box', x, z, y - 0.1, y + 0.86 * t, 0.09, 0.15, 0, legs], ['box', x, z, y + 0.84 * t, y + 1.46 * t, 0.12, 0.20, -0.02, top], ['box', x, z, y + 1.46 * t, y + 1.54 * t, 0.05, 0.05, 0, skin], ['tube', x, z, y + 1.52 * t, y + 1.74 * t, 0.075, 0.09, i % 3 ? skin : top]]; }
+// Jaws on a day of big waves: people along the rim of the cliff and the trucks they came in, on the bare ground behind them. The rim is the survey's; who stands where is invented, the same every time.
+function onTheCliff(g) {
+  const out = [], h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }, rim = z => { let x = 660; while ((g(x, z) < 30 || g(x + 4, z) - g(x, z) > 1.2) && x < 860) x++; return x; };
+  const back = z => Math.max(rim(z - 1.5), rim(z), rim(z + 1.5)), paint = [[0.45, 0.45, 0.44], [0.30, 0.31, 0.32], [0.05, 0.05, 0.055], [0.22, 0.03, 0.025], [0.04, 0.08, 0.16], [0.40, 0.37, 0.30]], tyre = [0.02, 0.02, 0.02], glass = [0.03, 0.04, 0.05];
+  for (let i = 0; i < 58; i++) { const spot = [4, 77, 142, 162, 182, 203, 225][Math.floor(7 * h(i >> 2, 1))], z = spot + 7 * (h(i, 2) - 0.5) + 6 * (h(i >> 2, 8) - 0.5), x = back(z) + 1 + 4 * h(i, 3) ** 2; out.push(...person(x, g(x, z), z, i, h)); }
+  for (let i = 0; i < 15; i++) { const z = 6 + 15.5 * i + 5 * h(i, 11), x = back(z) + 17 + 7 * h(i, 12), y = g(x, z), c = paint[Math.floor(6 * h(i, 13))], up = h(i, 14) < 0.65; // noses to the sea. A box has its sides along the axes, so all are parked straight
+    out.push(['box', x, z, y + 0.42, y + 1.0, 2.55, 0.92, 0, c], ['box', x + (up ? -0.45 : 0.35), z, y + 1.0, y + 1.5, up ? 0.85 : 1.65, 0.80, 0.12, glass], ['box', x + (up ? -0.45 : 0.35), z, y + 1.5, y + 1.6, up ? 0.8 : 1.6, 0.78, 0, c]); for (const a of [-1.6, 1.6]) for (const b of [-0.85, 0.85]) out.push(['box', x + a, z + b, y - 0.05, y + 0.68, 0.34, 0.12, 0, tyre]); }
+  return out;
+}
 // What stands along the edge of the cliff at Steamer Lane: a pipe railing, a flight of concrete steps down to the water, and people who watch, at rest. Placed by eye along the surveyed edge; the same ones every time.
 function alongCliff(g) {
   const out = [], pipe = [0.20, 0.19, 0.17], stone = [0.30, 0.28, 0.25], edge = z => { let x = 60; while (g(x, z) < 7.8 && x < 480) x++; return x + 2.5; }, h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -70,12 +85,11 @@ function alongCliff(g) {
   { const line = [[212, -164], [214, -140], [211, -116], [208, -92], [208, -68], [213, -44], [222, -24]]; for (let z = -8; z <= 232; z += 4) { let s = 0; for (let k = -2; k <= 2; k++) s += edge(z + 6 * k) / 5; line.push([Math.max(s, edge(z) - 4) + 20, z]); }
     for (const [off, half, col] of [[-12.5, 1.6, [0.17, 0.165, 0.155]], [0, 4.4, [0.085, 0.086, 0.09]]]) { const P = line.map(([x, z], i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = (b[1] - a[1]) / l, v = -(b[0] - a[0]) / l; let k = 0; for (const low = e => g(x + u * (off + k + e), z + v * (off + k + e)) < 7.4; k < 14 && (low(-half - 2) || low(-half)); ) k += 0.5; /* inland, where the edge comes near */ return [-half, half].map(d => { const X = x + u * (off + k + d), Z = z + v * (off + k + d); return [X, Math.max(g(X, Z), g(x + u * (off + k), z + v * (off + k)) - 0.1) + 0.2, Z]; }); }); for (let i = 1; i < P.length; i++) out.push(['strip', 0, 0, P[i - 1][0], P[i][0], P[i][1], P[i - 1][1], col]); } }
   { const z = 62, x1 = edge(z) + 0.5, y1 = g(x1, z), N = 24, run = 0.62; for (let i = 0; i < N; i++) { const x = x1 - i * run, y = Math.max(y1 - (i + 1) * (y1 - 0.4) / N, Math.min(y1, g(x, z) + 0.15)); out.push(['box', x, z, Math.min(y - 0.5, g(x, z)) - 0.3, y, run / 2, 0.9, 0, stone]); } }
-  const CLOTH = [[0.03, 0.04, 0.07], [0.35, 0.33, 0.30], [0.25, 0.05, 0.04], [0.05, 0.10, 0.16], [0.03, 0.03, 0.03], [0.30, 0.22, 0.08]], SKIN = [[0.45, 0.27, 0.18], [0.20, 0.11, 0.07], [0.33, 0.19, 0.12]];
-  for (let i = 0; i < 22; i++) { const a = at[Math.min(at.length - 1, Math.floor(at.length * (0.1 + 0.8 * h(i >> 1, 1))))], z = a[1] + 0.8 + (i & 1) * (0.7 + 0.5 * h(i, 2)), x = edge(z) + 0.9 + 0.8 * h(i, 3) + Math.max(0, a[0] - edge(z)), y = g(x, z), t = 0.92 + 0.14 * h(i, 4), top = CLOTH[Math.floor(6 * h(i, 5))], legs = CLOTH[Math.floor(3 * h(i, 6))], skin = SKIN[Math.floor(3 * h(i, 7))];
-    out.push(['box', x, z, y - 0.1, y + 0.86 * t, 0.09, 0.15, 0, legs], ['box', x, z, y + 0.84 * t, y + 1.46 * t, 0.12, 0.20, -0.02, top], ['box', x, z, y + 1.46 * t, y + 1.54 * t, 0.05, 0.05, 0, skin], ['tube', x, z, y + 1.52 * t, y + 1.74 * t, 0.075, 0.09, i % 3 ? skin : top]); }
+  for (let i = 0; i < 22; i++) { const a = at[Math.min(at.length - 1, Math.floor(at.length * (0.1 + 0.8 * h(i >> 1, 1))))], z = a[1] + 0.8 + (i & 1) * (0.7 + 0.5 * h(i, 2)), x = edge(z) + 0.9 + 0.8 * h(i, 3) + Math.max(0, a[0] - edge(z)); out.push(...person(x, g(x, z), z, i, h)); }
   return out;
 }
 const PROPS = {
+  jaws: onTheCliff,
   // Steamer Lane: the small brick lighthouse on the point. Its place is from the 2010 lidar, good to 2 m; its sizes are estimated from its height, given as 39 ft.
   steamer: g => { const x = 138, z = -107, y = g(x, z), brick = [0.17, 0.088, 0.062], tile = [0.105, 0.080, 0.066], white = [0.62, 0.62, 0.59]; return [['box', x, z, y - 1, y + 3.3, 4.6, 4.2, 0, brick], ['box', x, z, y + 3.3, y + 3.6, 5.1, 4.7, 0, white], ['box', x, z, y + 3.6, y + 5.3, 1.9, 1.9, 3.2, tile], ['box', x, z, y + 3.6, y + 8.4, 1.75, 1.75, 0, brick], ['box', x, z, y + 8.4, y + 8.8, 2.25, 2.25, 0, white], ['tube', x, z, y + 8.8, y + 10.7, 1.15, 1.15, white], ['tube', x, z, y + 10.7, y + 11.9, 1.4, 0.1, [0.05, 0.055, 0.06]], ...alongCliff(g)]; },
   nazare: g => { const x = 902, z = 284, y = g(x, z) - 3, top = y + 13, wall = [0.40, 0.33, 0.23]; return [['box', x, z, y, top, 17, 12, 1.2, wall], ['box', x, z, top, top + 1.1, 16.4, 11.4, 0, wall], ['tube', x - 15, z - 10, y, top + 2.5, 2.6, 2.2, wall], ['tube', x - 15, z + 10, y, top + 2.5, 2.6, 2.2, wall], ['box', x + 7, z + 3, top, top + 4, 6, 4.5, 0, [0.42, 0.36, 0.27]], ['tube', x - 9, z, top, top + 8, 1.7, 1.5, [0.42, 0.022, 0.014]], ['tube', x - 9, z, top + 8, top + 8.5, 2.3, 2.3, [0.42, 0.022, 0.014]], ['tube', x - 9, z, top + 8.5, top + 10.6, 1.1, 1.1, [0.05, 0.06, 0.07]], ['tube', x - 9, z, top + 10.6, top + 11.9, 1.3, 0.1, [0.42, 0.022, 0.014]]]; },

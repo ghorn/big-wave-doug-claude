@@ -7,7 +7,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { x = cl
 export const VERDICT = { secs: 1.6, slow: 0.25, in: 0.2, out: 0.28, skip: 0.25, lean: 0.17 }; // real seconds it lasts; share of the speed; how fast it comes and goes; from when on a tap ends it; how much closer the eye comes
 // What to call it. Everything is measured or known by the game: cause and reason as in words.js, tube 0 to 1, lip: metres the falling lip is behind him, high: how far up the wave he was, 0 to 1, shut: the wave ahead of him is broken too, hit: m/s down onto the water, secs of the ride.
 export function verdictOf({ cause = '', reason = '', foil = false, tube = 0, lip = NaN, high = 0, shut = false, hit = 0, secs = 0, gentle = false } = {}) {
-  if (reason === 'end' || reason === 'shore') return secs >= 8 ? { word: 'CLEAN', tone: 'good' } : null;
+  if (cause === 'calm') return null; /* he only drifted */ if (reason === 'end' || reason === 'shore') return secs >= 8 ? { word: 'CLEAN', tone: 'good' } : null;
   if (gentle) return { word: 'SPLASH!', tone: 'play' }; if (/bail|jump/i.test(reason)) return { word: 'BAILED', tone: 'light' };
   const k = cause || reason, near = lip < 2.5 && lip > -3, hard = word => ({ word, tone: 'hard' }), took = k === 'swept' || k === 'under';
   if (took && tube > 0.35) return hard('EATEN'); if (k === 'lip' || near && took) return hard(high > 0.7 ? 'OVER THE FALLS' : 'CRUSHED'); if (took && shut) return hard('CLOSED OUT');

@@ -13,7 +13,7 @@ export const CODE = ${JSON.stringify(Object.fromEntries(code.map(([p, f]) => [p,
 // A place with waves of its own (tools/bake.mjs): its land is fetched when somebody goes there, as its waves and its seafloor are. Nobody pays for a place he does not go to.
 // A place that is not in the lists yet (hidden in src/breaks.js): its picture too.
 const unseen = existsSync(new URL('src/breaks.js', root)) ? [...r('src/breaks.js').toString().matchAll(/^  (\w+): \{[^\n]*\n\s*hidden: true/gm)].map(m => `src/play/pics/place-${m[1]}.webp`).filter(f => existsSync(new URL(f, root))) : [];
-const SEPARATE = /-steamer\./; // places that came later: fetched when somebody goes there, and then kept, like the riders below
+const SEPARATE = /-(steamer|jaws)\./; // places that came later: fetched when somebody goes there, and then kept, like the riders below
 // The larger pictures of the menu are for tablets, which fetch them when they show them, and keep them: a phone never pays for them.
 const LARGE = /^src\/play\/pics\/large\//;
 const files = [...PAGES, 'manifest.webmanifest', ...list('src').filter(f => !unseen.includes(f)).filter(f => !LARGE.test(f)), 'data/sections.json', 'data/sections.bin.gz', 'data/flow.bin.gz', 'data/floor.json', 'data/floor.bin.gz', ...['data/doug.bin.gz'].filter(f => existsSync(new URL(f, root))), ...readdirSync(new URL('data', root)).sort().filter(f => /^coast/.test(f) && !SEPARATE.test(f)).map(f => 'data/' + f), ...readdirSync(new URL('icons', root)).sort().filter(f => /png$/.test(f)).map(f => 'icons/' + f)];

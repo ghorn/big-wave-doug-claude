@@ -7,7 +7,7 @@ button, input, output { font: inherit; color: inherit; } button { touch-action: 
 .btn { background: var(--glass); border: 1px solid var(--line); border-radius: 12px; min-height: 48px; padding: 8px 16px; } .btn.go { background: var(--on); color: #14232a; font-weight: 650; border-color: transparent; } button:active { filter: brightness(1.2); } :focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
 .sheet { position: fixed; background: rgba(9, 24, 32, .86); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: none; }
 body[data-state=ready] #ready, body.paused #paused { display: flex; flex-direction: column; gap: 12px; }
-body.options #options { display: flex; flex-direction: column; gap: 10px; z-index: 3; } body.options .sheet:not(#options) { visibility: hidden; }
+body.options #options { display: flex; flex-direction: column; gap: 10px; z-index: 3; } body.options .sheet:not(#options, .panel) { visibility: hidden; }
 #options { left: var(--l); right: var(--r); bottom: var(--b); max-width: 440px; margin: 0 auto; max-height: calc(100dvh - var(--t) - var(--b)); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 .seg { display: flex; gap: 4px; background: rgba(255, 255, 255, .06); border-radius: 12px; padding: 4px; } .seg:empty { display: none; } .seg button { flex: 1; border: 0; background: none; border-radius: 9px; min-height: 44px; padding: 6px 4px; } .seg.small { font-size: 15px; }
 [aria-pressed=true] { background: var(--on) !important; color: #14232a !important; font-weight: 600; }

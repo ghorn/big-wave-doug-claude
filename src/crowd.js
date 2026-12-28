@@ -43,6 +43,7 @@ void main(){float r2=dot(vQ,vQ);if(r2>1.)discard;float q=vA.y,jet=min(1.,vB.w),k
  float even=uSl.x>0.?.10:0.;ao=mix(ao,.80,even);sun=mix(sun,.55,even*.8); // a heavy lip throws one thick wall: less light and dark from head to head
  vec3 c=vec3(.95,.97,.98)*min(1.,1.55/top)*(sky*1.30*(.62+.38*N.y)*mix(.35,1.,ao)+cool*.30*(1.-ao)+uSunCol*(.15+.85*sun)*mix(.20,1.,ao)); // light goes from bubble to bubble and comes out on the side in shade too; hollows get what is left of the sky's
  float sh=(1.-uTorn)*clamp(1.15-ao*.75-sun*.55,0.,1.);c*=mix(vec3(1),vec3(.69,.765,.84),sh)*mix(vec3(.16,.20,.21),vec3(1),vR.x); // the shaded side is blue-grey and clearly darker: it sees the sea and the wave's own shade, not the sun
+ float back=smoothstep(.05,-.75,dot(F,uSun));if(back>0.)c+=uSunCol*back*back*(.25+.75*vA.z)*(1.-.7*sh)*(.55*(1.-smoothstep(.0,.55,edge-thr))+.10*crag); // the sun behind it: white water is thin at its edges and lets the light on towards the eye
  o=vec4(tone(c)*a,a);}`;
 export function drawCrowd(e, spray, t, vp, view, cam) {
   const F = e.field, gl = e.gl, H = Math.round((F.def.crowd?.[1] ?? 1) * (e.q.spray > 1e4 ? HEADS.high : e.q.spray > 5000 ? HEADS.medium : HEADS.low)); if (!F.billows || F.def.crowd === 0) return 0; let n = 0; const P = e.programs.crowd, u = P.u;

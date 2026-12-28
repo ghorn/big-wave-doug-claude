@@ -13,7 +13,7 @@ export const TRY = { secs: 2.2, kept: 0.75, most: 6, board: [[0.6, 0.45, 3.3], [
 export const TOW = { more: 1.2, most: 16, upTo: 17.5, turn: 0.45 };
 // A soft wave carries him long before it breaks and is easily outrun. There (easy in src/breaks.js) he goes at its own speed, along it rather than down it, and starts earlier: lead takes the place of LEAD.most, the turns that of START.heading.
 // But not too early: 3 rather than 6 of its times before the lip a towed rider stands 10 s rather than 8 at 100% and 7 rather than 5 at 70%, the middle one of 32 starts.
-export const EASY = { most: 6, along: 0.75, board: [[0.9, 0.25, 3], [0.75, 0.4, 6], [0.6, 0.45, 6]], lying: [[0.9, 0.35, 4.5], [0.7, 0.35, 6], [0.5, 0.45, 5]] };
+export const EASY = { least: 0.65 /* share of the size asked for, as the least of a fair wave in src/field.js */, most: 6, along: 0.75, board: [[0.9, 0.25, 3], [0.75, 0.4, 6], [0.6, 0.45, 6]], lying: [[0.9, 0.35, 4.5], [0.7, 0.35, 6], [0.5, 0.45, 5]] };
 export const PRONE = { speed: 0.88 }; // lying down he starts a little slower than the wave
 export const PACE = { limit: 2.05, least: 2.5, tall: 0.6 }; // fastest pace along the shore that a rider can follow, as speed over that of the crest; seconds of wall that make a wave worth going for; how high the crest must still be where it breaks, as a share of the peak's
 
@@ -78,7 +78,7 @@ export class Scout {
   *plan(t, kind, start, last, { wish = 0, trial = null } = {}) {
     if (this.open || kind === 'wing' || !this.f.wave) return yield* this.flat(t, kind, start);
     const seen = this.seen = { waves: 0, tries: 0, wave: false }; /* how far this search is: waves read, starts ridden, and whether the wave is chosen */ let i = Math.floor(t / this.period) - 1, best = null, small = null, n = 0; const extra = LEAD[start] || 0; while (this.f.wave(i).T < t + (this.most + 1) * this.tu + extra + 0.5 || i <= last) i++;
-    for (; n < MOST; n++, i++) { seen.waves = n; const r = yield* this.read(i); if (!r) continue; r.places = yield* this.best(r, wish); if (!r.places.length) continue; r.room = r.places[0].room; if (r.height < 0.1 * this.size) { small ||= r; continue; } // the small ones between the sets only if there is nothing else
+    for (; n < MOST; n++, i++) { seen.waves = n; const r = yield* this.read(i); if (!r) continue; r.places = yield* this.best(r, wish); if (!r.places.length) continue; r.room = r.places[0].room; if (r.height < 0.1 * this.size || this.easy && this.f.wave(i).L < EASY.least * this.size) { small ||= r; continue; } // the small ones between the sets only if there is nothing else; on a gentle break that is more of them: they leave him behind within seconds, and he lets them pass
       if (!best || r.room > best.room) best = r; if (r.room > Math.max(PACE.least, 5 * this.tu)) { best = r; break; } }
     best ||= small; if (!best) return yield* this.flat(t, kind, start);
     seen.wave = true; const H = this.size, r = best, foil = kind === 'surffoil', lying = start === 'prone', need = C => START.fast * C / Math.cos(START.heading), easy = this.easy && !lying && !foil, quick = start === 'tow' && !foil && !easy && need(r.C) < TOW.upTo; let P = null, tested = 0;

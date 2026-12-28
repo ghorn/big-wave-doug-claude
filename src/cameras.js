@@ -91,6 +91,11 @@ const OWN = {
     lineup: { eye: [-3.0, 1.3, 1.7], target: [0.7, 0.15, -0.3], fov: 42 }, // over the back of the wave to the rocks and the bluff behind them
     coast: { target: [1.5, 1.6, -3.3] }, // the bluff and its white domes in the picture, also on a phone held upright
   },
+  jaws: {
+    follow: { eye: [1.65, 0.16, 2.05], target: [0.22, 0.31, -0.2], fov: 41 }, channel: { eye: [1.9, 0.17, 6.5], target: [0.12, 0.28, 0], fov: 14.5 }, // as at Mavericks, whose wave it has
+    shore: { from: [749, 51, 212.8], target: [0, 0.15, 0.6], fov: 12 }, // from the rim of the cliff, at eye level, where people stand and watch
+    lineup: { eye: [-3.0, 1.3, 1.7], target: [0.7, 0.15, -0.3], fov: 42 },
+  },
   nazare: {
     follow: { eye: [1.25, 0.08, 1.3], target: [0.22, 0.25, -0.16], fov: 46 }, channel: { eye: [1.8, 0.12, 5.1], target: [0.16, 0.20, 0], fov: 15 },
     shore: { from: [1500, 112, 534], target: [0, -0.2, 0], fov: 8.5 },        // long lens from high on the town's cliff: the fort and its lighthouse in front, the wave behind them
@@ -113,7 +118,7 @@ function view(f, name, w, t) {
     const [x, y, z] = v.boat, zb = f.def.dir * z, target = at(v.target), wide = 0.3 * w.L; let sum = 1 + Math.exp(Math.min(500, (f.crestX(w, zb, t) + 1.9 * w.L - x) / wide));
     for (const q of [0.3, 0.45, 0.6, 0.75, 0.9]) sum += Math.exp(Math.min(500, (p.x + (ridge(f, w, mix(p.z, zb, q), t) + CLEAR * w.L - p.x) / q - x) / wide)); // the line from the pocket to the eye passes CLEAR in front of the crest
     const eye = [x + wide * Math.log(sum), y, zb]; return { eye, target, fov: Math.max(6, Math.min(30, 114.6 * Math.atan(v.tall * L / 2 / Math.hypot(eye[0] - target[0], zb - target[2])))), still: true }; } // the lens keeps the wave the same height in the picture
-  let fov = v.fov; if (name === 'shore' && f.def.beach) { const far = eye[0] - p.x, over = (eye[0] - f.shoreX(eye[2])) / 4, x = eye[0] - 4 * (over > 30 ? over : Math.log1p(Math.exp(over))); eye[0] = x; fov = Math.min(30, 114.6 * Math.atan(Math.tan(fov / 114.6) * Math.hypot(far, v.eye[2] * L) / Math.hypot(x - p.x, v.eye[2] * L))); } // stands where the sand begins, not behind the top of the beach; the lens keeps the wave the same size
+  let fov = v.fov; if (name === 'shore' && f.def.beach && !v.from) { const far = eye[0] - p.x, over = (eye[0] - f.shoreX(eye[2])) / 4, x = eye[0] - 4 * (over > 30 ? over : Math.log1p(Math.exp(over))); eye[0] = x; fov = Math.min(30, 114.6 * Math.atan(Math.tan(fov / 114.6) * Math.hypot(far, v.eye[2] * L) / Math.hypot(x - p.x, v.eye[2] * L))); } // stands where the sand begins, not behind the top of the beach; the lens keeps the wave the same size
   if (!v.from && v.eye[0] > 0) { const d = (ridge(f, w, eye[2], t) + (name === 'channel' ? 2.6 : 1.6) * w.L - eye[0]) / (0.2 * w.L); eye[0] += 0.2 * w.L * (d > 30 ? d : Math.log1p(Math.exp(d))); } // a small or slow wave runs ahead on the shoulder: stay in front of it
   return { eye, target: at(v.target), fov, still: !!v.from }; // from: a fixed place on land, in metres
 }

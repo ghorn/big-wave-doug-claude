@@ -28,6 +28,10 @@ vec3 clouds(vec3 d,vec3 c){vec4 L=cloudLayer(d);cloudK=1.-L.a;return c*L.a+L.rgb
 vec3 skyFull(vec3 d){return clouds(d,skyBase(d));} // the land in front of it is real: src/coast.js
 `;
 
+// The blue and the glow alone, for haze over the water: far off it has the colour of the sky above the horizon, also in front of land.
+// The names with an S are the sky as it is seen, a little darker at some places than the light it gives.
+export const SKY_BASE = 'uniform vec3 uSunColS,uZenS,uHorS;uniform vec4 uSkyP;' + SKY_FN.slice(SKY_FN.indexOf('float closed'), SKY_FN.indexOf('uniform float uDrift')).replace(/\b(uSunCol|uZen|uHor)\b/g, '$1S');
+
 // The picture: the whole upper half of the sky in a circle, straight up in the middle, the horizon at the rim, every spot of sky given the same area. Square roots, so that 8 bits do for dark and bright.
 export const CLOUD_FS = noise => `#version 300 es
 precision highp float;in vec2 vP;out vec4 o;

@@ -53,10 +53,19 @@ export const BREAKS = {
     water: { deep: [0.007, 0.036, 0.046], scatter: [0.009, 0.055, 0.064], absorb: [0.52, 0.17, 0.18], murk: 0.24 },
     sky: { sunAz: 100, sunEl: 25, zenith: [0.06, 0.125, 0.225], horizon: [0.25, 0.315, 0.365], sun: [1.0, 0.90, 0.74], haze: 0.5, cloud: 0.46, dim: [0.42, 0.45, 0.51], land: 'farol' },
   },
+  jaws: { // The sea bed, the hills and the reef line are Jaws' own; the wave on it is a stand-in, with Mavericks' sections, until it has been worked out. See docs/JAWS.md
+    name: 'Jaws', place: 'Maui \u00b7 right and left \u00b7 deep reef', hidden: true, sec: ['mavericks-a', 'mavericks-b'],
+    dir: 1, angle: 35, back: 0.8, peakWidth: 18, reach: 300, channel: 60, wrap: 0.0006, seaward: 300, // the reef line is read off the map, at 15 m: level for some 130 m, then a corner (kinds.js); 35 degrees is a rounding of its first part. seaward: depth for depth down the ridge, where 30 m lie 300 m further out
+    crowd: [1.35, 0.55], billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9 }, scale: 24, period: 17, setSize: 4, setDepth: 0.25, jitter: 0.12, hollow: 0.4, wind: 8, veil: 0.85, plume: { size: 0.6, dense: 1 },
+    surge: { hold: 8, speed: 9, last: 50, edge: 1e4 },
+    chop: { knots: [6, 20], light: [0, 0.33, 0.15, 0.10], windy: [0, 0.62, 0.35, 0.16], face: 1.05 }, foamLife: 7, bed: 13, swash: 1, beach: [700, 0, 0], leak: 0.02, fringe: [0.15, 0.7, 0.5],
+    water: { deep: [0.002, 0.020, 0.036], scatter: [0.008, 0.095, 0.120], absorb: [0.43, 0.075, 0.065], murk: 0.04 },
+    sky: { sunAz: 347, sunEl: 34, zenith: [0.050, 0.155, 0.42], horizon: [0.22, 0.36, 0.58], sun: [1.0, 0.92, 0.78], haze: 0.18, cloud: 0.38, land: 'maui' }, // half past nine in the morning, solar time, in the middle of January: over the cliff, on the face
+  },
   steamer: { // Steamer Lane, the long right along the cliff. What has a source and what is chosen: docs/STEAMER.md
     name: 'Steamer Lane', place: 'California · right · soft point', sec: ['steamer-a', 'steamer-b'],
     dir: 1, angle: 54, back: 2, peakWidth: 12, reach: 300, channel: 40, wrap: 0.0004, seaward: 120, most: 59, easy: true, spill: 0.9, // back: past the point it breaks later and later, as the water there is deeper. most: degrees, the largest peel angle: flatter still, and a wave of the slider's shortest period would break on while twenty more come in. easy: a soft wave: how rides start on it, and on which board, see EASY where the game looks for starts // reef line and angle: the 3 m line of the USGS map, 54 degrees for the first 180 m and 32 further in, within 11 m; seaward: depth for depth on that slope, 1 in 45
-    crowd: [0.42, 1, 1, 1], billows: { size: 0.1, cell: 0.34, life: 0.6, run: 0.3, keep: 1, burst: 0.1, foot: 0.03 }, scale: 4.4, period: 14, setSize: 5, setDepth: 0.22, jitter: 0.12, hollow: 0.2, wind: 4,
+    crowd: [0.42, 1, 1, 1], billows: { size: 0.2, cell: 0.42, life: 0.6, run: 0.3, keep: 1, burst: -0.7, foot: 0.03 }, scale: 4.4, period: 14, setSize: 5, setDepth: 0.22, jitter: 0.12, hollow: 0.2, wind: 4,
     surge: { hold: 8, speed: 4.4, last: 20, edge: 1e4 },
     chop: { knots: [4, 18], light: [0, 0.10, 0.06, 0.04], windy: [0.1, 0.26, 0.18, 0.10], face: 0.5 }, foamLife: 8, bed: 3.1, swash: 0.6, beach: [150, 0.75, 0.95], fringe: [0.08, 1.2, 0.5],
     water: { deep: [0.013, 0.039, 0.039], scatter: [0.020, 0.080, 0.060], absorb: [0.48, 0.12, 0.17], murk: 0.16 },

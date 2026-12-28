@@ -1,6 +1,6 @@
 // The boards he may take, by kind of ride, and which one suits a wave. Sizes with their sources, and what was measured: docs/QUIVER.md. The shapes are those of gear.js; here are names, words and the choice.
 //   BOARDS_OF('surf') = [{ key, name, about, length, width, thick (m), litres, kg, best: [from, to], starts: ['paddle', 'tow'] }]   key: a gear of gear.js. best: height of the wave in m it is made for. Foils: front (m2 of the front wing); wings: also sail (m2 of the hand wing), and best is then the wind in knots
-//   suggest({ kind, place, height, start, aid, wind }) -> key      height: m, of the face where a ride begins, FACE[place] x scale x size. start: 'prone' (or 'paddle') or 'tow'. aid: 'learn' or another. wind: knots
+//   suggest({ kind, place, height, start, aid }) -> key      height: m, of the face where a ride begins, FACE[place] x scale x size. start: 'prone' (or 'paddle') or 'tow'. aid: 'learn' or another.
 //   takes(kind, key, start) -> whether he can start on it that way
 import { partsOf } from './gear.js';
 const PADDLE = ['paddle', 'tow'], TOW = ['tow'];
@@ -17,7 +17,7 @@ const LIST = {
     ['tow', "Tow board 6'0\"", 'Lead inside, steadier in chop', [10, 30], TOW],
     ['tow7', "Tow gun 7'0\"", 'Longest and heaviest, with straps', [15, 40], TOW],
   ],
-  surffoil: [['easy', 'Big foil 1550', 'Slow and steady', [0.5, 6], PADDLE], ['freeride', 'Middle foil 1180', 'Faster, turns more', [1, 15], PADDLE], ['fast', 'Small foil 700', 'For speed, needs a push', [4, 20], PADDLE]],
+  surffoil: [['easy', 'Big foil 1550', 'Slow and steady', [0.5, 6], PADDLE], ['freeride', 'Middle foil 1180', 'Faster, turns more', [1, 15], PADDLE], ['fast', 'Small foil 700', 'For speed, needs a push', [4, 20], PADDLE], ['swift', 'Steady foil 700', 'Small, with a larger tail', [3, 12], PADDLE]],
   wing: [['easy', 'Big foil, 6 m² wing', 'Flies first', [12, 25], PADDLE], ['freeride', 'Middle foil, 5 m² wing', 'Faster, turns more', [15, 22], PADDLE], ['freeride4', 'Middle foil, 4 m² wing', 'For strong wind', [19, 28], PADDLE], ['fast', 'Small foil, 4 m² wing', 'Fast, needs strong wind', [20, 26], PADDLE]],
 };
 const round = (x, k) => Math.round(x * k) / k, entry = kind => ([key, name, about, best, starts]) => { const { board: b, foil: f, wing: w, litres } = partsOf(kind, key); return { key, name, about, length: b.length, width: b.beam, thick: b.thick, litres: Math.round(litres), kg: round(b.mass + (f?.mass || 0), 10), best, starts, ...(f && { front: f.area }), ...(w && { sail: w.area }) }; };
@@ -25,17 +25,20 @@ const made = {};
 export const BOARDS_OF = kind => made[kind] ||= (LIST[kind] || []).map(entry(kind));
 const by = start => start === 'tow' ? 'tow' : 'paddle';
 export const takes = (kind, key, start) => (LIST[kind] || []).some(([k, , , , s]) => k === key && s.includes(by(start)));
-// Height of the face where a ride begins (about what the game tells as 'about 7 m'), as a share of scale x size: measured over 6 seeds each; Steamer Lane over 30 seeds at 50, 100 and 145% (0.8, 1.5 and 2.2 m).
-export const FACE = { pipeline: 0.43, teahupoo: 0.40, mavericks: 0.31, nazare: 0.44, steamer: 0.35 };
-// By height of the face (m, up to): the board surfers take there, as nearly everywhere the boards do not differ by more than chance. Behind the ski a gun and not a tow board: with his feet in straps he cannot move them to where the speed needs them, and on the largest waves he stood 2 s shorter.
-const BY = { paddle: [[1.5, 'fish'], [4, 'short'], [6, 'stepup'], [11, 'semigun'], [Infinity, 'gun9']], tow: [[1.5, 'fish'], [4, 'short'], [9, 'semigun'], [Infinity, 'gun9']] };
+// Height of the face where a ride begins (about what the game tells as 'about 7 m'), as a share of scale x size: measured over 6 seeds each; Steamer Lane over 30 seeds at 50, 100 and 145% (0.8, 1.5 and 2.2 m). Jaws has Mavericks' until its own wave is there.
+export const FACE = { pipeline: 0.43, teahupoo: 0.40, mavericks: 0.31, nazare: 0.44, steamer: 0.35, jaws: 0.31 };
+// By height of the face (m, up to): the board surfers take there, as nearly everywhere the boards do not differ by more than chance. Behind the ski the semi-gun, also on the largest: with learn, at Mavericks and Nazare, 0.5 s longer than the gun 9'0" (+-0.14) and 0.8 s longer than the shortboard. And not a tow board: with his feet in straps he cannot move them to where the speed needs them, and on the largest waves he stood 2 s shorter.
+const BY = { paddle: [[1.5, 'fish'], [4, 'short'], [6, 'stepup'], [11, 'semigun'], [Infinity, 'gun9']], tow: [[1.5, 'fish'], [4, 'short'], [Infinity, 'semigun']] };
 // Where one board stood clearly longer, on two sets of waves: place, start and help -> [height from, to, key].
 // Steamer Lane, a soft wave: at 50, 100 and 145%, towed and paddled, the longboard stood longer than the shortboard every time: with learn 1.7 to 14 s longer, without 2 to 5 s. Only the funboard comes level with it (docs/QUIVER.md).
-const STOOD = { 'mavericks paddle own': [5, 9, 'funboard'], ...Object.fromEntries(['paddle own', 'paddle learn', 'tow own', 'tow learn'].map(k => [`steamer ${k}`, [0, Infinity, 'longboard']])) };
+// Mavericks, paddled with learn: the funboard stood 0.8 to 1.4 s longer than the shortboard at 50, 100 and 145%, and 0.3 to 1.1 s longer than the semi-gun.
+const STOOD = { 'mavericks paddle own': [5, 9, 'funboard'], 'mavericks paddle learn': [0, Infinity, 'funboard'], ...Object.fromEntries(['paddle own', 'paddle learn', 'tow own', 'tow learn'].map(k => [`steamer ${k}`, [0, Infinity, 'longboard']])) };
+// The same for the surf foil. Fast on a steep wave the small front wing with the larger tail farther back is the steadiest: with learn he stood 2.2 s longer on it than on the big foil at Mavericks, 0.5 s at Pipeline. On slower waves and on the largest Nazare it is no better, and on the small ones worse.
+const FLEW = { 'mavericks own': [0, Infinity], 'mavericks learn': [0, Infinity], 'pipeline own': [3, Infinity], 'pipeline learn': [3, Infinity], 'nazare learn': [0, 9] };
 const under = (list, h) => list.find(([to]) => h <= to)?.[1];
-export function suggest({ kind = 'surf', place = '', height = 0, start = 'tow', aid = '', wind = 0 } = {}) {
+export function suggest({ kind = 'surf', place = '', height = 0, start = 'tow', aid = '' } = {}) {
   const learn = aid === 'learn';
-  if (kind === 'surffoil') return learn ? 'easy' : 'freeride';
-  if (kind === 'wing') return learn ? 'easy' /* in any wind: at 20 to 25 knots too he stays up longer on it */ : wind < 19 ? 'freeride' : 'freeride4';
+  if (kind === 'surffoil') { const [from, to] = FLEW[`${place} ${learn ? 'learn' : 'own'}`] || []; return height >= from && height <= to ? 'swift' : learn ? 'easy' : 'freeride'; }
+  if (kind === 'wing') return 'easy'; // in any wind and with any help: on open water, 12 to 25 knots, two sets of seas, normal help, he stayed up 24 to 55 s on it and 12 to 28 s on the middle ones (docs/QUIVER.md)
   const [from, to, key] = STOOD[`${place} ${by(start)} ${learn ? 'learn' : 'own'}`] || []; return height >= from && height <= to ? key : under(BY[by(start)], height);
 }

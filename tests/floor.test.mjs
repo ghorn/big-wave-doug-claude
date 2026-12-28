@@ -11,7 +11,7 @@ test('depths agree with points read off the original surveys', () => { // map co
   const points = {
     mavericks: [[14, -14, 5.8, 1], [10, 0, 6.6, 1], [45, 0, 16.7, 1.3], [-200, 0, 16.9, 1.2], [110, 0, 11.8, 1.5], [0, 250, 23.3, 1], [0, 400, 24.6, 0.5], [-400, 270, 27.9, 0.6], [0, -250, 11, 1.2]],
     pipeline: [[0, 107, 6.9, 1], [0, 255, 6.9, 1], [0, 0, 3.4, 0.5], [40, 0, 2.5, 0.5], [-100, 0, 6.6, 0.5], [-200, -100, 11.7, 0.5], [-200, 20, 7.9, 0.5], [170, -100, -3.9, 0.4], [120, -200, 1.7, 0.4], [60, -280, 3.6, 0.5], [20, -340, 4.5, 0.5]],
-    teahupoo: [[-41, -8, 6.8, 1], [-141, -8, 8.6, 1.2], [-241, -8, 24, 2], [-341, -8, 54, 3], [-41, -58, 13, 1.5], [-41, 42, 1, 0.8]],
+    teahupoo: [[-41, -8, 6.8, 1], [-141, -8, 8.6, 1.2], [-241, -8, 24, 2], [-341, -8, 54, 3], [-41, -58, 13, 1.5], [-41, 42, 4.1, 0.6]], // the last one is on the platform, whose depth is made by hand: see deepen() in tools/floor.mjs
     nazare: [[0, 0, 16.5, 0.5], [-1000, 0, 27, 1], [200, 0, 12, 0.5], [400, 0, 8.6, 0.5], [600, 0, 5.4, 0.8]],
   };
   assert.ok(data.breaks.pipeline.layers[0].kind.every(v => v >> 2 === 0), 'all of the Pipeline map is surveyed'); // the last four Pipeline points are in the corner the prepared grid left out
@@ -53,3 +53,11 @@ test('a body dropped on, or washed sideways into, any rock stays outside it', ()
   for (let x = 518; x < 680; x += 4) for (let z = -230; z < -80; z += 4) { const h = f.height(x, z); if (h < 0.5) continue; spots++; run([x, h + 3, z, 0, 0, 0], 150, 9.81); }
   assert.ok(spots > 80, `${spots} rock spots`); for (let z = -200; z < -90; z += 3) run([505, -0.2, z, 12, 0, 0], 600, 0); assert.ok(f.solid(569, 1, -165) && !f.solid(569, 30, -165));
 });
+test('Pipeline breaks over enough water, and Backdoor ends before the sand', () => {
+  const at = kind => { const f = field('pipeline', { kind }); f.floor = game('pipeline'); return f; }, mid = l => l.sort((a, b) => a - b)[l.length >> 1], F = at('first'), B = at('backdoor'), deep = []; let least = 99;
+  for (let i = 2; i < 30; i++) { const w = F.wave(i); for (let d = 0; d < 0.9 * w.reach; d += 10) { const z = w.zp + w.dir * d; let t = w.T; for (let k = 0; k < 8; k++) t -= F.clock(w, z, t).tau * w.tu; deep.push(F.floor.depth(F.crestX(w, z, t, {}), z)); } const b = B.wave(i); for (let d = 0; d < 0.9 * b.reach; d += 5) { const z = b.zp + b.dir * d; let t = b.T; for (let k = 0; k < 8; k++) t -= B.clock(b, z, t).tau * b.tu; least = Math.min(least, B.floor.depth(B.crestX(b, z, t, {}) + 0.63 * b.L, z)); } }
+  console.log(`# First Reef ${mid(deep).toFixed(1)} m; Backdoor's lip lands in ${least.toFixed(1)} m at least`); assert.ok(mid(deep) > 3.5, `${mid(deep)}`); assert.ok(least > 1.2, `${least}`);
+});
+// The last lips off the end of the reef fall late and far in (passing() and EARLY in src/field.js).
+test('no lip more than half a metre high is thrown onto the sand at Pipeline, to the very end of the reef', () => { const o = {}; let least = 99; for (const kind of ['first', 'backdoor', 'small']) for (const s of [{}, { size: 1.45, seed: 5 }, { size: 0.5, seed: 6 }]) { const f = field('pipeline', { ...s, kind }), F = game('pipeline');
+  for (let i = 2; i < 22; i++) { const w = f.wave(i); for (let d = 0; d < 1.4 * w.reach; d += 4) { const z = w.zp + w.dir * d; let t = w.T - 2; for (; t < w.T + 30; t += 0.1) if (f.clock(w, z, t, o).te >= w.td) break; if (t >= w.T + 30 || 0.5 * w.L * o.amp < 0.5) continue; const h = F.depth(f.crestX(w, z, t) + 0.63 * w.L, z); least = Math.min(least, h); assert.ok(h > 0, `${kind} ${JSON.stringify(s)} wave ${i}, ${d} m along: ${h.toFixed(2)} m of water under a lip ${(0.5 * w.L * o.amp).toFixed(1)} m high`); } } } console.log(`# least water under a falling lip: ${least.toFixed(2)} m`); });

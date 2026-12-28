@@ -4,21 +4,16 @@
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { COLS, META, WIDTH, ROWS, ROW_V, ROW_T, LM, rowOf, tauOf, T_POST } from '../src/layout.js';
 import { SECTIONS, PROFILE } from './sections.mjs';
-import { solveFlow } from './flow.mjs'; import { encodeFlow } from '../src/flow.js';
+import { drawBroken, pchip } from './broken.mjs'; import { solveFlow } from './flow.mjs'; import { encodeFlow } from '../src/flow.js';
 import { Worker, isMainThread, workerData, parentPort } from 'worker_threads';
 import { fileURLToPath } from 'url';
 const root = new URL('..', import.meta.url), CH = 8; // X Y u v | label thickness skyLo skyHi
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, f) => a + (b - a) * f;
-const BACK = 5.2, FRONT = 5.0, CALM = 1.6, FILL = 3, KEEP = [4, 9]; // FILL: the trough fades like exp(-t / FILL) once the foam has run into it (assumed). KEEP: the drawn wave holds its water until the first time and lets go of it by the second
+const BACK = 5.2, FRONT = 5.0, CALM = 1.6;
 // Face height, crest to trough as the face goes vertical, in the atlas unit L. The tank measures in water depths; bake() rescales lengths by k and times by sqrt(k), which keeps gravity at 1.
 const FACE = { teahupoo: 0.56, pipeline: 0.50, mavericks: 0.56, nazare: 0.61 };
-const SPLASH = { teahupoo: 0.75, pipeline: 0.62, mavericks: 0.55, nazare: 0.25 }; // authored: height of the splash-up over the crest height
+const SPLASH = { teahupoo: 0.6, pipeline: 0.55, mavericks: 0.9, nazare: 0.12 }; // assumed: height of the splash-up over the crest height
 
-function pchip(X, Y) { // monotone cubic
-  const n = X.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d.push((Y[i + 1] - Y[i]) / (X[i + 1] - X[i]));
-  m[0] = d[0]; m[n - 1] = d[n - 2]; for (let i = 1; i < n - 1; i++) { const h0 = X[i] - X[i - 1], h1 = X[i + 1] - X[i]; m[i] = d[i - 1] * d[i] <= 0 ? 0 : 3 * (h0 + h1) / ((2 * h1 + h0) / d[i - 1] + (h1 + 2 * h0) / d[i]); }
-  return q => { let i = 0; while (i < n - 2 && q > X[i + 1]) i++; const h = X[i + 1] - X[i], t = (q - X[i]) / h, t2 = t * t, t3 = t2 * t; return Y[i] * (2 * t3 - 3 * t2 + 1) + h * m[i] * (t3 - 2 * t2 + t) + Y[i + 1] * (3 * t2 - 2 * t3) + h * m[i + 1] * (t3 - t2); };
-}
 function bake(sec) {
   const meta = JSON.parse(readFileSync(new URL(`build/${sec.key}.json`, root))), raw = readFileSync(new URL(`build/${sec.key}.bin`, root));
   const F = new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4), n = meta.ns, heavy = sec.key.endsWith('b') ? 1 : 0, name = sec.key.split('-')[0];
@@ -27,14 +22,18 @@ function bake(sec) {
   for (let i = 0; i < F.length; i++) F[i] *= [k, k, rt, rt, k][Math.floor(i / n) % 5];
   const T = meta.t.map(t => t * rt), tv = meta.tVertical * rt, td = T[T.length - 1] - tv, bed = { xs: meta.bed.xs * k, xe: meta.bed.xe * k, reef: meta.bed.reef * k, deep: k }, xEnd = meta.bed.xEnd * k;
   // The solver marks each surface point by where it was at its own start. What is wanted is where it was before the wave came: a wave that runs at speed c past a point moves it by the integral of u / (c - u) along the surface.
-  { const X = F.subarray(0, n), U = F.subarray(2 * n, 3 * n), from = F.slice(4 * n, 5 * n), crest = i => { const y = F.subarray((i * 5 + 1) * n, (i * 5 + 2) * n); return F[i * 5 * n + y.indexOf(Math.max(...y))]; }, i1 = T.findIndex(t => t > T[0] + 1), c = (crest(i1) - crest(0)) / (T[i1] - T[0]), to = new Float64Array(n); let d = 0;
+  { const q0 = T[0] > 0.1 - meta.cfg.before ? T.findIndex(t => t > T[0] + 1) : 0, o = q0 * 5 * n, X = F.subarray(o, o + n), U = F.subarray(o + 2 * n, o + 3 * n), from = F.slice(o + 4 * n, o + 5 * n), crest = i => { const y = F.subarray((i * 5 + 1) * n, (i * 5 + 2) * n); return F[i * 5 * n + y.indexOf(Math.max(...y))]; }, i1 = T.findIndex(t => t > T[q0] + 1), c = (crest(i1) - crest(q0)) / (T[i1] - T[q0]), to = new Float64Array(n); let d = 0;
     for (let i = n - 1; i >= 0; i--) { if (i < n - 1) d += 0.5 * (U[i] / (c - U[i]) + U[i + 1] / (c - U[i + 1])) * (X[i + 1] - X[i]); to[i] = X[i] - d; }
     for (let i = 0; i < T.length; i++) for (let j = (i * 5 + 4) * n; j < (i * 5 + 5) * n; j++) { const l = F[j]; let a = 0, b = n - 1; while (b - a > 1) { const m = (a + b) >> 1; from[m] <= l ? a = m : b = m; } F[j] = l + mix(to[a] - from[a], to[b] - from[b], clamp((l - from[a]) / (from[b] - from[a] || 1), 0, 1)); }
   }
   const pr = Object.fromEntries(Object.entries(PROFILE[name]).map(([k, v]) => [k, Array.isArray(v) && v.length === 2 && k !== 'bore' ? v[heavy] : v]));
-  const frame = t => { // linear in time between solver steps (steps are ~10x finer than rows)
+  // Backwards in time a high wave steepens and the solve ends early. What little is missing, and its last unsteady moments, is taken as the same wave running in at one speed.
+  // from (tools/sections.mjs) does the same on purpose: run back too far, the solve piles the water up into a cusp that leans out to sea, which no swell has.
+  const early = Math.max(T[0] > 0.1 - meta.cfg.before ? T[0] + 1 : -1e9, sec.from ? tv + sec.from : -1e9), soft = sec.from ? 0.35 : 0.1, topX = i => { let k = 0; for (let j = 0; j < n; j++) if (F[(i * 5 + 1) * n + j] > F[(i * 5 + 1) * n + k]) k = j; return F[i * 5 * n + k]; }, i0 = T.findIndex(q => q > early), i1 = T.findIndex(q => q > early + 0.8), pace = i1 > i0 ? (topX(i1) - topX(i0)) / (T[i1] - T[i0]) : 0; // nothing is missing when the solve ran its full time
+  const frame = time => { const t = early > -1e8 ? early + soft * Math.log1p(Math.exp((time - early) / soft)) : time, back = Math.min(0, pace * (time - t)); // linear in time between solver steps (steps are ~10x finer than rows)
     let i = 0; while (i < T.length - 2 && T[i + 1] < t) i++; const f = clamp((t - T[i]) / (T[i + 1] - T[i]), 0, 1), g = [];
-    for (let c = 0; c < 5; c++) { const a = new Float64Array(n + 2); for (let k = 0; k < n; k++) a[k + 1] = mix(F[(i * 5 + c) * n + k], F[((i + 1) * 5 + c) * n + k], f); g.push(a); }
+    for (let c = 0; c < 5; c++) { const a = new Float64Array(n + 2); for (let k = 0; k < n; k++) a[k + 1] = mix(F[(i * 5 + c) * n + k], F[((i + 1) * 5 + c) * n + k], f); g.push(a); if (c === 0 || c === 4) for (let k = 1; k <= n; k++) a[k] += back; }
+    if (sec.from) { const run = 1 / (1 + Math.exp((time - early) / soft)), [x, y, u, v] = g; if (run > 1e-3) for (let k = 1; k <= n; k++) { const i0 = Math.max(1, k - 1), i1 = Math.min(n, k + 1), a = x[i1] - x[i0], b = y[i1] - y[i0], d = run * (pace * b - u[k] * b + v[k] * a) / (a * a + b * b); u[k] += d * b; v[k] -= d * a; } } // the water moves across the surface as that surface now does
     // still water beyond the tank
     g[0][0] = -20; g[0][n + 1] = xEnd + 20; g[4][0] = -20 + (g[4][1] - g[0][1]); g[4][n + 1] = xEnd + 20; return g;
   };
@@ -66,7 +65,7 @@ function bake(sec) {
     const { g, s } = fr[r], [sc, st, sv] = lm[r], yc = top[r][1], d = 0.08 + 0.32 * ss(0, -2.5, tau[r]), xc = at(g[0], s, sc);
     const inv = X => { let i = 0; while (i < s.length - 2 && g[0][i + 1] < X) i++; return s[i] + (s[i + 1] - s[i]) * clamp((X - g[0][i]) / (g[0][i + 1] - g[0][i] || 1), 0, 1); };
     const s0 = inv(xc - BACK); let hi = s.length - 1; const X1 = xc + FRONT; while (hi > 1 && g[0][hi - 1] > X1) hi--; const s1 = s[hi - 1] + (s[hi] - s[hi - 1]) * clamp((X1 - g[0][hi - 1]) / (g[0][hi] - g[0][hi - 1] || 1), 0, 1);
-    const e = Math.min(0.07, 0.35 * d, 0.3 * (st - sc)), toe = sv + (s1 - sv) * 0.42;
+    const e = Math.min(0.07, 0.35 * d, 0.3 * (st - sc)), toe = sv + (s1 - sv) * (sec.toe || 0.42);
     const map = pchip([0, 22, LM.crest, LM.tip - 6, LM.tip, LM.tip + 6, LM.cave, LM.toe, COLS - 1], [s0, mix(s0, sc, 0.72), sc, st - e, st, st + e, sv, toe, s1]);
     for (let c = 0; c < COLS; c++) {
       const q = map(c), X = at(g[0], s, q);
@@ -75,68 +74,13 @@ function bake(sec) {
     put(r, META, 0, xc); put(r, META, 1, yc);
   }
   // Level water at both ends, where the next wave takes over. The flow fades with it as in a wave that runs along unchanged, so no water is lost.
-  for (let r = 0; r <= ROW_T; r++) { const a = Math.max(0, r - 1), b = Math.min(ROW_T, r + 1), run = (get(b, META, 0) - get(a, META, 0)) / (tau[b] - tau[a]), fade = x => ss(-BACK, 1 - BACK, x) * ss(FRONT, FRONT - 1.5, x);
+  for (let r = 0; r <= ROW_T; r++) { const a = Math.max(0, r - 1), b = Math.min(ROW_T, r + 1), run = (get(b, META, 0) - get(a, META, 0)) / (tau[b] - tau[a]), fade = x => ss(-BACK, 1 - BACK, x) * ss(FRONT, FRONT - 1.2, x);
     for (let c = 0; c < COLS; c++) { const x = get(r, c, 0), y = get(r, c, 1), u = get(r, c, 2), w = fade(x); if (w === 1) continue; put(r, c, 1, y * w); put(r, c, 2, u * w); put(r, c, 3, get(r, c, 3) * w + (u * w - run) * y * (fade(x + 1e-3) - fade(x - 1e-3)) / 2e-3); } }
   // Zero the vertical-crossing location: x = 0 where the face first goes vertical.
   const xV = get(ROW_V, META, 0); for (let r = 0; r <= ROW_T; r++) put(r, META, 0, get(r, META, 0) - xV);
 
-  // ---- authored continuation -------------------------------------------------
-  const R = ROW_T, P0 = i => [get(R, i, 0), get(R, i, 1)], Hc = get(R, META, 1);
-  const [tx, ty] = P0(LM.tip); let ic = LM.cave, bd = 9; for (let i = LM.cave + 4; i < COLS; i++) { const [x, y] = P0(i), q = Math.hypot(x - tx, y - ty); if (q < bd) { bd = q; ic = i; } }
-  const [cx, cy] = P0(ic), Tt = pr.tube;
-  const cTD = (get(R, META, 0) - get(R - 6, META, 0)) / (tauOf(R, td) - tauOf(R - 6, td)), cB = Math.min(cTD, Math.sqrt(bed.reef + 0.55 * Hc));
-  const ref = p => get(R, META, 0) + cB * p + (cTD - cB) * 1.5 * (1 - Math.exp(-p / 1.5));
-  const tail = P0(COLS - 1)[0];
-  // Ahead of the landing the columns slide in to where the splash needs them, and read the undisturbed water where they arrive.
-  const ahead = (from, f) => from + (tail - from) * (0.13 * f + 0.87 * f ** 2.6), still = (x, k) => { let i = ic; while (i < COLS - 2 && get(R, i + 1, 0) < x) i++; return mix(get(R, i, k), get(R, i + 1, k), clamp((x - get(R, i, 0)) / (get(R, i + 1, 0) - get(R, i, 0)), 0, 1)); };
-  const area = r => { let a = 0; for (let i = 1; i < COLS; i++) a += 0.5 * (get(r, i, 1) + get(r, i - 1, 1)) * (get(r, i, 0) - get(r, i - 1, 0)); return a; }, area0 = area(R);
-  for (let r = R + 1; r < ROWS; r++) {
-    const p = tauOf(r, td) - td, sig = 1 - 0.38 * ss(0, Tt, p) - 0.62 * ss(Tt * 0.7, Tt * 1.5, p), m = ss(Tt * 0.55, Tt * 2.1, p), end = 1 - ss(T_POST * 0.6, T_POST, p);
-    const Hb = Hc * (0.92 - pr.bore[0] + pr.bore[0] * Math.exp(-p / pr.bore[1])) * end, hold = Hc * (1 - 0.16 * ss(0, Tt * 1.4, p)) / Hc;
-    const adv = 0.25 * Hc * ss(0, 1.2, p), splash = SPLASH[name] * Hc * ss(0, 0.45, p) * Math.exp(-p / 1.1) * end, wS = 0.35 * Hc + 0.35 * p * Math.exp(-p / 2);
-    const low = pr.tumble ? 1 - ss(0, pr.tumble, p) : 1, level = y => y > 0 ? y * low : y * Math.exp(-p / FILL), px = cx + adv, py = level(still(px, 1)); // the foam runs down the face to the bottom, and the trough fills up again
-    for (let i = 0; i < COLS; i++) {
-      const x0 = get(R, i, 0), y0 = get(R, i, 1); let x, y;
-      // stage A: keep the thrown sheet, shrink the cavity about the contact point
-      if (i <= LM.tip) { const f = ss(LM.crest, LM.tip, i); x = x0 + (px - tx) * f; y = mix(y0 * hold, y0 + py - cy, f); }
-      else if (i <= ic) { x = px + (x0 - (i < (LM.tip + ic) / 2 ? mix(tx, cx, (i - LM.tip) / (ic - LM.tip)) : cx)) * sig; y = py + (y0 - cy) * sig; }
-      else { const f = (i - ic) / (COLS - 1 - ic); x = mix(x0 + adv * (1 - f), ahead(px, f), ss(0, 0.6, p)); y = level(still(x, 1)) * end; }
-      // stage B: whitewater bore
-      let bx, by; const front = 0.95 * Hb + 0.35, pf = level(still(front, 1)) * end;
-      if (i <= LM.crest) { bx = x0; by = y0 / Hc * Hb; }
-      else if (i <= ic) { const f = clamp((i - LM.crest) / (LM.tip - LM.crest), 0, 1); bx = front * Math.sin(f * Math.PI / 2) ** 0.85; by = Hb * Math.cos(f * Math.PI / 2) ** 1.15 + pf * f; if (i > LM.tip) { by = pf; bx = front; } }
-      else { const f = (i - ic) / (COLS - 1 - ic); bx = ahead(front, f); by = level(still(bx, 1)) * end; }
-      x = mix(x, bx, m); y = mix(y, by, m);
-      if (i > ic) { const q = (x - mix(px, front, m)) / wS; y += splash * q * Math.exp((1 - q * q) / 2) * ss(0, 0.12, q); }
-      const w = ss(0, 10, i) * ss(COLS - 1, COLS - 10, i);
-      put(r, i, 0, x); put(r, i, 1, y * w);
-      put(r, i, 4, i > ic ? still(x, 4) * Math.exp(-p * 1.2) : get(R, i, 4));
-    }
-    // Nothing may cross: the lip stays on top of the water it lands on, the closing cavity under the sheet that covers it (a roof that came through would show as a dark hole in the foam).
-    const at = (x, from, to, def) => { let y = -9; for (let i = from; i < to; i++) { const a = get(r, i, 0), b = get(r, i + 1, 0); if ((a <= x) !== (b <= x)) y = Math.max(y, mix(get(r, i, 1), get(r, i + 1, 1), (x - a) / (b - a))); } return y > -9 ? y : def; };
-    for (let i = LM.crest; i < LM.cave; i++) put(r, i, 1, Math.max(get(r, i, 1), at(get(r, i, 0), LM.cave, COLS - 1, -9) + 1e-3));
-    const under = i => at(get(r, i, 0), LM.crest, LM.tip, 9) - (pr.tumble ? 0.05 : 0.022) * ss(0, 0.25, p) * ss(LM.tip, LM.tip + 14, i) * (1 - ss(ic - 12, ic, i));
-    for (let i = LM.cave; i < ic; i++) put(r, i, 1, Math.min(get(r, i, 1), under(i)));
-    for (let i = LM.tip + 1; i < LM.cave; i++) { const y = get(r, i, 1), lim = under(i); if (y > lim) put(r, i, 1, Math.max(lim, Math.min(y, at(get(r, i, 0), LM.cave, ic, -9)))); }
-    // No water appears or vanishes: what the splash, the shut tube and the filling trough take is lowered from the wave above, by an amount that depends on x alone, so sheets keep their distance.
-    // Nor may the trough be drawn down on to the reef that the wave runs up: it keeps a quarter of the depth there.
-    const wide = x => ss(-3, -0.4, x) * (1 - ss(px - 0.1, px + 0.6, x)), depth = x => mix(bed.deep, bed.reef, clamp((x + ref(p) - bed.xs + xV) / (bed.xe - bed.xs), 0, 1)); let w = 0; for (let x = -3; x < 5; x += 0.05) w += 0.05 * wide(x);
-    for (let n = 0; n < 3; n++) { const extra = (area(r) - area0) * (1 - ss(...KEEP, p));
-      for (let i = 0; i < COLS; i++) { const x = get(r, i, 0), y = get(r, i, 1) - extra / w * wide(x), D = 0.75 * depth(x), q = Math.max(0, -y / D); put(r, i, 1, mix(y, y / (1 + q ** 8) ** 0.125, ss(0, 0.6, p))); } }
-    put(r, META, 0, ref(p)); put(r, META, 1, Math.max(...Array.from({ length: COLS }, (_, i) => get(r, i, 1))));
-  }
-  // Smooth authored rows once in time, then derive velocities: normal part equals the mesh's normal motion
-  // (surface moves with the water); tangential part is authored.
-  const tauR = Array.from({ length: ROWS }, (_, r) => tauOf(r, td));
-  for (let r = R + 1; r < ROWS; r++) {
-    const a = r - 1, b = Math.min(ROWS - 1, r + 1), dt = tauR[b] - tauR[a], p = tauR[r] - td;
-    for (let i = 0; i < COLS; i++) {
-      const mx = (get(b, i, 0) + get(b, META, 0) - get(a, i, 0) - get(a, META, 0)) / dt, my = (get(b, i, 1) - get(a, i, 1)) / dt;
-      const i0 = Math.max(0, i - 1), i1 = Math.min(COLS - 1, i + 1); let gx = get(r, i1, 0) - get(r, i0, 0), gy = get(r, i1, 1) - get(r, i0, 1); const l = Math.hypot(gx, gy) || 1; gx /= l; gy /= l;
-      const un = -mx * gy + my * gx, body = ss(0, 0.5 * Hc, get(r, i, 1)), uu = mix(0.1 * Math.exp(-p), 0.78 * cB, body) * (i <= ic ? 1 : ss(COLS - 1, ic, i)), want = i < LM.crest ? mix(get(R, i, 2) * gx + get(R, i, 3) * gy, uu * gx, ss(0, 2, p)) : uu * gx, k = ss(0, 0.6, p), old = get(R, i, 2) * gx + get(R, i, 3) * gy, ut = mix(old, want, k);
-      put(r, i, 2, ut * gx - un * gy); put(r, i, 3, ut * gy + un * gx);
-    }
-  }
+  // After the lip lands: drawn, see tools/broken.mjs. The water's velocity there comes from tools/flow.mjs.
+  const Hc = get(ROW_T, META, 1), { ic, Tt } = drawBroken({ get, put, td, bed, xV, profile: { ...pr, splash: SPLASH[name] } }), tauR = Array.from({ length: ROWS }, (_, r) => tauOf(r, td));
   const flow = solveFlow({ get, put, td, contact: ic, bed: { bed: [bed.xs - xV, bed.xe - xV], reef: bed.reef, deep: bed.deep } }); // water velocity that fits these shapes
   // Water thickness behind each point, and the interval of open sky in the section plane.
   const RAYS = 36;

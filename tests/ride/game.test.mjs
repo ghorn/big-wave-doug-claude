@@ -1,0 +1,19 @@
+// On game waves only sanity: no path, time, score or survival figure is compared with a stored one.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { field, KEYS } from '../helpers.mjs'; import { createRide } from '../../src/ride/index.js'; import { oceanFor, airFor } from '../../src/ride/ocean.js'; import { windFor } from '../../src/wind.js';
+let s = 77; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, CRAFT = [['surf', 'short'], ['surf', 'tow'], ['surffoil', 'fast'], ['wing', 'fast'], ['surf', 'boogie'], ['surf', 'body'], ['surf', 'lounger']];
+// Somewhere on the front of some wave
+function spot(f) { const w = f.wave(1 + Math.floor(rnd() * 30)), z = w.zp + (rnd() - 0.3) * 80 * w.dir; let t = w.T - 40; const te = -4 + 3 * rnd(); while (f.clock(w, z, t, {}).te < te) t += 0.05; return { t, z, x: f.crestX(w, z, t) + 2 + 12 * rnd(), heading: w.dir * 0.8 * rnd(), speed: f.C * (0.9 + 0.3 * rnd()) }; }
+
+for (const key of KEYS) test(`${key}: finite, and never through the water`, () => {
+  const f = field(key, {}), ocean = oceanFor(f), air = airFor(windFor(f));
+  for (const [kind, gear] of CRAFT) { const r = createRide({ kind, gear, ocean, air }); for (let n = 0; n < 4; n++) { const p = spot(f); r.reset({ ...p, start: 'stand' }); let hidden = 0; for (let i = 0; i < 180; i++) { const t = p.t + i / 60; r.step(t, 1 / 60, { look: p.heading, sheet: 0.5 }); for (const v of [...r.X, ...r.V, ...r.W, ...r.Xr, ...r.Vr]) assert.ok(Number.isFinite(v)); assert.ok(r.load < 4e5, `force ${r.load}`); assert.ok(Math.hypot(...r.V) < 60); const top = f.layers(r.X[0], r.X[2], t + 1 / 60)[0]; hidden = top && r.mode !== 'swim' && !r.lost && f.layers(r.X[0], r.X[2], t + 1 / 60).length === 1 && r.X[1] < top.y - 2.5 ? hidden + 1 : 0; assert.ok(hidden < 30, 'a ridden board does not live under the sea'); } } }
+});
+test('over many random waves a pilot with reflexes outlasts a stiff one', () => {
+  let alive = 0, stiff = 0; for (const key of KEYS) { const f = field(key, {}), ocean = oceanFor(f); for (const [kind, gear] of CRAFT.slice(0, 3)) { const r = createRide({ kind, gear, ocean }); for (let n = 0; n < 8; n++) { const p = spot(f), go = I => { r.reset({ ...p, start: 'stand' }); let i = 0; while (i < 300 && r.mode !== 'swim') { r.step(p.t + i / 60, 1 / 60, I); i++; } return i / 60; }; alive += go({ look: p.heading }); stiff += go({ look: p.heading, assist: { G: 0, B: 0, H: 0, S: 0 } }); } } } assert.ok(alive > stiff, `${alive.toFixed(1)} s against ${stiff.toFixed(1)} s`); console.log(`# sensible ${alive.toFixed(1)} s, stiff ${stiff.toFixed(1)} s in all`);
+});
+// Without a height the nearest sheet can be the underside of a lip. Two starts that once failed, then many round the breaking edge, with and without a height.
+test('a start under or on a lip never fails, whatever the sheet', () => {
+  for (const key of KEYS) { const f = field(key, {}), ocean = oceanFor(f), at = []; if (key === 'mavericks') at.push({ x: 31.14706452770074, z: 63.28804787027725, heading: 0.43, speed: 13.894, t: 937.753885199392 }, { x: 28.7312173378145, z: 7.831227122533917, heading: 0.029, speed: 8, t: 613.1475249170186 });
+    for (let n = 0; n < 60; n++) { const w = f.wave(1 + Math.floor(rnd() * 30)), z = w.zp + (rnd() - 0.3) * 80 * w.dir, te = -1 + 3 * rnd(); let t = w.T - 40, i = 0; while (f.clock(w, z, t, {}).te < te && i++ < 2000) t += 0.05; at.push({ t, z, x: f.crestX(w, z, t) - 3 + 18 * rnd(), y: n % 2 ? undefined : 8 * rnd() - 2, heading: rnd() * 2 - 1, speed: 16 * rnd() }); }
+    for (const [kind, gear] of [['surf', 'short'], ['surf', 'gun'], ['surf', 'tow'], ['surffoil', 'fast']]) { const r = createRide({ kind, gear, ocean }); for (const p of at) { r.reset({ ...p, start: 'stand' }); r.step(p.t, 1 / 60, {}); assert.ok([...r.X, ...r.V, ...r.Xr, ...r.Vr].every(Number.isFinite), `${key} ${gear} ${JSON.stringify(p)}`); } } }
+});

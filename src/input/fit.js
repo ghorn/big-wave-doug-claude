@@ -24,6 +24,9 @@ function winged(o, c, m, dt, help, thumb) {
   if (Number.isFinite(c.down)) { const off = wrap(h - c.down); if (side * off < 0) left = Math.min(left, Math.abs(off) - W.deep - side * W.d * m.rate); }
   o.roll = mix(o.roll, side ? side * clamp(W.k * left, -W.back, Math.abs(roll)) : roll, help);
 }
+// Where he looks has the same two ends as a held lean, or a thumb held to the side would turn him round to face the sea. B: help holding the bank, as in fit().
+const LOOKS_BACK = 0.15; // rad past straight in, toward the breaking side
+export function ended(look, c, B) { const off = wrap(look - c.wave.dir), end = COURSE.wide + COURSE.more * Math.acos(clamp(c.wave.speed / Math.max(c.speed || 0, 0.1), 0, 1)), open = c.wave.open || 0; return c.wave.dir + off + line(B, 0.6, 0.9, 0, 1) * (clamp(off, open > 0 ? -LOOKS_BACK : -end, open < 0 ? LOOKS_BACK : end) - off); }
 export function onCourse(roll, c, m, dt, help) {
   const off = wrap(c.heading - c.wave.dir), was = m.off ?? off; m.off = off; m.turn = (m.turn ?? 0) + ((dt > 0 ? wrap(off - was) / dt : 0) - (m.turn ?? 0)) * (1 - Math.exp(-dt / 0.06));
   const end = COURSE.wide + COURSE.more * Math.acos(clamp(c.wave.speed / Math.max(c.speed, 0.1), 0, 1)), back = COURSE.d * m.turn, open = c.wave.open || 0, to = clamp(roll, COURSE.k * ((open > 0 ? -COURSE.back : -end) - off) - back, COURSE.k * ((open < 0 ? COURSE.back : end) - off) - back); return mix(roll, clamp(to, -0.5, 0.5) === to ? to : Math.sign(to) * Math.max(0.5, Math.min(Math.abs(to), Math.abs(roll))), help);
@@ -43,6 +46,7 @@ export function fit(o, c, m, dt, own = false) {
   const thumb = o.roll; o.roll *= mix(1, mostRoll(c.kind, U, o.assist.B), held); o.fore *= mostFore(c.kind, U, o.fore);
   if (c.wave) { const help = held * line(o.assist.B, 0.6, 0.9, 0, 1), hand = Math.min(1, Math.abs(thumb) / 0.15); // no thumb, no steering: then he rides exactly as the game has tried it before
     if (foil) { o.roll *= mix(1, FLYING.roll, help); o.fore *= mix(1, FLYING.fore, help); o.crouch = mix(o.crouch, mix(0.4, o.crouch, FLYING.legs), help); } if (c.mode === 'prone') m.lay = true; else if (c.mode === 'tow') m.lay = false; m.up = c.mode === 'prone' || c.mode === 'popup' || c.mode === 'tow' ? 0 : Math.min(1, (m.up ?? 0) + dt / (m.lay ? COURSE.lain : COURSE.soon)); const share = mix(1, mix(COURSE.calm, 1, m.up), help); o.fore *= share; o.twist *= share; if (!foil) { o.fore *= mix(1, COURSE.fore, help); o.crouch = mix(o.crouch, mix(0.4, o.crouch, COURSE.legs * share), help); } o.roll = share * onCourse(o.roll, c, m, dt, help * hand); if (!foil) o.fore = Math.max(o.fore, mix(-1, -COURSE.lean, help)); }
+  if (c.wave && o.look !== null) { const ends = ended(o.look, c, o.assist.B); if (held === 1) o.look = ends; }
   if (c.kind === 'surffoil' && !c.wave) { const help = held * line(o.assist.B, 0.6, 0.9, 0, 1); const fast = Number.isFinite(c.water) ? line(c.water, GLIDE.wade[0], GLIDE.wade[1], 0, 1) : 1; o.roll *= mix(1, GLIDE.roll * fast, help); o.fore *= mix(1, GLIDE.fore * fast, help); o.crouch = mix(o.crouch, mix(0.4, o.crouch, GLIDE.legs), help); }
   if (c.kind === 'wing' && !c.wave) winged(o, c, m, dt, held * line(o.assist.B, 0.6, 0.9, 0, 1), thumb);
   o.twist *= own ? (foil ? 0.3 : 0.6) : foil ? 0 : 0.25; // on a foil, shoulders that turn with every lean throw him

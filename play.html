@@ -10,9 +10,14 @@
 <meta name="apple-mobile-web-app-title" content="Big Wave Doug"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="src/play/play.css"><link rel="stylesheet" href="src/loading.css"><link rel="stylesheet" href="src/play/hints.css"><link rel="stylesheet" href="src/play/instruments.css"><link rel="stylesheet" href="src/play/picker.css"><link rel="stylesheet" href="src/play/after.css"><link rel="stylesheet" href="src/life/verdict.css"><link rel="stylesheet" href="src/play/menu.css"><link rel="stylesheet" href="src/play/workshop.css">
+<link rel="preload" as="image" href="src/play/film/opening-tall.webp" media="(orientation: portrait)" fetchpriority="high"><link rel="preload" as="image" href="src/play/film/opening-wide.webp" media="(orientation: landscape)" fetchpriority="high">
+<link rel="stylesheet" href="src/play/play.css"><link rel="stylesheet" href="src/loading.css"><link rel="stylesheet" href="src/play/hints.css"><link rel="stylesheet" href="src/play/instruments.css"><link rel="stylesheet" href="src/play/picker.css"><link rel="stylesheet" href="src/play/after.css"><link rel="stylesheet" href="src/play/bigmap.css"><link rel="stylesheet" href="src/life/verdict.css"><link rel="stylesheet" href="src/play/menu.css"><link rel="stylesheet" href="src/play/workshop.css">
 </head>
-<body data-state="load">
+<body data-state="load" class="opening">
+<div id="opening" aria-hidden="true"><picture><source media="(orientation: landscape)" srcset="src/play/film/opening-wide.webp"><img src="src/play/film/opening-tall.webp" alt="" fetchpriority="high"></picture><video muted playsinline loop preload="auto" disablepictureinpicture disableremoteplayback tabindex="-1"></video></div>
+<script>{ // The film comes before the game: src/whole.js waits for window.FIRST, until it can play, and 2.5 s at most. Whoever wants little movement or few bytes, and a phone that will not play it, keeps the still.
+  const v = document.querySelector('#opening video'), few = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
+  window.FIRST = new Promise(ok => { if (few) return ok(); v.muted = true; v.oncanplaythrough = v.onerror = ok; setTimeout(ok, 2500); v.onplaying = () => v.classList.add('on'); v.src = v.dataset.src = `src/play/film/opening-${matchMedia('(orientation: landscape)').matches ? 'wide' : 'tall'}.mp4`; v.play().catch(() => {}); }); }</script>
 <canvas id="gl" role="img" aria-label="The wave and the rider"></canvas>
 <div id="stage"></div>
 <div id="hud">
@@ -41,7 +46,7 @@
   <div class="foot two"><button id="back" class="btn" type="button">Change ride</button><button id="begin" class="btn go" type="button">Go</button></div>
   <button id="optReady" class="link" type="button">Options</button>
 </section>
-<button id="redo" type="button" hidden>Next wave</button>
+<button id="redo" type="button" hidden aria-label="Skip to the menu"></button>
 <section id="paused" class="sheet" role="dialog" aria-label="Paused">
   <h2>Paused</h2>
   <div class="first"><div class="tiles"><button id="again" type="button" data-ico="again"><span id="againSay">Restart</span></button><button id="toHome" type="button" data-ico="change"><span>Change ride</span></button><button id="pauseFilm" type="button" data-ico="film"><span>Replay</span></button><button id="howTo" type="button" data-ico="help"><span>How to play</span></button></div>
@@ -66,6 +71,7 @@
 <div id="loading" class="loading" data-page="play.html" data-steps="code:20 wave:40 build:12 rider:8 gear:15 bed:3 land:5 extras:8 find:6 ride:14 first:2"><div class="in"><p class="what">Fetching the game</p><div class="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div class="foot"></div></div></div>
 <div id="fail" role="alert" hidden><p id="failText"></p><button id="reload" class="btn go" type="button">Reload</button></div>
 <script type="module" src="src/loading.js"></script>
+<script type="module" src="src/play/opening.js"></script>
 <script type="module" src="src/whole.js" data-start="./play/main.js"></script>
 </body>
 </html>

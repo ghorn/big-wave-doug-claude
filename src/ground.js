@@ -12,7 +12,7 @@ export const GROUNDS = {
   jaws: { x: [[-60, 140, 8], [148, 404, 3], [412, 640, 6]], z: [[-440, -148, 6], [-142, 398, 3], [404, 580, 6]], wet: 3, green: [-1e4, 9], dry: 0.1 },
   waimea: { x: [[88, 172, 6], [176, 560, 3], [566, 644, 6]], z: [[-560, -176, 8], [-170, 40, 3], [46, 316, 9], [320, 716, 4]], wet: 3, green: [-1e4, 6], dry: 0.2 },
   steamer: { x: [[-60, 64, 4], [66, 430, 2], [434, 680, 4]], z: [[-400, -204, 4], [-200, 248, 2], [252, 592, 5]], wet: 1.1, green: [-1e4, 5], beds: [0.55, 7.6, 0.3, 1.5] },
-  nazare: { x: [[570, 765, 7], [771, 1000, 3], [1010, 1100, 10]], z: [[-1000, 90, 10], [99, 420, 3]], wet: 3, green: [-1e4, 9] },
+  nazare: { x: [[570, 765, 7], [771, 1000, 3], [1010, 1100, 10]], z: [[-1000, 90, 10], [99, 420, 3]], wet: 3, green: [-1e4, 9], dry: 0.06, beds: [1.5, 99, 0.3, 1.2] },
 };
 const LOW = -2.6, BLOCK = 32; // ground lower than LOW stays under water at all times. BLOCK: lines in each piece that is drawn or left out as one, a power of two
 // How far the drawn ground may be from the full grid at a point it leaves out: metres where dry, more for each metre under still water, where a trough bares it for a moment; and its slope and its shares of sand and growth, as numbers.
@@ -96,6 +96,19 @@ function roundTheBay(g) {
   { const x = 497, z = -138, y = g(x, z), wall = [0.42, 0.38, 0.30], roof = [0.16, 0.10, 0.075]; out.push(['box', x, z, y - 1, y + 19, 3.4, 3.4, 0, wall], ['box', x, z, y + 19, y + 19.8, 3.8, 3.8, 0, [0.34, 0.31, 0.25]], ['box', x, z, y + 19.8, y + 22.5, 3.0, 3.0, 2.9, roof], ['box', x + 0.5, z - 11, y - 1.5, y + 4.6, 5, 7.5, 0, wall], ['box', x + 0.5, z - 11, y + 4.6, y + 7.4, 5.5, 7.9, 5.2, roof]); }
   return out;
 }
+// Nazaré on a big day: the fort with a parapet round its roof, a watch turret on each corner toward the sea, the keeper's house and the red lighthouse; people all along the parapet and in groups on the headland beside it. The fort's place is the map's; sizes, openings and who stands where are by eye, the same every time.
+function onTheFort(g) {
+  const X = 902, Z = 284, y = g(X, Z) - 3, top = y + 13, wall = [0.40, 0.34, 0.25], pale = [0.45, 0.40, 0.31], red = [0.42, 0.022, 0.014], dark = [0.03, 0.028, 0.025], h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const out = [['box', X, Z, y - 4, top, 17, 12, 1.2, wall]]; for (const [a, b, u, v] of [[-16.4, 0, 0.6, 12], [16.4, 0, 0.6, 12], [0, -11.4, 15.8, 0.6], [0, 11.4, 15.8, 0.6]]) out.push(['box', X + a, Z + b, top - 0.1, top + 1.05, u, v, 0, wall]);
+  for (const b of [-11.6, 11.6]) out.push(['tube', X - 16.6, Z + b, top - 2.2, top - 0.6, 0.4, 1.3, wall, 9], ['tube', X - 16.6, Z + b, top - 0.6, top + 2.1, 1.3, 1.3, wall, 9], ['tube', X - 16.6, Z + b, top + 2.1, top + 3.1, 1.45, 0.15, pale, 9]);
+  for (const b of [-7, -2.2, 2.6, 7.4]) out.push(['box', X - 17.25, Z + b, top - 3.6, top - 2.5, 0.12, 0.45, 0, dark]); for (const a of [-9, -1, 7]) for (const b of [-1, 1]) out.push(['box', X + a, Z + 12.25 * b, top - 3.6, top - 2.5, 0.45, 0.12, 0, dark]); // narrow windows; the wall leans, so they stand a hand out of it
+  out.push(['box', X + 17.9, Z - 2, y + 2.4, y + 6.2, 0.35, 1.5, 0, dark], ['box', X + 8, Z + 3.5, top, top + 3.4, 5.6, 4.2, 0, pale], ['box', X + 8, Z + 3.5, top + 3.4, top + 5.2, 6.0, 4.6, 4.1, [0.27, 0.115, 0.06]]); for (const b of [1.2, 5.8]) out.push(['box', X + 2.38, Z + b, top + 1.1, top + 2.4, 0.05, 0.5, 0, dark]);
+  out.push(['box', X - 9, Z, top, top + 3, 2.6, 2.6, 0, pale], ['tube', X - 9, Z, top + 3, top + 8, 1.6, 1.4, red], ['tube', X - 9, Z, top + 8, top + 8.4, 2.2, 2.2, red], ['tube', X - 9, Z, top + 8.4, top + 10.4, 1.05, 1.05, [0.10, 0.12, 0.13]], ['tube', X - 9, Z, top + 10.4, top + 11.6, 1.3, 0.12, red], ['tube', X - 9, Z, top + 11.6, top + 12.6, 0.12, 0.12, red, 5]);
+  for (let i = 0; i < 46; i++) { const q = h(i >> 1, 1), side = i % 5 < 3, a = side ? -15.2 : -15 + 27 * q, b = side ? -10 + 20 * q : -10.2; out.push(...person(X + a + (side ? 0.8 * h(i, 3) : 0.7 * (i & 1)), top, Z + b + (side ? 0.8 * (i & 1) : 0.7 * h(i, 3)), i, h)); }
+  for (let i = 0, k = 0, x, z; k < 44 && i < 900; i++) { if (!(k & 3)) { x = 921 + 75 * h(i, 11); z = 214 + 66 * h(i, 12) ** 0.8; } const a = x + 4.5 * (h(i, 13) - 0.5), b = z + 4.5 * (h(i, 14) - 0.5), f = g(a, b); if (f < 24 || Math.abs(g(a + 1.5, b) - f) > 0.7 || Math.abs(g(a, b + 1.5) - f) > 0.7 || Math.hypot(a - X, b - Z) < 23) { if (!(k & 3)) continue; x += 0.4; continue; } out.push(...person(a, f, b, i, h)); k++; }
+  { const way = [[1088, 206], [1046, 214], [1010, 226], [974, 226], [946, 238], [930, 262], [926, 278]], P = []; for (let i = 1; i < way.length; i++) { const [a, b] = way[i - 1], [c, d] = way[i], l = Math.hypot(c - a, d - b), u = (d - b) / l, v = -(c - a) / l, n = Math.ceil(l / 5); for (let k = i > 1 ? 1 : 0; k <= n; k++) { const x = a + (c - a) * k / n, z = b + (d - b) * k / n, m = Math.max(g(x, z), g(x + 1.6 * u, z + 1.6 * v), g(x - 1.6 * u, z - 1.6 * v)) + 0.12; P.push([-2.4, 2.4].map(e => [x + e * u, m, z + e * v])); } } for (let i = 1; i < P.length; i++) out.push(['strip', 0, 0, P[i - 1][0], P[i][0], P[i][1], P[i - 1][1], [0.20, 0.185, 0.16]]); } // the road out to it
+  return out;
+}
 // What stands along the edge of the cliff at Steamer Lane: a pipe railing, a flight of concrete steps down to the water, and people who watch, at rest. Placed by eye along the surveyed edge; the same ones every time.
 function alongCliff(g) {
   const out = [], pipe = [0.20, 0.19, 0.17], stone = [0.30, 0.28, 0.25], edge = z => { let x = 60; while (g(x, z) < 7.8 && x < 480) x++; return x + 2.5; }, h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -112,7 +125,7 @@ const PROPS = {
   jaws: onTheCliff, waimea: roundTheBay,
   // Steamer Lane: the small brick lighthouse on the point. Its place is from the 2010 lidar, good to 2 m; its sizes are estimated from its height, given as 39 ft.
   steamer: g => { const x = 138, z = -107, y = g(x, z), brick = [0.17, 0.088, 0.062], tile = [0.105, 0.080, 0.066], white = [0.62, 0.62, 0.59]; return [['box', x, z, y - 1, y + 3.3, 4.6, 4.2, 0, brick], ['box', x, z, y + 3.3, y + 3.6, 5.1, 4.7, 0, white], ['box', x, z, y + 3.6, y + 5.3, 1.9, 1.9, 3.2, tile], ['box', x, z, y + 3.6, y + 8.4, 1.75, 1.75, 0, brick], ['box', x, z, y + 8.4, y + 8.8, 2.25, 2.25, 0, white], ['tube', x, z, y + 8.8, y + 10.7, 1.15, 1.15, white], ['tube', x, z, y + 10.7, y + 11.9, 1.4, 0.1, [0.05, 0.055, 0.06]], ...alongCliff(g)]; },
-  nazare: g => { const x = 902, z = 284, y = g(x, z) - 3, top = y + 13, wall = [0.40, 0.33, 0.23]; return [['box', x, z, y, top, 17, 12, 1.2, wall], ['box', x, z, top, top + 1.1, 16.4, 11.4, 0, wall], ['tube', x - 15, z - 10, y, top + 2.5, 2.6, 2.2, wall], ['tube', x - 15, z + 10, y, top + 2.5, 2.6, 2.2, wall], ['box', x + 7, z + 3, top, top + 4, 6, 4.5, 0, [0.42, 0.36, 0.27]], ['tube', x - 9, z, top, top + 8, 1.7, 1.5, [0.42, 0.022, 0.014]], ['tube', x - 9, z, top + 8, top + 8.5, 2.3, 2.3, [0.42, 0.022, 0.014]], ['tube', x - 9, z, top + 8.5, top + 10.6, 1.1, 1.1, [0.05, 0.06, 0.07]], ['tube', x - 9, z, top + 10.6, top + 11.9, 1.3, 0.1, [0.42, 0.022, 0.014]]]; },
+  nazare: onTheFort,
 };
 PROPS.pipeline = onTheBeach;
 export function propMesh(floor) { const list = PROPS[floor.key]; return list ? shapes(list((a, b) => floor.height(a, b))) : null; }
@@ -157,9 +170,10 @@ void main(){vec3 V=uEye-vPos,gx=dFdx(vPos),gy=dFdy(vPos);float dist=length(V),y=
   n=normalize(n-vec3(0,clamp((hi-lo)*uBeds.z/(2.*e*uBeds.x),-1.1,1.1)*k*mix(.12,.85,run),0)+k*bt*.45*(n.x*n.x>n.z*n.z?vec3(0,0,1):vec3(1,0,0))); // the underside of a bed that stands out looks down
   under=(1.-k*(.46*clamp(1.6*(bedOf(h+.45)-b),0.,1.)*mix(.2,1.,run)+joint))*(1.-.36*open);c*=1.+.20*bt*k;c=mix(c,uFloorLook[1]*(.8+.4*r1.b),.75*side*rock*smoothstep(uGr.z*.7,uGr.z*2.2,y));c*=mix(1.,.72+.56*b,k);c=mix(c,vec3(.215,.150,.082)*(.75+.5*fine),soil*side*rock*.8);
   float foot=1.-smoothstep(uBeds.w*.55,uBeds.w*1.25,y+.7*(r1.b-.5)+.5*floorFine.y);under*=1.-.55*foot*side*rock;}
+ if(uBeds.y>50.)c=mix(c,mix(uFloorLook[1]*1.15,vec3(.088,.098,.045),smoothstep(.42,.60,.6*r0.b+.4*r1.b)),.8*(1.-side)*rock*smoothstep(uGr.z*1.5,uGr.z*4.,y)); // on top: pale stone and low scrub
  c*=mix(1.+.12*(r1.b-.5),.25+.95*grit,rock);
  float sway=floorFine.y,wet=1.-smoothstep(uGr.z*.55,uGr.z,y+.18*uGr.z*(sway+2.*r1.b-1.)),green=smoothstep(0.,7.,m.x-uGreen.x+4.*sway)*smoothstep(0.,2.5,y-uGreen.y+sway+(uGreen.x>0.?clamp(.15*(m.x-uGreen.x-15.),0.,4.):0.))*(1.-side);
- float leaf=0.;if(uMax>0.){vec3 q=pow(texture(uColour,(vU+.5+(vec2(r1.b,r1.a)-.5)*3.)/vec2(textureSize(uColour,0))).rgb,vec3(2.2))*uMax;leaf=smoothstep(.02,.2,(q.g-max(q.r,q.b))/max(q.g,1e-3));float lum=dot(q,vec3(.3,.6,.1));q=mix(q,c,.8*(1.-rock)*(1.-leaf)*smoothstep(.07,.14,lum))*mix(1.,.5+fine,.8*smoothstep(.2,.09,lum)*(1.-rock));q=mix(q,q*vec3(1.17,1.05,.76),leaf);c=mix(c,q*mix(mix(.85+.3*r1.b,.35+.95*grit,rock),.5+.5*r1.b+.5*r0.a,leaf),smoothstep(uGr.z*1.3,uGr.z*3.2,y)*(1.-.45*rock*(1.-leaf)));}else
+ float leaf=0.;if(uMax>0.){vec3 q=pow(texture(uColour,(vU+.5+(vec2(r1.b,r1.a)-.5)*3.)/vec2(textureSize(uColour,0))).rgb,vec3(2.2))*uMax;leaf=smoothstep(.02,.2,(q.g-max(q.r,q.b))/max(q.g,1e-3));float lum=dot(q,vec3(.3,.6,.1));q=mix(q,c,.8*(1.-rock)*(1.-leaf)*smoothstep(.07,.14,lum))*mix(1.,.5+fine,.8*smoothstep(.2,.09,lum)*(1.-rock));q=mix(q,q*vec3(1.17,1.05,.76),leaf);c=mix(c,q*mix(mix(.85+.3*r1.b,.35+.95*grit,rock),.5+.5*r1.b+.5*r0.a,leaf),smoothstep(uGr.z*1.3,uGr.z*3.2,y)*(1.-.45*rock*(1.-leaf))*(uBeds.y>50.?1.-.5*rock:1.));}else
  c=mix(c,mix(vec3(.030,.045,.016),vec3(.085,.085,.035),clamp(r1.b*.8+.3*r1.a,0.,1.)),green);c*=mix(1.,.42,wet);c=mix(c,c*vec3(.8,1.,.62),wet*rock*(1.-smoothstep(0.,uGr.z*.6,y))); // wet is dark; weed below that
  c*=under*(lit(n)+uSunCol*vLit*(.08*max(uSun.y,0.)*(1.-n.y)))*mix(1.,.6+.5*grit,rock*(1.-leaf*smoothstep(uGr.z,uGr.z*3.,y)));
  vec3 R=reflect(-V,n);R.y=abs(R.y);c+=wet*env(R,3.)*(.02+.6*pow(1.-max(dot(n,V),0.),5.))*(.4+.6*(1.-rock));
@@ -172,4 +186,5 @@ export const PROP_VS = shadedVS(`#version 300 es
 in vec3 aP,aN,aC;uniform mat4 uVP;out vec3 vPos;out vec3 vN;out vec3 vC;void main(){vPos=aP;vN=aN;vC=aC;gl_Position=uVP*vec4(aP,1);}`, 'aP.xz');
 export const PROP_FS = `#version 300 es
 precision highp float;in vec3 vPos;in vec3 vN;in vec3 vC;out vec4 o;${LIT}${TONE}
-void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec3 n=normalize(vN);if(dot(n,V)<0.)n=-n;o=vec4(tone(air(vC*lit(n)*(.85+.3*texture(uFoam,vPos.xz*.03+vPos.y*.05).b),V,dist,vPos.y)),1);}`;
+float wear(vec3 n){vec4 t=texture(uFoam,abs(n.y)>.7?vPos.xz*.03:vec2(vPos.x+vPos.z,vPos.y*.7)*.045);return .72+.34*t.b+.22*t.a;} // walls: courses and stains
+void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec3 n=normalize(vN);if(dot(n,V)<0.)n=-n;o=vec4(tone(air(vC*(lit(n)+uSunCol*vLit*(.10*max(uSun.y,0.)*(1.-n.y)))*wear(n),V,dist,vPos.y)),1);}`;

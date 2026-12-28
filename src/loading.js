@@ -66,12 +66,12 @@ export async function pieces(w, id, piece, at, off = () => false) { for (;;) { i
 export const during = (text, p) => { const w = wait(text), over = () => w.finish(); p.then(over, over); return p; };
 
 // Work that holds the page up, so that no strip could come while it goes on: it has to be drawn before. Whether it will be long is known from what the same kind of work took on this device the last time (or cost() told, from the start).
-// jobs: [[text, function], ...], done in turn, with a picture between them. Where it is quick they are all done at once, before this returns, and nothing is shown. still(on): stop and go on drawing meanwhile. off(): true to leave the rest undone.
+// jobs: [[text, function], ...], done in turn, with a picture between them. Where it is quick they are all done at once, before this returns, and nothing is shown. still(on): stop and go on drawing meanwhile. off(): true to leave the rest undone. slow: known to be long, whatever the last time took.
 // What the page is waiting for just now, and the last work that held it up: for src/watch.js.
 export const doing = after => strip.now ? strip.now.text : strip.was && strip.was.at >= after ? strip.was.text : '', work = { text: '', at: -1e9, ms: 0 };
 const costs = {}; export const cost = (kind, ms) => { costs[kind] = ms; };
-export function held(kind, jobs, { still = () => {}, off = () => false } = {}) {
-  let spent = 0; const run = (f, text) => { const t = performance.now(); try { f(); } finally { work.text = text; work.at = t; work.ms = performance.now() - t; spent += work.ms; } }, long = costs[kind] > SOON; if (!long) { for (const [text, f] of jobs) run(f, text); costs[kind] = spent; return Promise.resolve(); }
+export function held(kind, jobs, { still = () => {}, off = () => false, slow = false } = {}) {
+  let spent = 0; const run = (f, text) => { const t = performance.now(); try { f(); } finally { work.text = text; work.at = t; work.ms = performance.now() - t; spent += work.ms; } }, long = slow || costs[kind] > SOON; if (!long) { for (const [text, f] of jobs) run(f, text); costs[kind] = spent; return Promise.resolve(); }
   const w = wait(jobs[0][0], jobs.map((_, i) => [i, 1])); w.born = -1e9; return (async () => { still(true); try { for (const [i, [text, f]] of jobs.entries()) { await w.begin(i, text); if (off()) return; run(f, text); } costs[kind] = spent; } finally { still(false); w.finish(); } })();
 }
 

@@ -1,5 +1,5 @@
 // The places to choose from, read from the engine's own lists, so that a new one appears here by itself.
-import { BREAKS, listed } from '../breaks.js'; import { OPEN } from '../places.js';
+import { BREAKS, listed } from '../breaks.js'; import { OPEN } from '../places.js'; import { INTO, into } from './spots.js';
 const KNOT = 0.514444;
 // Practice water is the first open-water place with hardly any swell and just enough room for the wind to raise a small sea. Without open water it is the first break with its waves turned down to ripples.
 export function places(waves = listed(), open = OPEN) {
@@ -16,8 +16,8 @@ export const FIRST = (list, want = EASY_FIRST ? list.find(p => p.easy)?.key : 'p
 export const RANGE = { size: [0.5, 1.45, 0.05], swell: [0, 3, 0.1], wind: [0, 25, 1], air: [6, 25, 1] };
 // How big the waves will be, in metres, and how strong the wind, in knots, with settings s: known before the engine is
 export const outlook = (p, s) => ({ big: p.sea ? 0 : BREAKS[p.use].scale * (s.size ?? 1), wind: Math.abs(p.sea ? (s.ms ?? OPEN[p.use].wind) / KNOT : s.wind ?? BREAKS[p.use].wind) });
-// size: the size slider's number, or none. wind: knots, or none.
-export function settings(p, size, wind, kind) {
+// size: the size slider's number, or none. wind: knots, or none. start: the one start that brings a wind of its own, whatever is asked for (INTO in spots.js)
+export function settings(p, size, wind, kind, start) {
   const within = (v, [a, b]) => Math.min(b, Math.max(a, v)); size = within(size, RANGE[p.sea ? 'swell' : 'size']); wind = within(wind, RANGE[p.sea ? 'air' : 'wind']); // none (NaN) stays none; a link can ask for anything
-  const o = { ...p.set }, air = Number.isFinite(wind) ? wind : p.calm && kind === 'wing' ? 18 : NaN; if (!p.calm && Number.isFinite(size)) o[p.sea ? 'swellH' : 'size'] = size; if (Number.isFinite(air)) o[p.sea ? 'ms' : 'wind'] = p.sea ? Math.max(RANGE.air[0], air) * KNOT : air; if (p.calm && p.sea) o.fetch = 58 / o.ms; return o;
+  const o = { ...p.set }, air = Number.isFinite(wind) ? wind : p.calm && kind === 'wing' ? 18 : NaN; if (!p.calm && Number.isFinite(size)) o[p.sea ? 'swellH' : 'size'] = size; if (Number.isFinite(air)) o[p.sea ? 'ms' : 'wind'] = p.sea ? Math.max(RANGE.air[0], air) * KNOT : air; if (p.calm && p.sea) o.fetch = 58 / o.ms; if (into(p.key, kind, start)) { o.wind = INTO.wind; o.windDir = INTO.dir; } return o;
 }

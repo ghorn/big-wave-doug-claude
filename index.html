@@ -8,19 +8,16 @@
 <meta name="theme-color" content="#0b1d26">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Big Wave Doug"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>/* The bare address, which is also the home-screen icon, is the game. The wave lab is #lab, or a link that asks for something: ?break=... (not what others hang on a shared link). An open template keeps the rest of this page from starting. */
+if (location.hash !== '#lab' && ![...new URLSearchParams(location.search).keys()].some(k => !/^(utm_|fbclid|gclid|igsh)/.test(k))) { location.replace('play.html'); document.write('<style>html { background: #0b1d26; }</style><template>'); }</script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="src/app.css"><link rel="stylesheet" href="src/loading.css">
 <link rel="preload" href="data/sections.bin.gz" as="fetch" crossorigin><link rel="preload" href="data/flow.bin.gz" as="fetch" crossorigin><link rel="preload" href="data/sections.json" as="fetch" crossorigin>
 <link rel="modulepreload" href="src/atlas.js"><link rel="modulepreload" href="src/engine.js"><link rel="modulepreload" href="src/pull.js"><link rel="modulepreload" href="src/skymap.js"><link rel="modulepreload" href="src/spindrift.js"><link rel="modulepreload" href="src/boot.js"><link rel="modulepreload" href="src/horizon.js"><link rel="modulepreload" href="src/hour.js"><link rel="modulepreload" href="src/clouds.glsl.js"><link rel="modulepreload" href="src/crowd.js"><link rel="modulepreload" href="src/billows.js"><link rel="modulepreload" href="src/curtain.js"><link rel="modulepreload" href="src/edge.js"><link rel="modulepreload" href="src/fringe.js"><link rel="modulepreload" href="src/lineup.js"><link rel="modulepreload" href="src/nav.js"><link rel="modulepreload" href="src/plume.js"><link rel="modulepreload" href="src/relief.js"><link rel="modulepreload" href="src/slab.js"><link rel="modulepreload" href="src/spit.glsl.js"><link rel="modulepreload" href="src/spit.js"><link rel="modulepreload" href="src/trig.js"><link rel="modulepreload" href="src/veil.glsl.js"><link rel="modulepreload" href="src/field.js"><link rel="modulepreload" href="src/flow.js"><link rel="modulepreload" href="src/floor.js"><link rel="modulepreload" href="src/floor.glsl.js"><link rel="modulepreload" href="src/shaders.js"><link rel="modulepreload" href="src/layout.js"><link rel="modulepreload" href="src/math.js"><link rel="modulepreload" href="src/breaks.js"><link rel="modulepreload" href="src/kinds.js"><link rel="modulepreload" href="src/cameras.js"><link rel="modulepreload" href="src/graphics.js"><link rel="modulepreload" href="src/caps.js"><link rel="modulepreload" href="src/coast.glsl.js"><link rel="modulepreload" href="src/coast.js"><link rel="modulepreload" href="src/draw.js"><link rel="modulepreload" href="src/ground.js"><link rel="modulepreload" href="src/gust.js"><link rel="modulepreload" href="src/haze.js"><link rel="modulepreload" href="src/hex.js"><link rel="modulepreload" href="src/open.glsl.js"><link rel="modulepreload" href="src/open.js"><link rel="modulepreload" href="src/pace.js"><link rel="modulepreload" href="src/places.js"><link rel="modulepreload" href="src/plants.js"><link rel="modulepreload" href="src/ready.js"><link rel="modulepreload" href="src/rough.js"><link rel="modulepreload" href="src/sea.js"><link rel="modulepreload" href="src/seacam.js"><link rel="modulepreload" href="src/shore.js"><link rel="modulepreload" href="src/skin.js"><link rel="modulepreload" href="src/steps.js"><link rel="modulepreload" href="src/under.js"><link rel="modulepreload" href="src/wind.js">
 </head>
 <body>
-<script>{ const at = () => document.body.classList.toggle('start', !location.search && location.hash !== '#lab'); at(); addEventListener('hashchange', at); }</script>
 <canvas id="gl" role="img" aria-label="Breaking wave. Drag to look around."></canvas>
-<main id="start">
-  <h2>Big Wave Doug</h2>
-  <a class="btn go" href="play.html">Ride<small>Surfboard, surf foil or wing foil</small></a>
-  <a class="btn" href="#lab">Wave Lab<small>Watch the waves. Drag to look around</small></a>
-</main>
+<a id="toMenu" class="btn" href="play.html">‹ Main menu</a>
 <header>
   <div class="title"><h1 id="name">Pipeline</h1><p id="place"></p><p id="kind"></p></div>
   <nav id="breaks" class="seg" aria-label="Break"></nav>
@@ -50,7 +47,6 @@
   <button id="prev" class="btn" aria-label="Previous wave">‹ Wave</button><button id="nextw" class="btn" aria-label="Next wave">Wave ›</button>
   <button id="speed" class="btn" aria-label="Playback speed">1×</button>
   <nav id="cams" class="seg" aria-label="Camera"></nav>
-  <button id="toPlay" class="btn">Ride</button>
   <button id="tune" class="btn" aria-expanded="false">Adjust</button>
 </footer>
 <p id="camHint" role="status"></p>

@@ -52,8 +52,10 @@ function ripplesAt(T, X, Z) {
 // Sine and cosine of the part of each chop wave's angle that comes from z and t, for copy 0 and, turned on by 2.1 i + 1, for copy 1. The columns beside a hit share it.
 const ON = Float64Array.from({ length: 16 }, (_, i) => (i & 1 ? Math.cos : Math.sin)(2.1 * (i >> 1) + 1));
 function turned(R, z, t) { const T = R.turned; if (R.zt[0] === z && R.zt[1] === t) return T; R.zt[0] = z; R.zt[1] = t; const P = phases(R, t); for (let i = 0; i < 8; i++) { both(R.pack[i * 5 + 1] * z + P[i]); const s = two[0], c = two[1], a = ON[2 * i], b = ON[2 * i + 1], m = 4 * i; T[m] = s; T[m + 1] = c; T[m + 2] = s * b + c * a; T[m + 3] = c * b - s * a; } return T; }
+// Of the ripples at a place, the share that rides with the wave, f as from fade(). A shorter stretch than for the chop, so that most places have one kind: WATER_FS mixes the picture the same way (kr there).
+export const riding = f => ss(0.35, 0.65, f);
 // w times the chop at (x, z). o, if given, collects: slope l along x (or along the label) and z, rate of rise v, orbital speed u and w; and the same for the ripples of unit strength: rh rl rz rv.
-export function sea(R, x, z, t, w, o, v = 0) { // v: which copies of the pattern, where the water is squeezed (src/relief.js); cv, rc: change of height with v. The chop changes copies half as fast: it is high, and a quick change would fold the surface where columns lie close
+export function sea(R, x, z, t, w, o, v = 0, W = w) { // W: weight of the ripples, where it is not that of the chop. v: which copies of the pattern, where the water is squeezed (src/relief.js); cv, rc: change of height with v. The chop changes copies half as fast: it is high, and a quick change would fold the surface where columns lie close
   // Copy 1 is laid half as densely as copy 0, so the angle of copy 0 along x is twice that of copy 1: one sine and cosine of the half angle serve both. The rest of the angle, from z and t, is kept in R.turned.
   const M = R.pack, T = turned(R, z, t), c1 = (both(share(v / 2)), two[0]), c0 = two[1], a0 = v < 2 && c0 >= 1e-6 ? c0 : 0, a1 = v >= 2 ? 1 : c1 >= 1e-6 ? c1 : 0; let h0 = 0, h1 = 0;
   if (!o) { for (let i = 0, m = 0; i < 40; i += 5, m += 4) { both(0.5 * M[i] * x); const s = two[0], c = two[1]; h0 += M[i + 2] * (2 * s * c * T[m + 1] + (1 - 2 * s * s) * T[m]); h1 += M[i + 2] * (s * T[m + 3] + c * T[m + 2]); } return w * (a0 * h0 + a1 * h1); }
@@ -63,9 +65,9 @@ export function sea(R, x, z, t, w, o, v = 0) { // v: which copies of the pattern
     h0 += S0; h1 += S1; l += kx * (C0 + 0.5 * C1); zs += kz * C; r += M[i + 3] * C; u += g * kx; n += g * kz;
   }
   const h = w0 * h0 + w1 * h1; o.cv += a0 && a1 ? turn(v / 2) / 2 * w * (a0 * h1 - a1 * h0) : 0; o.l += l; o.z += zs; o.v -= r; o.u += u; o.w += n;
-  const S = TILE.size, d = Math.floor(v), b1 = (both(share(v - d)), two[0]), b0 = two[1], dE = turn(v - d);
+  if (W <= 0) return h; const S = TILE.size, d = Math.floor(v), b1 = (both(share(v - d)), two[0]), b0 = two[1], dE = turn(v - d);
   for (let q = 0; q < 2; q++) {
-    const p = q ? b1 : b0; if (p < 1e-6) continue; const n = d + q, k = HALVES[n], l = k * x; ripplesAt(ripples().d, (R.cos * l + R.sin * z - TILE.drift * t) / S, (R.cos * z - R.sin * l) / S + SHIFT * n); const fh = w * felt[0], sx = p * w * felt[1], sz = p * w * felt[2];
+    const p = q ? b1 : b0; if (p < 1e-6) continue; const n = d + q, k = HALVES[n], l = k * x; ripplesAt(ripples().d, (R.cos * l + R.sin * z - TILE.drift * t) / S, (R.cos * z - R.sin * l) / S + SHIFT * n); const fh = W * felt[0], sx = p * W * felt[1], sz = p * W * felt[2];
     o.rh += p * fh; o.rc += (q ? dE * b0 : -dE * b1) * fh; o.rl += k * (R.cos * sx - R.sin * sz); o.rz += R.sin * sx + R.cos * sz; o.rv -= TILE.drift * sx;
   }
   return h;

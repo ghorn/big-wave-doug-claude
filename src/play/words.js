@@ -28,7 +28,7 @@ export const CRAFTS = {
   lounger: { name: 'Pool lounger', about: 'Lying back, glass in hand', own: 'rides a pool lounger, and nothing else.' },
 };
 export const LIES = { name: 'Kick in', about: 'Until the wave takes over', easy: 'He kicks, and the wave takes him. Then lean the way you want to go' };
-export const STARTS = { prone: { name: 'Paddle in', about: 'By hand. Experimental' }, tow: { name: 'Tow in', about: 'Behind the ski' }, kneel: { name: 'From the knees', about: 'Gets up by himself. Experimental' }, stand: { name: 'Standing', about: 'Wing up, under way' } };
+export const STARTS = { prone: { name: 'Paddle in', about: 'By hand. Experimental' }, tow: { name: 'Tow in', about: 'Behind the ski' }, kneel: { name: 'From the knees', about: 'Gets up by himself. Experimental' }, stand: { name: 'Standing', about: 'Wing up, under way' }, wave: { name: 'Into a wave', about: 'Wind from behind, 15 knots. Hard' } };
 // What the button does now, and one line until it is done. The three lines after that come from the controls themselves.
 // With full help he does it by himself in time, and the line says so.
 export const EASY = { prone: 'He stands up when the wave lifts him. Press Stand up to go sooner', tow: 'He lets go by himself when the wave gets steep' };

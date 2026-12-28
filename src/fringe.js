@@ -8,8 +8,8 @@ export const FRINGE_VS = `
  float ext=0.;if(uFr.x>0.&&uKind[1].z>2.&&c>TIP-5.&&c<${f(LM.tip + 4.5)}&&reefOn>0.){float e=reefOn*ss(.0,.7,j.te)*(1.-ss(v.z-.14,v.z+.04,j.te));
   if(e>0.){vE=ss(TIP-4.,TIP,c);pos+=vec3(normalize(section(j,int(TIP)-4,z).p-section(j,int(TIP)-7,z).p+1e-5),0.)*(ext=L*uFr.x*vE*e);
    // The lip is thick, so its underside starts well below its back. Drawn out as a sleeve, a cut in the outer side showed the dark wave through the gap. So the underside of the rim lies close under the outer side, back to its root, and what is between that and the lip's own underside is closed by a blunt end
-   if(c>TIP){float m=2.*TIP-c,u=ss(TIP-4.,TIP,m),h=foamOn(L,v.y,v.z,j.te,m,z);int i=int(m);vec2 a=section(j,i-2,z).p,b=section(j,i+1,z).p,d=normalize(b-a+1e-5),o=normalize(section(j,int(TIP)-4,z).p-section(j,int(TIP)-7,z).p+1e-5);h*=.6+.8*vn2(vec2(z*.7+v.y,m*.21-2.*j.te));
-    float on=ss(0.,.25,e);pos=mix(pos,vec3(section(j,i,z).p+vec2(-d.y,d.x)*(h-.0015*L*(TIP-m)*(m+4.-TIP))+o*L*uFr.x*u*e,z),on);vE=mix(vE,u,on);ext*=mix(1.,u,on);}}} // ext: metres out, for the textures, or they would be drawn out into streaks along the rim
+   if(c>TIP){float m=2.*TIP-c,u=ss(TIP-4.,TIP,m),h=foamOn(L,v.y,v.z,j.te,m,z);int i=int(m);vec2 a=section(j,i-2,z).p,b=section(j,i+1,z).p,d=normalize(b-a+1e-5),o=normalize(section(j,int(TIP)-4,z).p-section(j,int(TIP)-7,z).p+1e-5);h*=.6+.8*mix(.5,vn2(vec2(z*.7+v.y,m*.21-2.*j.te)),keep(2.9));
+    float on=ss(0.,.25,e)*(uSl.x>0.?1.-.5*ss(1.,4.,rowGap):1.); /* a heavy lip: where the rows are far apart the two sides are cut into triangles the other way round, and one came through the other as a grey wedge: more room between them */ pos=mix(pos,vec3(section(j,i,z).p+vec2(-d.y,d.x)*(h-.0015*L*(TIP-m)*(m+4.-TIP)-(uSl.x>0.?.004*L*(1.-u):0.))+o*L*uFr.x*u*e,z),on);vE=mix(vE,u,on);ext*=mix(1.,u,on);}}} // ext: metres out, for the textures, or they would be drawn out into streaks along the rim
 `;
 // In WATER_FS, first of all. uFr.w: 1 where the canvas has several samples a pixel, which then soften the cut. cover: share of the pixel that is left. rq: how thick the foam is, 0 at a torn edge.
 export const FRINGE_FS = `

@@ -51,7 +51,7 @@ export function createScore({ storage } = {}) {
       const worth = k => N[k] !== null && N[k] >= NUMBERS[k][1], far = (m, fine = n0) => unit === 'ft' ? `${fine(m * 3.28084)} ft` : `${fine(m)} m`, L = [], say = (k, text) => { if (L.length < 3) L.push([beat[k] ? text + '. Your best here.' : text + '.', !!beat[k]]); }; // three at most, the rarest first
       if (worth('tube')) say('tube', `${n1(N.tube)} s in the tube`); if (N.lip !== null && N.lip < 5) say('lip', `Closest to the lip ${far(N.lip, n1)}`); if (N.along !== null) { if (worth('along')) say('along', `${far(N.along)} along the wave`); } else if (worth('metres')) say('metres', unit === 'ft' ? `${n0(N.metres * 3.28084)} feet` : `${n0(N.metres)} metres`); if (worth('flight')) say('flight', `${n0(N.flight)} seconds in the air`);
       all[key()] = { ...all[key()], ...bests }; try { shop()?.setItem(KEEP, JSON.stringify(all)); } catch { /* not remembered */ }
-      return done = { lines: L.map(x => x[0]), isBest: L.map(x => x[1]), small: `${some(n0(N.seconds), 'second')} ${where()}${why}.`, bests, numbers: N };
+      return done = { lines: L.map(x => x[0]), isBest: L.map(x => x[1]), beat, small: `${some(n0(N.seconds), 'second')} ${where()}${why}.`, bests, numbers: N };
     }
   };
   return score.reset();

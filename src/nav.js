@@ -1,15 +1,11 @@
 // The way between the two pages, the wave lab (index.html) and the game (play.html), and what both need to live as one installed app. No imports.
 //
-// The home-screen icon opens the start card in index.html: no parameters, no #lab. Its two buttons are plain links, so they work before anything has loaded.
-// Going across replaces the history entry: Back from either page is always the start card, never a page further in and never out of the app.
-export const go = to => location.replace(to === 'play' ? 'play.html' : './#lab');
+// The bare address and the home-screen icon open the game: index.html passes on to play.html unless it is asked for the lab (#lab, or ?break= and the like).
+// From the game to the lab is a step forward, so that Back leads to the main menu. The button there goes the same step back, and adds none; from a link straight into the lab it takes the lab's place.
+export const go = to => { if (to === 'lab') location.assign('./#lab'); else if (history.length > 1 && /\/play\.html$/.test(document.referrer.split(/[?#]/)[0]) && document.referrer.startsWith(location.origin)) history.back(); else location.replace('play.html'); };
 
-// In the lab: the button to the game. Where the game is not there, neither is the way to it: the start card goes at once and the lab opens as it would alone, the button goes when it is tapped. No network is no reason to think so.
-export function toGame(button) {
-  const there = () => fetch('play.html').then(r => r.status !== 404 || !(button.hidden = true), () => true);
-  button.onclick = async () => { if (await there()) go('play'); };
-  if (document.body.classList.contains('start')) there().then(ok => { if (!ok) go('lab'); });
-}
+// In the lab: the way to the game's main menu, a plain link until this runs
+export const toGame = link => { link.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); go('play'); }; };
 
 // Save when the page is left, and give its graphics memory back: the browser may keep a page it has left, and two of these are too much for a phone. Coming back to such a page starts it afresh.
 export function parting(save, gl) {

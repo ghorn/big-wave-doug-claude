@@ -1,0 +1,22 @@
+// What stands round the picture after a ride, and where: words along the top, the map along the bottom, the big button under the thumb that steers, the small ones in a column on the other side. The middle, where he is, stays free.
+// No page in here, so all of it is tried alone: tests/play/ring.test.mjs. Drawn by after.js.
+import { speedText, lengthText, SPEEDS } from './meters.js';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// at: { x, y, d } the thumb's place and its width, edge: { t, r, b, l } what stays free at the edges, words: height of what stands at the top, map: is there one, n: how many small buttons. All in px.
+// Returns { left: the thumb is on the left, flat: a phone on its side, big, map (or null), column: { x, y, w, h, step }, room: the free middle [left, top, right, bottom] }
+export function ring({ W, H, at, edge, words = 0, map = true, n = 4 }) {
+  const left = at.x < W / 2, a = left ? W - at.x : at.x, L = left ? edge.r : edge.l, R = left ? edge.l : edge.r, flat = W > H && H < 561, foot = H - edge.b, d = at.d, wide = Math.min(W, H) > 599 ? 84 : 76; // worked out for a right thumb, mirrored at the end
+  const big = { x: clamp(a, d / 2 + 8, W - R - d / 2 + 6) - d / 2, y: clamp(at.y, d / 2, foot - d / 2 + 6) - d / 2, w: d, h: d }, under = foot - big.y - d - 16, most = W - L - R; let M = null, low = foot;
+  if (map && under >= 110) { const w = Math.min(most, 900), h = Math.min(under, 210); M = { x: L + (most - w) / 2, y: foot - h, w, h }; low = big.y + d; } // room below the thumb: right across
+  else if (map) { const x = flat ? L + wide - 2 : L, w = Math.min(big.x - 14 - x, 560), h = flat ? clamp(0.25 * H, 72, 100) : clamp(0.72 * w, 88, 136); M = { x: flat ? x + (big.x - 14 - x - w) / 2 : x, y: foot - h, w, h }; low = flat ? foot : M.y - 14; }
+  const free = low - words - 10, step = clamp(free / n, 52, H > 700 ? 74 : 66), column = { x: L > 20 ? L : L - 12, y: low - n * step, w: wide, h: n * step, step };
+  const room = flat || W > H ? [column.x + wide, words, big.x, M ? M.y : foot] : [0, words, W, Math.min(big.y, M ? M.y : foot)], turn = r => r && left ? { ...r, x: W - r.x - r.w } : r;
+  return { left, flat, big: turn(big), map: turn(M), column: turn(column), room: left ? [W - room[2], room[1], W - room[0], room[3]] : room };
+}
+
+// The few numbers of a ride: [{ value, name, best: his best here, fresh: the best of today }], four at most. N: numbers of the ride and beat: which of them are bests, from score.js; day: from day.js
+export function few(N, { beat = {}, day = [], units = {}, open = false } = {}) {
+  if (!N || !(N.seconds >= 1)) return []; const today = k => !!day.find(d => d.name === k)?.fresh, one = (k, value, name, of) => ({ value, name: beat[k] ? 'your best' : today(of) ? 'best today' : name, best: !!beat[k], fresh: today(of) }), far = N.along ?? N.metres ?? 0, waves = day.find(d => /today/.test(d.name));
+  return [one('seconds', `${Math.round(N.seconds)} s`, open ? 'on the water' : 'on the wave', 'longest'), N.tube >= 0.3 && one('tube', `${N.tube.toFixed(1)} s`, 'in the tube'), far >= 3 && one(N.along != null ? 'along' : 'metres', lengthText(Math.round(far), units.len), 'ridden', 'farthest'), N.speed > 2 && one('speed', `${speedText(N.speed, units.speed)} ${SPEEDS[units.speed || 'kmh'][0]}`, 'top speed', 'fastest'), waves && { value: waves.value, name: open ? 'rides today' : waves.name, best: false, fresh: false }].filter(Boolean).slice(0, 4);
+}

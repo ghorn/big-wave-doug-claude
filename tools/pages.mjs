@@ -16,7 +16,7 @@ const unseen = existsSync(new URL('src/breaks.js', root)) ? [...r('src/breaks.js
 const SEPARATE = /-(jaws|waimea)\./; // places that came later: fetched when somebody goes there, and then kept, like the riders below. Both still hidden
 const BEGIN = /-steamer\./; // where somebody new begins (EASY_FIRST in src/play/places.js): kept from the start, or the game would not open without a network, nor after an update taken with one
 // The larger pictures of the menu are for tablets, which fetch them when they show them, and keep them: a phone never pays for them.
-const LARGE = /^src\/play\/pics\/large\//;
+const LARGE = /^src\/play\/pics\/large\/|^src\/play\/film\/.*\.mp4$/; // and the film behind the loading screen, of which a phone needs one of two; its still is kept from the start
 const files = [...PAGES, 'manifest.webmanifest', ...list('src').filter(f => !unseen.includes(f)).filter(f => !LARGE.test(f)), 'data/sections.json', 'data/sections.bin.gz', 'data/flow.bin.gz', 'data/floor.json', 'data/floor.bin.gz', ...['data/doug.bin.gz'].filter(f => existsSync(new URL(f, root))), ...readdirSync(new URL('data', root)).sort().filter(f => (/^coast/.test(f) || BEGIN.test(f)) && !SEPARATE.test(f)).map(f => 'data/' + f), ...readdirSync(new URL('icons', root)).sort().filter(f => /png$/.test(f)).map(f => 'icons/' + f)];
 // The other riders, 300 kB each, are fetched only when somebody chooses them, and then kept. Their sums are in sw.js, so that a figure never comes from another version than the code.
 const sum = b => createHash('sha256').update(b).digest('hex').slice(0, 16), later = Object.fromEntries(['laird', 'ryan', 'ella', 'eleanor', 'fabriel', 'brent', 'savannah'].map(n => `data/${n}.bin.gz`).concat(readdirSync(new URL('data', root)).sort().filter(f => SEPARATE.test(f)).map(f => 'data/' + f)).filter(f => existsSync(new URL(f, root))).concat(unseen).concat(list('src').filter(f => LARGE.test(f))).map(f => [f, sum(r(f))]));
@@ -34,7 +34,10 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys().then(async k =>
   for (const c of mine) c.navigate?.(c.url).catch(() => {}); })));
 self.addEventListener('message', e => { if (e.data === 'update') self.skipWaiting(); });
 self.addEventListener('fetch', e => { const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  e.respondWith(caches.open(V).then(async c => await c.match(e.request, { ignoreSearch: true }) || keep(c, e.request, u))); });
+  e.respondWith(caches.open(V).then(async c => part(e.request, await c.match(e.request, { ignoreSearch: true }) || await keep(c, e.request, u)))); });
+// Safari asks for a film in pieces and plays it only if it gets them as pieces.
+const part = async (q, r) => { const m = /^bytes=(\\d*)-(\\d*)$/.exec(q.headers.get('range') || ''); if (!m || r.status !== 200) return r; const b = await r.arrayBuffer(), n = b.byteLength, from = m[1] ? +m[1] : Math.max(0, n - m[2]), to = m[1] && m[2] ? Math.min(+m[2], n - 1) : n - 1; if (from > to) return new Response(null, { status: 416, headers: { 'content-range': 'bytes */' + n } });
+  return new Response(b.slice(from, to + 1), { status: 206, headers: { 'content-type': r.headers.get('content-type') || 'application/octet-stream', 'content-length': to - from + 1, 'content-range': 'bytes ' + from + '-' + to + '/' + n, 'accept-ranges': 'bytes' } }); };
 // A file of LATER: fetched the first time it is wanted, kept if it is the one this version was made with. If it is not, the page is told so and builds the figure itself.
 const keep = async (c, request, u) => { const name = u.pathname.slice(new URL('./', location).pathname.length), want = LATER[name]; if (!want) return fetch(request);
   const r = await fetch(new Request(name, { cache: 'reload' })); if (!r.ok) return r; const b = await r.arrayBuffer(), h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 16);

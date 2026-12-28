@@ -190,7 +190,7 @@ vec4 relG(vec2 p,vec2 dx,vec2 dy){REL_HEX(textureGrad(uRel,o,dx,dy),0.)}
 vec4 relShade(vec2 p,vec2 px,vec2 py,vec4 g){vec2 e=relSize(p)*g.xy;vec3 k=lightCopies(g.w);vec4 r=vec4(0);
  for(int i=0;i<4;i++){int l=i>>1,m=i&1;float s=(l==0?e.x:e.y)*(m==0?k.y:k.z),n=k.x+float(m);
 #ifdef BENT
-  s-=.025; // a copy or layer this weak is not worth a read
+  s-=.025;s*=ss(.03,.06,s); // a copy or layer this weak is not worth a read. The strong ones keep their strength
 #endif
   if(s<=.003)continue;vec2 d=uRl[l].xz*exp2(-n),b=uRl[l].yw;vec4 v=relG(relUv(l,p,n),d*px.x+b*px.y,d*py.x+b*py.y);r.z+=s*v.x;r.xy+=s*${f(SEAT.size)}*vec2(dot(d,v.yz),dot(b,v.yz));if(l==0)r.w+=(v.w+uRs.w)*s;}
  float n=.12*(g.x+g.y),l=sqrt(r.z*r.z+n*n)+1e-6;r.xy*=1.-.5*g.z*(1.-r.z/l);return r;}

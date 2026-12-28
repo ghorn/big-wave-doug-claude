@@ -9,9 +9,9 @@ void main(){float r=dot(vQ.xy,vQ.xy);if(r>1.)discard;vec4 n=texture(uFoam,vQ.xy*
 const LAY_VS = `#version 300 es
 in vec2 aQ;uniform highp sampler2D uDrift;out vec2 vU;void main(){ivec2 n=textureSize(uDrift,${LEVEL}),i=ivec2(gl_InstanceID%n.x,gl_InstanceID/n.x);vU=(vec2(i)+aQ*.5+.5)/vec2(n);gl_Position=texelFetch(uDrift,i,${LEVEL}).a<.006?vec4(2,2,2,1):vec4(vU*2.-1.,0,1);}`;
 const LAY_FS = `#version 300 es
-precision highp float;in vec2 vU;out vec4 o;uniform highp sampler2D uDrift;uniform vec2 uFar;uniform vec3 uSunCol,uZen,uHor;uniform float uExp;
+precision highp float;in vec2 vU;out vec4 o;uniform highp sampler2D uDrift;uniform vec2 uFar;uniform vec3 uSunCol,uZen,uHor;uniform float uExp,uGrey;
 ${TONE}
-void main(){vec4 h=textureLod(uDrift,vU,0.);float a=h.a*smoothstep(.005,.07,h.a);if(a<.004)discard;float n=h.r/h.a;gl_FragDepth=clamp(.5+.5*(uFar.x+uFar.y*h.g/h.a),0.,1.);o=vec4(tone(onFoam(mix(uHor,uZen,.35))*(.72+.34*n)+uSunCol*(.34+.31*n))*a,a);}`;
+void main(){vec4 h=textureLod(uDrift,vU,0.);float a=h.a*smoothstep(.005,.07,h.a);if(a<.004)discard;a*=1.-.3*uGrey*a;float n=h.r/h.a;gl_FragDepth=clamp(.5+.5*(uFar.x+uFar.y*h.g/h.a),0.,1.);o=vec4(tone(onFoam(mix(uHor,uZen,.35))*(.72+.34*n)+uSunCol*(.34+.31*n))*(1.+uGrey*(1.5*n-1.05))*a,a);}`;
 // Its two programs and its picture's frame. After warm() (src/boot.js) they are there soon after the first picture, and the mist is drawn from then on.
 export const makeDrift = e => ({ P: e.program(SPRAY_GRAINS, DRIFT_FS, ['aQ']), Q: e.program(LAY_VS, LAY_FS, ['aQ']), f: e.gl.createFramebuffer() });
 // Draws the mist of the spray jobs into the small picture. Returns the number of tiles.
@@ -21,8 +21,8 @@ export function fillDrift(e, jobs, t, vp, view, W, H) {
   gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const u = Z.P.u; gl.useProgram(Z.P.p); e.bind(Z.P, [['uFoam', e.tex.foam], ...e.grains.t.map((x, i) => ['uG' + i, x])]); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3f(u.uRight, view[0], view[4], view[8]); gl.uniform3f(u.uUp, view[1], view[5], view[9]); gl.bindVertexArray(e.quad);
   for (const J of jobs) for (const [c, n] of J.runs) { gl.uniform1f(u.uL, J.wv.L); gl.uniform4i(u.uAt, J.x, J.y, c, J.per); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n * J.per); } gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, Z.t); gl.generateMipmap(gl.TEXTURE_2D); return w * h / T / T;
 }
-// Lays it over the sea. uFar: depth in the depth buffer from one over the distance.
+// Lays it over the sea. uFar: depth in the depth buffer from one over the distance. uGrey: 1 at the big cold-water breaks (dense), where on film the smoke is hardly brighter than the sky behind it and never hides all of that.
 export function drawDrift(e, tiles, m) {
   const gl = e.gl, { Q, t } = e.drift, u = Q.u, a = (m[2] * m[3] + m[6] * m[7] + m[10] * m[11]) / (m[3] * m[3] + m[7] * m[7] + m[11] * m[11]); gl.useProgram(Q.p); e.bind(Q, [['uDrift', t]]); gl.uniform2f(u.uFar, a, m[14] - a * m[15]);
-  gl.uniform3fv(u.uSunCol, e.lit.sunCol); gl.uniform3fv(u.uZen, e.L.air.zen); gl.uniform3fv(u.uHor, e.L.air.hor); gl.uniform1f(u.uExp, e.exposure); gl.bindVertexArray(e.quad); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, tiles);
+  gl.uniform3fv(u.uSunCol, e.lit.sunCol); gl.uniform3fv(u.uZen, e.L.air.zen); gl.uniform3fv(u.uHor, e.L.air.hor); gl.uniform1f(u.uExp, e.exposure); gl.uniform1f(u.uGrey, e.field.def.plume?.dense ? 1 : 0); gl.bindVertexArray(e.quad); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, tiles);
 }

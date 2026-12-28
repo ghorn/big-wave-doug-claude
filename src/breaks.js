@@ -13,6 +13,9 @@
 // billows: the swelling lumps of a broken wave, see src/billows.js. size: how far the largest stand out, cell: how far apart they are, in wave units. roll: how high the water ahead of the landed lip is thrown up at once, as a share of the crest (assumed; at Pipeline white water stands at crest height within a second). life, run, keep, burst, foot: how lively they are, see lively() there. Nazare's cell is read off film (docs/NAZARE.md), the others assumed, also size and the lively ones, chosen so that the roll keeps changing.
 // plume: the bank of spray over a feathering crest, see src/plume.js. size: a multiplier for its height and thickness. dense: the closer, wind-torn bank of Mavericks.
 // beach: the waterline as x = beach[0] + beach[1] z, its slope changing by beach[2] past z = 30, read off the map (at Pipeline its shape is within 2 m rms, and it lies 6 to 7 m up the sand from still water), where it lies within reach of the broken wave. Broken waves shrink over the last 45 m before it, others over the last 18 m, so none stands on dry sand.
+// back: how the reef runs on the far side of the peak, against the riding side. 1: the lip runs that way too, as fast as the other. Above 1 slower, between 0 and 1 faster. Below 0 (a point): there the reef lies further out, so the wave has broken there before it reaches the peak, and white water runs one way only.
+// farSide: how much sooner than on the riding side the reef ends there. A point ends at reach / (1 - 1.5 back). FAR_SIDE: the same in GLSL.
+export const farSide = back => back < 0 ? 1 - 1.5 * back : 0.55 + 0.45 * back, FAR_SIDE = b => `(${b}<0.?1.-1.5*${b}:.55+.45*${b})`;
 export const BREAKS = {
   teahupoo: {
     name: "Teahupo'o", place: 'Tahiti · left · coral slab', sec: ['teahupoo-a', 'teahupoo-b'],
@@ -26,7 +29,7 @@ export const BREAKS = {
     name: 'Pipeline', place: "O'ahu · left and right · limestone reef", sec: ['pipeline-a', 'pipeline-b'],
     dir: -1, angle: 38, back: 0.9, peakWidth: 10, reach: 165, channel: 20, wrap: 0.0004, seaward: 45,
     billows: { size: 0.15, cell: 0.3, roll: 1 }, scale: 10.5, period: 14, setSize: 5, setDepth: 0.28, jitter: 0.14, hollow: 0.5, wind: 9,
-    chop: { knots: [9, 20], light: [0, 0.28, 0.155, 0.09], windy: [0, 0.5, 0.32, 0.15], face: 0.55 }, boils: [[5, -10, 2.6, 0.16], [-1, -16, 2, 0.12]], foamLife: 14, lies: 1, bed: 4.3, swash: 0.8, beach: [140, -0.6, 0.37], curtain: 1, veil: 1, crowd: [1.12, 1.6, 0.3, 0, 0.6], fringe: [0.12, 1.5, 0.7], // see docs/SPIT.md
+    chop: { knots: [9, 20], light: [0, 0.28, 0.155, 0.09], windy: [0, 0.5, 0.32, 0.15], face: 0.55 }, boils: [[5, -10, 2.6, 0.16], [-1, -16, 2, 0.12]], foamLife: 14, lies: 1, bed: 4.3, swash: 0.8, beach: [140, -0.6, 0.37], curtain: 1, veil: 1, crowd: [1.12, 1.6, 0.65, 0, 0.88], fringe: [0.12, 1.5, 0.7], // see docs/SPIT.md
     water: { deep: [0.003, 0.022, 0.040], scatter: [0.014, 0.145, 0.185], absorb: [0.46, 0.09, 0.07], murk: 0.06 },
     sky: { sunAz: 106, sunEl: 17, zenith: [0.050, 0.155, 0.42], horizon: [0.235, 0.375, 0.58], sun: [1.0, 0.86, 0.65], haze: 0.16, cloud: 0.34, dim: [0.72, 0.75, 0.80], land: 'oahu' }, // ten to four, solar time, in late December: the sun stands in the south-west, along the beach, 17 degrees high. In winter it never stands out at sea here
   },
@@ -74,7 +77,7 @@ export const BREAKS = {
   },
   steamer: { // Steamer Lane, the long right along the cliff. What has a source and what is chosen: docs/STEAMER.md
     name: 'Steamer Lane', place: 'California · right · soft point', sec: ['steamer-a', 'steamer-b'],
-    dir: 1, angle: 54, back: 2, peakWidth: 12, reach: 300, channel: 40, wrap: 0.0004, seaward: 120, most: 59, easy: true, spill: 0.9, // back: past the point it breaks later and later, as the water there is deeper. most: degrees, the largest peel angle: flatter still, and a wave of the slider's shortest period would break on while twenty more come in. easy: a soft wave: how rides start on it, and on which board, see EASY where the game looks for starts // reef line and angle: the 3 m line of the USGS map, 54 degrees for the first 180 m and 32 further in, within 11 m; seaward: depth for depth on that slope, 1 in 45
+    dir: 1, angle: 54, back: -0.45, peakWidth: 12, reach: 300, channel: 40, wrap: 0.0004, seaward: 120, most: 59, easy: true, spill: 0.9, // back: past the peak the 3 m line of the map runs on seaward along the point, 180 m, then the water is deep. most: degrees, the largest peel angle: flatter still, and a wave of the slider's shortest period would break on while twenty more come in. easy: a soft wave: how rides start on it, and on which board, see EASY where the game looks for starts // reef line and angle: the 3 m line of the USGS map, 54 degrees for the first 180 m and 32 further in, within 11 m; seaward: depth for depth on that slope, 1 in 45
     crowd: [0.42, 1, 1, 1], billows: { size: 0.2, cell: 0.42, life: 0.6, run: 0.3, keep: 1, burst: -0.7, foot: 0.03 }, scale: 4.4, period: 14, setSize: 5, setDepth: 0.22, jitter: 0.12, hollow: 0.2, wind: 4,
     surge: { hold: 8, speed: 4.4, last: 20, edge: 1e4 },
     chop: { knots: [4, 18], light: [0, 0.10, 0.06, 0.04], windy: [0.1, 0.26, 0.18, 0.10], face: 0.5 }, foamLife: 8, bed: 3.1, swash: 0.6, beach: [150, 0.75, 0.95], fringe: [0.12, 0.9, 0.7],

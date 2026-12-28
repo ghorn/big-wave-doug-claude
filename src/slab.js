@@ -14,14 +14,15 @@ const teeth = (z, te, s) => 0.5 + 0.23 * Math.sin(0.46 * z + 5 * s + 0.5 * te) +
 export const SLAB_GLSL = `
 uniform vec3 uLe;                        // ledge, as above
 uniform vec4 uSl;                        // foam on the lip in L, torn foam round the crest, streaks on the face, darkness under the lip
-float teeth(float z,float te,float s){return .5+.23*sin(.46*z+5.*s+.5*te)+.17*sin(.93*z+9.*s-.8*te)+.1*sin(1.71*z+13.*s);}
+float rowGap=0.;float keep(float len){return 1.-ss(.22,.45,rowGap/len);} // rowGap: metres between the rows of the mesh here, set in WATER_VS. A lump shorter than some rows cannot be drawn by them: it stood up as a fold of paper
+float teeth(float z,float te,float s){return .5+.23*keep(13.7)*sin(.46*z+5.*s+.5*te)+.17*keep(6.8)*sin(.93*z+9.*s-.8*te)+.1*keep(3.7)*sin(1.71*z+13.*s);}
 float foamOn(float L,float s,float td,float te,float c,float z){return uSl.x*L*ss(${f(LM.crest + 2)},${f(LM.tip - 12)},c)*(1.-.7*ss(${f(LM.tip - 11)},${f(LM.tip - 2)},c))*(1.-ss(${f(LM.tip)},${f(LM.tip + 5)},c))*ss(-.3,.5*td,te)*(1.-ss(td+.1,td+.7,te))*(.35+1.3*teeth(z,te,s));}
 `;
 // In WATER_VS. pos and N of the lip with its foam, how white it is, and torn foam round the crest.
 export const SLAB_VS = `
  if(uSl.x>0.&&uKind[1].z>2.&&c>=0.&&c<=LAST&&reefOn>0.){
   float s=v.y,h=foamOn(L,s,v.z,j.te,c,z),n=teeth(z,j.te,s),wet=ss(v.z-.7,v.z-.1,j.te); // wet: near the water the curtain is torn through, white on both sides
-  if(h>0.){vec2 t=ds/max(length(ds),1e-4);float g=foamOn(L,s,v.z,j.te,c,z+.4);float k=vn2(vec2(z*.7+s,c*.21-2.*j.te)); // lumps on its back
+  if(h>0.){vec2 t=ds/max(length(ds),1e-4);float g=foamOn(L,s,v.z,j.te,c,z+.4);float k=mix(.5,vn2(vec2(z*.7+s,c*.21-2.*j.te)),keep(2.9)); // lumps on its back
    h*=.6+.8*k;pos+=vec3(-t.y,t.x,0.)*h;N=normalize(N-vec3(0,0,1.*(g-h/(.6+.8*k))/.4+.3*(k-.5)));}
   feather=max(feather,reefOn*ss(-.35,.2,j.te+.35*(n-.5))*ss(CREST-4.,CREST+9.,c+9.*(n-.5))*(1.-ss(TIP+3.+7.*wet,TIP+11.+20.*wet,c))*(1.-ss(.5,1.1,post)));
   resid=max(resid,uSl.y*reefOn*ss(CREST-28.,CREST-4.,c)*(1.-ss(CREST+12.,TIP+8.,c))*ss(-3.,-.7,j.te)*(1.-ss(1.,2.,post)));
@@ -32,7 +33,7 @@ export const SLAB_VS = `
 export const SLAB_FACE = `
  float streak=0.;if(uSl.z>0.){float flat1=max(ss(CREST,CREST-12.,vS.x)+ss(150.,180.,vS.x),ss(CAVE-10.,CAVE+4.,vS.x)*ss(.72,.95,Nw.y));
   if(flat1>0.){ // flat water: short waves of 6 down to .3 m with sharp crests, not the drawn-out marks of the face
-   vec3 a=vec3(d1.xy-.5,d1.b-.5);a.xy*=4.5*max(.3,1.+3.*a.z);float near=IF_RIPPLES?exp(-dist/(3.*uM.z)):0.;if(near>.03){vec4 b=textureGrad(uRip,mat2(.8,.6,-.6,.8)*r2*3.75,mat2(.8,.6,-.6,.8)*r2x*3.75,mat2(.8,.6,-.6,.8)*r2y*3.75);a.xy+=near*3.*max(.3,1.+3.*(b.z-.5))*(mat2(.8,-.6,.6,.8)*(b.xy-.5));}
+   vec3 a=vec3(d1.xy-.5,d1.b-.5);a.xy*=4.5*max(.3,1.+3.*a.z);float near=IF_RIPPLES?exp(-dist/(3.*uM.z)):0.;if(near>.03){vec4 b=textureGrad(uRip,mat2(.8,.6,-.6,.8)*r2*3.75,mat2(.8,.6,-.6,.8)*r2x*3.75,mat2(.8,.6,-.6,.8)*r2y*3.75);a.xy+=near*1.1*max(.3,1.+3.*(b.z-.5))*(mat2(.8,-.6,.6,.8)*(b.xy-.5));}
    sl=mix(sl,sl*.5+vec2(uRr.x*a.x-uRr.y*a.y,uRr.y*a.x+uRr.x*a.y)/max(length(uRr.xy),1e-6)*far*calm*air.x,flat1);}
   sl/=sqrt(1.+dot(sl,sl)*2.);/* steeper ones hide behind the next, and mirror the water at their foot: hard green spots */streak=uSl.z*far*calm*((d2.b-.5)*.9+(d1.b-.5)*.7)*.3;
   if(vS.x>CREST-8.&&vS.x<190.&&vS.z>-4.){float a=uSl.z*(1.-.7*flat1)*ss(-4.,-1.,vS.z)*ss(CREST-8.,CREST+4.,vS.x)*(1.-ss(150.,180.,vS.x));vec2 w=vec2(d2.x-.5,d1.b-.5),q=vec2(uv.y*.052+uv.x*.007+.10*w.x,uv.x*.0165+.05*w.y);float slow=.65*vQ.w+.35*vUV.w-.45;
@@ -47,5 +48,6 @@ export const SLAB_LIP = `
   if(vF.y>.02){float on=ss(.05,.4,vF.y),h=0.,run=t*3.132/sqrt(uM.z);vec2 g=vec2(0),wp=.25*(d2.xy-.5);vec3 q=vec3(0);float n2=0.;
    for(int i=0;i<2;i++){float ph=fract(run+.5*float(i)),w=1.-abs(2.*ph-1.),k=floor(run+.5*float(i));vec2 r=P+wp+vec2(0,uM.z*(.9+max(vS.z,0.))*(ph-.5))+vec2(7.3,3.1)*mod(k,64.)+5.*float(i);
     vec4 a=textureGrad(uBil,r*.071,px*.071,py*.071),b=textureGrad(uBil,mat2(.8,.6,-.6,.8)*r*.23,px*.23,py*.23);n2+=w*w;q+=w*vec3((a.xy-.5)*3.2+mat2(.8,-.6,.6,.8)*(b.xy-.5)*2.4,a.z*.6+b.z*.4-.555);}
-   q/=sqrt(n2);q.xy*=1.15;h=.555+q.z*1.4;on*=.3+.7*ss(.35,.65,.5*vQ.w+.5*vUV.w);/* rough in places, a hard clean sheet between them */lb=vec3(q.xy*vec2(1,-1)*on,mix(1.,.45+.55*ss(.05,.85,h),on));foam=max(foam,.97*ss(.30,.60,vF.y+(vS.x>TIP?1.1:.45)*(h-.55)));}}
+   q/=sqrt(n2);q.xy*=1.15;h=.555+q.z*1.4;on*=.3+.7*ss(.35,.65,.5*vQ.w+.5*vUV.w);/* rough in places, a hard clean sheet between them */lb=vec3(q.xy*vec2(1,-1)*on,mix(1.,.45+.55*ss(.05,.85,h),on));vec2 fq=vUV.yx/uM.z+vec2(.10,.35)*(d2.xy-.5)+vec2(.10,.25)*(d1.xy-.5),fx=ux.yx/uM.z,fy=uy.yx/uM.z;const vec2 fa=vec2(2.6,.24),fb=vec2(.95,.12);float st=hex(uFoam,fq*fa+.7,fx*fa,fy*fa,FOAM).a*.5+hex(uFoam,fq*fb+.4,fx*fb,fy*fb,FOAM).a*.5+.35*(h-.55),rim=max(ss(TIP-14.,TIP-3.,vS.x),1.-ss(CREST+2.,CREST+14.,vS.x));foam=max(foam*(1.-ss(.05,.4,vF.y)),mix(.97*ss(.10,.74,st+.34*rim+.95*(min(vF.y,1.)-1.)),.97*ss(.30,.60,vF.y+1.1*(h-.55)),ss(TIP-1.,TIP+2.,vS.x)));lb.z*=mix(1.,.8,on*(1.-ss(.25,.6,h))); // outside: white streaks down the fall, thicker at the crest and the edge, with dark water in the thin places between. Evenly white it was a shell of paper
+ }}
 `;

@@ -50,7 +50,7 @@ export function lumps(Q, w, z, o) {
   const f = 1 - ss(Q.far, 2 * Q.far, Math.abs(z)); let e = 0, m = w.m, h = 1, fast = 0;
   if (f > 0) {
     const { K0, P0, K1, K2, M, H, c, broad } = Q, { d, g } = w.lump; let er = 0, es = 0, ew = 0, x = 0, dm = 0, dh = 0, eg = 0, gust = 0;
-    for (let n = 0; n < 4; n++) { const s = Math.sin(K1[n] * z + d[8 + n]), q = (z - d[20 + n]) * d[24 + n]; er += d[n] * Math.sin(K0[n] * z + P0[n]); es += d[4 + n] * s; dm += M[n] * s; dh += H[n] * s; { const r = Math.sin(K2[n] * z + d[16 + n]); x += d[12 + n] * (Math.sqrt(r * r + LOBE * LOBE) - LOBES[1]); } const v = d[28 + n] * Math.exp(-q * q * q * q), b = ss(broad[0], broad[1], 1 / (w.L * d[24 + n])); ew += b * v; eg += (1 - b) * v; if (n === 2) gust = s; }
+    for (let n = 0; n < 4; n++) { const s = Math.sin(K1[n] * z + d[8 + n]), q = (z - d[20 + n]) * d[24 + n]; er += d[n] * Math.sin(K0[n] * z + P0[n]); es += d[4 + n] * s; dm += M[n] * s; dh += H[n] * s; { const r = Math.sin(K2[n] * z + d[16 + n]); x += d[12 + n] * (Math.sqrt(r * r + LOBE * LOBE) - LOBES[1]); } const p = q * q * q * q, v = p > 746 ? 0 : d[28 + n] * Math.exp(-p), b = ss(broad[0], broad[1], 1 / (w.L * d[24 + n])); ew += b * v; eg += (1 - b) * v; if (n === 2) gust = s; }
     fast = f * (eg - (1 + 0.6 * gust) * x); e = f * (er + es + ew) + fast; dm = f * (g * dm - c.mr * er); dh = f * (g * dh - c.hr * er); h = 1 + dh / Math.sqrt(1 + dh * dh / 0.09);
     const room = dm > 0 ? BLEND[1] - w.m : w.m - BLEND[0]; m = room > 1e-6 ? w.m + dm / Math.sqrt(1 + dm * dm / (room * room)) : w.m;
   }

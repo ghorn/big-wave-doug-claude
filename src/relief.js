@@ -99,7 +99,7 @@ const roll = (a, b, c, d) => { let h = Math.imul(a, 0x8da6b343) ^ Math.imul(b, 0
 // Finding one takes some 300 columns of the section, and a beat of a big wave has a dozen: too much for one frame. So the search goes in small steps, seek() takes a few of them each frame for the beat to come, and spills() finishes only what shows at its moment.
 // The list of a beat is kept with its wave (Q.made): wait, the cells still in question, and got, the spills found. What is kept never changes an answer. All of this uses the field's kept slices, so call it between queries of the field, not from inside one.
 function doubt(F, w, i, k) { // cell i in beat k: what the clock alone says. null: no spill there
-  const r = n => roll(w.i, i, k, n + 8 * F.s.seed), born = (k + 0.55 * r(0) + roll(i, w.i, 0, 5)) * SPILL.beat, life = 1 + 2 * r(3), te = F.clock(w, (i + 0.5) * SPILL.cell, born, spare).te, luck = r(1);
+  const r = n => roll(w.i, i, k, n + 8 * F.s.seed), born = (k + 0.55 * r(0) + roll(i, w.i, 0, 5)) * SPILL.beat, life = 1 + 2 * r(3), te = F.moment(w, (i + 0.5) * SPILL.cell, born, spare).te, luck = r(1);
   return te > -2.2 && te + life / w.tu < 0.15 && luck < ss(-2.2, -1.2, te) ? { i, born, life, luck, size: 0.7 + 0.8 * r(2) ** 2, r: r(4), n: -1, s: null } : null; // over before the lip is thrown
 }
 const spare = {}, risen = {};
@@ -121,7 +121,7 @@ export function spills(F, w, t, near = w.zp) {
   const out = []; if (none(F.R.relief)) return out; const n = cells(w), m = Math.floor(near / SPILL.cell), k1 = Math.floor(t / SPILL.beat), far = s => s.i > m ? 2 * (s.i - m) - 1 : 2 * (m - s.i);
   for (let k = k1 - 4; k <= k1; k++) { const B = beat(F, w, k, m - n, m + n), shows = s => s.born <= t && t < s.born + s.life + SPILL.gone && s.i >= m - n && s.i <= m + n;
     for (let q = B.wait.length - 1; q >= 0; q--) if (shows(B.wait[q])) { while (!step(F, w, B.wait[q])); settle(B, q); }
-    for (const s of B.got) if (shows(s) && F.clock(w, (s.i + 0.5) * SPILL.cell, t, spare).te <= w.td + 1.5) out.push(s); }
+    for (const s of B.got) if (shows(s) && F.moment(w, (s.i + 0.5) * SPILL.cell, t, spare).te <= w.td + 1.5) out.push(s); }
   out.sort((a, b) => far(a) - far(b) || a.born - b.born); if (out.length > SPILL.most) out.length = SPILL.most; return out;
 }
 // Once a frame: looks a few steps ahead for the spills that start in the rest of this beat and in the next, on these waves. A step is 5 to 40 microseconds on a desktop.
@@ -143,7 +143,7 @@ export function tumble(F, s, z, t, depth = 0, o = {}) {
   o.u = o.v = o.w = o.turbulence = o.white = 0; if (s.wave === null || depth < 0 || s.tau < -3 || none(F.R.relief)) return o; const w = F.wave(s.wave), i = Math.floor(z / SPILL.cell), k1 = Math.floor(t / SPILL.beat); let push = 0, white1 = 0;
   for (let k = k1 - 4; k <= k1; k++) { const B = beat(F, w, k, i - 1, i + 1); // a spill reaches 2 m past its cell at most
     for (let q = B.wait.length - 1; q >= 0; q--) { const c = B.wait[q]; if (Math.abs(c.i - i) < 2 && c.born <= t && t < c.born + c.life + SPILL.gone) { while (!step(F, w, c)); settle(B, q); } }
-    for (const c of B.got) { if (Math.abs(c.i - i) > 1) continue; const a = white(c, s.l, z, t); if (a <= 0 || F.clock(w, (c.i + 0.5) * SPILL.cell, t, spare).te > w.td + 1.5) continue;
+    for (const c of B.got) { if (Math.abs(c.i - i) > 1) continue; const a = white(c, s.l, z, t); if (a <= 0 || F.moment(w, (c.i + 0.5) * SPILL.cell, t, spare).te > w.td + 1.5) continue;
       const T = t - c.born, b = (z - c.z) / c.size, m = (s.l - c.l) / c.q + 0.5 * b * b * c.size, on = ss(0, TUMBLE.front, c.v * Math.min(T, c.life) - m), old = Math.max(0, T - Math.max(m, 0) / c.v); white1 = Math.max(white1, a * on); push = Math.max(push, a * on * Math.exp(-old / TUMBLE.still)); } }
   if (white1 > 0) { const d = Math.exp(-depth / TUMBLE.deep), p = TUMBLE.push * push * d / Math.hypot(s.nx, s.ny); o.white = white1; o.turbulence = TUMBLE.shake * white1 * d; o.u = p * s.ny; o.v = -p * s.nx; } return o;
 }

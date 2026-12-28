@@ -6,7 +6,7 @@ const rowOf = (te, td) => Math.min(ROWS - 1.001, Math.max(0, rowAt(te, td))), T0
 // Does this slice move at the solved pace? If not: x, speed of the reef's zero of the section; te, rate of its clock (0 before the first solved moment, where the shape stands still and runs in at C); a, rate of its height; all per unit of section time. j is from WaveField.clock() at time t.
 export function pace(field, w, j, z, t) {
   if (j.pace !== undefined) return j.pace; if (j.tau - j.te < 1e-4 && j.life === 1 && Math.abs(j.thin - 1) < 1e-9 && !j.slid && !j.heave && j.tau > (field.def.ledge ? field.def.ledge[2] : T0)) return j.pace = null;
-  const h = 2e-3; field.crestX(w, z, t + h * w.tu, next); return j.pace = { x: (next.xr + next.shift - j.xr - j.shift) / (h * w.L), te: (Math.max(next.te, -T_PRE) - Math.max(j.te, -T_PRE)) / h, a: (next.amp - j.amp) / h };
+  const h = 2e-3; field.stand(w, z, t + h * w.tu, next); return j.pace = { x: (next.xr + next.shift - j.xr - j.shift) / (h * w.L), te: (Math.max(next.te, -T_PRE) - Math.max(j.te, -T_PRE)) / h, a: (next.amp - j.amp) / h };
 }
 // Rate of change of a stored value at a row: the slope at each stored moment, from the moments on both sides of it, and evenly from one to the next. The step from one moment to the next alone would do between them,
 // but it changes at each of them, by up to 6 m/s at the foot of fresh whitewater, and the water and the air on it would jump.

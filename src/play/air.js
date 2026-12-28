@@ -15,7 +15,7 @@ export function opening(path, x, y, sun, n = path.length / 2) {
 }
 // The outline of the water at z, from the wave that covers x: every column near x, every second in the lip, every fourth elsewhere. A coarser line near x would now and then pass over the feet, and the light would blink.
 const line = new Float64Array(2 * COLS + 4), spot = {};
-export function section(F, x, z, t) { if (F.open) return line.subarray(0, 0); /* no wave to stand under */ const { w, j } = F.owner(x, z, t), rag = F.ragged(w, j, z); let n = 0, near = false; for (let c = 0; c < COLS; c += near ? 1 : c > LM.crest - 6 && c < LM.cave + 6 ? 2 : 4) { F.point(w, j, c, z, t, spot, rag); if (Number.isFinite(spot.x)) { line[n++] = spot.x; line[n++] = spot.y; near = Math.abs(spot.x - x) < 14; } } return line.subarray(0, n); }
+export function section(F, x, z, t) { if (F.open) return line.subarray(0, 0); /* no wave to stand under */ const { w, j } = F.owner(x, z, t), rag = F.ragged(w, j, z); let n = 0, near = false; for (let c = 0; c < COLS; c += near ? 1 : c > LM.crest - 6 && c < LM.cave + 6 ? 2 : 4) { F.spot ? F.spot(w, j, c, z, t, spot, rag) : F.point(w, j, c, z, t, spot, rag); if (Number.isFinite(spot.x)) { line[n++] = spot.x; line[n++] = spot.y; near = Math.abs(spot.x - x) < 14; } } return line.subarray(0, n); }
 
 // ---------- the water round a thing: height over it = (p - o).n - (a u^2 + b u v + c v^2), u and v along X and Z
 // contact(x, y, z) -> { y, nx, ny, nz }. half: how far to look along X and Z. was: the sheet of the frame before; then the middle and the four sides are looked up afresh, each from its last answer, and the corners, which only carry the twist, when corners is set.

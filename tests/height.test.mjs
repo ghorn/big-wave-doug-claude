@@ -1,0 +1,18 @@
+// The short ways through the field must give the same numbers as the long ones, to the last bit: a height alone, the first half of the clock, a place asked for twice.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { field, KEYS } from './helpers.mjs'; import { CONTACT, FLOW } from '../src/field.js';
+const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647, S = CONTACT.stride;
+const places = (f, r, n) => Array.from({ length: n }, (_, i) => { const w = f.wave(2 + i % 6), z = w.zp + w.dir * (r() * 1.3 - 0.2) * w.reach, t = w.T + f.ride(w, Math.abs(z - w.zp)) + (i & 1 ? r() * 2 : r() * 14 - 4) * w.tu; return [f.crestX(w, z, t) + (i & 1 ? r() * 1.2 : r() * 5 - 2) * w.L, z, t, w]; }); // every other one near the falling lip
+for (const key of KEYS) for (const more of [{}, { wind: 22 }, { wind: -20, size: 1.4 }]) test(`${key} ${JSON.stringify(more)}: a height alone, a row, and a place asked for again are what layers() says`, () => {
+  const f = field(key, more), g = field(key, more), r = rng(7), out = new Float64Array(S), flow = new Float64Array(FLOW.stride), full = {}, few = { brief: true }, p = new Float64Array(3); let many = 0, lumps = 0;
+  for (const [x, z, t] of places(f, r, 500)) {
+    const L = g.layers(x, z, t); many += L.length > 1; lumps += g.owner(x, z, t).j.billow > 0; for (const y of [L[0].y + 1, L[0].y - 1e-3, L.at(-1).y - 2, L[0].y - 0.5]) {
+      f.water(x, y, z, t, few); g.water(x, y, z, t, full); assert.equal(few.air, full.air); assert.equal(few.depth, full.depth); assert.equal(few.bed, full.bed); assert.equal(few.u, 0);
+      f.water(x, y, z, t, few); const again = f.water(x, y, z, t, {}); for (const k in full) assert.ok(Object.is(again[k], full[k]), k);
+      p[0] = x; p[1] = y; p[2] = z; f.contactMany(p, t, out, 1, 0, flow); const roof = L.filter(h => !h.up && h.y > y).at(-1), s = L.find(h => h.up && h.y <= y && (!roof || h.y < roof.y)) || L.at(-1); assert.deepEqual([out[0], out[1], out[2], out[3], out[4], out[5], flow[0], flow[1]], [s.y, s.nx, s.ny, s.u, s.v, roof ? roof.y : Infinity, s.w, s.turbulence]);
+    } assert.deepEqual(f.layers(x, z, t), L);
+  } assert.ok(many > 20 && (!f.billows || lumps > 40), `${many} places under a lip, ${lumps} among lumps`);
+});
+test('parts of the clock are what the whole of it says', () => { for (const key of KEYS) { const f = field(key), r = rng(3), a = {}, b = {}, c = {}, p = {}, q = {}; for (const [, z, t, w] of places(f, r, 400)) {
+  f.crestX(w, z, t, a); f.moment(w, z, t, b); f.when(w, z, t, c); assert.equal(f.crestAt(w, z, t, p), a.crest); f.stand(w, z, t, q); assert.deepEqual([b.te, b.tau, b.m, b.lag], [a.te, a.tau, a.m, a.lag]); assert.deepEqual([c.tau, c.open], [a.tau, a.open]); assert.deepEqual([p.te, p.away, p.shift, p.row], [a.te, a.away, a.shift, a.row]); assert.deepEqual([q.amp, q.thin, q.sway, q.push, q.crest], [a.amp, a.thin, a.sway, a.push, a.crest]);
+  const j = f.joints(w, z, t), o = {}, s = {}; for (const col of [20, 44, 78, 120, 160]) { f.point(w, j, col, z, t, o); f.spot(w, j, col, z, t, s, f.ragged(w, j, z)); assert.deepEqual([s.x, s.y], [o.x, o.y]); } } } });
+test('a field that is set again, or a second one, never gives the answer of the first at the same place', () => { const f = field('pipeline'), g = field('nazare'), r = rng(5), other = { wind: 20, size: 1.3, seed: 4 }, a = field('pipeline'), b = field('pipeline', other), L = places(a, r, 60); for (const [x, z, t] of L) { f.set('pipeline', {}); const p = f.layers(x, z, t); g.layers(x, z, t); f.water(x, 0, z, t, { brief: true }); f.set('pipeline', other); const q = f.layers(x, z, t); assert.deepEqual(p, a.layers(x, z, t)); assert.deepEqual(q, b.layers(x, z, t)); assert.notDeepEqual(p, q); } });

@@ -8,11 +8,12 @@ export const WRAP = 450; // metres from the middle of the reef where the bend of
 export const SETTLE = 60; // metres over which a broken wave slows down to the speed of a surge
 export const LM = { crest: 44, tip: 78, cave: 130, toe: 176 };   // landmark columns
 export const C0 = 1.0;              // offshore phase speed / sqrt(gL)
+const LOG_K = Math.log(1 + POST_K);
 export function rowOf(tau, td) {
   if (tau <= 0) return ROW_V * Math.max(0, 1 + tau / T_PRE);
   if (tau <= td) return ROW_V + (ROW_T - ROW_V) * tau / td;
   const x = Math.min(1, (tau - td) / T_POST);
-  return ROW_T + (ROWS - 1 - ROW_T) * Math.log(1 + POST_K * x) / Math.log(1 + POST_K);
+  return ROW_T + (ROWS - 1 - ROW_T) * Math.log(1 + POST_K * x) / LOG_K;
 }
 export function tauOf(row, td) {
   if (row <= ROW_V) return T_PRE * (row / ROW_V - 1);

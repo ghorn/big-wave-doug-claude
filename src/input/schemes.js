@@ -30,11 +30,11 @@ export const SCHEMES = {
     learn: { lie: ['lean', 'brake', 'drag'] }, ends: { lie: [pad('Body', F), pad('Legs', ['Lift', 'Brake'])] },
     map(b, o, m, c, dt, out) { out.roll = b.x; out.fore = b.y; out.crouch = o.y < 0 ? 0.35 - 0.65 * o.y : 0.35 - 0.35 * o.y; out.twist = o.x; } },
   three: {
-    name: 'Body and power', idea: 'One thumb rides, one pulls the wing in', kinds: ['wing'], thumbs: 2, axes: [2, 1],
-    teach: { wing: ['Hold the {o} thumb {P}: the wing pulls', '{B} thumb: sideways turns, {N}: nose up'] },
-    learn: { wing: ['pull', 'lean'] }, ends: { wing: [pad('Board', N), only('Wing', P)] }, power: true,
+    name: 'Body and power', idea: 'One thumb rides, one holds the wing', kinds: ['wing'], thumbs: 2, axes: [2, 2],
+    teach: { wing: ['Hold the {o} thumb {P}: the wing pulls', '{O} thumb sideways: wing forward or back steers', '{B} thumb: sideways leans, {N}: nose up'] },
+    learn: { wing: ['pull', 'yaw', 'lean'] }, ends: { wing: [pad('Board', N), { ...pad('Wing', P, ['Back', 'Forward']), tacks: true }] }, power: true,
     map(b, o, m, c, dt, out) {
-      out.roll = b.x; out.fore = b.y; out.sheet = sheetOf(o, m, dt); out.crouch = 0.35 - 0.35 * o.y; out.twist = 0.5 * b.x; // pulling in also braces him low, so one stroke pumps wing and legs together
+      out.roll = b.x; out.fore = b.y; out.sheet = sheetOf(o, m, dt); out.wingYaw = dead(o.x, 0.1); out.crouch = 0.35 - 0.35 * o.y; out.twist = 0.5 * b.x; // pulling in also braces him low, so one stroke pumps wing and legs together
     } },
   feet: {
     name: 'Two feet', idea: 'Experimental: each thumb is a foot on the board', kinds: ['surf', 'surffoil', 'wing'], thumbs: 2, axes: [2, 2], arms: true,

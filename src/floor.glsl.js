@@ -9,6 +9,7 @@ export const FLOOR_LOOK = {
   mavericks: [[0.20, 0.18, 0.14], [0.085, 0.078, 0.066], [0.055, 0.060, 0.030]], // dark mudstone and sandstone
   jaws: [[0.30, 0.26, 0.20], [0.060, 0.054, 0.048], [0.075, 0.058, 0.036]], // dark lava boulders under a brown and dull red crust; no sand was found on the map
   waimea: [[0.50, 0.42, 0.28], [0.150, 0.130, 0.100], [0.100, 0.085, 0.048]],  // coarse yellow sand in the bay; old reef and lava boulders under brown turf off the point
+  wedge: [[0.42, 0.35, 0.24], [0.200, 0.185, 0.160], [0.070, 0.066, 0.036]], // tan quartz sand; grey stone of the jetty, weed below
   steamer: [[0.135, 0.122, 0.088], [0.150, 0.128, 0.098], [0.070, 0.064, 0.036]], // tan mudstone and sandstone under brown weed; the sand between the ledges is thin and dark with torn weed, by eye: paler, its patches lay in the water like cut paper
   nazare: [[0.40, 0.33, 0.21], [0.24, 0.20, 0.14], [0.10, 0.10, 0.05]],     // coarse tan sand
 };

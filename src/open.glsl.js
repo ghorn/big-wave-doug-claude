@@ -1,5 +1,5 @@
 // Open water on the GPU: the same list of waves as src/sea.js, summed at the corners of the mesh for its shape and again in every pixel for the light. docs/SEA.md counts the cost.
-import { shadedVS, shadedFS } from './clouds.glsl.js'; import { TONE, FOAM_FS } from './shaders.js'; import { VIEW_GLSL } from './gust.js'; import { TILE, NW } from './sea.js'; import { COVER_GLSL, BEYOND_GLSL } from './caps.js'; import { AIR } from './haze.js'; import { SWITCH_GLSL } from './hex.js';
+import { shadedVS, shadedFS } from './clouds.glsl.js'; import { TONE, FOAM_FS } from './shaders.js'; import { VIEW_GLSL } from './gust.js'; import { TILE, NW } from './sea.js'; import { COVER_GLSL, BEYOND_GLSL } from './caps.js'; import { AIR } from './haze.js'; import { SWITCH_GLSL, HEX_GLSL, HEX } from './hex.js';
 const f = x => Number.isInteger(x) ? x + '.0' : String(x), GROUPS = NW / 4;
 // Foam left on open water, a tile some 4.5 m across: r a web of thin walls round holes of 0.05 to 0.3 m, made even, so that the share 1 - v of it lies above v; g bubbles; a billows. Not the foam of the breaks, which is thicker and whose walls fall apart into dots where little of it is left.
 export const LACE_FS = FOAM_FS.slice(0, FOAM_FS.indexOf('void main()')) + `
@@ -31,10 +31,16 @@ void main(){vec2 u=(vP*.5+.5)*6.28318531,g=vec2(0);float h=0.;for(int i=0;i<${TI
 export const OPEN_FS = `#version 300 es
 precision highp float;precision highp int;${SWITCH_GLSL}in vec3 vPos;in vec2 vX;in float vRow;out vec4 o;
 uniform vec3 uSun,uSunCol,uZen,uHor,uDeep,uScat;uniform vec3 uEye;uniform float uExp;uniform highp sampler2D uEnv,uTile,uGust,uCaps;uniform sampler2D uFoam,uDet;
-uniform vec4 uRi[2];uniform vec4 uRs;     // each copy of the tile: cos and sin over its size, where the origin falls on it | strength of ripples and of the finest, encoding
+uniform vec4 uRi[4];uniform vec4 uRs;     // ripples, finest ripples: cos and sin over the tile's size, then where the origin lies among the hexagons: part of a cell, whole cells | strength of ripples and of the finest, encoding
 uniform vec4 uPc;uniform vec2 uPe;uniform vec4 uSe,uSf; // whitecap map; gust encoding | wind, where the water ends (0: do not fade), haze, half the height of the sea | heading, width of a pixel at 1 m, far whitecaps
 uniform mat3x2 uTx[5];                    // from X to pictures: foam twice, foam drawn out along the wind, finest ripples twice. LOOKS in src/open.js
-${VIEW_GLSL}${SEA_GLSL}${TONE}${AIR}
+${VIEW_GLSL}${SEA_GLSL}${TONE}${AIR}${HEX_GLSL}
+// The tiles without their grid. patchOf(): the hexagons of src/hex.js; p in tiles from the origin, at: where the origin lies among the hexagons. Three weights whose squares add up to 1, and each hexagon's number.
+vec3 patchOf(vec2 p,vec4 at,out vec2 f,out ivec2 c,out bool up){vec2 k=${f(HEX.cells)}*vec2(p.x-.57735027*p.y,1.15470054*p.y)+at.xy,i=floor(k);f=k-i;c=ivec2(i)+ivec2(at.zw);up=f.x+f.y<1.;vec3 w=max((up?vec3(1.-f.x-f.y,f.x,f.y):vec3(f.x+f.y-1.,1.-f.y,1.-f.x))-${f(HEX.cut)},0.);w*=w;return w/length(w);}
+ivec2 corner(int i,bool up){return i==0?(up?ivec2(0):ivec2(1)):i==1?ivec2(1,0):ivec2(0,1);}
+vec2 inside(vec2 e){return vec2(e.x+.5*e.y,.8660254*e.y)*${f(+(1 / HEX.cells).toFixed(8))};} // from a hexagon's middle, in tiles
+// bent(): the rows of a grid bent, no read more; it comes back after 64 tiles. The gradients leave the bend out, it draws the tile out by a third at most. k: how far across, in tiles; the streaks, 33 m long and 2.3 m wide, take more and turn by 6 degrees at most.
+vec2 bent(vec2 p,float k){vec4 x=fract(p.yxyx*vec4(.140625,.171875,.359375,-.296875)+vec4(0,0,.16,.16))-.5;x*=8.-16.*abs(x);return p+vec2(.30,k)*x.xy+.07*x.zw;}
 float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
 vec3 env(vec3 d,float lod){return textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),lod).rgb;} // 512 across: a texel is .0123 rad
 ${COVER_GLSL}${BEYOND_GLSL}
@@ -51,12 +57,15 @@ void main(){
  vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec2 away=normalize(V.xz+1e-6),qa=vec2(-away.y,away.x)*dist*uSf.z,qb=away*dist*uSf.z/sqrt(V.y*V.y+.004);float U=uSe.x;
  vec2 m=polar(vX);vec3 g=(textureLod(uGust,clamp(m,.002,.998),0.).xyz-uPe.y)/uPe.x;float gain=U>0.?pow(clamp(1.+g.y,.15,2.),1.3)*clamp((U*(1.+g.y)-.8)/2.2,.05,1.)/clamp((U-.8)/2.2,.05,1.):0.,Ub=U*(1.+g.z); // OpenSea.gain()
  // ---- how the surface leans, from long waves to the finest ripples. What a pixel cannot show is kept as roughness
- vec3 P,Q;float lost;lean(vX,qa,qb,1.8*ss(40.,150.,dist),P,Q,lost);vec2 rip=vec2(0);float rh=0.,px=length(qa)+length(qb),lat=dist*uSf.z,fine=exp(-lat*lat*60.),near=exp(-px*px*80.); // fine: far off the tile would show its pattern, so there it is only roughness
- for(int i=0;i<2;i++){vec4 R=uRi[i];vec2 q=vec2(R.x*vX.x+R.y*vX.y,R.x*vX.y-R.y*vX.x)+R.zw,dx=vec2(R.x*qa.x+R.y*qa.y,R.x*qa.y-R.y*qa.x),dy=vec2(R.x*qb.x+R.y*qb.y,R.x*qb.y-R.y*qb.x);vec4 T=textureGrad(uTile,q,dx,dy);vec2 s=(T.xy-uRs.w)/uRs.z;rh+=(T.z-uRs.w)/uRs.z;
-  lost+=.5*uRs.x*gain*gain*mix(1.,max(0.,T.w*2./uRs.z-dot(s,s)),fine*fine);rip+=vec2(R.x*s.x-R.y*s.y,R.y*s.x+R.x*s.y)*${f(TILE.size)};} // two copies, turned apart: their sum never repeats
- rip*=sqrt(.5*uRs.x)*gain*fine;float g3=gain*sqrt(gain); // centimetre waves answer more strongly
+ vec3 P,Q;float lost;lean(vX,qa,qb,1.8*ss(40.,150.,dist),P,Q,lost);vec2 rip=vec2(0);float px=length(qa)+length(qb),lat=dist*uSf.z,fine=exp(-lat*lat*60.),near=exp(-px*px*80.); // fine: far off the tile would show its pattern, so there it is only roughness
+ vec2 f,dx,dy;ivec2 c0;bool up;{vec4 R=uRi[0];vec3 w=patchOf(vec2(R.x*vX.x+R.y*vX.y,R.x*vX.y-R.y*vX.x),uRi[1],f,c0,up);float left=0.;dx=vec2(R.x*qa.x+R.y*qa.y,R.x*qa.y-R.y*qa.x);dy=vec2(R.x*qb.x+R.y*qb.y,R.x*qb.y-R.y*qb.x);
+  for(int i=0;i<3;i++)if(w[i]>0.){ivec2 k=corner(i,up);vec4 T=textureGrad(uTile,hexAt(c0+k)+inside(f-vec2(k)),dx,dy);vec2 s=(T.xy-uRs.w)/uRs.z;
+   left+=w[i]*w[i]*max(0.,T.w*2./uRs.z-dot(s,s));rip+=w[i]*vec2(R.x*s.x-R.y*s.y,R.y*s.x+R.x*s.y)*${f(TILE.size)};}
+  lost+=uRs.x*gain*gain*mix(1.,left,fine*fine);} // one read and a half on average. Two copies turned apart still came back every 16 m, each on its own
+ rip*=sqrt(uRs.x)*gain*fine;float g3=gain*sqrt(gain); // centimetre waves answer more strongly
  // the finest ripples, read a little sharper than a pixel, so that the sun sparkles on them
- if(IF_RIPPLES&&near>.01){vec3 X=vec3(vX,1);vec4 a=textureGrad(uDet,uTx[3]*X,.7*mat2(uTx[3])*qa,.7*mat2(uTx[3])*qb),b=textureGrad(uDet,uTx[4]*X,.7*mat2(uTx[4])*qa,.7*mat2(uTx[4])*qb);vec2 s=((a.xy-.5)+(b.xy-.5))*2.26*sqrt(uRs.y)*g3*near;rip+=vec2(uSf.x*s.x-uSf.y*s.y,uSf.y*s.x+uSf.x*s.y);}
+ if(IF_RIPPLES&&near>.01){vec3 X=vec3(vX,1);vec2 a=vec2(0),da=.7*mat2(uTx[3])*qa,db=.7*mat2(uTx[3])*qb;vec4 b=textureGrad(uDet,bent(uTx[4]*X,.3),.7*mat2(uTx[4])*qa,.7*mat2(uTx[4])*qb);vec4 R=uRi[2];vec3 w=patchOf(vec2(R.x*vX.x+R.y*vX.y,R.x*vX.y-R.y*vX.x),uRi[3],f,c0,up);
+  for(int i=0;i<3;i++)if(w[i]>0.){ivec2 k=corner(i,up);a+=w[i]*(textureGrad(uDet,hexAt(c0+k)+inside(f-vec2(k)),da,db).xy-.5);}vec2 s=(a+(b.xy-.5))*2.26*sqrt(uRs.y)*g3*near;rip+=vec2(uSf.x*s.x-uSf.y*s.y,uSf.y*s.x+uSf.x*s.y);}
  lost+=uRs.y*g3*g3*(1.-near*near*.7);P.y+=rip.x;Q.y+=rip.y;vec3 n=normalize(cross(Q,P));if(n.y<0.)n=-n;
  float sig=sqrt(lost+.0006);
  // ---- sky. Seen at a low angle only the sides that lean toward us show, so rough water mirrors a higher, darker part of the sky: that is what makes a gust dark
@@ -74,8 +83,8 @@ void main(){
  float r=length(vX-uPv.xy),hot=0.,D=0.,fresh=0.,all=IF_CAPS?cover(Ub)*uSf.w:0.;
  if(uPc.z>.5){float w=ss(1.,.99,r/uPc.y);if(w>0.){vec2 q=polar(vX+rip*.6);vec4 k=textureLod(uCaps,vec2(q.x,q.y*uPc.x/uPv.z),0.);hot=k.r*w;D=k.g*w;fresh=k.b;}all*=beyond(r);}if(all>0.){float z=uPc.z<.5?1.:r<uCapR.y?.33:r<uCapR.z?.6:1.;all=flecks(vX,all,max(lat/1.1,length(qb)/2.)/z,z);} // where only the short ones are missing, they are small.
  vec4 f1=vec4(.5,.72,0,.72),f2=f1;float foam=0.,solid=0.;vec3 X1=vec3(vX,1);
- if(IF_FOAM&&vRow>.02&&dist<130.){float windy=ss(9.4,17.,Ub)*ss(130.,50.,dist),row=vRow-.35*(1.-windy);if(windy>0.&&row>.02){vec4 k=textureGrad(uFoam,uTx[2]*X1,mat2(uTx[2])*qa,mat2(uTx[2])*qb);float th=1.-.55*row;foam=ss(th-.15,th+.40,k.r)*(.07+.11*windy)*ss(0.,.2,windy)*(.4+.9*k.g);}} // streaks: foam that the wind has drawn out into long thin lace. Between the rows nothing is read
- if(D>.01){float far=ss(.08,.4,max(lat,.4*length(qb)));if(far<1.){f1=textureGrad(uFoam,uTx[0]*X1+.004*rip,mat2(uTx[0])*qa,mat2(uTx[0])*qb);if(IF_FOAM)f2=textureGrad(uFoam,uTx[1]*X1+.006*rip,mat2(uTx[1])*qa,mat2(uTx[1])*qb);} // far off only the mean shows, and nothing is read
+ if(IF_FOAM&&vRow>.02&&dist<130.){float windy=ss(9.4,17.,Ub)*ss(130.,50.,dist),row=vRow-.35*(1.-windy);if(windy>0.&&row>.02){vec4 k=textureGrad(uFoam,bent(uTx[2]*X1,1.1),mat2(uTx[2])*qa,mat2(uTx[2])*qb);float th=1.-.55*row;foam=ss(th-.15,th+.40,k.r)*(.07+.11*windy)*ss(0.,.2,windy)*(.4+.9*k.g);}} // streaks: foam that the wind has drawn out into long thin lace. Between the rows nothing is read
+ if(D>.01){float far=ss(.08,.4,max(lat,.4*length(qb)));if(far<1.){f1=textureGrad(uFoam,bent(uTx[0]*X1,.3)+.004*rip,mat2(uTx[0])*qa,mat2(uTx[0])*qb);if(IF_FOAM)f2=textureGrad(uFoam,bent(uTx[1]*X1,.3)+.006*rip,mat2(uTx[1])*qa,mat2(uTx[1])*qb);} // far off only the mean shows, and nothing is read
   float lace=f1.r+.3*f2.r-.15,th=1.-D,tone=.62+.28*D; // the share of lace above th is D. So foam that ages opens holes and its walls thin out; it does not go grey
   foam=max(foam,mix(ss(th-.06,th+.06,lace)*(.55+.6*ss(0.,.3,lace-th))*ss(0.,.05,D),D,far)*tone*(.7+.4*f2.g));solid=mix(ss(.3,.62,hot+.55*(lace-.5)),hot,far);}
  c=mix(c,(uScat*1.1+vec3(.05,.07,.08))*light,.28*D*fresh*(1.-foam)); // bubbles under a fresh patch

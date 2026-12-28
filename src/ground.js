@@ -11,6 +11,7 @@ export const GROUNDS = {
   mavericks: { x: [[177, 307, 6], [309, 487, 1.5], [491, 673, 5]], z: [[-598, -395, 6], [-389, -211, 9], [-205, -41, 1.5], [-35, 235, 9]], wet: 2.2, green: [-1e4, 17] },
   jaws: { x: [[-60, 140, 8], [148, 404, 3], [412, 640, 6]], z: [[-440, -148, 6], [-142, 398, 3], [404, 580, 6]], wet: 3, green: [-1e4, 9], dry: 0.1 },
   waimea: { x: [[88, 172, 6], [176, 560, 3], [566, 644, 6]], z: [[-560, -176, 8], [-170, 40, 3], [46, 316, 9], [320, 716, 4]], wet: 3, green: [-1e4, 6], dry: 0.2 },
+  wedge: { x: [[-620, -26, 6], [-20, 60, 4], [68, 390, 8]], z: [[-712, -140, 11], [-132, 28, 8], [32, 330, 4], [336, 628, 8]], wet: 1.6, green: [130, 4], dry: 0.12 },
   steamer: { x: [[-60, 64, 4], [66, 430, 2], [434, 680, 4]], z: [[-400, -204, 4], [-200, 248, 2], [252, 592, 5]], wet: 1.1, green: [-1e4, 5], beds: [0.55, 7.6, 0.3, 1.5] },
   nazare: { x: [[570, 765, 7], [771, 1000, 3], [1010, 1100, 10]], z: [[-1000, 90, 10], [99, 420, 3]], wet: 3, green: [-1e4, 9], dry: 0.06, beds: [1.5, 99, 0.3, 1.2] },
 };
@@ -78,6 +79,12 @@ function onTheBeach(g) {
   { const z = 74, x = rise(z, 2.5) + 16, y = g(x, z), wood = [0.36, 0.30, 0.17], dark = [0.05, 0.055, 0.06]; for (const a of [-1, 1]) for (const b of [-1, 1]) out.push(['box', x + 1.1 * a, z + 1.1 * b, y - 0.5, y + 2.1, 0.09, 0.09, 0.05, wood]); out.push(['box', x - 0.4, z, y + 2.0, y + 2.2, 2.0, 1.6, 0, wood], ['box', x + 0.2, z, y + 2.2, y + 3.1, 1.2, 1.3, 0, wood], ['box', x + 0.2, z, y + 3.1, y + 4.1, 1.16, 1.26, 0, dark], ['box', x, z, y + 4.1, y + 4.7, 0.5, 0.6, 1.3, [0.40, 0.39, 0.36]]); for (const b of [-1.5, 1.5]) out.push(['rail', x - 2.3, z + b, y + 3.0, x - 1, z + b, y + 3.0, 0.04, wood]); }
   return out;
 }
+// The Wedge on a day of waves: people on the top of the beach and on the root of the jetty. By eye, the same every time.
+function byTheJetty(g) {
+  const out = [], h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }, rise = (z, y) => { let x = 40; while (g(x, z) < y && x < 160) x++; return x; };
+  for (let i = 0; i < 70; i++) { const z = -150 + 225 * h(i >> 2, 1) + 7 * (h(i, 2) - 0.5), x = rise(z, 3) + 2 + 28 * h(i >> 2, 3) ** 1.6 + 6 * h(i, 8); if (Math.abs(z - 34) > 5) out.push(...person(x, g(x, z), z, i, h)); } // nobody in front of the camera that stands there
+  return out;
+}
 // Jaws on a day of big waves: people along the rim of the cliff and the trucks they came in, on the bare ground behind them. The rim is the survey's; who stands where is invented, the same every time.
 function onTheCliff(g) {
   const out = [], h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }, rim = z => { let x = 660; while ((g(x, z) < 30 || g(x + 4, z) - g(x, z) > 1.2) && x < 860) x++; return x; };
@@ -122,7 +129,7 @@ function alongCliff(g) {
   return out;
 }
 const PROPS = {
-  jaws: onTheCliff, waimea: roundTheBay,
+  jaws: onTheCliff, waimea: roundTheBay, wedge: byTheJetty,
   // Steamer Lane: the small brick lighthouse on the point. Its place is from the 2010 lidar, good to 2 m; its sizes are estimated from its height, given as 39 ft.
   steamer: g => { const x = 138, z = -107, y = g(x, z), brick = [0.17, 0.088, 0.062], tile = [0.105, 0.080, 0.066], white = [0.62, 0.62, 0.59]; return [['box', x, z, y - 1, y + 3.3, 4.6, 4.2, 0, brick], ['box', x, z, y + 3.3, y + 3.6, 5.1, 4.7, 0, white], ['box', x, z, y + 3.6, y + 5.3, 1.9, 1.9, 3.2, tile], ['box', x, z, y + 3.6, y + 8.4, 1.75, 1.75, 0, brick], ['box', x, z, y + 8.4, y + 8.8, 2.25, 2.25, 0, white], ['tube', x, z, y + 8.8, y + 10.7, 1.15, 1.15, white], ['tube', x, z, y + 10.7, y + 11.9, 1.4, 0.1, [0.05, 0.055, 0.06]], ...alongCliff(g)]; },
   nazare: onTheFort,

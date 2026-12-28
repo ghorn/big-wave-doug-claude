@@ -1,7 +1,7 @@
 // Bumps on the water: one list for the CPU (src/field.js) and the GPU (SURFACE and WATER_FS in src/shaders.js). docs/ROUGH.md says what is measured and what is assumed.
 // Chop: eight plane waves, 6 to 37 m long, which move the drawn surface and everything on it. Ripples: a 24 m tile of shorter waves sliding downwind, too fine for the mesh; they are felt and shaded.
 // Steps: a shelf that climbs the face of some waves, and boils that stay over one spot of the reef. All of it is displaced along the surface normal, in the plane of the section.
-import { kelpAt, DAMP } from './kelp.js'; import { surfaceWind, KNOT } from './wind.js'; import { HEX, hexAt } from './hex.js'; import { sin, both, two } from './trig.js'; import { shoreWind } from './shore.js'; import { makeRelief, HALVES, share, turn, SHIFT, SQUEEZE } from './relief.js';
+import { kelpAt, DAMP } from './kelp.js'; import { surfaceWind, KNOT } from './wind.js'; import { HEX, hexAt } from './hex.js'; import { sin, both, two } from './trig.js'; import { shoreWind } from './shore.js'; import { arm } from './arm.js'; import { makeRelief, HALVES, share, turn, SHIFT, SQUEEZE } from './relief.js';
 export const BANDS = [[26, 37], [12, 25], [6, 12], [3, 6], [1.5, 3], [0.8, 1.5]]; // metres
 export const CAP = { chop: 0.42, ripple: 0.36, step: 2.6 }; // steepest slope each part may reach, over the face it is on. A sine wave breaks near 0.45. For steps it is face and step together, 69 degrees
 export const TILE = { size: 24, n: 256, drift: 1.8, decay: 2.1 }; // metres, samples across, m/s downwind (the speed of a 2 m wave), 1/m below the surface
@@ -109,5 +109,5 @@ export function shelf(H, label, z, te, td, rate, o) {
 }
 // Water rising off the reef: a smooth dome in a slight ring-shaped dip. x and z are fixed points on the reef. o: bl, bz slopes, bv rate. Returns the height, and in o.calm how much of the ripples is left.
 export function boil(R, x, z, t, o) {
-  let h = 0; if (o) { o.bl = o.bz = o.bv = 0; o.calm = 1; } for (const b of R.boils) { const u = (x - b[0]) / b[2], v = (z - b[1]) / b[2], d = u * u + v * v; if (d > 16) continue; const e = Math.exp(-d), A = pulse(b, t); h += A * (1 - 0.7 * d) * e; if (o) { const s = A * e * -2 * (1.7 - 0.7 * d) / b[2]; o.bl += s * u; o.bz += s * v; o.bv += b[3] * 0.315 * Math.cos(t * 1.05 + b[0]) * (1 - 0.7 * d) * e; o.calm *= 1 - 0.9 * Math.exp(-d * Math.sqrt(d)); } } return h;
+  let h = 0; if (o) { o.bl = o.bz = o.bv = o.bw = 0; o.calm = 1; } if (R.arms) h = arm(R.arms, x, z, t, o); for (const b of R.boils) { const u = (x - b[0]) / b[2], v = (z - b[1]) / b[2], d = u * u + v * v; if (d > 16) continue; const e = Math.exp(-d), A = pulse(b, t); h += A * (1 - 0.7 * d) * e; if (o) { const s = A * e * -2 * (1.7 - 0.7 * d) / b[2]; o.bl += s * u; o.bz += s * v; o.bv += b[3] * 0.315 * Math.cos(t * 1.05 + b[0]) * (1 - 0.7 * d) * e; o.calm *= 1 - 0.9 * Math.exp(-d * Math.sqrt(d)); } } return h;
 }

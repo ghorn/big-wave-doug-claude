@@ -2,7 +2,7 @@
 // It has a Game of its own, so it takes nothing from the player's: the next start stays his.
 import { Game } from './game.js'; import { createReplay } from './replay.js';
 const CUT = 0.8, LEAST = 2.5, MOST = 11, TRIES = 4; // s before the end that it is cut; shortest that is worth showing; longest; starts tried before the best of them is taken
-const calm = kind => ({ roll: 0, fore: 0, crouch: 0.4, twist: 0, hip: 0, wingYaw: 0, wingTilt: 0, sheet: kind === 'wing' ? 0.6 : 0, action: 0, look: null, line: kind === 'surf' ? 0 : null, assist: { G: 1, B: 1, H: 1, S: 0.6 } });
+const calm = kind => ({ roll: 0, fore: 0, crouch: 0.4, twist: 0, hip: 0, wingYaw: 0, wingTilt: 0, hand: 0, sheet: kind === 'wing' ? 0.6 : 0, action: 0, look: null, line: kind === 'surf' ? 0 : null, assist: { G: 1, B: 1, H: 1, S: 0.6 } });
 // Three ways to look at him, all close: low in front of him with the wave behind, beside him, and from over the shoulder of the wave. dir: the way he rides along the wave. The numbers are metres toward the shore, up, and along.
 const VIEWS = [{ eye: [5.5, 1.5, 6.5], to: [4.6, 1.2, 4.2] }, { eye: [8, 2.6, 0.5], to: [7, 2.2, 3.5] }, { eye: [3, 3.4, 10], to: [4, 2.4, 7] }];
 // With the hand wing: from the side the wind comes from, from ahead of him to abeam, for there the sail stands behind him and never in front. from, to: radians round him from his nose; up: metres.

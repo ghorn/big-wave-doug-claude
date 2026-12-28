@@ -101,6 +101,11 @@ const OWN = {
     shore: { from: [537, 22.4, 505], target: [0, 0.15, 0.6], fov: 12 }, // from the road round the south side of the bay, at eye level
     lineup: { eye: [-3.0, 1.3, 1.7], target: [0.7, 0.15, -0.3], fov: 42 },
   },
+  wedge: {
+    follow: { eye: [1.65, 0.16, 2.05], target: [0.22, 0.31, -0.2], fov: 41 }, channel: { eye: [1.9, 0.17, 6.5], target: [0.12, 0.28, 0], fov: 16 },
+    shore: { from: [100, 5.6, -78], target: [-1, 0.1, 3.4], fov: 40 }, // from the top of the beach, at eye level
+    lineup: { eye: [-3.0, 1.3, 1.7], target: [0.7, 0.15, -0.3], fov: 42 },
+  },
   nazare: {
     follow: { eye: [1.25, 0.08, 1.3], target: [0.22, 0.25, -0.16], fov: 46 }, channel: { eye: [1.8, 0.12, 5.1], target: [0.16, 0.20, 0], fov: 15 },
     shore: { from: [1500, 112, 534], target: [0, -0.2, 0], fov: 8.5 },        // long lens from high on the town's cliff: the fort and its lighthouse in front, the wave behind them

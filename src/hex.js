@@ -6,7 +6,7 @@ export const HEX = { cells: 1.5, cut: 0.3, wrap: 384 }; // hexagons per tile; a 
 export function hexAt(i, j) { // where in the tile the hexagon at (i, j) looks: two numbers of 16 bits
   i %= HEX.wrap; if (i < 0) i += HEX.wrap; let n = Math.imul(i, 1597334677) ^ Math.imul(j, 3812015801 | 0); n = Math.imul(n ^ n >>> 15, 2246822519 | 0); n ^= n >>> 13; n >>>= 0; return n;
 }
-// p in tiles. Calls visit(shift along x, shift along z, weight, its slope along x and z), up to three times. The weights' squares add up to 1.
+// p in tiles. Calls visit(shift along x, shift along z, weight, its slope along x and z, p from the middle of the hexagon), up to three times. The weights' squares add up to 1.
 const W = new Float64Array(9), I = new Int32Array(6);
 export function hexes(x, z, visit) {
   const K = HEX.cells, a = K * (x - 0.57735027 * z), b = K * 1.15470054 * z, i = Math.floor(a), j = Math.floor(b), f = a - i, g = b - j, up = f + g < 1; let q = 0;
@@ -15,7 +15,7 @@ export function hexes(x, z, visit) {
     q++; }, fx = K, fz = -0.57735027 * K, gz = 1.15470054 * K;
   if (up) { put(0, 0, 1 - f - g, -fx, -fz - gz); put(1, 0, f, fx, fz); put(0, 1, g, 0, gz); } else { put(1, 1, f + g - 1, fx, fz + gz); put(0, 1, 1 - f, -fx, -fz); put(1, 0, 1 - g, 0, -gz); }
   const s = 1 / Math.sqrt(W[0] * W[0] + W[3] * W[3] + W[6] * W[6]), sx = -(W[0] * W[1] + W[3] * W[4] + W[6] * W[7]) * s * s * s, sz = -(W[0] * W[2] + W[3] * W[5] + W[6] * W[8]) * s * s * s;
-  for (let k = 0; k < 3; k++) if (W[k * 3] > 0) { const n = hexAt(I[k * 2], I[k * 2 + 1]); visit((n & 65535) / 65536, (n >>> 16) / 65536, W[k * 3] * s, W[k * 3 + 1] * s + W[k * 3] * sx, W[k * 3 + 2] * s + W[k * 3] * sz); }
+  for (let k = 0; k < 3; k++) if (W[k * 3] > 0) { const n = hexAt(I[k * 2], I[k * 2 + 1]); visit((n & 65535) / 65536, (n >>> 16) / 65536, W[k * 3] * s, W[k * 3 + 1] * s + W[k * 3] * sx, W[k * 3 + 2] * s + W[k * 3] * sz, (f - I[k * 2] + i) / K + (g - I[k * 2 + 1] + j) / K / 2, (g - I[k * 2 + 1] + j) / K / 1.15470054); }
 }
 // Mean of each baked texture, measured (tests/browser/tiling.mjs checks them).
 export const MEAN = { half: 'vec4(.5)', foam: 'vec4(.439,.57,.474,.568)', billow: 'vec4(.5,.5,.555,.466)', crowns: 'vec4(.5,.5,.595,.474)' };

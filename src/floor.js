@@ -12,6 +12,7 @@ export const FLOORS = {
   nazare: { at: [0, 0], turn: 0, tide: 2 },
   jaws: { at: [-378, -159], turn: 10.03, tide: 0 }, // the eastern corner of the ridge's end, in 15 metres, where the biggest waves break first; the wave runs toward 150
   waimea: { at: [-25, -20], turn: 0, tide: 0 }, // over the ledge off the point, in 11 metres, where the big waves break first; the wave runs toward 125, along the map
+  wedge: { at: [-65, -75], turn: 0, tide: 0 }, // some 110 m left of the jetty, in 4.5 metres, where the reflected crest meets the next wave in our calculation, see docs/WEDGE.md; the wave runs toward 9.5, square to the beach
   steamer: { at: [70, 0], turn: 0, tide: 0 }, // off the lighthouse, where the bottom has risen to 3.3 m
 };
 export const MATERIALS = ['sand', 'rock', 'algae', 'coral'];                       // what material() returns indexes this
@@ -45,7 +46,7 @@ export async function loadFloor(base = new URL('../data/', import.meta.url), { t
 }
 
 // Places whose map came later have files of their own, data/floor-<key>.*, so that nobody else has to fetch them. Adds one to what loadFloor() gave; nothing to do when it is there or has none.
-export const OWN = ['steamer', 'jaws', 'waimea'];
+export const OWN = ['steamer', 'jaws', 'waimea', 'wedge'];
 export async function ownFloor(data, key, base = new URL('../data/', import.meta.url), { tick, signal } = {}) {
   if (!OWN.includes(key) || data.breaks[key]) return false; const names = [`floor-${key}.json`, `floor-${key}.bin.gz`], of = tick && together(names, tick);
   const [a, b] = await Promise.all(names.map(f => pull(new URL(f, base), { tick: of?.(f), signal }))); addFloor(data, JSON.parse(new TextDecoder().decode(a)), await gunzip(b)); return true;
@@ -98,6 +99,12 @@ export class SeaFloor {
     this.key = key; this.def = b; this.place = s; this.tide = s.tide; this.ax = s.at[0]; this.az = s.at[1]; this.c = Math.cos(a); this.s = Math.sin(a);
     this.base = b.layers[0]; this.fine = b.layers[1] || null; this.tile = this.data.tiles[key] ||= makeTile(b.tile);
     this.top = Math.max(...b.layers.map(l => l.top)) - s.tide; return this;
+  }
+  // Everything seaward of this x lies deeper than `need` under still water, for every z. Past the map see height(): there the edge goes on, at most until the bottom has sunk to `need`.
+  deepTo(need) {
+    let X = 1e6; for (const l of this.def.layers) { const far = l === this.base ? need / 0.012 : 0; for (let j = 0; j < l.h; j++) for (let i = 0; i < l.w; i++) { if (l.data[(j * l.w + i) * FLOOR_CH] - this.tide <= -need) continue;
+      const u = i ? i < l.w - 1 ? 0 : far : -far, v = j ? j < l.h - 1 ? 0 : far : -far, x = this.c * (l.x0 + i * l.cell - this.ax) + this.s * (l.z0 + j * l.cell - this.az); X = Math.min(X, x + Math.min(0, this.c * u) + Math.min(0, this.s * v)); } }
+    return X;
   }
   mapX(x, z) { return this.ax + this.c * x - this.s * z; }
   mapZ(x, z) { return this.az + this.s * x + this.c * z; }

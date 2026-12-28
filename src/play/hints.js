@@ -9,6 +9,7 @@
 //   How to get into the tube is a line of its own too, on a surfboard, from the second wave on: only if info.lip is given (metres along the wave from where it breaks to him), while that is far behind him. It is learned when he has turned back toward it while it was far and run from it when it was close, in one ride
 //   info.pumps, info.beat, info.keys: input.pumps and input.beat, for the line about pumping the wing in light wind, and whether keys are used
 //   info.down: on the wing, the heading the wind blows to. With it and full help comes the line about turning round, once he has flown for a while: the thumb goes that way twice (ROUND in src/input/fit.js), and the arrow shows the side
+//   info.foil: m2 of the front wing, and info.speed: that line waits until he is fast enough, and does not come on a small foil
 //   soft: a gentle break (easy in src/breaks.js). There the white water gains on him all the way, so the line about the way asks him to hold the thumb there, comes back while he rests it, and goes for good once he has held it for HOLD.learned in one go, or after RIDES rides. The line about the tube, which sends him back toward the lip, does not come there
 //   deep: a hollow wave (at Teahupo'o every start behind the ski, deep or not). There the first line asks him to wait until the lip is close, and the way is said only then: whoever runs along the wave at once leaves the tube behind him
 //   info.lip near or info.speed falling, on a wave: no lesson then, and one that is up goes and comes again later. Under a near lip the way is said, to whoever does not already ask for it
@@ -18,7 +19,7 @@
 import { SCHEMES } from '../input/schemes.js'; import { lines, pumpLine } from '../input/lessons.js';
 const KEEP = 'wave-lab:hints', FIRST = 0.3, READ = 0.5, LAST = 6, TICK = 0.6, RIDES = 4, WRONG = 0.6, AGAIN = 2.5, STAY = 4, PAUSE = { stroke: 3, stroke2: 3, turns: 1.2 }, wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)); // seconds: until the first; before doing it counts, for it must be read; the longest a line stays; the tick; and how many rides a line is tried in
 const PUMP = { from: 5, stay: 12, does: 1.2, learned: 3 }; // s he floats and pulls in vain before the line about pumping comes; s it stays; s of strokes that count as done; and in how many rides, until it stays away
-const GYBE = { flies: 12, off: 0.5, stay: 9, learned: 2 }; // s he has flown before the line about turning round comes; rad from downwind beyond which he is on one side; the longest it stays; and in how many rides he turned with it, until it stays away
+const GYBE = { flies: 12, off: 0.5, stay: 9, learned: 2, from: 6, quick: 0.5, foil: 0.15 }; // s he has flown before the line about turning round comes; rad from downwind beyond which he is on one side; the longest it stays; and in how many rides he turned with it, until it stays away. from, quick: m/s over the water, kept for so many s, and foil: m2 of front wing, for the line to come at all: slower he sinks after the turn (on the large foil 5 of 38 flew on below 5.7 m/s, 45 of 57 above), and on a smaller one he falls at any speed. To tell him to pump after it was tried: it saved nobody
 const HOLD = { shown: 4, stay: 9, learned: 6 }; // on a gentle break, s: how long the thumb must be held before the line goes; the longest it stays if he does not; and held in one go, he knows it
 const TUBE = { words: 'Lip far behind? Turn back toward it. Close? Run', far: 15, near: 6, wait: 0.5, from: 2 }; // metres; seconds it is far before the line comes; from which wave on
 const SLOWS = { share: 0.85, over: 2, floor: 1 }, WAITS = n => !['stroke', 'stroke2', 'power', 'pull'].includes(n); // on a wave, no lesson while the lip is near or he does less than this share of his mean speed over the last seconds; those about speed itself come all the same
@@ -61,9 +62,9 @@ export function createHints(parent, { store, tell = t => t } = {}) {
   };
   // The line about turning round, with the arrow: once in a ride, while he flies. It goes when he is round
   const round = (dt, info) => {
-    if (!gybe) return false; const off = Number.isFinite(info.down) ? wrap(s.heading - info.down) : NaN; gybe.up = info.height > 0.12 ? (gybe.up || 0) + dt : 0;
+    if (!gybe) return false; const off = Number.isFinite(info.down) ? wrap(s.heading - info.down) : NaN; gybe.up = info.height > 0.12 ? (gybe.up || 0) + dt : 0; gybe.fast = info.speed >= GYBE.from ? (gybe.fast || 0) + dt : 0;
     if (gybe.on) { if (phase === 'tick') { if (since > TICK) { gybe.on = false; next(); } } else if (off * gybe.side > GYBE.off) { keep.done.round = [(keep.done.round?.[0] || 0) + 1]; save(); look('tick'); } else if (since > GYBE.stay && !(Math.abs(off) < GYBE.off) || info.height < 0.02) { gybe.on = false; next(); } return true; }
-    if (gybe.said || gybe.up < GYBE.flies || !(Math.abs(off) > GYBE.off) || phase === 'show' || phase === 'tick') return false;
+    if (gybe.said || gybe.up < GYBE.flies || gybe.fast < GYBE.quick || !(info.foil >= GYBE.foil) || !(Math.abs(off) > GYBE.off) || phase === 'show' || phase === 'tick') return false;
     gybe.said = gybe.on = true; gybe.side = -Math.sign(off); box.dataset.side = gybe.side; box.dataset.name = 'round'; text.replaceChildren(`To turn round: ${who} all the way ${gybe.side > 0 ? 'right' : 'left'}, twice`); look('show'); return true;
   };
   const hints = {

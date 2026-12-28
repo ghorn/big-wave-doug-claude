@@ -14,9 +14,9 @@ export const FRINGE_VS = `
 // In WATER_FS, first of all. uFr.w: 1 where the canvas has several samples a pixel, which then soften the cut. cover: share of the pixel that is left. rq: how thick the foam is, 0 at a torn edge.
 export const FRINGE_FS = `
  float cover=1.,rq=1.;if(vE>.01){float r=vE*uFr.x*uM.z*uFr.y,s=vUV.y*uFr.y,T=vS.z*sqrt(uM.z)*.31*uFr.y,eye=distance(uEye,vPos); // metres out and along the wave, and a clock: the pieces change as they fall
-  // n: how far the water holds together here, short of the end of the rim, which is straight. While the rim is still short, or gone again, nothing is cut: its last columns are the lip itself
+  // n: how far the water holds together here, short of the end of the rim, which is straight. It is torn from the moment the lip lets go: left whole while it was short, it was a ruled line to a rider on top of the wave. Where it is gone again nothing is cut: its last columns are the lip itself
   vec4 a=texture(uFoam,vec2(s*.0271,.034*T+.018*r)),b=texture(uFoam,vec2(s*.0893+.3,.055*T+.070*r)),d=texture(uFoam,vec2(s*.31+.6,.10*T+.24*r));
-  float n=2.3*(a.a*.62+b.a*.38+d.a*.14-.42);n/=1.+.9*max(n,0.);n=mix(1.05,n,ss(.25,.8,vS.z)*(1.-(uSl.x>0.?ss(-.5,-.1,vS.y):ss(-.14,.04,vS.y))));float thread=ss(.62,.92,d.a*.75+b.a*.35),q=(n+uFr.z*.55*thread-vE)*(1.+2.*n);
+  float n=2.3*(a.a*.62+b.a*.38+d.a*.14-.42);n/=1.+.9*max(n,0.);n=mix(1.05,n,ss(-.02,.30,vS.z)*(1.-(uSl.x>0.?ss(-.5,-.1,vS.y):ss(-.14,.04,vS.y))));float thread=ss(.62,.92,d.a*.75+b.a*.35),q=(n+uFr.z*.55*thread-vE)*(1.+2.*n);
   // clots and drops of two sizes, bent out of round and bunched: many in one place, none in the next. Close to the eye they would be discs as wide as a hand, so they go there and only the spray is left
   vec2 w=(d.ra-.4)*vec2(.011,.009);vec4 g=texture(uFoam,vec2(s*.047+.1,.031*r-.09*T)+w),h=texture(uFoam,vec2(s*.151+.7,.113*r-.23*T)+1.7*w);
   float many=.30+.75*a.b-.45*(vE-n)-.9*ss(.55,1.,vE+.5*(d.a-.4)),clot=g.g*.62+g.a*.45+.22*d.r-1.12+.26*many,fine=h.g*.7+h.a*.35-1.02+.34*many;

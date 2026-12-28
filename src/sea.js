@@ -2,11 +2,11 @@
 // Each wave moves the water in circles, as real ones do: a point of water that rests at X is found at x = X - sum(a e sin q), y = sum(a cos q), q = k X - w t + p. Crests come out sharp and troughs flat, and the
 // water's speed is exactly the motion of the surface. Everything is a pure function of time.
 import { gustOf, sin, cos } from './gust.js'; import { OPEN } from './places.js'; import { Breakers } from './caps.js';
-import { CONTACT, FLOW } from './field.js';
+import { CONTACT, FLOW } from './field.js'; import { hexes } from './hex.js';
 const G = 9.81, TAU = 2 * Math.PI, KNOT = 0.514444, clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f;
 const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 export const NW = 48, NS = 8, NT = NW - NS - 12, SHORT = 2.5; // waves in all, those kept for swell, and the shortest one that moves the drawn surface, m
-export const TILE = { size: 16, n: 28, long: 2.5, short: 0.4, turn: 0.31 }; // ripples: a square of moving waves, laid twice, turned by + and - this angle from the wind, so that it never repeats
+export const TILE = { size: 16, n: 28, long: 2.5, short: 0.4, turn: 0.31 }; // ripples: a square of moving waves, shown through the hexagons of src/hex.js, each from a random place. Its waves head to either side of the wind, by this angle and a spread of their own. Laid twice as a grid it came back every 16 m (docs/TILING.md)
 export const DRIFT = 0.03; // foam and the top few centimetres of water go this share of the wind speed faster than the water below (common rule; assumed here)
 
 // ---- how big a sea the wind makes ----
@@ -45,9 +45,14 @@ export function makeWaves({ U, dir, fetch, swell, current: [cu, cw], seed }) {
 }
 // Ripples: whole numbers of waves across the tile, log-spaced, about its own x axis. Rows of 6: p q (waves across), kx kz, height for a mean square slope of 1, angular frequency; then phase.
 export function makeRipples(seed) {
-  const r = [], n = TILE.n; for (let i = 0; i < n; i++) { const m = TILE.size / (TILE.long * (TILE.short / TILE.long) ** ((i + 0.5) / n)), u = 2 * ((i * 0.618034 + 0.13) % 1) - 1, d = u * (0.5 + 0.55 * u * u); let p = Math.round(m * Math.cos(d)), q = Math.round(m * Math.sin(d)); if (!p && !q) p = 1; const k = TAU / TILE.size, l = Math.hypot(p, q) * k; r.push([p, q, p * k, q * k, Math.sqrt(2 / n) / l, Math.sqrt(G * l * (1 + (l / 370) ** 2)), TAU * hash(i, seed + 95)]); }
+  const r = [], n = TILE.n; for (let i = 0; i < n; i++) { const m = TILE.size / (TILE.long * (TILE.short / TILE.long) ** ((i + 0.5) / n)), u = 2 * ((i * 0.618034 + 0.13) % 1) - 1, d = u * (0.5 + 0.55 * u * u) + (i & 1 ? TILE.turn : -TILE.turn); let p = Math.round(m * Math.cos(d)), q = Math.round(m * Math.sin(d)); if (!p && !q) p = 1; const k = TAU / TILE.size, l = Math.hypot(p, q) * k; r.push([p, q, p * k, q * k, Math.sqrt(2 / n) / l, Math.sqrt(G * l * (1 + (l / 370) ** 2)), TAU * hash(i, seed + 95)]); }
   return r;
 }
+
+// Height, slopes and rise of the ripples at p, q metres along and across the wind, at unit strength: the patches there, up to three, as src/open.glsl.js draws them.
+const got = new Float64Array(4); let T = 0, D = 0, R = null;
+const add = (sx, sz, w, wx, wz, dx, dz) => { const p = (sx + dx) * TILE.size, q = (sz + dz) * TILE.size; let h = 0, a = 0, b = 0, v = 0; for (let j = 0; j < R.length; j += 7) { const kx = R[j + 2], kz = R[j + 3], m = R[j + 5], f = kx * p + kz * q - m * T + R[j + 6], e = D ? R[j + 4] * Math.exp(-D * Math.sqrt(kx * kx + kz * kz)) : R[j + 4], n = e * sin(f); h += e * cos(f); a -= n * kx; b -= n * kz; v += n * m; } got[0] += w * h; got[1] += w * a + h * wx / TILE.size; got[2] += w * b + h * wz / TILE.size; got[3] += w * v; };
+const patches = (list, p, q, t, deep) => { R = list; T = t; D = deep; got.fill(0); hexes(p / TILE.size, q / TILE.size, add); };
 
 const scratch = () => ({ x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, u: 0, v: 0, w: 0, X: 0, Z: 0, Xx: 1, Yx: 0, Zx: 0, Xz: 0, Yz: 0, Zz: 1, ax: 0, long: 0, lv: 0 }), s0 = scratch(), g0 = {};
 export class OpenSea {
@@ -58,8 +63,8 @@ export class OpenSea {
     const swell = b.swell.length ? b.swell.map((q, i) => i ? q : { ...q, h: s.swellH, T: s.swellT }) : [{ h: s.swellH, T: s.swellT, dir: 0 }], { w, g, head, trains } = makeWaves({ U: s.ms, dir: s.windDir, fetch: s.fetch * 1000, swell, current: b.current, seed: s.seed }); this.w = w; this.sea = g; this.head = head; this.trains = trains; this.gust = gustOf(this);
     let slope = 0, lift = 0, e = 0, ek = 0; this.used = []; for (let i = 0; i < NW; i++) { const k = w[i * 7 + 2], a = w[i * 7 + 3]; if (a) this.used.push(i); lift += k * a * a / 2; if (i >= NS) slope += k * k * a * a / 2; e += a * a / 2; ek += a * a / 2 * k; }
     this.lift = lift; this.hs = 4 * Math.sqrt(e); this.top = 3.2 * this.hs + 0.3; this.kmean = e ? ek / e : 1; // lift: circles would leave the mean level this much low
-    this.slope = slope; this.ripples = makeRipples(s.seed); this.mss = { all: mssAll(s.ms), ripple: s.rough * Math.max(0.12 * mssLong(s.ms), mssLong(s.ms) - slope) }; this.mss.fine = Math.max(0, this.mss.all - slope - this.mss.ripple);
-    this.rip = [1, -1].map(q => ({ c: Math.cos(head + q * TILE.turn), s: Math.sin(head + q * TILE.turn), o: q * 5.3 + 7 })); this.caps = new Breakers({ w: w.subarray(NS * 7), gust: this.gust, head, U: s.ms, seed: s.seed, peak: g.Lp, current: b.current }); return this;
+    this.slope = slope; this.ripples = makeRipples(s.seed); this.felt = Float64Array.from(this.ripples.flat()); this.mss = { all: mssAll(s.ms), ripple: s.rough * Math.max(0.12 * mssLong(s.ms), mssLong(s.ms) - slope) }; this.mss.fine = Math.max(0, this.mss.all - slope - this.mss.ripple);
+     this.caps = new Breakers({ w: w.subarray(NS * 7), gust: this.gust, head, U: s.ms, seed: s.seed, peak: g.Lp, current: b.current }); return this;
   }
   // How much steeper short waves are under the wind there and then: their mean square slope goes with the 2.6th power of the wind. Radar returns go with powers of about 1.4 to 2.6 (published range); the top of it is chosen, so that gusts show.
   // In light air it goes faster still: no ripples form below about a metre a second, so gusts show as cat's paws.
@@ -68,8 +73,7 @@ export class OpenSea {
   rest(X, Z, t, o, deep = 0, fine = true) {
     const w = this.w; let x = 0, y = 0, z = 0, u = 0, v = 0, q = 0, Xx = 1, Yx = 0, Zx = 0, Yz = 0, Zz = 1;
     for (const i of this.used) { const j = i * 7, kx = w[j], kz = w[j + 1], k = w[j + 2], p = kx * X + kz * Z - w[j + 5] * t + w[j + 6], a = deep ? w[j + 3] * Math.exp(-k * deep) : w[j + 3], s = a * sin(p), c = a * cos(p), ex = kx / k, ez = kz / k, m = w[j + 4]; x -= ex * s; z -= ez * s; y += c; u += m * ex * c; q += m * ez * c; v += m * s; Xx -= kx * ex * c; Zx -= kx * ez * c; Zz -= kz * ez * c; Yx -= kx * s; Yz -= kz * s; }
-    o.X = X; o.Z = Z; o.long = y + this.lift; if (fine && this.mss.ripple && deep < 2) { const A = Math.sqrt(this.mss.ripple / 2) * this.gain(this.gust.at(X, Z, t, g0).r); let h = 0, hx = 0, hz = 0, ht = 0; // both copies of the tile
-      for (const { c, s, o: d } of this.rip) { const P = c * X + s * Z + d, Q = c * Z - s * X - d; let a = 0, b = 0; for (const [, , kx, kz, H, m, f] of this.ripples) { const p = kx * P + kz * Q - m * t + f, e = deep ? H * Math.exp(-deep * Math.sqrt(kx * kx + kz * kz)) : H, n = e * sin(p); h += e * cos(p); a -= n * kx; b -= n * kz; ht += n * m; } hx += c * a - s * b; hz += s * a + c * b; } y += A * h; v += A * ht; Yx += A * hx; Yz += A * hz; }
+    o.X = X; o.Z = Z; o.long = y + this.lift; if (fine && this.mss.ripple && deep < 2) { const A = Math.sqrt(this.mss.ripple) * this.gain(this.gust.at(X, Z, t, g0).r); const c = Math.cos(this.head), s = Math.sin(this.head); patches(this.felt, c * X + s * Z, c * Z - s * X, t, deep); const [h, a, b, ht] = got, hx = c * a - s * b, hz = s * a + c * b; y += A * h; v += A * ht; Yx += A * hx; Yz += A * hz; }
     // The skin of the sea drifts downwind on top of all this, along the surface.
     const [cu, cw] = this.current, D = DRIFT * this.s.ms * Math.exp(-deep / 0.12), du = D * Math.cos(this.head), dw = D * Math.sin(this.head); // e-folding depth assumed
     o.x = X + x; o.y = y + this.lift; o.z = Z + z; o.u = cu + u + du * Xx + dw * Zx; o.v = v + du * Yx + dw * Yz; o.w = cw + q + du * Zx + dw * Zz; o.Xx = Xx; o.Yx = Yx; o.Zx = Zx; o.Xz = Zx; o.Yz = Yz; o.Zz = Zz; // the change of x with Z and of z with X are the same sum

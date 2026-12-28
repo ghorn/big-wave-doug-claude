@@ -8,7 +8,7 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 
 // ---- the live drawing ----------------------------------------------------------------------------
 // Crest lines of every wave in view at time t. Thin where the wave has not broken, thick white where it has, with the foam it leaves behind.
-const TRAIL = new Float64Array(400), CX = new Float64Array(100), CZ = new Float64Array(100), CH = new Float64Array(100), CB = new Float64Array(100); // per point along one crest: x, z, height; CB: seconds of clock since the lip landed, -1 not broken, -2 out of view or, once broken, less than 0.25 m high
+const TRAIL = new Float64Array(400), CX = new Float64Array(100), CM = new Float64Array(100), CD = new Float64Array(100), CZ = new Float64Array(100), CH = new Float64Array(100), CB = new Float64Array(100); // per point along one crest: x, z, height; CM, CD: x of the mark and how far before it the top is; CB: seconds of clock since the lip landed, -1 not broken, -2 out of view or, once broken, less than 0.25 m high
 // The highest point of the section at each moment, from the solved shapes: how far shoreward of the crest mark, and how high, in wave lengths L. On smooth swell the mark, a piece of water that later becomes the lip, is up to 0.6 L behind it.
 const summits = new WeakMap(), TOPS = new Uint8Array(4);
 export function summit(F, w, row, out) {
@@ -21,13 +21,15 @@ export function summit(F, w, row, out) {
   out.dx /= sum; out.h /= sum; return out;
 }
 const SUM = {};
-export function drawWaves(g, V, F, t, size) {
+export function drawWaves(g, V, F, t, size, round = false) { // round: no square corners in the line, src/play/bigmap.js
   const b = F.def, reach = b.reach + 1.5 * b.channel, P = F.s.period; let z0 = Infinity, z1 = -Infinity, far = Infinity, near = -Infinity; for (let c = 0; c < 4; c++) { const X = c & 1 ? V.w : 0, Y = c & 2 ? V.h : 0, x = V.wx(X, Y), z = V.wz(X, Y); if (x < far) far = x; if (x > near) near = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
   z0 = Math.max(z0, -2.2 * reach); z1 = Math.min(z1, 2.2 * reach); if (z1 <= z0) return; const N = Math.round(clamp((z1 - z0) / V.mpp / 3.6, 24, 99)), dz = (z1 - z0) / N;
   g.lineJoin = g.lineCap = 'round';
   for (let i = Math.floor(t / P) - F.before - 1, last = Math.ceil(t / P - far / (F.C * P)) + 3; i <= last; i++) {
     const w = F.wave(i), tail = b.foamLife * 0.7 / w.tu; let seen = false, bin = -1, x = 0, y = 0, from = 0, n = 0;
-    for (let k = 0; k <= N; k++) { const z = CZ[k] = z0 + k * dz, c = CX[k] = F.crestX(w, z, t, J) + w.L * summit(F, J, J.row, SUM).dx, H = J.amp * w.L * SUM.h, here = c > far - 40 && c < near + 40 && J.life > 0.03; CH[k] = J.amp * w.L / F.L; CB[k] = !here || J.te >= w.td && H < 0.25 ? -2 : J.te >= w.td ? J.te - w.td : -1; if (CB[k] > -2) seen = true; } if (!seen) continue;
+    for (let k = 0; k <= N; k++) { const z = CZ[k] = z0 + k * dz, m = CM[k] = F.crestX(w, z, t, J), c = CX[k] = m + (CD[k] = w.L * summit(F, J, J.row, SUM).dx), H = J.amp * w.L * SUM.h, here = c > far - 40 && c < near + 40 && J.life > 0.03; CH[k] = J.amp * w.L / F.L; CB[k] = !here || J.te >= w.td && H < 0.25 ? -2 : J.te >= w.td ? J.te - w.td : -1; if (CB[k] > -2) seen = true; } if (!seen) continue;
+    // Along the crest the highest water leaps from the old crest to the splash before it, most of a wave length at once. Drawn so it has square corners: over that same length the line goes across instead.
+    if (round) { const r = Math.min(N, Math.round(0.4 * w.L / dz)); for (let p = 0; p < 2 && r; p++) { let sum = 0; for (let k = -r; k <= r; k++) sum += CD[clamp(k, 0, N)]; for (let k = 0; k <= N; k++) { CX[k] = sum / (2 * r + 1); sum += CD[Math.min(N, k + r + 1)] - CD[Math.max(0, k - r)]; } CD.set(CX); } for (let k = 0; k <= N; k++) CX[k] = CM[k] + CD[k]; }
     for (let k = 0; k <= N; k++) { // foam first, crests over it
       const on = CB[k] >= 0; if (on) { const back = F.C * w.tu * Math.min(tail, CB[k]) * 0.75; TRAIL[n * 4] = V.px(CX[k], CZ[k]); TRAIL[n * 4 + 1] = V.py(CX[k], CZ[k]); TRAIL[n * 4 + 2] = V.px(CX[k] - back, CZ[k]); TRAIL[n * 4 + 3] = V.py(CX[k] - back, CZ[k]); n++; } if (n && (!on || k === N)) { if (n > 1) foam(g, n, 0.34 * clamp(CH[k] * 1.6, 0.3, 1)); n = 0; }
     }

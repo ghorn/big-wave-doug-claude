@@ -27,8 +27,8 @@ export class RideMap {
     if (!F.open) north(g, P, shorewardOf(F.key, floor)); if (this.big) scaleBar(g, P, this.prefs.len);
   }
 }
-export function draw(g, V, F, t, size) { // waves, and a dot where each of them is breaking just now
-  if (F.open || !F.def?.reach) return; drawWaves(g, V, F, t, size); const P = F.s.period; for (let i = Math.floor(t / P) - F.before - 1; i <= t / P + 1; i++) if (peelPoint(F, F.wave(i), t, spot)) { g.beginPath(); g.arc(V.px(spot.x, spot.z), V.py(spot.x, spot.z), 3 * size, 0, 6.2832); g.fillStyle = PEEL; g.strokeStyle = INK; g.lineWidth = 1.5; g.fill(); g.stroke(); }
+export function draw(g, V, F, t, size, round) { // waves, and a dot where each of them is breaking just now
+  if (F.open || !F.def?.reach) return; drawWaves(g, V, F, t, size, round); const P = F.s.period; for (let i = Math.floor(t / P) - F.before - 1; i <= t / P + 1; i++) if (peelPoint(F, F.wave(i), t, spot)) { g.beginPath(); g.arc(V.px(spot.x, spot.z), V.py(spot.x, spot.z), 3 * size, 0, 6.2832); g.fillStyle = PEEL; g.strokeStyle = INK; g.lineWidth = 1.5; g.fill(); g.stroke(); }
 }
 // The still map for the card. Gives null when he never stood. It is painted in short pieces, so the fall goes on smoothly.
 export function stillMap(host, engine, track, t, prefs) {

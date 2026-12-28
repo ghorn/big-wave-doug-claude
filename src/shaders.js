@@ -1,4 +1,4 @@
-import { KELP_GLSL, DAMP } from './kelp.js'; import { FAR_SIDE } from './breaks.js'; import { BEND, SHORE, EARLY, PASS, TRAIL } from './field.js'; import { COLS, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, SETTLE, WRAP } from './layout.js'; import { CAP, RIPPLES, TILE } from './rough.js'; import { FLOOR_GLSL } from './floor.glsl.js'; import { SLAB_GLSL, SLAB_VS, SLAB_FACE, SLAB_LIP } from './slab.js'; import { FRINGE_VS, FRINGE_FS } from './fringe.js'; import { CURTAIN_LIP } from './curtain.js'; import { HEX_GLSL, SWITCH_GLSL, MEAN } from './hex.js'; import { WIND_GLSL } from './caps.js'; import { AIR, HAZE } from './haze.js'; import { RELIEF_VS, RELIEF_FS, SQUEEZE } from './relief.js'; import { LINEUP_GLSL } from './lineup.js'; import { BILLOWS_GLSL } from './billows.js';
+import { KELP_GLSL, DAMP } from './kelp.js'; import { FAR_SIDE } from './breaks.js'; import { ARM_GLSL } from './arm.js'; import { BEND, SHORE, EARLY, PASS, TRAIL } from './field.js'; import { COLS, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, SETTLE, WRAP } from './layout.js'; import { CAP, RIPPLES, TILE } from './rough.js'; import { FLOOR_GLSL } from './floor.glsl.js'; import { SLAB_GLSL, SLAB_VS, SLAB_FACE, SLAB_LIP } from './slab.js'; import { FRINGE_VS, FRINGE_FS } from './fringe.js'; import { CURTAIN_LIP } from './curtain.js'; import { HEX_GLSL, SWITCH_GLSL, MEAN } from './hex.js'; import { WIND_GLSL } from './caps.js'; import { AIR, HAZE } from './haze.js'; import { RELIEF_VS, RELIEF_FS, SQUEEZE } from './relief.js'; import { LINEUP_GLSL } from './lineup.js'; import { BILLOWS_GLSL } from './billows.js';
 const f = x => Number.isInteger(x) ? x + '.0' : String(x);
 export const RIP_B = 0.45; // height of the ripple tile as stored
 export const SEA = 40000; // metres of water drawn to seaward and to each side: from a cliff of 110 m the horizon is 38 km off
@@ -28,7 +28,7 @@ uniform highp usampler2DArray uA0;       // the break's two sections side by sid
 uniform vec4 uQ[4];                      // lo,scale of uA0 then uA1
 uniform vec4 uB0;                        // lead back peakWidth lead's side over its width squared
 uniform vec4 uB1;                        // - channel wrap C
-uniform vec4 uB2;                        // wedge wedgeWidth - trail
+uniform vec4 uB2;                        // wedge wedgeWidth(below 0: the crest feathers, for Nazare) spill trail
 uniform vec4 uRx[2],uRz[2],uRa[2],uRp[2]; // chop: kx, kz, height and phase of eight waves
 uniform vec4 uRg;                        // sum of their slopes, share of it along x, gain on the face, ripple height
 uniform float uRb;                       // strongest ripples allowed
@@ -37,6 +37,7 @@ uniform vec4 uBo[2];                     // boils: x z radius height now
 uniform vec4 uB4;                        // surge: hold rate last (0: none, -1: none, and the foam lies long: Pipeline) edge
 uniform vec3 uB6;                        // where it slows: e0 ea eb
 uniform vec3 uB5;                        // beach: x z-slope turn; x 0 = none
+uniform vec3 uJt;                        // jetty: z where x is 0, z-slope, share of the swell that passes it unbroken; x 0 = none
 uniform vec4 uW[3];                      // prev,self,next: t-T, L, tu, zp
 uniform vec4 uV[3];                      // m of the wave as a whole, seed td index
 uniform vec4 uKind[3];                   // tan dx limit fast: how this wave breaks, see src/kinds.js
@@ -46,7 +47,7 @@ struct J{float m,lag,away,te,tau,xr,shift,amp,open,push,life,thin,rise,row,crest
 struct Prev{float crest,xr,open,te,foam,tau;};
 float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}${KELP_GLSL}
 ${LINEUP_GLSL}
-${SLAB_GLSL}float softmin(float a,float b,float k){float d=abs(a-b)/k;return min(a,b)-k*log(1.+exp(-d));}
+${SLAB_GLSL}${ARM_GLSL}float softmin(float a,float b,float k){float d=abs(a-b)/k;return min(a,b)-k*log(1.+exp(-d));}
 float rowOf(float t,float td){
  float r;if(t<=0.)r=${f(ROW_V)}*max(0.,1.+t/${f(T_PRE)});
  else if(t<=td)r=${f(ROW_V)}+${f(ROW_T - ROW_V)}*t/td;
@@ -67,8 +68,8 @@ J clockLite(int k,float z){ // everything that needs no texture
  j.te=softmin(j.tau-slow,cap,.35);j.lag=softmin(j.tau-slow+own.w/(uB1.w*w.z),cap,.35)-j.te;j.away=uB1.w*w.z*(min(j.te+j.lag+${f(T_PRE)},0.)-min(j.te+${f(T_PRE)},0.)-j.lag);
  float a=1.-ss(mix(10.,6.,j.open),mix(14.,9.,j.open),j.tau),life=a;j.push=a; // see WaveField.life()
  if(uB4.z>0.){float s=(j.tau-softmin(j.tau,uB4.x,.35))*w.z,p=pow(max(0.,1.-s/uB4.z),.6),keep=a+(q.z<2.?0.:1.-a)*(1.-ss(uB4.w,uB4.w+70.,z))*(1.-ss(.02,.4,j.open));j.push=keep*p;life=keep*p*p;}
- float g=zr/uB2.y,wedge=uB2.x>0.?1.+uB2.x*r.w*(exp(-g*g)-1.):1.;
- float ld=z*abs(z)*uB0.w;j.xr=xr+q.y+(ld>0.?uB0.x*ld/sqrt(1.+ld*ld):-uB1.z*z*z/(1.+z*z*${f(1 / (WRAP * WRAP))}));if(uB5.x>0.){float su=z-${f(SHORE)},e=uB5.x+uB5.y*z+uB5.z*.5*(su+sqrt(su*su+${f(SHORE * SHORE)}))-${f(EARLY)}*ss(.1,.8,j.tau-j.te)*ss(-1.2,0.,j.te),q=1.-ss(e-mix(18.,45.,ss(1.5,4.,j.tau)),e+8.,j.xr+w.y*min(1.05*j.tau,.66+.745*j.tau));life*=q;j.push*=q;}
+ float g=(uB2.y<0.?zr:min(zr,0.))/uB2.y,wedge=uB2.x>0.?1.+uB2.x*r.w*(exp(-g*g)-1.):1.;
+ float ld=z*abs(z)*uB0.w;j.xr=xr+q.y+(ld>0.?uB0.x*ld/sqrt(1.+ld*ld):-uB1.z*z*z/(1.+z*z*${f(1 / (WRAP * WRAP))}));if(uB5.x>0.){float su=z-${f(SHORE)},e=uB5.x+uB5.y*z+uB5.z*.5*(su+sqrt(su*su+${f(SHORE * SHORE)}))-${f(EARLY)}*ss(.1,.8,j.tau-j.te)*ss(-1.2,0.,j.te),X=j.xr+w.y*min(1.05*j.tau,.66+.745*j.tau),q=1.-ss(e-mix(18.,45.,ss(1.5,4.,j.tau)),e+8.,X);if(uJt.x>0.){float s=uJt.x+uJt.y*X;q*=1.-ss(s-8.,s+6.,z)*(1.-uJt.z*(1.-ss(-1.2,0.,j.te)));}life*=q;j.push*=q;}
  j.rise=mix(uLe.x,1.,ss(uLe.y,uLe.z,j.tau));life*=j.rise;j.push*=j.rise;j.thin=wedge*small*(uLe.x<1.?1.:mix(.62,1.,ss(-13.,-6.,j.tau)))*own.z*wall(k,z,j.te+j.lag,v.z,w.x);j.amp=j.thin*life;j.thin=mix(j.thin,1.,ss(-5.,0.,j.te)*ss(-1.5,2.,cap)); // see WaveField.clock()
  j.life=life;j.shift=uB1.w*w.z*(min(j.te+${f(T_PRE)},0.)+(j.tau-j.te));
  j.row=rowOf(j.te,v.z);return j;}
@@ -114,6 +115,7 @@ Bump bumps(J j,float c,float x,float z,float label,vec2 ds,float dl,float fd){
  if(uSh[0].x>0.&&c>=0.){vec4 H=uSh[0],K=uSh[1];float a=(z-H.y)/H.w,st=(l>1e-4?abs(ds.y)/l:0.)/max(tx,.05),m=label-H.z-K.x*(z-H.y),e=K.y+K.z;if(abs(a)<1.&&m>0.&&m<e){
   float E=(1.-a*a)*(1.-a*a),A=H.x*W*clamp((${f(CAP.step)}-st)/(1.+${f(CAP.step)}*st)/(.577*q),0.,1.)*ss(0.,.25,fd)*ss(-2.4,-1.,j.te)*(1.-ss(.45*td,td,j.te)),s=ss(0.,K.y,m)-ss(K.y,e,m),sl=E*A*(dss(0.,K.y,m)-dss(K.y,e,m));b.h+=A*E*s;b.l+=sl;b.z+=A*s*-4.*a*(1.-a*a)/H.w-K.x*sl;}}
  for(int i=0;i<2;i++)if(uBo[i].w>0.){vec2 a=(vec2(x,z)-uBo[i].xy)/uBo[i].z;float d=dot(a,a),e=d>16.?0.:exp(-d),A=W*uBo[i].w;b.h+=A*(1.-.7*d)*e;a*=A*e*-2.*(1.7-.7*d)/uBo[i].z;b.l+=a.x;b.z+=a.y;}
+ if(uAw>0.){vec3 a=W*arm(x,z);b.h+=a.x;b.l+=a.y;b.z+=a.z;}
  return b;}
 ${BILLOWS_GLSL}`;
 export const PARITY_VS = `#version 300 es
@@ -131,7 +133,7 @@ struct Row{J j,e;float torn,tornE,late,rag,tongue,n,m,air,white,old,lead;}; // e
 float rowAt(float k){float k3=k*k*k;return uGrid.x+uGrid.y*(GRID_A*k+GRID_B*k3)+GRID_C*k3*k3*k3*k3*k3;}
 Row rowOfZ(float z){Row r;J j=joints(z);vec4 w=uW[1],v=uV[1];float L=w.y,e=.02*L,tq=w.x*sqrt(9.81*L)/L,tb=j.tau*1.5;r.j=j;r.e=clock(1,z+e);r.e.front=j.front+r.e.crest-j.crest;r.e.rear=j.rear+r.e.crest-j.crest;
  r.torn=ragged(z,j.te,L,v.y,v.z);r.tornE=ragged(z+e,r.e.te,L,v.y,v.z);r.late=.42*vn2(vec2(z*2.3/L+v.y*3.,v.y))+.16*vn2(vec2(z*7.9/L,v.y+4.));r.rag=.25+1.05*vn2(vec2(z*1.7/L+v.y,tq*.55))+.6*vn2(vec2(z*5.3/L,tq*1.1+3.));
- r.tongue=r.n=r.m=r.air=0.;if(uB2.x>0.){r.tongue=.62*vn2(vec2(z*2.6/L+v.y,tb))+.38*vn2(vec2(z*6.1/L-v.y,tb*1.7+9.));r.n=vn2(vec2(z*3.1/L+v.y*5.,tq*.35));r.m=vn2(vec2(z*9./L,v.y+tq*.8));}if(uB1.x>0.)r.air=vn2(vec2(z*3.1/L+v.y,w.x*.6));
+ r.tongue=r.n=r.m=r.air=0.;if(uB2.y<0.){r.tongue=.62*vn2(vec2(z*2.6/L+v.y,tb))+.38*vn2(vec2(z*6.1/L-v.y,tb*1.7+9.));r.n=vn2(vec2(z*3.1/L+v.y*5.,tq*.35));r.m=vn2(vec2(z*9./L,v.y+tq*.8));}if(uB1.x>0.)r.air=vn2(vec2(z*3.1/L+v.y,w.x*.6));
  r.white=max(white(j,7.,12.5,v.z),stands(j,v.z));r.old=lying(j);r.lead=atlas1(META,j.row,j.m).y;return r;}
 `;
 const ROW_GRID = `const float GRID_A=${f(GRID[0])},GRID_B=${f(GRID[1])},GRID_C=${f(GRID[2])};uniform vec4 uGrid; // zc inner rowStep foamLife
@@ -184,8 +186,8 @@ void main(){
   float outer=ss(CREST-10.,TIP,c)*(1.-ss(TIP+2.,TIP+8.,c)),cyy=j.meta.w*L*j.amp,top=j.meta.y*L*j.amp;
   float pc=pb+uB2.z;body=outer*ss(-.02,.75,pc+.5*uB2.z*(R.rag-.9)-.30*(1.-.8*uB2.z)*(TIP-c)/(TIP-CREST));seam=ss(.02,.30,length(vec2(dist,pos.y-cyy))/L);
   if(c>CAVE)body=max(body,ss(-.06,.35,pb)*exp(-pow(max(0.,dist)/(L*(.20+.06*min(post,3.))*rg),2.))*ss(-.25*L,-.02*L,dist));
-  if(c>CAVE&&uB2.x>0.){lead=R.lead+uBy.y*12.*max(0.,R.tongue-.36)*ss(.2,1.,post); // tongues of foam run out along the foot and are left behind, new ones all the time
-   body=max(body,ss(-.02,.18,post)*(1.-ss(lead,lead+.08+.10*rg,dist/L)));}else if(uB2.x>0.)body=max(body,ss(.3,.9,pb)*ss(CREST-18.,CREST-6.,c));else if(uSl.x>0.)body=max(body,ss(.05,.5,pb)*ss(CREST-18.,CREST-6.,c)*(1.-ss(TIP+2.,TIP+8.,c))); // the splash is a wall of white water, as far as it reaches
+  if(c>CAVE&&uB2.y<0.){lead=R.lead+uBy.y*12.*max(0.,R.tongue-.36)*ss(.2,1.,post); // tongues of foam run out along the foot and are left behind, new ones all the time
+   body=max(body,ss(-.02,.18,post)*(1.-ss(lead,lead+.08+.10*rg,dist/L)));}else if(uB2.y<0.)body=max(body,ss(.3,.9,pb)*ss(CREST-18.,CREST-6.,c));else if(uSl.x>0.)body=max(body,ss(.05,.5,pb)*ss(CREST-18.,CREST-6.,c)*(1.-ss(TIP+2.,TIP+8.,c))); // the splash is a wall of white water, as far as it reaches
   if(c>CAVE&&uBw.z>0.)body=max(body,min(1.,uBw.z)*ss(-.03,.10,post)*(1.-ss(3.,5.,post))*ss(-.10,-.02,dist/L)*(1.-ss(.40,.50+.12*rg,dist/L))); // the roller of src/billows.js is white from the moment of the landing
   float collapse=ss(.9-.45*uBw.z,1.9-.7*uBw.z,pb);if(c>TIP)body=max(body,collapse*(1.-ss(CAVE+6.,CAVE+14.+20.*rg,c)));
   if(c>CAVE){float run=uB2.z>0.?1.-ss(.45*post,.45*post+.14+.12*rg,dist/L):1.; // where the lip lands high on the face the white runs down from there, it is not at the foot at once
@@ -195,21 +197,21 @@ void main(){
   body*=reefOn*R.white;
  }
  if(uB2.z>0.&&c>CREST&&c<TOE&&j.te>-1.6&&reefOn>0.){float u=(j.meta.y*L*j.amp-pos.y)/max((j.meta.y-j.meta.w)*L*j.amp,.02*L),run=(j.te+1.6)/(v.z+1.6);run*=run;body=max(body,reefOn*R.white*uB2.z*ss(0.,.03+.4*min(1.,run),run*(1.15+.8*(R.rag-.9))-u)*(1.-ss(.02,.12+.1*rg,dist/L)));} // a wave that spills: the white runs down the face from the crest while the lip falls, and is at the foot when it lands. Without it the lip hung as a cloth over a bare dark face, and the landing was a second white below
- if(uB2.x<=0.&&c>CREST&&c<CAVE&&j.open>.02&&j.te>0.)body=max(body,ss(.10,.55,j.open)*ss(.1,.75*v.z,j.te)*ss(CREST+4.,TIP-8.,c)*(1.-ss(CAVE-24.,CAVE-4.,c))*white(j,7.,12.5,v.z)); // the last metres of the break: the lip is a hand or two thick there and falls as white water, inside and out
+ if(uB2.y>=0.&&c>CREST&&c<CAVE&&j.open>.02&&j.te>0.)body=max(body,ss(.10,.55,j.open)*ss(.1,.75*v.z,j.te)*ss(CREST+4.,TIP-8.,c)*(1.-ss(CAVE-24.,CAVE-4.,c))*white(j,7.,12.5,v.z)); // the last metres of the break: the lip is a hand or two thick there and falls as white water, inside and out
  float feather=(c>=0.&&c<=LAST)?exp(-pow((c-TIP)/(c<TIP?10.:6.),2.))*ss(-.45,.45,j.te)*reefOn*(1.-ss(.4,1.,post)):0.;
- if(uB2.x>0.&&uKind[1].z>2.&&c>=0.&&c<=LAST){float n=R.n,m=R.m,d=(j.meta.y*L*j.amp-pos.y)/L,gone=1.-ss(1.1,1.9,post);
+ if(uB2.y<0.&&uKind[1].z>2.&&c>=0.&&c<=LAST){float n=R.n,m=R.m,d=(j.meta.y*L*j.amp-pos.y)/L,gone=1.-ss(1.1,1.9,post);
   // Nazare. The crest feathers for seconds along a wide stretch, a thin white band; then the lip falls as a torn curtain, white from the top and along its edge, green between.
   float band=ss(CREST-9.,CREST+1.,c)*(1.-ss(.012,.03+.05*m*ss(-1.5,.3,j.te),d))*(1.-ss(TIP+3.,TIP+9.,c));feather=max(feather,ss(-2.4,-.6,j.te+.9*(n-.5))*band*gone*reefOn);
   float fall=ss(-.05,.35,j.te+.3*(n-.5)),edge=ss(TIP-9.,TIP-1.,c)*(1.-ss(TIP+3.,TIP+16.,c)),sheet=ss(CREST-16.,CREST-7.,c)*(1.-ss(TIP+15.,TIP+32.,c));feather=max(feather,reefOn*gone*fall*sheet*(1.+.4*clamp(.7*n*m+.6*edge+.6*(1.-ss(.0,.2,d))+.8*(1.-ss(.45,1.1,j.te+.4*(m-.5))),0.,1.)));} // above 1: how white the curtain is, see WATER_FS
  if(uB1.x>0.&&c>=0.&&c<=LAST)feather=max(feather,min(1.,uB1.x)*.85*exp(-pow((c-TIP)/(c<TIP?12.:9.+14.*ss(-1.,.3,j.te)),2.))*ss(-1.9,-.3,j.te)*reefOn*(1.-ss(.4,1.,post))*(.35+.65*R.air)); // onshore wind: the crest crumbles before it throws
  if(uKind[1].z<2.&&c>=0.&&c<=LAST){float s=(z-w.w)/(1.7*L),low=mix(TIP+2.,CAVE+16.,ss(.4,3.5,j.tau));feather=max(feather,exp(-s*s)*ss(CREST-6.,CREST+6.,c)*(1.-ss(low-16.,low,c))*ss(-.1,.5,j.tau)*(1.-ss(2.5,5.5,j.tau)));} // a wave that only caps: a patch of foam at the peak slides part way down and dies
  // time since whitewater last passed this patch of water, from this wave or the one before it; both strips of a joint use the same formula
- float ownAge=(j.crest-pos.x)/cb,own=begins(pos.x-j.xr-.3*L,L,ownAge,vec2(pos.x,z))*ss(.4,1.2,post)*reefOn;
+ float ownAge=(j.crest-pos.x)/cb,own=(uB4.z==0.?ss(0.,.7*L,pos.x-j.xr+(.45+.8*ss(1.,6.,ownAge))*L-.7*L*vn2(vec2(pos.x,z)*1.7/L)):begins(pos.x-j.xr-.3*L,L,ownAge,vec2(pos.x,z)))*(uB4.z==0.?ss(.1,.6,post):ss(.4,1.2,post))*reefOn;
  Prev pj=prevClock;float Lp=uW[0].y,pAge=(pj.crest-label)/(.72*sqrt(9.81*Lp)),pr=begins(label-pj.xr-.3*Lp,Lp,pAge,vec2(label,z))*(uB4.z>=0.?(1.-ss(.25,.75,pj.open))*ss(.4,1.2,pj.te-uV[0].z):(1.-ss(.0,.6,pj.open))*ss(.4,mix(1.2,9.,ss(2.,6.,pAge)),pj.te-uV[0].z-(pj.open>0.?5.*vn2(vec2(label,z)*1.3/Lp)*ss(2.,6.,pAge):0.)));
  float resid=max(own*exp(-max(ownAge,0.)/uGrid.w)*ss(-.34*L,-.06*L,j.crest-pos.x)*R.old*laid(j.tau,max(ownAge,0.)/w.z),pr*exp(-max(pAge,0.)/uGrid.w)*step(j.crest-.2*L,pos.x+1e-3)*pj.foam*laid(pj.tau,max(pAge,0.)/uW[0].z)*(1.-(uB4.z>=0.?0.:.9)*(1.-ss(.9*L,1.9*L,pos.x-j.crest))*ss(-3.5,-1.5,j.te)*(1.-ss(0.,1.,post)))); // the last: a wave about to throw draws the water before it up its face, and the foam of the wave before is pulled thin
- if(uB4.z==0.)resid*=1.+1.9*(1.-ss(2.8,7.,ownAge+1.6*(vn2(vec2(pos.x,z)*2.1/L)-.5)))*step(pos.x,j.crest)*ss(.4,1.2,post); // Teahupo'o: what the front has crossed in the last seconds is closed white, with no water between; only then does it open into lace
+ if(uB4.z==0.)resid*=1.+1.9*(1.-ss(4.,10.,ownAge+1.6*(vn2(vec2(pos.x,z)*2.1/L)-.5)))*step(pos.x,j.crest)*ss(.4,1.2,post); // Teahupo'o: what the front has crossed in the last seconds is closed white, with no water between; only then does it open into lace
  // Nazare: waves of the same train broke here before those two, and their foam is still about: a grey skin, thinner with each. The sum of all of them, if they come .77 of a foam life apart
- float skin=0.;if(uB2.x>0.)skin=.85*max(ss(0.,1.4*L,pos.x-j.xr-.1*L-2.2*L*vn2(vec2(pos.x*.9,z*.55)/L)*ss(1.,7.,ownAge))*reefOn*exp(-max(ownAge,0.)/uGrid.w)*ss(-.34*L,-.06*L,j.crest-pos.x),ss(0.,1.4*Lp,label-pj.xr-.1*Lp-2.2*Lp*vn2(vec2(label*.9,z*.55)/Lp)*ss(1.,7.,pAge))*(1.-ss(.25,.75,pj.open))*exp(-max(pAge,0.)/uGrid.w)*(1.-ss(0.,.9,(j.crest-.2*L-pos.x)/max(j.crest-.2*L-j.rear,1.)))); // it rides over a wave that has not broken yet, and is gone where the next strip begins, which knows nothing of it
+ float skin=0.;if(uB2.y<0.)skin=.85*max(ss(0.,1.4*L,pos.x-j.xr-.1*L-2.2*L*vn2(vec2(pos.x*.9,z*.55)/L)*ss(1.,7.,ownAge))*reefOn*exp(-max(ownAge,0.)/uGrid.w)*ss(-.34*L,-.06*L,j.crest-pos.x),ss(0.,1.4*Lp,label-pj.xr-.1*Lp-2.2*Lp*vn2(vec2(label*.9,z*.55)/Lp)*ss(1.,7.,pAge))*(1.-ss(.25,.75,pj.open))*exp(-max(pAge,0.)/uGrid.w)*(1.-ss(0.,.9,(j.crest-.2*L-pos.x)/max(j.crest-.2*L-j.rear,1.)))); // it rides over a wave that has not broken yet, and is gone where the next strip begins, which knows nothing of it
  rowGap=uGrid.z*(uGrid.y*(GRID_A+3.*GRID_B*k*k)+15.*GRID_C*k3*k3*k3*k3*k*k);
 ${SLAB_VS}${FRINGE_VS} if(uOuter.y>.5)resid*=1.-ss(L*3.,L*14.,pos.x-j.crest);
  float kk=fade(j,pos.x);Bump bm=bumps(j,c>LAST?-1.:c,pos.x,z,label,raw,dl,kk);{vec2 t=lie(raw,kk);float near=1.-ss(300.,1100.,distance(pos,uEye));bm.h*=near;pos+=vec3(c>0.&&c<LAST?-t.y*kk*bm.h:0.,t.x*bm.h,0); // chop is under a pixel far out, where the mesh is too coarse for it
@@ -219,11 +221,11 @@ ${SLAB_VS}${FRINGE_VS} if(uOuter.y>.5)resid*=1.-ss(L*3.,L*14.,pos.x-j.crest);
  vG=N;
  // Whitewater frame: sd runs over the crest and down the front, so the roller can pour down it for ever without a reset.
  // Foam behind the crest and ahead of the toe sits on still water instead (world x). roll says which of the two rules.
- float bump=0.,sd=dx+ss(CREST-4.,CREST+10.,c)*(j.meta.y*L*j.amp-p.p.y*(c>CAVE&&uB2.x<=0.?.25:1.)),roll=0.,xs=pos.x;vec2 pw=vec2(1);
+ float bump=0.,sd=dx+ss(CREST-4.,CREST+10.,c)*(j.meta.y*L*j.amp-p.p.y*(c>CAVE&&uB2.y>=0.?.25:1.)),roll=0.,xs=pos.x;vec2 pw=vec2(1);
   // Each wave leaves the water about L further in. Texture coordinates count those shifts, so foam and ripples stay put when the next strip takes over.
  float Lf=uB1.w*uB1.w/${f(C0 * C0 * 9.81)},tex=label-Lf*v.w-(1.-kk)*(dx<0.?Lf+L*aux0.x:ss(TOE,LAST,c)*L*aux0.x);
- if(uB4.z<0.&&post>2.)tex=mix(label-L*aux0.x-Lf*(v.w+1.-ss(-2.5*L,1.5*L,dx)),tex,ss(0.,.12,j.life)); // the count goes up at the crest. On a wave that has sunk away nothing hides it there: two thin lines, like a ladder on the flat water. So it is spread out
- vH=skin;if(resid>.004||uB2.x>0.)pw=mix(pw,vec2(vn2(vec2(tex,z)*.62/Lf),vn2(vec2(z,tex)*1.7/Lf)),uB2.x>0.?1.:ss(.004,.25,resid));  // slow noise: patches of open water between the foam, and the warp of its texture
+ if(uB4.z<0.&&post>2.)tex=mix(label-L*aux0.x-Lf*(v.w+1.-ss(-2.5*L,1.5*L,dx)),tex,ss(0.,.5,j.life)); // the count goes up at the crest. On a wave that has sunk away nothing hides it there: two thin lines, like a ladder on the flat water. So it is spread out, and over half its life: in less the pattern ran so fast that it shimmered
+ vH=skin;if(resid>.004||uB2.y<0.)pw=mix(pw,vec2(vn2(vec2(tex,z)*.62/Lf),vn2(vec2(z,tex)*1.7/Lf)),uB2.y<0.?1.:ss(.004,.25,resid));  // slow noise: patches of open water between the foam, and the warp of its texture
  if(body>.02){
   roll=ss(-.34*L,-.02*L,dx)*(1.-ss(-.04*L,.24*L,dist-lead*L)*ss(.7,1.6,post));
   float fz=pow(L/10.,.35)/L,fr=4.6*fz,old=1.-ss(2.5,8.5,post);
@@ -231,7 +233,7 @@ ${SLAB_VS}${FRINGE_VS} if(uOuter.y>.5)resid*=1.-ss(L*3.,L*14.,pos.x-j.crest);
   if(roll>.004){n1=noised(vec3(sd*fr-tq*.5*L*fr,tq*.45,zq));bump=roll*n1.x;gr=roll*n1.yzw*fr;}
   if(roll<.996){n1=noised(vec3(xs*fr,tq*.35+5.,zq));bump+=(1.-roll)*n1.x;gr+=(1.-roll)*n1.yzw*fr;}
   bump=mix(.5,bump,old);gr=vec3(gr.x,-gr.x*roll*step(CREST,c),gr.z);
-  float shut=ss(.35,1.3,post)*(uB2.x>0.?.3:.75),A=.026*L*old*body*mix(seam,1.,ss(.9,1.6,post));N=normalize(mix(N,normalize(vec3(clamp(dx/(.55*L),-.35,1.),.75,0.)),shut)); // small lumps, for the eye only: the large ones are in src/billows.js
+  float shut=ss(.35,1.3,post)*(uB2.y<0.?.3:.75)*(uB4.z<0.?ss(.1,.8,body):1.),A=.026*L*old*body*mix(seam,1.,ss(.9,1.6,post));N=normalize(mix(N,normalize(vec3(clamp(dx/(.55*L),-.35,1.),.75,0.)),shut)); // small lumps, for the eye only: the large ones are in src/billows.js. At Pipeline as much as there is foam: with a trace of it clear water was lit as a steep front, a dark green step with a hard edge
   pos+=N*A*(c>TIP&&c<CAVE?0.:(bump-.45)*2.);N=normalize(N-A*1.7*(gr-dot(gr,N)*N));
   bump=mix(bump,.25+.62*lift,.6*ss(.1,.5,post));}
  {float wp=1.5*sqrt(L/10.)*bump;vQ=vec4(sd+wp,xs-wp,roll,pw.x);} // bent by the lumps, which hides the tiling
@@ -320,6 +322,7 @@ uniform highp sampler2D uEnv,uWake;uniform sampler2D uDet,uFoam,uBil,uRip;unifor
 uniform float uDisc;                     // how much of the sun is seen: 1, less behind a cloud (src/skymap.js), 0 where the sky is closed
 uniform vec4 uT;                         // time, haze, debug mode, 1 for Nazare's thick white water
 uniform vec4 uB2;                        // z: spill, as in SURFACE
+uniform highp float uDeepX;             // seaward of this x nobody sees the bottom
 uniform float uCurtain;                  // how much the thrown lip is falling water and the face glass (breaks.js)
 uniform vec4 uWk;                        // wake patch: x0 z0 1/size on
 uniform vec3 uOut;uniform vec4 uThru;    // light on the outside of a landed curtain | what a curtain of usual thickness lets into the tube, glass: how smooth the face is
@@ -376,7 +379,7 @@ ${SLAB_FACE} vec2 wk=vec2(0);float wfoam=0.;
  vec3 thru=uSl.x>0.?mix(uThru.rgb,vec3(dot(uThru.rgb,vec3(.3,.5,.2))),.75)*.6:uThru.rgb;float cv=0.,roofed=0.;if(vS.x>TIP-1.&&vS.x<186.&&vS.y>-.7){float q=(vS.x-TIP)/(CAVE-TIP),sheet=ss(TIP-1.,TIP+2.,vS.x)*(1.-ss(.74,.98,q));
   roofed=max((1.-ss(.2,.75,amb))*(1.-ss(172.,186.,vS.x)),(1.-ss(CAVE+6.,CAVE+16.,vS.x))*ss(-.1,.1,vS.y)*(1.-ss(2.2,3.,vS.y)))*ss(TIP-1.,TIP+2.,vS.x)*ss(-.7,-.1,vS.y);cv=roofed*ss(-.15,.25,vS.y);light+=thru*cv*(uSl.x>0.?.7:.45);bt0=uOut*(uSl.x>0.?.08:.65)*exp(-uAbs*th*1.7)*sheet*(.05+.95*ss(0.,.8,vS.y+.38-.9*q))*(.72+.5*d2.b);}
  // ---- the bottom: light goes down to it and back up, and is lost exponentially along both ways. What the water itself sends back grows with the same path.
- vec3 bt=vec3(0),deep=vec3(1);float over=ss(CREST-4.,TIP,vS.x)*(1.-ss(CAVE,CAVE+5.,vS.x))*ss(-1.2,0.,vS.z)*(1.-ss(1.5,3.,vS.y)),see=(1.-over)*(1.-.75*up)*(1.-ss(.05,.32,vPos.y/uM.z))*(1.-ss(0.,400.,floorPast(floorMap(vPos.xz)))),depth=vPos.y-floorBroad(floorMap(vPos.xz)).x; // over: the lip has air under it. A face that stands above still water is dark glass: nobody sees the bottom through it
+ vec3 bt=vec3(0),deep=vec3(1);float over=ss(CREST-4.,TIP,vS.x)*(1.-ss(CAVE,CAVE+5.,vS.x))*ss(-1.2,0.,vS.z)*(1.-ss(1.5,3.,vS.y)),see=(1.-over)*(1.-.75*up)*(1.-ss(.05,.32,vPos.y/uM.z))*(1.-ss(0.,400.,floorPast(floorMap(vPos.xz)))),depth=vPos.x<uDeepX&&vPos.y>-4.?1e3:vPos.y-floorBroad(floorMap(vPos.xz)).x; // seaward of uDeepX nothing of the bottom is seen (src/engine.js), so its map is not read. over: the lip has air under it. A face that stands above still water is dark glass: nobody sees the bottom through it
  if(IF_BED&&see>.02){vec3 K=uAbs+uM.x;float mv=sqrt(1.-(1.-V.y*V.y)*.5625),way=1./mv+1./sqrt(1.-(1.-uSun.y*uSun.y)*.5625);
   if(K.g*depth*way<5.5){float lod=log2(max(length(gx.xz),length(gy.xz))+1e-4);vec2 q=vPos.xz-(V.xz*.75/mv-n.xz*.3)*max(depth,0.);vec4 g=floorRead(q,lod); // where the bent line of sight meets the bottom
    depth=max(vPos.y-g.x,.02);vec3 path=exp(-K*depth*way);float bow=(d2.b-.5)*2.+(d1.b-.5)*1.5+(d3.b-.5)*near3*2.8,play=1.+(.9*exp(-4.*bow*bow)+.5*exp(-20.*bow*bow)-.6)*.30*sunv*ss(0.,1.2,depth)*exp(-.22*depth-1.6*max(lod+3.,0.)); // a net of light where the ripples gather it, softer with depth
@@ -429,7 +432,7 @@ ${SLAB_LIP}${CURTAIN_LIP}
  if(IF_FOAM&&face>0.&&uThru.w>.5){vec2 e=vec2(fk*.17,fk*9.),q=uv*e+vec2(.3,.03)*(d2.xy-.5);float l=LEAN>0?FOAM.a:hex(uFoam,q,ux*e,uy*e,FOAM).a/* medium and low: the mean of the lines, without a read */,cut=ss(.36,.62,.55*d2.b+.45*d1.b);c*=1.-face*far*(1.+.6*in3)*(.20*cut*ss(.35,.80,l)-.16*(1.-cut)*ss(.45,.9,l));foam=max(foam,(.02+.22*D+.08*vF.w)*face*cut*ss(.70,1.05,l+.25*D));} // smooth water: fine lines drawn up from the trough, a metre or two long, most of them dark. Read from a tile stretched 48 to 1 they were straight pale rails from the trough to the lip
  else if(IF_FOAM&&face>0.){float A;if(uT.w>.5){float s1=hex(uFoam,sc*1.7,sx*1.7,sy*1.7,FOAM).r;A=(.12+.30*D+.10*vF.w+.35*vH)*ss(.40,.80,s1*(.6+.7*d2.b)+.30*D+.25*vH+.35*(f3.r-.3))*(.4+1.1*f3.r)*mix(.05,1.3,ss(.35,.72,pn));}else A=(.12+.40*D+.10*vF.w)*faceFoam(uv,ux,uy,fk,cl,d2.b,D);foam=max(foam,A*face*(1.-.85*uCurtain));}
  // Whitewater: one read per scale in the roller frame, one in still water, and both only where they meet.
- float flat0=0.; // Nazare: what lies flat before the lip as it lands: torn splash, lace and water between, in the shade of the lip. Closed and in full light it was a loose white plate
+ float flat0=0.; // Nazare and Teahupo'o: what lies flat before the lip as it lands: torn splash, lace and water between, in the shade of the lip. Closed and in full light it was a loose white plate
  float body2=vK.w,hgt=0.,thick=0.,crag=1.,b1=0.,b2=0.;vec3 G1=vec3(0),G2=G1;
  float mouth=uSl.x>0.?ss(TIP+20.,TIP+28.,vS.x)*(1.-ss(142.,152.,vS.x))*ss(-.1,.02,vS.y)*(1.-ss(2.4,3.2,vS.y)):uT.w<.5?0.:ss(CAVE-3.,CAVE+3.,vS.x)*(1.-ss(142.,152.,vS.x))*ss(-.1,.02,vS.y)*(1.-ss(.6,1.4,vS.y))*(1.-ss(.45,.85,amb)); // Nazare: where the lip has just landed, seen through the tube: white water bursting up, torn at its near edge, in the shade of the roof. As one full patch it was a pale leaf in the tube
  if(mouth>0.&&uT.w>.5)body2*=mix(1.,ss(.50,.88,.45*f2.b+.40*f2.a+.25*f3.r+.45*vS.y),mouth);
@@ -438,23 +441,23 @@ ${SLAB_LIP}${CURTAIN_LIP}
   if(vQ.z<.98){vec3 p=vec3(vQ.y,vPos.y,uv.y),x=vec3(qx.y,gx.y,ux.y),y=vec3(qy.y,gy.y,uy.y),a,b;b1+=(1.-vQ.z)*sides(p+5.,x,y,s,ka,a);b2+=(1.-vQ.z)*lumps(p+9.,x,y,s,kc,b);G1+=(1.-vQ.z)*a;G2+=(1.-vQ.z)*b;}
   crag=(.45+.55*ss(.16,.66,b1))*(.35+.65*ss(.12,.62,b2));if(uB2.z>0.){float grain=.62*f3.r+.38*f2.r;crag=mix(crag*ss(-.1,1.,crag),mix(.50,1.,ss(.22,.68,.55*b1+.25*b2+.35*(vF.z-.4)))*(.72+.36*ss(.12,.62,grain)),uB2.z);body2-=.09*(1.-ss(TIP,TIP+2.,vS.x))*(1.-ss(.3,1.,vS.y));} // a wave that spills: its lip is a heap of lumps, not a sheet: deeper hollows, a broken edge
   if(uCurtain>.9)body2*=1.-.34*ss(CAVE,CAVE+12.,vS.x)*ss(.2,.9,vS.y)*(1.-ss(1.8,3.2,vS.y))*ss(.55,.2,b1); // where the lip has just landed the deepest hollows are open water: as one closed skin it was a smooth white tongue before the bank
-  if(uT.w>.5){flat0=(1.-ss(.03,.14,vS.w))*ss(CAVE-1.,CAVE+2.,vS.x)*(1.-ss(.35,1.1,vS.y));body2*=1.-flat0*(.16+.34*ss(.60,.34,.5*f1.b+.3*b1+.2*f2.r));}
-  hgt=clamp((vF.z*.36+b1*.40+b2*.24-.28)*2.,0.,1.);thick=ss(1.02-body2*1.35,1.28-body2*1.35,hgt);G1=(G1*ka+G2*kc*.40)*50.;}
+  if(uT.w>.5||uCurtain>0.&&uCurtain<.9){flat0=(1.-ss(.03,.14,vS.w))*ss(CAVE-1.,CAVE+2.,vS.x)*(uT.w>.5?1.-ss(.35,1.1,vS.y):1.-ss(1.2,3.,vS.y));body2*=1.-flat0*((uT.w>.5?.14:.24)+.24*ss(.66,.28,.5*f1.b+.3*b1+.2*f2.r));}
+  hgt=clamp((vF.z*.36+b1*.40+b2*.24-.28)*2.,0.,1.);thick=ss(1.02-body2*1.35-.16*flat0,1.28-body2*1.35+.16*flat0,hgt);G1=(G1*ka+G2*kc*.40)*50.;}
  if(veil>0.){float w=ss(.2,.8,f1.b);vec3 g=(uScat*vec3(3.6,2.6,2.4)+.008)*exp(-uAbs*(.4+1.6*w))*(skyA*.75+uSunCol*(.35+1.1*vs*vs))*(.72+.5*d2.b);float go=ss(-.15,.40,vS.z);g=mix(g,vec3(.93,1.07,.88)*dot(g,vec3(.25,.45,.30)),.70*go)*(1.-.60*go)*(1.-.75*undr);c=mix(c,g+refl*F*.5,.85*veil);}
  if(IF_FOAM&&foamy&&foam>.004){float by=exp(-dist/(.4*uM.z))*(1.-ss(.02,.2,vF.y));foam*=mix(1.,(.22+.78*ss(.10,.50,f3.r+.45*(d3.b-.5)))*(.80+.30*f3.g),by);} // foam lying on the water is a net of bubbles: a few steps from the eye its holes are wide enough to see, and without them a patch is a white sheet
  if(uB2.z>0.&&body2>.02)foam=max(foam,uB2.z*ss(.10,.55,body2)*(1.-ss(CAVE-3.,CAVE,vS.x))*(.42+.55*ss(.15,.6,f2.r*.6+f3.r*.5))); // where the white of a spilling wave wears thin it goes to lace, not to a dark hole with a clean edge
- if(flat0>0.)foam=max(foam,flat0*ss(.05,.4,vK.w)*(.22+.62*ss(.18,.62,f2.r*.55+f3.r*.35+.3*f1.b-.05)));
+ if(flat0>0.)foam=max(foam,flat0*ss(.05,.4,vK.w)*(.40+.30*ss(.05,.75,f2.r*.55+f3.r*.35+.3*f1.b-.05)));
  float all=max(foam,thick);
  if(all>.004){
   vec3 Nb=normalize(N*(back?-1.:1.)+vec3(0,.9*uB2.z*thick,0)),Ts=normalize(vT-Nb*dot(vT,Nb)+vec3(1e-5,0,0)),Zs=normalize(vec3(0,0,1)-Nb*Nb.z);vec3 fn=normalize(Nb-(G1-Nb*dot(G1,Nb))*uM.z*mix(.024,.018,uT.w)*(1.+1.1*uB2.z)*thick-(lb.y*Ts+lb.x*Zs));
   if(vS.x>143.&&vS.x<172.)crag=mix(crag,.9,.6*thick*ss(143.,147.,vS.x)*(1.-ss(164.,172.,vS.x))*(1.-ss(.6,1.2,vS.y)));float sl2=dot(fn,uSun),fd2=ss(-.45,1.,sl2),ao=mix(1.,mix(mix(uSl.x>0.?.62:.40,.60,uT.w),1.08,crag),thick)*(.36+.64*lb.z),low=mix(1.,(.46+.54*ss(-.02,.36,vS.w+.3*(vF.z-.4)))*(.70+.40*ss(.1,.7,vF.z)),uT.w*thick*ss(.1,.6,vS.y)); // Nazare: the lit side of the wall is its top and the heads of the lumps; below and between them it is in blue-grey shade
   float hid=thick*ss(143.,147.,vS.x)*(1.-ss(164.,172.,vS.x))*ss(.60,1.10,vS.y)*(1.-ss(3.4,4.8,vS.y));ao*=1.-hid*(.34-.30*ss(.10,.50,vS.w));low*=1.-.35*hid; // behind the crowd of src/crowd.js: what is seen between its heads is a hollow, in shade
-  float lipf=max(ss(.05,.4,vF.y),uT.w<.5&&vS.x<CAVE&&vS.x>CREST&&vS.z>0.?body2:0.)*(1.-uB2.z*thick);if(uB2.z>0.){float q=uB2.z*thick;sunv=mix(sunv,max(sunv,.45+.4*ss(.3,.7,b1)),q);amb=mix(amb,max(amb,.72),q);} /* a wave that spills has no sheet: the white on the lip and that before it are one mass and in one light, or the edge between them is a ruled line */ if(uCurtain>0.&&uT.w<.5&&vF.y>0.)lipf=max(lipf,ss(TIP-1.,TIP+1.5,vS.x)*(1.-ss(CAVE-24.,CAVE-4.,vS.x))*(1.-ss(.3,1.,vS.y))); /* the thin foam under a clear lip has the same light as the thick at its edge */ rq=min(rq,1.-.8*body2*ss(TIP,TIP+2.,vS.x)*(1.-ss(CAVE-24.,CAVE-4.,vS.x)));float inn=lipf*max(back&&vS.x<TIP-2.?1.:0.,ss(TIP-2.,TIP+4.,vS.x))*(1.-ss(.3,1.,vS.y))*(uSl.x>0.?ss(.04,.26,abs(dot(normalize(vN),V))):1./* a sheet on its edge: single pixels of its dark side past a fold were a dotted seam */),ambF=mix(amb,max(amb,.62),ss(.0,.5,vS.y));ambF=mix(mix(ambF,.25*amb,cv),mix(1.15,.46+.40*(1.-rq),inn),max(lipf,.45*uT.w*thick));if(uB2.z>0.)ambF=mix(ambF,ambF/(1.-.78*(1.-min(ambF,1.))),uB2.z*body2); /* a pocket with white walls: they light each other */ vec3 wet=mix(uScat*.9+vec3(.42,.50,.52),vec3(.92,.94,.95),mix(1.,ss(-.75,.45,hgt),thick*(uSl.x>0.?.35:1.))); // hollows show the water between the bubbles; under Mavericks' heavy lip the foam is too thick for that
+  float lipf=max(ss(.05,.4,vF.y),uT.w<.5&&vS.x<CAVE&&vS.x>CREST&&vS.z>0.?body2:0.)*(1.-uB2.z*thick);if(uB2.z>0.){float q=uB2.z*thick;sunv=mix(sunv,max(sunv,.45+.4*ss(.3,.7,b1)),q);amb=mix(amb,max(amb,.72),q);cv*=1.-q;} /* a wave that spills has no sheet: the white on the lip and that before it are one mass and in one light, or the edge between them is a ruled line. cv: nor is the light under it that which comes through water: a violet strip where the two meet */ if(uCurtain>0.&&uT.w<.5&&vF.y>0.)lipf=max(lipf,ss(TIP-1.,TIP+1.5,vS.x)*(1.-ss(CAVE-24.,CAVE-4.,vS.x))*(1.-ss(.3,1.,vS.y))); /* the thin foam under a clear lip has the same light as the thick at its edge */ rq=min(rq,1.-.8*body2*ss(TIP,TIP+2.,vS.x)*(1.-ss(CAVE-24.,CAVE-4.,vS.x)));float inn=lipf*max(back&&vS.x<TIP-2.?1.:0.,ss(TIP-2.,TIP+4.,vS.x))*(1.-ss(.3,1.,vS.y))*(uSl.x>0.?ss(.04,.26,abs(dot(normalize(vN),V))):1./* a sheet on its edge: single pixels of its dark side past a fold were a dotted seam */),ambF=mix(amb,max(amb,.62),ss(.0,.5,vS.y));ambF=mix(mix(ambF,.25*amb,cv),mix(1.15,.46+.40*(1.-rq),inn),max(lipf,.45*uT.w*thick));if(uB2.z>0.)ambF=mix(ambF,ambF/(1.-.78*(1.-min(ambF,1.))),uB2.z*body2); /* a pocket with white walls: they light each other */ vec3 wet=mix(uScat*.9+vec3(.42,.50,.52),vec3(.92,.94,.95),mix(1.,ss(-.75,.45,hgt),thick*(uSl.x>0.?.35:1.))); // hollows show the water between the bubbles; under Mavericks' heavy lip the foam is too thick for that
   vec3 hr=env(normalize(vec3(V.x,.22,V.z)+vec3(uSun.x,.22,uSun.z)),6.);hr/=max(dot(hr,vec3(.3,.5,.2)),1e-3);hr=mix(hr,vec3(1.),.5);float warm=1.-ss(-.05,.13,(hr.b-hr.r)/max(hr.b,1e-3));vec3 skyF=mix(skyA,hr*dot(skyA,vec3(.3,.5,.2)),warm); // at sunset the sky is not the colour of uHor and uZen: foam takes it from the sky as it is drawn
   vec3 fc=wet*((uSl.x>0.?mix(skyA*mix(vec3(2.55,2.4,2.2),vec3(2.6,2.42,2.16),thick),skyF*2.4,warm)*(1.-lipf)+skyF*1.5*lipf:onFoam(skyF)*1.10+uSunCol*.10*thick*(1.-cv)*(1.-inn))*ambF*(.55+.45*mix(fn.y,.1,.55*inn))*ao+uSunCol*sunv*(1.-cv)*.88*mix(fd2,.3,.55*inn)*mix(1.,mix(.25,1.22,crag),thick)*(.36+.64*lb.z)*low+(uSl.x>0.?thru*1.3*(1.+.9*ao):mix(uThru.rgb,vec3(dot(uThru.rgb,vec3(.3,.5,.2))),.6)*(.3+.35*ao))*cv)*mix(1.,low,.5)+uScat*.14*light+lipf*uSunCol*(.05+.05*uT.w+.16*mix(f3.g,f2.a,inn))+uT.w*thick*low*uSunCol*(.10+.07*hgt);
   if(uCurtain>.9){float pit=1.-ss(.30,.86,.62*b1+.14*b2+.22*vF.z+.12*f1.b),day=ss(-.1,.5,dot(Nb,uSun));fc*=mix(vec3(1),mix(vec3(.60,.76,1.),vec3(.20,.29,.44),day),thick*(1.-lipf)*pit*ss(0.,.25,vS.y));} // broken water is a heap of lumps: only their crowns are near white, the hollows between them are lit by the blue of the sky alone. In the sun they need the more, or the lot burns out to one white
   else if(uCurtain>0.&&vF.x>.5)fc*=mix(vec3(1),vec3(.42,.52,.64),ss(.5,1.3,vF.x)*(1.-thick)*(1.-lipf)*(1.-ss(.30,.72,.55*f1.b+.25*f2.b+.20*pn))); // Teahupo'o: the closed white behind the front still boils: broad heads and duller hollows between them, not a sheet of paper
-  if(flat0>0.)fc*=mix(vec3(1),mix(vec3(.46,.56,.63),vec3(.86,.90,.93),ss(.25,.75,.5*b1+.5*f2.r)),flat0);
+  if(flat0>0.)fc*=mix(vec3(1),mix(vec3(.50,.60,.67),vec3(.80,.85,.89),ss(.15,.85,.5*b1+.5*f2.r)),flat0);
   if(uT.w>.5&&vH>.01)fc*=mix(vec3(1),vec3(.46,.57,.66),(1.-thick)*(1.-lipf)*(1.-face)*(1.-ss(.25,.85,.6*win+.4*f1.b))); // the ridges are bright on top, the foam between them is thin and grey
   fc=mix(fc,dot(fc,vec3(.3,.5,.2))*vec3(.86,.99,1.06)*(.82+.30*lb.z)+uScat*.35*light*lb.z+uSunCol*(1.-rq)*(.05+.22*vs3),inn); float high=ss(.50,.80,uSunCol.b/max(uSunCol.r,1e-3));if(mass>0.)fc=mix(fc,dot(fc,vec3(.3,.5,.2))*mix(uSunCol/max(dot(uSunCol,vec3(.3,.5,.2)),1e-3)*1.12,vec3(1.12,1.14,1.14),.3+.7*high),.75*mass*(1.-inn)); if(uCurtain>0.&&uT.w<.5&&vS.z>0.)fc+=mix(uSunCol,vec3(dot(uSunCol,vec3(.3,.5,.2))),.6*high)*max(mass,lipf)*(1.-inn)*(1.-ss(.3,1.,vS.y))*ss(.25,-.45,dot(Nb,uSun))*(.12+.75*vs*vs)*(1.-.5*lb.z)*(.55+.9*f2.r); /* high: 0 when the sun is low and its light gold, which white water then keeps. Torn water with the sun behind it is a lamp: it scatters most of the light forwards, more of it where it is thin, between the lumps */ // the side turned to the tube: in shade, lit by water, and through where it is thin
   if(uT.w>.5)fc=mix(fc,mix(uScat*2.6*light+.02,fc,ss(.12,.62,.55*f1.b+.45*f2.a+.12*(d2.b-.5)))*(.66+.46*f2.r+.18*f3.r),.85*inn); // Nazare from inside: the torn sheet is no plate, the light comes green through its thin places
@@ -486,14 +489,14 @@ void grain(float id,float cell){gL=uW[1].y;
  float te;int col;vec3 v0;float life,size,al,drag,crisp=0.;bool thread=false,mist=kind>.15&&kind<.34; // thread: drops torn off the rim of a heavy lip, falling with it
  float hw=uAir.x;
  if(kind<.34){te=mix(-.35,v.z*1.05,g.x);col=int(TIP)-2;v0=vec3(-.20*sp-hw*.55,(.18+.38*h.y)*sp,(g.y-.5)*.12*sp)*1.;life=1.1+1.6*h.z;size=.012+.026*h.z*h.z;al=.62*(.45+uP.z/11.);drag=1.3;size*=uVeil>0.?.22:.5;crisp=.35;if(mist){te=mix(-1.7,v.z+1.2,g.x);col=te>.3?int(CREST):int(TIP)-2;float b=vn2(vec2(z*.5/L,te*.7+v.y*3.)),n=vn2(vec2(z*1.9/L+5.,te*1.1+v.y*3.)),tb=te+j.lag+.7*(b-.5),up=ss(-1.6,.5,tb);v0=vec3((.02+.30*h.y)*sp,(.05+up*(.62*h.w*h.w+.26*b+.24*n))*sp*mix(.6,1.1,uVeil),((g.y-.5)*.34+(n-.5)*.30)*sp);life=1.2+1.3*h.z;size=.12+.05*(1.-h.w)+.11*g.z*g.z;al=1.05*pow(8000./uP.w,.6)*uVeil*ss(-1.4,.1,tb)*ss(-.35,.5,b)*(1.-ss(.02,.30,j.open)); // tb: the clock without fingers, so a finger that runs ahead throws no pillar of its own. It grows as the crest nears its throw, densest at the foot, and leans this way and that
-   drag=1.1;crisp=.12;}if(uB2.x>0.){size=.05+.10*h.z*h.z;al*=.30;}if(!mist&&g.w<.8){thread=true;te=mix(.12*v.z,v.z,g.x);float b=vn2(vec2(z*2.4/L,te*2.+v.y*5.)),back=h.y*h.y; // drops and shreds the falling lip sheds all along its edge, bunch by bunch. The air holds them back, the small ones most: they trail behind the edge, where the tube is dark behind them
+   drag=1.1;crisp=.12;}if(uB2.y<0.){size=.05+.10*h.z*h.z;al*=.30;}if(!mist&&g.w<.8){thread=true;te=mix(.12*v.z,v.z,g.x);float b=vn2(vec2(z*2.4/L,te*2.+v.y*5.)),back=h.y*h.y; // drops and shreds the falling lip sheds all along its edge, bunch by bunch. The air holds them back, the small ones most: they trail behind the edge, where the tube is dark behind them
    col=int(TIP)-1+int(2.*g.z);v0=(vec3(h.y,h.z,g.y)-vec3(.70,.85,.5))*vec3(.36,.22,.30)*sp;size=.012+.028*h.w*h.w;al=1.3*ss(.18,.58,b);drag=.5+1.6*back;life=.30+.55*g.z;crisp=1.;}} // single drops: the body of it is src/veil.glsl.js
  else if(kind<.74){ // landing: a third goes up as a tall curtain just after touchdown, the rest is thrown ahead; both leave from in front of the contact line
   float burst=.40+1.15*vn2(vec2(z*2.6/L,v.y+9.));bool up=g.y<(uSl.x>0.?.64:.40);te=v.z+mix(-.04,up?(uSl.x>0.?.95:.45):1.4,g.x*g.x);col=int(CAVE)+19+int(6.*h.w*h.w);
   v0=up?vec3((.10+.40*h.y)*sp,(.45+.85*h.z)*sp*burst,(g.w-.5)*.30*sp):vec3((.10+.85*h.y)*sp,(.25+1.05*h.z*h.z)*sp*burst,(g.w-.5)*.5*sp);
   life=(up?.9:.7)+1.1*g.z;size=.006+.026*h.w*h.w*h.w;al=.90;drag=.5;crisp=1.; // single drops: the body of it is src/crowd.js
  }
- else{te=v.z+mix(1.,7.5,g.x);col=int(mix(CREST,TIP,g.y));v0=vec3((.45+.55*h.y)*sp,(.12+.40*h.z*h.z)*sp,(g.w-.5)*.4*sp);life=.5+.9*g.z;size=.016+.045*g.w*g.w;al=.50;drag=.7;crisp=.6;if(uB2.x>0.){v0.y*=.45;al=.25;}}
+ else{te=v.z+mix(1.,7.5,g.x);col=int(mix(CREST,TIP,g.y));v0=vec3((.45+.55*h.y)*sp,(.12+.40*h.z*h.z)*sp,(g.w-.5)*.4*sp);life=.5+.9*g.z;size=.016+.045*g.w*g.w;al=.50;drag=.7;crisp=.6;if(uB2.y<0.){v0.y*=.45;al=.25;}}
  float tauNow=j.tau,age=(tauNow-te)*w.z;life*=sqrt(L/10.);if(age<0.||age>life||uKind[1].z<2.&&te>uKind[1].z)return; // a wave that only caps never throws the rest
  float row=rowOf(te,v.z);vec4 a=atlas0(col,row,j.m);float xm=blendXY(META,row,j.m).x;
  vec3 p0=vec3(j.xr+L*(xm+a.x),L*j.amp*a.y,z);if(thread)p0.xy-=normalize(a.zw+1e-4)*L*.02*g.y;

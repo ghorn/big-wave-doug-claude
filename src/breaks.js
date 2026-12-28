@@ -20,7 +20,7 @@ export const BREAKS = {
   teahupoo: {
     name: "Teahupo'o", place: 'Tahiti · left · coral slab', sec: ['teahupoo-a', 'teahupoo-b'],
     dir: -1, angle: 33, back: 0.55, peakWidth: 14, reach: 150, channel: 22, trail: 5, wrap: 0.0016, lead: [75, 150], seaward: 12,
-    crowd: [1.1, 0.8, 0.6, 0, 0.6], billows: { size: 0.09, cell: 0.32, roll: 0.9 }, scale: 12.5, period: 15, setSize: 4, setDepth: 0.22, jitter: 0.10, hollow: 0.55, wind: 4,
+    crowd: [1.1, 0.8, 0.6, 0, 0.85], billows: { size: 0.09, cell: 0.32, roll: 0.9 }, scale: 12.5, period: 15, setSize: 4, setDepth: 0.22, jitter: 0.10, hollow: 0.55, wind: 4,
     chop: { knots: [4, 20], light: [0, 0.24, 0.12, 0.072], windy: [0, 0.45, 0.28, 0.14], face: 0.4 }, leak: 0.0045, foamLife: 11, bed: 6.8, swash: 0.15, fringe: [0.10, 1.3, 0.55], glass: 1, curtain: 0.6, burst: 0.9,
     water: { deep: [0.002, 0.020, 0.032], scatter: [0.005, 0.082, 0.100], absorb: [0.42, 0.065, 0.060], murk: 0.02 },
     sky: { sunAz: 352, sunEl: 44, zenith: [0.045, 0.15, 0.42], horizon: [0.18, 0.33, 0.60], sun: [1.0, 0.95, 0.86], haze: 0.15, cloud: 0.4, land: 'tahiti' }, // where the sun stands at five past ten, solar time, in the middle of May: over the land, on the face
@@ -41,14 +41,14 @@ export const BREAKS = {
     ledge: [0.38, -3.8, 0.6], slab: { foam: 0.05, torn: 0.4, streaks: 0.42, dark: 0.3 }, // see src/slab.js; fitted to film, see docs/KINDS.md
     chop: { knots: [6, 20], light: [0, 0.33, 0.15, 0.10], windy: [0, 0.62, 0.35, 0.16], face: 1.05 },
     shelf: { mark: 1.11, share: 0.25, windy: 2, height: [0.6, 1.8], width: [10, 15], skew: 0.3 }, boils: [[22, 7, 3.2, 0.25], [36, -14, 2.6, 0.2]], foamLife: 6.5, bed: 9, swash: 1, leak: 0.06, fringe: [0.15, 0.7, 0.5],
-    water: { deep: [0.036,0.052,0.060], scatter: [0.020, 0.062, 0.053], absorb: [0.55, 0.20, 0.22], murk: 0.22 },
+    water: { deep: [0.042, 0.050, 0.060], scatter: [0.031, 0.057, 0.054], absorb: [0.55, 0.20, 0.22], murk: 0.22 },
     sky: { sunAz: 215, sunEl: 21, zenith: [0.195, 0.235, 0.30], horizon: [0.225, 0.27, 0.345], sun: [0.92, 0.92, 0.92], haze: 0.8, cloud: 0.72, dim: [0.52,0.56,0.61], land: 'pillar' },
   },
   nazare: {
     name: 'Nazaré', place: 'Portugal · left · canyon peak', sec: ['nazare-a', 'nazare-b'],
     // About 18 m crest to trough at 100%, 26 m at the top of the size slider: the largest wave ever measured there.
     // Usually ridden left, away from the cliff and lighthouse (+z here). The right is there too, but it closes out sooner.
-    dir: -1, angle: 47, back: 0.7, peakWidth: 40, reach: 250, channel: 58, wrap: 0.0009, seaward: 90, wedge: 0.33, wedgeWidth: 150,
+    dir: -1, angle: 47, back: 0.7, peakWidth: 40, reach: 250, channel: 58, wrap: 0.0009, seaward: 90, wedge: 0.33, wedgeWidth: 150, feathers: true, // feathers: the crest smokes for seconds, the lip comes down torn, and old foam covers all behind it
     plume: { size: 1 }, crowd: [1.3, 0.6, 0.5, 0, 0.9], billows: { size: 0.2, cell: 0.36, life: 0.6, run: 0.45, keep: 1, burst: 0.3, foot: 0.06 }, scale: 29.5, period: 17, setSize: 3, setDepth: 0.25, jitter: 0.10, hollow: 0.35, wind: 10,
     surge: { hold: 8, speed: 10, last: 58, edge: 1e4 },
     chop: { knots: [2, 10], light: [0.5, 0.33, 0.15, 0.10], windy: [0.6, 0.62, 0.35, 0.16], face: 1, calm: 0.75, fine: 3 },
@@ -75,10 +75,18 @@ export const BREAKS = {
     water: { deep: [0.002, 0.020, 0.037], scatter: [0.010, 0.110, 0.140], absorb: [0.44, 0.080, 0.067], murk: 0.05 },
     sky: { sunAz: 11, sunEl: 34, zenith: [0.050, 0.155, 0.42], horizon: [0.22, 0.36, 0.58], sun: [1.0, 0.92, 0.78], haze: 0.17, cloud: 0.36, land: 'oahu' }, // half past nine in the morning, solar time, in the middle of January: over the valley, on the face
   },
+  wedge: { // The Wedge: a peak where the swell meets its own echo from the jetty, short and close to the sand. The ground: docs/WEDGE.md. The lip is a stand-in: Pipeline's solved sections, made smaller. Height and lengths are chosen
+    name: 'The Wedge', place: 'California \u00b7 left \u00b7 beside the jetty', hidden: true, sec: ['pipeline-a', 'pipeline-b'],
+    dir: -1, angle: 36, back: 0.45, peakWidth: 8, reach: 110, channel: 18, wrap: 0.0006, seaward: 20, ledge: [0.38, -3.8, -0.3], wedge: 0.27, wedgeWidth: 25, jetty: [142, -0.458, 0.3], arm: { height: 0.12, from: 65, speed: 6.9, wide: 16, grow: 30, fade: [80, 135], sea: [-45, -10], sand: [45, 64], deep: 4 }, // ledge: the tall corner. It runs left 1.36 m for every metre the wave comes in, so it is where the wave breaks, and the crest left of it is 0.4 as high. wedge: right of the peak 0.73. arm: the side wave. All read off our runs: docs/WEDGE-WAVE.md
+    crowd: [1.1, 0.8, 0.5, 0, 0.6], billows: { size: 0.15, cell: 0.3, roll: 1 }, scale: 7.5, period: 16, setSize: 4, setDepth: 0.28, jitter: 0.14, hollow: 0.5, wind: 4,
+    chop: { knots: [6, 18], light: [0, 0.18, 0.11, 0.07], windy: [0, 0.4, 0.26, 0.13], face: 0.6 }, foamLife: 9, lies: 1, bed: 4.5, swash: 1, beach: [64, 0, 0], fringe: [0.12, 1.2, 0.7],
+    water: { deep: [0.010, 0.036, 0.040], scatter: [0.022, 0.100, 0.088], absorb: [0.48, 0.11, 0.13], murk: 0.16 },
+    sky: { sunAz: 101, sunEl: 51, zenith: [0.055, 0.155, 0.38], horizon: [0.24, 0.36, 0.54], sun: [1.0, 0.95, 0.86], haze: 0.28, cloud: 0.25, land: 'pillar' }, // half past nine in the morning, solar time, in the middle of August: over the jetty
+  },
   steamer: { // Steamer Lane, the long right along the cliff. What has a source and what is chosen: docs/STEAMER.md
     name: 'Steamer Lane', place: 'California · right · soft point', sec: ['steamer-a', 'steamer-b'],
     dir: 1, angle: 54, back: -0.45, peakWidth: 12, reach: 300, channel: 40, wrap: 0.0004, seaward: 120, most: 59, easy: true, spill: 0.9, // back: past the peak the 3 m line of the map runs on seaward along the point, 180 m, then the water is deep. most: degrees, the largest peel angle: flatter still, and a wave of the slider's shortest period would break on while twenty more come in. easy: a soft wave: how rides start on it, and on which board, see EASY where the game looks for starts // reef line and angle: the 3 m line of the USGS map, 54 degrees for the first 180 m and 32 further in, within 11 m; seaward: depth for depth on that slope, 1 in 45
-    crowd: [0.42, 1, 1, 1], billows: { size: 0.2, cell: 0.42, life: 0.6, run: 0.3, keep: 1, burst: -0.7, foot: 0.03 }, scale: 4.4, period: 14, setSize: 5, setDepth: 0.22, jitter: 0.12, hollow: 0.2, wind: 4,
+    crowd: 0 /* no thrown heads: so low a wave throws few, and those lay on the smooth white like stones */, billows: { size: 0.2, cell: 0.42, life: 0.6, run: 0.3, keep: 1, burst: -0.7, foot: 0.03 }, scale: 4.4, period: 14, setSize: 5, setDepth: 0.22, jitter: 0.12, hollow: 0.2, wind: 4,
     surge: { hold: 8, speed: 4.4, last: 20, edge: 1e4 },
     chop: { knots: [4, 18], light: [0, 0.10, 0.06, 0.04], windy: [0.1, 0.26, 0.18, 0.10], face: 0.5 }, foamLife: 8, bed: 3.1, swash: 0.6, beach: [150, 0.75, 0.95], fringe: [0.12, 0.9, 0.7],
     water: { deep: [0.013, 0.039, 0.039], scatter: [0.020, 0.080, 0.060], absorb: [0.48, 0.12, 0.17], murk: 0.16 },

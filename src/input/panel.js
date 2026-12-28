@@ -3,8 +3,8 @@
 //   pause.panel(slot, panel)   or   panel.build(element), later panel.done()
 // set() gets only what was changed, e.g. { scheme: 'one' }, to be kept by the page; the input itself is changed here.
 import { SCHEMES, schemesFor } from './schemes.js'; import { PRESETS, presetsFor } from './assist.js'; import { lines } from './lessons.js'; import { flies } from './schemes.js';
-export function createPanel(input, { get, set, kind = () => input.kind, locked = () => false, tell = t => t }) {
-  let root = null; const now = () => { const g = get(), k = kind(), list = schemesFor(k); return { ...g, k, list, scheme: list.includes(g.scheme) ? g.scheme : list[0] }; };
+export function createPanel(input, { get, set, kind = () => input.kind, locked = () => false, tell = t => t, simple = false }) { // simple: only the first way to steer of each board
+  let root = null; const now = () => { const g = get(), k = kind(), list = simple ? schemesFor(k).slice(0, 1) : schemesFor(k); return { ...g, k, list, scheme: list.includes(g.scheme) ? g.scheme : list[0] }; };
   const change = o => { if (o.scheme) input.use(o.scheme); if (o.assist) input.assist(o.assist); if ('swap' in o) input.swap(o.swap); if ('rise' in o || 'gas' in o) input.setup(o); set(o); draw(); };
   const draw = () => {
     if (!root) return; const doc = root.ownerDocument, G = now(), S = SCHEMES[G.scheme], at = doc.activeElement?.dataset?.set, el = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -14,7 +14,7 @@ export function createPanel(input, { get, set, kind = () => input.kind, locked =
     if (one.length && two.length) parts.push(...group('Thumbs', [button('one', 'One thumb', at1, () => at1 || change({ scheme: one[0] })), button('two', 'Two thumbs', !at1, () => at1 && change({ scheme: two.includes(panel.two[G.k]) ? panel.two[G.k] : two[0] }))]));
     const same = ways(S.thumbs); if (!at1) panel.two[G.k] = G.scheme; if (same.length > 1) parts.push(...group('Way to steer', same.map(id => button('way-' + id, SCHEMES[id].name, id === G.scheme, () => change({ scheme: id }), SCHEMES[id].idea))));
     const teach = el('ul'); for (const t of lines(G.scheme, G.k, G)) teach.append(el('li', '', tell(t))); parts.push(teach);
-    const more = [button('swap', at1 ? 'Pad on the left' : 'Swap thumbs', G.swap, () => change({ swap: !G.swap }))]; if (flies(G.k)) more.push(button('rise', 'Thumb up: fly ' + (G.rise ? 'higher' : 'lower'), G.rise, () => change({ rise: !G.rise }))); if (G.k === 'wing') more.push(button('gas', `Thumb up: ${G.gas ? 'more' : 'less'} pull`, G.gas, () => change({ gas: !G.gas }))); parts.push(...group('Pads', more));
+    const more = [button('swap', at1 ? 'Pad on the left' : 'Swap thumbs', G.swap, () => change({ swap: !G.swap }))]; if (flies(G.k)) more.push(button('rise', G.rise ? 'Thumb up: climb' : 'Thumb down: climb, like a plane', G.rise, () => change({ rise: !G.rise }))); if (G.k === 'wing') more.push(button('gas', `Thumb up: ${G.gas ? 'more' : 'less'} pull`, G.gas, () => change({ gas: !G.gas }))); parts.push(...group('Pads', more));
     parts.push(...group('Help with balance', presetsFor(G.k === 'lie' ? 'surf' : G.k).map(a => button('help-' + a.id, a.name, a.id === G.assist, () => change({ assist: a.id }), '', locked(a.id)))), el('p', '', tell(G.k === 'lie' && G.assist === 'learn' ? 'He balances by himself' : PRESETS[G.assist]?.line || '')));
     root.replaceChildren(...parts); if (at) root.querySelector(`[data-set="${at}"]`)?.focus({ preventScroll: true });
   };

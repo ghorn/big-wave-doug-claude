@@ -197,7 +197,7 @@ export function watch(BODY, fine) {
 }
 export const LEVELS = async (wait = pause) => { const o = []; for (const [fine, tiny] of [[true], [false], [false, true]]) { const parts = await buildDoug(fine, wait, tiny), solid = (x, y, z) => Math.min(y > 1.46 ? HEAD.d(x, y, z) : 1, BODY.d(x, y, z)); o.push(pack(RIG, parts, faceOf, solid)); await wait(); } return o; };
 export { h, PAINT, smin, inShorts, faceOf, merge, hem, tube, box, tips, seeded, curl, HCG, EYEG };
-const RIDERS = { doug: async () => ({ LEVELS, paint: PAINT }), laird: () => import('./laird.js'), ryan: () => import('./ryan.js'), fabriel: () => import('./fabriel.js'), ella: () => import('./ella.js') };
+const RIDERS = { doug: async () => ({ LEVELS, paint: PAINT }), laird: () => import('./laird.js'), ryan: () => import('./ryan.js'), fabriel: () => import('./fabriel.js'), brent: () => import('./brent.js'), ella: () => import('./ella.js'), savannah: () => import('./savannah.js') };
 // The finished mesh comes from data/<rider>.bin.gz (tools/figure.mjs writes them). Without that file it is built here, which takes seconds.
 const ready = async (rider, build) => { try { const r = await fetch(new URL(`../../data/${rider}.bin.gz`, import.meta.url)); if (!r.ok) throw new Error('HTTP ' + r.status); return Object.assign(unbake(await gunzip(await r.arrayBuffer())), { file: true }); } catch (e) { console.warn(rider + ' is built on the spot: ' + e.message); return build(); } };
 // rider: 'doug', 'laird' or 'ryan'. stance: 1 left foot forward, -1 right foot forward. shirt: Doug's, a name from prints.js; without one the next from the bag. build: true to ignore the file.

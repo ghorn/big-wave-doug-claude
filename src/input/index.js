@@ -14,7 +14,7 @@ export const schemes = Object.keys(SCHEMES).map(id => ({ id, name: SCHEMES[id].n
 export const presets = Object.keys(PRESETS).map(id => ({ id, ...PRESETS[id] }));
 const LIMP = { swim: true, fallen: true };
 
-export function createInput(host, { scheme = 'one', swap = false, assist = 'learn', kind = 'surf', phase = 'stand', stance = 1, rise = true, gas = true, real = true, travel = TRAVEL, onDown, onDrop, active } = {}) {
+export function createInput(host, { scheme = 'one', swap = false, assist = 'learn', kind = 'surf', phase = 'stand', stance = 1, rise = false, gas = true, real = true, travel = TRAVEL, onDown, onDrop, active } = {}) {
   const doc = host.ownerDocument, win = doc.defaultView, probe = doc.createElement('div'); probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; doc.body.appendChild(probe);
   // The host's own box, and how far the notch and the home bar reach into it
   const size = () => { const r = host.getBoundingClientRect(), s = win.getComputedStyle(probe), v = k => parseFloat(s[k]) || 0; return { w: r.width, h: r.height, left: Math.max(0, v('paddingLeft') - r.left), top: Math.max(0, v('paddingTop') - r.top), right: Math.max(0, v('paddingRight') - (win.innerWidth - r.right)), bottom: Math.max(0, v('paddingBottom') - (win.innerHeight - r.bottom)) }; };

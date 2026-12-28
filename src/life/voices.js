@@ -1,9 +1,9 @@
 // People on the water, heard: a hoot as he comes by, a cheer for something good, an "ohh" when he goes down. No recordings: a buzzing tone, as from the vocal cords, through two resonances of the mouth and one of the nose's edge.
 // Pitch as [part of its length, Hz]; mouth: the two resonances at its start and end, from the usual tables for the vowels u, o and a. Lengths and pitches by judgement; to be judged by ear.
 export const CALLS = {
-  hoot: { secs: 0.85, pitch: [[0, 215], [0.28, 270], [0.5, 455], [0.8, 430], [1, 300]], mouth: [[330, 760], [430, 900]], rough: 0.10, loud: 1 },
-  yeah: { secs: 0.62, pitch: [[0, 290], [0.25, 370], [0.6, 330], [1, 205]], mouth: [[420, 1900], [740, 1250]], rough: 0.16, loud: 0.9 },
-  ohh: { secs: 1.05, pitch: [[0, 250], [0.2, 285], [0.6, 225], [1, 160]], mouth: [[560, 980], [420, 800]], rough: 0.13, loud: 0.8 },
+  hoot: { secs: 0.85, pitch: [[0, 215], [0.28, 270], [0.5, 455], [0.8, 430], [1, 300]], mouth: [[330, 760], [430, 900]], rough: 0.10, loud: 0.75 },
+  yeah: { secs: 0.62, pitch: [[0, 290], [0.25, 370], [0.6, 330], [1, 205]], mouth: [[420, 1900], [740, 1250]], rough: 0.16, loud: 1.15 },
+  ohh: { secs: 1.05, pitch: [[0, 250], [0.2, 285], [0.6, 225], [1, 160]], mouth: [[560, 980], [420, 800]], rough: 0.13, loud: 1.25 },
 };
 // One call, sung into the given node. d: metres away, side -1 to 1, seed 0 to 1: whose voice. Nothing remains when it is over.
 export function call(ctx, into, noise, name, { d = 20, side = 0, seed = 0.5, late = 0, level = 1 } = {}, done = () => {}) {

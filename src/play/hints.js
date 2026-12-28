@@ -43,7 +43,7 @@ export function createHints(parent, { store, tell = t => t } = {}) {
     tip.said = tip.on = true; keep.rides.tube = [(keep.rides.tube?.[0] || 0) + 1]; save(); box.dataset.side = 0; box.dataset.name = 'tube'; text.replaceChildren(TUBE.words); look('show'); return true;
   };
   const hints = {
-    ride(kind, scheme, { assist = 'learn', dir = 0, swap = false, rise = true, gas = true, now = false } = {}) {
+    ride(kind, scheme, { assist = 'learn', dir = 0, swap = false, rise = false, gas = true, now = false } = {}) {
       hints.end(); const S = SCHEMES[scheme], d = Math.sign(dir) || 0; turned = !!(d && lastDir && d !== lastDir); lastDir = d || lastDir; if (keep.off || assist === 'expert' || !S?.learn[kind]) return; who = S.thumbs === 1 ? 'your thumb' : scheme === 'feet' || scheme === 'bar' ? 'both thumbs' : `your ${(scheme === 'look') === (swap && !S.fixed) ? 'left' : 'right'} thumb`; right = 0; wrong = now ? WRONG : 0; rest = AGAIN; turn = false; key = kind + '/' + scheme; names = S.learn[kind]; words = lines(scheme, kind, { swap, rise, gas }); s.dir = Math.sign(dir) || 0; s.heading = 0;
       done = keep.done[key] = Array.isArray(keep.done[key]) ? keep.done[key] : []; tries = keep.rides[key] = Array.isArray(keep.rides[key]) ? keep.rides[key] : []; tried = names.map((n, k) => tries[k] >= RIDES); was = null; at = -1; next(); key = kind + '/' + scheme; since = 9; tip = null; if (kind === 'surf' && s.dir && scheme !== 'look' && scheme !== 'catch') { const n = (keep.rides.waves?.[0] || 0) + 1; keep.rides.waves = [Math.min(n, 99)]; save(); tip = { a: {}, b: {}, w: {}, known: !!keep.done.tube?.[0], may: n >= TUBE.from && !((keep.rides.tube?.[0] || 0) >= RIDES) }; } // the first need not wait for one before it
     },

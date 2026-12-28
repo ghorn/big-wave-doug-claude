@@ -5,7 +5,7 @@ const knows = async () => { for (const n of await caches.keys()) if (n.startsWit
 let again = false;
 try {
   if (sw?.controller && !await knows()) { note('1'); await (await sw.getRegistration()).unregister(); again = true; } // the old files stay for other pages still open with them; the new version clears them away
-  else if (note() && !sw?.controller) { note(''); const list = JSON.parse(/FILES = (\[.*?\]);/s.exec(await (await fetch('sw.js', { cache: 'no-store' })).text())[1]); await Promise.all(list.map(f => fetch(f, { cache: 'reload' }).then(r => r.arrayBuffer()))); again = true; }
+  else if (note() && !sw?.controller) { note(''); const list = JSON.parse(/FILES = (\[[^\]]*\])/.exec(await (await fetch('sw.js', { cache: 'no-store' })).text())[1]); await Promise.all(list.map(f => fetch(f, { cache: 'reload' }).then(r => r.arrayBuffer()))); again = true; }
 } catch (e) { console.info('could not ask for the files afresh', e); }
 if (again) location.reload(); else try { await import(start); } catch (e) { // a file that did not come, or a browser too old
   console.error(e); const at = id => document.getElementById(id), f = at('fail'); if (!f) throw e; f.hidden = false; at('failText').textContent = 'The game could not be loaded. Check the connection and try again.'; at('reload').onclick = () => location.reload();

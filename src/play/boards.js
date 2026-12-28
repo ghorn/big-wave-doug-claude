@@ -2,8 +2,8 @@
 // Boards: origin at the middle of the deck, x to the nose, y up. Hand wing: origin at its middle, x to the leading edge, y away from the rider, z the span; the grips lie at x = 0.30 and -0.32, y = -0.20.
 import { sub, add, scale, cross, norm } from '../math.js';
 import { compile, paintCode, ss, SHADOW, SHADOW_IN } from './body.js'; import { AIR, WATER, setAir } from './air.js';
-import { printCanvas } from './prints.js';
-const HULL = 0, FIN = 1, RUBBER = 2, CARBON = 3, CLOTH = 4, TUBE = 5, GRIP = 6, REST = 7;
+import { printCanvas } from './prints.js'; import { createWing, wingMesh } from './wing.js';
+const HULL = 0, FIN = 1, RUBBER = 2, CARBON = 3, GRIP = 6, REST = 7;
 class Mesh { constructor() { this.pos = []; this.tri = []; this.tag = []; } get n() { return this.pos.length / 3; }
   at(part, w, ...p) { this.pos.push(...p); this.tag.push(part, w); return this.n - 1; }
   // rings of k points, one after the other; caps: close both ends
@@ -44,14 +44,6 @@ function hull(s) { const m = new Mesh(), n = 40, half = u => { const c = s.wide,
     const wing = (at, y, half, c0, c1, th, sweep, droop) => { const N = 12, path = [], c = [], t = []; for (let i = 0; i <= N; i++) { const v = -Math.cos(i / N * Math.PI), a = Math.abs(v); path.push([at - sweep * a * a, y - droop * a * a, half * v]); const q = (c0 + (c1 - c0) * a ** 1.4) * Math.sqrt(Math.max(0.02, 1 - a ** 7)); c.push(q); t.push(q * th); } m.blade(CARBON, path, c, t, [0, 1, 0], 6); };
     wing(X + 0.26, y1 + 0.004, 0.47, 0.205, 0.085, 0.055, 0.085, 0.045); wing(X - 0.385, y1 + 0.018, 0.20, 0.080, 0.045, 0.045, 0.025, -0.012); }
   return m; }
-// ---------- hand wing: a blown-up leading edge and middle strut, and cloth bellied out by the wind
-const WING = { half: 1.55, le: s => 0.80 - 0.62 * Math.abs(s) ** 2.3, te: s => -0.80 + 0.66 * Math.abs(s) ** 2.6, y: s => -0.46 * Math.abs(s) ** 1.9 };
-function handWing() { const m = new Mesh(), W = WING, N = 32, K = 9, at = (s, c) => { const a = W.le(s), b = W.te(s), belly = 0.155 * (0.22 + 0.78 * ss(0, 0.34, Math.abs(s))) * (1 - 0.55 * s * s) * Math.sin(Math.PI * Math.min(1, c) ** 0.72); return [a + (b - a) * c, W.y(s) + belly * (a - b) / 1.6, W.half * s]; };
-  const rings = []; for (let i = 0; i <= N; i++) { const s = Math.sin((i / N - 0.5) * Math.PI) * 0.995; rings.push(Array.from({ length: K + 1 }, (_, j) => at(s, j / K))); } m.loft(CLOTH, rings, false, false, i => i / N);
-  m.tube(TUBE, Array.from({ length: 29 }, (_, i) => { const s = (i / 14 - 1) * 0.995, p = at(s, 0); return [p[0], p[1] - 0.02, p[2]]; }), v => 0.040 + 0.055 * (1 - Math.abs(2 * v - 1) ** 2.2), 12);
-  m.tube(TUBE, [0.76, 0.6, 0.3, 0, -0.3, -0.6, -0.74, -0.785].map(x => { const p = at(0, (0.80 - x) / 1.6); return [x, p[1] - 0.045, 0]; }), v => v > 0.97 || v === 0 ? 0.012 : 0.058 - 0.022 * v, 12);
-  for (const x of [0.30, -0.32]) m.tube(GRIP, [[0.115, -0.045], [0.112, -0.12], [0.098, -0.178], [0.070, -0.20], [0, -0.20], [-0.070, -0.20], [-0.098, -0.178], [-0.112, -0.12], [-0.115, -0.045]].map(([a, y]) => [x + a, y, 0]), 0.0145, 8);
-  return m; }
 // ---------- paint. q: along the board from the middle, z: from its centre line, w: half its width here, deck: 1 above and 0 below
 const DESIGN = {
   longboard: `float q=abs(x)+.35*z*z*(x>0.?1.:-.4);c=mix(c,#0d5561,inside(1.02,1.10,q));c=mix(c,#d2602c,inside(1.115,1.155,q));c=mix(c,#dfa132,inside(1.17,1.19,q));c=mix(c,#0d5561,step(1.40,q)*step(0.,x));c=mix(c,#d9822f,inside(.026,.032,w-z)*(1.-step(1.40,q)*step(0.,x)));c=mix(c,PRINT(vR.xz/.5),inside(1.205,1.385,q)*deck);c=mix(c,WOOD,inside(-.0055,.0055,vR.z)*(1.-inside(1.02,2.,q)));wax=deck*ss(1.0,.7,abs(x))*ss(.02,.07,w-z);`,
@@ -61,14 +53,11 @@ const DESIGN = {
   foil: `float q=x+.8*z*z;c=#e6e1d4;c=mix(c,#12606b,step(.44,q));c=mix(c,#e08a2a,inside(.395,.425,q));c=mix(c,#12606b,step(q,-.62));c=mix(c,#12606b,ss(.018,.018-aa,w-z));PAD(-.60,.375,w-.032,#2c4a50);`,
   boogie: `c=#22266f;c=mix(c,#1462c4,ss(.030,.030-aa,w-z));c=mix(c,#efe5cc,inside(.034,.040,w-z)*deck);c=mix(c,#efe5cc,step(.375,x));r_=1.;`,
   lounger: `float k=vW;vec3 pink=#e8357c,mango=#ee7f2c,ivory=#f3ead2;c=k<.5||k>3.5?pink:k<1.5||k>2.5?mango:ivory;float e=${(1.76 / 2).toFixed(2)}-abs(x);c=mix(c,ivory,inside(.115,.150,e)*step(.5,abs(k-2.)));c*=1.-.22*inside(.092,.095,e);r_=.32;thru=.45;`,
-  wing: ``,
 };
 // A rider's own art, laid on whatever hull they ride. H: half its length, q: distance to the nose with bands that bend round it.
 const ART = {
   ryan: k => `float H=${(SPEC[k].L / 2).toFixed(3)},u=(x+1.2*z*z)/H;vec3 red=#c22a1c;c=#101f3f;c=mix(c,#0d3c74,ss(.052,.052-aa,w-z));c=mix(c,#efe5cc,inside(.052,.057,w-z)*step(u,.60));c=mix(c,#efe5cc,inside(.625,.650,u));c=mix(c,#e6a623,inside(.690,.780,u));c=mix(c,red,step(.86,u));c=mix(c,red,inside(-.005,.005,vR.z)*step(u,.625));vec2 v=vec2(vR.z,x-H*.34)/.070;float r=length(v),K=fwidth(r)+1e-5,wv=v.y+.09*sin(v.x*3.4);c=mix(c,#efe5cc,deck*max(ss(1.+K,1.-K,r)*ss(-K,K,wv),max(ss(.065+K,.065-K,abs(wv+.24))*step(abs(v.x),1.16),max(ss(.06+K,.06-K,abs(wv+.48))*step(abs(v.x),.98),ss(.055+K,.055-K,abs(wv+.71))*step(abs(v.x),.78)))));${PADS[k] || 'wax=.45*deck*ss(.55,.40,u)*ss(-.9,-.7,u)*ss(.02,.05,w-z);'}`,
 };
-ART.eleanor = k => `float H=${(SPEC[k].L / 2).toFixed(3)},u=x/H-.9*z*z,S=step(0.,vR.z);vec3 rail=mix(#00cbca,#1462c4,S);c=#22266f;c=mix(c,#efe5cc,inside(.030,.0365,w-z));c=mix(c,rail,ss(.030,.030-aa,w-z));c=mix(c,#ed1364,inside(.44,.53,u));c=mix(c,#ffdf14,inside(.57,.66,u));c=mix(c,#efe5cc,step(.70,u));if(deck<.5){c=mix(#1462c4,#00cbca,.5+.5*sin(vR.z*28.));c=mix(c,#efe5cc,step(.70,u));}
-  vec2 v=vec2(vR.z,x+H*.10)/.085;float R=length(v),K=fwidth(R)+1e-5,an=atan(v.x,v.y),ray=ss(-.12,.12,cos(an*9.))*inside(1.18,1.52,R);c=mix(c,#ffdf14,deck*max(ss(1.+K,1.-K,R),ray));r_=1.;${PADS[k] && k !== 'short' ? PADS[k] : ''}`; // foam with a big sun on it
 ART.fabriel = k => `float H=${(SPEC[k].L / 2).toFixed(3)},u=(x-1.1*z*z)/H,duck=0.;vec3 ink=#0f1a2c,cob=#1c4fa8,red=#c0281f,bone=#efe5cc;c=#f2e4bd;c=mix(c,cob,ss(.044,.044-aa,w-z));c=mix(c,ink,ss(.026,.026-aa,w-z));c=mix(c,cob,inside(.665,.715,u));c=mix(c,bone,inside(.715,.74,u));c=mix(c,ink,inside(.74,.755,u));c=mix(c,red,step(.755,u));c=mix(c,cob,inside(-.80,-.755,u));c=mix(c,red,step(u,-.83));
   {vec2 v=vec2(-vR.z,H*.49-x)/min(.122,.56*${SPEC[k].half.toFixed(3)});float R=length(v),K=fwidth(R)+1e-5,an=atan(v.y,v.x),seg=abs(fract(an*10./6.28318)-.5);vec3 o=#dc4a08;o=mix(o,#f4dc98,ss(.90+K,.90-K,R));float cell=ss(.84+K,.84-K,R)*ss(.47+K,.47-K,seg)*ss(.05,.09,R);o=mix(o,mix(#e8660c,#f08414,step(.5,fract(floor(an*10./6.28318)*.5))),cell);
   vec2 b=(v-vec2(-.06,-.15))/vec2(.58,.27),h=(v-vec2(.36,.27))/vec2(.225,.215),n=(v-vec2(.31,.07))/vec2(.165,.30);float body=length(b)-1.,tail=max(max(-(v.x+.86),v.y-.10+.35*(v.x+.84)),max(v.x+.38,-(v.y+.03+.62*(v.x+.80))))*2.5,bill=max(max(v.x-.80,abs(v.y-.215+.10*(v.x-.5))-.075+.10*(v.x-.5)),.45-v.x)*3.,d=min(min(body,length(h)-1.),min(length(n)-1.,min(tail,bill)));float D=ss(K*2.,-K*2.,d);o=mix(o,ink,D);o=mix(o,#1d7f8c,ss(K*3.,-K*3.,abs(length((v-vec2(-.14,-.10))/vec2(.32,.17))-1.)-.16)*step(v.y,-.08)*D);o=mix(o,vec3(.95),ss(.040+K,.040-K,length(v-vec2(.42,.31))));o=mix(o,bone,ss(.024+K,.024-K,abs(v.y+.49+.03*sin(v.x*14.)))*step(abs(v.x+.08),.56));c=mix(c,o,deck*ss(1.+K,1.-K,R));}${PADS[k] || 'wax=.45*deck*ss(.10,-.05,u)*ss(-.75,-.6,u)*ss(.02,.05,w-z);'}`; // a duck on a slice of orange
@@ -88,22 +77,19 @@ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float no
 float inside(float a,float b,float x){float e=fwidth(x)+1e-5;return ss(a-e,a+e,x)*(1.-ss(b-e,b+e,x));}
 ${AIR}
 void main(){vec3 SC=uSunCol,SK=uSky,GR=uGround;light(vP,SC,SK,GR);vec3 N=normalize(vN),V=normalize(uEye-vP),c=#ddcba6;bool back=dot(N,V)<0.;if(back)N=-N;float x=vR.x,z=abs(vR.z),w=vW,aa=length(fwidth(vR))*.7+1e-5,deck=step(0.,vL.y),wax=0.,pad=0.,r_=0.,sh=1.,oc=1.,r=.13,f0=.04,thru=0.;if(uRider>.5){sh=shade(vP+N*.004,uSun);oc=near(vP,N);}
- if(vK==${HULL}){${art && kind !== 'wing' && kind !== 'lounger' ? ART[art](kind) : DESIGN[kind]}c=mix(c,c*.90+.07,wax*(.35+.65*ss(.3,.7,noise(vR.xz*70.))));r=mix(mix(.13,.55,wax*.8),.75,max(pad,r_*.62));f0=mix(.04,.02,pad);}
+ if(vK==${HULL}){${art && kind !== 'lounger' ? ART[art](kind) : DESIGN[kind]}c=mix(c,c*.90+.07,wax*(.35+.65*ss(.3,.7,noise(vR.xz*70.))));r=mix(mix(.13,.55,wax*.8),.75,max(pad,r_*.62));f0=mix(.04,.02,pad);}
  else if(vK==${FIN}){c=${art ? FINS[art] : kind === 'longboard' ? '#0e5b63' : kind === 'gun' ? '#16264a' : kind === 'tow' ? '#c23a1c' : '#d9822f'};r=.2;}
  else if(vK==${RUBBER}){c=#1b1e22;r=.6;f0=.03;}
  else if(vK==${CARBON}){vec2 t=vec2(vR.x,vR.y+vR.z)*160.;c=#15171a*(1.+.5*step(.5,fract(floor(t.x)*.5+floor(t.y)*.5))*ss(.004,.001,aa));r=.22;}
- else if(vK==${CLOTH}){float s=vR.z/${WING.half.toFixed(2)},a=abs(s),le=.80-.62*pow(a,2.3),te=-.80+.66*pow(a,2.6),t=(le-x)/max(le-te,.01);c=#e6dcc6;c=mix(c,#c8481f,ss(.26,.26-aa,t-.10*a));c=mix(c,#e0962a,inside(.275,.315,t-.10*a));c=mix(c,#12606b,ss(.72,.72+aa,a+.10*t));c=mix(c,PRINT(vR.zx/.9),inside(.13,.30,a)*inside(.34,.93,t));
-   c*=1.-.25*inside(-.004,.004,min(abs(a-.31),abs(a-.70))*${WING.half.toFixed(2)})-.18*ss(.012,.0,(1.-t)*(le-te));c*=.94+.06*noise(vR.xz*vec2(14.,5.));float wv=sin(z*38.)*ss(.7,1.,t)*.05;N=normalize(N+vec3(0,0,wv));r=.55;f0=.03;thru=.38;}
- else if(vK==${TUBE}){float a=abs(vR.z);c=a<.06&&x<.74?#e6dcc6:#1b2c4d;c=mix(c,#e0962a,inside(.60,.66,a)+inside(1.10,1.16,a));r=.4;}
  else if(vK==${REST}){float k=vW;vec3 pink=#e8357c,mango=#ee7f2c,ivory=#f3ead2;if(k<5.5){c=#f06f9c;c=mix(c,ivory,inside(.225,.245,z));vec2 v=vec2(vR.z,(vR.y-.235)*1.42)/.105;float R=length(v),K=fwidth(R)+1e-5,seg=abs(fract(atan(v.y,v.x)*8./6.28318)-.5);vec3 l=#2f9a2c;l=mix(l,ivory,ss(.90+K,.90-K,R));l=mix(l,#a9d62a,ss(.82+K,.82-K,R)*ss(.46+K,.46-K,seg)*ss(.06,.10,R));c=mix(c,l,ss(1.+K,1.-K,R));}
    else if(k<6.5){float a=z/.205;c=a<.3275?mango:a<.6575?ivory:pink;}else c=mix(pink,ivory,inside(.04,.07,x));r=.20;f0=.045;thru=.45;}
  else{c=#17191c;c*=.8+.3*step(.5,fract(vR.x*90.));r=.7;f0=.02;}
  vec3 L=reflect(-V,N);float nl=max(dot(N,uSun),0.),bl=max(-dot(N,uSun),0.),nh=max(dot(N,normalize(uSun+V)),0.),a=max(r*r*r*r,2e-4),d=nh*nh*(a-1.)+1.,F=f0+(1.-f0)*pow(1.-max(dot(N,V),0.),5.)*(1.-r);
  c=c*(SC*nl*sh+mix(GR,SK,.5+.5*N.y)*oc)+c*c*SC*bl*thru*1.6+SC*nl*sh*a/(3.14*d*d)*f0*.3+mix(GR,SK,ss(-.2,.3,L.y))*F*(1.-r*.9);
- if(vK!=${CLOTH}&&vK!=${TUBE})c=shore(c,vP,vR,SK*1.1+SC*(.26+.62*max(dot(N,uSun),0.)));c=far(c,vP,uEye);c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);o=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1);}`;
-export const boardMesh = kind => kind === 'wing' ? handWing() : SPEC[kind].raft ? raft(SPEC[kind]) : hull(SPEC[kind]);
+ c=shore(c,vP,vR,SK*1.1+SC*(.26+.62*max(dot(N,uSun),0.)));c=far(c,vP,uEye);c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);o=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1);}`;
+export const boardMesh = kind => kind === 'wing' ? wingMesh() : SPEC[kind].raft ? raft(SPEC[kind]) : hull(SPEC[kind]);
 // kind: 'longboard', 'short', 'gun', 'tow', 'foil' or 'wing'. shirt: the print its emblems follow (longboard, short and wing). draw(view, { p, q, rider }): rider is the figure whose shadow falls on it; draw that figure first.
-export function createBoard(gl, { kind = 'longboard', shirt = 'tapa', art = '' } = {}) { // art: the rider whose own board it is ('ryan'); others ride the boards above
+export function createBoard(gl, { kind = 'longboard', shirt = 'tapa', art = '' } = {}) { if (kind === 'wing') return createWing(gl, { art }); // art: the rider whose own board it is ('ryan'); others ride the boards above
   if (!Object.hasOwn(ART, art)) art = '';
   if (!Object.hasOwn(DESIGN, kind)) throw new Error('no such board: ' + kind);
   const m = boardMesh(kind), P = compile(gl, VS, paintCode(FS(kind, art))), n = m.n, N = new Float32Array(3 * n), v = new Float32Array(8 * n), V = i => m.pos.slice(3 * i, 3 * i + 3); for (let i = 0; i < m.tri.length; i += 3) { const [a, b, c] = m.tri.slice(i, i + 3), k = cross(sub(V(b), V(a)), sub(V(c), V(a))); for (const j of [a, b, c]) for (let e = 0; e < 3; e++) N[3 * j + e] += k[e]; } for (let i = 0; i < n; i++) { v.set(V(i), 8 * i); v.set(norm([...N.slice(3 * i, 3 * i + 3)]), 8 * i + 3); v.set(m.tag.slice(2 * i, 2 * i + 2), 8 * i + 6); }

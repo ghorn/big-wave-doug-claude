@@ -30,15 +30,15 @@ export const GAINS = ['rumble', 'body', 'wash', 'hiss', 'hum', 'wind', 'tube', '
 // One-off sounds: layers of [noise, filter, Hz from, Hz to, Q, rise s, fall s, peak]
 const SHOTS = {
   takeoff: [['white', 'bandpass', 350, 1300, 0.7, 0.22, 0.6, 1.7]],
-  land: [['red', 'lowpass', 190, 60, 0.8, 0.006, 0.3, 0.9], ['white', 'bandpass', 1500, 700, 0.6, 0.004, 0.3, 2.4]],
+  land: [['red', 'lowpass', 190, 60, 0.8, 0.006, 0.3, 1.5], ['white', 'bandpass', 1500, 700, 0.6, 0.004, 0.3, 3.8]],
   lip: [['red', 'lowpass', 340, 70, 0.7, 0.012, 1.3, 2.2], ['white', 'bandpass', 1200, 450, 0.5, 0.02, 1.2, 3]],
   spit: [['white', 'bandpass', 600, 2400, 0.5, 0.05, 1.1, 1.8], ['red', 'lowpass', 420, 160, 0.7, 0.03, 0.7, 0.8]],
-  fall: [['red', 'lowpass', 260, 70, 0.7, 0.01, 0.6, 1], ['white', 'bandpass', 900, 280, 0.5, 0.012, 0.9, 1.3]],
+  fall: [['red', 'lowpass', 260, 70, 0.7, 0.01, 0.6, 1.6], ['white', 'bandpass', 900, 280, 0.5, 0.012, 0.9, 2.1]],
   surface: [['white', 'bandpass', 600, 2400, 0.6, 0.03, 0.5, 0.7]],
   whitecap: [['white', 'bandpass', 1500, 800, 0.5, 0.09, 0.8, 0.45]],
   // the word after a fall: a deep soft blow, then the air going out of the picture; after a good end only a breath
   word: [['red', 'lowpass', 150, 42, 1.1, 0.014, 1.5, 2.0], ['red', 'bandpass', 330, 120, 0.8, 0.01, 0.7, 1.1], ['white', 'bandpass', 520, 170, 0.6, 0.12, 1.3, 0.5]],
-  good: [['white', 'bandpass', 420, 1500, 0.8, 0.16, 0.8, 0.9], ['red', 'lowpass', 120, 190, 0.9, 0.05, 0.6, 0.8]]
+  good: [['white', 'bandpass', 420, 1500, 0.8, 0.16, 0.8, 1.35], ['red', 'lowpass', 120, 190, 0.9, 0.05, 0.6, 1.2]]
 };
 export function noise(n, red, rate, seed = 7) { // a loop without a seam: its end is blended into its beginning
   const f = Math.floor(n / 8), x = new Float32Array(n + f), leak = Math.exp(-2 * Math.PI * 35 / rate); let q = seed, low = 0, sum = 0; for (let i = -2000; i < x.length; i++) { q = q * 16807 % 2147483647; const w = q / 1073741823.5 - 1; low = low * leak + w; if (i >= 0) x[i] = red ? low : w; }

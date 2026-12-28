@@ -227,17 +227,17 @@ ${SLAB_VS}${FRINGE_VS} if(uOuter.y>.5)resid*=1.-ss(L*3.,L*14.,pos.x-j.crest);
  gl_Position=uVP*vec4(pos,1);}
 `;
 export const WATER_ROWS = WATER_VS.replace('//ROWS', ROW_READ).replace('/*row*/rowOfZ(z)/**/', 'readRow(k)');
-import { SKY_FN } from './clouds.glsl.js'; export { SKY_FN };
+import { SKY_FN, CLOUD_FS, CLOUD_READ } from './clouds.glsl.js'; export { SKY_FN }; export const CLOUDS_FS = CLOUD_FS(NOISE);
 export const TONE = `
 vec3 tone(vec3 c){c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
-vec3 onFoam(vec3 s){return mix(s,dot(s,vec3(.3,.5,.2))*vec3(1.10,1.21,1.32),.75);} // the light of the sky as white water in shade gives it back: most of what falls there has been on sunlit foam, spray, cloud and sea before, so it is far less blue than the sky
+vec3 onFoam(vec3 s){return mix(s,dot(s,vec3(.3,.5,.2))*vec3(1.10,1.21,1.32),.75*smoothstep(-.1,.25,(s.b-s.r)/max(s.b,1e-3)));} // the light of the sky as white water in shade gives it back: most of what falls there has been on sunlit foam, spray, cloud and sea before, so it is far less blue than the sky
 `;
 export const SKY_VS = `#version 300 es
 in vec2 aP;out vec2 vP;void main(){vP=aP;gl_Position=vec4(aP,1.,1.);}`;
 export const SKY_FS = `#version 300 es
 precision highp float;in vec2 vP;out vec4 o;uniform mat4 uInv;uniform float uExp;uniform highp sampler2D uEnv;uniform vec3 uDeep,uScat,uFar; // uFar: height of the eye, distance and power of the haze over the water
-${NOISE}${SKY_FN}${TONE}${LAYER}
-void main(){vec4 a=uInv*vec4(vP,1,1);vec3 d=normalize(a.xyz/a.w);vec3 c=skyFull(d);float m=max(dot(d,uSun),0.);c+=uSunCol*exp(-7.*cloudK)*(1.-closed())*(6.*smoothstep(.99993,.99999,m)+.5*pow(m,1500.));if(d.y<-.002){float az=atan(d.z,d.x)*.15915494+.5;c=textureLod(uEnv,vec2(az,.50382),1.5).rgb;
+${NOISE}${SKY_FN}${CLOUD_READ}${TONE}${LAYER}
+void main(){vec4 a=uInv*vec4(vP,1,1);vec3 d=normalize(a.xyz/a.w);vec3 c=cloudsRead(d,skyBase(d));float m=max(dot(d,uSun),0.);c+=uSunCol*exp(-7.*cloudK)*(1.-closed())*(6.*smoothstep(.99993,.99999,m)+.5*pow(m,1500.));if(d.y<-.002){float az=atan(d.z,d.x)*.15915494+.5;c=textureLod(uEnv,vec2(az,.50382),1.5).rgb;
  if(uFar.x>0.){vec3 light=mix(uHor,uZen,.45)+uSunCol*(.35+.65*max(uSun.y,0.));float F=.02+.255*pow(1.+d.y,2.62);
   c=mix(mix(uDeep*(.35+light)+uScat*light*.07,textureLod(uEnv,vec2(az,asin(min(-d.y,1.))*.31830989+.5),5.6).rgb,F),c,1.-exp(-pow(uFar.x/-d.y*layer(0.,uFar.x,150.)/uFar.y,uFar.z)));}}
  o=vec4(tone(c),1);}`; // past the end of the water, and where two strips of it do not quite meet: a flat rough sea as WATER_FS would draw it, in the same haze. The sun's disc is seen through the cloud in front of it: a thick one leaves only the glow
@@ -324,11 +324,11 @@ vec3 env(vec3 d,float lod){return textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.
 vec3 envUp(vec3 d,float lod){vec3 c=env(d,lod);float w=ss(.80,.975,d.y);if(w>0.)c=mix(c,.25*(c+env(vec3(-d.x,d.y,-d.z),lod)+env(vec3(-d.z,d.y,d.x),lod)+env(vec3(d.z,d.y,-d.x),lod)),w);return c;} // straight up all directions meet in one point, but the blurred map has a colour for each: a hard line down a steep face
 void main(){
 /*rim*/${FRINGE_FS}/*rim*/ vec3 gx=dFdx(vPos),gy=dFdy(vPos);vec4 qx=dFdx(vQ),qy=dFdy(vQ);vec2 ux=dFdx(vUV.xy),uy=dFdy(vUV.xy); // gradients taken outside the branches below
- vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec3 N=normalize(vN);
+ vec3 V=uEye-vPos;float dist=length(V);V/=dist;if(gl_FragCoord.w<=0.){V=-V;dist=1e5;}vec3 N=normalize(vN); // w: where one of four samples catches the last of the water, the middle of the pixel is past the horizon and its point behind the eye. Without haze that was a dark line along the sky
  // relief: short steep waves on the crest and face, see src/relief.js. What a pixel cannot show of them is left as roughness (relo)
  vec2 lx=dFdx(vUV.zy),ly=dFdy(vUV.zy);vec4 re=vec4(0);vec3 Nw=N;float relo=0.;if(IF_RELIEF&&vC.x+vC.y>.002){re=relShade(vUV.zy,lx,ly,vC);vec3 g=re.x*vL+re.y*(vec3(0,0,1)-N*N.z);float s0=dot(N,V);N=normalize(N*max(1.+g.y,.2)-g*N.y);if(s0>0.){float s=dot(N,V),k=.3*min(s0,1.);if(s<s0)N=normalize(N+V*(.5*(s+sqrt(s*s+k*k))-s)*ss(s0,s0-.3,s));}relo=(vC.x+vC.y)*ss(.3,4.,max(length(lx),length(ly)));}
- // Winding tells the two sides of the lip apart; billows fold over themselves, so whitewater is always seen from outside.
- bool back=gl_FrontFacing&&vK.w<.02&&vS.x>CREST&&vS.x<176.&&vS.z>-1.;{float s=back?-1.:1.;N=normalize(N+V*s*max(0.,.06-s*dot(N,V)));}
+ // Winding tells the two sides of the lip apart; billows fold over themselves, so whitewater is always seen from outside. A sliver of the mesh can lie the wrong way round, and was a dark dot: the surface itself has to face away as well.
+ bool back=gl_FrontFacing&&vK.w<.02&&vS.x>CREST&&vS.x<176.&&vS.z>-1.&&dot(N,V)<.5;{float s=back?-1.:1.;N=normalize(N+V*s*max(0.,.06-s*dot(N,V)));}
  float lk=1./sqrt(uM.z/10.);vec2 uv=vUV.xy;float t=uT.x,pn=ss(.22,.68,.65*vQ.w+.35*vUV.w);
  // slopes ride with the water, so ripples are drawn up the face. d1: the ripples a board feels, on the label (vUV.z) of a wave and on x between waves. d2, d3: finer still, for the light only
  vec2 r2=vec2(uRr.x*vPos.x+uRr.y*uv.y-uRr.z,uRr.x*uv.y-uRr.y*vPos.x),r2x=dFdx(r2),r2y=dFdy(r2);
@@ -369,12 +369,12 @@ ${SLAB_FACE} vec2 wk=vec2(0);float wfoam=0.;
  body=mix(body,(uScat*1.5+vec3(.05,.07,.07))*light,.42*ss(.05,.8,vF.x)*pn);
  // ---- the thrown curtain: pale and clear at the top, falling water in upright streaks further down, white at its torn edge. The face behind it is dark glass. docs/SPIT.md
  float cu=uCurtain>0.?uCurtain*ss(CREST,CREST+12.,vS.x)*(1.-ss(TIP+4.,TIP+12.,vS.x))*ss(-.4,.3,vS.z)*(1.-ss(1.2,2.4,vS.y)):0.,fall=ss(CREST+4.,TIP-2.,vS.x);
- if(cu>.004){float l=dot(body,vec3(.25,.45,.30));body=mix(body,vec3(.88,1.05,1.07)*l*1.45,.62*cu);}
+ if(cu>.004){vec3 g=(uScat*vec3(3.4,2.9,2.5)+.006)*exp(-uAbs*mix(.5,1.8,d2.b))*(.40+.25*fall+.75*ss(.25,.75,.5*d2.b+.5*d1.b))*(skyA*.95+uSunCol*(.34+.5*vs*vs));g=mix(g,vec3(dot(g,vec3(.25,.45,.30))),.22);g/=1.+1.1*max(g.g,g.b);body=mix(body,g,.85*min(1.,1.5*cu));} // a sheet a hand or an arm thick: what comes through it is the light behind, in the colour of the water, stronger towards the sun
  // ---- reflection
  vec3 R=reflect(-V,n),Rb=reflect(-V,normalize(mix(Nw*(back?-1.:1.),n,mix(.3,.1,ss(0.,.1,vC.x+vC.y)))));float tr=atan(Rb.y,Rb.x);if(tr<-1.5708)tr+=6.28319; // what hides the sky is the wave, not the next ripple, which mirrors the sky itself
- float ro=ss(lo-.24,lo+.02,tr)*(1.-ss(hi-.02,hi+.24,tr));ro=mix(1.,ro,ss(.12,.75,length(Rb.xy))*.9*(1.-ss(8.,25.,dist/uM.z)));
+ float ro=ss(lo-.24,lo+.02,tr)*(1.-ss(hi-.02,hi+.24,tr));ro=mix(1.,ro,ss(.12,.75,length(Rb.xy))*.9*(1.-ss(8.,25.,dist/uM.z))*ss(-2.6,-1.,vS.z)); // only a wave about to throw has a lip that hides anything: without the last factor the crest of a coming swell showed as a dark rope
  float sig=mix(.13,.24,clamp(dist/(28.*uM.z),0.,1.))+.004*uM.w+clamp(.05*(air.x-1.),-.04,.05)+.35*relo;sig*=1.-.32*seen;vec3 nf=normalize(mix(N*(back?-1.:1.),n,uSl.z>0.?.92:.65+.3*seen)); // ripples that are drawn lean the mirror themselves: counted a second time in sig they left the water near the eye flat, as if painted
- float F=.02+.98*pow(1.-clamp(dot(nf,V),0.,1.),5.*exp(-2.69*sig))/(1.+22.7*pow(sig,1.5));
+ float F=(.02+.98*pow(1.-clamp(dot(nf,V),0.,1.),5.*exp(-2.69*sig))/(1.+22.7*pow(sig,1.5)))*(1.-.65*min(1.,1.5*cu)); // falling water is drawn out and torn, no mirror: with the sky in it the lip was a grey cloth
  vec3 Re=normalize(R+uThru.w*2.5*sig*pow(1.-clamp(dot(nf,V),0.,1.),2.)*nf); // at a glancing look the ripples seen are those leaning to the eye, and they mirror higher, darker sky
  vec3 rs=envUp(vec3(Re.x,abs(Re.y)+.01,Re.z),4.7+.9*clamp(dist/(30.*uM.z),0.,1.));if(R.y<0.)rs=mix(rs,uDeep*2.+uScat*.4*light,ss(0.,-.25,R.y));
  ro*=1.-roofed*ss(-.85,.15,R.z*vD);vec3 inner=mix(uScat*(.55*skyA+.5*uSunCol*trans)+uDeep,uDeep+thru*(.10+.12*ss(-.2,.7,R.x)+(uSl.x>0.?.4:.2)*cv),roofed);vec3 refl=mix(inner,rs,ro)*(1.-.62*shade)*(1.-.6*roof)*max(0.,1.+streak);
@@ -397,7 +397,7 @@ ${SLAB_FACE} vec2 wk=vec2(0);float wfoam=0.;
   foam=max(foam,cu*(.06*(1.-fall)+.52*ss(-.06,.26,s)*ss(-.2,.35,fall)*(.15+1.1*bunch)+.62*(.35+.65*bunch)*ss(.52-.62*fall*fall,.80-.55*fall*fall,s+.38*fall)));}
 ${SLAB_LIP}${CURTAIN_LIP}
  if(uCurtain>0.&&uT.w<.5&&vS.z<.5&&vS.y<1.2){float g=.5+.22*sin(.31*uv.y+1.7*sin(.083*uv.y))+.2*sin(.97*uv.y+2.),n=.6*d2.b+.4*d1.b+.30*(g-.5),e=(vS.x-CREST-1.-7.*(d2.x-.5))/2.6; // the crest before it throws: a thin line where the wind and the bend first break the skin, here and there
-  foam=max(foam,.92*exp(-e*e)*ss(-1.,-.2,vS.z)*(1.-ss(.05,.5,vS.z))*ss(.49,.62,n+.10*ss(-1.,0.,vS.z)));}
+  foam=max(foam,.92*exp(-e*e)*ss(-2.6,-1.6,vS.z)*(1.-ss(.05,.5,vS.z))*ss(.49,.62,n-.03+.13*ss(-2.,0.,vS.z)));}
  if(vE>.0)foam=max(foam,mix(.80,.98,f2.a)*ss(.0,.3,vE+.9*(f2.a-.5))*ss(-.02,.12,vS.z)); // what is torn off is white
  foam=max(foam,ss(.25,.8,wfoam*(.5+f2.r)));if(air.y+air.z>.03){float th=1.-.72*air.y,far=ss(120.,600.,dist);foam=max(foam,max(mix(ss(th-.14,th+.26,lace)*ss(0.,.12,air.y)*mix(.34,.80,air.y*air.y),air.y*.55,far),mix(ss(.35,.80,air.z*1.1+.9*(lace-.55)),air.z*.8,far)));}if(tear>.03){float th=1.05-1.15*tear;foam=max(foam,.97*ss(th-.1,th+.22,.45*f1.r+.4*f2.r+.3*f3.r));}foam=max(foam,air.w);
  float grey=0.;if(vH>.01){grey=ss(.42-.6*vH,1.05-.6*vH,.40*f1.b+.35*pn+.25*f2.b)*ss(0.,.3,vH)*(1.-.7*face);foam=max(foam,grey*(.24+.50*ss(.15,.80,f2.r*.7+f1.r*.5)+.20*f3.r));} // the grey skin of old foam, with dark windows in it
@@ -417,10 +417,11 @@ ${SLAB_LIP}${CURTAIN_LIP}
  float all=max(foam,thick);
  if(all>.004){
   vec3 Nb=N*(back?-1.:1.),Ts=normalize(vT-Nb*dot(vT,Nb)+vec3(1e-5,0,0)),Zs=normalize(vec3(0,0,1)-Nb*Nb.z);vec3 fn=normalize(Nb-(G1-Nb*dot(G1,Nb))*uM.z*mix(.024,.018,uT.w)*thick-(lb.y*Ts+lb.x*Zs));
-  float sl2=dot(fn,uSun),fd2=ss(-.45,1.,sl2),ao=mix(1.,mix(mix(uSl.x>0.?.62:.40,.60,uT.w),1.08,crag),thick)*(.36+.64*lb.z),low=mix(1.,(.46+.54*ss(-.02,.36,vS.w+.3*(vF.z-.4)))*(.70+.40*ss(.1,.7,vF.z)),uT.w*thick*ss(.1,.6,vS.y)); // Nazare: the lit side of the wall is its top and the heads of the lumps; below and between them it is in blue-grey shade
+  if(vS.x>143.&&vS.x<172.)crag=mix(crag,.9,.6*thick*ss(143.,147.,vS.x)*(1.-ss(164.,172.,vS.x))*(1.-ss(.6,1.2,vS.y)));float sl2=dot(fn,uSun),fd2=ss(-.45,1.,sl2),ao=mix(1.,mix(mix(uSl.x>0.?.62:.40,.60,uT.w),1.08,crag),thick)*(.36+.64*lb.z),low=mix(1.,(.46+.54*ss(-.02,.36,vS.w+.3*(vF.z-.4)))*(.70+.40*ss(.1,.7,vF.z)),uT.w*thick*ss(.1,.6,vS.y)); // Nazare: the lit side of the wall is its top and the heads of the lumps; below and between them it is in blue-grey shade
   float hid=thick*ss(143.,147.,vS.x)*(1.-ss(164.,172.,vS.x))*ss(.60,1.10,vS.y)*(1.-ss(3.4,4.8,vS.y));ao*=1.-hid*(.34-.30*ss(.10,.50,vS.w));low*=1.-.35*hid; // behind the crowd of src/crowd.js: what is seen between its heads is a hollow, in shade
   float lipf=max(ss(.05,.4,vF.y),uT.w<.5&&vS.x<CAVE&&vS.x>CREST&&vS.z>0.?body2:0.);rq=min(rq,1.-.8*body2*ss(TIP,TIP+2.,vS.x)*(1.-ss(CAVE-24.,CAVE-4.,vS.x)));float inn=lipf*max(back?1.:0.,ss(TIP,TIP+2.,vS.x))*(1.-ss(.3,1.,vS.y)),ambF=mix(amb,max(amb,.62),ss(.0,.5,vS.y));ambF=mix(mix(ambF,.25*amb,cv),mix(1.15,.34+.50*(1.-rq),inn),max(lipf,.45*uT.w*thick));vec3 wet=mix(uScat*.9+vec3(.42,.50,.52),vec3(.92,.94,.95),mix(1.,ss(-.75,.45,hgt),thick*(uSl.x>0.?.35:1.))); // hollows show the water between the bubbles; under Mavericks' heavy lip the foam is too thick for that
-  vec3 fc=wet*((uSl.x>0.?skyA*mix(mix(vec3(2.55,2.4,2.2),vec3(2.6,2.42,2.16),thick),vec3(1.5),lipf):onFoam(skyA)*1.10+uSunCol*.10*thick*(1.-cv)*(1.-inn))*ambF*(.55+.45*fn.y)*ao+uSunCol*sunv*(1.-cv)*.88*fd2*mix(1.,mix(.25,1.22,crag),thick)*(.36+.64*lb.z)*low+(uSl.x>0.?thru*1.3*(1.+.9*ao):mix(uThru.rgb,vec3(dot(uThru.rgb,vec3(.3,.5,.2))),.6)*(.3+.35*ao))*cv)*mix(1.,low,.5)+uScat*.14*light+lipf*uSunCol*(.05+.05*uT.w+.16*mix(f3.g,f2.a,inn))+uT.w*thick*low*uSunCol*(.10+.07*hgt);
+  vec3 hr=env(normalize(vec3(V.x,.22,V.z)+vec3(uSun.x,.22,uSun.z)),6.);hr/=max(dot(hr,vec3(.3,.5,.2)),1e-3);hr=mix(hr,vec3(1.),.5);float warm=1.-ss(-.05,.13,(hr.b-hr.r)/max(hr.b,1e-3));vec3 skyF=mix(skyA,hr*dot(skyA,vec3(.3,.5,.2)),warm); // at sunset the sky is not the colour of uHor and uZen: foam takes it from the sky as it is drawn
+  vec3 fc=wet*((uSl.x>0.?mix(skyA*mix(vec3(2.55,2.4,2.2),vec3(2.6,2.42,2.16),thick),skyF*2.4,warm)*(1.-lipf)+skyF*1.5*lipf:onFoam(skyF)*1.10+uSunCol*.10*thick*(1.-cv)*(1.-inn))*ambF*(.55+.45*fn.y)*ao+uSunCol*sunv*(1.-cv)*.88*fd2*mix(1.,mix(.25,1.22,crag),thick)*(.36+.64*lb.z)*low+(uSl.x>0.?thru*1.3*(1.+.9*ao):mix(uThru.rgb,vec3(dot(uThru.rgb,vec3(.3,.5,.2))),.6)*(.3+.35*ao))*cv)*mix(1.,low,.5)+uScat*.14*light+lipf*uSunCol*(.05+.05*uT.w+.16*mix(f3.g,f2.a,inn))+uT.w*thick*low*uSunCol*(.10+.07*hgt);
   fc=mix(fc,dot(fc,vec3(.3,.5,.2))*vec3(.86,.99,1.06)*(.70+.45*lb.z)+uScat*.35*light*lb.z+uSunCol*(1.-rq)*(.05+.22*pow(vs,3.)),inn); if(mass>0.)fc=mix(fc,dot(fc,vec3(.3,.5,.2))*vec3(1.12,1.14,1.14),.75*mass*(1.-inn)); // the side turned to the tube: in shade, lit by water, and through where it is thin
   if(uSl.x>0.)fc=mix(fc,env(-V,3.),.55*lipf*pow(1.-clamp(abs(dot(Nb,V)),0.,1.),3.));
   if(uSl.x>0.)fc=mix(fc,dot(fc,vec3(.3,.5,.2))*vec3(.98,1.,1.03)*(.72+.42*lb.z),lipf*(1.-inn))*mix(1.,(.42+.58*vE)*(.45+.75*lb.z),inn); // under it: darker the further in
@@ -437,6 +438,7 @@ export const WATER_BODY_FS = WATER_FS.replace(/\/\*rim\*\/[^]*\/\*rim\*\//, ' fl
 // Spray is stateless too: every particle's launch time and launch point come from the same break clock.
 // One particle: id and the cell along the wave it starts from. Leaves where it is and its radius (0: not to be seen) in gP, in gA its axis times its stretch, how far it is ahead of where the lip lands (in L; 9: does not matter) and its crispness, colour in vC. gL: the height unit.
 const GRAIN = `uniform vec3 uRight,uUp,uEye,uSun;uniform vec4 uP;uniform vec2 uAir; // z0 z1 wind count | wind out to sea and along the shore, m/s
+uniform float uVeil; // above 0: the offshore veil is the main spray of this break (breaks.js, veil), made of streaks of mist (src/spindrift.js), this strong
 uniform vec4 uK; // first id, first z cell, ids per cell, kind selector
 vec4 gP,gA;float gL;
 void grain(float id,float cell){gL=uW[1].y;
@@ -444,9 +446,9 @@ void grain(float id,float cell){gL=uW[1].y;
  vec4 w=uW[1],v=uV[1];float L=w.y,z=mix(uP.x,uP.y,(cell+h.x)/32.),kind=uK.w,sp=sqrt(9.81*L);
  vec4 save=w;J j=clockLite(1,z);gP=gA=vC=vec4(0);
  if(j.open>.42||abs(j.amp)<.01)return;
- float te;int col;vec3 v0;float life,size,al,drag,crisp=0.;bool thread=false; // thread: drops torn off the rim of a heavy lip, falling with it
+ float te;int col;vec3 v0;float life,size,al,drag,crisp=0.;bool thread=false,mist=kind>.15&&kind<.34; // thread: drops torn off the rim of a heavy lip, falling with it
  float hw=uAir.x;
- if(kind<.34){te=mix(-.35,v.z*1.05,g.x);col=int(TIP)-2;v0=vec3(-.20*sp-hw*.55,(.18+.38*h.y)*sp,(g.y-.5)*.12*sp)*1.;life=1.1+1.6*h.z;size=.012+.026*h.z*h.z;al=.62*(.45+uP.z/11.);drag=1.3;size*=.5;crisp=.35;if(uB2.x>0.){size=.05+.10*h.z*h.z;al*=.30;}if(uSl.x>0.&&g.w<.55){thread=true;te=mix(-.05,v.z,g.x);col=int(TIP)-3+int(4.*g.z);v0=(vec3(h.y,h.z,g.y)-vec3(.45,.6,.5))*.14*sp;size=.010+.030*h.w*h.w;al=.9;drag=.35;life=.45+.7*g.z;crisp=1.;}} // single drops: the body of it is src/veil.glsl.js
+ if(kind<.34){te=mix(-.35,v.z*1.05,g.x);col=int(TIP)-2;v0=vec3(-.20*sp-hw*.55,(.18+.38*h.y)*sp,(g.y-.5)*.12*sp)*1.;life=1.1+1.6*h.z;size=.012+.026*h.z*h.z;al=.62*(.45+uP.z/11.);drag=1.3;size*=uVeil>0.?.22:.5;crisp=.35;if(mist){te=mix(-1.7,v.z+1.2,g.x);col=te>.3?int(CREST):int(TIP)-2;float b=vn2(vec2(z*.5/L,te*.7+v.y*3.));v0=vec3((.02+.30*h.y)*sp,(.06+.80*h.w*h.w+.55*b)*sp*mix(.6,1.1,uVeil),(g.y-.5)*.10*sp);life=1.2+1.3*h.z;size=.12+.13*g.z*g.z;al=1.05*uVeil*ss(-.05,.5,b+.35*ss(-.8,.2,te));drag=1.1;crisp=.12;}if(uB2.x>0.){size=.05+.10*h.z*h.z;al*=.30;}if(uSl.x>0.&&g.w<.55){thread=true;te=mix(-.05,v.z,g.x);col=int(TIP)-3+int(4.*g.z);v0=(vec3(h.y,h.z,g.y)-vec3(.45,.6,.5))*.14*sp;size=.010+.030*h.w*h.w;al=.9;drag=.35;life=.45+.7*g.z;crisp=1.;}} // single drops: the body of it is src/veil.glsl.js
  else if(kind<.74){ // landing: a third goes up as a tall curtain just after touchdown, the rest is thrown ahead; both leave from in front of the contact line
   float burst=.40+1.15*vn2(vec2(z*2.6/L,v.y+9.));bool up=g.y<(uSl.x>0.?.64:.40);te=v.z+mix(-.04,up?(uSl.x>0.?.95:.45):1.4,g.x*g.x);col=int(CAVE)+19+int(6.*h.w*h.w);
   v0=up?vec3((.10+.40*h.y)*sp,(.45+.85*h.z)*sp*burst,(g.w-.5)*.30*sp):vec3((.10+.85*h.y)*sp,(.25+1.05*h.z*h.z)*sp*burst,(g.w-.5)*.5*sp);
@@ -457,12 +459,12 @@ void grain(float id,float cell){gL=uW[1].y;
  float row=rowOf(te,v.z);vec4 a=atlas0(col,row,j.m);float xm=blendXY(META,row,j.m).x;
  vec3 p0=vec3(j.xr+L*(xm+a.x),L*j.amp*a.y,z);if(thread)p0.xy+=normalize(a.zw+1e-4)*L*.10*g.y;
  v0.xy+=a.zw*sp*(thread?vec2(1):vec2(.55,kind<.34?.2:.0));
- float k=drag/sqrt(L/10.),ek=exp(-k*age),e=(1.-ek)/k;vec3 vt=vec3(-hw*.8,-9.81/k*.55,uAir.y*.8);if(kind<.34)vt.y=-.9;vec3 p=p0+vt*age+(v0-vt)*e,vel=vt+(v0-vt)*ek;
+ float k=drag/sqrt(L/10.),ek=exp(-k*age),e=(1.-ek)/k;vec3 vt=vec3(-hw*.8,-9.81/k*.55,uAir.y*.8);if(kind<.34)vt.y=mist?-.5:-.9;vec3 p=p0+vt*age+(v0-vt)*e,vel=vt+(v0-vt)*ek;
  float q=age/life;float r=L*size*pow(L/10.,-.2)*(.55+1.9*q)*1.15;p.y+=(thread?0.:crisp)*.6*r;if(p.y<-.5*r)return;
- float near=ss(.6*r,3.*r,length(p-uEye));vC=vec4(al*ss(0.,.07,q)*(1.-q)*(1.-q)*(1.-ss(.1,.42,j.open))*near,h.y,g.z,.62+.38*ss(0.,.35*L,p.y));
+ float near=ss(.6*r,3.*r,length(p-uEye));vC=vec4(al*ss(0.,.07,q)*(1.-q)*(mist?1.:1.-q)*(1.-ss(.1,.42,j.open))*near,h.y,g.z,.62+.38*ss(0.,.35*L,p.y));
  if(uSl.x>0.&&!thread&&kind>.34)vC.x*=mix(.25,1.,ss(.16*L,.46*L,p.y)); // Mavericks: the splash is a wall that grows out of the foot of the lip. Mist in front of it would hide where the two meet
  if(vC.x<.012)return;
- vec2 d=vec2(dot(vel,uRight),dot(vel,uUp));float vl=length(d),an=h.z*6.28+q*1.5;vec2 ax=mix(vec2(cos(an),sin(an)),d/max(vl,.01),step(.01,crisp));float st=1.+crisp*.9*ss(.05,.6,vl/sp); // thrown water draws out along its path
+ vec2 d=vec2(dot(vel,uRight),dot(vel,uUp));float vl=length(d),an=h.z*6.28+q*1.5;vec2 ax=mix(vec2(cos(an),sin(an)),d/max(vl,.01),step(.01,crisp));float st=1.+(mist?1.1:crisp*.9)*ss(.05,.6,vl/sp); // thrown water draws out along its path
  float in0=9.;if(uSl.x>0.&&kind>.34&&kind<.74){float n=rowOf(j.te,v.z);in0=(p.x-j.xr)/L-blendXY(META,n,j.m).x-atlas0(int(CAVE)+19,n,j.m).x+.2*ss(.2,.5,j.te-v.z);}
  gP=vec4(p,r);gA=vec4(ax*st,in0,crisp);}
 `, CORNER = `void corner(){if(gP.w<=0.){gl_Position=vec4(2,2,2,1);vQ=vC=vec4(0);vI=vec2(9);return;}

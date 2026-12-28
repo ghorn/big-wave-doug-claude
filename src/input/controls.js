@@ -2,7 +2,7 @@
 import { neutral, bound, KEYS, mix, wrap } from './intent.js'; import { SCHEMES, turned, flies } from './schemes.js'; import { Assist, PRESETS } from './assist.js'; import { ease } from './balance.js'; import { fit } from './fit.js';
 export const BLEND = 0.25; // seconds from one scheme to another
 export class Controls {
-  constructor({ scheme = 'one', assist = 'learn', swap = false, stance = 1, rise = true, gas = true, real = false } = {}) { this.real = real; this.grip = {}; this.intent = neutral(); this.prev = neutral(); this.memory = {}; this.t = 1; this.swap = swap; this.stance = stance; this.rise = rise; this.gas = gas; this.preset = assist; this.scheme = scheme; this.assist = new Assist(this.dials()); }
+  constructor({ scheme = 'one', assist = 'learn', swap = false, stance = 1, rise = false, gas = true, real = false } = {}) { this.real = real; this.grip = {}; this.intent = neutral(); this.prev = neutral(); this.memory = {}; this.t = 1; this.swap = swap; this.stance = stance; this.rise = rise; this.gas = gas; this.preset = assist; this.scheme = scheme; this.assist = new Assist(this.dials()); }
   dials() { const o = this.own ?? PRESETS[this.preset], p = this.real && this.foil && o.foil ? { ...o, ...o.foil } : o, s = SCHEMES[this.scheme], f = this.real && s.tuned || s.assist, d = f ? f(p) : p; return this.real && !this.own ? { ...d, S: p.T } : d; }
   custom(d) { this.own = d; this.assist.set(this.dials()); }
   use({ scheme = this.scheme, assist } = {}, instant = false) {

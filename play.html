@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Big Wave Doug"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="src/play/play.css"><link rel="stylesheet" href="src/play/hints.css"><link rel="stylesheet" href="src/play/instruments.css"><link rel="stylesheet" href="src/play/after.css"><link rel="stylesheet" href="src/life/verdict.css">
+<link rel="stylesheet" href="src/play/play.css"><link rel="stylesheet" href="src/play/hints.css"><link rel="stylesheet" href="src/play/instruments.css"><link rel="stylesheet" href="src/play/after.css"><link rel="stylesheet" href="src/life/verdict.css"><link rel="stylesheet" href="src/play/menu.css">
 </head>
 <body data-state="load">
 <canvas id="gl" role="img" aria-label="The wave and the rider"></canvas>
@@ -18,20 +18,19 @@
 <div id="hud">
   <p id="speed" role="button" aria-label="Speed. Tap for more or fewer instruments"><b id="kmh">0</b> <span id="unit">km/h</span> <span id="breeze"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l6 9h-4v11h-4V11H6z"/></svg><span id="knots"></span></span></p>
   <p id="lip" aria-hidden="true"></p>
-  <div id="tools"><button id="view" class="btn" type="button" aria-label="Change the view">View</button><button id="pause" class="btn" type="button" aria-label="Pause"><i></i><i></i></button></div>
+  <div id="tools"><span id="viewName" role="status"></span><button id="view" class="btn" type="button" aria-label="Change the view">View</button><button id="pause" class="btn" type="button" aria-label="Pause"><i></i><i></i></button></div>
   <p id="hint" role="status"></p>
 </div>
 <main id="home" class="sheet">
-  <h1>Pick your ride</h1>
-  <div id="riders" role="group" aria-label="Rider"></div>
-  <div id="kinds" class="seg" role="group" aria-label="Vehicle"></div>
-  <div id="starts" class="seg small" role="group" aria-label="Start"></div>
-  <div id="places" role="group" aria-label="Place"></div>
-  <label class="row" id="sizeRow"><span id="sizeName">Wave size</span> <output id="sizeOut"></output><input id="size" type="range"></label>
-  <label class="row" id="windRow">Wind <output id="windOut"></output><input id="wind" type="range"></label>
-  <p class="links"><button class="link sound" type="button"></button><button id="toLab" class="link" type="button">Wave Lab</button></p>
-  <button id="update" class="btn" type="button" hidden>New version ready. Tap to update</button>
-  <div class="foot"><button id="optHome" class="btn" type="button">Options</button><button id="go" class="btn go" type="button">Ride</button></div>
+  <div class="steps">
+    <section class="step" data-step="place"><div id="waters" class="seg" role="group" aria-label="Water"></div><div id="places" class="cards" role="group" aria-label="Place"></div><p id="needs" class="quiet"></p><label class="row" id="sizeRow"><span id="sizeName">Wave size</span> <output id="sizeOut"></output><input id="size" type="range"></label></section>
+    <section class="step" data-step="rider"><div id="riders" class="cards tall" role="group" aria-label="Rider"></div></section>
+    <section class="step" data-step="gear"><div id="kinds" class="cards" role="group" aria-label="Board"></div><p id="own" class="quiet"></p></section>
+    <section class="step" data-step="start"><div id="starts" class="cards" role="group" aria-label="Start"></div></section>
+    <section class="step" data-step="sky"><label class="row" id="windRow">Wind <output id="windOut"></output><input id="wind" type="range"></label><h3>Time of day</h3><div id="lights" class="chips" role="group" aria-label="Time of day"></div><h3>Sky</h3><div id="weathers" class="chips" role="group" aria-label="Sky"></div></section>
+  </div>
+  <nav id="steps" aria-label="Set up your ride"></nav>
+  <div class="foot"><button id="toTitle" class="btn" type="button">Back</button><button id="optHome" class="btn" type="button">Options</button><button id="go" class="btn go" type="button">Ride</button></div>
 </main>
 <section id="ready" class="sheet">
   <h2 id="waveName"></h2><p id="way"></p>
@@ -42,15 +41,12 @@
 </section>
 <section id="paused" class="sheet" role="dialog" aria-label="Paused">
   <h2>Paused</h2>
-  <button id="resume" class="btn go" type="button">Continue</button>
+  <button id="resume" class="btn go" type="button">Resume</button>
   <div id="ins-row" role="group" aria-label="Instruments"></div>
-  <button id="again" class="btn" type="button">Same wave again</button>
-  <button id="optPause" class="btn" type="button">Options</button>
-  <button id="insOpen" class="btn" type="button">Units and more</button>
-  <button id="toHome" class="btn" type="button">Change ride</button>
-  <p class="links"><button class="link sound" type="button"></button><button id="pauseLab" class="link" type="button">Wave Lab</button></p>
+  <div class="pair four"><button id="again" class="btn" type="button">Restart</button><button id="toHome" class="btn" type="button">Change setup</button><button id="pauseFilm" class="btn" type="button">Replay</button><button id="howTo" class="btn" type="button">How to play</button></div>
+  <div class="slots"><div id="slot-controls"></div><div id="slot-instruments"></div><div id="slot-arrows"></div><div id="slot-graphics"></div></div>
+  <p class="links"><button class="link sound" type="button"></button><button id="pauseLab" class="link" type="button">Wave Lab</button><button id="quit" class="link" type="button">Quit</button></p>
 </section>
-<section id="ins-sheet" class="sheet" role="dialog" aria-label="Instruments"><div id="ins-switches"></div><div class="foot"><button id="insDone" class="btn go" type="button">Done</button></div></section>
 <section id="options" class="sheet" role="dialog" aria-label="Options">
   <h2>Steering</h2>
   <div id="schemes" role="group" aria-label="Way to steer"></div>
@@ -58,9 +54,7 @@
   <h3>Balance</h3>
   <div id="assists" class="seg small" role="group" aria-label="How much he balances by himself"></div><p id="assistLine"></p>
   <div class="pair"><button id="hints" class="btn" type="button"></button><button id="swap" class="btn" type="button">Swap thumbs</button><button id="rise" class="btn" type="button"></button><button id="gas" class="btn" type="button"></button></div>
-  <h3>Time of day</h3>
-  <div id="hour" class="gfx"></div>
-  <details id="gfx"><summary>Graphics</summary><div id="graphics"></div></details>
+  <button id="gfx" class="btn" type="button">Graphics</button>
   <button id="measure" class="btn" type="button">Measure this device</button>
   <p class="quiet">Nothing to hear? Silent mode on the phone turns the game off too.</p>
   <details id="credits"><summary>Credits for maps and land</summary><div></div></details>

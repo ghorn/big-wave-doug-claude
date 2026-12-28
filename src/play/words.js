@@ -14,14 +14,25 @@ const DETAIL = [[/nose|pearl|dive/i, 'nose'], [/tail/i, 'tail'], [/rail|edge/i, 
 const LEAN = ['rail', 'slip', 'flip', 'balance'];
 export function why(key, { leaned = 1, speed = 9 } = {}) { const [a, b] = cause(key); return LEAN.includes(key) && leaned < 0.3 ? [a, speed < 3 ? 'He had no speed left. Keep some, and he stays up.' : key === 'balance' ? 'It was not a turn that did it.' : 'He lost his balance. It was not a turn that did it.'] : [a, b]; }
 function cause(key) { if (!key) return REASONS.water; if (Object.hasOwn(REASONS, key)) return REASONS[key]; const s = String(key).trim(); if (/\s/.test(s)) return [s[0].toUpperCase() + s.slice(1), '']; const d = DETAIL.find(([r]) => r.test(s)); if (d) return REASONS[d[1]]; const plain = s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ').toLowerCase(); return [plain[0].toUpperCase() + plain.slice(1), '']; }
-export const VEHICLES = { surf: { name: 'Surfboard', starts: ['tow', 'prone'] }, surffoil: { name: 'Surf foil', starts: ['tow'] }, wing: { name: 'Wing foil', starts: ['stand', 'kneel'] } };
-export const STARTS = { prone: 'Paddle in<small>experimental</small>', tow: 'Tow in', kneel: 'From the knees<small>experimental</small>', stand: 'Standing' };
+export const VEHICLES = {
+  surf: { name: 'Surfboard', about: 'Held by the rail and the fins', starts: ['tow', 'prone'] },
+  surffoil: { name: 'Surf foil', about: 'Flies above the water', starts: ['tow'] },
+  wing: { name: 'Wing foil', about: 'The wind pulls, no wave needed', starts: ['stand', 'kneel'] },
+};
+// Lying down for the whole ride. Only those who bring it have it (riders.js). own: said once under the card, instead of the boards the others can take.
+export const CRAFTS = {
+  boogie: { name: 'Boogie board', about: 'On the belly, all the way', own: 'brings a boogie board and will not hear of another.' },
+  body: { name: 'Body surfing', about: 'Swim fins, nothing else', own: 'brings two swim fins. No board needed.' },
+  lounger: { name: 'Pool lounger', about: 'Lying back, glass in hand', own: 'rides a pool lounger, and nothing else.' },
+};
+export const LIES = { name: 'Kick in', about: 'Until the wave takes over', easy: 'He kicks, and the wave takes him. Then lean the way you want to go' };
+export const STARTS = { prone: { name: 'Paddle in', about: 'By hand. Experimental' }, tow: { name: 'Tow in', about: 'Behind the ski' }, kneel: { name: 'From the knees', about: 'Gets up by himself. Experimental' }, stand: { name: 'Standing', about: 'Wing up, under way' } };
 // What the button does now, and one line until it is done. The three lines after that come from the controls themselves.
 // With full help he does it by himself in time, and the line says so.
 export const EASY = { prone: 'He stands up when the wave lifts him. Press Stand up to go sooner', tow: 'He lets go by himself when the wave gets steep' };
 export const FLAT = { slow: 'Lean less, and keep some speed for the next turn.', sinks: 'On flat water nothing pushes him once the rope is gone. Stay on it to practise turns.', stalled: 'Turn until the wind comes from the side, then ask for power' };
 export const line = (dir, turned) => `${turned ? 'Other side now. ' : ''}Slide your thumb ${dir < 0 ? 'left' : 'right'} to ride along it`;
-// What a move of the thumb does to his weight: on a foil or a wing thumb up flies higher, which is weight back.
+// What a move of the thumb does to his weight: on a foil thumb down lifts the nose and climbs, as in an aeroplane; with rise it is the other way round.
 export const LEANS = { nose: (foil, rise) => `Thumb ${foil && rise ? 'up' : 'down'} puts his weight back.`, tail: (foil, rise) => `Thumb ${foil && rise ? 'down' : 'up'} puts his weight forward.` };
 export const SEA = 'Dark water: a gust is coming. Whitecaps: a longer, stronger spell.'; // the white comes after the dark patch, never before it
 export const HELP = { prone: 'Press Stand up when the wave lifts you', tow: 'Press Let go when the wave gets steep', kneel: 'Let the wing pull you, then press Stand up', flat: 'Turn left and right on the rope. Without it the board soon stops here' };

@@ -1,12 +1,16 @@
 // Who rides. A new rider is one line here (and one in RIDERS of doug.js, which knows where the figure is). They all ride the same: only the figure and the words change.
-// name: as shown. about: a word or two under it, may be empty. is: 'he' or 'she', for every text of the game (tell, in words.js).
+// name: as shown. about: a word or two under it, may be empty. is: 'he' or 'she', for every text of the game (tell, in words.js). craft: only for who lies on something of their own for the whole ride, a key of CRAFTS (words.js), and rides nothing else. hidden: not in the list yet; ?rider=name still shows them. gentle: spoken to kindly after a fall. kinds: only for who brings gear of their own, the keys of it in VEHICLES (words.js), where `only: true` keeps it from everybody else.
 export const RIDERS = {
   doug: { name: 'Uncle Doug', about: 'The ukulele is waterproof. Allegedly.', is: 'he' },
   laird: { name: 'Old Fat Laird', about: 'First out. Last in. Second breakfast.', is: 'he' },
   ryan: { name: 'Florida Ryan', about: 'Checks the wind before breakfast.', is: 'he' },
   ella: { name: 'Ella', about: 'Says the cold is only shy.', is: 'she' },
   fabriel: { name: 'Fabriel', about: 'One more wave before the duck à l’orange.', is: 'he' },
+  savannah: { name: 'Savannah', about: 'Never spills. Never hurries.', is: 'she', craft: 'lounger' }, // in the list as soon as the ride knows her lounger
+  brent: { name: 'Brent', about: 'Forgot the board. Again.', is: 'he', craft: 'body' },
 };
+// Who is offered: gear is the ride's own list for the surfboard's kind (GEAR.surf), so nobody is shown whose craft it does not know yet.
+export const offered = (gear, all = RIDERS) => Object.keys(all).filter(k => !all[k].hidden && (!all[k].craft || gear.includes(all[k].craft)));
 export const FIRST_RIDER = 'doug';
 // Puts the chosen figure on the board. Only the chosen one is loaded. Until it is there the old one stays, and one that does not come changes nothing.
 //   make(key): the figure, a promise. put(figure): it rides from now on. free(): may he be changed now? Not in the middle of a ride. changed(): show it

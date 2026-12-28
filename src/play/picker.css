@@ -1,0 +1,5 @@
+/* The list of cameras, src/play/picker.js: over the lower middle, the wave above it still to be seen. */
+#view { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+#views { display: none; position: fixed; inset: 0; z-index: 2; align-content: end; justify-content: center; padding: var(--t) var(--r) calc(var(--b) + 8px) var(--l); grid-template-columns: repeat(2, minmax(0, 190px)); gap: 8px; } body.choosing #views { display: grid; } body.choosing #stage, body.choosing #viewName { opacity: 0; }
+#views button { min-height: 52px; padding: 6px 12px; display: flex; align-items: center; gap: 10px; text-align: left; font: inherit; font-size: 15px; color: var(--ink); border: 1px solid var(--line); border-radius: 13px; background: rgb(9 24 32 / .88); touch-action: manipulation; } #views button[aria-pressed=true] { background: var(--on); color: #14232a; } #views svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (orientation: landscape) and (max-height: 560px) { #views { grid-template-columns: repeat(4, minmax(0, 160px)); } }

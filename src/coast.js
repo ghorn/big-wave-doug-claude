@@ -1,7 +1,7 @@
 // The land behind each break, out to where it leaves the horizon: real heights and real ground colours, baked by tools/coast.py. See docs/COAST.md.
 // One grid per break, laid out in rings round the break: columns are compass directions, rows are distances that grow outward, so detail falls off with distance.
 // This file turns it into a mesh, joins that to the drawn seafloor map (src/ground.js) and answers heights. src/coast.glsl.js draws it. Nothing here needs WebGL.
-import { gunzip } from './atlas.js'; import { paintPlants } from './plants.js';
+import { gunzip } from './atlas.js'; import { pull } from './pull.js'; import { paintPlants } from './plants.js';
 export const DROP = 1 / (2 * 7433e3); // earth's curve with ordinary refraction: a point r metres away sits r^2 * DROP lower
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 
@@ -34,9 +34,9 @@ export async function decodeCoast(info, key, buffer, nap = () => {}) {
     for (let i = 0; i < w; i++, k++, p += 4) { const a = i >> 1, c = a + (i & 1), y = Y[k] + q.mean[0], o = (o2[a] + o2[c]) / 4 + q.mean[1], g = (g2[a] + g2[c]) / 4 + q.mean[2], s = y - g / 2; colour[p] = byte(s + o / 2); colour[p + 1] = byte(y + g / 2); colour[p + 2] = byte(s - o / 2); colour[p + 3] = 255; } }
   return { ...q, key, max: info.max, height, R, colour, plants: b.slice(2 * half) };
 }
-let table; export async function loadCoast(key, base = new URL('../data/', import.meta.url), nap = () => new Promise(r => setTimeout(r))) {
-  const get = async f => { const r = await fetch(new URL(f, base)); if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); return r; };
-  const files = Promise.all([table ||= get('coast.json').then(r => r.json()).catch(e => { table = null; throw e; }), get(`coast-${key}.bin.gz`).then(r => r.arrayBuffer())]); files.catch(() => {}); // a failure is met below
+let table; export async function loadCoast(key, base = new URL('../data/', import.meta.url), nap = () => new Promise(r => setTimeout(r)), { tick, signal } = {}) {
+  const get = async (f, tick) => new Response(await pull(new URL(f, base), { tick, signal }));
+  const files = Promise.all([table ||= get('coast.json').then(r => r.json()).catch(e => { table = null; throw e; }), get(`coast-${key}.bin.gz`, tick).then(r => r.arrayBuffer())]); files.catch(() => {}); // a failure is met below
   let since = performance.now(); const rest = async () => { if (performance.now() - since < 20) return; await nap(); since = performance.now(); }; // each stop can cost a whole frame, so none for less than 20 ms of work
   while (paintPlants()) await rest(); // the tree pictures, while the files are on their way
   const [a, b] = await files, d = await decodeCoast(a, key, await gunzip(b), rest); await rest(); const see = weights(d); await rest(); errors(d, see); await nap(); return d;

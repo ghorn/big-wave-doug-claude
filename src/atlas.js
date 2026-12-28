@@ -1,5 +1,5 @@
 import { decodeFlow } from './flow.js';
-import { WIDTH, ROWS, META, ROW_V, ROW_T, rowOf } from './layout.js';
+import { pull, together } from './pull.js'; import { WIDTH, ROWS, META, ROW_V, ROW_T, rowOf } from './layout.js';
 const CH = 8;
 // flow: the contents of flow.bin, the water velocity below the surface. Without it the surface still works, but water() does not know the bed flow or the whitewater.
 export function decodeAtlas(info, buffer, flow) {
@@ -12,10 +12,10 @@ export function decodeAtlas(info, buffer, flow) {
   const index = Object.fromEntries(info.sections.map((s, i) => [s.key, i]));
   return { info, data, stride: N, index, sections: info.sections, flow: flow && decodeFlow(info, flow) };
 }
-export async function loadAtlas(base = new URL('../data/', import.meta.url)) {
-  const get = async f => { const r = await fetch(new URL(f, base)); if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); return r; };
-  const [a, b, c] = await Promise.all([get('sections.json').then(r => r.json()), get('sections.bin.gz').then(r => r.arrayBuffer()), get('flow.bin.gz').then(r => r.arrayBuffer())]);
-  return decodeAtlas(a, await gunzip(b), await gunzip(c));
+export async function loadAtlas(base = new URL('../data/', import.meta.url), { tick, signal } = {}) { // tick(bytes so far, bytes of all), signal: see src/pull.js
+  const names = ['sections.json', 'sections.bin.gz', 'flow.bin.gz'], of = tick && together(names, tick), get = f => pull(new URL(f, base), { tick: of?.(f), signal });
+  const [a, b, c] = await Promise.all(names.map(get));
+  return decodeAtlas(JSON.parse(new TextDecoder().decode(a)), await gunzip(b), await gunzip(c));
 }
 export { CH, META, ROW_V, ROW_T, rowOf };
 // Shipped pre-compressed because static hosts do not reliably gzip binary files. Tolerates a server that already decoded it.

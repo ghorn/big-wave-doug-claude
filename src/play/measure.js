@@ -29,7 +29,7 @@ async function bench(play, signal) {
     async about(o) { const version = await caches.keys().then(k => k.find(n => n.startsWith('wave-lab-')) || 'uncached', () => 'uncached'); graphics.use(); e.resize(C.clientWidth, C.clientHeight, graphics.dpr); return { ...o, ...graphics.device, installed: !!(navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches), screen: [innerWidth, innerHeight], dpr: devicePixelRatio, cores: navigator.hardwareConcurrency, refresh: r2(B.hz), version, took: r2((performance.now() - began) / 1000), falls: B.falls, graphics: graphics.json, address: graphics.address }; },
     close() { document.removeEventListener('visibilitychange', hide); lock?.release().catch(() => {}); input.thumbs.read = read; Math.random = chance; delete e.render; if (camera.tube_) { delete camera.update; delete camera.tube_; } graphics.use(); Object.assign(pick, kept); play.hold = held; },
   };
-  const hide = () => { if (document.hidden) hidden = true; }; document.addEventListener('visibilitychange', hide); play.hold = true; play.sound?.mute(true); Math.random = () => (seed = seed * 48271 % 2147483647) / 2147483647;
+  const hide = () => { if (document.hidden) hidden = true; }; document.addEventListener('visibilitychange', hide); play.hold = play.even = true; play.sound?.mute(true); Math.random = () => (seed = seed * 48271 % 2147483647) / 2147483647;
   input.thumbs.read = function () { const s = steps++ / 120; this.held = false; sway[0].x = 0.3 * Math.sin(s * 1.9); sway[0].y = 0.15 * Math.sin(s * 1.1); return sway; }; // long, easy turns, the same at the same step of a ride
   try { lock = await navigator.wakeLock?.request('screen'); } catch { /* the screen may dim */ } return B;
 }

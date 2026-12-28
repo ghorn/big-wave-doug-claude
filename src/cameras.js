@@ -57,7 +57,7 @@ function glide(field, w, t, tau) {
   const v = { ...w, tan, after: Math.max(w.tan * w.after, least) / tan }, lead = 0.6 * (field.ride(v, m) - field.ride(w, m)); // slower than the break, so it sets off early
   // The wave opens at its peak at boundless speed (see clock()), and a view that did so would jerk. So time eases in around that moment: the view sets off a little sooner, and half a second later it is where it should be.
   const open = w.T + tau * w.tu, ease = 0.25 * w.tu, e0 = (t + lead - open) / ease, when = open + ease * (e0 > 30 ? e0 : Math.log1p(Math.exp(e0)));
-  const far = Math.abs(field.peelZ(v, when, tau, { min: 0, max: 9 * m }) - w.zp), d = far * (1 - Math.exp(-((far / w.L / 2) ** 2))), e = (d - m) / k; return w.zp + w.dir * Math.max(0, d - k * (e > 30 ? e : Math.log1p(Math.exp(e))) + swing(field, w, t, tau)); // and goes along with the edge's surges and stalls, smoothed. The edge leaves the peak at any speed it likes, a camera has to get going (d)
+  const far = Math.abs(field.peelZ(v, when, tau, { min: 0, max: 9 * m }) - w.zp), e = (far - m) / k, d = Math.max(0, far - k * (e > 30 ? e : Math.log1p(Math.exp(e))) + swing(field, w, t, tau)); return w.zp + w.dir * d * (1 - Math.exp(-((d / w.L / 2) ** 2))); // and goes along with the edge's surges and stalls, smoothed. The edge leaves the peak at any speed it likes, and late where it stalls there; a camera has to get going, so the slow start comes last
 }
 // Middle of the pocket under the falling lip, a little behind its landing: half way along the throw, half way between roof and face.
 // With no pocket to sit in, before the lip throws and once the foam has filled it, it waits on the water just in front.

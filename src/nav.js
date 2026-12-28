@@ -18,12 +18,13 @@ export function parting(save, gl) {
 }
 
 // The offline copy. A new version waits until `button` is tapped, or the next launch. ?sw=1 turns it on without https, for tests.
-export function fresh(button, save) {
+// onTap: called when it is tapped; the page opens again a moment later.
+export function fresh(button, save, onTap = () => {}) {
   const q = new URLSearchParams(location.search); if (!('serviceWorker' in navigator) || location.protocol !== 'https:' && !q.has('sw') || q.has('hold')) return;
   let had = !!navigator.serviceWorker.controller, gone = false, tapped = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if ((had || tapped) && !gone) { gone = true; save(); location.reload(); } had = true; }); // had: a version is in charge, so the next change is an update
   navigator.serviceWorker.register('sw.js').then(r => {
-    const offer = () => { button.hidden = false; button.onclick = () => { tapped = true; r.waiting?.postMessage('update'); }; }; if (r.waiting && had) offer();
+    const offer = () => { button.hidden = false; button.onclick = () => { tapped = true; onTap(); if (r.waiting) r.waiting.postMessage('update'); else location.reload(); }; }; if (r.waiting && had) offer();
     const watch = w => w?.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offer(); }); watch(r.installing); r.addEventListener('updatefound', () => watch(r.installing)); if (had) r.update().catch(() => {}); // asked for at once: a browser may take its time
     document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); });
   }).catch(e => console.warn('offline copy unavailable', e));

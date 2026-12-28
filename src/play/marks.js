@@ -3,11 +3,11 @@
 //   marks.shadow(here, { hips, board: { p, q, kind }, rider: figure, wing: { p, q } });    every frame, after figure.place(pose), before air.lap; each part may be missing. here: from air.at
 //   marks.wake(here, { p, q, kind });                                                      every frame he is on the water; kind: a board's, or 'ski'
 // Both blend and write no depth. who: which thing it is, if there are several. Drawn on the water only: what stands in front of it hides it.
-import { sub, add, scale, dot, cross, norm } from '../math.js'; import { compile, SHADOW, SHADOW_IN, NC, qrot } from './body.js'; import { SPEC } from './boards.js'; import { OUTLINE, HALF, AREA } from './wing.js'; import { AIR, sheet, setAir } from './air.js';
+import { sub, add, scale, dot, cross, norm } from '../math.js'; import { compile, SHADOW, SHADOW_IN, NC, qrot } from './body.js'; import { SPEC } from './boards.js'; import { SAIL, AREA } from './outline.js'; import { AIR, sheet, setAir } from './air.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, v) => { const f = clamp((v - a) / (b - a), 0, 1); return f * f * (3 - 2 * f); }, lum = c => 0.21 * c[0] + 0.72 * c[1] + 0.07 * c[2];
 const PLATE = { ski: [1.6, 0.56, 3.1], wing: [1.75, 1.75, -1] }, plate = b => { const s = SPEC[b.kind]; return s ? [s.L / 2, s.half, 2.6] : PLATE[b.kind] || PLATE.wing; }; // half length, half width, how blunt; -1: the wing's own outline
 const DRIVER = [[-0.35, 0.55, 0, 0.24], [-0.25, 1.00, 0, 0.22], [-0.20, 1.38, 0, 0.15]]; // on the ski: legs, body, head
-const FADE = `gl_Position=uVP*vec4(p+e/d*min(d*.3,.12+.014*d),1);`, BLEND = gl => { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); }, SOLID = gl => { gl.bindVertexArray(null); gl.depthMask(true); gl.disable(gl.BLEND); };
+const FADE = `gl_Position=uVP*vec4(p+e/d*min(d*.4,.25+.06*d),1);`, BLEND = gl => { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); }, SOLID = gl => { gl.bindVertexArray(null); gl.depthMask(true); gl.disable(gl.BLEND); };
 
 // ---------- shadow
 // How much of the light the shadow takes away: the share of the sun in all the light, where the sun reaches him, less where it only grazes the water.
@@ -18,12 +18,10 @@ const NU = 16, NV = 12, SHVS = `#version 300 es
 precision highp float;layout(location=0)in vec2 aP;uniform mat4 uVP;uniform vec3 uEye,uSO,uSN,uSX,uSK,uSH;out vec3 vP;out vec2 vS;void main(){vS=aP;vec2 s=aP*uSH.xy*1.55;vec3 p=uSO+uSX*s.x+cross(uSX,uSN)*s.y+uSN*(uSK.x*s.x*s.x+uSK.y*s.x*s.y+uSK.z*s.y*s.y);vP=p;vec3 e=uEye-p;float d=length(e);${FADE}}`;
 const SHFS = `#version 300 es
 precision highp float;in vec3 vP;in vec2 vS;out vec4 o;uniform vec3 uEye,uSun,uPA[2];uniform vec4 uPQ[2],uPL[2];uniform vec3 uDark;${SHADOW_IN}
-${OUTLINE}
+${SAIL}
 ${AIR}
 ${SHADOW}
 vec3 back(vec4 q,vec3 v){return v+2.*cross(-q.xyz,cross(-q.xyz,v)+q.w*v);}
-// the wing between p and the sun: 0 behind it, 1 clear of it. It is no flat plate: its tips lie higher
-float sail(vec3 a,vec3 d,float k){float t=0.,q;vec3 h;for(int i=0;i<3;i++){h=a+d*t;q=min(1.,abs(h.z)/(k*${HALF}));t=(rise(q)+.10-a.y)/(abs(d.y)<.03?.03:d.y);}if(t<-.02)return 1.;h=a+d*t;q=abs(h.z)/(k*${HALF});float b=min(q,1.),f=1.4*3.*b*b/${HALF},g=(.42+.314*cos(3.14159*b))/${HALF},e=max(max((h.x-(lead(b)+bulk(b))*k)/sqrt(1.+f*f),(trail(b)*k-h.x)/sqrt(1.+g*g)),(q-1.)*k*${HALF}),r=.03+.06*max(t,0.);return smoothstep(-r,r,e);}
 void main(){float s=uDark.y>.5?shade(vP,uSun):1.,w0=1.;for(int i=0;i<2;i++)if(uPL[i].z<0.){vec3 a=back(uPQ[i],vP-uPA[i]),d=back(uPQ[i],uSun);w0=sail(a,d,uPL[i].w);}else if(uPL[i].x>0.){vec3 a=back(uPQ[i],vP-uPA[i]),d=back(uPQ[i],uSun);float t=-a.y/(abs(d.y)<.03?.03:d.y);if(t<-.02)continue;vec3 h=a+d*t;float x=abs(h.x)/uPL[i].x,w=uPL[i].y*pow(max(0.,1.-pow(x,uPL[i].z)),.6),e=x<1.?abs(h.z)-w:length(vec2(abs(h.x)-uPL[i].x,h.z)),r=.03+.10*max(t,0.);s=min(s,smoothstep(-r,r,e));}
  vec2 g=abs(vS);float D=distance(vP,uEye),k=(uDark.z>.5?.80*(1.-w0):(1.-s)*(.2+.8*w0))*uDark.x*(1.-smoothstep(.82,1.,max(g.x,g.y)))*(uAir.z>0.?exp(-pow(D*uAir.z,1.35)):1.);if(k<.004)discard;o=vec4(vec3(.004,.010,.016)*k,k);}`;
 

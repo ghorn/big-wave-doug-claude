@@ -10,13 +10,13 @@
 <meta name="apple-mobile-web-app-title" content="Big Wave Doug"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="src/play/play.css"><link rel="stylesheet" href="src/play/hints.css"><link rel="stylesheet" href="src/play/instruments.css"><link rel="stylesheet" href="src/play/after.css"><link rel="stylesheet" href="src/life/verdict.css"><link rel="stylesheet" href="src/play/menu.css">
+<link rel="stylesheet" href="src/play/play.css"><link rel="stylesheet" href="src/loading.css"><link rel="stylesheet" href="src/play/hints.css"><link rel="stylesheet" href="src/play/instruments.css"><link rel="stylesheet" href="src/play/picker.css"><link rel="stylesheet" href="src/play/after.css"><link rel="stylesheet" href="src/life/verdict.css"><link rel="stylesheet" href="src/play/menu.css">
 </head>
 <body data-state="load">
 <canvas id="gl" role="img" aria-label="The wave and the rider"></canvas>
 <div id="stage"></div>
 <div id="hud">
-  <p id="speed" role="button" aria-label="Speed. Tap for more or fewer instruments"><b id="kmh">0</b> <span id="unit">km/h</span> <span id="breeze"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l6 9h-4v11h-4V11H6z"/></svg><span id="knots"></span></span></p>
+  <p id="speed" role="button" aria-label="Speed. Tap for more or fewer instruments"><b id="kmh">0</b> <span id="unit">km/h</span> <span id="slow"></span> <span id="breeze"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l6 9h-4v11h-4V11H6z"/></svg><span id="knots"></span></span></p>
   <p id="lip" aria-hidden="true"></p>
   <div id="tools"><span id="viewName" role="status"></span><button id="view" class="btn" type="button" aria-label="Change the view">View</button><button id="pause" class="btn" type="button" aria-label="Pause"><i></i><i></i></button></div>
   <p id="hint" role="status"></p>
@@ -39,10 +39,12 @@
   <div class="foot two"><button id="back" class="btn" type="button">Change ride</button><button id="begin" class="btn go" type="button">Go</button></div>
   <button id="optReady" class="link" type="button">Other ways to steer</button>
 </section>
+<button id="redo" type="button" hidden>Again</button>
 <section id="paused" class="sheet" role="dialog" aria-label="Paused">
   <h2>Paused</h2>
   <button id="resume" class="btn go" type="button">Resume</button>
   <div id="ins-row" role="group" aria-label="Instruments"></div>
+  <div id="pace"><span>Speed</span><div class="seg small" role="group" aria-label="Speed of the game"></div></div>
   <div class="pair four"><button id="again" class="btn" type="button">Restart</button><button id="toHome" class="btn" type="button">Change setup</button><button id="pauseFilm" class="btn" type="button">Replay</button><button id="howTo" class="btn" type="button">How to play</button></div>
   <div class="slots"><div id="slot-controls"></div><div id="slot-instruments"></div><div id="slot-arrows"></div><div id="slot-graphics"></div></div>
   <p class="links"><button class="link sound" type="button"></button><button id="pauseLab" class="link" type="button">Wave Lab</button><button id="quit" class="link" type="button">Quit</button></p>
@@ -60,8 +62,9 @@
   <details id="credits"><summary>Credits for maps and land</summary><div></div></details>
   <div class="foot"><button class="btn sound" type="button"></button><button id="done" class="btn go" type="button">Done</button></div>
 </section>
-<p id="loading">Loading the ocean</p>
+<div id="loading" class="loading" data-page="play.html" data-steps="code:20 wave:45 build:15 rider:10 gear:5 first:5"><div class="in"><p class="what">Fetching the game</p><div class="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div class="foot"></div></div></div>
 <div id="fail" role="alert" hidden><p id="failText"></p><button id="reload" class="btn go" type="button">Reload</button></div>
+<script type="module" src="src/loading.js"></script>
 <script type="module" src="src/whole.js" data-start="./play/main.js"></script>
 </body>
 </html>

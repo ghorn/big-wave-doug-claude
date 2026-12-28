@@ -6,10 +6,12 @@
 //   Which way on a wave is a line of its own, with an arrow: only while he goes the wrong way for more than a moment and does not lean the right way, and gone as soon as he does. It comes on every ride, for the side changes
 //   info.asked: what the thumbs ask before the help makes something else of it (controls.asked): with full help the board may turn the other way for a moment, and the player is not to blame. now: say the way at once
 //   How to get into the tube is a line of its own too, on a surfboard, from the second wave on: only if info.lip is given (metres along the wave from where it breaks to him), while that is far behind him. It is learned when he has turned back toward it while it was far and run from it when it was close, in one ride
+//   info.pumps, info.beat, info.keys: input.pumps and input.beat, for the line about pumping the wing in light wind, and whether keys are used
 //   hints.end()                       the ride is over
 //   hints.on = false / true           off for good, for the options; and on again, from the start. A tap on a hint sends only that line away, for this ride; one sent away twice stays away
-import { SCHEMES } from '../input/schemes.js'; import { lines } from '../input/lessons.js';
+import { SCHEMES } from '../input/schemes.js'; import { lines, pumpLine } from '../input/lessons.js';
 const KEEP = 'wave-lab:hints', FIRST = 0.3, READ = 0.5, LAST = 6, TICK = 0.6, RIDES = 4, WRONG = 0.6, AGAIN = 2.5, STAY = 4, PAUSE = { stroke: 3, stroke2: 3, turns: 1.2 }, wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)); // seconds: until the first; before doing it counts, for it must be read; the longest a line stays; the tick; and how many rides a line is tried in
+const PUMP = { from: 5, stay: 12, does: 1.2, learned: 3 }; // s he floats and pulls in vain before the line about pumping comes; s it stays; s of strokes that count as done; and in how many rides, until it stays away
 const TUBE = { words: 'Lip far behind? Turn back toward it. Close? Run', far: 15, near: 6, wait: 0.5, from: 2 }; // metres; seconds it is far before the line comes; from which wave on
 const held = (m, on, dt, s) => (m.t = on ? (m.t || 0) + dt : 0) >= s, span = (m, x, d) => { m.lo = Math.min(m.lo ?? x, x); m.hi = Math.max(m.hi ?? x, x); return m.hi - m.lo > d; };
 // Has he done it? The intent is what the player asks, but on the ride src/input/fit.js cuts it to what the rider can stand on, at low speed to a ninth, so small moves count, and changes rather than heights.
@@ -28,7 +30,7 @@ export function createHints(parent, { store, tell = t => t } = {}) {
   const shop = () => { try { return store ?? globalThis.localStorage; } catch { return null; } }, plainO = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
   const load = () => { try { const a = plainO(JSON.parse(shop()?.getItem(KEEP))); return { off: a.off === true, done: plainO(a.done), rides: plainO(a.rides) }; } catch { return { off: false, done: {}, rides: {} }; } }, keep = load(), save = () => { try { shop()?.setItem(KEEP, JSON.stringify(keep)); } catch { /* not remembered: they come again next time */ } };
   const box = document.createElement('div'), text = document.createElement('p'), arrow = document.createElement('i'), shut = document.createElement('button'); box.className = 'hint-first'; text.setAttribute('role', 'status'); shut.type = 'button'; shut.setAttribute('aria-label', 'Hide this hint'); shut.textContent = '\u00d7'; arrow.setAttribute('aria-hidden', 'true'); box.append(arrow, text, shut); parent.append(box);
-  let key = '', names = [], words = [], done = null, tries = null, tried = [], at = -1, phase = '', since = 0, was = null, m = {}, lastDir = 0, turned = false, wrong = 0, right = 0, rest = 0, who = 'your thumb', turn = false, tip = null; const s = { dir: 0, heading: 0 };
+  let key = '', names = [], words = [], done = null, tries = null, tried = [], at = -1, phase = '', since = 0, was = null, m = {}, lastDir = 0, turned = false, wrong = 0, right = 0, rest = 0, who = 'your thumb', turn = false, tip = null, beat = null; const s = { dir: 0, heading: 0 };
   const look = p => { phase = p; since = 0; box.classList.toggle('on', p === 'show' || p === 'tick'); box.classList.toggle('done', p === 'tick'); };
   const next = () => { at = names.findIndex((n, k) => !done[k] && !tried[k]); m = {}; look(at < 0 ? '' : 'wait'); };
   const lead = () => names[at] === 'lean' || names[at] === 'look', lost = () => s.dir && s.heading * s.dir < 0.35, put = side => { box.dataset.side = side; box.dataset.name = side ? 'way' : names[at] || ''; text.replaceChildren(side ? `${turned ? 'Other side now. ' : ''}Slide ${who} ${side > 0 ? 'right' : 'left'}` : tell(words[at])); if (side) turned = false; };
@@ -42,16 +44,22 @@ export function createHints(parent, { store, tell = t => t } = {}) {
     if (tip.said || tip.known || !tip.may || turn || phase === 'show' || phase === 'tick' || !held(tip.w, known && lip > TUBE.far, dt, TUBE.wait)) return false;
     tip.said = tip.on = true; keep.rides.tube = [(keep.rides.tube?.[0] || 0) + 1]; save(); box.dataset.side = 0; box.dataset.name = 'tube'; text.replaceChildren(TUBE.words); look('show'); return true;
   };
+  // The line about pumping the wing: once in a ride, when the wing pulls and he still floats. It goes when he has made the strokes, or flies
+  const pump = (dt, info) => {
+    if (!beat) return false; if (beat.on) { if (phase === 'tick' ? since > TICK : since > PUMP.stay || !info.pumps) { beat.on = false; next(); return true; } if (phase !== 'tick' && held(beat, info.beat > 0.5, dt, PUMP.does)) { keep.done.pump = [(keep.done.pump?.[0] || 0) + 1]; save(); look('tick'); } return true; }
+    if (beat.said || !(info.pumps > PUMP.from) || info.beat > 0.5 || phase === 'tick') return false; if (phase === 'show') { tried[at] = false; tries[at]--; }
+    beat.said = beat.on = true; box.dataset.side = 0; box.dataset.name = 'pump'; text.replaceChildren(pumpLine(beat.scheme, { swap: beat.swap, keys: info.keys })); look('show'); return true;
+  };
   const hints = {
     ride(kind, scheme, { assist = 'learn', dir = 0, swap = false, rise = false, gas = true, now = false } = {}) {
       hints.end(); const S = SCHEMES[scheme], d = Math.sign(dir) || 0; turned = !!(d && lastDir && d !== lastDir); lastDir = d || lastDir; if (keep.off || assist === 'expert' || !S?.learn[kind]) return; who = S.thumbs === 1 ? 'your thumb' : scheme === 'feet' || scheme === 'bar' ? 'both thumbs' : `your ${(scheme === 'look') === (swap && !S.fixed) ? 'left' : 'right'} thumb`; right = 0; wrong = now ? WRONG : 0; rest = AGAIN; turn = false; key = kind + '/' + scheme; names = S.learn[kind]; words = lines(scheme, kind, { swap, rise, gas }); s.dir = Math.sign(dir) || 0; s.heading = 0;
-      done = keep.done[key] = Array.isArray(keep.done[key]) ? keep.done[key] : []; tries = keep.rides[key] = Array.isArray(keep.rides[key]) ? keep.rides[key] : []; tried = names.map((n, k) => tries[k] >= RIDES); was = null; at = -1; next(); key = kind + '/' + scheme; since = 9; tip = null; if (kind === 'surf' && s.dir && scheme !== 'look' && scheme !== 'catch') { const n = (keep.rides.waves?.[0] || 0) + 1; keep.rides.waves = [Math.min(n, 99)]; save(); tip = { a: {}, b: {}, w: {}, known: !!keep.done.tube?.[0], may: n >= TUBE.from && !((keep.rides.tube?.[0] || 0) >= RIDES) }; } // the first need not wait for one before it
+      done = keep.done[key] = Array.isArray(keep.done[key]) ? keep.done[key] : []; tries = keep.rides[key] = Array.isArray(keep.rides[key]) ? keep.rides[key] : []; tried = names.map((n, k) => tries[k] >= RIDES); was = null; at = -1; next(); key = kind + '/' + scheme; since = 9; tip = null; beat = kind === 'wing' && !((keep.done.pump?.[0] || 0) >= PUMP.learned) ? { scheme, swap } : null; if (kind === 'surf' && s.dir && scheme !== 'look' && scheme !== 'catch') { const n = (keep.rides.waves?.[0] || 0) + 1; keep.rides.waves = [Math.min(n, 99)]; save(); tip = { a: {}, b: {}, w: {}, known: !!keep.done.tube?.[0], may: n >= TUBE.from && !((keep.rides.tube?.[0] || 0) >= RIDES) }; } // the first need not wait for one before it
     },
     frame(t, intent, info = {}) {
       if (!key || !intent) return; const dt = was === null || !(t > was) || t - was > 1 ? 0 : t - was; was = t; if (!dt) return;
       if (info.mode && info.mode !== 'stand' && turn) { steer(false); return; } if (info.mode && info.mode !== 'stand' && !(info.mode === 'kneel' && names[at] === 'power')) { if (phase === 'show') { tried[at] = false; tries[at]--; look('wait'); } return; }
       since += dt; if (Number.isFinite(info.heading)) s.heading = wrap(info.heading); s.asked = info.asked;
-      if (tube(dt, intent, info.lip)) return;
+      if (pump(dt, info) || tube(dt, intent, info.lip)) return;
       if (s.dir) { // the way comes before any lesson
         const asks = s.asked && s.asked.look === null ? s.asked.roll * s.dir > 0.15 : intent.look === null || intent.look === undefined ? intent.roll * s.dir > 0.035 : wrap(intent.look - s.heading) * s.dir > 0.15; right = asks ? right + dt : 0; wrong = lost() && !asks && !tip?.back ? wrong + dt : 0; rest += dt;
         if (turn) { if (right > 0.2 || !lost()) { const k = names.findIndex((x, i) => (x === 'lean' || x === 'look') && !done[i]); if (right > 0.2 && k >= 0) { done[k] = true; save(); if (k === at) next(); } steer(false); } else if (rest > STAY) steer(false); return; }
@@ -62,9 +70,9 @@ export function createHints(parent, { store, tell = t => t } = {}) {
       else if (phase === 'show') { if (since > READ && DONE[n](m, intent, s, dt)) { done[at] = true; save(); look('tick'); } else if (since > LAST) next(); }
       else if (phase === 'tick' && since > TICK) next();
     },
-    end() { key = ''; turn = false; tip = null; look(''); },
+    end() { key = ''; turn = false; tip = beat = null; look(''); },
     get on() { return !keep.off; }, set on(v) { hints.end(); keep.off = !v; if (v) { keep.done = {}; keep.rides = {}; } save(); }
   };
-  shut.onclick = () => { if (phase !== 'show') return; if (turn) { steer(false); rest = -1e9; return; } if (tip?.on) { tip.on = false; keep.rides.tube[0]++; save(); next(); return; } tries[at]++; save(); next(); }; // counts as two of its four rides: a thumb may have landed there by accident
+  shut.onclick = () => { if (phase !== 'show') return; if (turn) { steer(false); rest = -1e9; return; } if (beat?.on) { beat.on = false; next(); return; } if (tip?.on) { tip.on = false; keep.rides.tube[0]++; save(); next(); return; } tries[at]++; save(); next(); }; // counts as two of its four rides: a thumb may have landed there by accident
   look(''); return hints;
 }

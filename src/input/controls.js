@@ -24,6 +24,6 @@ export class Controls {
     if (this.real) { Object.assign(o.assist, this.assist.now); const raw = o.roll; fit(bound(o), c, this.grip, dt, !!S.arms); if (c.kind === 'surf' && c.wave && this.scheme !== 'catch' && o.look === null && o.assist.B >= 0.95) o.line = c.mode === 'tow' ? 0 : raw; } // with full help he is told where to go, not how far to lean; on the rope nothing yet, or he lets go leaning over
     if (this.t < 1) { this.t = Math.min(1, this.t + dt / BLEND); const f = ease(this.t); for (const k of KEYS) o[k] = mix(this.prev[k], o[k], f); if (o.look !== null && this.prev.look === null) o.look = wrap(c.heading + f * wrap(o.look - c.heading)); }
     o.action = held ? 1 : 0;
-    Object.assign(o.assist, this.assist.step(dt)); return bound(o);
+    Object.assign(o.assist, this.assist.step(dt)); if (this.real && foil && this.grip.beat) o.assist.S = mix(o.assist.S, 1, this.grip.beat * Math.min(1, o.assist.G / 0.3)); /* while he pumps he trims the wing himself: a thumb cannot do both */ return bound(o);
   }
 }

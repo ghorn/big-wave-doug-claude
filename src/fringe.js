@@ -20,7 +20,7 @@ export const FRINGE_FS = `
   // clots and drops of two sizes, bent out of round and bunched: many in one place, none in the next. Close to the eye they would be discs as wide as a hand, so they go there and only the spray is left
   vec2 w=(d.ra-.4)*vec2(.011,.009);vec4 g=texture(uFoam,vec2(s*.047+.1,.031*r-.09*T)+w),h=texture(uFoam,vec2(s*.151+.7,.113*r-.23*T)+1.7*w);
   float many=.30+.75*a.b-.45*(vE-n)-.9*ss(.55,1.,vE+.5*(d.a-.4)),clot=g.g*.62+g.a*.45+.22*d.r-1.12+.26*many,fine=h.g*.7+h.a*.35-1.02+.34*many;
-  q=max(q,min(uFr.z*1.6*max(clot,.8*fine),vE-n)-1.2+1.2*ss(1.2,4.5,eye));rq=clamp(q*1.6,0.,1.);
+  q=max(q,min(uFr.z*1.6*max(clot,.8*fine),vE-n)-1.2+1.2*ss(1.2,4.5,eye));rq=clamp(q*1.6,0.,1.);float root=ss(TIP+.5,TIP+2.,vS.x)*ss(.3,.8,vS.z);if(root>0.)q=mix(q,min(q,2.2*(vE-.10-.55*a.a)),root); // the underside of the rim thins out towards its root too, in tongues, and shows the lip behind it: it ended there along a ruled line
   float mist=.08+.22*h.a*b.b,grain=(h.a-.45)*.30;cover=clamp(.5+(q+mist*grain)/max(fwidth(q),mist),0.,1.); // no outline: the edge thins out over a hand's breadth
   float dot4=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));/* a lip that passes the lens goes in grains: with a few samples a pixel a smooth fade shows as steps */if(eye<6.)cover=clamp(cover*ss(.25,1.4,eye)*1.25+.25*(dot4-.75),0.,1.);cover=uFr.w>.5?cover:step(dot4*.3+.35,cover);if(cover<.06)discard;}
 `;

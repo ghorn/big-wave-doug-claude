@@ -6,7 +6,7 @@
 // water.absorb and water.murk: light lost per metre to the water and to what floats in it. Assumed, chosen for the look of each place: no optical survey was used. bed: depth drawn until the seafloor has loaded. swash: foam where the water ends, 0 to 1 (assumed).
 // wrap: how fast the crest falls behind beside the reef, 1/m. lead: beside a deep channel it runs ahead instead: at most so many metres, 0.7 of them so far from the peak (Teahupo'o's pass; art direction, read off film).
 // glass: 1 where the face is smooth, with fine lines drawn up it, 0 where it is rough, with streaks of foam. sky.sunAz: 0 is towards the shore, 90 to the right of it.
-// curtain, burst: the look of the thrown lip and the white bank thrown up behind the landing, read by the shaders of docs/SPIT.md (tried with them on Teahupo'o; the bank then stands 1.2 to 1.4 times the wave's height).
+// curtain: the look of the thrown lip, read by the shaders of docs/SPIT.md.
 // fringe: the torn edge of the lip, see src/fringe.js.
 // surge: whitewater that runs on over a shallow bottom. hold: clock at which the broken shape stops changing and only shrinks. speed: m/s it settles to, about sqrt(g depth) for 7 to 10 m of water.
 // last: seconds until it is gone. edge: from this z on, over 70 m, the bottom is too deep to keep it alive (Mavericks' sand channel). Sizes and times are assumed, speeds and edge read off the map.
@@ -26,7 +26,7 @@ export const BREAKS = {
     name: 'Pipeline', place: "O'ahu · left and right · limestone reef", sec: ['pipeline-a', 'pipeline-b'],
     dir: -1, angle: 38, back: 0.9, peakWidth: 10, reach: 165, channel: 20, wrap: 0.0004, seaward: 45,
     billows: { size: 0.15, cell: 0.3, roll: 1 }, scale: 10.5, period: 14, setSize: 5, setDepth: 0.28, jitter: 0.14, hollow: 0.5, wind: 9,
-    chop: { knots: [9, 20], light: [0, 0.28, 0.155, 0.09], windy: [0, 0.5, 0.32, 0.15], face: 0.55 }, boils: [[5, -10, 2.6, 0.16], [-1, -16, 2, 0.12]], foamLife: 6.5, bed: 4.3, swash: 0.8, beach: [140, -0.6, 0.37], curtain: 1, burst: 1, veil: 1, fringe: [0.12, 1.5, 0.7], // see docs/SPIT.md
+    chop: { knots: [9, 20], light: [0, 0.28, 0.155, 0.09], windy: [0, 0.5, 0.32, 0.15], face: 0.55 }, boils: [[5, -10, 2.6, 0.16], [-1, -16, 2, 0.12]], foamLife: 6.5, bed: 4.3, swash: 0.8, beach: [140, -0.6, 0.37], curtain: 1, veil: 1, crowd: [1.12, 1.6, 0.8], fringe: [0.12, 1.5, 0.7], // see docs/SPIT.md
     water: { deep: [0.003, 0.022, 0.040], scatter: [0.014, 0.145, 0.185], absorb: [0.46, 0.09, 0.07], murk: 0.06 },
     sky: { sunAz: 106, sunEl: 17, zenith: [0.050, 0.155, 0.42], horizon: [0.235, 0.375, 0.58], sun: [1.0, 0.86, 0.65], haze: 0.16, cloud: 0.34, land: 'oahu' }, // ten to four, solar time, in late December: the sun stands in the south-west, along the beach, 17 degrees high. In winter it never stands out at sea here
   },

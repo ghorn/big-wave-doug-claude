@@ -4,6 +4,7 @@
 //   after.show(result, { what, place, url, canvas, draw })     when the ride ends. result from score.end(); left out, it asks score.end(meta.reason). canvas and draw: for the picture, see share.js
 //   onAgain(), onMenu()     the card is already gone when they are called
 //   onReplay(camera)        'channel' or 'drone'. The first call starts the replay; one while it runs only changes the view. At its end the game calls after.back(), and the card returns
+//   onSame()                the same wave once more. onHere(): from the moment the replay shows, asked for while it runs. Each button is there only if its function is
 //   onStop()                the player ended the replay; the card returns by itself
 //   after.hide()            whenever something else takes over
 import { REPLAY_CAMERAS } from './replay.js'; import { resultText } from './share.js';
@@ -14,12 +15,13 @@ const BEST = ' Your best here.', el = (tag, o = {}, ...kids) => { const e = Obje
 export function choose({ lines = [], isBest = [], head = 0 } = {}, most = head + 3) { // head: how many lines at the top say what happened; they always stay
   const top = Math.max(1, head); return lines.map((text, i) => ({ text, best: !!isBest[i], i })).sort((a, b) => (b.i < top) - (a.i < top) || b.best - a.best || a.i - b.i).slice(0, most).sort((a, b) => a.i - b.i); }
 
-export function createAfter(root, { score, replay, share, onAgain, onMenu, onReplay, onStop } = {}) {
+export function createAfter(root, { score, replay, share, onAgain, onSame, onHere, onMenu, onReplay, onStop } = {}) {
   const button = (name, text, fn, cls = '') => el('button', { type: 'button', className: cls, onclick: fn }, text), timers = new Set(), later = (ms, fn) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
   const lines = el('ul'), heard = el('p', { className: 'heard' }); lines.setAttribute('aria-hidden', 'true'); heard.setAttribute('role', 'status'); // the lines are seen in the list and heard, once, from the status
   const again = button('again', 'Again', () => act(onAgain), 'again'), replayB = button('replay', 'Replay', () => play()), shareB = button('share', '', () => send()), menu = button('menu', 'Menu', () => act(onMenu));
+  const same = button('same', 'Same wave', () => act(onSame), 'same'), here = button('here', 'Ride from here', () => { if (state === 'replay') onHere(); }, 'here'); same.hidden = !onSame; here.hidden = !onHere;
   const stop = button('stop', 'Stop', () => halt()), views = Object.entries(REPLAY_CAMERAS).map(([k, name]) => { const b = button(k, name, () => view(k)); b.dataset.camera = k; return b; });
-  const card = el('section', { className: 'card' }, lines, again, el('div', { className: 'quiet' }, replayB, shareB, menu)), bar = el('div', { className: 'bar' }, stop, el('div', { className: 'views' }, ...views)), box = el('div', { className: 'after' }, card, bar, heard); card.setAttribute('aria-label', 'After the ride'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Replay'); root.append(box);
+  const card = el('section', { className: 'card' }, lines, el('div', { className: 'two' }, again, same), el('div', { className: 'quiet' }, replayB, shareB, menu)), bar = el('div', { className: 'bar' }, stop, el('div', { className: 'views' }, ...views), here), box = el('div', { className: 'after' }, card, bar, heard); card.setAttribute('aria-label', 'After the ride'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Replay'); root.append(box);
   let state = '', result = {}, meta = {}, camera = 'channel', sending = false, waiting = false; const to = s => { box.dataset.state = state = s; }, shareName = () => { shareB.textContent = share?.can ? 'Share' : 'Copy'; };
   const after = {
     get state() { return state; },

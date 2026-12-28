@@ -7,6 +7,8 @@ const G2 = 0.42, W2 = 0.42, LEVEL = 0.52, LIFE = [2.3, 1.15], RUN = 0.3, C1 = 0.
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const hash = (a, b, c) => { let h = Math.imul(a, 0x9E3779B1) ^ Math.imul(b, 0x85EBCA77) ^ Math.imul(c, 0xC2B2AE3D); h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D); h ^= h >>> 12; h = Math.imul(h, 0x297A2D39); return (h ^ h >>> 15) >>> 0; };
 export const BILLOW_TOP = 9 ** 0.25 * (1 + W2) - LEVEL, BILLOW_FROM = LM.crest - 12; // nothing can stand out further than BILLOW_TOP times size, all nine at full strength on one spot (the usual most is 1); first column that has any
+// The same, closer: of nine lumps with their middles somewhere in cells of their own, and none wider than a cell, not all can stand on one spot. Worst is a spot on the side of a cell: two on it, four half a cell away. Their fourth powers add up to 4.04 at most, not 9.
+export const BILLOW_MOST = 4.1 ** 0.25 * (1 + W2) - LEVEL;
 // Height of the lumps over size, about -LEVEL to BILLOW_TOP. S and z in L, T in sqrt(L / g).
 export function heads(cell, seed, S, z, T) {
   let h = -LEVEL; for (let o = 0; o < 2; o++) { const l = o ? cell * G2 : cell, u = (S - RUN * T) / l, v = z / l, i0 = Math.floor(u), k0 = Math.floor(v); let sum = 0;
@@ -32,9 +34,15 @@ export function billowing(field, w, j) {
 }
 // How far the lumps move the surface at column c of a slice, along its normal, in metres. x, y: the smooth section there.
 export function billow(field, w, j, c, x, y, z, t) {
-  if (!j.billow || c > LM.tip && c < 142 || c < BILLOW_FROM) return 0; const L = w.L, ft = lively(field.billows)[4], d = (x - j.fx) / L, e = (y - j.fy) / L, A = ss(BILLOW_FROM, LM.crest + 6, c) * ss(0.01, 0.3, Math.sqrt(d * d + e * e)) * (c <= LM.tip ? 1 - ss(LM.crest - 4, LM.crest + 6, c) * (1 - j.shut) : ss(142, 147, c) * (1 - ss(j.lead - 0.3 + ft, j.lead + 0.12 + ft, d)) * ss(-0.12 - 0.5 * ft, 0.08 - 0.5 * ft, y / L));
-  const R = j.roll && c > 142 ? j.roll * ss(142, 146, c) * ss(FROM[0], FROM[1], d) * (1 - ss(TO[0], TO[1], d)) : 0; if (!(A > 0) && !R) return 0;
-  const [life, run] = lively(field.billows), T = (t - w.T) / w.tu, h = heads(field.billows.cell, w.i + 7, (x - j.crest + j.yc - y) / L - (run - RUN / life) * T, z / L, T / life); return j.billow * Math.max(A, R) * L * h + R * Math.max(0, j.yc * topAt(z / L, T, w.i + 7) - y);
+  if (!strength(field, w, j, c, x, y)) return 0; const L = w.L, { A, R } = part, [life, run] = lively(field.billows), T = (t - w.T) / w.tu, h = heads(field.billows.cell, w.i + 7, (x - j.crest + j.yc - y) / L - (run - RUN / life) * T, z / L, T / life); return j.billow * Math.max(A, R) * L * h + R * Math.max(0, j.yc * topAt(z / L, T, w.i + 7) - y);
+}
+// The most they can move it there, whatever lump is on it.
+export function billowMost(field, w, j, c, x, y) { return strength(field, w, j, c, x, y) ? j.billow * Math.max(part.A, part.R) * w.L * BILLOW_MOST + part.R * Math.max(0, j.yc * ROLL_TOP - y) : 0; }
+// Their share of the full strength (A) and that of the roller (R) at column c. False: neither.
+const part = { A: 0, R: 0 };
+function strength(field, w, j, c, x, y) {
+  if (!j.billow || c > LM.tip && c < 142 || c < BILLOW_FROM) return false; const L = w.L, ft = lively(field.billows)[4], d = (x - j.fx) / L, e = (y - j.fy) / L, A = ss(BILLOW_FROM, LM.crest + 6, c) * ss(0.01, 0.3, Math.sqrt(d * d + e * e)) * (c <= LM.tip ? 1 - ss(LM.crest - 4, LM.crest + 6, c) * (1 - j.shut) : ss(142, 147, c) * (1 - ss(j.lead - 0.3 + ft, j.lead + 0.12 + ft, d)) * ss(-0.12 - 0.5 * ft, 0.08 - 0.5 * ft, y / L));
+  const R = j.roll && c > 142 ? j.roll * ss(142, 146, c) * ss(FROM[0], FROM[1], d) * (1 - ss(TO[0], TO[1], d)) : 0; part.A = A; part.R = R; return A > 0 || R > 0;
 }
 const f = x => Number.isInteger(x) ? x + '.0' : String(x);
 // Line for line the same on the GPU.

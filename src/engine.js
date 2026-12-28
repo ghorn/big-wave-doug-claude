@@ -12,6 +12,7 @@ export const QUALITY = {
 };
 const CELLS = 32, SPRAY = [[0.12, 0.1, 0], [0.3, 0.5, 1], [0.22, 0.9, 2], [0.2, 0.2, 3]]; // cells along a wave; kinds of spray: share of the particles, number in SPRAY_VS, which span of time (sprayJobs). The last is the mist of the veil, for breaks that have one (src/spindrift.js)
 const LATER = { crowd: [CROWD_VS, CROWD_FS], mist: [MIST_VS, MIST_FS] }; // the splash and the spit: the first picture does without them
+const DIVE = { brief: true };
 export class WaveEngine {
   // Without the atlas (null) this starts all that does not need it, so that programs compile while it loads. begin(atlas) does the rest.
   constructor(canvas, atlas, opts = {}) {
@@ -139,7 +140,7 @@ export class WaveEngine {
   // For visible() alone. Kept for AGO seconds, three frames or so: visible() leaves room for how far crests and water get in that time.
   crests(i, t, zc, inner) {
     const K = this.crestCache ||= { rows: new Map(), spare: [] }, n = 2 * GROUPS + 1; if (!(Math.abs(t - K.t) <= AGO) || K.zc !== zc || K.inner !== inner || K.field !== this.field || K.set !== this.field.s) { K.t = t; K.zc = zc; K.inner = inner; K.field = this.field; K.set = this.field.s; for (const a of K.rows.values()) K.spare.push(a); K.rows.clear(); K.z ||= new Float64Array(n); for (let q = 0; q < n; q++) { K.z[q] = S.rowZ(q / GROUPS - 1, zc, inner); } }
-    let a = K.rows.get(i); if (!a) { K.rows.set(i, a = K.spare.pop() || new Float64Array(3 * n)); const w = this.field.wave(i), o = this.crestTmp ||= {}; for (let q = 0; q < n; q++) { a[q] = this.field.crestX(w, K.z[q], t, o); a[n + q] = o.te; a[2 * n + q] = o.away; } } return a; // and there: clock, and how far the water away from the crest is from its place
+    let a = K.rows.get(i); if (!a) { K.rows.set(i, a = K.spare.pop() || new Float64Array(3 * n)); const w = this.field.wave(i), o = this.crestTmp ||= {}; for (let q = 0; q < n; q++) { a[q] = this.field.crestAt(w, K.z[q], t, o); a[n + q] = o.te; a[2 * n + q] = o.away; } } return a; // and there: clock, and how far the water away from the crest is from its place
   }
   // How far each part of the section (CUTS) reaches from the crest, in L, in every slice: least and most of both sections in use, with a margin for blends beyond them.
   spans() {
@@ -165,7 +166,7 @@ export class WaveEngine {
   }
   // Alongshore cells where one kind of spray can be in the air. Times are in units of the wave's own clock, matching SPRAY_VS.
   sprayRuns(wv, t, from, to, cells) {
-    const F = this.field, runs = [], o = {}; let run = null; const tau = c => { F.clock(wv, wv.zp + wv.reach * 1.05 * (2 * c / cells - 1), t, o); return [o.tau, o.open]; }; let a = tau(0);
+    const F = this.field, runs = [], o = {}; let run = null; const tau = c => { F.when(wv, wv.zp + wv.reach * 1.05 * (2 * c / cells - 1), t, o); return [o.tau, o.open]; }; let a = tau(0);
     for (let c = 0; c < cells; c++) { const m = tau(c + 0.5), d = tau(c + 1), lo = Math.min(a[0], m[0], d[0]) - 0.3, hi = Math.max(a[0], m[0], d[0]) + 0.3, op = Math.min(a[1], m[1], d[1]); a = d; if (hi < from || lo > to || op > 0.44) run = null; else if (run) run[1]++; else runs.push(run = [c, 1]); }
     return runs;
   }
@@ -204,7 +205,7 @@ export class WaveEngine {
   lap(k) { const p = this.prof; if (!p) return; const n = performance.now(); if (k) p[k] = (p[k] || 0) + n - p.at; p.at = n; }
   // Whether the eye is in the water, and how deep. A game that follows a fallen surfer down gets the same view. cam.dry: never, for a camera that a collapsing lip passes over for a few frames.
   // The water over the eye. It jumps where the edge of a fold of the wave passes overhead, but light comes from all sides: so it goes over in a third of a second, except at a cut.
-  dive(t, cam) { const w = this.field.water(...cam.eye, t), E = this.dived ||= { t: NaN, y: 0, eye: [0, 0, 0] }, dt = t - E.t, y = Math.max(0, w.depth || 0); this.under = !w.air && !cam.dry; E.y = this.under && dt >= 0 && dt < 0.25 && Math.hypot(...cam.eye.map((v, i) => v - E.eye[i])) < 2 ? E.y + (y - E.y) * (1 - Math.exp(-dt * 7)) : y; E.t = this.under ? t : NaN; E.eye = [...cam.eye]; return E.y; }
+  dive(t, cam) { const w = this.field.water(...cam.eye, t, DIVE), E = this.dived ||= { t: NaN, y: 0, eye: [0, 0, 0] }, dt = t - E.t, y = Math.max(0, w.depth || 0); this.under = !w.air && !cam.dry; E.y = this.under && dt >= 0 && dt < 0.25 && Math.hypot(...cam.eye.map((v, i) => v - E.eye[i])) < 2 ? E.y + (y - E.y) * (1 - Math.exp(-dt * 7)) : y; E.t = this.under ? t : NaN; E.eye = [...cam.eye]; return E.y; }
   underPrograms() {
     if (this.programs.ceil) return; const G = this.programs; G.ceil = this.program(S.WATER_VS, U.CEIL_FS, ['aG']); G.murk = this.program(S.SKY_VS, U.MURK_FS, ['aP']); G.bed = this.program(U.BED_VS, U.BED_FS, ['aG']); G.bubble = this.program(U.BUBBLE_VS, U.BUBBLE_FS, ['aQ']);
     const m = U.patchMesh(); this.patch = { n: m.n, vao: this.vao([[0, m.v, 3]], m.index) };

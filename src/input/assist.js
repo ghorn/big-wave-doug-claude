@@ -4,10 +4,10 @@
 // foil: what is different on the foils of src/ride/. With the surfboard's Raw he was down after 2 to 3 s there whatever the thumb did; so he lasts about twice as long, and still does not stand by himself. Expert is over in 2 s on a foil, so presetsFor leaves it out.
 import { mix } from './intent.js'; import { ease } from './balance.js';
 export const PRESETS = {
-  learn: { name: 'Learn', line: 'He stands by himself', G: 1, B: 1, H: 1, S: 0.6, T: 0.6 },
+  learn: { name: 'Learn', line: 'He balances by himself, you only steer', G: 1, B: 1, H: 1, S: 0.6, T: 0.6 },
   ride: { name: 'Helped', line: 'He helps, you lead', G: 0.625, B: 0.6, H: 0.5, S: 0.3, T: 0.5 },
-  raw: { name: 'Raw (hard)', line: 'You catch every fall', G: 0.125, B: 0, H: 0.2, S: 0, T: 0.3, foil: { G: 0.35, B: 0.3 } },
-  expert: { name: 'Expert', line: 'Barely any reflexes', G: 0, B: 0, H: 0, S: 0, T: 0 }
+  raw: { name: 'Raw (hard)', line: 'Little help: you catch every fall', G: 0.125, B: 0, H: 0.2, S: 0, T: 0.3, foil: { G: 0.35, B: 0.3 } },
+  expert: { name: 'Expert', line: 'No help at all: the balance is all yours', G: 0, B: 0, H: 0, S: 0, T: 0 }
 };
 export const presetsFor = kind => Object.keys(PRESETS).filter(id => kind === 'surf' || id !== 'expert').map(id => ({ id, ...PRESETS[id] })); // those worth offering on a board
 export const DIALS = ['G', 'B', 'H', 'S'];

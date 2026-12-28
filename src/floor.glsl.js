@@ -7,7 +7,7 @@ export const FLOOR_LOOK = {
   teahupoo: [[0.46, 0.42, 0.30], [0.20, 0.17, 0.12], [0.17, 0.14, 0.07]],   // brown-olive crust and turf, little live coral
   pipeline: [[0.52, 0.45, 0.31], [0.30, 0.26, 0.19], [0.12, 0.10, 0.055]],  // pale limestone under dark brown turf
   mavericks: [[0.20, 0.18, 0.14], [0.085, 0.078, 0.066], [0.055, 0.060, 0.030]], // dark mudstone and sandstone
-  steamer: [[0.30, 0.26, 0.19], [0.150, 0.128, 0.098], [0.062, 0.058, 0.030]], // tan mudstone and sandstone under brown weed
+  steamer: [[0.135, 0.122, 0.088], [0.150, 0.128, 0.098], [0.070, 0.064, 0.036]], // tan mudstone and sandstone under brown weed; the sand between the ledges is thin and dark with torn weed, by eye: paler, its patches lay in the water like cut paper
   nazare: [[0.40, 0.33, 0.21], [0.24, 0.20, 0.14], [0.10, 0.10, 0.05]],     // coarse tan sand
 };
 export const FLOOR_GLSL = `

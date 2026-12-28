@@ -10,6 +10,19 @@ export function lookAt(n, share, pose, wave, aspect) {
   return { eye, target: [c[0], c[1] + 0.1, c[2]], fov: aspect < 1 ? 58 : 38 };
 }
 export const LOOKS = VIEWS.length;
+// Until a ride is ready to be shown: the wave itself. From when it breaks where the ride will start until it has run along for a while, then again from the beginning. The eye floats on the shoulder ahead of the breaking part, looks back at it and goes along with it.
+// plan: a start found by game.think(), not on open water. field: the ocean. top(x, z, t): height of the water. at(clock): clock in seconds since the title came up, gives { t, first, cam }; first: a new round has begun, and the picture jumps.
+// The wave stands under the name and over the buttons: its crest at three tenths of the picture from the top, a third of the picture high. A big one is seen from further off through a longer lens, or it looks small.
+export const ROUND = { before: 0.2, long: 7.5, most: 20 /* m/s along the wave, the eye goes no faster */ }, OUT = 0.9; // radians out in front of the wave, from the line along its crest
+export function createWait(plan, field, top) {
+  const w = field.wave(plan.wave), o = {}, D = plan.dir, H = Math.max(1, 0.5 * w.L), t0 = plan.breaks - ROUND.before, te = (s, t) => (field.clock(w, plan.start.z + D * s, t, o), o.te);
+  // Where along the wave it breaks, in metres from the start: looked up twice a second for the whole round, then smoothed, for it runs in fits and starts.
+  const broken = t => { for (let s = 160, last = -1; s >= -40; s -= 8) { const e = te(s, t); if (e >= 0) return s < 160 ? s + 8 * e / (e - last) : s; last = e; } return -40; }, run = Array.from({ length: Math.ceil(2 * ROUND.long) + 2 }, (_, i) => broken(t0 + i / 2)); for (let k = 0; k < 6; k++) { let a = run[0]; for (let i = 1; i < run.length - 1; i++) { const b = run[i]; run[i] = (a + 2 * b + run[i + 1]) / 4; a = b; } } for (let i = run.length >> 1; i--;) run[i] = Math.max(run[i], run[i + 1] - ROUND.most / 2); for (let i = 1; i < run.length; i++) run[i] = Math.min(run[i], run[i - 1] + ROUND.most / 2);
+  const fov = Math.max(38, 56 - 1.3 * H), T = Math.tan(fov * Math.PI / 360), far = H / (0.66 * T), eye = [0, 0, 0], target = [0, 0, 0]; let round = -1, y = 0, was = 0;
+  return clock => { const n = Math.floor(clock / ROUND.long), first = n !== round, t = t0 + clock - n * ROUND.long, q = 2 * (t - t0), i = Math.floor(q), z = plan.start.z + D * (run[i] + (run[i + 1] - run[i]) * (q - i) - 1.1 * H), x = field.crestX(w, z, t); round = n;
+    eye[0] = x + far * Math.sin(OUT); eye[2] = z + D * far * Math.cos(OUT); const least = Math.max(0, top(eye[0], eye[2], t)) + 1 + 0.18 * H, d = Math.max(0, clock - was); was = clock; y = first ? least : y + (least - y) * (1 - Math.exp(-d / (least > y ? 0.15 : 0.6))); eye[1] = y; target[0] = x + 0.2 * H; target[1] = 0.8 * H - 0.3 * T * far; target[2] = z;
+    return { t, first, cam: { eye, target, fov, roll: 0 } }; };
+}
 export function createShow({ field, air, makeRide } = {}) {
   const game = new Game({ field, air, ...(makeRide ? { makeRide } : {}) }), buffer = () => createReplay(MOST + 1, { extra: [['board.deck', 3]] }); let tape = buffer(), best = null, tries = 0, hand = null, from = 0, over = false;
   const next = () => { game.state = 'home'; tape = buffer(); hand = null; }, done = () => { over = true; game.ride = game.tester = null; };

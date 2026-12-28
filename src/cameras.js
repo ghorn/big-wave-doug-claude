@@ -45,6 +45,8 @@ export function focusWave(field, t, hint) {
 
 // Where the crest is, over a stretch of 1.4 wave lengths of it: sections that fall early bend it by metres (src/lineup.js), and a camera that runs past them should not copy that.
 export const ridge = (field, w, z, t) => { let x = 0; for (let i = -2; i <= 2; i++) x += [6, 4, 1][Math.abs(i)] / 16 * field.crestX(w, z + i * 0.35 * w.L, t); return x; };
+// How tall it is thereabouts, the tall places counting most. Its lumps are a wave length or two apart along the crest, and a view that crosses it at 150 m a second and rises over each of them would nod.
+const LUMPS = [252, 210, 120, 45, 10, 1], tallness = (field, w, z, t) => { const j = {}; let h = 0; for (let i = -5; i <= 5; i++) { field.crestX(w, z + i * 0.6 * w.L, t, j); h += LUMPS[Math.abs(i)] / 1024 * j.amp ** 4; } return h ** 0.25; };
 // Frame of reference at the pocket: where the lip is part-way through its throw.
 function pocket(field, w, t, tau) {
   const z = glide(field, w, t, tau), x = ridge(field, w, z, t);
@@ -149,7 +151,7 @@ export function cameraAt(field, name, t, orbit = { yaw: 0, pitch: 0, zoom: 1 }, 
   }
   // On the way to another wave the eye may cross crests at 5 m a frame. It climbs over them ahead of time: each crest counts as a hill as wide as the way eye and crest close in a fifth of a second.
   if (!inside && f > 0) { const [x, y, z] = cam.eye, q = focusWave(field, t - 0.02, w.i), from = route(field, name, w, next, q.w.i === w.i ? q.f : 0, t - 0.02).eye, v = Math.hypot(route0[0] - from[0], route0[2] - from[2]) / 0.02, wide = 0.6 * field.L + 0.2 * v * (1 + field.C / (v + field.C));
-    const { w: near } = field.strip(x, z, t); let h = 0; for (let i = near.i - 1; i <= near.i + 1; i++) { const n = field.wave(i), j = {}, c = field.crestX(n, z, t, j), d = (x - c) / wide; let top = 0; if (Math.abs(d) < 6) for (let q = 30; q < 130; q += 9) top = Math.max(top, field.fetch(q, j.row, n, 1)); h += (n.L * (j.amp * top + 0.2 * j.life) / (1 + d * d) ** 2) ** 4; }
+    const { w: near } = field.strip(x, z, t); let h = 0; for (let i = near.i - 1; i <= near.i + 1; i++) { const n = field.wave(i), j = {}, c = field.crestX(n, z, t, j), d = (x - c) / wide; let top = 0; if (Math.abs(d) < 6) { for (let q = 30; q < 130; q += 9) top = Math.max(top, field.fetch(q, j.row, n, 1)); top *= tallness(field, n, z, t); } h += (n.L * (top + 0.2 * j.life) / (1 + d * d) ** 2) ** 4; }
     const e = (h ** 0.25 - y) / (0.03 * wide), up = 0.03 * wide * (e > 30 ? e : Math.log1p(Math.exp(e))) * smooth(0, 0.12, f) * (1 - smooth(0.96, 1, f)); cam = { ...cam, eye: [x, y + up, z], target: [cam.target[0], cam.target[1] + 0.6 * up, cam.target[2]] }; }
   // Never put the camera under open water.
   if (!inside) { const lift = field.layers(cam.eye[0], cam.eye[2], t)[0].y + 0.09 * mix(w.L, next.L, f) - cam.eye[1], [x, y, z] = cam.eye, [X, Y, Z] = cam.target; if (lift > 0) cam = { ...cam, eye: [x, y + lift, z], target: [X, Y + 0.6 * lift, Z] }; }

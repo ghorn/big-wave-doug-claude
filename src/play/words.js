@@ -4,7 +4,8 @@ const SHE = { he: 'she', him: 'her', his: 'her', himself: 'herself' }; let she =
 export const tell = text => she ? String(text).replace(/\b(himself|him|his|he)\b/gi, w => { const o = SHE[w.toLowerCase()]; return w[0] === 'H' ? o[0].toUpperCase() + o.slice(1) : o; }) : text;
 export const REASONS = {
   bail: ['He bailed', ''],
-  nose: ['He went over the nose', 'Keep his weight back a little on the way down.'], tail: ['He fell off the back', 'Weight forward gets him going again.'], rail: ['He fell off the side', 'Too much lean for that speed. Ease into the turn.'], lip: ['The lip hit him', 'Turn along the wave sooner, or stay further ahead of it.'], slip: ['The board slid away sideways', 'Lean less, or turn less sharply.'],
+  nose: ['He went over the nose', 'Keep his weight back a little on the way down.'], tail: ['He fell off the back', 'Weight forward gets him going again.'], rail: ['He fell off the side', 'Too much lean for that speed. Ease into the turn.'], lip: ['The lip hit him', 'Turn along the wave sooner, or stay further ahead of it.'], slip: ['His feet slipped off the board', 'Turn less sharply.'],
+  crest: ['He turned up into the breaking part', 'Turn him back down before he points at the top of the wave.'],
   launch: ['He left the wave and did not land it', 'Keep the board level until it touches down.'], breach: ['The foil came out of the water', 'Lean him forward to fly lower.'], stall: ['The foil stalled', 'Get the speed back before you ask for height.'], wing: ['The wing touched the water', 'Hold it higher in the turn.'], rope: ['The rope pulled him over', 'Let go before you turn away from the ski.'],
   reef: ['He hit the bottom', 'The water is too shallow there.'], legs: ['His legs gave way', 'Hard landings add up. Bend before you land.'], swept: ['Whitewater swept him off', 'Stay ahead of the foam.'], behind: ['The wave left him behind', 'Stay on the steep part, where the speed is.'], under: ['The water took him under', 'Keep some speed, and he stays on top.'], slow: ['Too slow, the board sank', 'Point down the face to keep the speed.'], balance: ['He lost his balance', 'Small moves of the thumb.'], ventilated: ['The foil sucked in air and let go', 'Fly a little lower.'],
   flip: ['The board turned over', 'Lean less, and let the turn end before the next one.'], end: ['The wave is over', ''], shore: ['He rode it all the way in', ''], none: ['He fell in', ''], water: ['He fell in', ''],
@@ -30,14 +31,15 @@ export const STARTS = { prone: { name: 'Paddle in', about: 'By hand. Experimenta
 // What the button does now, and one line until it is done. The three lines after that come from the controls themselves.
 // With full help he does it by himself in time, and the line says so.
 export const EASY = { prone: 'He stands up when the wave lifts him. Press Stand up to go sooner', tow: 'He lets go by himself when the wave gets steep' };
-export const FLAT = { slow: 'Lean less, and keep some speed for the next turn.', sinks: 'On flat water nothing pushes him once the rope is gone. Stay on it to practise turns.', stalled: 'Turn until the wind comes from the side, then ask for power' };
-export const line = (dir, turned) => `${turned ? 'Other side now. ' : ''}Slide your thumb ${dir < 0 ? 'left' : 'right'} to ride along it`;
+export const FLAT = { slow: 'Lean less, and keep some speed for the next turn.', sinks: 'On flat water nothing pushes him once the rope is gone. Stay on it to practise turns.', stalled: 'Turn until the wind comes from the side, then ask for power', light: 'Too little wind to fly here. More wind: Pause, then Change ride' };
+export const line = (dir, turned, hold) => `${turned ? 'Other side now. ' : ''}${hold ? 'Hold' : 'Slide'} your thumb ${dir < 0 ? 'left' : 'right'} to ride along it`;
 // What a move of the thumb does to his weight: on a foil thumb down lifts the nose and climbs, as in an aeroplane; with rise it is the other way round.
 export const LEANS = { nose: (foil, rise) => `Thumb ${foil && rise ? 'up' : 'down'} puts his weight back.`, tail: (foil, rise) => `Thumb ${foil && rise ? 'down' : 'up'} puts his weight forward.` };
-export const SEA = 'Dark water: a gust is coming. Whitecaps: a longer, stronger spell.'; // the white comes after the dark patch, never before it
+export const SEA = { long: 'Dark water: a gust is coming. Whitecaps: a longer, stronger spell.', short: 'Dark water: a gust.' }; // short: where the card is small, menu.css
+// The white comes after the dark patch, never before it
 export const HELP = { prone: 'Press Stand up when the wave lifts you', tow: 'Press Let go when the wave gets steep', kneel: 'Let the wing pull you, then press Stand up', flat: 'Turn left and right on the rope. Without it the board soon stops here' };
 export const FLATS = { wing: 'Flat. Start here if you are new' }, FLATTEN = 'Flat. Turn left and right behind the ski'; // what practice water is good for, by board
-export const OUTSIDE = 'He rides outside, away from the breaking wave, and the swell throws him about. ';
+export const OUTSIDE = { long: 'He rides outside, away from the breaking wave, and the swell throws him about. ', short: 'He rides outside, in the swell. ' };
 // How to play, told from the lines of the controls: on the wing each thumb with what it holds and what a move does; any other way to steer keeps its own lines. A pair is a heading and its text.
 export function hands(lines) { const w = /^Hold the (left|right) thumb (down|up): the wing pulls/.exec(lines[0]), b = /^(Left|Right) thumb: sideways turns, (down|up) climbs/.exec(lines[1] || ''); if (!w || !b) return lines; const other = v => v === 'down' ? 'up' : 'down', big = v => v[0].toUpperCase() + v.slice(1);
   return [[`${big(w[1])} thumb holds the wing`, `${big(w[2])} pulls, ${other(w[2])} eases. Lift it: no pull.`], [`${b[1]} thumb steers the board`, `Left and right to turn. ${big(b[2])} to fly higher, ${other(b[2])} to fly lower.`], ...lines.slice(2)]; }

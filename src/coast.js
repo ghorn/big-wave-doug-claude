@@ -62,6 +62,7 @@ function* weights({ w, h, height, R, tide }) {
     for (let b = Math.max(-2, -j), b1 = Math.min(1, h - 1 - j); b <= b1; b++) for (let a = i ? -1 : 0, a1 = i < w - 1 ? 1 : 0; a <= a1; a++) o[k + b * w + a] = 255; } } }
   return o;
 }
+const SPARE = { steamer: 1.06 }; // rougher hills than the other places: a little more error, for the same number of triangles
 const WIDE = 32; // no triangle spans more than 2 * WIDE columns
 function* errors(data) {
   if (data.err) return data.err; const see = yield* weights(data), { w, h, height, R, tide } = data, err = new Float32Array(w * h), n = h - 1, t = tide - 3;
@@ -75,17 +76,17 @@ function* errors(data) {
   }
   return data.err = err;
 }
-const grown = (a, n) => { const b = new a.constructor(n); b.set(a); return b; };
+const grown = (a, b) => { b.set(a); return b; };
 function* halve(coast, tol) { // triples of grid points
   const { w, h } = coast.data, err = yield* errors(coast.data), n = h - 1; let out = new Uint32Array(3 << 16), m = 0;
-  const go = (ax, ay, bx, by, cx, cy) => { const mx = ax + bx >> 1, my = ay + by >> 1; if (Math.abs(ax - cx) + Math.abs(ay - cy) > 1 && err[my * w + mx] > tol) { go(cx, cy, ax, ay, mx, my); go(bx, by, cx, cy, mx, my); return; } if (m + 3 > out.length) out = grown(out, 2 * m); out[m] = ay * w + ax; out[m + 1] = by * w + bx; out[m + 2] = cy * w + cx; m += 3; };
+  const go = (ax, ay, bx, by, cx, cy) => { const mx = ax + bx >> 1, my = ay + by >> 1; if (Math.abs(ax - cx) + Math.abs(ay - cy) > 1 && err[my * w + mx] > tol) { go(cx, cy, ax, ay, mx, my); go(bx, by, cx, cy, mx, my); return; } if (m + 3 > out.length) out = grown(out, new Uint32Array(2 * m)); out[m] = ay * w + ax; out[m + 1] = by * w + bx; out[m + 2] = cy * w + cx; m += 3; };
   for (let i = 0; i < (w - 1) / n; i++) { yield; const x = i * n, X = x + n; if (i & 1) { go(x, n, X, 0, X, n); go(X, 0, x, n, x, 0); } else { go(x, 0, X, n, X, 0); go(X, n, x, 0, x, n); } } return out.subarray(0, m);
 }
 // The hole in the middle is the seafloor map's own mesh (rect, in map metres, and the points along its edge), so the two meet point for point.
 export const coastMesh = (...a) => finish(coastMeshSteps(...a));
 export function* coastMeshSteps(coast, tol, near, sectors = 24) {
-  const { data: d, floor: F } = coast, { w, h, R, height, at } = d, tide = F.tide, raw = yield* halve(coast, tol), LOW = tide - 2.5; let P5 = new Float64Array(raw.length + 4096), np = 0, tris = new Uint32Array(raw.length + 4096), nt = 0; // P5: map x, height, map z, u, v
-  const put = (X, Y, Z, u, v) => { if (np + 5 > P5.length) P5 = grown(P5, 2 * np); P5[np] = X; P5[np + 1] = Y; P5[np + 2] = Z; P5[np + 3] = u; P5[np + 4] = v; return (np += 5) / 5 - 1; }, tri = (a, b, c) => { if (nt + 3 > tris.length) tris = grown(tris, 2 * nt); tris[nt] = a; tris[nt + 1] = b; tris[nt + 2] = c; nt += 3; };
+  const { data: d, floor: F } = coast, { w, h, R, height, at } = d, tide = F.tide, raw = yield* halve(coast, tol * (SPARE[d.key] || 1)), LOW = tide - 2.5; let P5 = new Float64Array(raw.length + 4096), np = 0, tris = new Uint32Array(raw.length + 4096), nt = 0; // P5: map x, height, map z, u, v
+  const put = (X, Y, Z, u, v) => { if (np + 5 > P5.length) P5 = grown(P5, new Float64Array(2 * np)); P5[np] = X; P5[np + 1] = Y; P5[np + 2] = Z; P5[np + 3] = u; P5[np + 4] = v; return (np += 5) / 5 - 1; }, tri = (a, b, c) => { if (nt + 3 > tris.length) tris = grown(tris, new Uint32Array(2 * nt)); tris[nt] = a; tris[nt + 1] = b; tris[nt + 2] = c; nt += 3; };
   const id = new Int32Array(w * h).fill(-1), grid = k => { if (id[k] >= 0) return id[k]; const i = k % w, j = (k - i) / w, a = d.a0 + d.da * i; return id[k] = put(at[0] + R[j] * Math.cos(a), height[k], at[1] + R[j] * Math.sin(a), i / (w - 1), j / (h - 1)); };
   const rim = new Map(), cut = new Map(), [x0, z0, x1, z1] = near ? near.rect : [];
   const uvAt = (X, Z) => [(Math.atan2(Z - at[1], X - at[0]) - d.a0) / d.da / (w - 1), coast.row(Math.hypot(X - at[0], Z - at[1])) / (h - 1)];
@@ -113,4 +114,4 @@ export function* coastMeshSteps(coast, tol, near, sectors = 24) {
   return { v, index, blocks, tris: kept };
 }
 // Whether any of a sector can be in view: its eight corners are not all beyond one side of the picture. m: projection times view.
-export function sectorSeen(m, { box: b }) { let out = 31; for (let c = 0; c < 24 && out; c += 3) { const x = b[c], y = b[c + 1], z = b[c + 2], X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13], W = m[3] * x + m[7] * y + m[11] * z + m[15]; out &= (X < -W) | (X > W) << 1 | (Y < -W) << 2 | (Y > W) << 3 | (W < 0) << 4; } return !out; }
+export function sectorSeen(m, { box: b }) { let out = 31; for (let c = 0; c < 24 && out; c += 3) { const x = b[c], y = b[c + 1], z = b[c + 2], X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13], W = m[3] * x + m[7] * y + m[11] * z + m[15]; out &= +(X < -W) | +(X > W) << 1 | +(Y < -W) << 2 | +(Y > W) << 3 | +(W < 0) << 4; } return !out; }

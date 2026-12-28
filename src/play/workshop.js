@@ -17,11 +17,11 @@ export const SLIDERS = {
   wing: [{ key: 'square', name: 'Wing', unit: 'm²', from: 3, to: 7, by: 0.5, get: g => g.wing.area, put: (g, v) => { g.wing = { area: v, span: 1.55 * Math.sqrt(v), mass: 0.4 * v + 0.7 }; }, says: 'Larger flies in less wind. Smaller is lighter in the hands.' }, cm2, wide, { key: 'litres', name: 'Board', unit: 'l', from: 70, to: 160, by: 5, get: g => litresOf(g.board, false), put: (g, v) => { g.board = boardOf(v); }, says: 'More litres carry him while he waits. Fewer lift off sooner.' }],
 };
 function area(b) { return litresOf({ ...b, thick: 1 }, true) / 1000; } // of the bottom, weighed as the thickness runs
-export const slot = (kind, set) => kind === 'surf' ? set.set || set : kind;
+export const slot = (kind, set) => kind === 'surf' ? called(set) : kind, called = set => typeof set === 'string' ? set : set.set || '';
 const edge = (v, g) => typeof v === 'function' ? v(g) : v, near = (s, a, b) => Math.abs(a - b) < s.by / 2;
 // The parts of a set with some sizes changed. sizes: { square: 5, area: 1200 }, in what the sliders show.
 export function partsOf(kind, set, sizes = {}) { const g = gearFor(kind, set), P = { board: { ...g.board }, foil: g.foil && { ...g.foil }, wing: g.wing && { ...g.wing } }; for (const s of SLIDERS[kind]) if (Number.isFinite(sizes[s.key])) s.put(P, clamp(sizes[s.key], edge(s.from, P), edge(s.to, P))); return P; }
-export function gearWith(kind, set, sizes) { if (!sizes || !SLIDERS[kind] || !SLIDERS[kind].some(s => Number.isFinite(sizes[s.key]))) return set; const p = partsOf(kind, set, sizes), g = { set: set.set || set, board: p.board }; if (p.foil) g.foil = p.foil; if (p.wing) g.wing = p.wing; return g; }
+export function gearWith(kind, set, sizes) { if (!sizes || !SLIDERS[kind] || !SLIDERS[kind].some(s => Number.isFinite(sizes[s.key]))) return set; const p = partsOf(kind, set, sizes), g = { set: called(set), board: p.board }; if (p.foil) g.foil = p.foil; if (p.wing) g.wing = p.wing; return g; }
 // How he and the gear float: litres left over when all of it is under water.
 export function spare(kind, P) { const g = gearFor(kind, { ...P }), kg = g.rider.mass + g.board.mass + (g.foil?.mass || 0) + (g.wing?.mass || 0); return litresOf(P.board, kind === 'surf') - kg / 1.025; }
 // ---- the drawing: seen from above, all to one scale

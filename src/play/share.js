@@ -1,15 +1,24 @@
 // A ride to send to a friend: some lines of text and a picture. Nothing leaves the phone unless the player taps Share and then picks someone in the phone's own sheet.
 //   at the end of a ride: await share.picture(canvas, draw);   in the tap itself, with nothing awaited before it: share.send(resultText(result, meta)).then(how => ...)
+import { drained, nextFrame } from '../steps.js';
 export function resultText({ lines = [], small = '' } = {}, { what = '', place = '', url = '' } = {}) { const top = [what, place].filter(Boolean).join(', '); return [top, ...lines, small, url].filter(Boolean).join('\n'); }
+
+// The picture on the screen, without the page waiting for the graphics chip: copied there at once, fetched when it is done, turned the right way up (its rows come from below) a few at a time. Null where that does not work.
+async function fetched(gl, w, h, doc) {
+  const b = gl.createBuffer(); let ok = false, all; try { while (gl.getError()); const was = gl.getParameter(gl.FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); gl.bufferData(gl.PIXEL_PACK_BUFFER, w * h * 4, gl.STREAM_READ); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindFramebuffer(gl.FRAMEBUFFER, was);
+    ok = !gl.getError(); if (!ok) return null; await drained(gl); if (gl.isContextLost()) return null; const c = doc.createElement('canvas'), x = c.getContext('2d'), rows = Math.max(1, Math.ceil(h / 24)); c.width = w; c.height = h; all = new Uint8ClampedArray(w * rows * 4);
+    for (let y = 0; y < h; y += rows) { const n = Math.min(rows, h - y), part = all.subarray(0, w * n * 4), im = x.createImageData(w, n); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, y * w * 4, part); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); for (let i = 0; i < n; i++) im.data.set(part.subarray(i * w * 4, (i + 1) * w * 4), (n - 1 - i) * w * 4); x.putImageData(im, 0, h - y - n); await nextFrame(); }
+    return c; } finally { gl.deleteBuffer(b); }
+}
 
 export function createShare({ win = globalThis, most = 1600 } = {}) {
   const nav = win.navigator ?? {}, doc = win.document; let file = null, turn = 0;
   const copy = async text => { try { await nav.clipboard.writeText(text); return 'copied'; } catch { return 'failed'; } };
   const share = {
     get can() { return typeof nav.share === 'function'; }, get ready() { return !!file; }, forget() { file = null; turn++; },
-    // draw() must draw the scene once more: a WebGL canvas is empty again after the frame, so it is copied in the same breath. False when there is no picture; then only text is sent.
-    async picture(canvas, draw) {
-      const mine = ++turn; file = null; try { draw?.(); const k = Math.min(1, most / Math.max(canvas.width, canvas.height)), c = doc.createElement('canvas'); c.width = Math.max(1, Math.round(canvas.width * k)); c.height = Math.max(1, Math.round(canvas.height * k)); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
+    // draw() must draw the scene once more: a WebGL canvas is empty again after the frame, so it is copied in the same breath. With gl the page does not wait for that. False when there is no picture; then only text is sent.
+    async picture(canvas, draw, gl = null) {
+      const mine = ++turn; file = null; try { draw?.(); if (gl) { const got = await fetched(gl, canvas.width, canvas.height, doc); if (!got || mine !== turn) return false; canvas = got; } const k = Math.min(1, most / Math.max(canvas.width, canvas.height)), c = doc.createElement('canvas'); c.width = Math.max(1, Math.round(canvas.width * k)); c.height = Math.max(1, Math.round(canvas.height * k)); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
         const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9)); if (!blob || mine !== turn) return false; file = new win.File([blob], 'ride.jpg', { type: 'image/jpeg' }); return true; } catch { return false; }
     },
     // 'shared', 'cancelled', 'copied' (no share sheet here: the text is on the clipboard) or 'failed'. Call it straight from a tap: phones refuse it otherwise.

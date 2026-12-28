@@ -67,10 +67,10 @@ export class Scout {
   fall(c, z, t) { const n = 25, d = this.size * 2 / (n - 1), m = Math.max(2, Math.round(this.size / 3 / d)); this.row(c, d, n, z, t, true); let most = 0; for (let i = m; i < n; i++) most = Math.max(most, (out[(i - m) * S] - out[i * S]) / (m * d)); return most; }
   // Seconds from time t at z until the lip catches someone who runs along the reef to side s at speed v. Past the last place that breaks nothing chases him, but there is no wall either: the ride ends there.
   room(r, z, t, s, v) { for (let q = 0; q < 60; q += 0.25) { const at = z + s * v * q; if (at < r.from || at > r.to) return q; if (r.breaks(at) - t - q < START.edge) return q; } return 60; }
-  // The best place on wave r: { z, dir, lead, room }, best first. Only sides to which the break really runs.
+  // The best place on wave r: { z, dir, lead, room }, best first. Only sides to which the break really runs. On a gentle point only the side it is known for: out past the point the water is deep and it breaks so slowly that the lip leaves him the most time there, but that way he rides away from the wall (Steamer Lane is a right).
   *best(r, wish) {
     const v = (this.easy ? EASY.along : START.along) * r.C, fav = wish || this.f.wave(r.i).dir || 0, lead = yield* this.lead(r, r.peak), all = []; yield;
-    for (let z = r.from; z <= r.to; z += r.dz / 2) { for (const s of [1, -1]) { const S = r.sides[s]; if (S.hold <= 0 || s !== r.dir && S.hold < 0.5 * r.hold || s * (z - S.end) >= 0) continue; const room = this.room(r, z, r.breaks(z) - lead, s, v); all.push({ z, dir: s, lead, room, worth: room * (s === fav ? wish ? 3 : 1.3 : 1) }); } yield; }
+    for (let z = r.from; z <= r.to; z += r.dz / 2) { for (const s of [1, -1]) { const S = r.sides[s]; if (this.easy && s !== (fav || s) || S.hold <= 0 || s !== r.dir && S.hold < 0.5 * r.hold || s * (z - S.end) >= 0) continue; const room = this.room(r, z, r.breaks(z) - lead, s, v); all.push({ z, dir: s, lead, room, worth: room * (s === fav ? wish ? 3 : 1.3 : 1) }); } yield; }
     return all.sort((a, b) => b.worth - a.worth || Math.abs(a.z - r.peak) - Math.abs(b.z - r.peak)); }
   // The next ride at or after time t. kind: surf | surffoil | wing. start: prone | tow | kneel | stand. After last (a wave number) if given. wish: 1 or -1 for a side, if he has one.
   // room: seconds this wave gives someone who goes along it as fast as he can. So long, and no longer, the lip stays behind him.

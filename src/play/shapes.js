@@ -17,6 +17,14 @@ export function shape({ length: L, width, thick, rocker, wide = 0, nose, tail = 
   else if (fins === 'quad') { set(at(0.345), 0.80, 0.114, 0.110, 0.062); set(at(0.205), 0.60, 0.098, 0.095, 0.052); } else { s.fins.push([at(0.145), 0, 0.112, 0.110, 0.062]); set(at(0.34), 0.80, 0.114, 0.112, 0.062); }
   if (straps) s.straps = straps; return s;
 }
+// A foil board with what hangs under it, from the parts of the ride (gearFor in src/ride/gear.js): sizes and places are those that the water has. x is ahead of the middle of the board, y from its deck.
+const PLAN = (tip => { let s = 0; const n = 400; for (let i = 0; i < n; i++) s += planform((i + 0.5) / n, tip) / n; return s; }), STAB = 6; // mean chord as a share of the middle one; aspect of the stabiliser, as in src/ride/foil.js
+export function planform(a, tip) { return (1 + (tip - 1) * a ** 1.4) * Math.sqrt(Math.max(0.02, 1 - a ** 7)); } // chord at a, 0 in the middle and 1 at the tip
+export function foilShape({ board: b, foil: f }) {
+  const L = b.length, at = -0.17 * L, blade = (area, aspect, tip) => { const span = Math.sqrt(area * aspect), root = area / span / PLAN(tip); return { half: span / 2, root, tip: root * tip }; };
+  return { L, half: b.beam / 2, thick: b.thick, wide: 0.02, nose: [3.0, 0.62], tail: [3.6, 1], cut: 0.62, rock: [b.nose, b.tail], fins: [],
+    mast: at - 0.1, deep: b.thick + f.mast, chord: f.chord, stout: f.thick, front: { x: at, ...blade(f.area, f.aspect, 0.415) }, back: { x: at - f.arm, ...blade(f.stab, STAB, 0.56) } };
+}
 // Length, width, thickness, rocker and straps as in src/ride/gear.js, where the water has them. The family, in feet and inches: 9'2, 7'6, 5'8, 6'8, 7'6, 9'0, 10'0, and two to be towed on, 6'0 and 7'0, narrow and heavy. The 6'1 is 'short' in boards.js.
 export const FAMILY = {
   longboard: { length: 2.79, width: 0.572, thick: 0.073, rocker: [0.115, 0.06], nose: [0.462, 0.50], tail: 'round', end: 0.395, fins: 'single', look: 'long' },

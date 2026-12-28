@@ -1,11 +1,12 @@
 // What a rider leaves on the water: his shadow, and the thin foam ribbon behind board, foil or ski. Three draw calls at most (the third is the shadow of a hand wing), no shadow map, no textures.
 //   const marks = createMarks(engine);                                                     once
-//   marks.shadow(here, { hips, board: { p, q, kind }, rider: figure, wing: { p, q } });    every frame, after figure.place(pose), before air.lap; each part may be missing. here: from air.at
-//   marks.wake(here, { p, q, kind });                                                      every frame he is on the water; kind: a board's, or 'ski'
+//   marks.shadow(here, { hips, board: { p, q, kind, spec }, rider: figure, wing: { p, q } });    every frame, after figure.place(pose), before air.lap; each part may be missing. here: from air.at
+// spec: the shape of the board, where it is not the usual one of its kind (gear.js)
+//   marks.wake(here, { p, q, kind, spec });                                                   every frame he is on the water; kind: a board's, or 'ski'
 // Both blend and write no depth. who: which thing it is, if there are several. Drawn on the water only: what stands in front of it hides it.
 import { sub, add, scale, dot, cross, norm } from '../math.js'; import { compile, SHADOW, SHADOW_IN, NC, qrot } from './body.js'; import { SPEC } from './boards.js'; import { SAIL, AREA } from './outline.js'; import { AIR, sheet, setAir } from './air.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, v) => { const f = clamp((v - a) / (b - a), 0, 1); return f * f * (3 - 2 * f); }, lum = c => 0.21 * c[0] + 0.72 * c[1] + 0.07 * c[2];
-const PLATE = { ski: [1.6, 0.56, 3.1], wing: [1.75, 1.75, -1] }, plate = b => { const s = SPEC[b.kind]; return s ? [s.L / 2, s.half, 2.6] : PLATE[b.kind] || PLATE.wing; }; // half length, half width, how blunt; -1: the wing's own outline
+const PLATE = { ski: [1.6, 0.56, 3.1], wing: [1.75, 1.75, -1] }, plate = b => { const s = b.spec || SPEC[b.kind]; return s ? [s.L / 2, s.half, 2.6] : PLATE[b.kind] || PLATE.wing; }; // half length, half width, how blunt; -1: the wing's own outline
 const DRIVER = [[-0.35, 0.55, 0, 0.24], [-0.25, 1.00, 0, 0.22], [-0.20, 1.38, 0, 0.15]]; // on the ski: legs, body, head
 const FADE = `gl_Position=uVP*vec4(p+e/d*min(d*.4,.25+.06*d),1);`, BLEND = gl => { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); }, SOLID = gl => { gl.bindVertexArray(null); gl.depthMask(true); gl.disable(gl.BLEND); };
 
@@ -27,11 +28,11 @@ void main(){float s=uDark.y>.5?shade(vP,uSun):1.,w0=1.;for(int i=0;i<2;i++)if(uP
 
 // ---------- wake
 export const LIFE = 1.5, EVERY = 0.1, MANY = 17; // seconds it lasts, seconds between two places, places at most
-const TAIL = { foil: [-0.24, 0.02, 0.10], ski: [-1.5, 0.28, 0.45] }; // where it starts along the thing, half as wide as that, and this much wider per root of a second
+const TAIL = { ski: [-1.5, 0.28, 0.45] }; // where it starts along the thing, half as wide as that, and this much wider per root of a second
 // The places where he was. Each floats with the water; three a frame are laid on it afresh, in turn, the others drift with the speed they had. look(x, y, z) -> a surface as in field.contact()
 export class Trail {
   constructor() { this.at = []; this.t = null; this.next = 0; this.run = 0; this.turn = 0; }
-  put(look, t, p, q, kind) { const dt = this.t === null ? -1 : t - this.t, s = SPEC[kind], [x, w0, grow] = TAIL[kind] || [-0.40 * (s ? s.L : 2), (s ? s.half : 0.25) * 0.55, 0.26]; this.w0 = w0; this.grow = grow; if (dt === 0) return this; let h = add(p, qrot(q, [x, 0, 0])); if (kind === 'foil') { const c = look(...h), Y = qrot(q, [0, 1, 0]); h = sub(h, scale(Y, clamp((h[1] - c.y) / Math.max(0.4, Y[1]), -0.3, 1))); }
+  put(look, t, p, q, kind, spec) { const dt = this.t === null ? -1 : t - this.t, s = spec || SPEC[kind], [x, w0, grow] = s?.mast ? [s.mast, 0.02, 0.10] : TAIL[kind] || [-0.40 * (s ? s.L : 2), (s ? s.half : 0.25) * 0.55, 0.26]; this.w0 = w0; this.grow = grow; if (dt === 0) return this; let h = add(p, qrot(q, [x, 0, 0])); if (kind === 'foil') { const c = look(...h), Y = qrot(q, [0, 1, 0]); h = sub(h, scale(Y, clamp((h[1] - c.y) / Math.max(0.4, Y[1]), -0.3, 1))); }
     const c = look(...h), gap = h[1] - c.y, head = { p: [h[0], c.y, h[2]], v: [c.u || 0, c.v || 0, c.w || 0], n: [c.nx, c.ny, c.nz], born: t, k: 0, run: this.run }, old = this.head, step = old ? sub(h, this.was) : [0, 0, 0], far = Math.hypot(...step); if (!(dt > 0 && dt < 0.5) || far > 3) { this.at = []; this.run = 0; this.next = t; } else { this.run += Math.hypot(...sub(step, scale(head.v, dt))); head.run = this.run; const speed = Math.hypot(...sub(scale(step, 1 / dt), head.v)); head.k = (old.k || 0) + ((Math.abs(gap) < 0.35 ? ss(1.2, 5, speed) : 0) - (old.k || 0)) * (1 - Math.exp(-dt * 12)); }
     for (const a of this.at) for (let i = 0; i < 3; i++) a.p[i] += a.v[i] * dt; this.at = this.at.filter(a => t - a.born < LIFE);
     for (let i = 0; i < Math.min(3, this.at.length); i++) { const a = this.at[this.turn++ % this.at.length], g = look(...a.p), off = g.y - a.p[1]; if (Math.abs(off * g.ny) > 0.6) a.k = 0; a.p[1] = g.y; a.v = [g.u || 0, g.v || 0, g.w || 0]; a.n = [g.nx, g.ny, g.nz]; }
@@ -61,7 +62,7 @@ export function createMarks(engine) {
       PL.fill(0); [board, wing && { kind: 'wing', ...wing }].forEach((b, i) => { if (b) { PA.set(b.p, 3 * i); PQ.set(b.q, 4 * i); PL.set(plate(b), 4 * i); PL[4 * i + 3] = Math.sqrt((b.area || AREA) / AREA); } }); gl.uniform3fv(u.uPA, PA); gl.uniform4fv(u.uPQ, PQ); gl.uniform4fv(u.uPL, PL); const ski = board && board.kind === 'ski'; gl.uniform3f(u.uDark, m.dark, rider || ski ? 1 : 0, board?.sail ? 1 : 0); if (rider) rider.shadow(gl, u); else if (ski) { for (let i = 0; i < NC; i++) { const [a, b] = i ? [DRIVER[1], DRIVER[2]] : [DRIVER[0], DRIVER[1]]; CA.set([...add(board.p, qrot(board.q, a.slice(0, 3))), i ? 0.19 : a[3]], 4 * i); CB.set(add(board.p, qrot(board.q, b.slice(0, 3))), 3 * i); } gl.uniform4fv(u.uCA, CA); gl.uniform3fv(u.uCB, CB); }
       BLEND(gl); gl.bindVertexArray(A.vao); gl.drawElements(gl.TRIANGLES, A.n, gl.UNSIGNED_SHORT, 0); SOLID(gl); },
     // Follows a thing without drawing, for steps of time that are not shown. wake() does it by itself.
-    follow(t, { p, q, kind = 'short', who = kind }) { const F = engine.field; let T = trails.get(who); if (!T) trails.set(who, T = new Trail()); return T.put((x, y, z) => F.contact(x, y, z, t).surface, t, p, q, kind); },
+    follow(t, { p, q, kind = 'short', who = kind, spec = null }) { const F = engine.field; let T = trails.get(who); if (!T) trails.set(who, T = new Trail()); return T.put((x, y, z) => F.contact(x, y, z, t).surface, t, p, q, kind, spec); },
     wake(view, thing) { const T = this.follow(view.t, thing), { p } = thing; if (engine.cuts?.has('splash') || !T.live || Math.hypot(...sub(view.eye, p)) > 90) return; B ||= grid(WVS, WFS, (MANY - 1) * SUB, 6, (i, j) => [i / SUB, j / 3 - 1]); const n = T.fill(W, D, R); if (n < 2) return; const u = B.P.u; gl.useProgram(B.P.p); setAir(gl, u, view); gl.uniformMatrix4fv(u.uVP, false, view.vp); gl.uniform3fv(u.uEye, view.eye); gl.uniform3fv(u.uSun, norm(view.sun)); gl.uniform3fv(u.uSunCol, view.sunCol); gl.uniform3fv(u.uSky, view.sky); gl.uniform3fv(u.uGround, view.ground); gl.uniform1f(u.uExp, view.exposure); gl.uniform4fv(u.uW, W); gl.uniform4fv(u.uD, D); gl.uniform1fv(u.uR, R); gl.uniform3f(u.uForm, T.w0, T.grow, n);
       BLEND(gl); gl.bindVertexArray(B.vao); gl.drawElements(gl.TRIANGLES, (n - 1) * SUB * B.row, gl.UNSIGNED_SHORT, 0); SOLID(gl); },
     forget(who) { kept.delete(who); trails.delete(who); }, kept, trails,

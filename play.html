@@ -18,7 +18,7 @@
 <div id="hud">
   <p id="speed" role="button" aria-label="Speed. Tap for more or fewer instruments"><b id="kmh">0</b> <span id="unit">km/h</span> <span id="slow"></span> <span id="breeze"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l6 9h-4v11h-4V11H6z"/></svg><span id="knots"></span></span></p>
   <p id="lip" aria-hidden="true"></p>
-  <div id="tools"><span id="viewName" role="status"></span><button id="view" class="btn" type="button" aria-label="Change the view">View</button><button id="pause" class="btn" type="button" aria-label="Pause"><i></i><i></i></button></div>
+  <div id="tools"><span id="viewName" role="status"></span><button id="view" class="btn" type="button" aria-label="Change the view" data-ico="view"></button><button id="pause" class="btn" type="button" aria-label="Pause"><i></i><i></i></button></div>
   <p id="hint" role="status"></p>
 </div>
 <main id="home" class="sheet">
@@ -35,25 +35,24 @@
 </main>
 <section id="ready" class="sheet">
   <h2 id="waveName"></h2><p id="way"></p>
-  <p id="light" class="note" hidden>The wind is too light to fly on a wing. Take more wind under Change ride, or start on Practice water.</p>
+  <p id="light" class="note" hidden>The wind is too light to fly on a wing. Take more <span class="long">wind under Change ride, or start on Practice water.</span><span class="short">under Change ride.</span></p>
   <ul id="controls"></ul>
   <div class="foot two"><button id="back" class="btn" type="button">Change ride</button><button id="begin" class="btn go" type="button">Go</button></div>
   <button id="optReady" class="link" type="button">Options</button>
 </section>
 <button id="redo" type="button" hidden>Again</button>
 <section id="paused" class="sheet" role="dialog" aria-label="Paused">
-  <div class="first"><h2>Paused</h2>
-  <button id="resume" class="btn go" type="button">Resume</button>
-  <div class="tiles"><button id="again" type="button" data-ico="again"><span id="againSay">Restart</span></button><button id="toHome" type="button" data-ico="change"><span>Change ride</span></button><button id="pauseFilm" type="button" data-ico="film"><span>Replay</span></button><button id="howTo" type="button" data-ico="help"><span>How to play</span></button></div>
+  <h2>Paused</h2>
+  <div class="first"><div class="tiles"><button id="again" type="button" data-ico="again"><span id="againSay">Restart</span></button><button id="toHome" type="button" data-ico="change"><span>Change ride</span></button><button id="pauseFilm" type="button" data-ico="film"><span>Replay</span></button><button id="howTo" type="button" data-ico="help"><span>How to play</span></button></div>
   <div class="pace"><span>Speed</span><div class="seg small" role="group" aria-label="Speed of the game"></div></div></div>
-  <div class="second"><div id="ins-row" role="group" aria-label="Instruments"></div>
-  <div class="slots"><div id="slot-controls"></div><div id="slot-instruments"></div><div id="slot-arrows"></div><div id="slot-graphics"></div></div></div>
+  <div class="second"><div id="ins-row" role="group" aria-label="Instruments"></div><div class="slots"><div id="slot-arrows"></div></div></div>
   <div class="dock"><button id="optPause" type="button" data-ico="options"><span>Options</span></button><button class="sound" type="button"><span class="say"></span></button><button id="pauseLab" type="button" data-ico="lab"><span>Wave Lab</span></button><button id="quit" type="button" data-ico="quit"><span>Quit</span></button></div>
+  <button id="resume" class="btn go" type="button">Resume</button>
 </section>
 <section id="options" class="sheet" role="dialog" aria-label="Options">
   <h2>Options</h2>
   <div class="groups"><div class="cols">
-    <section class="group"><h3>Steering</h3><div id="schemes" role="group" aria-label="Way to steer"></div><ul id="teach"></ul><button id="swap" class="tog" type="button"><span></span></button><button id="rise" class="tog" type="button"><span>Thumb up climbs<small>Off: thumb down climbs, like a plane</small></span></button><button id="gas" class="tog" type="button"><span>Thumb up pulls more<small>Off: thumb up eases the wing</small></span></button></section>
+    <section class="group"><h3>Steering</h3><div id="schemes" role="group" aria-label="Way to steer"></div><ul id="teach"></ul><button id="swap" class="tog" type="button"><span></span></button><button id="rise" class="tog" type="button"><span>Thumb up climbs<small>Off: thumb down climbs, like a plane</small></span></button><button id="gas" class="tog" type="button"><span>Thumb up pulls more<small>Off: thumb up eases the wing</small></span></button><div id="slot-controls"></div></section>
     <section class="group"><h3>Help with balance</h3><div id="assists" class="seg small" role="group" aria-label="How much he balances by himself"></div><p id="assistLine"></p><button id="hints" class="tog" type="button"><span>Hints during the ride</span></button></section>
     <section class="group"><h3>Speed and sound</h3><div class="pace"><div class="seg small" role="group" aria-label="Speed of the game"></div></div><button class="tog sound" type="button"><span class="say"></span></button><p class="quiet">Nothing to hear? Silent mode on the phone turns the game off too.</p></section>
     <section class="group" id="gearGroup"><h3>Gear</h3><button id="gearOpt" class="line more" type="button"><span>Change the gear</span></button></section>

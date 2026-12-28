@@ -338,7 +338,7 @@ void main(){
  vec4 d2=HALF,d3=HALF;float wd=.171*lk;if(IF_RIPPLES&&max(dot(ux,ux),dot(uy,uy))*wd*wd<1.)d2=evenly(uDet,uv*wd-vec2(.015,.021)*t,ux*wd,uy*wd,HALF,cl,true);float near3=!IF_RIPPLES?0.:.42*ss(.02,.06,exp(-dist/(12.*uM.z)))*exp(-dist/(12.*uM.z));if(near3>0.)d3=evenly2(uDet,uv*.63*lk+vec2(-.05,.03)*t,ux*.63*lk,uy*.63*lk,HALF,cl,false);
  float far=exp(-dist/(55.*uM.z)),calm=1.;vec2 rim=vec2(0);for(int i=0;i<2;i++)if(uBo[i].w>0.){vec2 e=(vPos.xz-uBo[i].xy)/uBo[i].z;float r=length(e)+1e-3;if(r>2.8)continue;calm*=1.-.9*exp(-r*r*r);r-=1.25+.12*sin(atan(e.y,e.x)*3.+t*.4);rim+=normalize(e)*exp(-9.*r*r)*sin(11.*r-3.*t)*uBo[i].w;} // water welling up over the reef is slick, with a ring of small waves pushed up around it
  vec4 air=windOn(vPos.xz); // gusts and whitecaps: src/caps.js
- float bed=kelp(vPos.xz),frond=bed>0.?bed*ss(.49,.66,.36*d2.b+.26*d1.b+.38*d3.b+.05*bed):0.;calm*=1.-.8*bed;air.yzw*=1.-bed; // src/kelp.js: no whitecaps in it, and brown blades lying on the water
+ float bed=kelp(vPos.xz),frond=0.;if(bed>0.){float w=.07+.35*min(1.,2.*max(length(ux),length(uy))),q=.32*d2.b+.30*d1.b+.38*d3.b+.05*bed+.05*sin(.83*vPos.x+2.1*sin(.47*vPos.z))+.05*sin(.61*vPos.z-1.7*sin(.39*vPos.x)-.27*vPos.x);frond=bed*ss(.57-w,.57+w,q);}calm*=1.-.8*bed;air.yzw*=1.-bed; // src/kelp.js: no whitecaps in it, and brown blades lying on the water in drifts; from afar one dull tint
  float seen=IF_RIPPLES?exp(-dist/(10.*uM.z)):0.; // how far the ripples drawn here stand in for those the light otherwise only gets as a roughness
  vec2 sl=rim+calm*rs1+calm*((d2.xy-.5)*(.50*far+.45*seen)+(d3.xy-.5)*near3)*(.26+.024*uM.w)*air.x*mix(1.,.62,ss(.02,.35,vS.w));
 ${SLAB_FACE} vec2 wk=vec2(0);float wfoam=0.;
@@ -368,7 +368,7 @@ ${SLAB_FACE} vec2 wk=vec2(0);float wfoam=0.;
  vec3 body=(uDeep*(.35+light)+uScat*light*(.07+.40*up*(1.-n.y*.6)))*deep;
  body+=uScat*2.1*trans*(skyA*.42+uSunCol*(.14+.62*pow(vs,3.)))*(.3+.7*ss(.0,.5,vS.w))*mix(1.,mix(.4,1.,ss(-.2,.5,dot(-V,uSun))),1.-ss(.3,.8,vS.z))*(uSl.x>0.?1.-.93*ss(CREST,TIP,vS.x)*ss(-.3,.3,vS.y):1.); // before the throw it needs the sun behind the wave
  body*=(1.-.72*roof)*(1.-.35*shade)*max(0.,1.+streak);body+=bt+bt0;
- body=mix(body,(uScat*1.5+vec3(.05,.07,.07))*light,.42*ss(.05,.8,vF.x)*pn);body=mix(body,vec3(.034,.025,.009)*light*(.6+.8*d3.a),.8*frond);
+ body=mix(body,(uScat*1.5+vec3(.05,.07,.07))*light,.42*ss(.05,.8,vF.x)*pn);body=mix(body,vec3(.030,.027,.012)*light*(.6+.8*d3.a),.75*frond);
  // ---- the thrown curtain: pale and clear at the top, falling water in upright streaks further down, white at its torn edge. The face behind it is dark glass. docs/SPIT.md
  float cu=uCurtain>0.?uCurtain*ss(CREST,CREST+12.,vS.x)*(1.-ss(TIP+4.,TIP+12.,vS.x))*ss(-.4,.3,vS.z)*(1.-ss(1.2,2.4,vS.y)):0.,fall=ss(CREST+4.,TIP-2.,vS.x);
  if(cu>.004){vec3 g=(uScat*vec3(3.4,2.9,2.5)+.006)*exp(-uAbs*mix(.5,1.8,d2.b))*(.40+.25*fall+.75*ss(.25,.75,.5*d2.b+.5*d1.b))*(skyA*.95+uSunCol*(.34+.5*vs*vs));g=mix(g,vec3(dot(g,vec3(.25,.45,.30))),.22);g/=1.+1.1*max(g.g,g.b);body=mix(body,g,.85*min(1.,1.5*cu));} // a sheet a hand or an arm thick: what comes through it is the light behind, in the colour of the water, stronger towards the sun
@@ -410,6 +410,8 @@ ${SLAB_LIP}${CURTAIN_LIP}
  else if(IF_FOAM&&face>0.){float A;if(uT.w>.5){float s1=hex(uFoam,sc*1.7,sx*1.7,sy*1.7,FOAM).r;A=(.12+.30*D+.10*vF.w+.35*vH)*ss(.40,.80,s1*(.6+.7*d2.b)+.30*D+.25*vH+.35*(f3.r-.3))*(.4+1.1*f3.r)*mix(.05,1.3,ss(.35,.72,pn));}else A=(.12+.40*D+.10*vF.w)*faceFoam(uv,ux,uy,fk,cl,d2.b,D);foam=max(foam,A*face*(1.-.85*uCurtain));}
  // Whitewater: one read per scale in the roller frame, one in still water, and both only where they meet.
  float body2=vK.w,hgt=0.,thick=0.,crag=1.,b1=0.,b2=0.;vec3 G1=vec3(0),G2=G1;
+ float mouth=uT.w<.5?0.:ss(CAVE-3.,CAVE+3.,vS.x)*(1.-ss(142.,152.,vS.x))*ss(-.1,.02,vS.y)*(1.-ss(.6,1.4,vS.y))*(1.-ss(.45,.85,amb)); // Nazare: where the lip has just landed, seen through the tube: white water bursting up, torn at its near edge, in the shade of the roof. As one full patch it was a pale leaf in the tube
+ if(mouth>0.)body2*=mix(1.,ss(.50,.88,.45*f2.b+.40*f2.a+.25*f3.r+.8*vS.y),mouth);
  if(body2>.02){float ka=fk*1.5,kc=ka*2.9,run=.5*sqrt(9.81*uM.z)*t;vec3 s=pow(abs(normalize(vG)),vec3(5));s=max(s/(s.x+s.y+s.z)-(LEAN>0?.2:.08),0.);s/=s.x+s.y+s.z; // read from the three sides, or steep lumps would draw the tile out into streaks. The water runs forward with the wave (.72 sqrt(gL)) and .5 sqrt(gL) faster, and down the front at that
   if(vQ.z>.02){vec3 p=vec3(vQ.y-2.44*run,vPos.y+run,uv.y),x=vec3(qx.y,gx.y,ux.y),y=vec3(qy.y,gy.y,uy.y);b1=vQ.z*sides(p,x,y,s,ka,G1);b2=vQ.z*lumps(p+3.,x,y,s,kc,G2);G1*=vQ.z;G2*=vQ.z;}
   if(vQ.z<.98){vec3 p=vec3(vQ.y,vPos.y,uv.y),x=vec3(qx.y,gx.y,ux.y),y=vec3(qy.y,gy.y,uy.y),a,b;b1+=(1.-vQ.z)*sides(p+5.,x,y,s,ka,a);b2+=(1.-vQ.z)*lumps(p+9.,x,y,s,kc,b);G1+=(1.-vQ.z)*a;G2+=(1.-vQ.z)*b;}
@@ -428,7 +430,8 @@ ${SLAB_LIP}${CURTAIN_LIP}
   fc=mix(fc,dot(fc,vec3(.3,.5,.2))*vec3(.86,.99,1.06)*(.82+.30*lb.z)+uScat*.35*light*lb.z+uSunCol*(1.-rq)*(.05+.22*pow(vs,3.)),inn); float high=ss(.50,.80,uSunCol.b/max(uSunCol.r,1e-3));if(mass>0.)fc=mix(fc,dot(fc,vec3(.3,.5,.2))*mix(uSunCol/max(dot(uSunCol,vec3(.3,.5,.2)),1e-3)*1.12,vec3(1.12,1.14,1.14),.3+.7*high),.75*mass*(1.-inn)); if(uCurtain>0.&&uT.w<.5&&vS.z>0.)fc+=mix(uSunCol,vec3(dot(uSunCol,vec3(.3,.5,.2))),.6*high)*max(mass,lipf)*(1.-inn)*(1.-ss(.3,1.,vS.y))*ss(.25,-.45,dot(Nb,uSun))*(.12+.75*vs*vs)*(1.-.5*lb.z)*(.55+.9*f2.r); /* high: 0 when the sun is low and its light gold, which white water then keeps. Torn water with the sun behind it is a lamp: it scatters most of the light forwards, more of it where it is thin, between the lumps */ // the side turned to the tube: in shade, lit by water, and through where it is thin
   if(uT.w>.5)fc=mix(fc,mix(uScat*2.6*light+.02,fc,ss(.12,.62,.55*f1.b+.45*f2.a+.12*(d2.b-.5)))*(.66+.46*f2.r+.18*f3.r),.85*inn); // Nazare from inside: the torn sheet is no plate, the light comes green through its thin places
   if(uSl.x>0.)fc=mix(fc,env(-V,3.),.55*lipf*pow(1.-clamp(abs(dot(Nb,V)),0.,1.),3.));
-  if(uSl.x>0.)fc=mix(fc,dot(fc,vec3(.3,.5,.2))*vec3(.98,1.,1.03)*(.72+.42*lb.z),lipf*(1.-inn))*mix(1.,(.42+.58*vE)*(.45+.75*lb.z),inn); // under it: darker the further in
+  if(uSl.x>0.)fc=mix(fc,dot(fc,vec3(.3,.5,.2))*mix(vec3(.98,1.,1.03),mix(hr,uSunCol/max(dot(uSunCol,vec3(.3,.5,.2)),1e-3),.4),warm*(1.-high))*(.72+.42*lb.z),lipf*(1.-inn))*mix(1.,(.42+.58*vE)*(.45+.75*lb.z),inn); // under it: darker the further in
+  if(mouth>0.)fc=mix(fc,dot(fc,vec3(.3,.5,.2))*vec3(.80,1.,1.03)*mix(.22,.50,ss(.1,1.2,vS.y))*(.45+1.1*f2.a),mouth);
   c=mix(c,fc,all*mix((.52+.42*f2.r)*(1.-(.28+.22*grey)*uT.w*(1.-lipf)),.985,max(thick,uSl.x>0.?lipf:max(mass,.9*inn))));}
  float fog=1.-exp(-pow(dist*layer(0.,uEye.y,150.)/(uM.z*mix(260.,105.,uT.y)),1.35));vec3 fd=normalize(vec3(-V.x,.012,-V.z));if(LEAN==0||fog>.003)c=mix(c,env(fd,2.5),clamp(fog,0.,1.));
  if(uT.z>.5){vec3 q=vec3(.12);if(uT.z<1.5)q=vS.y>0.?mix(vec3(.95,.93,.85),vec3(.75,.35,.2),ss(0.,8.,vS.y)):(vS.z>0.?vec3(.1,.85,.65):mix(vec3(.05,.12,.3),vec3(.1,.5,.8),ss(-6.,0.,vS.z)));

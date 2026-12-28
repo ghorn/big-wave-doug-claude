@@ -8,10 +8,10 @@ export class SkyMap {
   // Before the frame is drawn. Its own clock: a jump in the game's time must not throw the clouds about.
   step(t) {
     const n = SIZE[this.e.q.name] || SIZE.medium, dt = t - this.t; this.t = t; if (dt > 0) this.at += Math.min(dt, 0.1) * RATE;
-    if (this.now?.w !== n) { this.drop(this.now); this.drop(this.next); this.now = this.make(n); this.next = null; this.dirty = true; }
-    if (this.dirty || this.at - this.now.at > FAR) { this.now.at = this.at; this.draw(this.now, 0, n); this.dirty = false; this.part = -1; this.old = 0; return; }
+    if (this.now?.w !== n) { this.drop(this.now); this.drop(this.next); this.now = this.make(n); this.next = this.make(n); /* both at once: the second is wanted in the middle of a ride */ this.dirty = true; }
+    if (this.dirty || this.at - this.now.at > FAR) { this.now.at = this.next.at = this.at; this.draw(this.now, 0, n); this.dirty = false; this.part = -1; this.old = 0; return; }
     if (this.old > 0) { this.old = Math.max(0, this.old - 1 / FADE); return; }
-    if (this.part < 0) { if (this.at - this.now.at < STALE) return; this.next ||= this.make(n); this.next.at = this.at; this.part = 0; }
+    if (this.part < 0) { if (this.at - this.now.at < STALE) return; this.next.at = this.at; this.part = 0; }
     this.draw(this.next, Math.floor(this.part * n / PARTS), Math.floor((this.part + 1) * n / PARTS)); if (++this.part >= PARTS) { [this.now, this.next] = [this.next, this.now]; this.part = -1; this.old = 1; }
   }
   use(u) { const gl = this.e.gl; gl.uniform3f(u.uShift, this.at - this.now.at, this.next ? this.at - this.next.at : 0, this.old); }

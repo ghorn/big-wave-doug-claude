@@ -136,8 +136,8 @@ export class Views { // an engine.extras entry
   }
   boxes(e, vp) {
     const b = e.debug.batch('v:boxes', { width: 0.03, through: 0.3, min: 1, max: 1.6, casing: 0.2 }).reset(), KEPT = [...hex('#e76624'), 0.8], CUT = [...hex('#338ced'), 0.8], far = 30 * e.field.L; let kept = 0, all = 0, C = e.cam.eye;
-    const box = (x0, y0, z0, x1, y1, z1, on) => { all++; kept += on; const c = on ? KEPT : CUT, P = i => [i & 1 ? x1 : x0, i & 2 ? y1 : y0, i & 4 ? z1 : z0]; for (let i = 0; i < 8; i++) for (const k of [1, 2, 4]) if (!(i & k)) { const a = P(i), q = P(i | k); b.line(...a, ...q, c); } };
-    for (const a of e.boxes) if (a[2] < C[2] + far && a[5] > C[2] - far) box(Math.max(a[0], C[0] - far), a[1], Math.max(a[2], C[2] - far), Math.min(a[3], C[0] + far), a[4], Math.min(a[5], C[2] + far), a[6]); else { all++; kept += a[6]; }
+    const box = (x0, y0, z0, x1, y1, z1, on) => { all++; kept += +on; const c = on ? KEPT : CUT, P = i => [i & 1 ? x1 : x0, i & 2 ? y1 : y0, i & 4 ? z1 : z0]; for (let i = 0; i < 8; i++) for (const k of [1, 2, 4]) if (!(i & k)) { const a = P(i), q = P(i | k); b.line(...a, ...q, c); } };
+    for (const a of e.boxes) if (a[2] < C[2] + far && a[5] > C[2] - far) box(Math.max(a[0], C[0] - far), a[1], Math.max(a[2], C[2] - far), Math.min(a[3], C[0] + far), a[4], Math.min(a[5], C[2] + far), a[6]); else { all++; kept += +a[6]; }
     e.boxes.length = 0; if (e.land) for (const l of e.land.blocks) box(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1, boxSeen(e.cullVp || vp, l)); this.notes.boxes = { kept, all };
   }
   cut(e, cam, vp) { // the filled slice, faint, through the water

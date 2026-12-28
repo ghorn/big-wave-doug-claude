@@ -15,9 +15,9 @@
 </head>
 <body data-state="load" class="opening">
 <div id="opening" aria-hidden="true"><picture><source media="(orientation: landscape)" srcset="src/play/film/opening-wide.webp"><img src="src/play/film/opening-tall.webp" alt="" fetchpriority="high"></picture><video muted playsinline loop preload="auto" disablepictureinpicture disableremoteplayback tabindex="-1"></video></div>
-<script>{ // The film comes before the game: src/whole.js waits for window.FIRST, until it can play, and 2.5 s at most. Whoever wants little movement or few bytes, and a phone that will not play it, keeps the still.
+<script>{ // First the still, then the game's files, and the film only once the wave is here (src/play/main.js calls FILM): it is a megabyte, and on a slow line it would hold up what is needed to play. Nothing waits for it. Whoever wants little movement or few bytes, and a phone that will not play it, keeps the still.
   const v = document.querySelector('#opening video'), few = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
-  window.FIRST = new Promise(ok => { if (few) return ok(); v.muted = true; v.oncanplaythrough = v.onerror = ok; setTimeout(ok, 2500); v.onplaying = () => v.classList.add('on'); v.src = v.dataset.src = `src/play/film/opening-${matchMedia('(orientation: landscape)').matches ? 'wide' : 'tall'}.mp4`; v.play().catch(() => {}); }); }</script>
+  window.FILM = () => { if (few || v.dataset.src || !v.isConnected) return; v.muted = true; v.onplaying = () => v.classList.add('on'); v.src = v.dataset.src = `src/play/film/opening-${matchMedia('(orientation: landscape)').matches ? 'wide' : 'tall'}.mp4`; v.play().catch(() => {}); }; }</script>
 <canvas id="gl" role="img" aria-label="The wave and the rider"></canvas>
 <div id="stage"></div>
 <div id="hud">

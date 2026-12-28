@@ -1,11 +1,15 @@
 // Boards, foils and wings. SI units. [R] read at a source, [A] assumed: see docs/RIDE.md.
-export const RIDER = { mass: 80, feet: 6, tall: 0.95, low: 0.55, least: 0.4, most: 1.15, stiff: 1.6, damp: 0.5, push: 3.2, trunk: [7, 1.5, 7], drag: 0.5, kneel: 0.4, prone: 0.16, hand: 1.35, power: [1000, 280], reserve: 15000 };
+import { Hull } from './hull.js';
+export const RIDER = { mass: 80, height: 1.8, hips: 0.04, feet: 6, tall: 0.95, low: 0.55, least: 0.4, most: 1.15, stiff: 1.6, damp: 0.5, push: 3.2, trunk: [7, 1.5, 7], drag: 0.5, kneel: 0.4, prone: 0.16, hand: 1.35, power: [1000, 280], reserve: 15000 };
 // Boards. length, beam, nose and tail rocker, thickness (middle), mass, tail width as a share of the beam, low: where the rocker is lowest, from the tail.
 const BOARDS = {
   short: { length: 1.86, beam: 0.50, nose: 0.12, tail: 0.055, thick: 0.062, mass: 3, tailWide: 0.6, low: 0.42 },
   gun: { length: 3.05, beam: 0.52, nose: 0.24, tail: 0.08, thick: 0.082, mass: 6.5, tailWide: 0.42, low: 0.42 },
   tow: { length: 1.72, beam: 0.41, nose: 0.12, tail: 0.045, thick: 0.045, mass: 7, tailWide: 0.6, low: 0.42 },
   prone: { length: 1.42, beam: 0.53, nose: 0.06, tail: 0.02, thick: 0.085, mass: 4.5, tailWide: 0.8, low: 0.4 },
+  boogie: { length: 0.88, beam: 0.45, nose: 0.055, tail: 0.006, thick: 0.054, mass: 0.9, tailWide: 0.85, low: 0.45, tuck: 0.02, drag: 8 }, // tuck: how much narrower the bottom is than the deck; drag: N at 1 m/s while it still floats
+  body: { length: 1.35, beam: 0.42, nose: 0.14, tail: 0.02, tailWide: 0.6, low: 0.45, tuck: 0.12, drag: 25, skin: 0.006 }, // his own body from the knees to over his head, for 1.8 m; thickness and mass come from the rider's
+  lounger: { length: 1.9, beam: 0.9, nose: 0.05, tail: 0.03, thick: 0.18, mass: 1.6, tailWide: 0.95, low: 0.5, tuck: 0.1, round: true, drag: 32, skin: 0.008 }, // a pool lounger of air tubes: size given, the rest [A]; round: no sharp edge that holds; drag: a blunt barge, 0.5 rho beam x draught (5 cm) at coefficient 1.3; skin: rough by its folds
   l130: { length: 1.85, beam: 0.74, nose: 0.08, tail: 0.02, thick: 0.13, mass: 9, tailWide: 0.8, low: 0.4 },
   l95: { length: 1.65, beam: 0.64, nose: 0.07, tail: 0.02, thick: 0.122, mass: 6.5, tailWide: 0.8, low: 0.4 },
   l75: { length: 1.5, beam: 0.58, nose: 0.06, tail: 0.02, thick: 0.115, mass: 5.5, tailWide: 0.8, low: 0.4 },
@@ -13,20 +17,26 @@ const BOARDS = {
 const FOILS = { // area, aspect of the front wing; stabiliser area and arm; mast length, chord, thickness; parasitic drag area; mass
   easy: { area: 0.1550, aspect: 7.5, stab: 0.0300, arm: 0.65, mast: 0.75, chord: 0.12, thick: 0.019, drag: 0.0008, mass: 5 },
   freeride: { area: 0.1180, aspect: 9.63, stab: 0.0220, arm: 0.60, mast: 0.85, chord: 0.12, thick: 0.016, drag: 0.0007, mass: 4.5 },
+  pump: { area: 0.1525, aspect: 20.1, stab: 0.0160, arm: 0.65, mast: 0.80, chord: 0.115, thick: 0.015, drag: 0.0005, mass: 3.8 }, // area, aspect and mast: AXIS Fireball 1750, of the long flat-water flights [R]; the rest [A]
   fast: { area: 0.0700, aspect: 9.9, stab: 0.0160, arm: 0.55, mast: 0.95, chord: 0.115, thick: 0.014, drag: 0.0006, mass: 4.2 },
 };
 const WINGS = { 6: { area: 6, span: 3.8, mass: 3.1 }, 5: { area: 5, span: 3.45, mass: 2.7 }, 4: { area: 4, span: 3.07, mass: 2.3 } };
 const STRAPS = { tow: [0.11, -0.59], foil: [0.34, -0.36] }; // front and back foot, m ahead of the middle of the deck: at speed a planing board wants its rider far back [A]
 const SETS = {
-  surf: { short: { board: 'short' }, gun: { board: 'gun' }, tow: { board: 'tow', straps: STRAPS.tow } },
-  surffoil: { easy: { board: 'prone', foil: 'easy' }, freeride: { board: 'prone', foil: 'freeride' }, fast: { board: 'prone', foil: 'fast' }, tow: { board: 'prone', foil: 'fast', straps: STRAPS.foil } },
+  surf: { short: { board: 'short' }, gun: { board: 'gun' }, tow: { board: 'tow', straps: STRAPS.tow }, boogie: { board: 'boogie', lies: { x: -0.16, y: 0.13 }, rider: { mass: 17, height: 1, hips: 0.09, kick: [9, 1.2] } }, body: { board: 'body', lies: { x: -0.04, y: -0.7, body: true }, rider: { mass: 80, height: 1.8, kick: [120, 2.2] } }, lounger: { board: 'lounger', lies: { x: 0, y: 0.12 }, rider: { mass: 70, height: 1.7, prone: 0.4, kick: [12, 0.6] } } }, // lies: he never stands; his centre of mass, m from the middle of the board and over the deck
+  surffoil: { easy: { board: 'prone', foil: 'easy' }, freeride: { board: 'prone', foil: 'freeride' }, fast: { board: 'prone', foil: 'fast' }, tow: { board: 'prone', foil: 'fast', straps: STRAPS.foil }, pump: { board: 'prone', foil: 'pump' } },
   wing: { easy: { board: 'l130', foil: 'easy', wing: 6 }, freeride: { board: 'l95', foil: 'freeride', wing: 5 }, freeride4: { board: 'l95', foil: 'freeride', wing: 4 }, fast: { board: 'l75', foil: 'fast', wing: 4 } },
 };
+const bodied = (r, own) => { const s = r.mass / RIDER.mass; if (own?.feet == null) r.feet = RIDER.feet * s; for (const [k, p] of [['drag', 2 / 3], ['kneel', 2 / 3], ['prone', 2 / 3]]) if (own?.[k] == null) r[k] = RIDER[k] * s ** p; if (own?.power == null) r.power = RIDER.power.map(v => v * s); if (own?.reserve == null) r.reserve = RIDER.reserve * s; return r; }; // what is not given goes by his mass: weights and strength with it, areas with its power 2/3
+// Without a board his trunk and thighs are the hull; the rest of him, arms, head and shins, is the weight he can shift about. The hull is as thick as his volume asks, lungs half full.
+const MOVES = 0.3, DENSE = 985; // share of his mass; kg/m3 [A]
+function itself(b, r, lies) { const s = r.height / RIDER.height, w = Math.sqrt(r.mass / RIDER.mass / s); b.length *= s; b.beam *= w; b.nose *= s; b.tail *= s; b.tuck *= w; b.drag *= s * w; b.thick = 0.2; const h = new Hull(b, [0, 0, 0], {}); b.cx = h.X.reduce((v, x, i) => v + x * h.A[i] * h.T[i], 0) / h.volume; b.thick *= r.mass / DENSE / h.volume; b.mass = r.mass * (1 - MOVES); r.whole = r.mass; r.mass *= MOVES; r.feet = 0.01 * r.mass; return { ...lies, x: b.cx + lies.x, y: lies.y * b.thick }; }
 export const GEAR = Object.fromEntries(Object.entries(SETS).map(([k, v]) => [k, Object.keys(v)]));
 // gear: a name from the list above, or an object { board, foil, wing, straps, rider } whose parts are names or part tables; what is left out comes from the first set.
 export function gearFor(kind, gear) {
   const sets = SETS[kind]; if (!sets) throw new Error(`unknown kind of ride: ${kind}`); const first = Object.keys(sets)[0];
   if (typeof gear === 'string' && !sets[gear]) throw new Error(`unknown gear for ${kind}: ${gear}`);
   const g = typeof gear === 'string' ? sets[gear] : { ...sets[first], ...sets[gear?.set], ...gear }, part = (table, v, base) => v == null ? null : typeof v === 'object' ? { ...table[base], ...v } : { ...(table[v] ?? (() => { throw new Error(`unknown part: ${v}`); })()) };
-  return { board: part(BOARDS, g.board, sets[first].board), foil: kind === 'surf' ? null : part(FOILS, g.foil, sets[first].foil), wing: kind === 'wing' ? part(WINGS, g.wing, sets[first].wing) : null, straps: g.straps === true ? STRAPS[kind === 'surf' ? 'tow' : 'foil'] : g.straps || null, rider: { ...RIDER, ...g.rider } };
+  const rider = bodied({ ...RIDER, ...sets[g.set ?? gear]?.rider, ...g.rider }, g.rider), board = part(BOARDS, g.board, sets[first].board); const lies = g.lies?.body ? itself(board, rider, g.lies) : g.lies || null;
+  return { board, foil: kind === 'surf' ? null : part(FOILS, g.foil, sets[first].foil), wing: kind === 'wing' ? part(WINGS, g.wing, sets[first].wing) : null, straps: g.straps === true ? STRAPS[kind === 'surf' ? 'tow' : 'foil'] : g.straps || null, lies, rider };
 }

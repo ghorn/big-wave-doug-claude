@@ -10,7 +10,7 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b 
 export const CHARTS = {
   teahupoo: { small: [-300, 290, -330, 160], large: [-480, 900, -620, 640], tides: [-0.15, 0.15], levels: [2, 5, 10, 20, 30, 50, 100, 200, 300], few: [10, 50, 200], credit: 'Shom 2023 (Licence Ouverte 2.0)',
     names: [[330, -350, 'Pass', 'water'], [560, 330, 'Lagoon', 'water'], [-560, 60, 'Outer slope', 'water']] },
-  pipeline: { small: [-330, 170, -300, 115], large: [-470, 260, -400, 400], tides: [-0.28, 0.31], levels: [1, 2, 3, 4, 5, 6, 8, 10, 12, 14], few: [3, 5, 10], credit: 'USACE',
+  pipeline: { small: [-290, 210, -300, 115], large: [-430, 300, -400, 400], tides: [-0.28, 0.31], levels: [1, 2, 3, 4, 5, 6, 8, 10, 12, 14], few: [3, 5, 10], credit: 'USACE',
     names: [[168, 20, "'Ehukai Beach", 'land']] },
   mavericks: { small: [-330, 700, -560, 380], large: [-270, 770, -625, 425], tides: [-0.91, 0.80], levels: [2, 5, 10, 15, 20, 25], few: [5, 10, 20], credit: 'USGS',
     names: [[365, -132, 'Sail Rock', 'rock'], [560, -520, 'Pillar Point', 'land']] },

@@ -1,0 +1,9 @@
+/* The word on the picture when he falls, src/life/verdict.js. It cuts in and stands still. */
+.verdict { position: fixed; inset: 0; z-index: 3; pointer-events: none; visibility: hidden; opacity: 0; display: grid; align-content: start; justify-items: center; padding-top: calc(env(safe-area-inset-top) + 13vh); transition: opacity .22s, visibility 0s .22s; color: #f1ede2; }
+.verdict.on { visibility: visible; opacity: 1; transition: none; }
+.verdict .word { --size: min(calc(84vw / var(--wide, 5)), 17vh, 190px); font-family: "HelveticaNeue-CondensedBlack", "Helvetica Neue Condensed Black", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", system-ui, sans-serif; font-weight: 900; font-stretch: condensed; font-size: var(--size); line-height: .98; letter-spacing: .09em; text-align: center; white-space: nowrap; text-shadow: 0 0 .3em rgba(6, 16, 22, .5); }
+.verdict .word span { display: block; margin-right: -.09em; }
+.verdict p { margin: 12px 6vw 0; font: 500 clamp(15px, 2.2vmin, 20px)/1.35 system-ui, -apple-system, sans-serif; letter-spacing: .02em; text-align: center; padding: 1px 10px 2px; background: rgba(8, 20, 27, .46); }
+.verdict.on p { animation: verdict-line .2s .35s both; } @keyframes verdict-line { from { opacity: 0; } }
+@media (orientation: landscape) and (max-height: 560px) { .verdict { padding-top: calc(env(safe-area-inset-top) + 12vh); } .verdict .word { --size: min(calc(60vw / var(--wide, 5)), 25vh); } }
+@media (prefers-reduced-motion: reduce) { .verdict.on p { animation: none; } }

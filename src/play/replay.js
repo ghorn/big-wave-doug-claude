@@ -1,0 +1,45 @@
+// The last seconds of a ride, kept as drawn poses, and two cameras to see them again. The sea needs no recording: it is a function of time, so draw it at the replay's time.
+//   give camera() the screen's width / height as a fourth value: upright, the lens is then as much wider as in src/app.js, or the breaking lip is off the screen
+//   while riding, each frame: replay.push(t, pose);   afterwards, for t from replay.start to replay.end: pose = replay.frame(t), cam = replay.camera('channel', pose, waveOf(field, t, pose)) => { eye, target, fov }
+const RATE = 30, MODES = ['stand', 'prone', 'kneel', 'tow', 'swim', 'fallen'], clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, f) => a + (b - a) * f;
+// [path, how many numbers, q for a rotation]
+const CORE = [['board.p', 3], ['board.q', 4, 'q'], ['rider.com', 3], ['rider.lean', 1], ['rider.crouch', 1], ['rider.twist', 1], ['rider.feet.0', 3], ['rider.feet.1', 3], ['wing.p', 3], ['wing.q', 4, 'q'], ['wing.sheet', 1]];
+export const REPLAY_CAMERAS = { channel: 'From the channel', drone: 'From a drone' };
+
+// The wave under a pose at time t: which way it breaks, its size, and the lowest place for an eye there. Works with WaveField.
+export function waveOf(field, t, pose) { const p = pose.board.p, { w } = field.owner(p[0], p[2], t); return { dir: w.dir, L: w.L, clear: (x, z) => Math.max(field.layers(x, z, t)[0].y + 0.09 * w.L, field.bottom(x, z) + 1.7) }; }
+
+// extra: more of the pose to keep, as [path, how many numbers], for example [['rider.head', 3]]
+export function createReplay(seconds = 12, { extra = [] } = {}) {
+  const F = [...CORE, ...extra].map(([path, n, q]) => ({ keys: path.split('.'), n, q })); let size = 0; for (const f of F) { f.at = size; size += f.n; }
+  const room = Math.ceil(clamp(seconds, 1, 120) * RATE) + 2, D = new Float32Array(room * size), T = new Float64Array(room), M = new Uint8Array(room), W = new Uint8Array(room); let head = 0, n = 0, now = 0, view = null; const out = { board: { p: [0, 0, 0], q: [0, 0, 0, 1] }, rider: { feet: [[0, 0, 0], [0, 0, 0]] }, wing: null, mode: 'stand' }, wing = {};
+  const slot = i => (head - n + i + 2 * room) % room, get = (o, keys) => { for (const k of keys) { if (o === null || o === undefined) return o; o = o[k]; } return o; };
+  const put = (o, keys, v) => { for (let i = 0; i < keys.length - 1; i++) o = o[keys[i]] ??= {}; o[keys[keys.length - 1]] = v; };
+  const find = t => { let a = 0, b = n - 1; while (b - a > 1) { const m = (a + b) >> 1; if (T[slot(m)] <= t) a = m; else b = m; } return a; };
+  // Where he was, averaged over some time either way, so that the view does not shake with him
+  const calm = (t, wide) => { const s = [0, 0, 0]; let sum = 0; for (let k = -4; k <= 4; k++) { const u = clamp(t + k / 4 * wide, replay.start, replay.end), i = find(u), a = slot(i), b = slot(Math.min(i + 1, n - 1)), f = T[b] > T[a] ? clamp((u - T[a]) / (T[b] - T[a]), 0, 1) : 0, w = 5 - Math.abs(k); for (let j = 0; j < 3; j++) s[j] += w * mix(D[a * size + 7 + j], D[b * size + 7 + j], f); sum += w; } return s.map(v => v / sum); };
+  const replay = {
+    get start() { return n ? T[slot(0)] : 0; }, get end() { return n ? T[slot(n - 1)] : 0; }, get length() { return n; }, bytes: D.byteLength + T.byteLength + M.byteLength + W.byteLength,
+    clear() { n = head = 0; view = null; return replay; },
+    // Call it for every drawn frame: it keeps 30 a second. A clock that runs backwards, or a jump by more than a second, starts a new recording.
+    push(t, pose) {
+      if (!Number.isFinite(t) || !pose?.board) return false; if (n) { const d = t - replay.end; if (d < 0 || d > 1) replay.clear(); else if (d < 1 / RATE - 0.004) return false; }
+      const o = head * size; for (const f of F) { const v = get(pose, f.keys); for (let j = 0; j < f.n; j++) { const x = f.n === 1 ? v : v?.[j]; D[o + f.at + j] = Number.isFinite(x) ? x : f.q && j === 3 ? 1 : 0; } } T[head] = t; M[head] = Math.max(0, MODES.indexOf(pose.mode)); W[head] = pose.wing ? 1 : 0; head = (head + 1) % room; n = Math.min(n + 1, room); view = null; return true;
+    },
+    // The pose at time t, the same object each time. Null when nothing was kept.
+    frame(t) {
+      if (!n) return null; now = t = clamp(Number.isFinite(t) ? t : replay.end, replay.start, replay.end); const i = find(t), a = slot(i), b = slot(Math.min(i + 1, n - 1)), A = a * size, B = b * size, gap = Math.hypot(D[A] - D[B], D[A + 1] - D[B + 1], D[A + 2] - D[B + 2]), whole = T[b] > T[a] ? clamp((t - T[a]) / (T[b] - T[a]), 0, 1) : 0, f = gap > 90 * (T[b] - T[a]) + 0.5 ? Math.floor(whole) : whole; // put somewhere else: no gliding there
+      const near = f < 0.5 ? a : b; out.wing = wing; for (const { keys, n: m, at, q } of F) { if (m === 1) { put(out, keys, mix(D[A + at], D[B + at], f)); continue; } let v = get(out, keys); if (!v) put(out, keys, v = new Array(m).fill(0)); let s = 1; if (q) { let dot = 0; for (let j = 0; j < 4; j++) dot += D[A + at + j] * D[B + at + j]; s = dot < 0 ? -1 : 1; } let l = 0; for (let j = 0; j < m; j++) { v[j] = mix(D[A + at + j], s * D[B + at + j], f); l += v[j] * v[j]; } if (q) { l = Math.sqrt(l) || 1; for (let j = 0; j < 4; j++) v[j] /= l; } }
+      if (!W[near]) out.wing = null; out.mode = MODES[M[near]]; return out;
+    },
+    // channel: a boat that stays where it is, past the place where the ride ended, with a long lens. drone: flies along, in front of the face and above it.
+    camera(name, pose, wave = {}, aspect = 1.25) {
+      const dir = wave.dir || 1, L = clamp(wave.L || 8, 3, 40), c = n ? calm(now, name === 'channel' ? 0.35 : 0.8) : [...pose.rider.com]; let eye;
+      if (name === 'channel') { if (!view || view.dir !== dir) { const e = n ? calm(replay.end, 0) : c; view = { dir, eye: [e[0] + Math.max(1.6 * L, 12), Math.max(0.22 * L, 2.5), e[2] + dir * Math.max(3 * L, 25)] }; } eye = [...view.eye]; } else eye = [c[0] + Math.max(2 * L, 14), c[1] + Math.max(1.5 * L, 10), c[2] + dir * Math.max(0.9 * L, 7)];
+      const least = wave.clear?.(eye[0], eye[2]); if (Number.isFinite(least)) eye[1] = Math.max(eye[1], least); const far = Math.hypot(eye[0] - c[0], eye[1] - c[1], eye[2] - c[2]);
+      const fov = name === 'channel' ? clamp(2 * Math.atan((0.55 * L + 1.5) / far) * 180 / Math.PI, 6, 60) : 44;
+      return { eye, target: c, fov: aspect >= 1.25 || !(aspect > 0) ? fov : Math.max(fov, Math.min(78, 2 * Math.atan(Math.tan(fov * Math.PI / 360) * 1.25 / aspect) * 180 / Math.PI)) };
+    }
+  };
+  return replay;
+}

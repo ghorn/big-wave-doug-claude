@@ -6,9 +6,10 @@ const MESH = { high: [152, 360], medium: [120, 288], low: [88, 208] }, HIGH = 60
 export { HIGH }; export const farOf = h => 14000 * Math.min(8, Math.max(1, h / 300)); // m, where the mesh ends for an eye h m up. From higher one sees further, with the same triangles
 export class OpenView {
   constructor(engine) {
-    const e = this.e = engine; this.water = e.program(OPEN_VS, OPEN_FS, ['aG']); { const P = e.program(SKY_VS, LACE_FS, ['aP']); this.lace = e.bakeTex(1024, 1024, P); e.gl.deleteProgram(P.p); } this.rip = e.program(SKY_VS, RIPPLE_SEA_FS, ['aP']); this.tile = e.target(256, 256, true, true); const gl = e.gl, x = gl.getExtension('EXT_texture_filter_anisotropic'); gl.bindTexture(gl.TEXTURE_2D, this.tile.t); if (x) gl.texParameterf(gl.TEXTURE_2D, x.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+    const e = this.e = engine; this.water; { const P = e.program(SKY_VS, LACE_FS, ['aP']); this.lace = e.bakeTex(1024, 1024, P); e.gl.deleteProgram(P.p); } this.rip = e.program(SKY_VS, RIPPLE_SEA_FS, ['aP']); this.tile = e.target(256, 256, true, true); const gl = e.gl, x = gl.getExtension('EXT_texture_filter_anisotropic'); gl.bindTexture(gl.TEXTURE_2D, this.tile.t); if (x) gl.texParameterf(gl.TEXTURE_2D, x.TEXTURE_MAX_ANISOTROPY_EXT, 8);
     this.enc = e.hdr ? [1, 0] : [0.12, 0.5]; this.w = [0, 1, 2, 3].map(() => new Float32Array(NW)); this.r = new Float32Array(TILE.n * 4);
   }
+  get water() { return this.e.variant('open', OPEN_VS, OPEN_FS, ['aG']); }
   mesh(q) {
     if (this.meshOf === q) return this.m; const gl = this.e.gl, [na, nr] = MESH[q] || MESH.high; if (this.m) { gl.deleteVertexArray(this.m.vao); this.m.bufs.forEach(b => gl.deleteBuffer(b)); }
     const v = new Float32Array((na + 1) * (nr + 1) * 2), ix = new Uint32Array(na * nr * 6), B = 12; let k = 0; for (let j = 0; j <= nr; j++) for (let i = 0; i <= na; i++) { v[k++] = i / na * 2 - 1; v[k++] = j / nr; } k = 0; for (let c = 0; c < na; c += B) for (let j = 0; j < nr; j++) for (let i = c; i < Math.min(na, c + B); i++) { const a = j * (na + 1) + i, b = a + na + 1; ix.set([a, a + 1, b, a + 1, b + 1, b], k); k += 6; } // narrow strips, so corners are reused

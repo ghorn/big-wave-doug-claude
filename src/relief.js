@@ -83,6 +83,11 @@ export const turn = u => Math.PI * 3 * u * (1 - u); // how fast that angle chang
 const sum = (Q, g) => { if (Q.v !== g.v || Q.m !== Q.n) { const F = share(g.v - Q.n); Q.v = g.v; Q.m = Q.n; both(F); Q.c0 = two[1]; Q.c1 = two[0]; } const a = Q.c0, b = Q.c1, H = Q.h; return g.w * (a * H[0] + b * H[1]) + g.r * (a * H[2] + b * H[3]); };
 // The height at the place last asked for, with other strengths.
 export function again(Q, g) { const h = sum(Q, g); return g.lip > 0 ? mix(h, 0.5 * (h + Math.sqrt(h * h + (0.12 * (g.w + g.r)) ** 2)), g.lip) : h; }
+// The same for a column beside that place, with strengths and level of its own: as again(), unless it asks for a copy that was not read there. That one would count as nothing, and what is worked out from the difference would jump where the level passes a whole number.
+export function beside(Q, l, z, t, g) {
+  const u = g.v - Q.n, H = Q.h; if (u >= 0 && u <= 1) { both(share(u)); const b = two[0] >= 1e-6, a = two[1] >= 1e-6; if (!(g.w > 0 && (a && !H[0] || b && !H[1]) || g.r > 0 && (a && !H[2] || b && !H[3]))) return again(Q, g); }
+  return relief(Q, l, z, t, g);
+}
 // The same copies for any other pattern: calls visit(share, density along the water, number of the copy, change of the share with v), twice at most.
 export function copies(v, visit) { const n = Math.floor(v), u = v - n, F = share(v - n), d = turn(u), a = cos(F), b = sin(F); if (a >= 1e-6) visit(a, 2 ** -n, n, -d * b); if (b >= 1e-6) visit(b, 2 ** -(n + 1), n + 1, d * a); }
 
@@ -151,10 +156,10 @@ vec2 relAt(ivec2 c){c.x=((c.x%${HEX.wrap})+${HEX.wrap})%${HEX.wrap};uint n=(uint
 vec2 relUv(int i,vec2 p,float n){p.x*=exp2(-n);return vec2(dot(uRl[i].xy,p)-uRs[i],dot(uRl[i].zw,p)+${f(SHIFT)}*n);}
 vec3 relCopies(float v){float n=floor(v),F=1.57079633*ss(0.,1.,v-n);return vec3(n,cos(F),sin(F));} // number of the first copy, shares of it and the next
 vec2 relSize(vec2 p){vec4 s=${G4(3)}*sin(${G4(0)}*p.x+${G4(1)}*p.y+uRph);return ${f(LEVEL)}+vec2(s.x+s.y,s.z+s.w);} // groups
-#define REL_HEX(READ) highp vec2 k=${f(HEX.cells)}*vec2(p.x-.57735027*p.y,1.15470054*p.y),i=floor(k),f=k-i;ivec2 c=ivec2(i);bool up=f.x+f.y<1.;vec2 u=up?f:f-1.,v=f-vec2(1,0),q=f-vec2(0,1);vec3 w=max(1.-2.*vec3(dot(u,u)+u.x*u.y,dot(v,v)+v.x*v.y,dot(q,q)+q.x*q.y),0.);w*=w;vec4 r=vec4(0);vec2 o;if(w.x>0.){o=p+relAt(c+(up?ivec2(0):ivec2(1)));r+=w.x*READ;}if(w.y>0.){o=p+relAt(c+ivec2(1,0));r+=w.y*READ;}if(w.z>0.){o=p+relAt(c+ivec2(0,1));r+=w.z*READ;}return r/length(w);
+#define REL_HEX(READ,LEAST) highp vec2 k=${f(HEX.cells)}*vec2(p.x-.57735027*p.y,1.15470054*p.y),i=floor(k),f=k-i;ivec2 c=ivec2(i);bool up=f.x+f.y<1.;vec2 u=up?f:f-1.,v=f-vec2(1,0),q=f-vec2(0,1);vec3 w=max(1.-2.*vec3(dot(u,u)+u.x*u.y,dot(v,v)+v.x*v.y,dot(q,q)+q.x*q.y),0.);w=max(w*w-LEAST,0.);vec4 r=vec4(0);vec2 o;if(w.x>0.){o=p+relAt(c+(up?ivec2(0):ivec2(1)));r+=w.x*READ;}if(w.y>0.){o=p+relAt(c+ivec2(1,0));r+=w.y*READ;}if(w.z>0.){o=p+relAt(c+ivec2(0,1));r+=w.z*READ;}return r/length(w);
 `;
 export const RELIEF_VS = `${RELIEF_GLSL}
-vec4 relLod(vec2 p,float lod){REL_HEX(textureLod(uRel,o,lod))}
+vec4 relLod(vec2 p,float lod){REL_HEX(textureLod(uRel,o,lod),0.)}
 vec4 rises(float c,float te,float td,float q,float tx,float fd){ // rises() of src/relief.js, with the level last
  float v=clamp(log2(max(q,1.)),0.,${f(LEVELS)}),e=min(q,${f(SQUEEZE)});if(c<4.||c>185.||fd<=0.||uRs.z<=0.)return vec4(0,0,0,v);float air=ss(-.1,.35,te),a=ss(0.,.3,fd)*(1.-ss(td,td+1.1,te)*ss(30.,50.,c))*(1.-ss(4.,9.,te))*mix(.4,1.,ss(-4.,-1.2,te))*(1.-air*ss(76.,84.,c)*(1.-ss(130.,146.,c)));
  float lip=air*ss(40.,54.,c)*(1.-ss(131.,146.,c)),end=1.-ss(158.,185.,c),top=${f(SEAT.cap)}*(1.+${f(SEAT.crest)}*ss(30.,44.,c)*(1.-ss(90.,115.,c)));a*=uRs.z*(1.-.3*lip)*min(2.,pow(max(q,1.9*lip),.8))/sqrt(.55+.45*tx*tx);
@@ -168,15 +173,23 @@ float spillAt(vec2 p){float w=0.;if(p.x<uSn.y||p.x>uSn.z)return w; // white() of
 `;
 // p: label and z. g: strengths. Gives the slopes along the label and along z, height, and how torn. The slope of the groups themselves is left out: they are 10 m long and more.
 export const RELIEF_FS = `${RELIEF_GLSL}
-vec4 relG(vec2 p,vec2 dx,vec2 dy){REL_HEX(textureGrad(uRel,o,dx,dy))}
-vec4 relShade(vec2 p,vec2 px,vec2 py,vec4 g){vec2 e=relSize(p)*g.xy;vec3 k=relCopies(g.w);vec4 r=vec4(0);
+#ifdef BENT
+vec4 relG(vec2 p,vec2 dx,vec2 dy){REL_HEX(textureGrad(uRel,o,dx,dy),.07)}
+vec3 lightCopies(float v){float n=floor(v),F=1.57079633*ss(.4,.6,v-n);return vec3(n,cos(F),sin(F));} // for the light alone the copies, and the hexagons above, are mixed over a shorter stretch, so that most pixels read one
+#else
+vec4 relG(vec2 p,vec2 dx,vec2 dy){REL_HEX(textureGrad(uRel,o,dx,dy),0.)}
+#define lightCopies relCopies
+#endif
+vec4 relShade(vec2 p,vec2 px,vec2 py,vec4 g){vec2 e=relSize(p)*g.xy;vec3 k=lightCopies(g.w);vec4 r=vec4(0);
  for(int i=0;i<4;i++){int l=i>>1,m=i&1;float s=(l==0?e.x:e.y)*(m==0?k.y:k.z),n=k.x+float(m);if(s<=.003)continue;vec2 d=uRl[l].xz*exp2(-n),b=uRl[l].yw;vec4 v=relG(relUv(l,p,n),d*px.x+b*px.y,d*py.x+b*py.y);r.z+=s*v.x;r.xy+=s*${f(SEAT.size)}*vec2(dot(d,v.yz),dot(b,v.yz));if(l==0)r.w+=(v.w+uRs.w)*s;}
  float n=.12*(g.x+g.y),l=sqrt(r.z*r.z+n*n)+1e-6;r.xy*=1.-.5*g.z*(1.-r.z/l);return r;}
 // Any texture laid over water (label along x, z along y; both in tiles) in the copies of src/relief.js, so that squeezed water does not draw it out. at: turns that into where to read, k: relCopies()
-vec4 evenly(sampler2D s,vec2 p,vec2 dx,vec2 dy,vec4 mean,vec3 k,bool turn){vec4 r=vec4(0);for(int m=0;m<2;m++){float w=m==0?k.y:k.z,n=k.x+float(m);if(w<.03)continue;vec2 d=vec2(exp2(-n),1);vec2 q=p*d,a=dx*d,b=dy*d;r+=w*(turn?hex(s,q.yx+vec2(${f(SHIFT)}*n,0),a.yx,b.yx,mean):hex(s,q+vec2(0,${f(SHIFT)}*n),a,b,mean))-w*mean;}return r+mean;}
+#define EVENLY(name,read) vec4 name(sampler2D s,vec2 p,vec2 dx,vec2 dy,vec4 mean,vec3 k,bool turn){vec4 r=vec4(0);for(int m=0;m<2;m++){float w=m==0?k.y:k.z,n=k.x+float(m);if(w<.03)continue;vec2 d=vec2(exp2(-n),1);vec2 q=p*d,a=dx*d,b=dy*d;r+=w*(turn?read(s,q.yx+vec2(${f(SHIFT)}*n,0),a.yx,b.yx,mean):read(s,q+vec2(0,${f(SHIFT)}*n),a,b,mean))-w*mean;}return r+mean;}
+EVENLY(evenly,hex)
+EVENLY(evenly2,fine)
 // The ripple tile (src/rough.js) at a label and z, in the same copies as sea() there. uRr is declared in WATER_FS
-vec4 ripAt(sampler2D s,vec2 p,vec2 px,vec2 py,vec3 k,vec4 mean){vec4 r=vec4(0);for(int m=0;m<2;m++){float w=m==0?k.y:k.z,n=k.x+float(m);if(w<.03)continue;vec2 d=vec2(exp2(-n),1),q=p*d,a=px*d,b=py*d;r+=w*(hex(s,vec2(uRr.x*q.x+uRr.y*q.y-uRr.z,uRr.x*q.y-uRr.y*q.x+${f(SHIFT)}*n),vec2(uRr.x*a.x+uRr.y*a.y,uRr.x*a.y-uRr.y*a.x),vec2(uRr.x*b.x+uRr.y*b.y,uRr.x*b.y-uRr.y*b.x),mean)-mean);}return r+mean;}
+vec4 ripAt(sampler2D s,vec2 p,vec2 px,vec2 py,vec3 k,vec4 mean){vec4 r=vec4(0);for(int m=0;m<2;m++){float w=m==0?k.y:k.z,n=k.x+float(m);if(w<.03)continue;vec2 d=vec2(exp2(-n),1),q=p*d,a=px*d,b=py*d;r+=w*(hexAll(s,vec2(uRr.x*q.x+uRr.y*q.y-uRr.z,uRr.x*q.y-uRr.y*q.x+${f(SHIFT)}*n),vec2(uRr.x*a.x+uRr.y*a.y,uRr.x*a.y-uRr.y*a.x),vec2(uRr.x*b.x+uRr.y*b.y,uRr.x*b.y-uRr.y*b.x),mean)-mean);}return r+mean;}
 ${SPILL_GLSL}float relDense(vec3 k){return exp2(-k.x)*(k.y*k.y+.5*k.z*k.z);} // how much flatter slopes along the water are for it
 // Old foam on a clean face: a few lacy patches, no longer up the face than across. fk: as the foam's scale. f: noise
-float faceFoam(vec2 uv,vec2 ux,vec2 uy,float fk,vec3 k,float b,float D){float p=evenly(uFoam,uv*fk*.55+.07*b,ux*fk*.55,uy*fk*.55,FOAM,k,true).b,l=0.;if(p+.3*D>.52)l=evenly(uFoam,uv*fk*2.3,ux*fk*2.3,uy*fk*2.3,FOAM,k,true).r;return ss(.56,.78,p*(.55+.6*b)+.3*D)*ss(.38,.72,l+.25*D);}
+float faceFoam(vec2 uv,vec2 ux,vec2 uy,float fk,vec3 k,float b,float D){float p=evenly(uFoam,uv*fk*.55+.07*b,ux*fk*.55,uy*fk*.55,FOAM,k,true).b,l=0.;if(p+.3*D>.52)l=evenly2(uFoam,uv*fk*2.3,ux*fk*2.3,uy*fk*2.3,FOAM,k,true).r;return ss(.56,.78,p*(.55+.6*b)+.3*D)*ss(.38,.72,l+.25*D);}
 `;

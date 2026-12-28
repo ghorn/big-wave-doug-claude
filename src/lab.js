@@ -37,6 +37,6 @@ function finish(r, problem) {
   else $('labSummary').textContent = problem;
   split(r); const text = r && report(r); $('labText').value = text || '';
   $('copy').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch { $('labText').hidden = false; $('labText').focus(); $('labText').select(); try { ok = document.execCommand('copy'); } catch { /* select by hand */ } } $('copied').textContent = ok ? 'Copied. Paste it into your chat.' : 'Select the text below and copy it.'; };
-  $('share').hidden = !r || !navigator.share; $('share').onclick = () => navigator.share({ title: 'Wave Lab benchmark', text }).catch(() => {});
+  $('share').hidden = !r || !navigator.share; $('share').onclick = () => navigator.share({ title: 'Big Wave Doug benchmark', text }).catch(() => {});
   return new Promise(done => { $('labClose').onclick = () => done(false); $('again').onclick = () => done(true); });
 }

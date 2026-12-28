@@ -10,14 +10,15 @@ const vec3 GREEN=vec3(.75,1.,1.2); // what floats in murky water takes blue firs
 vec3 down(float D){return (mix(uHor,uZen,.45)*.8+uSunCol*.8*uSun.y)*exp(-(uAbs+uSea.x*GREEN)*1.2*6.*(1.-exp(-max(D,0.)/6.)));} // daylight left at a depth; it levels off, or nothing could be seen under a big wave
 vec3 sunIn(){return vec3(uSun.xz*.75,sqrt(1.-.5625*(1.-uSun.y*uSun.y))).xzy;}
 vec3 loss(){return uAbs*.8+uSea.x*GREEN*.7;} // per metre along a line of sight
-vec3 murk(vec3 d){vec3 S=sunIn();float up=d.y*min(uSea.y,1./loss().g);return (uScat*1.15+uDeep*1.5+uSea.x*vec3(.30,.24,.17))*down(uSea.y-up)*(.62+.30*d.y+.9*pow(max(dot(d,S),0.),5.));} // water without end in direction d
+vec3 murk(vec3 d){vec3 S=sunIn();float up=d.y*min(uSea.y,1./loss().g);return (uScat*1.15+uDeep*1.5+uSea.x*vec3(.30,.24,.17))*down(uSea.y-up)*(.74+.26*d.y+.9*pow(max(dot(d,S),0.),5.)+.10*exp(-9.*d.y*d.y));} // brightest toward the sun, darkest straight down, a faint band at the level of the eye where one looks furthest
+float grain(){return (fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5)/200.;} // hides the steps of eight bits in the dark // water without end in direction d
 float shafts(vec3 d){vec3 S=sunIn(),X=normalize(cross(S,vec3(0,0,1))),Y=cross(S,X);float an=atan(dot(d,Y),dot(d,X))*.15915494; // beams spread from the sun's place
- return 1.+2.2*(texture(uFoam,vec2(an*2.,uSea.z*.012)).b*texture(uFoam,vec2(an*3.+.4,-uSea.z*.017)).b-.25)*max(dot(d,S),0.)*exp(-.12*uSea.y);}
+ return 1.+2.2*(texture(uFoam,vec2(an*2.,uSea.z*.012)).b*texture(uFoam,vec2(an*3.+.4,-uSea.z*.017)).b-.25)*max(dot(d,S),0.)*smoothstep(.0,.09,1.-dot(d,S))*exp(-.12*uSea.y);} // not in the middle, where all beams would meet in a star
 vec3 through(vec3 c,vec3 d,float dist){return mix(murk(d)*shafts(d),c,exp(-loss()*dist));}`;
 export const MURK_FS = `#version 300 es
 precision highp float;in vec2 vP;out vec4 o;uniform mat4 uInv;
 ${SEA}${TONE}
-void main(){vec4 a=uInv*vec4(vP,1,1);vec3 d=normalize(a.xyz/a.w);o=vec4(tone(murk(d)*shafts(d)),1);}`;
+void main(){vec4 a=uInv*vec4(vP,1,1);vec3 d=normalize(a.xyz/a.w);o=vec4(tone(murk(d)*shafts(d))+grain(),1);}`;
 export const CEIL_FS = `#version 300 es
 precision highp float;precision highp int;in vec3 vPos;in vec3 vN;in vec3 vT;in vec4 vUV;in vec4 vS;in vec4 vK;in vec4 vF;in vec4 vQ;out vec4 o;uniform highp sampler2D uEnv;uniform sampler2D uDet;
 ${SEA}${TONE}${HEX_GLSL}
@@ -36,27 +37,37 @@ precision highp float;precision highp int;
 ${FLOOR_GLSL}
 in vec3 aG;uniform mat4 uVP;uniform vec2 uPatch;out vec3 vPos;out vec3 vN;out vec4 vG; // aG: x z spacing, from uPatch
 void main(){vec2 p=uPatch+aG.xy;float e=aG.z,l=log2(e);vec4 g=floorRead(p,l);vN=vec3(g.x-floorRead(p+vec2(e,0),l).x,e,g.x-floorRead(p+vec2(0,e),l).x);vG=g;vPos=vec3(p.x,g.x,p.y);gl_Position=uVP*vec4(vPos,1);}`;
+// Near by the bottom has a grain of its own, below what the map and its tile hold: knobs and holes in the rock, ripples in the sand. Light only: nothing can touch it. It is read from the foam tile, whose cells make good coral heads, and fades out before it is finer than a pixel.
 export const BED_FS = `#version 300 es
 precision highp float;precision highp int;in vec3 vPos;in vec3 vN;in vec4 vG;out vec4 o;uniform sampler2D uDet;
 ${FLOOR_GLSL}${SEA}${TONE}${HEX_GLSL}
-const vec4 HALF=${MEAN.half};
+const vec4 HALF=${MEAN.half},FOAM=${MEAN.foam};
+float knobs(vec2 p,out float fine){vec4 a=hex(uFoam,p*.085,FOAM),b=hex(uFoam,p.yx*.31+.3,FOAM);fine=b.a;return a.a*.62+b.a*.30+a.r*.10;}
 void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec2 m=floorMap(vPos.xz);float lod=log2(max(length(dFdx(vPos.xz)),length(dFdy(vPos.xz)))+1e-4),t=uSea.z,D=max(-vPos.y,0.);floorFine=textureLod(uFloorT,(m+.5)/128.,max(lod,0.)).rg;
- vec3 n=normalize(vN);float w=hex(uDet,m*.061+vec2(.017,.009)*t,HALF).b+hex(uDet,m.yx*.083-vec2(.013,.021)*t,HALF).b-1.,net=1.+(exp(-9.*w*w)/.61-1.)*.6*exp(-.13*D)*max(n.y,0.); // light gathered by the ripples above
- o=vec4(tone(through(floorAlbedo(vG,vPos.xz,lod)*down(D)*(.35+.65*max(n.y,0.))*net,-V,dist)),1);}`;
+ vec3 n=normalize(vN),c=floorAlbedo(vG,vPos.xz,lod);float sand=smoothstep(.35,.75,vG.z),near=1.-smoothstep(12.,34.,dist),shade=1.;
+ if(near>0.){vec2 g;float f=0.;if(sand<1.){float h=knobs(vPos.xz,f);vec2 px=dFdx(vPos.xz),py=dFdy(vPos.xz);float k=1./(px.x*py.y-px.y*py.x+1e-9),hx=dFdx(h),hy=dFdy(h);g=clamp(vec2(hx*py.y-hy*px.y,hy*px.x-hx*py.x)*k*.42,-1.6,1.6);float w=near*(1.-sand);n=normalize(n-vec3(g.x,0.,g.y)*w);shade=mix(1.,smoothstep(.22,.72,h),.72*w);c*=mix(vec3(1.),mix(vec3(.62,.66,.60),vec3(1.65,1.45,1.18),smoothstep(.42,.86,h+.25*(f-.5))),w);} // hollows dark, heads pale
+  if(sand>0.){float q=dot(vPos.xz,vec2(6.1,1.7))+5.*(floorFine.x+floorFine.y)+1.3*sin(vPos.z*.9),r=sin(q)*.5+.5;n=normalize(n-vec3(1.,0.,.28)*cos(q)*.30*near*sand);c*=1.+(.32*r-.16)*near*sand;}}
+ vec2 q=vPos.xz+sunIn().xz/max(sunIn().y,.3)*D;float w1=hex(uDet,q*.11+vec2(.031,.017)*t,HALF).b,w2=hex(uDet,q.yx*.137-vec2(.023,.037)*t,HALF).b,w=abs(w1-w2),net=1.+(1.9*exp(-26.*w)-.42)*exp(-.11*D)*max(n.y,0.)*(1.-smoothstep(20.,60.,dist)); // light gathered by the ripples above into a net of bright lines
+ o=vec4(tone(through(c*down(D)*(.22+.78*max(dot(n,sunIn()),0.)*1.15)*shade*net,-V,dist))+grain(),1);}`;
 // Air driven down where the lip lands and carried along under the roller. Stateless, like the spray: every puff leaves at its own moment of the break clock.
-export const BUBBLE_COUNT = 1500;
+// Seen from below it is not a heap of balls but one white cloud that boils: every puff is a window on the same pattern in the water, so where they overlap they join, and their edges are eaten by it.
+export const BUBBLE_COUNT = 1200;
 export const BUBBLE_VS = `#version 300 es
 ${SURFACE}
 ${NOISE}
-in vec2 aQ;uniform mat4 uVP;uniform vec3 uRight,uUp,uEye;uniform vec4 uP;out float vNear;out vec2 vQ;out vec4 vC; // z0 z1 depth of the bottom, -
-void main(){vec4 w=uW[1],v=uV[1];float id=float(gl_InstanceID)*1.37+v.w*7.1,L=w.y,h=h11(id),g=h11(id+2.3),r=h11(id+5.1),q=h11(id+8.9),z=mix(uP.x,uP.y,(float(gl_InstanceID)+h)/${f1(BUBBLE_COUNT)});gl_Position=vec4(2,2,2,1);vQ=vec2(0);vC=vec4(0);vNear=0.;
- J j=clockLite(1,z);float te=v.z+7.*g*g,age=j.tau-te,life=1.6+2.4*r;if(age<0.||age>life||j.open>.5)return;float a=age/life;
- float row=rowOf(te,v.z);vec4 s=atlas0(${LM.cave}+16,row,j.m);float xm=blendXY(META,row,j.m).x,sp=sqrt(9.81*L);
- vec3 p=vec3(j.xr+L*(xm+s.x-.1*q)+(.42*age-.05*age*age)*L,0.,z+(q-.5)*.3*L);p.y=max(-L*(.05+(.10+.30*r)*sin(3.1416*min(1.,pow(a,.6)))),-uP.z+.3);
- float R=L*(.016+.075*q*q)*(.5+1.1*a);vNear=ss(1.5*R,6.*R,length(p-uEye));vQ=aQ;vC=vec4(p.y,a,h,r);p+=(uRight*aQ.x+uUp*aQ.y)*R;gl_Position=uVP*vec4(p,1);}`;
+in vec2 aQ;uniform mat4 uVP;uniform vec3 uRight,uUp,uEye;uniform vec4 uP;out float vNear;out vec2 vQ;out vec4 vC;out vec4 vM; // z0 z1 depth of the bottom, -
+void main(){vec4 w=uW[1],v=uV[1];float id=float(gl_InstanceID)*1.37+v.w*7.1,L=w.y,h=h11(id),g=h11(id+2.3),r=h11(id+5.1),q=h11(id+8.9),z=mix(uP.x,uP.y,(float(gl_InstanceID)+h)/${f1(1200)});gl_Position=vec4(2,2,2,1);vQ=vec2(0);vC=vM=vec4(0);vNear=0.;
+ J j=clockLite(1,z);float te=v.z+7.*g*g,age=j.tau-te,life=1.7+2.6*r;if(age<0.||age>life||j.open>.5)return;float a=age/life;
+ float row=rowOf(te,v.z);vec4 s=atlas0(${LM.cave}+16,row,j.m);float xm=blendXY(META,row,j.m).x,run=(.42*age-.05*age*age)*L;
+ float dig=.35+1.05*vn2(vec2(z*2.1/L+v.y*3.,te*.7)); // the lip goes in deep in one place and hardly at all in the next: fingers, not a hem
+ vec3 p=vec3(j.xr+L*(xm+s.x-.1*q)+run,0.,z+(q-.5)*.3*L);p.y=max(-L*(.03+(.08+.34*r)*dig*sin(3.1416*min(1.,pow(a,.55)))),-uP.z+.3);
+ float R=L*(.055+.085*q*q)*(.55+1.0*a);vNear=ss(.7*R,3.5*R,length(p-uEye));vQ=aQ;vC=vec4(p.y,a,h,r);vM=vec4(run,L,R,te);p+=(uRight*aQ.x+uUp*aQ.y)*R;gl_Position=uVP*vec4(p,1);}`;
 export const BUBBLE_FS = `#version 300 es
-precision highp float;in float vNear;in vec2 vQ;in vec4 vC;out vec4 o;uniform vec2 uView;uniform mat4 uInv;
+precision highp float;in float vNear;in vec2 vQ;in vec4 vC;in vec4 vM;out vec4 o;uniform vec2 uView;uniform mat4 uInv;uniform vec4 uP;
 ${SEA}${TONE}
-void main(){float r=dot(vQ,vQ);if(r>1.)discard;vec4 n=texture(uFoam,vQ*.11+vC.zw*7.);float a=(1.-r)*smoothstep(.45,1.05,n.a*.75+n.g*.55+.5*(1.-r)-.25*vC.y)*smoothstep(0.,.1,vC.y)*(1.-vC.y)*vNear;
- vec4 q=uInv*vec4(gl_FragCoord.xy/uView*2.-1.,1,1);vec3 d=normalize(q.xyz/q.w);float dist=1./gl_FragCoord.w;o=vec4(tone(through(down(uSea.y+uEye.y-vC.x)*vec3(.55,.66,.68)*(.5+.7*n.a),d,dist))*a,a)*.85;}`;
+void main(){float r=dot(vQ,vQ),uBed=uP.z;if(r>1.)discard;vec4 e=uInv*vec4(gl_FragCoord.xy/uView*2.-1.,1,1);vec3 d=normalize(e.xyz/e.w);float dist=1./gl_FragCoord.w;vec3 P=uEye+d*dist;P.x-=vM.x*.8; // the pattern runs along with the water
+ float k=2.6/vM.y,t=uSea.z;vec4 n=texture(uFoam,P.zy*k+vec2(0.,-.02*t)),m=texture(uFoam,vec2(P.x+.6*P.y,P.z-.3*P.y)*k*2.9+vec2(.03*t,.4)),f=texture(uFoam,vQ*.23+vC.zw*7.);
+ float body=(1.-r)*(1.-r),h=n.a*.60+m.a*.40,a=clamp((h-.70+.42*body-.22*vC.y)*2.6,0.,1.)*smoothstep(0.,.35,body)*smoothstep(0.,.10,vC.y)*(1.-vC.y)*vNear*smoothstep(0.,.8,P.y+uBed);if(a<.004)discard;
+ float lit=clamp(.40+.22*vQ.y+2.2*(h-.62)+.25*(f.g-.5),.05,1.25)*exp(min(vC.x,0.)*.9/vM.y*2.); // the heads catch the light from above, the bellies and hollows hang in their own shade
+ vec3 c=down(max(uSea.y+uEye.y-P.y,0.))*mix(vec3(.16,.30,.33),vec3(.80,.92,.92),lit);o=vec4(tone(through(c,d,dist)),1.)*a*.85;}`;
 function f1(x) { return x.toFixed(1); }

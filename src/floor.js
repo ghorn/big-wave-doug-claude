@@ -7,7 +7,7 @@ import { gunzip } from './atlas.js';
 // which is clockwise on a compass. tide: still water above the map's zero, metres (mean sea level, but lowest tide at Nazaré).
 export const FLOORS = {
   teahupoo: { at: [-41, -8], turn: 12, tide: 0 },
-  pipeline: { at: [0, 0], turn: -17, tide: 0 },
+  pipeline: { at: [-38, 12], turn: -17, tide: 0 }, // 40 m seaward of the first estimate of First Reef, which no survey gives; our choice, see docs/FLOOR.md
   mavericks: { at: [-203, 35], turn: 0, tide: 0 },
   nazare: { at: [0, 0], turn: 0, tide: 2 },
 };

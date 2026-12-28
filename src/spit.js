@@ -3,8 +3,9 @@
 // one wave is worked out on a fixed grid of places and moments, each moment once, and kept.
 import { COLS, WIDTH, ROWS, C0, rowOf } from './layout.js';
 import { CH } from './atlas.js';
+import { TRAIL } from './field.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-// LEAK: open area of the torn curtain and foam, per area of tube wall one L wide (assumed; a break may set its own as leak). TOP: no air faster than this, m/s; what does not fit goes through the foam (assumed; the clips show fronts of 15 to 27).
+// LEAK: open area of the torn curtain and foam, per area of tube wall one L wide (assumed; a break may set its own as leak: at Teahupo'o the curtain is whole, so half of it, which keeps the spit as strong as it was with a more broken lip). TOP: no air faster than this, m/s; what does not fit goes through the foam (assumed; the clips show fronts of 15 to 27).
 export const SPIT = { dz: 0.2, dt: 0.1, LEAK: 0.008, TOP: 45, MIN: 0.004 };
 
 // ---- the hole in the section ----
@@ -32,7 +33,7 @@ export function slice(F, w, z, t, o = {}, where = false) {
 // ---- one wave ----
 // The grid: places every dz L along the reef, moments every dt of the wave's time unit, counted from the moment it breaks. A moment holds, for each place, clock and area; a step between two moments holds the flow.
 export class Breath {
-  constructor(F, w) { const L = w.L, ends = (w.reach + F.def.channel) / (0.55 + 0.45 * F.def.back) + 2.6 * L; /* back: beyond the peak the reef reaches further, see clock(); the drawn tube runs on a little past the reef before it fades: an end cut off by the grid would count as sealed */ this.F = F; this.w = w; this.set = F.s; this.dz = SPIT.dz * L; this.dt = SPIT.dt * w.tu; this.n = 2 * Math.ceil(ends / this.dz) + 1; this.z0 = w.zp - (this.n - 1) / 2 * this.dz; this.at = new Map(); this.st = new Map(); }
+  constructor(F, w) { const L = w.L, ends = (w.reach + F.def.channel + (F.def.trail ? TRAIL.ON + 15 : 0)) / (0.55 + 0.45 * F.def.back) + 2.6 * L; /* back: beyond the peak the reef reaches further, see clock(); the drawn tube runs on a little past the reef before it fades: an end cut off by the grid would count as sealed */ this.F = F; this.w = w; this.set = F.s; this.dz = SPIT.dz * L; this.dt = SPIT.dt * w.tu; this.n = 2 * Math.ceil(ends / this.dz) + 1; this.z0 = w.zp - (this.n - 1) / 2 * this.dz; this.at = new Map(); this.st = new Map(); }
   z(i) { return this.z0 + i * this.dz; }
   moment(k) {
     let M = this.at.get(k); if (M) return M; const { F, w, n } = this, t = w.T + k * this.dt, o = this.o ||= {}; M = { te: new Float32Array(n), a: new Float32Array(n) };
@@ -66,9 +67,10 @@ export function breath(F, w) { let m = F.breaths; if (!m || F.breathSet !== F.s)
 // ---- the mist ----
 // Mist rides in the air that comes out faster than the opening itself moves on. Each moment of blowing sends off a few soft balls of it: they fly along the tube, spread and slow like a jet in still air, are lifted over the crest,
 // lose their speed to the wind and drift. The picture (src/spit.glsl.js) and the air a rider feels (jet(), used by src/wind.js) are the same balls. GO: how far it flies, in widths of the opening (a jet keeps its speed over 4 to 6 of them, whatever the speed; the clips give 3.5 to 5.5). SPREAD, LIFT, OUT, CLIMB, LIFE are fitted by eye to the clips.
-export const MIST = { LOBES: 3, GO: 4.5, SPREAD: 0.13, LIFT: 0.13, OUT: 0.4, CLIMB: 0.75, LIFE: 2.6, STRIDE: 20 };
-// A blast: the mist of one strong push, all of it sharing one front. It fills the mouth over its whole height, comes out as a dome and opens to WIDE wave lengths, then its rim lags, climbs and rolls back. N: balls in it, the last BODY of them behind the front. APART: s, no two closer. Fitted by eye to descriptions of the clips: 1.6 to 2.7 wave heights ahead within .75 s, and above the crest.
-export const BLAST = { N: 13, BODY: 3, WIDE: 0.33, OPEN: 0.3, APART: 0.45, ROLL: 0.6, GO: 3.7 };
+export const MIST = { LOBES: 3, GO: 4.5, SPREAD: 0.13, LIFT: 0.05, OUT: 0.4, CLIMB: 0.2, LIFE: 2.6, STRIDE: 28 };
+// A blast: the mist of one strong push, one long body with one front: it fills the mouth, runs out along the wave with its foot on the water and is torn to wisps from behind. The balls only carry it: what they show is the shape of the whole, so no ball is seen.
+// N: balls in it. GO: how far the front runs, in widths of the mouth. HIGH: how high it stands at the end, in heights of the mouth: about 1.3 waves. LONG: half its length per metre run. LIFE: s, at L = 10 m. APART: s, no two closer. HOLD: s it keeps up with the wave. OUT: how far it swings out in front of the face, in L. Fitted by eye to descriptions of the clips.
+export const BLAST = { N: 11, GO: 10, HIGH: 1.8, LONG: 0.44, LIFE: 1.5, APART: 0.45, HOLD: 0.8, OUT: 0.45 };
 const here = {}, frac = x => x - Math.floor(x), rnd = (a, b) => frac(Math.sin(a * 127.1 + b * 311.7) * 43758.5453);
 export const windOver = F => { if (F.air) return { u: -F.air.off * 0.514, w: F.air.cross * 0.514 }; const d = (F.s.windDir ?? 180) * Math.PI / 180, k = F.s.wind * 0.514; return { u: k * Math.cos(d), w: k * Math.sin(d) }; }; // steady wind towards the shore and along it, m/s
 // Balls in the air at time t: a list of { x y z r, vx vy vz, k: strength 0 to 1, age 0 to 1, seed, hot: how fast it left, up: 1 on the upper rim, inside: 1 while in a tube, room: 0 when it has shut, then the hole there: lip, hx hy: its middle, wx wy }. every: only each second or third moment sends some off, a little larger: for phones.
@@ -77,25 +79,35 @@ export function mist(F, t, every = 1) {
   for (const w of F.active(t, 2, 0)) {
     const age0 = t - w.T, life = MIST.LIFE * Math.sqrt(w.L / 10), b = breath(F, w), k1 = Math.floor(age0 / b.dt), k0 = Math.max(0, Math.floor((age0 - life) / b.dt)); if (k1 < 0 || age0 > F.ride(w, w.reach + F.def.channel) + 8 * w.tu + life) continue;
     for (let k = k0; k <= k1; k++) {
-      const S = b.step(k); for (const { e, big } of b.blasts(k)) { const n = every > 2 ? 6 : every > 1 ? 9 : BLAST.N; for (let j = 0; j < n; j++) ball(w, b, k, e, big, j, n, age0, life); }
-      if (every > 1 && ((k % every) + every) % every) continue; for (const e of S.ends) { const g = ss(0.5, 1.4, (e.v - e.run) / Math.sqrt(9.81 * w.L)) * ss(0.25, 0.7, e.of.pace) - 0.01; if (g > 0) for (let j = 0; j < lobes; j++) ball(w, b, k, e, g, j, 0, age0, life); }
+      const S = b.step(k); for (const { e, big } of b.blasts(k)) { const n = every > 2 ? 6 : every > 1 ? 8 : BLAST.N; body(w, b, k, e, big, n, age0); }
+      if (every > 1 && ((k % every) + every) % every) continue; for (const e of S.ends) { const g = ss(0.5, 1.4, (e.v - e.run) / Math.sqrt(9.81 * w.L)) * ss(0.25, 0.7, e.of.pace) - 0.01; if (g > 0) for (let j = 0; j < lobes; j++) ball(w, b, k, e, g, j, age0, life); }
     }
   }
   return list;
-  // One ball: of the steady stream (n = 0) or of a blast of n.
-  function ball(w, b, k, e, g, j, n, age0, life) {
-    const s0 = k * 7 + j + w.i * 57 + (e.side > 0 ? 0.5 : 0) + (n ? 1e4 : 0), R = q => rnd(s0, q), born = (k + (n ? 0.5 : R(1))) * b.dt, a0 = age0 - born; if (a0 < 0 || a0 > life) return; const at = e.at ||= slice(F, w, e.z, w.T + (k + 0.5) * b.dt, {}, true), D = Math.sqrt(e.area), h = at.hh || D, q = a0 / life;
-    const inner = n < 9 ? 1 : BLAST.BODY, body = n && j >= n - inner, m = n - inner, th = n ? 2.4 * j + 0.6 * R(2) + 6.283 * rnd(k, w.i) : 6.283 * (j / lobes + 0.382 * k + 0.1 * R(2)), rho = n ? body ? 0.5 * R(3) : 0.88 * Math.sqrt((j + 0.3) / m) : j ? 0.4 + 0.6 * R(3) : 0.15 * R(3), c = Math.cos(th), d = Math.sin(th), up = Math.max(0, d) * rho;
-    const far = Math.min((n ? 0.25 + 0.2 * R(4) + (body ? 0.35 : 0) : 0.03 + (j > 2 ? 1.1 : 0.3) * R(4)) * w.L, 0.8 * (e.of.z1 - e.of.z0)), a1 = Math.min(a0, far / e.v), a = a0 - a1; // far: how deep in the tube it starts; it runs to the opening at full speed
-    // It runs on at nearly full speed for some 4 widths of the opening, then the still air stops it. Outer balls lag and the upper ones climb, so the front rolls up and back like a smoke ring.
-    const T = clamp((n ? BLAST.GO : MIST.GO) * D / e.v, 0.15, 1.2), run = Math.tanh(a / T), left = 1 - run * run, lag = n ? 0.1 * rho : 0.25 * rho, v = e.v * (1 - lag) * left, s = e.v * (1 - lag) * T * run, wide = 1 + s / (3 * D), slow = T * run, cx = 0.85 * F.C, tl = Math.sqrt(w.L / 10), rise = MIST.CLIMB * w.L * up * ss(0.15, 1.2, a / tl) * (n ? 0.3 : 1);
-    const W = n ? 0.42 * h + BLAST.WIDE * w.L * g * (1 - Math.exp(-a / (BLAST.OPEN * tl))) + 0.5 * a : 0, back = n ? W * ((body ? 0.9 + 0.5 * R(8) : 1 - Math.sqrt(1 - Math.min(1, rho * rho))) + BLAST.ROLL * rho * rho * ss(0.2, 1.1, a / tl)) : 0.22 * s * rho * rho; // W: half width of the dome
-    let x = at.hx + MIST.OUT * w.L * (1 - Math.exp(-s / (0.8 * w.L))) + (n ? W * rho * c : 0.3 * at.hb * rho * c * wide) + F.C * a1 + cx * slow + air.u * (a - slow), z = e.z + e.side * (s + e.v * a1 - far - back) + air.w * (a - slow), y = at.hy + (n ? W * rho * (d > 0 ? d : 0.45 * d) + 0.2 * (W - 0.42 * h) : 0.3 * h * rho * d * wide) + MIST.LIFT * s + rise, within = 1 - ss(0, Math.max(0.3 * T, 0.15), a), room = 1, lip = 0, hx = 0, hy = 0, wx = 0, wy = 0;
-    // Still in the tube, or caught by the next section as its lip comes down over the opening: held in the hole as it is at that place now, thin at its walls (wx wy: 1 / half width and height), gone when it shuts. lip: how far the place is under a lip at all. What is already out in front of the falling lip stays there.
-    if (within > 0 || y < 0.45 * w.L) { const o = slice(F, w, z, t, here, true), H = o.hh || 0, low = ss(0.08 * w.L, 0.18 * w.L, H) * (1 - ss(0.25 * w.L, 0.45 * w.L, y)) * (n ? 1 - ss(0.35, 0.7, (x - o.hx) / Math.max(o.hb || 0, 0.05 * w.L)) : 1); within = Math.max(within, low * ss(0.8 * o.lands, o.lands, o.te)); lip = Math.max(within, low * ss(0.3 * o.lands, 0.7 * o.lands, o.te)); if (lip > 0) { hx = o.hx; hy = o.hy; wx = 2 / Math.max(o.hb || 0, 0.05 * w.L); wy = 2 / Math.max(H, 0.05 * w.L); } if (within > 0) { room = ss(0.04 * w.L, 0.12 * w.L, H); const f = within * room, z1 = n ? 0.32 : 0.18; x += f * (hx + z1 * at.hb * rho * c - x); y += f * (hy + z1 * h * rho * d - y); } }
-    const size = n ? W * (0.55 + 0.3 * R(5)) * (body ? 1.25 : 1) * (BLAST.N / n) ** 0.15 : (0.36 * h * (0.7 + 0.6 * R(5)) + MIST.SPREAD * s * (0.6 + 0.8 * R(7)) + 0.25 * a) * (0.85 + 0.15 * every);
-    list.push({ x, y, z, r: size, vx: (cx + 0.3 * e.v) * left + air.u * (1 - left), vy: MIST.LIFT * v, vz: e.side * v + air.w * (1 - left), k: (n ? 0.35 + 0.65 * g : 0.32 * g) * ss(0, 0.05, q) * (1 - ss(n ? 0.35 : 0.18, 1, q)) * (1 - within * ss(0.15, 0.4, q)), age: q, seed: R(6), hot: Math.min(1, e.v / 30), up, w, blast: n ? k * 2 + (e.side > 0) : -1, inside: within, room, lip, hx, hy, wx, wy,
-      front: n ? (body ? 0.6 : 1) * (1 - 0.8 * ss(0.15, 0.8, q)) : 0, ox: n ? rho * c : 0, oy: n ? rho * d : 0, oz: n ? e.side * (body ? -0.6 : Math.sqrt(1 - Math.min(1, rho * rho))) : 0 }); // front: how crisp. ox oy oz: where in the dome, for its light and shade
+  // A blast. Its body is an egg-shaped room, long along the wave: middle bx by bz, half axes wx wy and long, leaning with the crest by lean (metres towards the shore per metre along the reef).
+  function body(w, b, k, e, big, n, age0) {
+    const life = BLAST.LIFE * Math.sqrt(w.L / 10), born = (k + 0.5) * b.dt, a0 = age0 - born; if (a0 < 0 || a0 > life) return; const L = w.L, tb = w.T + born, at = e.at ||= slice(F, w, e.z, tb, {}, true), D = Math.sqrt(e.area), h = at.hh || D, q = a0 / life, S = e.side;
+    if (e.lean === undefined) { F.crestX(w, e.z + S * 0.8 * L, tb, here); e.lean = clamp((here.crest - at.crest) / (S * 0.8 * L), -0.7, 0.7); }
+    const deep = Math.min(0.2 * L, 0.8 * (e.of.z1 - e.of.z0)), a1 = Math.min(a0, deep / e.v), a = a0 - a1, T = clamp(BLAST.GO * D / e.v, 0.2, 1.2), run = Math.tanh(a / T), left = 1 - run * run, s = e.v * (T * run - (deep / e.v - a1)), out = Math.max(0, s), g = Math.min(1, out / (2.2 * D)) * (0.4 + 0.6 * big); // s: how far the front is past the mouth
+    const long = 0.6 * h + BLAST.LONG * out + 0.12 * L * q, high = mix(0.46, 0.5 * BLAST.HIGH, g) * h, wide = mix(0.4 * at.hb, 0.85 * h, g) + 0.1 * L * q, held = BLAST.HOLD * (1 - Math.exp(-a / BLAST.HOLD)), bz = e.z + S * (s - long) + air.w * (a - held), lean = e.lean, bx = at.hx + lean * (bz - e.z) + BLAST.OUT * L * g + F.C * (a1 + held) + air.u * (a - held), by = at.hy - 0.5 * h + 0.92 * high, turn = 6.283 * rnd(k, w.i);
+    for (let j = 0; j < n; j++) {
+      // Spread along the body like seeds in a pod: close enough to cover it, and no more.
+      const u = n > 1 ? -0.8 + 1.62 * j / (n - 1) : 0, rho = 0.45 * Math.sqrt(1 - u * u), th = 2.4 * j + turn, c = Math.cos(th), d = Math.sin(th), r = (0.62 * Math.max(wide, high) + 1.1 * long / n) * (0.8 + 0.3 * Math.sqrt(1 - u * u)), z = bz + S * u * long, x = bx + lean * S * u * long + wide * rho * c, y = by + high * rho * d; let lip = 0, room = 1, hx = 0, hy = 0, wx = 0, wy = 0;
+      if (y < 0.45 * L) { const o = slice(F, w, z, t, here, true), H = o.hh || 0, low = ss(0.08 * L, 0.18 * L, H) * (1 - ss(0.35, 0.7, (x - o.hx) / Math.max(o.hb || 0, 0.05 * L))); lip = low * ss(0.3 * o.lands, 0.7 * o.lands, o.te); if (lip > 0) { hx = o.hx; hy = o.hy; wx = 2 / Math.max(o.hb || 0, 0.05 * L); wy = 2 / Math.max(H, 0.05 * L); } room = o.te > o.lands ? mix(1, ss(0.04 * L, 0.12 * L, H), lip) : 1; }
+      list.push({ x, y, z, r, vx: 0.85 * F.C * left + air.u * (1 - left), vy: 0, vz: S * e.v * left + air.w * (1 - left), k: (0.5 + 0.5 * big) * ss(0, 0.05, q) * (1 - ss(0.75, 1, q)), age: q, seed: rnd(k * 7 + w.i * 57 + (S > 0 ? 0.5 : 0), 6), hot: Math.min(1, e.v / 30), up: 0, w, blast: k * 2 + (S > 0), inside: 0, room, lip, hx, hy, wx, wy, bx: bx - x, by: by - y, bz: bz - z, long: S * long, wide, high, lean });
+    }
+  }
+  // One ball of the steady stream.
+  function ball(w, b, k, e, g, j, age0, life) {
+    const s0 = k * 7 + j + w.i * 57 + (e.side > 0 ? 0.5 : 0), R = q => rnd(s0, q), born = (k + R(1)) * b.dt, a0 = age0 - born; if (a0 < 0 || a0 > life) return; const at = e.at ||= slice(F, w, e.z, w.T + (k + 0.5) * b.dt, {}, true), D = Math.sqrt(e.area), h = at.hh || D, q = a0 / life;
+    const th = 6.283 * (j / lobes + 0.382 * k + 0.1 * R(2)), rho = j ? 0.4 + 0.6 * R(3) : 0.15 * R(3), c = Math.cos(th), d = Math.sin(th), up = Math.max(0, d) * rho;
+    const far = Math.min((0.03 + (j > 2 ? 1.1 : 0.3) * R(4)) * w.L, 0.8 * (e.of.z1 - e.of.z0)), a1 = Math.min(a0, far / e.v), a = a0 - a1; // far: how deep in the tube it starts; it runs to the opening at full speed
+    // It runs on at nearly full speed for some 4 widths of the opening, then the still air stops it. Outer balls lag and the upper ones climb, so it rolls up and back.
+    const T = clamp(MIST.GO * D / e.v, 0.15, 1.2), run = Math.tanh(a / T), left = 1 - run * run, lag = 0.25 * rho, v = e.v * (1 - lag) * left, s = e.v * (1 - lag) * T * run, wide = 1 + s / (3 * D), slow = T * run, cx = 0.85 * F.C, tl = Math.sqrt(w.L / 10), rise = MIST.CLIMB * w.L * up * ss(0.15, 1.2, a / tl);
+    let x = at.hx + MIST.OUT * w.L * (1 - Math.exp(-s / (0.8 * w.L))) + 0.3 * at.hb * rho * c * wide + F.C * a1 + cx * slow + air.u * (a - slow), z = e.z + e.side * (s + e.v * a1 - far - 0.22 * s * rho * rho) + air.w * (a - slow), y = at.hy + 0.3 * h * rho * d * wide + MIST.LIFT * s + rise, within = 1 - ss(0, Math.max(0.3 * T, 0.15), a), room = 1, lip = 0, hx = 0, hy = 0, wx = 0, wy = 0;
+    // Still in the tube, or caught by the next section as its lip comes down over the opening: held in the hole as it is at that place now, thin at its walls (wx wy: 1 / half width and height), gone when it shuts. lip: how far the place is under a lip at all.
+    if (within > 0 || y < 0.45 * w.L) { const o = slice(F, w, z, t, here, true), H = o.hh || 0, low = ss(0.08 * w.L, 0.18 * w.L, H) * (1 - ss(0.25 * w.L, 0.45 * w.L, y)); within = Math.max(within, low * ss(0.8 * o.lands, o.lands, o.te)); lip = Math.max(within, low * ss(0.3 * o.lands, 0.7 * o.lands, o.te)); if (lip > 0) { hx = o.hx; hy = o.hy; wx = 2 / Math.max(o.hb || 0, 0.05 * w.L); wy = 2 / Math.max(H, 0.05 * w.L); } if (within > 0) { room = ss(0.04 * w.L, 0.12 * w.L, H); const f = within * room; x += f * (hx + 0.18 * at.hb * rho * c - x); y += f * (hy + 0.18 * h * rho * d - y); } }
+    list.push({ x, y, z, r: ((0.36 + 0.2 * within) * h * (0.7 + 0.6 * R(5)) + MIST.SPREAD * s * (0.6 + 0.8 * R(7)) + 0.25 * a) * (0.85 + 0.15 * every), vx: (cx + 0.3 * e.v) * left + air.u * (1 - left), vy: MIST.LIFT * v, vz: e.side * v + air.w * (1 - left), k: 0.32 * g * ss(0, 0.05, q) * (1 - ss(0.18, 1, q)) * (1 - within * ss(0.15, 0.4, q)) * (0.45 + 0.55 * within), age: q, seed: R(6), hot: Math.min(1, e.v / 30), up, w, blast: -1, inside: within, room, lip, hx, hy, wx, wy });
   }
 }
 // The air the balls carry: adds nothing where there are none. out: velocity already there, changed in place.

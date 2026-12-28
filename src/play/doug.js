@@ -1,8 +1,8 @@
 // Uncle Doug: his shape, clothes, ukulele, seven shirts and longboard. The body machinery is in body.js.
 import { sub, add, scale, dot, cross, norm, mixv } from '../math.js';
-import { Shape, Figure, pack, unbake, figureProgram, makeRig, skin, thin, clip, rim, lines, gradient, settle, clamp, ss, qaxis, qmul, qrot, facing } from './body.js';
+import { Shape, Figure, pack, unbake, figureProgram, makeRig, skin, thin, clip, rim, lines, gradient, settle, clamp, ss, qaxis, qmul, qrot, facing, GLASS } from './body.js';
 import { gunzip } from '../atlas.js'; import { PRINTS, printCanvas, nextShirt } from './prints.js';
-export const MAT = { skin: 0, shirt: 1, shorts: 2, hair: 3, eye: 4, wood: 5, leather: 6, metal: 7, string: 8, mouth: 9 };
+export const MAT = { skin: 0, shirt: 1, shorts: 2, hair: 3, eye: 4, wood: 5, leather: 6, metal: 7, string: 8, mouth: 9, frame: 10, throat: 11, lens: GLASS };
 export const RIG = makeRig(), J = RIG.J, HC = [0.016, 1.632, 0]; // HC: between the ears
 const h = (x, y, z) => [HC[0] + x, HC[1] + y, HC[2] + z];
 
@@ -50,14 +50,13 @@ export const HEAD = new Shape().group(h(0, 0, 0), 0.2).ball(h(-0.012, 0.027, 0),
 const warp = (x, y, z) => HEAD.d(x, y - 0.0012 * Math.sin(z * 40), z + 0.0012 * Math.sin((y - 1.6) * 28)); // no face is quite the same on both sides
 export const headField = warp, bodyField = (x, y, z) => { const d = BODY.d(x, y, z); if (y > 0.05) return d; const e = 0.0005 - y, k = Math.max(0.006 - Math.abs(d - e), 0) / 0.006; return Math.max(d, e) + k * k * 0.0015; }; // the sole is flat
 
-// ---------- hair. One moustache, a horseshoe of hair around a bare crown, eyebrows.
+// ---------- hair. No moustache: a horseshoe of grey hair around a bare crown, eyebrows.
 const curl = (x, y, z, f) => Math.sin(x * 310 * f + 3 * Math.sin(z * 90)) * Math.sin(y * 120 * f + z * 170 * f) * 0.0011;
-const WHISK = new Shape().cone(h(0.1010, -0.0490, 0), h(0.0925, -0.0570, 0.020), 0.0150, 0.0160, 0.014).cone(h(0.0925, -0.0570, 0.020), h(0.0770, -0.0760, 0.0375), 0.0160, 0.0130, 0.014).cone(h(0.0770, -0.0760, 0.0375), h(0.0660, -0.1040, 0.0440), 0.0125, 0.0045, 0.012).ball(h(0.0945, -0.0660, 0.008), [0.010, 0.0125, 0.016], 0.012);
 const on = (x, y, z, up) => { let p = h(x, y, z); for (let i = 0; i < 8; i++) { const g = gradient(headShape, ...p); p = sub(p, scale(g.slice(0, 3), HEAD.d(...p) - up)); } return p; }, headShape = (x, y, z) => HEAD.d(x, y, z);
-const B0 = on(0.0875, 0.0410, 0.0150, 0.0012), B1 = on(0.082, 0.0450, 0.033, 0.0016), B2 = on(0.066, 0.0365, 0.052, 0.0004), BROW = new Shape().cone(B0, B1, 0.0056, 0.0060, 0.006).cone(B1, B2, 0.0060, 0.0032, 0.006);
+const B0 = on(0.0875, 0.0410, 0.0150, 0.0034), B1 = on(0.082, 0.0450, 0.033, 0.0030), B2 = on(0.066, 0.0365, 0.052, 0.0004), BROW = new Shape().cone(B0, B1, 0.0050, 0.0058, 0.006).cone(B1, B2, 0.0060, 0.0032, 0.006);
 const hairline = (x, y, z) => { const X = x - HC[0], Y = y - HC[1], Z = Math.abs(z), top = 0.062 - 0.10 * Math.max(0, X + 0.02) - 0.55 * Math.max(0, X - 0.012), low = X > 0.002 ? 0.004 - 0.9 * Math.max(0, 0.022 - X) : X > -0.03 ? 0.034 : -0.050, ear = Math.hypot((X + 0.004) / 0.021, (Y - 0.0) / 0.034) - 1; return Math.min(top - Y, (Y - low) * 1.0, (0.034 - X) * 1.0, Z > 0.05 ? ear * 0.02 : 1); }; // above 0 where hair grows
 const hairField = (x, y, z) => { const k = hairline(x, y, z); return Math.min(HEAD.d(x, y, z), 0.05) - 0.0105 * ss(-0.003, 0.022, k) + 0.004 * (1 - ss(-0.008, 0.002, k)) + curl(x, y, z, 0.8) * 1.3; };
-const whiskers = (x, y, z) => WHISK.d(x, y, z) + curl(x, y, z, 1), brows = (x, y, z) => BROW.d(x, y, z) + curl(x, y, z, 1.2) * 0.7;
+const brows = (x, y, z) => BROW.d(x, y, z) + curl(x, y, z, 1.2) * 0.7;
 
 // ---------- clothes. Each is a surface a little outside the body, cut along its seams and hems.
 const TORSO = trunk(new Shape(), 0).ball([-0.066, 0.915, 0.075], [0.088, 0.10, 0.090], 0.06), SLEEVE = new Shape().cone(add(J.shoulder, [0, 0.004, -0.03]), mixv(J.shoulder, J.elbow, 0.78), 0.068, 0.082, 0.05);
@@ -99,7 +98,7 @@ function ukulele(fine) {
 }
 // Loose tips that break the outline of hair: thin blades leaving the surface along the way it is combed.
 function tips(m, f, n, size, comb, rnd, wide = 0.0012) { const o = { pos: [], tri: [] }, N = m.tri.length / 3; for (let i = 0; i < n; i++) { const k = Math.floor(rnd() * N) * 3, p = [0, 1, 2].map(c => (m.pos[3 * m.tri[k] + c] + m.pos[3 * m.tri[k + 1] + c] + m.pos[3 * m.tri[k + 2] + c]) / 3), g = gradient(f, ...p), nn = g.slice(0, 3), c = comb(p), d = norm(add(add(c, scale(nn, 0.28 + 0.35 * rnd())), [0.3 * (rnd() - 0.5), 0.3 * (rnd() - 0.5), 0.3 * (rnd() - 0.5)])), s = scale(norm(cross(d, nn)), wide * (0.7 + 0.6 * rnd())), L = size * (0.6 + 0.8 * rnd()), a = sub(p, scale(nn, 0.001)), q = o.pos.length / 3; o.pos.push(...sub(a, s), ...add(a, s), ...add(add(a, scale(d, L)), scale(nn, -0.15 * L))); o.tri.push(q, q + 1, q + 2); } return o; }
-const combHair = p => norm([-0.45, -0.85, 0.12 * Math.sign(p[2])]), combWhisk = p => { const z = clamp(Math.abs(p[2]) / 0.03, 0, 1); return norm([0.12 * (1 - z), -1.0 + 0.45 * z * (1 - z) * 2, Math.sign(p[2]) * (0.45 + 0.5 * z * (1 - ss(0.8, 1.3, Math.abs(p[2]) / 0.03)))]); }, combBrow = p => norm([-0.25, 0.25, Math.sign(p[2])]);
+const combHair = p => norm([-0.45, -0.85, 0.12 * Math.sign(p[2])]), combBrow = p => norm([-0.25, 0.25, Math.sign(p[2])]);
 const seeded = s => () => { s = s + 0x6d2b79f5 >>> 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 // The collar is a second layer over the shirt around the neck: narrow behind, with a point on each side of the open front.
 const collarField = (x, y, z) => shirtField(x, y, z) - 0.0090 - 0.004 * ss(0.05, 0.0, neckline(x, y, z) * 0.085), inCollar = (x, y, z) => { const Z = Math.abs(z), d = neckline(x, y, z) * 0.085, f = ss(0.0, 0.075, x); return y < 1.3 ? -1 : Math.min(d + 0.001, 0.046 + 0.050 * f * ss(0.10, 0.045, Z) - d, x > 0.02 ? Z - frontEdge(y) + 0.002 : 1); };
@@ -116,9 +115,9 @@ export async function buildDoug(fine = true, rest = () => {}, tiny = false) { //
   const fx = v => (v > HC[0] + 0.045 ? 0.0050 : v > HC[0] - 0.034 && v < HC[0] + 0.018 ? 0.0056 : 0.0100) * g, fy = v => (v < HC[1] - 0.115 ? 0.011 : v < HC[1] + 0.046 ? 0.0048 : 0.0105) * g, fz = v => (Math.abs(v) < 0.052 ? 0.0050 : Math.abs(v) > 0.068 ? 0.0052 : 0.0088) * g;
   const head = put(MAT.skin, clip(skin(warp, lines(-0.13, 0.155, fx), lines(1.425, 1.77, fy), lines(-0.1 - 0.0025, 0.105, fz), 1), (x, y, z) => Math.min(y - 1.478, 0.012 - hairline(x, y, z))), warp, { face: true, most: fine ? 4600 : 1000, long: 0.026 * g }); await rest();
   for (const s of [1, -1]) { const e = [EYE[0], EYE[1], s * EYE[2]], n = fine ? 12 : 6, m = { pos: [], tri: [] }; for (let i = 0; i <= n / 2; i++) for (let k = 0; k < n; k++) { const a = i / (n / 2) * 1.75, b = k / n * 6.28318; m.pos.push(e[0] + EYE_R * Math.cos(a), e[1] + EYE_R * Math.sin(a) * Math.sin(b), e[2] - EYE_R * Math.sin(a) * Math.cos(b)); if (i) { const o = (i - 1) * n, k1 = (k + 1) % n; m.tri.push(o + k, o + n + k, o + k1, o + k1, o + n + k, o + n + k1); } } put(MAT.eye, m, (x, y, z) => Math.hypot(x - e[0], y - e[1], z - e[2]) - EYE_R, { tag: () => 'head' }); }
-  const H = () => 'head', wc = 0.0068 * g, ws = put(MAT.hair, skin(whiskers, lines(HC[0] + 0.05, HC[0] + 0.12, wc), lines(HC[1] - 0.118, HC[1] - 0.025, wc), lines(-0.0590, 0.060, wc), 1), whiskers, { tag: H, face: true, still: true }), bs = put(MAT.hair, skin(brows, lines(HC[0] + 0.052, HC[0] + 0.105, wc * 0.68), lines(HC[1] + 0.024, HC[1] + 0.06, wc * 0.62), lines(-0.0602, 0.062, wc), 1), brows, { tag: H, face: true });
+  const H = () => 'head', wc = 0.0068 * g, bs = put(MAT.hair, skin(brows, lines(HC[0] + 0.052, HC[0] + 0.118, wc * 0.68), lines(HC[1] + 0.024, HC[1] + 0.06, wc * 0.62), lines(-0.0602, 0.062, wc), 1), brows, { tag: H, face: true });
   const hs = put(MAT.hair, clip(skin(hairField, lines(-0.14, 0.08, 0.0125 * g), lines(1.55, 1.72, 0.0125 * g), lines(-0.104, 0.105, 0.0125 * g), 1), (x, y, z) => hairline(x, y, z) + 0.004), hairField, { tag: H, face: true }); await rest();
-  if (fine) { put(MAT.hair, tips(ws, whiskers, 235, 0.011, combWhisk, rnd), whiskers, { tag: H, face: true, still: true }); put(MAT.hair, tips(bs, brows, 90, 0.0055, combBrow, rnd, 0.0006), brows, { tag: H, face: true }); put(MAT.hair, tips(hs, hairField, 260, 0.014, combHair, rnd), hairField, { tag: H, face: true }); }
+  if (fine) { put(MAT.hair, tips(bs, brows, 90, 0.0055, combBrow, rnd, 0.0006), brows, { tag: H, face: true }); put(MAT.hair, tips(hs, hairField, 260, 0.014, combHair, rnd), hairField, { tag: H, face: true }); }
   { const T = { pos: [], tri: [] }, n = fine ? 8 : 4; for (let i = 0; i <= n; i++) { const z = (i / n * 2 - 1) * 0.0195, x = 0.0800 - 22 * z * z; T.pos.push(...h(x, -0.0590, z), ...h(x - 0.0004, -0.0800, z)); if (i) { const a = 2 * i - 2; T.tri.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } put(MAT.mouth, T, null, { tag: H }); } // upper teeth, behind the lips until the jaw drops
   // Clothes.
   const sc = 0.022 * g, shirt = clip(skin(shirtField, lines(-0.26, 0.26, sc), lines(0.86, 1.52, sc), lines(-19.5 * sc, 0.43, sc)), inShirt); thin(shirt, shirtField, fine ? 2200 : 620, 0.06 * g); const loose = p => { const [x, y, z] = p, a = Math.abs(z); return clamp(Math.max(ss(1.30, 0.92, y) * (0.35 + 0.65 * ss(0.12, 0.0, Math.abs(a - frontEdge(y))) * (x > 0 ? 1 : 0) + 0.25), a > 0.2 ? ss(0.08, 0.21, along(x, y, z)) * 0.45 : 0), 0, 1); };
@@ -152,9 +151,9 @@ void look(int m,vec3 p,vec3 n,float px,bool front,inout Surf s){
    float cheek=exp(-dot(vec3(q.xy-vec2(.066,-.022),z-.044)/vec3(.03,.020,.020),vec3(q.xy-vec2(.066,-.022),z-.044)/vec3(.03,.020,.020))),nose=ss(.088,.108,q.x)*ss(.012,-.012,q.y)*ss(.02,.006,z)*ss(-.05,-.043,q.y);c=mix(c,c*vec3(1.10,.70,.64),clamp(.55*cheek+.75*nose,0.,1.));
    c=mix(c,c*vec3(.90,.82,.82),ss(.021,.012,length(vec3(a-${EYEG})*vec3(.7,1.,.8)))*.75);s.ao*=1.+.7*ss(.026,.012,length(vec3(a-${EYEG})*vec3(.7,1.,.8))); // around the eyes
    float ear=ss(.071,.080,z)*ss(.03,.0,abs(q.x));c=mix(c,c*vec3(1.08,.76,.70),ear*.6);
-   float stub=ss(-.040,-.062,q.y+.3*max(0.,.03-q.x))*ss(-.135,-.115,q.y)*ss(-.015,.015,q.x);c=mix(c,mix(c,#8b8580,.5),stub*(.34+.35*ss(.45,.75,noise(p*900.))*fine)); // yesterday's beard
+   float stub=ss(-.040,-.062,q.y+.3*max(0.,.03-q.x))*ss(-.135,-.115,q.y)*ss(-.015,.015,q.x);c=mix(c,mix(c,#8b8580,.5),stub*(.5+.5*ss(-.066,-.078,q.y))*(.30+.30*ss(.45,.75,noise(p*900.))*fine)); // yesterday's beard
    float top=ss(.052,.078,q.y);c=mix(c,c*vec3(1.05,.92,.86),top);s.rough=mix(s.rough,.34,top);
-   vec2 lp=vec2(q.y+.0725,z);float lip=ss(.0085,.0055,abs(lp.x))*ss(.026,.018,z)*ss(.068,.074,q.x);c=mix(c,#a35f50,lip*.72);s.rough=mix(s.rough,.36,lip);
+   vec2 lp=vec2(q.y+.0725,z);float lip=ss(.0085,.0055,abs(lp.x))*ss(.026,.018,z)*ss(.068,.074,q.x);lip=max(lip,ss(.0036,.0020,abs(q.y+.0600+7.*z*z))*ss(.024,.015,z)*ss(.070,.076,q.x)*.8);c=mix(c,#a35f50,lip*.72);s.rough=mix(s.rough,.36,lip);
    {float inner=ss(.0890,.0865,q.x+16.*z*z)*ss(-.0595,-.0610,q.y)*ss(-.0735,-.0715,q.y)*ss(.0245,.0225,z)*step(.055,q.x);c=mix(c,#240a09,.96*inner);s.ao*=1.-.6*inner;}
    // lines: across the forehead, between the brows, outside the eyes, beside the nose, on the neck
    float w1=sin((q.y+.006*cos(z*46.)+.002*sin(p.z*120.))*620.),fore=ss(.044,.052,q.y)*ss(.082,.070,q.y)*ss(.052,.036,z)*face;fore*=.35+.65*noise(vec3(p.z*60.,q.y*90.,2.));fore*=.45+.75*clamp(max(uFace.x,uFace.y),0.,1.);s.h+=.00030*w1*fore;c*=1.-.09*ss(-.2,-1.,w1)*fore;
@@ -179,8 +178,8 @@ void look(int m,vec3 p,vec3 n,float px,bool front,inout Surf s){
   if(p.x>.05){float f=.958-p.y,k=ss(.0026,.0016,abs(z-.003-.22*f))*ss(-.001,.001,f)*ss(p.z>0.?.062:.050,p.z>0.?.060:.048,f);k=max(k,ss(.0065,.0055,length(vec2(p.z,f)))) ;c=mix(c,#efe6d2,k);s.h+=.0012*k;}
   s.col=c*(.9+.14*noise(p*70.));s.rough=.88;s.f0=.022;s.h+=.00004*wv*(1.-ss(.0002,.0007,px))+.0009*noise(p*vec3(40,24,40))*mid;if(!front)s.col*=.6;
  }else if(m==3){ // hair: combed streaks, grey over darker grey
-  bool whisk=q.y<-.02&&q.x>.045,brow=q.x>.045&&!whisk;float g=sign(p.z);vec3 d=whisk?normalize(vec3(.1,-.8,g*(.35+14.*z*(1.-ss(.03,.05,z))))):brow?normalize(vec3(-.25,.2,g)):normalize(vec3(-.45,-.85,.1*g)),b=normalize(cross(d,vec3(.3,.2,1.))),c=cross(d,b);vec3 k=vec3(dot(p,b),dot(p,c),dot(p,d));
-  float s1=noise(k*vec3(1500,1500,60)),s2=noise(k*vec3(420,420,24)+5.),st=mix(.5,s1,fine)*.55+s2*.45;vec3 lo=whisk?#7d7a76:brow?#5a5652:#66635f,hi=whisk?#dcd8d0:brow?#9f9a92:#c3c0ba;s.col=mix(lo,hi,ss(.22,.78,st));if(whisk)s.col=mix(s.col,#a88f6b,.30*ss(-.052,-.066,q.y)*ss(.03,.0,z));
+  bool brow=q.x>.045;float g=sign(p.z);vec3 d=brow?normalize(vec3(-.25,.2,g)):normalize(vec3(-.45,-.85,.1*g)),b=normalize(cross(d,vec3(.3,.2,1.))),c=cross(d,b);vec3 k=vec3(dot(p,b),dot(p,c),dot(p,d));
+  float s1=noise(k*vec3(1500,1500,60)),s2=noise(k*vec3(420,420,24)+5.),st=mix(.5,s1,fine)*.55+s2*.45;vec3 lo=brow?#4a4744:#43413f,hi=brow?#7d7974:#8b8884;s.col=mix(lo,hi,ss(.22,.78,st));
   s.h=.0007*s2*mid+.0002*s1*fine;s.rough=.6;s.f0=.04;s.hair=1.;s.comb=d;s.ao=.72+.28*ss(.2,.6,st);
  }else if(m==4){vec3 e=normalize(a-${EYEG}),g=normalize(uGaze);g.z*=sign(p.z);float d=acos(clamp(dot(e,g),-1.,1.));vec3 c=mix(#bdb0a4,#a87a6c,ss(.55,1.2,length(e.yz))*.7);float iris=ss(.50,.46,d);c=mix(c,mix(#3b5564,#1b2831,ss(.36,.48,d))*(.75+.5*noise(vec3(atan(e.y,e.z)*9.,d*9.,1.))),iris);c=mix(c,vec3(.003),ss(.215,.185,d));s.col=c;s.rough=.09;s.f0=.03;s.ao=ss(.0125,.004,p.y-${EYEG}.y+.0016)*.75+.25;
  }else if(m==5){vec3 u=vec3(${UKE.x.map(v => v.toFixed(4))}),f=vec3(${UKE.y.map(v => v.toFixed(4))}),c=p-vec3(${UKE.at});float l=dot(c,u),t=dot(c,cross(u,f)),y=dot(c,f),top=step(.5,dot(n,f))*step(.028,y);float gr=noise(vec3(t*420.,l*9.,y*200.)),g2=noise(vec3(t*90.,l*4.,y*60.));vec3 w=mix(#7a3a1b,#96502a,gr*.6+g2*.4);w=mix(w,mix(#b9803f,#d6a35c,gr*.55+g2*.45),top*step(l,.13));float hole=length(vec2(l-.035,t));w=mix(w,#2a1410,max(ss(.0235,.0228,hole),band(.0275,.0018,hole,.0006))*top);w=mix(w,#f0e2c0,(ss(.0022,.0012,abs(abs(y)-.0300))*step(l,.13))*step(top,.5));s.col=w;s.rough=.24;s.f0=.045;
@@ -191,12 +190,17 @@ void look(int m,vec3 p,vec3 n,float px,bool front,inout Surf s){
 }`;
 export { createBoard } from './boards.js';
 const pause = () => new Promise(r => setTimeout(r)), packed = {};
+export function watch(BODY, fine) {
+  const E = [J.elbow, J.wrist].map(p => [p[0], p[1], -p[2]]), d = norm(sub(E[1], E[0])), at = mixv(E[0], E[1], 0.90), n = norm(sub([-0.3, 0.75, -0.6], scale(d, dot([-0.3, 0.75, -0.6], d)))), w = cross(d, n), ring = [], k = fine ? 18 : 8; for (let i = 0; i <= k; i++) { const a = i / k * 6.28318, u = add(scale(n, Math.cos(a)), scale(w, Math.sin(a))); let q = 0.07; for (let s = 0; s < 30; s++) { const e = BODY.d(...add(at, scale(u, q))); if (e < 0.0012) break; q -= e * 0.7; } ring.push(add(at, scale(u, q))); }
+  const st = { pos: [], tri: [] }; ring.forEach((p, i) => { const o = norm(sub(p, at)); for (const [a, b] of [[0.010, 0], [0.010, 0.0025], [-0.010, 0.0025], [-0.010, 0]]) st.pos.push(...add(add(p, scale(d, a)), scale(o, b))); if (i) for (let j = 0; j < 3; j++) { const a = 4 * (i - 1) + j, b = 4 * i + j; st.tri.push(a, b, a + 1, b, b + 1, a + 1); } });
+  const top = add(ring[0], scale(n, 0.001)); return [st, tube([top, add(top, scale(n, 0.009))], 0.0175, fine ? 14 : 8), tube([add(top, scale(n, 0.008)), add(top, scale(n, 0.0096))], 0.0142, fine ? 14 : 8)];
+}
 export const LEVELS = async (wait = pause) => { const o = []; for (const [fine, tiny] of [[true], [false], [false, true]]) { const parts = await buildDoug(fine, wait, tiny), solid = (x, y, z) => Math.min(y > 1.46 ? HEAD.d(x, y, z) : 1, BODY.d(x, y, z)); o.push(pack(RIG, parts, faceOf, solid)); await wait(); } return o; };
 export { h, PAINT, smin, inShorts, faceOf, merge, hem, tube, box, tips, seeded, curl, HCG, EYEG };
-const RIDERS = { doug: async () => ({ LEVELS, paint: PAINT }) };
+const RIDERS = { doug: async () => ({ LEVELS, paint: PAINT }), laird: () => import('./laird.js'), ryan: () => import('./ryan.js'), fabriel: () => import('./fabriel.js'), ella: () => import('./ella.js') };
 // The finished mesh comes from data/<rider>.bin.gz (tools/figure.mjs writes them). Without that file it is built here, which takes seconds.
 const ready = async (rider, build) => { try { const r = await fetch(new URL(`../../data/${rider}.bin.gz`, import.meta.url)); if (!r.ok) throw new Error('HTTP ' + r.status); return Object.assign(unbake(await gunzip(await r.arrayBuffer())), { file: true }); } catch (e) { console.warn(rider + ' is built on the spot: ' + e.message); return build(); } };
-// rider: 'doug'. stance: 1 left foot forward, -1 right foot forward. shirt: Doug's, a name from prints.js; without one the next from the bag. build: true to ignore the file.
+// rider: 'doug', 'laird' or 'ryan'. stance: 1 left foot forward, -1 right foot forward. shirt: Doug's, a name from prints.js; without one the next from the bag. build: true to ignore the file.
 export async function createFigure(gl, { rider = 'doug', stance = 1, shirt, build = false } = {}) {
   if (!Object.hasOwn(RIDERS, rider)) throw new Error('no such rider: ' + rider); const R = await RIDERS[rider](), step = async v => { const r = await v; await pause(); return r; }; packed[rider] ||= build ? R.LEVELS() : ready(rider, R.LEVELS); // the page gets a turn after every step
   const program = figureProgram(gl, R.paint), levels = await step(packed[rider]), P = await step(program), f = await step(new Figure(gl, { rig: RIG, levels, paint: R.paint, eye: EYE, stance, program: P, way: R.way, moods: R.moods })); f.rider = rider; f.fromFile = !!levels.file; /* false: the file was missing and the page had to build him, with blocks of up to half a second */ if (rider !== 'doug') return f;

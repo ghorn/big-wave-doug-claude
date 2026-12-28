@@ -1,0 +1,24 @@
+// The time of day somebody picks: the place's own daylight, the last hour of sun, or sunset. The sun goes down where it does at that place in its surf season, turned into the wave's own directions.
+// Low sun by the usual formula for the sun's bearing; the earth's bending of light at the horizon is left out (half a degree). Lat, and declination of the sun: Teahupo'o in mid-May as in src/breaks.js, Pipeline in late December, Mavericks and Nazare in late January.
+import { SHOREWARD } from './wind.js';
+const WHERE = { teahupoo: [-17.85, 18.8], pipeline: [21.66, -23.4, 128], mavericks: [37.49, -18.5], nazare: [39.6, -18.5] }, R = Math.PI / 180, KEY = 'hour.v1'; // third: the bearing that breaks.js used for the sun of Pipeline; its map is turned on the coast there
+export const HOURS = [['day', 'Day', 0], ['late', 'Late light', 9], ['sunset', 'Sunset', 3.2]];
+// Compass bearing of the afternoon sun when it stands el degrees high; and the same measured from the wave's +x, clockwise.
+export const westOf = (key, el) => { const [lat, dec] = WHERE[key], c = (Math.sin(dec * R) - Math.sin(lat * R) * Math.sin(el * R)) / (Math.cos(lat * R) * Math.cos(el * R)); return 360 - Math.acos(Math.min(1, Math.max(-1, c))) / R; };
+export const alongWave = (key, el) => (westOf(key, el) - (WHERE[key][2] ?? SHOREWARD[key]) + 360) % 360;
+export const lightOf = hour => hour === 'sunset' ? 1.38 : hour === 'late' ? 1.12 : 1;
+// What changes of a sky. At sunset a closed sky opens a little and the haze thins: otherwise there would be none to see. An open sea has no coast to measure from, the sun goes down ahead and to the side.
+export function skyAt(key, sky, hour) {
+  const h = HOURS.find(h => h[0] === hour); if (!h || !h[2]) return null; const el = h[2], k = hour === 'sunset' ? 1 : 0.6, open = Math.min(sky.cloud, 0.36), blue = [0.095, 0.135, 0.265];
+  return { sunAz: WHERE[key] ? alongWave(key, el) : 150, sunEl: el, cloud: sky.cloud + (open - sky.cloud) * k, haze: sky.haze + (Math.min(sky.haze, 0.30) - sky.haze) * k, zenith: sky.zenith.map((v, i) => (v + (blue[i] - v) * 0.7 * k) * (1 - 0.35 * k)), horizon: sky.horizon.map(v => v * (1 - 0.30 * k)), sun: [1, 0.93, 0.80] };
+}
+const kept = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+// Gives the engine its hour and keeps it on this device. ?hour=sunset for one visit only.
+export function createHour(engine, changed = () => {}) {
+  const asked = new URLSearchParams(location.search).get('hour'), ok = h => HOURS.some(o => o[0] === h), H = {
+    get now() { return engine.hour || 'day'; },
+    set(h, keep = true) { if (!ok(h)) return; engine.hour = h; engine.envDirty = true; engine.lighting(); if (keep && !ok(asked)) try { localStorage.setItem(KEY, h); } catch { /* private window */ } show(); changed(h); },
+    panel(host) { const g = document.createElement('div'); g.className = 'gfx-seg'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Time of day'); for (const [k, name] of HOURS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.hour = k; b.textContent = name; b.onclick = () => H.set(k); g.append(b); } host.replaceChildren(g); H.host = host; show(); return H; },
+  }, show = () => { for (const b of H.host?.querySelectorAll('button') || []) b.setAttribute('aria-pressed', b.dataset.hour === H.now); };
+  engine.hour = ok(asked) ? asked : ok(kept()) ? kept() : 'day'; engine.envDirty = true; engine.lighting(); return H;
+}

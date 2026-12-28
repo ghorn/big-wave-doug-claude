@@ -15,14 +15,14 @@ export const BLEND = [0, 1]; // limits of the blend: the two solved sections. Be
 // broad: a section reaches only the lip and the face if its half width is below the first number, in L; above the second it takes the whole wave with it, back and trough too. Not given: they all stay on the lip and the face.
 // teeth: how far apart in clock units the torn edge of the lip runs. wall: heaps of whitewater, share of the height; hum: how fast they come and go, 1/s.
 export const LINEUP = {
-  teahupoo: { reef: { len: [163, 114, 80, 61], a: [2.2, 1.4, 1.2, 0.4], p: [2.19, -2.39, 0.92, -1.13] }, swell: { len: [6.1, 3.7, 2.4, 1.6], a: [0.13, 0.14, 0.18, 0.14] }, finger: { len: [1.05, 0.72, 0.5, 0.34], a: [0.055, 0.048, 0.042, 0.03] },
-    m: [0.2, -0.3, 0.3, 0.2], mr: 0.06, h: [0.056, -0.042, 0.042, 0.028], hr: 0.008, first: [0.4, 0.4], ahead: [[0.25, 0.5], [0.6, 1.1]], teeth: 0.05, wall: [0.252, 0.189, 0.147, 0.105], hum: 1.8 },
+  teahupoo: { reef: { len: [163, 114, 80, 61], a: [2.2, 1.4, 1.2, 0.4], p: [2.19, -2.39, 0.92, -1.13] }, swell: { len: [6.1, 3.7, 2.4, 1.6], a: [0.13, 0.14, 0.09, 0.03] }, finger: { len: [1.05, 0.72, 0.5, 0.34], a: [0.02, 0.014, 0.01, 0.006] },
+    m: [0.2, -0.3, 0.3, 0.2], mr: 0.06, h: [0.056, -0.042, 0.042, 0.028], hr: 0.008, first: [0.4, 0.4], ahead: [[0.15, 0.9], [0.4, 1.6]], teeth: 0.018, wall: [0.252, 0.189, 0.147, 0.105], hum: 1.8 },
   pipeline: { reef: { len: [177, 78, 101, 43], a: [2.4, 1.8, 1.4, 1.2], p: [1.20, 1.24, -2.75, 2.32] }, swell: { len: [7, 4.3, 2.8, 1.8], a: [0.23, 0.21, 0.23, 0.16] }, finger: { len: [1.25, 0.84, 0.57, 0.39], a: [0.105, 0.098, 0.075, 0.053] },
     m: [0.3, -0.4, 0.4, 0.3], mr: 0.08, h: [0.07, -0.07, 0.056, 0.042], hr: 0.012, first: [0.8, 0.17], ahead: [[0.4, 0.45], [1, 1.1]], teeth: 0.07, wall: [0.336, 0.252, 0.189, 0.126], hum: 1.92 },
-  mavericks: { reef: { len: [103, 53, 151, 32], a: [5.6, 4.6, 1.8, 1.7], p: [-1.87, -0.81, -1.17, -2.24] }, swell: { len: [6, 3.6, 2.3, 1.5], a: [0.15, 0.14, 0.17, 0.115] }, finger: { len: [0.95, 0.62, 0.41, 0.27], a: [0.135, 0.105, 0.075, 0.045] },
-    m: [0.4, -0.5, 0.5, 0.3], mr: 0.05, h: [0.084, -0.07, 0.07, 0.042], hr: 0.008, first: [0.5, 0.2], ahead: [[0.5, 0.35], [1.1, 0.9]], teeth: 0.07, wall: [0.336, 0.252, 0.189, 0.126], hum: 1.44 },
-  nazare: { reef: { len: [173, 97, 61, 44], a: [3, 3.5, 3, 2], p: [0.7, 2.9, -1.6, 1.1] }, swell: { len: [6, 3.4, 2.1, 1.4], a: [0.26, 0.26, 0.31, 0.22] }, finger: { len: [0.9, 0.58, 0.38, 0.24], a: [0.15, 0.12, 0.075, 0.045] },
-    m: [0.4, -0.5, 0.5, 0.3], mr: 0.03, h: [0.098, -0.098, 0.084, 0.056], hr: 0.006, first: [0.7, 0.85], ahead: [[0.6, 0.7], [1.2, 1.3]], broad: [0.5, 1.2], teeth: 0.09, wall: [0.378, 0.294, 0.21, 0.147], hum: 1.32 },
+  mavericks: { reef: { len: [103, 53, 151, 32], a: [5.6, 4.6, 1.8, 1.7], p: [-1.87, -0.81, -1.17, -2.24] }, swell: { len: [6, 3.6, 2.3, 1.5], a: [0.22, 0.20, 0.17, 0.10] }, finger: { len: [1.05, 0.66, 0.41, 0.27], a: [0.12, 0.085, 0.045, 0.025] },
+    m: [0.4, -0.5, 0.5, 0.3], mr: 0.05, h: [0.084, -0.07, 0.07, 0.042], hr: 0.008, first: [0.42, 0.28], ahead: [[0.5, 0.35], [1.1, 0.9]], teeth: 0.07, wall: [0.336, 0.252, 0.189, 0.126], hum: 1.44 },
+  nazare: { reef: { len: [173, 97, 61, 44], a: [3, 3.5, 3, 2], p: [0.7, 2.9, -1.6, 1.1] }, swell: { len: [6, 3.4, 2.1, 1.4], a: [0.26, 0.26, 0.31, 0.22] }, finger: { len: [0.9, 0.58, 0.38, 0.24], a: [0.12, 0.08, 0.03, 0.012] },
+    m: [0.4, -0.5, 0.5, 0.3], mr: 0.03, h: [0.098, -0.098, 0.084, 0.056], hr: 0.006, first: [0.7, 0.85], ahead: [[0.45, 0.9], [0.9, 1.5]], broad: [0.5, 1.2], teeth: 0.09, wall: [0.378, 0.294, 0.21, 0.147], hum: 1.5 },
 };
 // How uneven each kind is against the main one of its break. Not listed: 1.
 export const UNEVEN = { teahupoo: { south: 1.6, west: 0.75, closeout: 1.3, small: 2.3 }, pipeline: { straight: 1.2, small: 1.2 }, mavericks: { small: 0.7, squared: 1, slab: 0.8, wide: 0.9 }, nazare: { small: 1.2, hollow: 0.9, wall: 1, cap: 0.8 } };
@@ -54,7 +54,7 @@ export function lumps(Q, w, z, o) {
 }
 // Height factor of broken water at section time te, s seconds after the wave broke at its peak: heaps that swell, run into each other and sink, each at its own pace. 1 before the lip lands and once the foam is old.
 export function wall(Q, w, z, te, s) {
-  if (!w.lump) return 1; const on = ss(w.td + 0.1, w.td + 1.1, te) * (1 - ss(w.td + 4, w.td + 9, te)); if (!on) return 1; const { d, g } = w.lump; let a = 0; for (let n = 0; n < 4; n++) a += Q.c.wall[n] * Math.sin(Q.K3[n] * z + d[32 + n] + Q.W3[n] * s); a *= g; return 1 + on * a / Math.sqrt(1 + a * a / HEAP2);
+  if (!w.lump) return 1; const on = ss(w.td + 0.1, w.td + 1.1, te) * (1 - ss(w.td + 6.5, w.td + 9, te)); if (!on) return 1; const { d, g } = w.lump; let a = 0; for (let n = 0; n < 4; n++) a += Q.c.wall[n] * Math.sin(Q.K3[n] * z + d[32 + n] + Q.W3[n] * s); a *= g; return 1 + on * a / Math.sqrt(1 + a * a / HEAP2);
 }
 // How far, in clock units, the torn edge of the lip runs ahead of its slice or hangs back, before it is shared out over the columns next to it (RAG in src/field.js). Lobes a few metres apart that start from nothing
 // and draw out as the lip falls, sliding slowly along it, so the edge is never twice the same. It ends soon after the landing, or the foot of the whitewater would hang over a slit of air.
@@ -77,5 +77,5 @@ vec4 lumps(int k,float z,float m0,float L){ // e m h q: the maths of lumps() in 
  return vec4(f*(e+fast),room>1e-6?m0+dm/sqrt(1.+dm*dm/(room*room)):m0,1.+dh/sqrt(1.+dh*dh/.09),f*fast);}
 float ragged(float z,float te,float L,float seed,float td){if(te<=0.||te>=td+.6)return 0.;float k=z/sqrt(L/10.);vec2 r=sin(.5*(vec2(${TEAR[0][0]},${TEAR[1][0]})*k+vec2(${TEAR[0][1]}.,${TEAR[1][1]}.)*seed+vec2(${TEAR[0][2]},${TEAR[1][2]})*te));r=sqrt(r*r+${LOBE * LOBE})-${LOBES[1]};
  return uLs[9].w*min(te,td)/td*(1.-smoothstep(td,td+.6,te))*(1.+.4*sin(${TEAR[2][0]}*k+${TEAR[2][1]}.*seed))*${LOBES[0]}*(r.x+.6*r.y);}
-float wall(int k,float z,float te,float td,float s){float on=smoothstep(td+.1,td+1.1,te)*(1.-smoothstep(td+4.,td+9.,te));if(on<=0.)return 1.;float a=uLw[k*10+9].x*dot(uLs[8],sin(uLs[4]*z+uLw[k*10+8]+uLs[5]*s));return 1.+on*a/sqrt(1.+a*a/${HEAP2});}
+float wall(int k,float z,float te,float td,float s){float on=smoothstep(td+.1,td+1.1,te)*(1.-smoothstep(td+6.5,td+9.,te));if(on<=0.)return 1.;float a=uLw[k*10+9].x*dot(uLs[8],sin(uLs[4]*z+uLw[k*10+8]+uLs[5]*s));return 1.+on*a/sqrt(1.+a*a/${HEAP2});}
 `;

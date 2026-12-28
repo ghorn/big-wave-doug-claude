@@ -19,14 +19,29 @@ export function hexes(x, z, visit) {
 }
 // Mean of each baked texture, measured (tests/browser/tiling.mjs checks them).
 export const MEAN = { half: 'vec4(.5)', foam: 'vec4(.439,.57,.474,.568)', billow: 'vec4(.5,.5,.555,.466)', crowns: 'vec4(.5,.5,.595,.474)' };
+// What the graphics options can leave out of the water's shaders (src/graphics.js): with NO_X defined, IF_X is false and the compiler drops what stands behind it.
+export const SWITCH_GLSL = ['FOAM', 'RIPPLES', 'RELIEF', 'BED', 'CAPS'].map(k => `\n#ifdef NO_${k}\n#define IF_${k} false\n#else\n#define IF_${k} true\n#endif`).join('') + '\n';
 export const HEX_GLSL = `
 vec2 hexAt(ivec2 c){c.x=((c.x%${HEX.wrap})+${HEX.wrap})%${HEX.wrap};uint n=(uint(c.x)*1597334677u)^(uint(c.y)*3812015801u);n=(n^(n>>15u))*2246822519u;n^=n>>13u;return vec2(n&65535u,n>>16u)/65536.;}
-vec4 hex(sampler2D s,highp vec2 p,vec2 dx,vec2 dy,vec4 mean){ // p in tiles, with its gradients, so it may stand in a branch
+vec4 hexAll(sampler2D s,highp vec2 p,vec2 dx,vec2 dy,vec4 mean){ // p in tiles, with its gradients, so it may stand in a branch
+#ifdef NO_HEX
+ return textureGrad(s,p,dx,dy);
+#else
  highp vec2 k=${HEX.cells}*vec2(p.x-.57735027*p.y,1.15470054*p.y),i=floor(k),f=k-i;ivec2 c=ivec2(i);bool up=f.x+f.y<1.;
  vec3 w=max((up?vec3(1.-f.x-f.y,f.x,f.y):vec3(f.x+f.y-1.,1.-f.y,1.-f.x))-${HEX.cut},0.);w*=w;vec4 r=vec4(0);
  if(w.x>0.)r+=w.x*(textureGrad(s,p+hexAt(c+(up?ivec2(0):ivec2(1))),dx,dy)-mean);
  if(w.y>0.)r+=w.y*(textureGrad(s,p+hexAt(c+ivec2(1,0)),dx,dy)-mean);
  if(w.z>0.)r+=w.z*(textureGrad(s,p+hexAt(c+ivec2(0,1)),dx,dy)-mean);
- return clamp(mean+r/length(w),0.,1.);}
+ return clamp(mean+r/length(w),0.,1.);
+#endif
+}
+// For what is only seen. With BENT (LEAN in src/shaders.js) one read: the rows of the grid are bent instead, so that the eye does not find them. dx and dy leave the bend out, it draws the tile out by a third at most.
+vec4 hex(sampler2D s,highp vec2 p,vec2 dx,vec2 dy,vec4 mean){
+#if defined(BENT)&&!defined(NO_HEX)
+ return textureGrad(s,p+.30*sin(p.yx*vec2(.83,1.07))+.07*sin(p.yx*vec2(2.3,-1.9)+1.),dx,dy);
+#else
+ return hexAll(s,p,dx,dy,mean);
+#endif
+}
 vec4 hex(sampler2D s,highp vec2 p,vec4 mean){return hex(s,p,dFdx(p),dFdy(p),mean);} // only where every pixel comes by
 `;

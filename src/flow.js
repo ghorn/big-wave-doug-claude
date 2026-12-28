@@ -77,7 +77,7 @@ const slots = Array.from({ length: 8 }, slot), cut = new Uint8Array(COLS); let t
 const blend4 = (D, a, b, o, q, m) => { const h = WIDTH * CH; return (1 - m) * ((1 - q) * D[a + o] + q * D[a + o + h]) + m * ((1 - q) * D[b + o] + q * D[b + o + h]); };
 export function outline(field, w, j, z, t, RAG, FAR, rowOf2) {
   for (const s of slots) if (s.w === w && s.z === z && s.t === t && s.f === field.plan) return s;
-  const s = slots[turn = turn + 1 & 7], { X, Y, U, V, P, S } = s, atlas = field.atlas, { F, T, B } = flowOf(atlas), L = w.L, sp = Math.sqrt(G * L), life = j.life, push = j.push, A = life > 0 ? j.amp / life : 1, m = j.m, x0 = j.xr + j.shift, rag = field.ragged(w, j, z), { ia, ib } = field, a = atlas.sections[ia], b = atlas.sections[ib]; let n = 0;
+  const s = slots[turn = turn + 1 & 7], { X, Y, U, V, P, S } = s, atlas = field.atlas, { F, T, B } = flowOf(atlas), L = w.L, sp = Math.sqrt(G * L), life = j.life * j.thin, push = j.push * j.thin, A = life > 0 ? j.amp / life : 1, m = j.m, x0 = j.xr + j.shift, rag = field.ragged(w, j, z), { ia, ib } = field, a = atlas.sections[ia], b = atlas.sections[ib]; let n = 0;
   s.w = w; s.z = z; s.t = t; s.f = field.plan; s.A = A; s.life = life; s.x0 = x0; s.post = false; s.soft = ss(0, 0.3, j.te - w.td); s.H = field.fetch(META, j.row, j, 1);
   // Surface nodes, front to back: the maths of WaveField.smooth(), but every second column, and all channels read at once. Bumps are left out: water() allows for them.
   const D = atlas.data, sa = ia * atlas.stride, sb = ib * atlas.stride, base = x0 + L * field.fetch(META, j.row, j, 0), dead = life > 0 && A > 0 ? 1 : 0, drift = pace(field, w, j, z, t);

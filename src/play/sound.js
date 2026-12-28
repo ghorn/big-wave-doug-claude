@@ -2,8 +2,9 @@
 //   const sound = createSound(); addEventListener('pointerup', sound.unlock);     // nothing exists and nothing plays before a touch
 //   each frame: sound.update(dt, { speed, wind, height, kind, wave: { height, dist, breaking, side }, inTube, under, spray });   now and then: sound.event('lip', 0.8);
 // levels() is the whole mapping from the state of the ride to loudness and pitch, as one pure function.
+import { CALLS, call } from '../life/voices.js';
 const num = (x, a, b, or = a) => Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : or, mix = (a, b, f) => a + (b - a) * f, ease = (a, b, x) => { x = num((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, amp = dB => 10 ** (dB / 20);
-export const EVENTS = ['takeoff', 'land', 'lip', 'spit', 'fall', 'surface', 'whitecap'], MUTED = 'wave-sound-muted';
+export const EVENTS = ['takeoff', 'land', 'lip', 'spit', 'fall', 'surface', 'whitecap', 'word', 'good'], MUTED = 'wave-sound-muted';
 const BIG = 15; // metres of face at which the wave is as loud as it gets: Nazare and Mavericks on a big day
 
 // State in, targets out: linear gains and Hz. Finite and bounded whatever comes in.
@@ -34,7 +35,10 @@ const SHOTS = {
   spit: [['white', 'bandpass', 600, 2400, 0.5, 0.05, 1.1, 1.8], ['red', 'lowpass', 420, 160, 0.7, 0.03, 0.7, 0.8]],
   fall: [['red', 'lowpass', 260, 70, 0.7, 0.01, 0.6, 1], ['white', 'bandpass', 900, 280, 0.5, 0.012, 0.9, 1.3]],
   surface: [['white', 'bandpass', 600, 2400, 0.6, 0.03, 0.5, 0.7]],
-  whitecap: [['white', 'bandpass', 1500, 800, 0.5, 0.09, 0.8, 0.45]]
+  whitecap: [['white', 'bandpass', 1500, 800, 0.5, 0.09, 0.8, 0.45]],
+  // the word after a fall: a deep soft blow, then the air going out of the picture; after a good end only a breath
+  word: [['red', 'lowpass', 150, 42, 1.1, 0.014, 1.5, 2.0], ['red', 'bandpass', 330, 120, 0.8, 0.01, 0.7, 1.1], ['white', 'bandpass', 520, 170, 0.6, 0.12, 1.3, 0.5]],
+  good: [['white', 'bandpass', 420, 1500, 0.8, 0.16, 0.8, 0.9], ['red', 'lowpass', 120, 190, 0.9, 0.05, 0.6, 0.8]]
 };
 export function noise(n, red, rate, seed = 7) { // a loop without a seam: its end is blended into its beginning
   const f = Math.floor(n / 8), x = new Float32Array(n + f), leak = Math.exp(-2 * Math.PI * 35 / rate); let q = seed, low = 0, sum = 0; for (let i = -2000; i < x.length; i++) { q = q * 16807 % 2147483647; const w = q / 1073741823.5 - 1; low = low * leak + w; if (i >= 0) x[i] = red ? low : w; }
@@ -54,6 +58,7 @@ function build(ctx) {
   voice('hiss', w, 'highpass', 1200, 0.5).connect(bus); voice('wind', r2, 'bandpass', 300, 0.5).connect(bus); voice('deep', r2, 'lowpass', 110, 0.8).connect(bus);
   const hum = gain(), h1 = sine(200), h2 = sine(302), soft = gain(0.35); chain(h1, hum, bus); chain(h2, soft, hum); P.hum = hum.gain; P.humHz = { setTargetAtTime(v, t, k) { h1.frequency.setTargetAtTime(v, t, k); h2.frequency.setTargetAtTime(v * 1.51, t, k); } };
   N.voices = 0; N.shot = (name, strength) => { const now = ctx.currentTime, d = bus.gain; d.cancelScheduledValues(now); d.setTargetAtTime(1 - 0.5 * strength, now, 0.025); d.setTargetAtTime(1, now + 0.3, 0.2); /* the steady sounds make room for a moment */ for (const [src, type, f0, f1, Q, up, down, peak] of SHOTS[name]) { if (N.voices >= 8) return; const s = ctx.createBufferSource(), x = filter(type, f0, Q), g = gain(), t = ctx.currentTime, end = t + up + down; s.buffer = src === 'red' ? red : white; s.loop = true; x.frequency.setValueAtTime(f0, t); x.frequency.exponentialRampToValueAtTime(f1, end); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak * strength, t + up); g.gain.setTargetAtTime(0, t + up, down / 7); chain(s, x, g, hits); N.voices++; s.onended = () => { N.voices--; g.disconnect(); }; s.start(t, (t * 1.7) % 3); s.stop(end); } };
+  N.call = (name, o) => { if (N.voices >= 7) return false; N.voices++; call(ctx, hits, white, name, o, () => { N.voices--; }); return true; };
   N.stop = () => { for (const s of started) try { s.stop(); } catch { /* already stopped */ } bus.disconnect(); hits.disconnect(); out.disconnect(); }; return N;
 }
 
@@ -80,6 +85,8 @@ export function createSound({ win = globalThis, doc = win.document, storage, con
       for (const k of GAINS) send(k, goal[k], 0.06, 0.01 * goal[k] + 1e-6); for (const k of PITCHES) send(k, goal[k], 0.08, 0.01 * goal[k]); send('pan', goal.pan, 0.1, 0.01);
     },
     event(name, strength = 1) { if (!N || silent() || !SHOTS[name] || (!context && ctx.state !== 'running')) return false; const t = ctx.currentTime, k = num(strength, 0, 1, 1); if (k < 0.01 || t - (last[name] ?? -1) < 0.08) return false; last[name] = t; N.shot(name, k); return true; },
+    // Somebody on the water calls: see src/life/voices.js.
+    call(name, o) { return !!N && !silent() && !!CALLS[name] && (!!context || ctx.state === 'running') && N.call(name, o); },
     mute(on = !muted) { muted = !!on; try { store()?.setItem(MUTED, muted ? '1' : '0'); } catch { /* not remembered */ } if (!muted) sound.unlock(); fade(); return muted; }, // turning it on is a touch too
     dispose() { gone = true; win.clearTimeout?.(asleep); doc?.removeEventListener?.('visibilitychange', seen); win.removeEventListener?.('pagehide', rest); drop(); }
   };

@@ -104,7 +104,8 @@ void main(){gl_Position=vec4(2,2,2,1);vA=vB=vC=vD=vE=vec4(0);
  if(r[3]>=W*clamp((s*uCa.z-${f(STEEP)})/.7,0.,1.))return;
  float L=length(F),q=L>1e-9?dot(F,d)/L:0.;vec2 D=normalize(d+(L>1e-9?F/L-d:vec2(0))*ss(.2,.6,q));
  X+=o+uCc.zw*T;vec2 c=X+D*run*.5;float e=length(c-uPv.xy),tx=max(e/(uPo.z*uCe.z),(e+uPo.w)/(uPv.z*uCd.w)),grow=max(1.,1.5*tx/run),R=length(vec2(.63*l,.55*run+.18*l+.3))*grow+tx; // too small for the map's grain: drawn larger and fainter
- vec2 m=polar(c)*2.-1.;float tall=.08*pow(l,.65),hide=T<1.5*life?min(tall*e/max(uCh.x-tall,.4),30.)*(1.-.55*ss(15.,40.,e)):0.,deep=e*e*uCh.y/max(uCh.x-tall,.4),thick=max(.35,.02*e);vD=hide>0.?vec4(max(hide,min(deep,60.)),min(1.,hide/max(deep,.01))/grow,tall,thick):vec4(0);
+ // over: height of the eye over the slope the front stands on. Far off that is the side of a swell and not flat water: taken for flat, a front hid 30 m of it and stood there as an upright white block
+ vec2 m=polar(c)*2.-1.;float tall=.08*pow(l,.65),over=max(uCh.x-tall,.4)+.08*max(e-60.,0.),hide=T<1.5*life?min(tall*e/over,30.)*(1.-.55*ss(15.,40.,e)):0.,deep=e*e*uCh.y/over,thick=max(.35,.02*e);vD=hide>0.?vec4(max(hide,min(deep,60.)),min(1.,hide/max(deep,.01))/grow,tall,thick):vec4(0);
  float wx=e>R?asin(R/e)*uPo.z*2.:2.,v0=log(1.+max(0.,e-R-2.*vD.w)/uPo.w)*uPv.z,v1=log(1.+(e+R+vD.x+vD.w)/uPo.w)*uPv.z,fade1=ss(C.z,.67*C.z,e);
  vA=vec4(c-D*run*.5*grow,D);vB=vec4(T,life,fade,fade1/(grow*grow));vC=vec4(run*grow,l*grow,r[5]*6.2831853,r[6]*6.2831853);vD.yz*=fade1;vE=vec4(min(.9,.16+.05*l)*grow,tx,(.15+.25*pow(l,.7))*grow,ss(2.5,1.,l));gl_Position=vec4(e>R?m.x+wx*aP.x:aP.x*1.,mix(v0,v1,aP.y*.5+.5)*2.-1.,0,1);}`;
 export const CAPS_FS = `#version 300 es

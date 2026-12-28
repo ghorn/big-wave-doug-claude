@@ -1,0 +1,34 @@
+// Lying down for the whole ride: a rider who hangs over the tail of a short board with his legs in the water behind it. docs/RIDE.md, "Bodyboard".
+import { G, RHO, clamp, mix, cross, toWorld } from './math.js';
+export const LIE = { mass: 80, height: 1.8 }; // the rider whose sizes the numbers of lying were first written for; others go by mass and height
+const THIN = 0.05, THIGH = 0.22, SHIN = 0.28, APART = 0.045, SPREAD = 0.1, FRICTION = 0.004, BLUNT = 0.6, HOLD = 0.2; // of the height: thickness of a shin, hip to knee, knee to toes, half the distance between the legs, how much further out one leg alone is put down; friction; force coefficient of a leg across the flow, air behind it; how much one leg can hold against the water, in weights. All [A]
+const REST = 0.35, PARTS = 3;
+// How far each leg is dug in, 0 (trailing at the surface) to 1: both by crouch, one more by twist (right with +1). Below the crouch at rest he lifts them out.
+export const dig = (I, side) => clamp((I.crouch - REST) / (1 - REST) + Math.max(0, I.twist * side), 0, 1);
+// Water on the legs behind him: across the leg it pushes, along the leg it rubs. The force acts on him, and through his hips on the board.
+export function trail(k, I) {
+  const { T, r, vb, wb, sheet: S, g } = k, H = r.height, D = THIN * H, x0 = k.footX() + k.u[0] - r.hips * H, y0 = k.deck + (k.gear.lies.body ? k.gear.lies.y : 0.04), tail = k.org[0] - k.gear.board.length / 2, o = 40, F = T.Fo, lift = clamp((REST - I.crouch) / REST, 0, 1); k.legDrag = 0; if (k.dry) return;
+  for (const side of [-1, 1]) {
+    const down = dig(I, side), a = mix(0.12, 1.4, down) - 0.3 * lift /* the shin, against the deck */, c = Math.cos(a), s = Math.sin(a), z = side * (APART + SPREAD * Math.max(0, down - dig(I, -side))) * H, xk = x0 - THIGH * H, ds = SHIN * H / PARTS; let fx = 0, fy = 0, fz = 0, mx = 0, my = 0, mz = 0;
+    for (let i = 0; i < PARTS; i++) { const l = (i + 0.5) * ds, x = xk - c * l, y = y0 - s * l; if (x > tail) continue; const d = S[3] - (S[0] * x + S[1] * y + S[2] * z), wet = clamp(0.5 + d / D, 0, 1); if (wet <= 0) continue;
+      const u = vb[0] + wb[1] * z - wb[2] * y - (g[o + 4] + g[o + 14]) / 2, v = vb[1] + wb[2] * x - wb[0] * z - (g[o + 5] + g[o + 15]) / 2, w = vb[2] + wb[0] * y - wb[1] * x - (g[o + 6] + g[o + 16]) / 2, t = -(u * c + v * s), nx = u + t * c, ny = v + t * s, sq = Math.sqrt(nx * nx + ny * ny + w * w), q = -0.5 * RHO * BLUNT * D * ds * wet * sq, p = 0.5 * RHO * FRICTION * Math.PI * D * ds * wet * Math.abs(t) * t;
+      const X = q * nx + p * c, Y = q * ny + p * s, Z = q * w; fx += X; fy += Y; fz += Z; mx += y * Z - z * Y; my += z * X - x * Z; mz += x * Y - y * X; }
+    const n = Math.hypot(fx, fy, fz), most = HOLD * r.mass * G, f = n > most ? most / n : 1; if (!(n > 0)) continue; /* more than that and the leg gives way */ T.a[0] = f * fx; T.a[1] = f * fy; T.a[2] = f * fz; k.legDrag -= T.a[0];
+    // T.Mo is about his centre of mass; the moments above are about the board's.
+    toWorld(k.R, T.a, T.w); for (let i = 0; i < 3; i++) { F[i] += T.w[i]; T.b[i] = k.Xr[i] - k.X[i]; } cross(T.b, T.w, T.e2 ||= [0, 0, 0]); T.a[0] = f * mx; T.a[1] = f * my; T.a[2] = f * mz; toWorld(k.R, T.a, T.w); for (let i = 0; i < 3; i++) T.Mo[i] += T.w[i] - T.e2[i];
+  }
+}
+// Foam that overtakes him runs into the soles, hips and back of one who lies on a board: a blunt body end-on, as deep in it as the water stands over the deck. TRUNK: height and width of that end, in body heights; END: its force coefficient [A].
+const TRUNK = [0.11, 0.19], END = 1;
+export function shove(k) {
+  if (k.dry) return; const { T, r, vb, wb, sheet: S, g, R } = k, H = r.height, x = k.footX() + k.u[0], y = k.deck, d = S[3] - (S[0] * x + S[1] * y), wet = clamp(d / (TRUNK[0] * H), 0, 1); if (wet <= 0) return;
+  const w = g[(5 >> 1) * 20 + 4] - vb[0] + wb[2] * y; if (w <= 0) return; const q = 0.5 * RHO * END * TRUNK[0] * TRUNK[1] * H * H * wet * w * w * (1 - (k.soaked || 0)); for (let i = 0; i < 3; i++) T.Fo[i] += q * R[3 * i];
+}
+// Without a board he keeps himself level, rolls and arches with the arm ahead of him, his free hand and his legs. They push on the water, so the moment they can give grows with the speed (LIMB: N m standing still, and per (m/s)^2; at most) [A].
+const LIMB = { still: 15, flow: 12, most: 150 };
+export function limbsHold(k, I, lie) {
+  const s = (k.r.whole ?? k.r.mass) / 80, U = k.U, most = s * Math.min(LIMB.most, LIMB.still + LIMB.flow * U * U) * k.hull.wetted ** 0.5, F = k.T.feet, roll = k.lat[2] - lie - 0.6 * I.roll, pitch = k.long[2] - (0.15 - 0.12 * I.fore);
+  F[3] += clamp(-s * (200 * roll + 25 * k.lat[3]), -most, most); F[5] += clamp(-s * (400 * pitch + 80 * k.long[3]), -most, most);
+}
+// Kicking: thrust falls evenly from standing still to the speed at which the feet no longer outrun the water. wet: share of the hull in the water.
+export const kick = (r, U, stroke, wet) => wet * r.kick[0] * (1 + 0.5 * Math.sin(2 * Math.PI * 2 * stroke)) * clamp(1 - Math.max(0, U) / r.kick[1], 0, 1);

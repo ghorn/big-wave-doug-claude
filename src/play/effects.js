@@ -20,7 +20,7 @@ export class Effects {
   }
   light(e, P) { const gl = e.gl, L = e.L, u = P.u; gl.useProgram(P.p); gl.uniform3fv(u.uSunCol, L.sunCol); gl.uniform3fv(u.uZen, L.zen); gl.uniform3fv(u.uHor, L.hor); gl.uniform1f(u.uExp, e.exposure); return u; }
   frame(e, t, cam, vp) {
-    if (!this.gl) this.build(e); const gl = e.gl, G = this.gl; if (!this.live) return; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); { const u = this.light(e, G.Q); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform2f(u.uPx, e.canvas.height / e.canvas.width, 1 / Math.tan(cam.fov * Math.PI / 360)); gl.bindVertexArray(G.vao); gl.bindBuffer(gl.ARRAY_BUFFER, G.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.draw, 0, this.live * 5); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.live); } gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
+    if (!this.gl) this.build(e); const gl = e.gl, G = this.gl; if (!this.live || e.under || e.cuts?.has('splash')) return; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); { const u = this.light(e, G.Q); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform2f(u.uPx, e.canvas.height / e.canvas.width, 1 / Math.tan(cam.fov * Math.PI / 360)); gl.bindVertexArray(G.vao); gl.bindBuffer(gl.ARRAY_BUFFER, G.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.draw, 0, this.live * 5); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.live); } gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
   }
   dispose(e) { const G = this.gl, gl = e.gl; if (!G) return; gl.deleteVertexArray(G.vao); gl.deleteBuffer(G.b); gl.deleteProgram(G.Q.p); this.gl = null; }
 }

@@ -16,7 +16,7 @@ export const KINDS = {
   ] },
   pipeline: { swell: [340, 310, 280], kinds: [
     { key: 'first', name: 'First Reef left', angle: [28, 48], fast: [130, 150], after: 0.12 },
-    { key: 'backdoor', name: 'Backdoor right', share: [0.45, 0.30, 0.10], big: [1, 0.25], size: [0.7, 1], angle: [32, 38], at: [-20, -5], out: [-10, -4], reach: 80, fast: [50, 90], after: 0.12, hollow: [-0.1, 0.2], dir: -1 },
+    { key: 'backdoor', name: 'Backdoor right', share: [0.45, 0.30, 0.10], big: [1, 0.25], size: [0.7, 1], angle: [32, 38], at: [-20, -5], out: [-10, -4], reach: 95, fast: [95, 130], after: 0.12, hollow: [-0.1, 0.2], dir: -1 },
     { key: 'straight', name: 'Straight and too fast', share: [0.25, 0.14, 0.08], big: [0.8, 1.4], size: [0.8, 1.1], angle: [10, 18], at: [-15, 15], reach: 115 },
     { key: 'small', name: 'Small one between sets', share: [0.10, 0.09, 0.08], set: -1, size: [0.4, 0.6], angle: [40, 52], at: [-10, 15], reach: 120, hollow: [-0.35, -0.05] },
   ] },

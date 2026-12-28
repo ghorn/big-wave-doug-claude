@@ -1,5 +1,5 @@
 // The three lines of help for a scheme, and how the page knows that a line has been learned: by the player doing it, not by time.
-import { SCHEMES } from './schemes.js';
+import { Controls } from './controls.js'; import { SCHEMES, turned } from './schemes.js';
 const both = (m, x, at) => { if (x > at) m.r = true; if (x < -at) m.l = true; return !!(m.r && m.l); }, held = (m, on, dt, secs) => (m.t = on ? (m.t || 0) + dt : 0) >= secs;
 const SKILL = {
   lean: (m, i, r) => both(m, r.heading - (m.h ??= r.heading), 0.12) || both(m.b ??= {}, i.roll, 0.3), fore: (m, i) => both(m, i.fore, 0.35), twist: (m, i, r, dt) => held(m, Math.abs(i.twist - 0.45 * i.roll) > 0.3, dt, 0.3),
@@ -7,13 +7,29 @@ const SKILL = {
   height: (m, i, r) => { m.lo = Math.min(m.lo ?? 9, r.height); m.hi = Math.max(m.hi ?? -9, r.height); return both(m, i.fore, 0.2) && m.hi - m.lo > 0.15; },
   stroke: (m, i, r, dt) => { m.age = (m.age || 0) + dt; const s = i.crouch > 0.5 ? 1 : i.crouch < 0.25 ? -1 : 0; if (s && s !== m.s) { m.s = s; m.n = m.age < 0.7 ? (m.n || 0) + 1 : 0; m.age = 0; } return m.n >= 6; },
   power: (m, i, r, dt) => { if (held(m, i.sheet > 0.6, dt, 0.8)) m.full = true; return !!m.full && i.sheet < 0.3; }, pull: (m, i, r, dt) => held(m, i.sheet > 0.6, dt, 1.5), yaw: (m, i, r, dt) => held(m, Math.abs(i.wingYaw) > 0.3, dt, 0.4), tilt: (m, i, r, dt) => held(m, Math.abs(i.wingTilt) > 0.3, dt, 0.4),
+  brake: (m, i, r, dt) => held(m, i.crouch > 0.7, dt, 0.4), nose: (m, i) => i.fore > 0.3, drag: (m, i, r, dt) => held(m, Math.abs(i.twist) > 0.3, dt, 0.4),
   crouch: (m, i) => { if (i.crouch > 0.65) m.d = true; if (i.crouch < 0.12) m.u = true; return !!(m.d && m.u); }, look: (m, i, r) => { if (i.look === null) return false; const d = Math.abs(Math.atan2(Math.sin(i.look - r.heading), Math.cos(i.look - r.heading))); if (d > 0.3) m.far = true; return !!m.far && d < 0.12; },
   saves: (m, i, r) => r.measures.saves - (m.from ??= r.measures.saves) >= 3, hip: (m, i) => Math.abs(i.hip) > 0.9
 };
 SKILL.stroke2 = SKILL.stroke;
 // The lines of a scheme in words for this board, these hands and this foil height setting; and the names of the left and right thumb.
 export function lines(scheme, kind, { swap = false, rise = true, gas = true } = {}) { const S = SCHEMES[scheme], b = S.thumbs === 1 ? 'Your' : swap ? 'Right' : 'Left', o = swap ? 'Left' : 'Right', say = { B: b, O: o, b: b.toLowerCase(), o: o.toLowerCase(), U: rise ? 'higher' : 'lower', D: rise ? 'lower' : 'higher', P: gas ? 'up' : 'down', Q: gas ? 'down' : 'up' }; return S.teach[kind].map(t => t.replace(/\{(\w)\}/g, (_, k) => say[k])); }
-export function padsFor(scheme, swap, gas = true) { const S = SCHEMES[scheme], p = S.pads.map(t => t.replace('{P}', gas ? 'up' : 'down')); return swap && !S.fixed && S.thumbs === 2 ? [p[1], p[0]] : p; }
+// What stands on the pads, left pad first: { name, left, right, up, down }, null for a pad that is not there.
+// mode: what he is doing, as the ride's pose calls it. On the rope he stands, and the words are the same. Lying or kneeling his legs and shoulders do nothing (tests/input/low.test.mjs): there the words are made from what really goes out. In the water no thumb does anything.
+export function padsFor(scheme, kind, { swap = false, rise = true, gas = true, mode = 'stand' } = {}) {
+  const S = SCHEMES[scheme], T = turned(S, kind, { rise, gas }), other = { Lower: 'Higher', Higher: 'Lower', Press: 'Lighten', Lighten: 'Press' }, p = S.ends[kind].map((e, i) => { let { up, down } = e; if (i ? T.second : T.first) [up, down] = [down, up]; if (T.height) { up = other[up] ?? up; down = other[down] ?? down; } return { ...e, up, down }; });
+  const P = S.thumbs === 1 ? [p[0], null] : swap && !S.fixed ? [p[1], p[0]] : p; if (mode === 'flag' && kind === 'wing') return P.map((e, i) => e && hung(e, S, i === (swap && !S.fixed ? 0 : 1), scheme)); return LOW.has(mode) && kind !== 'lie' || mode === 'swim' ? P.map((e, i) => e && low(e, i, { scheme, kind, swap, rise, gas }, mode)) : P;
+}
+// The wing hangs behind him: it pulls nothing, and the thumb that had it has his legs, to pump by weight.
+const hung = (e, S, second, scheme) => { const legs = { ...e, name: S.power === 'both' ? e.name : 'Legs', left: S.power === 'both' ? e.left : '', right: S.power === 'both' ? e.right : '', up: 'Stand', down: 'Crouch' }; return S.power === 'both' || S.power && second || scheme === 'pull' && second ? legs : { ...e, name: e.name.replace('Squeeze: pull', 'Squeeze: crouch') }; };
+const LOW = new Set(['prone', 'kneel', 'mount']), AT = { left: [-1, 0], right: [1, 0], up: [0, 1], down: [0, -1] }, memo = new Map();
+// What goes out with one thumb held at one end of its pad
+const goes = (o, i, end) => { const C = new Controls({ ...o, assist: 'raw' }), E = [0, 1].map(k => ({ on: k === i, x: 0, y: 0 })), c = { kind: o.kind, heading: 0, speed: 2, stance: 1 }; for (let n = 0; n < 60; n++) { if (n === 1) [E[i].x, E[i].y] = AT[end]; C.step(1 / 60, E, c); } return { ...C.asked }; };
+function low(e, i, o, mode) {
+  const key = JSON.stringify([o, i, mode]); if (memo.has(key)) return memo.get(key); const r = { ...e, name: o.kind !== 'wing' && /^Squeeze/.test(e.name) ? 'Bar' : e.name, sub: undefined, left: '', right: '', up: '', down: '' };
+  if (mode !== 'swim') for (const [a, b] of [['left', 'right'], ['down', 'up']]) { const A = goes(o, i, a), B = goes(o, i, b), d = k => (B[k] ?? 0) - (A[k] ?? 0), wing = o.kind === 'wing' && Math.abs(d('sheet')) + Math.abs(d('wingYaw')) > 0.2; if (wing) { r[a] = e[a]; r[b] = e[b]; } else if (Math.abs(d('roll')) > 0.1) { const right = d('roll') > 0; r[a] = right ? 'Left' : 'Right'; r[b] = right ? 'Right' : 'Left'; } else if (Math.abs(d('fore')) > 0.1) { const nose = d('fore') > 0; r[a] = nose ? 'Tail' : 'Nose'; r[b] = nose ? 'Nose' : 'Tail'; } }
+  memo.set(key, r); return r;
+}
 export class Lessons {
   constructor(done = {}) { this.done = done; this.key = ''; this.m = []; }
   use(kind, scheme) { const key = kind + '/' + scheme; if (key === this.key) return; this.key = key; this.kind = kind; this.scheme = scheme; this.m = [{}, {}, {}]; this.done[key] ??= [false, false, false]; }

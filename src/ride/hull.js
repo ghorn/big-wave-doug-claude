@@ -2,6 +2,7 @@
 // Everything is a force on a rigid body in body axes (x nose, y deck, z right), found from the velocity relative to the water. docs/RIDE.md gives the laws.
 import { RHO, G, clamp, smooth } from './math.js';
 export const STATIONS = 8, LANES = 3, GRID = 5; // patches along and across; water is sampled at GRID places along each rail
+const END = 1.15; // force coefficient of a blunt end square to the flow, as of a flat plate
 const TUCK = 0.06; // m: rounded rails, narrower by this much below than on top
 const CROSS = 1.15, SKIN = 0.0035, FIN = { area: 0.0220, slope: 2.29, peak: 0.76, cd0: 0.015, k: 0.39, depth: 0.09 };
 export const beamAt = (b, s) => { const x = clamp(s / b.length, 0, 1); return b.beam * (x < 0.5 ? 1 - (1 - b.tailWide) * Math.pow((0.5 - x) / 0.5, 2.2) : Math.pow(Math.max(0, 1 - Math.pow((x - 0.5) / 0.5, 2.4)), 0.75)); };
@@ -13,7 +14,7 @@ export class Hull {
   // at: position of the board's origin (middle of its length, lowest point of the bottom) in the body's axes. planing: attached lift counts (surfboards); foil boards push through the water instead.
   constructor(board, at, { planing = true, fins = true } = {}) {
     this.b = board; this.at = at; this.planing = planing; this.fins = fins; const L = board.length, n = STATIONS, dx = this.dx = L / n; this.n = n * LANES; this.X = []; this.Y = []; this.Z = []; this.A = []; this.T = []; this.NX = []; this.NY = []; this.dz = []; this.B = [];
-    for (let i = 0; i < n; i++) { const s = (i + 0.5) * dx, w = beamAt(board, s) - (planing ? TUCK : 0), e = 0.02, sl = (rockerAt(board, s + e) - rockerAt(board, s - e)) / (2 * e), l = Math.sqrt(1 + sl * sl);
+    for (let i = 0; i < n; i++) { const s = (i + 0.5) * dx, w = beamAt(board, s) - (planing ? board.tuck ?? TUCK : 0), e = 0.02, sl = (rockerAt(board, s + e) - rockerAt(board, s - e)) / (2 * e), l = Math.sqrt(1 + sl * sl);
       for (let j = 0; j < LANES; j++) { this.X.push(at[0] + s - L / 2); this.Y.push(at[1] + rockerAt(board, s)); this.Z.push(at[2] + (j - 1) * w / LANES); this.dz.push(w / LANES); this.B.push(w); this.A.push(dx * w / LANES); this.NX.push(-sl / l); this.NY.push(1 / l); this.T.push(board.thick * (1 - 0.55 * Math.abs(2 * s / L - 1) ** 2)); } }
     this.area = this.A.reduce((a, b) => a + b, 0); this.volume = this.A.reduce((v, a, i) => v + a * this.T[i], 0);
     this.wet = new Float64Array(this.n); this.last = new Float64Array(this.n); this.vn = new Float64Array(this.n); this.dep = new Float64Array(this.n);
@@ -32,7 +33,7 @@ export class Hull {
         any += c * A[i]; const rho = RHO * (1 - pu[3]), deck = smooth(0, 0.08, d - T[i]), t0 = u[0] - v * NX[i], t1 = u[1] - v * NY[i], sp = Math.sqrt(t0 * t0 + t1 * t1 + u[2] * u[2]), q = 0.5 * rho * A[i] * c;
         const drag = v < 0 ? 1 : -deck, f = q * CROSS * v * v * drag, rad = 450 / 0.9 * A[i] * c / (1 + sp * sp / 4), m = rho * Math.PI / 8 * B[i] * A[i] * c * (this.planing ? 1 : 0.6), was = last[i] < 0 ? m : Math.min(last[i], m);
         const swing = -m * (u[0] * -W[2] * NY[i] + u[1] * W[2] * NX[i] + u[2] * (W[0] * NY[i] - W[1] * NX[i])); k.press(X[i], Y[i], Z[i], NX[i], NY[i], 0, f - rad * v + swing, 2 * q * CROSS * Math.abs(v * drag) + rad, m, was, v, pu[4] * NX[i] + pu[5] * NY[i]); lift += f - rad * v; last[i] = m;
-        const s = -q * SKIN * (1 + deck) * sp; k.push(X[i], Y[i], Z[i], s * t0, s * t1, s * u[2]);
+        const s = -q * (b.skin ?? SKIN) * (1 + deck) * sp; k.push(X[i], Y[i], Z[i], s * t0, s * t1, s * u[2]);
         const clip = z => z <= 0 ? 0 : z < T[i] ? z * z / 2 : T[i] * z - T[i] * T[i] / 2, sy = Math.max(0.15, Math.abs(S[1])), low = S[1] >= 0 ? d : d - S[1] * T[i], tall = (clip((low + e) / sy) - clip((low - e) / sy)) / (2 * e / sy), fb = rho * k.geff * A[i] * tall; /* tall: sunk part of the board's thickness, counted from the side that is lower; it pushes at its middle */ k.push(X[i], Y[i] + (S[1] >= 0 ? tall / 2 : T[i] - tall / 2), Z[i], fb * S[0], fb * S[1], fb * S[2]); flo += fb; cx += fb * X[i]; ut += c * A[i];
       } else last[i] = 0;
     }
@@ -40,17 +41,21 @@ export class Hull {
     for (let j = 0; j < LANES; j++) { // rails: water pushed aside by the sunk edge; and the attached planing lift, one lane at a time
       let l = 0, area = 0, mx = 0, dk = 0; for (let i = 0; i < STATIONS; i++) { const p = i * LANES + j, c = wet[p]; l += c * this.dx; area += c * A[p]; mx += c * this.dx * X[p]; dk = Math.max(dk, smooth(0, 0.08, dep[p] - T[p])); }
       if (!this.planing || l < 0.02) continue; mx /= l; const lo = mx - l / 2, beam = area * LANES / l, As = beam / l, C = 0.5 * Math.PI * As / (1 + As);
-      const at = x => { const s = x - x0, e = 0.02, sl = (rockerAt(b, s + e) - rockerAt(b, s - e)) / (2 * e), h = Math.sqrt(1 + sl * sl), z = (j - 1) * (beamAt(b, s) - TUCK) / LANES + this.at[2], y = this.at[1] + rockerAt(b, s); k.plane(clamp(s / L, 0, 1) * (GRID - 1), clamp((z - this.at[2]) / (2 * this.half) + 0.5, 0, 1), S); const pu = k.pu, a = V[0] + W[1] * z - W[2] * y - pu[0], c = V[1] + W[2] * x - W[0] * z - pu[1], w = V[2] + W[0] * y - W[1] * x - pu[2]; return { x, y, z, nx: -sl / h, ny: 1 / h, v: (-a * sl + c) / h, U: Math.sqrt(a * a + c * c + w * w), rho: RHO * (1 - pu[3]) }; };
+      const at = x => { const s = x - x0, e = 0.02, sl = (rockerAt(b, s + e) - rockerAt(b, s - e)) / (2 * e), h = Math.sqrt(1 + sl * sl), z = (j - 1) * (beamAt(b, s) - (b.tuck ?? TUCK)) / LANES + this.at[2], y = this.at[1] + rockerAt(b, s); k.plane(clamp(s / L, 0, 1) * (GRID - 1), clamp((z - this.at[2]) / (2 * this.half) + 0.5, 0, 1), S); const pu = k.pu, a = V[0] + W[1] * z - W[2] * y - pu[0], c = V[1] + W[2] * x - W[0] * z - pu[1], w = V[2] + W[0] * y - W[1] * x - pu[2]; return { x, y, z, nx: -sl / h, ny: 1 / h, v: (-a * sl + c) / h, U: Math.sqrt(a * a + c * c + w * w), rho: RHO * (1 - pu[3]) }; };
       // Thin-aerofoil split: the angle at mid length loads the front (7/8 of the wetted length); the bend of the rocker, angle at 1/4 less angle at 1/2, unloads the middle. Together the lift reads the angle at 1/4 from the tail.
       const front = at(lo + 0.875 * l), mid = at(lo + 0.5 * l), rear = at(lo + 0.25 * l), K = 0.5 * mid.rho * area * C * mid.U, both = dk > 0 ? -dk : 0, ang = v => v < 0 ? -v : v * both, f1 = K * (mid.v < 0 ? -mid.v : mid.v * both), sum = K * ang(rear.v), f2 = f1 >= 0 ? clamp(sum - f1, -f1, f1) : clamp(sum - f1, f1, -f1);
       k.press(front.x, front.y, front.z, front.nx, front.ny, 0, f1, f1 ? K : 0, 0, 0, front.v, 0); k.push(mid.x, mid.y, mid.z, f2 * mid.nx, f2 * mid.ny, 0); lift += f1 + f2;
     }
     for (let i = 0; i < STATIONS; i++) for (let r = 0; r < LANES; r += 2) { const p = i * LANES + r, h = clamp(dep[p], 0, T[p]); if (h <= 0) continue; const y = Y[p] + h / 2, z = Z[p]; k.plane(clamp((X[p] - x0) / L, 0, 1) * (GRID - 1), r / 2, S); const w = V[2] + W[0] * y - W[1] * X[p] - k.pu[2]; if (r === 0 ? w < 0 : w > 0) { const g = 0.5 * RHO * this.dx * h * Math.abs(w); k.press(X[p], y, z, 0, 0, 1, -g * w, 2 * g, 0, 0, w, 0); } }
+    // Water that overtakes the board from behind stops at its tail: the pressure of the flow on what is sunk of the end.
+    for (let j = 0; j < LANES; j++) { const h = clamp(dep[j], 0, T[j]); if (h <= 0) continue; const x = x0, y = Y[j] + h / 2, z = Z[j]; k.plane(0, clamp((z - this.at[2]) / (2 * this.half) + 0.5, 0, 1), S); const w = k.pu[0] - V[0] - W[1] * z + W[2] * y; if (w > 0) k.push(x, y, z, 0.5 * RHO * (1 - k.pu[3]) * END * this.dz[j] * h * w * w, 0, 0); }
+    // A sharp edge without fins holds the board like a long shallow keel (slender body, the surface as a mirror): pi/2 rho h^2 U w for the edge that is sunk by h, at the middle of what is sunk.
+    if (b.tuck && !b.round && !this.fins) for (let r = 0; r < LANES; r += 2) { let hm = 0, s0 = 0, l = 0; for (let i = 0; i < STATIONS; i++) { const p = i * LANES + r, h = clamp(dep[p], 0, T[p]); if (h > 0) { l += this.dx; s0 += h * X[p]; hm += h; } } if (l <= 0) continue; const x = s0 / hm, h = hm * this.dx / l, z = Z[r]; k.plane(clamp((x - x0) / L, 0, 1) * (GRID - 1), r / 2, S); const U = Math.abs(V[0] - k.pu[0]), w = V[2] + W[0] * this.at[1] - W[1] * x - k.pu[2]; if (r === 0 ? w < 0 : w > 0) { const c = Math.PI / 2 * RHO * h * h * U; k.press(x, this.at[1] + h / 2, z, 0, 0, 1, -c * w, c, 0, 0, w, 0); } }
     this.lift = lift;
     if (this.fins) this.fin(k, S);
     // Drag of a board that still floats: b.wave = [N, m/s] scales a hump at the hull's own wave speed (foil boards); other boards use 30 v^2, under the 35 v^2 reported for a prone surfer.
     const share = Math.min(1.3, flo / load); if (share > 0.01) { k.plane((GRID - 1) / 2, 0.5, S); const a = V[0] - k.pu[0], c = V[1] - k.pu[1], w = V[2] - k.pu[2], U = Math.sqrt(a * a + c * c + w * w) + 1e-9; let R;
-      if (b.wave) { const s = U / b.wave[1], f = s < 1 ? (2 * s * s / (1 + s ** 4)) ** 2 : (2 * s / (1 + s * s)) ** b.wave[2]; R = b.wave[0] * share * share * f; } else R = 30 * U * U * share * share;
+      if (b.wave) { const s = U / b.wave[1], f = s < 1 ? (2 * s * s / (1 + s ** 4)) ** 2 : (2 * s / (1 + s * s)) ** b.wave[2]; R = b.wave[0] * share * share * f; } else R = (b.drag ?? 30) * U * U * share * share;
       const g = -Math.min(R / U, 60 / dt * 0.2); k.push(cx / flo, this.at[1] + 0.02, this.at[2], g * a, g * c, g * w); }
   }
   fin(k, S) {

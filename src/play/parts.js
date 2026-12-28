@@ -1,13 +1,13 @@
 // The only file that knows which ride and which controls the game uses, and how their words fit the game's.
 import { oceanFor } from '../ride/ocean.js'; import { createRide as make, REASONS } from '../ride/index.js';
-import { schemes as ways } from '../input/index.js'; export { createInput, linesFor, presets } from '../input/index.js';
+import { schemes as ways } from '../input/index.js'; export { createInput, linesFor, presets, presetsFor } from '../input/index.js';
 export const schemes = ways.map(s => s.id === 'catch' ? { ...s, kinds: s.kinds.filter(k => k !== 'wing') } : s); // nobody can hold a wing foil that way yet
 export { neutral } from '../input/intent.js'; export { REASONS as FALLS };
 export const createRide = make, createOcean = oceanFor; // the ride reads the ocean through its own adapter
 // Heading in the game: nose = [cos h, 0, sin h], the same as in the ride.
 export const heading = h => h;
 // What he stands on: on a big wave the gun, or behind the ski the tow board; the smaller the help he wants and the wind, the smaller the foil and the larger the wing. big: the size of the waves in metres. wind: knots.
-export function gearOf(kind, start, { big = 0, wind = 0, help = 1 } = {}) { if (kind === 'surf') return big < 16 ? 'short' : start === 'tow' ? 'tow' : 'gun'; if (kind === 'surffoil') return help >= 1 ? 'easy' : 'freeride'; return help >= 1 && wind < 19 ? 'easy' : wind < 19 ? 'freeride' : 'freeride4'; }
+export function gearOf(kind, start, { big = 0, wind = 0, help = 1 } = {}) { if (kind === 'surf') return big < 16 ? 'short' : start === 'tow' ? 'tow' : 'gun'; if (kind === 'surffoil') return help >= 1 ? 'easy' : 'freeride'; return help >= 1 ? 'easy' /* in any wind: at 20 to 25 knots too he stays up longer on it than on the small one, whatever the thumbs do */ : wind < 19 ? 'freeride' : 'freeride4'; }
 // Strongest load on his legs, in units of his weight: drives spray, effort and sound only.
 export const loadOf = info => Math.abs(info.loads?.legs) || 0;
 // The far end of the tow rope while he holds it, or null.

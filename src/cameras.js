@@ -30,14 +30,17 @@ const LINGER = 5, PAN = 2.4, TURN = 5.6, early = (field, i) => { const w = field
 // On a swell with long lulls (field.lulls) a wave not worth riding is left in time for one that is, or the view would miss every other good wave. Elsewhere it is watched like any other.
 // A wave that runs into a beach is left soon after: there is only foam on sand to see. When its crest gets to thin water at the end of its reef line, seconds; never on the other breaks.
 const aground = (field, w) => { if (!field.def.beach) return Infinity; const d = 0.86 * w.reach, z = w.zp + w.dir * d; return w.T + (field.shoreX(z) - 22 - w.dx + field.bend(z) - 0.63 * w.L) / field.C; };
-export function watchUntil(field, i) { const w = field.wave(i), ride = w.T + field.breakSeconds(w); let end = Math.max(ride, aground(field, w)) + 5.5; if (field.lulls && !field.worth(w)) for (let n = i + 1; n < i + 4; n++) if (field.worth(field.wave(n))) { end = Math.min(end, early(field, n)); break; } return Math.min(end, Math.max(ride, Math.min(Math.max(ride, w.T + field.rideTime) + LINGER, early(field, i + 1) + (w.dir === field.wave(i + 1).dir ? 0 : 0.9)))); } // the long turn to a wave that runs the other way may end as its lip starts to throw
-export function waveAfter(field, i) { const stop = watchUntil(field, i); let n = i + 1; while (early(field, n) < stop - 1) n++; return n; }
+// The turn to a wave that runs the other way takes SWING seconds, or it would whip round. If that wave breaks so soon that the view would have to leave this one while it still breaks, and then show empty water, there is no turn: the view stays to the end and cuts to the other wave, as a film would.
+const SWING = 4.8, SPARE = 0.5;
+export function cuts(field, i) { const w = field.wave(i), n = field.wave(i + 1), end = w.T + field.breakSeconds(w); return w.dir !== n.dir && early(field, i + 1) + 0.9 - SWING < end - SPARE && n.T + field.breakSeconds(n) - end > 3; }
+export function watchUntil(field, i) { const w = field.wave(i), ride = w.T + field.breakSeconds(w); if (cuts(field, i)) return Math.max(ride, Math.min(w.T + field.rideTime, early(field, i + 1))); let end = Math.max(ride, aground(field, w)) + 5.5; if (field.lulls && !field.worth(w)) for (let n = i + 1; n < i + 4; n++) if (field.worth(field.wave(n))) { end = Math.min(end, early(field, n)); break; } return Math.min(end, Math.max(ride, Math.min(Math.max(ride, w.T + field.rideTime) + LINGER, early(field, i + 1) + (w.dir === field.wave(i + 1).dir ? 0 : 0.9)))); } // the long turn to a wave that runs the other way may end as its lip starts to throw
+export function waveAfter(field, i) { if (cuts(field, i)) return i + 1; const stop = watchUntil(field, i); let n = i + 1; while (early(field, n) < stop - 1) n++; return n; }
 export function focusWave(field, t, hint) {
   if (field.open) { const w = field.wave(0); return { w, next: w, f: 0 }; } // open water: src/seacam.js
   let i = hint; const p = field.s.period;
   if (i === undefined || t < field.wave(i).T - 2 * p || t > watchUntil(field, i) + 3 * p) i = 12 * Math.floor((Math.floor(t / p) - field.before - 14) / 12); // from a fixed wave well before this one, so that the same waves are skipped whenever one asks
   while (watchUntil(field, i) <= t) i = waveAfter(field, i);
-  const stop = watchUntil(field, i), w = field.wave(i), next = field.wave(waveAfter(field, i)); return { w, next, f: smooth(stop - (w.dir === next.dir ? PAN + Math.min(TURN - PAN, Math.abs(w.zp - next.zp) / 80) : Math.max(4.8, Math.min(TURN, stop - w.T - field.breakSeconds(w)))), stop, t) }; // slower when the next wave peaks far away or runs the other way
+  const stop = watchUntil(field, i), w = field.wave(i), next = field.wave(waveAfter(field, i)); if (cuts(field, i)) return { w, next, f: 0, cut: true }; return { w, next, f: smooth(stop - (w.dir === next.dir ? PAN + Math.min(TURN - PAN, Math.abs(w.zp - next.zp) / 80) : Math.max(SWING, Math.min(TURN, stop - w.T - field.breakSeconds(w)))), stop, t) }; // slower when the next wave peaks far away or runs the other way
 }
 
 // Where the crest is, over a stretch of 1.4 wave lengths of it: sections that fall early bend it by metres (src/lineup.js), and a camera that runs past them should not copy that.
@@ -79,7 +82,7 @@ const BASE = {
 // Tall waves are shot from low on the water so they stand over the horizon. The land behind is real (src/coast.js), so these views also decide what is seen of it.
 const OWN = {
   teahupoo: { follow: { target: [0.32, 0.20, -0.30] }, channel: { boat: [185, 2.6, 222], tall: 1.55, target: [0.35, 0.16, 0] } }, // the lip lands further out and lower. A boat waits in the pass and turns with the wave, so the opening is first seen from the side and at the end from in front
-  pipeline: { shore: { eye: [9, 0.33, 3.4], target: [0, 0.24, 0.5], fov: 19 } }, // eye level on the sand
+  pipeline: { shore: { eye: [12.8, 0.33, 3.4], target: [0, 0.24, 0.5], fov: 14 } }, // eye level where the sand begins
   mavericks: {
     follow: { eye: [1.65, 0.16, 2.05], target: [0.22, 0.31, -0.2], fov: 41 }, channel: { eye: [1.9, 0.17, 6.5], target: [0.12, 0.28, 0], fov: 14.5 },
     shore: { eye: [9.5, 0.30, 4.4], target: [0, 0.28, 0.2], fov: 18 },
@@ -108,11 +111,12 @@ function view(f, name, w, t) {
     const [x, y, z] = v.boat, zb = f.def.dir * z, target = at(v.target), wide = 0.3 * w.L; let sum = 1 + Math.exp(Math.min(500, (f.crestX(w, zb, t) + 1.9 * w.L - x) / wide));
     for (const q of [0.3, 0.45, 0.6, 0.75, 0.9]) sum += Math.exp(Math.min(500, (p.x + (ridge(f, w, mix(p.z, zb, q), t) + CLEAR * w.L - p.x) / q - x) / wide)); // the line from the pocket to the eye passes CLEAR in front of the crest
     const eye = [x + wide * Math.log(sum), y, zb]; return { eye, target, fov: Math.max(6, Math.min(30, 114.6 * Math.atan(v.tall * L / 2 / Math.hypot(eye[0] - target[0], zb - target[2])))), still: true }; } // the lens keeps the wave the same height in the picture
+  let fov = v.fov; if (name === 'shore' && f.def.beach) { const far = eye[0] - p.x, over = (eye[0] - f.shoreX(eye[2])) / 4, x = eye[0] - 4 * (over > 30 ? over : Math.log1p(Math.exp(over))); eye[0] = x; fov = Math.min(30, 114.6 * Math.atan(Math.tan(fov / 114.6) * Math.hypot(far, v.eye[2] * L) / Math.hypot(x - p.x, v.eye[2] * L))); } // stands where the sand begins, not behind the top of the beach; the lens keeps the wave the same size
   if (!v.from && v.eye[0] > 0) { const d = (ridge(f, w, eye[2], t) + (name === 'channel' ? 2.6 : 1.6) * w.L - eye[0]) / (0.2 * w.L); eye[0] += 0.2 * w.L * (d > 30 ? d : Math.log1p(Math.exp(d))); } // a small or slow wave runs ahead on the shoulder: stay in front of it
-  return { eye, target: at(v.target), fov: v.fov, still: !!v.from }; // from: a fixed place on land, in metres
+  return { eye, target: at(v.target), fov, still: !!v.from }; // from: a fixed place on land, in metres
 }
 // Where the water gets thinner than SHOAL, as x for every 4 m along the reef: the most seaward such place within 8 m, then smoothed. A camera low on the water stays outside this line. Worked out once per break from the map.
-const SHOAL = 0.52, EDGE = 600, STEP = 4, shoals = new WeakMap();
+const SHOAL = 0.56, EDGE = 600, STEP = 4, shoals = new WeakMap();
 function shoalAt(field, z) {
   const f = field.floor; if (!f) return Infinity; let S = shoals.get(f); if (!S || S.key !== f.key) { const n = 2 * EDGE / STEP + 1, a = Array.from({ length: n }, (_, k) => { for (let x = -60; x < 500; x += 2) if (f.height(x, k * STEP - EDGE) > -SHOAL) return x; return 500; }), low = a.map((_, k) => Math.min(...a.slice(Math.max(0, k - 2), k + 3))); S = { key: f.key, x: low.map((_, k) => { let s = 0, q = 0; for (let i = -2; i <= 2; i++) { const g = 3 - Math.abs(i); s += g * low[Math.max(0, Math.min(n - 1, k + i))]; q += g; } return s / q; }) }; shoals.set(f, S); }
   const u = Math.max(0, Math.min(S.x.length - 1.001, (z + EDGE) / STEP)), i = Math.floor(u); return mix(S.x[i], S.x[i + 1], u - i);
@@ -136,7 +140,7 @@ function route(field, name, w, next, f, t) {
 const drops = new WeakMap(); function dropOf(field, w) { let a = drops.get(w); if (a === undefined) { a = Infinity; for (let i = -4; i <= 4; i++) a = Math.min(a, w.T - field.clock(w, w.zp + i * 0.375 * w.L, w.T).tau * w.tu); drops.set(w, a); } return a; }
 export function cameraAt(field, name, t, orbit = { yaw: 0, pitch: 0, zoom: 1 }, hint) {
   if (field.open) return seaCamera(field, name, t, orbit);
-  const { w, next, f } = focusWave(field, t, hint), inside = name === 'barrel' || name === 'under'; let cam = route(field, name, w, next, f, t); const route0 = cam.eye;
+  const { w, next, f, cut } = focusWave(field, t, hint), inside = name === 'barrel' || name === 'under'; let cam = route(field, name, w, next, f, t); const route0 = cam.eye;
   if (orbit.yaw || orbit.pitch || orbit.zoom !== 1) {
     const d = cam.eye.map((q, i) => q - cam.target[i]), r = Math.hypot(...d), yaw = Math.atan2(d[2], d[0]) + orbit.yaw, pitch = Math.max(-0.35, Math.min(1.5, Math.asin(d[1] / r) + climb(name, orbit.zoom) + orbit.pitch)), R = inside ? r : Math.min(r * orbit.zoom, Math.max(r, name === 'channel' ? 2 * REACH : REACH));
     const o = [Math.cos(pitch) * Math.cos(yaw) * R, Math.sin(pitch) * R, Math.cos(pitch) * Math.sin(yaw) * R];
@@ -153,5 +157,5 @@ export function cameraAt(field, name, t, orbit = { yaw: 0, pitch: 0, zoom: 1 }, 
   else { const y = ground(field, cam.eye[0], cam.eye[2]) + 1.7; if (cam.eye[1] < y) cam = { ...cam, eye: [cam.eye[0], y, cam.eye[2]] }; } // nor inside the ground
   if (!inside && orbit.zoom > 1) cam.near = nearest(Math.hypot(...cam.eye.map((q, i) => q - cam.target[i])), cam.eye[1] - Math.max(1.5 * w.L, ground(field, cam.eye[0], cam.eye[2])));
   // Where the renderer packs its rows. On the way to the next wave it runs a little ahead of the view, so that it is there before that wave's first lip falls, and it never jumps.
-  const at = glide(field, w, t, w.td * 0.5), fall = next === w ? Infinity : dropOf(field, next), lead = Math.max(smooth(0, 0.75, f), smooth(fall - 1.8, fall - 0.2, t)); cam.focus = name === 'under' ? cam.eye[2] : lead > 0 ? mix(at, glide(field, next, t, next.td * 0.5), lead) : at; cam.wave = w; return cam;
+  const at = glide(field, w, t, w.td * 0.5), fall = next === w || cut ? Infinity : dropOf(field, next), lead = Math.max(smooth(0, 0.75, f), smooth(fall - 1.8, fall - 0.2, t)); cam.focus = name === 'under' ? cam.eye[2] : lead > 0 ? mix(at, glide(field, next, t, next.td * 0.5), lead) : at; cam.wave = w; return cam;
 }

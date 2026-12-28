@@ -8,8 +8,11 @@ export const LEAD = { most: 3.3, tow: 0.3, prone: 0.35 }; // how long before the
 export const START = { slope: 0.3, share: 0.45, heading: 0.6, along: 0.5, fast: 1.05, foil: 17, tall: 0.4, edge: 0.3 }; // slope of the face that carries a board; how far down it he starts; rad off straight in; his speed along the reef over that of the crest; his speed over what keeps him level with the crest; s that the lip may come near. From trials with a simulated thumb on the ride (tests/input/lip.pilots.mjs)
 // Before a start is taken the game rides it once with no thumb (trial): secs he must stand, share of his speed he must keep, tries for one wave at most. Then the ways to start at one place: rad off straight in, how far down the face, how long before the lip at most (in times of a drop)
 export const TRY = { secs: 2.2, kept: 0.75, most: 6, board: [[0.6, 0.45, 3.3], [0.35, 0.65, 3.3]], foil: [[0.5, 0.45, 3.3], [0.25, 0.65, 3.3]], lying: [[0.2, 0.7, 3.3], [0.4, 0.5, 3.3], [0.1, 0.55, 2.4]] };
+// The ski on waves it can outrun: how much faster than the wave needs it lets a surfboard go, at most, m/s; the tow speed from which on it is as before (Mavericks and Nazare: faster still and he falls); and how far round it points him instead of START.heading.
+// Chosen, not measured: jet skis do more than 13 m/s. With it a thumb that watches the lip gets him into the tube at Pipeline in most rides, where without a thumb he seldom comes (docs/CONTROLS.md)
+export const TOW = { more: 1.2, most: 16, upTo: 17.5, turn: 0.45 };
 export const PRONE = { speed: 0.88 }; // lying down he starts a little slower than the wave
-export const PACE = { limit: 2.05, least: 2.5 }; // fastest pace along the shore that a rider can follow, as speed over that of the crest; seconds of wall that make a wave worth going for
+export const PACE = { limit: 2.05, least: 2.5, tall: 0.6 }; // fastest pace along the shore that a rider can follow, as speed over that of the crest; seconds of wall that make a wave worth going for; how high the crest must still be where it breaks, as a share of the peak's
 
 export class Scout {
   constructor(field) { this.use(field); }
@@ -33,12 +36,13 @@ export class Scout {
   *read(i) {
     const f = this.f, w = f.wave(i), H = this.size, C0 = this.guess, z0 = ok(w.zp, 0), T = w.T, step = 0.14 * H, half = Math.min(0.45 * this.period * C0, 19 * step * 4);
     let x = 0, high = -1e9; for (let q = -half; q <= half; q += 36 * step) { const c = this.crest(q + 18 * step, z0, T, 18 * step, step); if (this.high > high) { high = this.high; x = c; } yield; }
-    const gap = 1.6 * this.tu, before = this.crest(x - gap * C0, z0, T - gap, 0.6 * H, step), C = clamp((x - before) / gap, 0.5 * C0, 1.6 * C0), dz = this.reach / 14, dt = 0.32 * this.tu, tb = new Map(), cx = new Map();
+    const gap = 1.6 * this.tu, before = this.crest(x - gap * C0, z0, T - gap, 0.6 * H, step), C = clamp((x - before) / gap, 0.5 * C0, 1.6 * C0), dz = this.reach / 14, dt = 0.32 * this.tu, tb = new Map(), cx = new Map(), up = new Map();
     // The first moment at the middle, then outward, each column starting a little before its neighbour's moment.
-    const find = function* (z, t, x, until) { let c = x; for (; t < until; t += dt) { c = this.crest(c, z, t, 0.45 * H, 0.09 * H); if (this.front(c, z, t)) { let a = t - dt, b = t, q = c; for (let n = 0; n < 4; n++) { const m = (a + b) / 2; yield; const e = this.crest(q - C * (b - m), z, m, 0.2 * H, 0.05 * H); if (this.front(e, z, m)) { b = m; q = e; } else a = m; } this.cx = q; return b; } c += C * dt; yield; } return NaN; }.bind(this);
-    const a = yield* find(z0, T - 2.4 * this.tu, x - 2.4 * this.tu * C, T + 5 * this.tu); yield; if (!(a > 0 || a < 0)) return null; tb.set(0, a); cx.set(0, this.cx);
-    for (const s of [1, -1]) for (let k = s; Math.abs(k) <= 15; k += s) { const t = tb.get(k - s) - 3 * dt, near = this.crest(cx.get(k - s) - 3 * dt * C, z0 + k * dz, t, 1.2 * H, 0.1 * H), q = yield* find(z0 + k * dz, t, near, tb.get(k - s) + 7 * this.tu); yield; if (!Number.isFinite(q)) break; tb.set(k, q); cx.set(k, this.cx); }
+    const find = function* (z, t, x, until) { let c = x; for (; t < until; t += dt) { c = this.crest(c, z, t, 0.45 * H, 0.09 * H); if (this.front(c, z, t)) { let a = t - dt, b = t, q = c; for (let n = 0; n < 4; n++) { const m = (a + b) / 2; yield; const e = this.crest(q - C * (b - m), z, m, 0.2 * H, 0.05 * H); if (this.front(e, z, m)) { b = m; q = e; } else a = m; } this.cx = q; this.tall = this.high; return b; } c += C * dt; yield; } return NaN; }.bind(this);
+    const a = yield* find(z0, T - 2.4 * this.tu, x - 2.4 * this.tu * C, T + 5 * this.tu); yield; if (!(a > 0 || a < 0)) return null; tb.set(0, a); cx.set(0, this.cx); up.set(0, this.tall);
+    for (const s of [1, -1]) for (let k = s; Math.abs(k) <= 15; k += s) { const t = tb.get(k - s) - 3 * dt, near = this.crest(cx.get(k - s) - 3 * dt * C, z0 + k * dz, t, 1.2 * H, 0.1 * H), q = yield* find(z0 + k * dz, t, near, tb.get(k - s) + 7 * this.tu); yield; if (!Number.isFinite(q)) break; tb.set(k, q); cx.set(k, this.cx); up.set(k, this.tall); }
     let peak = 0; for (const [k, t] of tb) if (t < tb.get(peak)) peak = k;
+    for (const s of [1, -1]) for (let k = peak + s, out = false; tb.has(k); k += s) if (out ||= up.get(k) < PACE.tall * up.get(peak)) { tb.delete(k); cx.delete(k); } // where the wave runs out small, as past the reef at Teahupoo, it breaks on for long, but that is no ride
     const side = s => { // how long the break can be followed to this side
       let k = peak, hold = 0; // pace over up to four columns, so one early one does not end a good wall
       while (tb.has(k + s)) { let far = 1; while (far < 4 && tb.has(k + (far + 1) * s)) far++; const v = far * dz / Math.max(1e-3, tb.get(k + far * s) - tb.get(k)); if (Math.hypot(v, C) > PACE.limit * C && Math.abs(k + s - peak) > 2) break; k += s; hold = tb.get(k) - tb.get(peak); }
@@ -73,16 +77,16 @@ export class Scout {
     for (; n < 7; n++, i++) { const r = yield* this.read(i); if (!r) continue; r.places = yield* this.best(r, wish); if (!r.places.length) continue; r.room = r.places[0].room; if (r.height < 0.1 * this.size) { small ||= r; continue; } // the small ones between the sets only if there is nothing else
       if (!best || r.room > best.room) best = r; if (r.room > Math.max(PACE.least, 5 * this.tu)) { best = r; break; } }
     best ||= small; if (!best) return yield* this.flat(t, kind, start);
-    const H = this.size, r = best, foil = kind === 'surffoil', lying = start === 'prone', tries = []; let P = null, tested = 0;
+    const H = this.size, r = best, foil = kind === 'surffoil', lying = start === 'prone', need = C => START.fast * C / Math.cos(START.heading), quick = start === 'tow' && !foil && need(r.C) < TOW.upTo; let P = null, tested = 0;
     for (const q of r.places.slice(0, 24)) { // the places in order of the time they give, each in a few ways; the first that carries him is taken
       if (P && P.good || tested >= TRY.most) break; const { z, dir: s } = q, tb = r.breaks(z);
-      for (const [turn, share, early] of lying ? TRY.lying : foil ? TRY.foil : TRY.board) {
+      for (const [turn, share, early] of lying ? TRY.lying : foil ? TRY.foil : quick ? [[TOW.turn, 0.45, 3.3], ...TRY.board.slice(1)] : TRY.board) {
         const t0 = tb - Math.min(q.lead, early * this.tu) - extra; if (t0 < t) continue; let c = r.crestAt(z) - (tb - t0) * r.C; c = this.crest(c, z, t0, 0.7 * H, 0.05 * H); const x = this.place(c, z, t0, share), height = this.top - this.low; this.row(x, 0, 1, z, t0, true); const y = out[CONTACT.y], w = 0.15 * H, here = (this.height(x - w, z, t0) - this.height(x + w, z, t0)) / (2 * w); yield;
         if (here < START.slope / 2 || height < START.tall * r.height) continue; // chop has made it flat just here, or there is hardly a wave yet
         this.row(x, 0, 1, z, t0, false); const deep = out[CONTACT.depth]; if (out[CONTACT.roof] < 1e9 || flow[1] > 0.5 || deep < 0.5 + 0.1 * H) continue; // never under a lip, in white water or over bare reef
-        const C = yield* this.pace(c, z, t0, r.C); yield; const heading = s * turn, speed = Math.min(lying ? PRONE.speed * C : START.fast * C / Math.cos(heading), foil ? START.foil : 1e9);
+        const C = yield* this.pace(c, z, t0, r.C); yield; const heading = s * turn, speed = quick ? Math.max(START.fast * C / Math.cos(heading), Math.min(TOW.more * need(C), TOW.most)) : Math.min(lying ? PRONE.speed * C : START.fast * C / Math.cos(heading), foil ? START.foil : 1e9);
         const plan = { open: false, wave: r.i, name: r.name, dir: s, t: t0, release: t0 + extra, breaks: tb, room: q.room, lead: tb - t0 - extra, until: Math.max(r.breaks(r.end), t0 + q.room) + 4 * this.tu, crest: C, pace: r.pace || C, hold: r.hold, height, peak: r.peak, end: r.sides[s].end, start: { x, y, z, heading, speed, start }, good: !trial, stood: 0 };
-        if (!trial) { P = plan; break; } const u = yield* trial(plan); tested++; plan.stood = u.stood; plan.kept = u.kept; plan.good = u.stood >= TRY.secs - 0.01 && u.kept >= TRY.kept; const worth = p => Math.min(p.stood, TRY.secs) + p.kept; if (!P || plan.good || worth(plan) > worth(P)) P = plan; if (plan.good || tested >= TRY.most) break;
+        if (!trial) { P = plan; break; } const u = yield* trial(plan); tested++; plan.stood = u.stood; plan.kept = u.kept * speed / Math.min(speed, START.fast * C / Math.cos(heading)); /* of the speed the wave needs, not of what the ski gave him on top */ plan.good = u.stood >= TRY.secs - 0.01 && plan.kept >= TRY.kept; const worth = p => Math.min(p.stood, TRY.secs) + p.kept; if (!P || plan.good || worth(plan) > worth(P)) P = plan; if (plan.good || tested >= TRY.most) break;
       }
     }
     if (P) P.tested = tested;

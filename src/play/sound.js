@@ -46,9 +46,11 @@ export function noise(n, red, rate, seed = 7) { // a loop without a seam: its en
 }
 export const limit = x => { const a = Math.abs(x), k = 0.6; return a <= k ? x : Math.sign(x) * (k + 0.34 * Math.tanh((a - k) / 0.34)); }; // untouched up to -4.4 dBFS, never past 0.94
 
+// The two loops, made while the page loads: at the first touch they would hold up the picture.
+const RATE = 48000; let loops = null; export const prepare = () => loops ||= [noise(Math.round(RATE * 3.1), false, RATE), noise(Math.round(RATE * 7.3), true, RATE, 11)];
 function build(ctx) {
   const N = {}, gain = (v = 0) => { const g = ctx.createGain(); g.gain.value = v; return g; }, filter = (type, f, Q = 0.7) => { const x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = Q; return x; }, chain = (...a) => { a.reduce((p, q) => (p.connect(q), q)); return a[a.length - 1]; };
-  const wave = n => { const b = ctx.createBuffer(1, n[0].length, ctx.sampleRate); b.copyToChannel(n[0], 0); return b; }, white = wave([noise(Math.round(ctx.sampleRate * 3.1), false, ctx.sampleRate)]), red = wave([noise(Math.round(ctx.sampleRate * 7.3), true, ctx.sampleRate, 11)]), started = [];
+  const wave = n => { const b = ctx.createBuffer(1, n.length, RATE); b.copyToChannel(n, 0); return b; }, [white, red] = prepare().map(wave), started = [];
   const loop = (buffer, rate) => { const s = ctx.createBufferSource(); s.buffer = buffer; s.loop = true; s.playbackRate.value = rate; s.start(); started.push(s); return s; }, sine = f => { const o = ctx.createOscillator(); o.frequency.value = f; o.start(); started.push(o); return o; };
   const w = loop(white, 1), r = loop(red, 1), r2 = loop(red, 0.83), P = N.params = {}, voice = (name, src, type, f, Q) => { const x = filter(type, f, Q), g = gain(); chain(src, x, g); P[name] = g.gain; P[name + 'Hz'] = x.frequency; return g; };
   const out = N.out = gain(0), shape = ctx.createWaveShaper(), curve = new Float32Array(4097), top = filter('lowpass', 16000), half = gain(0.25), floor = filter('highpass', 32, 0.7); for (let i = 0; i < 4097; i++) curve[i] = limit((i / 2048 - 1) * 4); shape.curve = curve; P.topHz = top.frequency; const bus = N.bus = gain(1), hits = gain(1); hits.connect(floor); chain(bus, floor, top, half, shape, out, ctx.destination);

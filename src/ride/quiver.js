@@ -26,11 +26,12 @@ export const BOARDS_OF = kind => made[kind] ||= (LIST[kind] || []).map(entry(kin
 const by = start => start === 'tow' ? 'tow' : 'paddle';
 export const takes = (kind, key, start) => (LIST[kind] || []).some(([k, , , , s]) => k === key && s.includes(by(start)));
 // Height of the face where a ride begins (about what the game tells as 'about 7 m'), as a share of scale x size: measured over 6 seeds each.
-export const FACE = { pipeline: 0.43, teahupoo: 0.40, mavericks: 0.31, nazare: 0.44 };
+export const FACE = { pipeline: 0.43, teahupoo: 0.40, mavericks: 0.31, nazare: 0.44, steamer: 0.5 };
 // By height of the face (m, up to): the board surfers take there, as nearly everywhere the boards do not differ by more than chance. Behind the ski a gun and not a tow board: with his feet in straps he cannot move them to where the speed needs them, and on the largest waves he stood 2 s shorter.
 const BY = { paddle: [[1.5, 'fish'], [4, 'short'], [6, 'stepup'], [11, 'semigun'], [Infinity, 'gun9']], tow: [[1.5, 'fish'], [4, 'short'], [9, 'semigun'], [Infinity, 'gun9']] };
 // Where one board stood clearly longer, on two sets of waves: place, start and help -> [height from, to, key].
-const STOOD = { 'mavericks paddle own': [5, 9, 'funboard'] };
+// On the soft wave of Steamer Lane a short board sinks once it loses speed: 6 s against 15 s on the longboard (docs/STEAMER.md).
+const STOOD = { 'mavericks paddle own': [5, 9, 'funboard'], ...Object.fromEntries(['paddle own', 'paddle learn', 'tow own', 'tow learn'].map(k => [`steamer ${k}`, [0, Infinity, 'longboard']])) };
 const under = (list, h) => list.find(([to]) => h <= to)?.[1];
 export function suggest({ kind = 'surf', place = '', height = 0, start = 'tow', aid = '', wind = 0 } = {}) {
   const learn = aid === 'learn';

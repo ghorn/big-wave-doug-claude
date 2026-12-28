@@ -8,3 +8,5 @@ export async function pull(url, { tick, signal } = {}) {
 }
 // Several files as one: tick for each of them, told together. names: files of data/, whose sizes are known before the first byte.
 export const together = (names, tick) => { const got = {}, all = names.reduce((n, f) => n + (BYTES['data/' + f] || 0), 0); return name => n => { got[name] = n; tick(Object.values(got).reduce((a, b) => a + b, 0), all); }; };
+// Two fetches, one after the other, told as one: gives the { tick, signal } of each. rest: the files of the second, none if there is no second.
+export const inTurn = ({ tick, signal } = {}, rest = []) => { const more = rest.reduce((n, f) => n + (BYTES['data/' + f] || 0), 0); let first = 0; return [{ signal, tick: tick && ((n, all) => tick(n, (first = all) + more)) }, { signal, tick: tick && (n => tick(first + n, first + more)) }]; };

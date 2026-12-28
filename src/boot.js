@@ -42,7 +42,7 @@ function usesOf(e) {
 //   inTurn(engine, () => later(engine, [[program, draw, state as for use()], () => { something else to make in a frame of its own }, ...]))    the programs are started in there, not before
 const STILL = 20;
 const moving = async e => { for (let was = e.stats, n = 0, still = 0; n < 5 && still < STILL;) { await nextFrame(); if (e.gl.isContextLost()) return new Promise(() => {}); if (e.stats !== was) { was = e.stats; n++; still = 0; } else if (n) still++; } }; // five frames drawn, or no more after the first: a page that is held (wave.hold) gets ready as well
-export const inTurn = (e, f, name) => e.turn = (e.turn || moving(e)).then(f).catch(x => { if (name) console.warn(name, x); }); // without a name: what went wrong is said where the program is needed
+export const inTurn = (e, f, name) => { const n = e.turns ||= { all: 0, done: 0 }; n.all++; /* how many are asked for and over */ return e.turn = (e.turn || moving(e)).then(f).catch(x => { if (name) console.warn(name, x); }).finally(() => { n.done++; }); }; // without a name: what went wrong is said where the program is needed
 export const anywhere = f => Object.assign(f, { open: true }); // a job in engine.due that can be done over open water too
 // Done when all of it has been
 export async function later(e, list) { await linked(e, list.filter(Array.isArray).map(([P]) => P)); let left = list.length, bad = null; const jobs = list.map(j => anywhere(() => { left--; try { if (!Array.isArray(j)) j(); else if (e.gl.isProgram(j[0].p)) use(e, ...j); } catch (x) { bad = x; } })); e.due.push(...jobs);

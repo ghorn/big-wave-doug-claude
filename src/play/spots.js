@@ -11,6 +11,8 @@ export const TRY = { secs: 2.2, kept: 0.75, most: 6, board: [[0.6, 0.45, 3.3], [
 // The ski on waves it can outrun: how much faster than the wave needs it lets a surfboard go, at most, m/s; the tow speed from which on it is as before (Mavericks and Nazare: faster still and he falls); and how far round it points him instead of START.heading.
 // Chosen, not measured: jet skis do more than 13 m/s. With it a thumb that watches the lip gets him into the tube at Pipeline in most rides, where without a thumb he seldom comes (docs/CONTROLS.md)
 export const TOW = { more: 1.2, most: 16, upTo: 17.5, turn: 0.45 };
+// A soft wave carries him long before it breaks and is easily outrun. There (easy in src/breaks.js) he goes at its own speed, along it rather than down it, and starts earlier: lead takes the place of LEAD.most, the turns that of START.heading.
+export const EASY = { most: 6, along: 0.75, board: [[0.75, 0.4, 6], [0.6, 0.45, 6], [0.45, 0.6, 4]], lying: [[0.7, 0.35, 6], [0.6, 0.45, 6], [0.3, 0.55, 4]] };
 export const PRONE = { speed: 0.88 }; // lying down he starts a little slower than the wave
 export const PACE = { limit: 2.05, least: 2.5, tall: 0.6 }; // fastest pace along the shore that a rider can follow, as speed over that of the crest; seconds of wall that make a wave worth going for; how high the crest must still be where it breaks, as a share of the peak's
 
@@ -18,7 +20,7 @@ export const MOST = 7; // waves read at most in one search
 export class Scout {
   constructor(field) { this.use(field); }
   use(field) { // call again after every change of place, size or wind
-    this.f = field; const s = field.s || {}, d = field.def || {}; this.size = ok(d.scale, 2) * ok(s.size, 1); this.period = ok(s.period, ok(d.period, 10)); this.reach = ok(d.reach, 120); this.open = !!field.open; this.guess = Math.sqrt(g * this.size); this.seen = { waves: 0, tries: 0, wave: false }; this.tu = Math.sqrt(this.size / g); this.asked = 0;
+    this.f = field; const s = field.s || {}, d = field.def || {}; this.size = ok(d.scale, 2) * ok(s.size, 1); this.period = ok(s.period, ok(d.period, 10)); this.reach = ok(d.reach, 120); this.open = !!field.open; this.easy = !!d.easy; this.most = d.easy ? EASY.most : LEAD.most; this.guess = Math.sqrt(g * this.size); this.seen = { waves: 0, tries: 0, wave: false }; this.tu = Math.sqrt(this.size / g); this.asked = 0;
   }
   // A row of n points along x at one z and time. top: highest sheet; otherwise the lowest sheet, with any roof over it.
   row(x0, dx, n, z, t, top) { for (let i = 0; i < n; i++) { points[3 * i] = x0 + dx * i; points[3 * i + 1] = top ? 1e3 : -1e3; points[3 * i + 2] = z; } this.asked += n; this.f.contactMany(points, t, out, n, 0.5, flow); return out; }
@@ -36,12 +38,12 @@ export class Scout {
   // Reads wave i along the reef: where it starts to break, and how that point runs away to each side. Returns null if it never breaks.
   *read(i) {
     const f = this.f, w = f.wave(i), H = this.size, C0 = this.guess, z0 = ok(w.zp, 0), T = w.T, step = 0.14 * H, half = Math.min(0.45 * this.period * C0, 19 * step * 4);
-    let x = 0, high = -1e9; for (let q = -half; q <= half; q += 36 * step) { const c = this.crest(q + 18 * step, z0, T, 18 * step, step); if (this.high > high) { high = this.high; x = c; } yield; }
-    const gap = 1.6 * this.tu, before = this.crest(x - gap * C0, z0, T - gap, 0.6 * H, step), C = clamp((x - before) / gap, 0.5 * C0, 1.6 * C0), dz = this.reach / 14, dt = 0.32 * this.tu, tb = new Map(), cx = new Map(), up = new Map();
+    const mid = this.easy ? ok(w.dx, 0) : 0; /* over a gentle slope small waves break far further in */ let x = 0, high = -1e9; for (let q = mid - half; q <= mid + half; q += 36 * step) { const c = this.crest(q + 18 * step, z0, T, 18 * step, step); if (this.high > high) { high = this.high; x = c; } yield; }
+    const gap = 1.6 * this.tu, before = this.crest(x - gap * C0, z0, T - gap, 0.6 * H, step), C = clamp((x - before) / gap, 0.5 * C0, 1.6 * C0), dz = this.reach / 14, late = this.easy ? Math.max(7 * this.tu, 3.5 * dz / C) : 7 * this.tu, dt = 0.32 * this.tu, tb = new Map(), cx = new Map(), up = new Map();
     // The first moment at the middle, then outward, each column starting a little before its neighbour's moment.
     const find = function* (z, t, x, until) { let c = x; for (; t < until; t += dt) { c = this.crest(c, z, t, 0.45 * H, 0.09 * H); if (this.front(c, z, t)) { let a = t - dt, b = t, q = c; for (let n = 0; n < 4; n++) { const m = (a + b) / 2; yield; const e = this.crest(q - C * (b - m), z, m, 0.2 * H, 0.05 * H); if (this.front(e, z, m)) { b = m; q = e; } else a = m; } this.cx = q; this.tall = this.high; return b; } c += C * dt; yield; } return NaN; }.bind(this);
-    const a = yield* find(z0, T - 2.4 * this.tu, x - 2.4 * this.tu * C, T + 5 * this.tu); yield; if (!(a > 0 || a < 0)) return null; tb.set(0, a); cx.set(0, this.cx); up.set(0, this.tall);
-    for (const s of [1, -1]) for (let k = s; Math.abs(k) <= 15; k += s) { const t = tb.get(k - s) - 3 * dt, near = this.crest(cx.get(k - s) - 3 * dt * C, z0 + k * dz, t, 1.2 * H, 0.1 * H), q = yield* find(z0 + k * dz, t, near, tb.get(k - s) + 7 * this.tu); yield; if (!Number.isFinite(q)) break; tb.set(k, q); cx.set(k, this.cx); up.set(k, this.tall); }
+    const a = yield* find(z0, T - 2.4 * this.tu, x - 2.4 * this.tu * C, T + (this.easy ? 10 : 5) * this.tu); yield; if (!(a > 0 || a < 0)) return null; tb.set(0, a); cx.set(0, this.cx); up.set(0, this.tall);
+    for (const s of [1, -1]) for (let k = s; Math.abs(k) <= 15; k += s) { const t = tb.get(k - s) - 3 * dt, near = this.crest(cx.get(k - s) - 3 * dt * C, z0 + k * dz, t, 1.2 * H, 0.1 * H), q = yield* find(z0 + k * dz, t, near, tb.get(k - s) + late); yield; if (!Number.isFinite(q)) break; tb.set(k, q); cx.set(k, this.cx); up.set(k, this.tall); }
     let peak = 0; for (const [k, t] of tb) if (t < tb.get(peak)) peak = k;
     for (const s of [1, -1]) for (let k = peak + s, out = false; tb.has(k); k += s) if (out ||= up.get(k) < PACE.tall * up.get(peak)) { tb.delete(k); cx.delete(k); } // where the wave runs out small, as past the reef at Teahupoo, it breaks on for long, but that is no ride
     const side = s => { // how long the break can be followed to this side
@@ -50,7 +52,7 @@ export class Scout {
       return { s, hold, end: z0 + k * dz, pace: hold ? Math.abs(k - peak) * dz / hold : 0 }; };
     const R = side(1), L = side(-1), fav = w.dir || 0, best = R.hold * (fav > 0 ? 1.6 : 1) > L.hold * (fav < 0 ? 1.6 : 1) ? R : L, // the side the break is known for wins unless the other is much longer
       at = (z, map) => { const k = (z - z0) / dz, a = Math.floor(k), b = a + 1, u = map.get(a), v = map.get(b); return u === undefined ? v : v === undefined ? u : u + (v - u) * (k - a); };
-    return { i, T, C, name: w.name || '', dir: best.s, hold: best.hold, end: best.end, pace: best.pace, height: this.high, peak: z0 + peak * dz, first: tb.get(peak), breaks: z => at(z, tb), crestAt: z => at(z, cx), columns: tb.size, sides: { 1: R, [-1]: L }, dz, from: z0 + Math.min(...tb.keys()) * dz, to: z0 + Math.max(...tb.keys()) * dz };
+    return { i, T, C, name: w.name || '', dir: best.s, hold: best.hold, end: best.end, pace: best.pace, height: this.easy ? up.get(peak) : this.high /* of the last place looked at, which on a long reef can lie past the wave's end */, peak: z0 + peak * dz, first: tb.get(peak), breaks: z => at(z, tb), crestAt: z => at(z, cx), columns: tb.size, sides: { 1: R, [-1]: L }, dz, from: z0 + Math.min(...tb.keys()) * dz, to: z0 + Math.max(...tb.keys()) * dz };
   }
   // The place on a wave front at (z, t): between the crest and the trough, where the slope is right for a start.
   place(c, z, t, share) { // share: how far down the front, 0 crest, 1 foot
@@ -60,32 +62,32 @@ export class Scout {
   // How fast the crest runs near z at time t: the middle one of three places, so that chop does not count.
   *pace(c, z, t, C) { const H = this.size, D = 2 * this.tu, v = []; for (const d of [-0.4, 0, 0.4]) { const a = this.crest(c, z + d * H, t, 0.6 * H, 0.05 * H), b = this.crest(a + C * D, z + d * H, t + D, 0.7 * H, 0.05 * H); v.push((b - a) / D); yield; } v.sort((a, b) => a - b); return clamp(v[1], 0.8 * C, 1.2 * C); }
   // How long before the lip the face at z is first steep enough to carry a board: going back in time from the lip.
-  *lead(r, z) { const tb = r.breaks(z), c0 = r.crestAt(z), dt = 0.5 * this.tu; let good = dt; for (let q = dt; q <= LEAD.most * this.tu; q += dt) { const c = this.crest(c0 - q * r.C, z, tb - q, 0.5 * this.size, 0.08 * this.size); yield; if (this.fall(c, z, tb - q) < START.slope) break; good = q; } return good; }
+  *lead(r, z) { const tb = r.breaks(z), c0 = r.crestAt(z), dt = 0.5 * this.tu; let good = dt; for (let q = dt; q <= this.most * this.tu; q += dt) { const c = this.crest(c0 - q * r.C, z, tb - q, 0.5 * this.size, 0.08 * this.size); yield; if (this.fall(c, z, tb - q) < START.slope) break; good = q; } return good; }
   // The steepest stretch of the front, a third of the wave's height long, so that chop does not count.
   fall(c, z, t) { const n = 25, d = this.size * 2 / (n - 1), m = Math.max(2, Math.round(this.size / 3 / d)); this.row(c, d, n, z, t, true); let most = 0; for (let i = m; i < n; i++) most = Math.max(most, (out[(i - m) * S] - out[i * S]) / (m * d)); return most; }
   // Seconds from time t at z until the lip catches someone who runs along the reef to side s at speed v. Past the last place that breaks nothing chases him, but there is no wall either: the ride ends there.
   room(r, z, t, s, v) { for (let q = 0; q < 60; q += 0.25) { const at = z + s * v * q; if (at < r.from || at > r.to) return q; if (r.breaks(at) - t - q < START.edge) return q; } return 60; }
   // The best place on wave r: { z, dir, lead, room }, best first. Only sides to which the break really runs.
   *best(r, wish) {
-    const v = START.along * r.C, fav = wish || this.f.wave(r.i).dir || 0, lead = yield* this.lead(r, r.peak), all = []; yield;
+    const v = (this.easy ? EASY.along : START.along) * r.C, fav = wish || this.f.wave(r.i).dir || 0, lead = yield* this.lead(r, r.peak), all = []; yield;
     for (let z = r.from; z <= r.to; z += r.dz / 2) { for (const s of [1, -1]) { const S = r.sides[s]; if (S.hold <= 0 || s !== r.dir && S.hold < 0.5 * r.hold || s * (z - S.end) >= 0) continue; const room = this.room(r, z, r.breaks(z) - lead, s, v); all.push({ z, dir: s, lead, room, worth: room * (s === fav ? wish ? 3 : 1.3 : 1) }); } yield; }
     return all.sort((a, b) => b.worth - a.worth || Math.abs(a.z - r.peak) - Math.abs(b.z - r.peak)); }
   // The next ride at or after time t. kind: surf | surffoil | wing. start: prone | tow | kneel | stand. After last (a wave number) if given. wish: 1 or -1 for a side, if he has one.
   // room: seconds this wave gives someone who goes along it as fast as he can. So long, and no longer, the lip stays behind him.
   *plan(t, kind, start, last, { wish = 0, trial = null } = {}) {
     if (this.open || kind === 'wing' || !this.f.wave) return yield* this.flat(t, kind, start);
-    const seen = this.seen = { waves: 0, tries: 0, wave: false }; /* how far this search is: waves read, starts ridden, and whether the wave is chosen */ let i = Math.floor(t / this.period) - 1, best = null, small = null, n = 0; const extra = LEAD[start] || 0; while (this.f.wave(i).T < t + (LEAD.most + 1) * this.tu + extra + 0.5 || i <= last) i++;
+    const seen = this.seen = { waves: 0, tries: 0, wave: false }; /* how far this search is: waves read, starts ridden, and whether the wave is chosen */ let i = Math.floor(t / this.period) - 1, best = null, small = null, n = 0; const extra = LEAD[start] || 0; while (this.f.wave(i).T < t + (this.most + 1) * this.tu + extra + 0.5 || i <= last) i++;
     for (; n < MOST; n++, i++) { seen.waves = n; const r = yield* this.read(i); if (!r) continue; r.places = yield* this.best(r, wish); if (!r.places.length) continue; r.room = r.places[0].room; if (r.height < 0.1 * this.size) { small ||= r; continue; } // the small ones between the sets only if there is nothing else
       if (!best || r.room > best.room) best = r; if (r.room > Math.max(PACE.least, 5 * this.tu)) { best = r; break; } }
     best ||= small; if (!best) return yield* this.flat(t, kind, start);
-    seen.wave = true; const H = this.size, r = best, foil = kind === 'surffoil', lying = start === 'prone', need = C => START.fast * C / Math.cos(START.heading), quick = start === 'tow' && !foil && need(r.C) < TOW.upTo; let P = null, tested = 0;
+    seen.wave = true; const H = this.size, r = best, foil = kind === 'surffoil', lying = start === 'prone', need = C => START.fast * C / Math.cos(START.heading), easy = this.easy && !lying && !foil, quick = start === 'tow' && !foil && !easy && need(r.C) < TOW.upTo; let P = null, tested = 0;
     for (const q of r.places.slice(0, 24)) { // the places in order of the time they give, each in a few ways; the first that carries him is taken
       if (P && P.good || tested >= TRY.most) break; const { z, dir: s } = q, tb = r.breaks(z);
-      for (const [turn, share, early] of lying ? TRY.lying : foil ? TRY.foil : quick ? [[TOW.turn, 0.45, 3.3], ...TRY.board.slice(1)] : TRY.board) {
+      for (const [turn, share, early] of lying ? this.easy ? EASY.lying : TRY.lying : foil ? TRY.foil : easy ? EASY.board : quick ? [[TOW.turn, 0.45, 3.3], ...TRY.board.slice(1)] : TRY.board) {
         const t0 = tb - Math.min(q.lead, early * this.tu) - extra; if (t0 < t) continue; let c = r.crestAt(z) - (tb - t0) * r.C; c = this.crest(c, z, t0, 0.7 * H, 0.05 * H); const x = this.place(c, z, t0, share), height = this.top - this.low; this.row(x, 0, 1, z, t0, true); const y = out[CONTACT.y], w = 0.15 * H, here = (this.height(x - w, z, t0) - this.height(x + w, z, t0)) / (2 * w); yield;
         if (here < START.slope / 2 || height < START.tall * r.height) continue; // chop has made it flat just here, or there is hardly a wave yet
         this.row(x, 0, 1, z, t0, false); const deep = out[CONTACT.depth]; if (out[CONTACT.roof] < 1e9 || flow[1] > 0.5 || deep < 0.5 + 0.1 * H) continue; // never under a lip, in white water or over bare reef
-        const C = yield* this.pace(c, z, t0, r.C); yield; const heading = s * turn, speed = quick ? Math.max(START.fast * C / Math.cos(heading), Math.min(TOW.more * need(C), TOW.most)) : Math.min(lying ? PRONE.speed * C : START.fast * C / Math.cos(heading), foil ? START.foil : 1e9);
+        const C = yield* this.pace(c, z, t0, r.C); yield; const heading = s * turn, speed = quick ? Math.max(START.fast * C / Math.cos(heading), Math.min(TOW.more * need(C), TOW.most)) : Math.min(lying ? PRONE.speed * C / (this.easy ? Math.cos(heading) : 1) : START.fast * C / Math.cos(heading), foil ? START.foil : 1e9);
         const plan = { open: false, wave: r.i, name: r.name, dir: s, t: t0, release: t0 + extra, breaks: tb, room: q.room, lead: tb - t0 - extra, until: Math.max(r.breaks(r.end), t0 + q.room) + 4 * this.tu, crest: C, pace: r.pace || C, hold: r.hold, height, peak: r.peak, end: r.sides[s].end, start: { x, y, z, heading, speed, start }, good: !trial, stood: 0 };
         if (!trial) { P = plan; break; } const u = yield* trial(plan); seen.tries = ++tested; plan.stood = u.stood; plan.kept = u.kept * speed / Math.min(speed, START.fast * C / Math.cos(heading)); /* of the speed the wave needs, not of what the ski gave him on top */ plan.good = u.stood >= TRY.secs - 0.01 && plan.kept >= TRY.kept; const worth = p => Math.min(p.stood, TRY.secs) + p.kept; if (!P || plan.good || worth(plan) > worth(P)) P = plan; if (plan.good || tested >= TRY.most) break;
       }

@@ -1,6 +1,6 @@
 // The graphics options of both pages, the Wave Lab and the game: what is drawn, how finely and how often. It follows from these settings alone: nothing changes by itself while the page runs, neither for heat nor for late frames, so a picture and a measurement can always be had again.
 // One set for both pages, kept on the device. From the address: ?quality=low|medium|high, ?dpr=1.25, ?gfx=-bed,-foam,mesh:low,spray:few,aa:off,fps:30 (a minus leaves something out). What the address asks for is shown but not kept.
-import { QUALITY } from './engine.js';
+import { QUALITY } from './engine.js'; import { held } from './loading.js';
 const KEY = 'wave-lab:graphics', DONE = 'wave-lab:measured', FULL = 'wave-lab:readout';
 export const STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3], SPRAY = { off: 0, few: 3500, medium: 8000, many: 15000 }, LEVELS = ['low', 'medium', 'high'];
 // What can be left out. Those marked shader are compiled out of the water's shaders (SWITCH_GLSL in src/hex.js), the others are passes that are not drawn: either way their time is saved, not only their look.
@@ -26,16 +26,22 @@ export function createGraphics({ canvas, usual = 'high', low = false, game = fal
   let s = asked && named ? preset(base, size()) : kept.own ? clean(kept.own, preset(base, size())) : preset(base, size()); if (low && !asked) { base = 'low'; s = preset('low', size()); } if (q.has('dpr')) s = clean({ res: q.get('dpr') }, s); if (q.get('aa') === '0') s.aa = false; s = clean(parse(q.get('gfx')), s); aaNow = s.aa; let ref = preset(base, size()); // the preset as it was made for this window; turning the phone later changes no setting
   const G = {
     get s() { return s; }, get dpr() { return s.res; }, get name() { return same(s, ref) ? base : 'custom'; }, get cuts() { return NAMES.filter(k => !s[k]); }, get base() { return base; }, get address() { return link(s, ref, base); }, get aa() { return aaNow; },
+    get look() { return look(); }, // what the programs depend on
     get pixels() { return [canvas.width, canvas.height]; }, all: ALL, game,
     // What the engine is made with, and later told whenever something changes. Only what did change is made anew.
     start() { return { quality: { name: s.mesh, ...QUALITY[s.mesh], lean: QUALITY[s.light].lean, aniso: QUALITY[s.light].aniso }, antialias: s.aa, cuts: G.cuts }; },
-    attach(engine) { e = engine; G.apply(); return G; },
+    attach(engine) { e = engine; G.apply(); made.add(look()); return G; },
     apply() { if (!e) return; const was = e.q, m = QUALITY[s.mesh], want = { name: s.mesh, rows: m.rows, near: m.near, spray: SPRAY[s.spray], dpr: s.res, pixels: 1e9, lean: QUALITY[s.light].lean, aniso: QUALITY[s.light].aniso }; if (was.name === want.name && was.rows === want.rows) e.q = want; else e.setQuality(want); e.sprayOn = want.spray > 0 || s.mist || s.spit; e.cut(G.cuts); },
     // For a while other settings, for a measurement: nothing is kept. use() without anything brings his own back.
     use(o) { if (o) { G.own ||= { s, base, ref }; s = clean(o, s); } else if (G.own) { s = G.own.s; base = G.own.base; ref = G.own.ref; G.own = null; } G.apply(); },
     choose(name) { base = name; s = ref = preset(name, size()); G.keep(); },
     set(k, v) { s = clean({ [k]: v }, s); G.keep(); },
-    keep() { G.apply(); if (!asked) store(KEY, { base, own: G.name === 'custom' ? s : null }); changed(); show(); },
+    keep() {
+      if (!asked) store(KEY, { base, own: G.name === 'custom' ? s : null }); show(); const now = () => { G.apply(); changed(); show(); }; if (!e || made.has(look())) return now();
+      // Never drawn like this before: the driver makes its programs with the first picture, which can take seconds. So it is said, and that picture is drawn and waited for at once.
+      held('graphics', [['Changing the graphics', now], ['Drawing with the new graphics', () => { made.add(look()); if (G.redraw && !e.gl.isContextLost()) { G.redraw(); e.gl.readPixels(0, 0, 1, 1, e.gl.RGBA, e.gl.UNSIGNED_BYTE, new Uint8Array(4)); } }]], { still: G.still });
+    },
+    redraw: null, still: undefined, // from the page: draws its last picture again; stops drawing meanwhile
     // Frame limit: whether this animation frame is to be drawn. On a steady beat, so that a screen of 120 Hz gives an even 60 or 30.
     due(now) { const step = 1000 / s.fps; if (now < G.next - 3) return false; G.next = Math.max((G.next || now) + step, now); if (G.next > now + step) G.next = now + step; return true; }, next: 0,
     // Called for every frame drawn. times: ms between the last 120 of them, newest at the end, for anything that wants to show them (window.play.graphics.times). The readout: the last second.
@@ -50,6 +56,7 @@ export function createGraphics({ canvas, usual = 'high', low = false, game = fal
     // The panel. extra: more lines at the end, such as the page's own benchmark.
     panel(host, onChange = () => {}) { changed = onChange; open = host; host.classList.add('gfx'); build(host); show(); return G; }, show: () => show(),
   };
+  const made = new Set(), look = () => JSON.stringify([s.mesh, s.light, NAMES.filter(k => !s[k] && (SWITCHES[k].shader || k === 'rows' || k === 'rim'))]); // what the programs of the water depend on, and which of these were drawn with already
   const el = (tag, o = {}, ...kids) => { const n = Object.assign(document.createElement(tag), o); n.append(...kids); return n; }, say = v => String(v)[0].toUpperCase() + String(v).slice(1);
   function build(host) {
     host.replaceChildren(); const row = (k, name, vals, set) => { const g = el('div', { className: 'gfx-seg' }); g.setAttribute('role', 'group'); g.setAttribute('aria-label', name); g.dataset.row = k; for (const v of vals) { const b = el('button', { type: 'button', textContent: say(v) }); b.dataset.v = v; b.onclick = () => set(v); g.append(b); } host.append(el('div', { className: 'gfx-row' }, el('span', { textContent: name }), g)); };

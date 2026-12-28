@@ -1,7 +1,7 @@
 // Frame timing on whatever device opens the page: every break in every graphics mode.
 // Gaps are animation-frame callbacks, not confirmed screen presentations, and cannot beat the display's refresh rate.
 // "cost" gets past that ceiling: it draws frames back to back and reads a pixel after each, which makes the GPU finish.
-import { BREAKS } from './breaks.js'; import { KINDS } from './kinds.js'; import { QUALITY } from './engine.js'; import { gpuBreakdown } from './profile.js'; import { sustained } from './sustain.js';
+import { BREAKS, listed } from './breaks.js'; import { needAtlas } from './atlas.js'; import { KINDS } from './kinds.js'; import { QUALITY } from './engine.js'; import { gpuBreakdown } from './profile.js'; import { sustained } from './sustain.js';
 export const MODES = ['low', 'medium', 'high'];
 const fixed = key => ({ kind: KINDS[key].kinds[0].key }); // every wave of the main kind, so runs can be compared
 const pct = (a, p) => a.length ? [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(p * a.length))] : null, mean = a => a.reduce((x, y) => x + y, 0) / a.length, r2 = v => v == null ? null : +v.toFixed(2);
@@ -11,7 +11,7 @@ function watch(gl) {
   const W = { phase: 'first', frame: 0, list: [], stop() { for (const [k, f] of had) if (f) gl[k] = f; else delete gl[k]; } }, had = MAKERS.map(k => [k, Object.hasOwn(gl, k) && gl[k]]); // src/watch.js has its own there
   for (const k of MAKERS) { const f = gl[k]; gl[k] = function (...a) { if (k !== 'bufferData' || (a[1]?.byteLength ?? a[1]) > 0) { const e = W.list.at(-1); if (e && e[0] === W.phase && e[1] === W.frame && e[2] === k) e[3]++; else W.list.push([W.phase, W.frame, k, 1]); } return f.apply(gl, a); }; } return W;
 }
-export async function benchmark(wave, { seconds = 3.5, breakdown = ['medium', 'high'], control = 'medium', rounds = 5, modes = MODES, keys = Object.keys(BREAKS), cam = 'follow', warm = 24, costFrames = 24, frames = 4, long = 0, leg = 15, signal, onUpdate = () => {} } = {}) {
+export async function benchmark(wave, { seconds = 3.5, breakdown = ['medium', 'high'], control = 'medium', rounds = 5, modes = MODES, keys = Object.keys(listed()), cam = 'follow', warm = 24, costFrames = 24, frames = 4, long = 0, leg = 15, signal, onUpdate = () => {} } = {}) {
   const { engine: e, state } = wave, gl = e.gl, saved = { q: e.q, key: state.key, set: { ...state.set }, t: state.t }, old = e.onGpu, runs = [], total = modes.length * keys.length, parts = [], extra = keys.length * (breakdown.length * 0.8 + (control ? 0.25 : 0)), again = [], all = total + extra;
   let made = null, hidden = false; const hide = () => { if (document.hidden) hidden = true; }; document.addEventListener('visibilitychange', hide);
   const tick = async () => { const t = await new Promise(requestAnimationFrame); if (signal?.aborted) throw new DOMException('Stopped', 'AbortError'); if (hidden) throw new Error('The app went to the background, so the timings would be wrong. Run it again and leave it open.'); return t; };

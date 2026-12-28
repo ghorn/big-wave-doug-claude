@@ -1,5 +1,5 @@
 // The time of day somebody picks: the place's own daylight, the last hour of sun, or sunset. The sun goes down where it does at that place in its surf season, turned into the wave's own directions.
-// Low sun by the usual formula for the sun's bearing; the earth's bending of light at the horizon is left out (half a degree). Lat, and declination of the sun: Teahupo'o in mid-May as in src/breaks.js, Pipeline in late December, Mavericks and Nazare in late January.
+// Low sun by the usual formula for the sun's bearing; the earth's bending of light at the horizon is left out (half a degree). Lat, and declination of the sun: Teahupo'o in mid-May as in src/breaks.js, Pipeline in late December, Mavericks and Nazare in late January, Steamer Lane at the end of October.
 import { SHOREWARD } from './wind.js';
 const WHERE = { teahupoo: [-17.85, 18.8], pipeline: [21.66, -23.4, 128], mavericks: [37.49, -18.5], nazare: [39.6, -18.5], steamer: [36.95, -18.5] }, R = Math.PI / 180, KEY = 'hour.v1'; // third: the bearing that breaks.js used for the sun of Pipeline; its map is turned on the coast there
 export const HOURS = [['day', 'Day', 0], ['late', 'Late light', 9], ['sunset', 'Sunset', 3.2]];

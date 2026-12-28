@@ -19,6 +19,7 @@ export const TYPICAL = {
   pipeline: { clean: { from: 125, knots: 8, sourced: 'direction' }, trades: { from: 67, knots: 16, sourced: 'both' }, kona: { from: 225, knots: 15, sourced: 'none' } },
   mavericks: { clean: { from: 90, knots: 6, sourced: 'direction' }, northwester: { from: 337, knots: 20, sourced: 'direction' } },
   nazare: { clean: { from: 118, knots: 7, sourced: 'direction' }, northwester: { from: 315, knots: 15, sourced: 'direction' } },
+  steamer: { clean: { from: 20, knots: 4 }, northwester: { from: 300, knots: 15 } }, // off the land in the morning, along the cliff in the afternoon
 };
 export const typical = (key, day) => { const d = TYPICAL[key][day]; return { speed: d.knots * KNOT, dir: dirFromCompass(d.from, key) }; };
 // Air off the land is about twice as gusty as air off the open sea (WMO coastal gust factors).

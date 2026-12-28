@@ -37,6 +37,13 @@ export const KINDS = {
     { key: 'hollow', name: 'Hollow left', share: [0.01, 0.03, 0.07], big: [3, 0.7], size: [0.7, 0.95], angle: [40, 50], at: [80, 120], reach: 190, hollow: [0.5, 0.65], wedge: 0.4 },
     { key: 'small', name: 'Small one between sets', share: [0.10, 0.07, 0.07], set: -1, size: [0.35, 0.6], at: [-50, 50] },
   ] },
+  steamer: { swell: [300, 280, 225], kinds: [ // north-west swell bends in round the point, west comes straight, south-west is the summer's. No closeouts. Shares, sizes and lengths are chosen
+    { key: 'point', name: 'Point wall', angle: [46, 51], fast: [130, 170], after: 0.75 },
+    { key: 'mellow', name: 'Fat and slow', share: [0.25, 0.20, 0.30], size: [0.8, 1], angle: [51, 56], at: [-10, 25], hollow: [-0.3, -0.1] },
+    { key: 'steep', name: 'Steeper section inside', share: [0.10, 0.15, 0.08], size: [0.95, 1.15], angle: [43, 47], fast: [60, 100], after: 0.8, hollow: [0.15, 0.35] },
+    { key: 'small', name: 'Small one between sets', share: [0.10, 0.10, 0.12], set: -1, size: [0.55, 0.75], angle: [48, 54], at: [0, 40], reach: 260, hollow: [-0.3, -0.1] },
+  ] },
+
 };
 const POINTS = 'N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW'.split(' '), mix = (a, b, f) => a + (b - a) * f;
 // Compass direction the swell comes from. The slider's ends are assumed limits of the directions in which each break works.

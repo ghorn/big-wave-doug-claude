@@ -6,25 +6,25 @@ export const CROWD_VS = `#version 300 es
 ${SURFACE}
 ${NOISE}
 in vec2 aQ;uniform mat4 uVP;uniform vec3 uRight,uUp,uEye,uSun;uniform vec4 uP; // z0 z1 heads-per-cell first cell
-uniform float uTorn;uniform vec4 uC;uniform vec2 uAir; // order along z (1 or -1), order across (1 or -1), size, strength | wind
+uniform float uTorn;uniform vec4 uC;uniform vec2 uAir; // order along z (1 or -1), order across (1 or -1), size, columns further ahead | wind
 out vec2 vQ;out vec4 vA;out vec4 vB;out float vH;out vec3 vS;out vec3 vZ;uniform highp sampler2D uEnv; // vS, vZ: light of the sky from the side of the eye and from above, read off the sky as it is drawn, so that it follows the hour | place on the head | alpha, age, light in the crowd, height over the water in radii | random
 vec3 skyOf(vec3 d){return textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),5.).rgb;}
 vec3 foamSky(vec3 s){float g=dot(s,vec3(.3,.5,.2));return mix(s,g*vec3(.95,1.,1.07),.75*ss(-.1,.25,(s.b-s.r)/max(s.b,1e-3)));} // blue light is worn to grey between the bubbles, warm light stays, as on the cloud above
 void main(){
  gl_Position=vec4(2,2,2,1);vQ=aQ;vA=vec4(0);vB=vec4(0);vH=0.;float i=float(gl_InstanceID),per=uP.z,cell=uP.w+floor((i+.5)/per),n0=mod(i,per);cell=uC.x>0.?cell:${CELLS - 1}.-cell;float rank=uC.y>0.?n0:per-1.-n0;
  float s=(cell*per+rank)*1.37+uV[1].w*17.13;vec4 g=vec4(h11(s+7.7),h11(s+9.1),h11(s+11.9),h11(s+13.3));vec4 w=uW[1],v=uV[1];float L=w.y,sp=sqrt(9.81*L),z=mix(uP.x,uP.y,(cell+fract(rank*.618034+cell*.414214+.35*g.z))/${CELLS}.);
- J j=clockLite(1,z);if(j.open>.42||abs(j.amp)<.01||uKind[1].z<2.)return;
+ J j=clockLite(1,z);if(j.open>(uC.w>0.?.80:.42)||abs(j.amp)<.01||uKind[1].z<2.)return;
  float P=.80+.25*g.w,n=floor(j.tau/P+g.x),te=(n-g.x)*P,end=te+P;if(te<v.z)te=v.z-.04+(uB2.x>0.?.05:.12)*g.y*g.w;float a=te-v.z;if(a>6.||end<te+.12)return; // clock of the launch, and how long after the landing that is; the first of each leaves with the landing
  vec4 h=vec4(h11(s+n*3.7+1.),h11(s+n*5.3+2.),h11(s+n*7.9+3.),h11(s+n*9.1+4.));float k01=(rank+h.x)/per; // 0 at the back of the crowd, 1 in front
  float fresh=1.-ss(.7,1.7,a),burst=.45+1.1*vn2(vec2(z*2.6/L,v.y+9.+te*.7)); // jets go up at different places at different moments
- int col=k01<.35*ss(.25,.9,a)*(uB2.x>0.?.7:1.)?int(CREST)-4+int(28.*k01/.35):int(uB2.x>0.?mix(148.,161.5,k01):mix(mix(149.,144.,ss(.3,1.2,a)),163.,k01));
+ int col=k01<.35*ss(.25,.9,a)*(uB2.x>0.?.7:1.)?int(CREST)-4+int(28.*k01/.35):int(uB2.x>0.?mix(148.,161.5,k01):mix(mix(149.,144.,ss(.3,1.2,a)),163.+uC.w*ss(.5,1.2,a),k01));
  bool jet=g.y<mix(.30,.36,uTorn)*mix(fresh,1.-ss(1.2,3.6,a),uTorn);float big=h.y*h.y,size=(jet?mix(.022,.070,big):mix(uB2.x>0.?.070:.045,.150,big))*uC.z*mix(1.2,1.,ss(.4,.9,j.tau-v.z)),life=(.45+.5*h.z)*sqrt(L/10.)*(jet?1.25:1.);
  float fast=h.z*h.z;if(jet)size*=1.-.45*fast;vec3 v0=jet?vec3((.10+.65*k01+.25*h.w)*sp,(.30+.45*fast)*burst*sp,(g.w-.5)*.4*sp):vec3((.15+.45*k01)*sp,(.06+.26*h.z)*sp,(g.w-.5)*.3*sp);
  float age=(j.tau-te)*w.z;life=jet?min(life,(end-te)*w.z):(end-te)*w.z;if(age<0.||age>life)return;float on=jet?te:j.tau,row=rowOf(on,v.z);vec4 at=atlas0(col,row,j.m);float xm=blendXY(META,row,j.m).x;vec3 p0=vec3(j.xr+L*(xm+at.x),L*j.amp*at.y,z);
  {J b=j;b.te=on;b.row=row;b.crest=j.xr+L*xm;b.meta.yzw=vec3(blendXY(META,row,j.m).y,blendUV(META,row,j.m));vec3 m=billows(b,float(col),p0.xy,z,vec2(1,0),j.tau-on);p0.y+=max(m.x,0.)*(jet?.8:.95);}
  if(jet)v0.xy+=at.zw*sp*vec2(.55,.15);else{v0.x*=.35;}float dr=.9/sqrt(L/10.),ek=exp(-dr*age),e=(1.-ek)/dr;vec3 vt=vec3(-uAir.x*.6,-9.81/dr*.5,uAir.y*.6),p=p0+vt*age+(v0-vt)*e;
  float q=age/life,r=L*size*(.55+.95*sqrt(q)),up=p.y/(L*.45);if(p.y<-.6*r)return;
- vec3 er=normalize(uEye-p);vS=foamSky(.5*(skyOf(normalize(vec3(er.x,.22,er.z)))+skyOf(normalize(vec3(uSun.x,.22,uSun.z)))));vZ=foamSky(skyOf(vec3(0,1,0)));vH=h.x*7.+g.y;vA=vec4(uC.w*(jet?.85:1.)*ss(0.,.04,q)*(1.-ss(4.2,6.,a))*(jet?1.-.75*ss(.50,.85,p.y/L):1.)*(1.-ss(.1,.42,j.open))*ss(.8*r,3.*r,length(p-uEye)),q,mix(uB2.x>0.?.12:.30,1.10,ss(-.05,1.05,up*.62+.22*k01+.75*(vn2(vec2(z*5./L,j.tau*.9+up*2.+n))-.28))),p.y/r);
+ vec3 er=normalize(uEye-p);vS=foamSky(.5*(skyOf(normalize(vec3(er.x,.22,er.z)))+skyOf(normalize(vec3(uSun.x,.22,uSun.z)))));vZ=foamSky(skyOf(vec3(0,1,0)));vH=h.x*7.+g.y;vA=vec4((jet?.85:1.)*ss(0.,.04,q)*(1.-ss(4.2,6.,a))*(jet?1.-.75*ss(.50,.85,p.y/L):1.)*(1.-(uC.w>0.?ss(.50,.80,j.open):ss(.1,.42,j.open)))*ss(.8*r,3.*r,length(p-uEye)),q,mix(uB2.x>0.?.12:.30,1.10,ss(-.05,1.05,up*.62+.22*k01+.75*(vn2(vec2(z*5./L,j.tau*.9+up*2.+n))-.28))),p.y/r);
  vec3 d=(uEye-p)/length(uEye-p);p+=d*r*mix(1.7,.7,ss(.5,1.1,j.tau-v.z))*ss(.0,.15,j.tau-v.z);vec3 vel=vt+(v0-vt)*ek;vec2 dv=vec2(dot(vel,uRight),dot(vel,uUp));float vl=length(dv),an=(h.w-.5)*2.4,st=jet?1.+mix(.7,1.15,uTorn)*ss(.05,.6,vl/sp):1.+.35*g.y;vec2 ax=jet?dv/max(vl,.01):vec2(cos(an),sin(an)),c=vec2(ax.x*aQ.x*st-ax.y*aQ.y/sqrt(st),ax.y*aQ.x*st+ax.x*aQ.y/sqrt(st));vB=vec4(ax,r/L,jet?st:0.); // thrown water draws out along its path
  p+=(uRight*c.x+uUp*c.y)*r;gl_Position=uVP*vec4(p,1);}`;
 export const CROWD_FS = `#version 300 es
@@ -48,7 +48,7 @@ export function drawCrowd(e, spray, t, vp, view, cam) {
   // First the solid middles, from the eye outwards, with depth; then the soft rims from the far ends inwards. Cells on both sides of the eye: each side for itself.
   for (const core of [1, 0]) { gl.uniform1f(u.uCore, core); gl.depthMask(!!core); if (core) gl.disable(gl.BLEND); else { gl.enable(gl.BLEND); gl.depthFunc(gl.LESS); } // LESS: the rim pass skips the middle of its own head
     for (const { w, runs, z0, z1, ec, ox } of core ? [...list].reverse() : list) { e.waveUniforms(u, w, t); const side = core ? -1 : 1;
-      const go = (a, b, dir) => { if (b <= a) return; gl.uniform4f(u.uC, dir * side, ox * side, F.def.crowd?.[0] ?? 1, 1); gl.uniform4f(u.uP, z0, z1, H, dir * side > 0 ? a : CELLS - b); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, (b - a) * H); n += core * (b - a) * H; }, far = [...runs].reverse();
+      const go = (a, b, dir) => { if (b <= a) return; gl.uniform4f(u.uC, dir * side, ox * side, F.def.crowd?.[0] ?? 1, F.def.crowd?.[3] ?? 0); gl.uniform4f(u.uP, z0, z1, H, dir * side > 0 ? a : CELLS - b); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, (b - a) * H); n += core * (b - a) * H; }, far = [...runs].reverse();
       for (const [c, m] of core ? far : runs) go(c, Math.min(c + m, ec), 1); for (const [c, m] of core ? runs : far) go(Math.max(c, ec), c + m, -1); } }
   gl.depthFunc(gl.LEQUAL);
   return n;

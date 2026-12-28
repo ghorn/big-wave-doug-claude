@@ -39,6 +39,8 @@ export function createAfter(root, { score, replay, share, onAgain, onSame, onHer
       after.hide(); meta = m; result = r || score?.end(m.reason) || {}; read = -1e9; to('fall'); lines.replaceChildren(...choose(result).map(({ text, best }) => best && text.endsWith(BEST) ? el('li', { className: 'best' }, text.slice(0, -BEST.length), el('b', {}, BEST)) : el('li', { className: best ? 'best' : '' }, text)), ...(result.small ? [el('li', { className: 'small' }, result.small)] : [])); replayB.hidden = !replay?.length; shareB.hidden = !share; shareName();
       later(SOON, () => { box.classList.add('soon'); again.focus({ preventScroll: true }); }); later(m.seen ?? SEEN, arrive);
     },
+    // For the rehearsal behind the loading screen: the card at once, and the replay on or off.
+    now() { if (state !== 'fall') return; for (const t of timers) clearTimeout(t); timers.clear(); arrive(); }, reel(on) { if (on && replay?.length) play(); else halt(); },
     back() { if (state === 'replay') { if (alone) { after.hide(); return; } to('card'); again.focus({ preventScroll: true }); } }, // the replay is over
     hide() { for (const t of timers) clearTimeout(t); timers.clear(); if (box.contains(document.activeElement)) document.activeElement.blur(); to(''); box.classList.remove('soon'); heard.textContent = ''; if (share && meta.canvas) share.forget(); meta = {}; sending = waiting = alone = drag = false; here.hidden = !onHere; }
   };

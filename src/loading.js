@@ -27,11 +27,11 @@ class Wait {
   // Says what comes next and lets it be drawn: for work during which the page cannot draw.
   async begin(id, text) { this.at(id, 0, text); await shown(); return this; }
   // Does work({ tick, signal }), and when it fails says so and does it again when asked, or as soon as the line is back. what: for "could not be fetched".
-  // A strip that failed goes by itself after a while, or when stop() is called: then trying() throws and the caller does without.
-  async trying(id, what, work, { text = `Fetching ${what}`, then } = {}) { // then: what is said once every byte is here and is being made into something
+  // mild: it can be done without. A strip, or a mild one, that failed goes by itself after a while, or when stop() is called: then trying() throws and the caller does without.
+  async trying(id, what, work, { text = `Fetching ${what}`, then, mild = false } = {}) { // then: what is said once every byte is here and is being made into something
     for (;;) { const stop = new AbortController(); let retry; const asked = new Promise((ok, no) => { retry = ok; this.quit = () => no(new Error('given up')); }); asked.catch(() => {}); this.again = () => { stop.abort(); retry(); }; this.at(id, 0, text); this.fetching = true;
       try { const r = await work({ tick: (n, all) => stop.signal.aborted || (then && all && n >= all ? this.at(id, 1, then) : this.bytes(id, text, n, all)), signal: stop.signal }); this.again = null; this.at(id, 1); return r; }
-      catch (e) { if (!stop.signal.aborted) { stop.abort(); /* the files that came with it */ console.info(what + ' did not come: ' + e.message); this.fetching = false; this.failed(`${what[0].toUpperCase()}${what.slice(1)} could not be fetched. ${navigator.onLine ? /HTTP \d+/.test(e.message) ? `The server answered ${/HTTP (\d+)/.exec(e.message)[1]}` : 'The connection broke off' : 'You are offline'}`); addEventListener('online', this.again, { once: true }); const gone = this.box ? 0 : setTimeout(this.quit, STAY); try { await asked; } finally { clearTimeout(gone); removeEventListener('online', this.again); } } this.bad = false; } }
+      catch (e) { if (!stop.signal.aborted) { stop.abort(); /* the files that came with it */ console.info(what + ' did not come: ' + e.message); this.fetching = false; this.failed(`${what[0].toUpperCase()}${what.slice(1)} could not be fetched. ${navigator.onLine ? /HTTP \d+/.test(e.message) ? `The server answered ${/HTTP (\d+)/.exec(e.message)[1]}` : 'The connection broke off' : 'You are offline'}`); addEventListener('online', this.again, { once: true }); const gone = this.box && !mild ? 0 : setTimeout(this.quit, STAY); try { await asked; } finally { clearTimeout(gone); removeEventListener('online', this.again); } } this.bad = false; } }
   }
   // For a step that goes on beside an earlier one. It has at(), bytes() and again as this has; what it tells is kept, and from now() on, when the earlier one is over, shown: the last of it at once.
   beside() { const w = this; let on = false, last = null, again = null; const say = f => (...a) => { if (on) w[f](...a); else last = [f, a]; }; return { at: say('at'), bytes: say('bytes'), get again() { return again; }, set again(f) { again = f; if (on) w.again = f; }, now() { if (on) return; on = true; w.again = again; if (last) w[last[0]](...last[1]); } }; }
@@ -53,11 +53,14 @@ function fill(box) {
 }
 // The strip: one at a time, the oldest wait that is still going on. One that failed gives way to one that is at work.
 const strip = { list: [], box: null, since: 0, timer: 0,
-  show() { const now = performance.now(), w = strip.list.find(w => !w.bad && now - w.born >= SOON) || strip.list.find(w => w.bad); if (!w || start?.open) return; if (!strip.box) { strip.box = el('div', { className: 'loading strip' }); document.body.append(strip.box); } if (strip.box.hidden || !strip.since) { strip.box.hidden = false; strip.since = now; } clearTimeout(strip.timer); strip.now = w; draw(strip.box, w); },
+  show() { const now = performance.now(), w = strip.list.find(w => !w.bad && now - w.born >= SOON) || strip.list.find(w => w.bad); if (!w || full?.open) return; if (!strip.box) { strip.box = el('div', { className: 'loading strip' }); document.body.append(strip.box); } if (strip.box.hidden || !strip.since) { strip.box.hidden = false; strip.since = now; } clearTimeout(strip.timer); strip.now = w; draw(strip.box, w); },
   gone(w) { strip.list = strip.list.filter(x => x !== w); if (strip.now !== w) return; strip.was = { text: w.text, at: performance.now() }; strip.now = null; clearTimeout(strip.timer); strip.timer = setTimeout(() => { if (strip.list.length) strip.show(); if (!strip.now) { strip.box.hidden = true; strip.since = 0; } }, Math.max(0, LEAST - (performance.now() - strip.since))); } };
 const close = w => { if (w.box) { w.box.hidden = true; if (strip.list.length) strip.show(); } else strip.gone(w); };
 // A wait after the first picture. steps: as in data-steps, one step called 'it' if there are none.
 export function wait(text, steps = [['it', 1]]) { const w = new Wait(steps, null, text); w.born = performance.now(); strip.list.push(w); setTimeout(() => { if (w.open) strip.show(); }, SOON); return w; }
+
+// Work in small pieces: piece(ms) does at most ms of it and is true when all is done, at() says how far it is, { part, text }. Between two pieces a picture is drawn. off(): true to leave the rest undone. True when all is done.
+export async function pieces(w, id, piece, at, off = () => false) { for (;;) { if (off()) return false; if (piece(60)) { w.at(id, 1); return true; } const a = at(); if (a) w.at(id, a.part, a.text); await shown(); } }
 
 // For a wait of a single step, over when promise p is: during('Fetching the credits', fetch(...)). Returns p.
 export const during = (text, p) => { const w = wait(text), over = () => w.finish(); p.then(over, over); return p; };
@@ -75,6 +78,9 @@ export function held(kind, jobs, { still = () => {}, off = () => false } = {}) {
 // ---- the first screen ----
 const box = page && document.getElementById('loading'), stepsOf = b => (b.dataset.steps || 'code:1').split(' ').map(s => s.split(':')).map(([id, n]) => [id, +n]);
 export const start = box ? new Wait(stepsOf(box), box, 'Fetching the game') : null;
+let full = start; // the screen that is up, the first one or a later one
+// The same screen again, for a wait after the first picture that may cover it.
+export function screen(text, steps = [['it', 1]]) { if (!box) return wait(text, steps); full = new Wait(steps, box, text); box.hidden = false; full.show(); return full; }
 if (start) {
   // The code itself: how many of its files are here. Counted as the browser reports them, so also when they come from its own store.
   const main = box.dataset.page, all = CODE[main] || 0, got = new Set(), see = list => { for (const e of list) if (/\/src\/.*\.js$/.test(new URL(e.name).pathname) && !/\/(loading|sizes|whole)\.js$/.test(new URL(e.name).pathname)) got.add(e.name); if (start.id === 'code' && !start.coded) { start.at('code', all ? got.size / all : 0, `Fetching the game, ${all ? `${Math.min(got.size, all)} of ${all}` : got.size} files`); start.fetching = true; } };

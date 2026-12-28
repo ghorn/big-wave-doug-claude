@@ -2,7 +2,7 @@
 // tests/parity checks that the two agree. Nothing here keeps state, so any instant can be
 // evaluated directly: seek, replay, rollback and network sync need no history.
 import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, SETTLE, rowOf, tauOf, WRAP } from './layout.js';
-import { BREAKS } from './breaks.js'; import { KINDS, shares } from './kinds.js'; import { between, lack, pace } from './pace.js'; import { FLAT, rise, foamOn } from './slab.js'; import { flowOf, outline, flowAt, bedAt, steep } from './flow.js'; import { makeRough, sea, span, spread, gains, ends, shelfOf, shelf, lower, boil, TILE } from './rough.js'; import { shoreWind } from './shore.js'; import { rises, relief, beside, levelOf } from './relief.js'; import { sin } from './trig.js'; import { BLEND, makeLineup, lumpsOf, lumps, wall, ragged } from './lineup.js'; import { billow, billowing, BILLOW_TOP, BILLOW_FROM, ROLL_TOP } from './billows.js';
+import { BREAKS } from './breaks.js'; import { atlasOf } from './atlas.js'; import { KINDS, shares } from './kinds.js'; import { between, lack, pace } from './pace.js'; import { FLAT, rise, foamOn } from './slab.js'; import { flowOf, outline, flowAt, bedAt, steep } from './flow.js'; import { makeRough, sea, span, spread, gains, ends, shelfOf, shelf, lower, boil, TILE } from './rough.js'; import { shoreWind } from './shore.js'; import { rises, relief, beside, levelOf } from './relief.js'; import { sin } from './trig.js'; import { BLEND, makeLineup, lumpsOf, lumps, wall, ragged } from './lineup.js'; import { billow, billowing, BILLOW_TOP, BILLOW_FROM, ROLL_TOP } from './billows.js';
 import { KELP } from './kelp.js';
 export const G = 9.81, CH = 8, SHORE = 30; const THIN = 22, LEAST = 30; // metres
 // The last lips off the end of the reef fall late (passing() below), so they have run further in by then, 30 to 90 m past the reef line at Pipeline. They shrink EARLY metres sooner before a beach than other waves, or they would be thrown onto the sand. Chosen, by measuring where they land.
@@ -60,12 +60,12 @@ export const CONTACT = { y: 0, nx: 1, ny: 2, u: 3, v: 4, roof: 5, tau: 6, col: 7
 const KEPT = 384, places = new WeakMap(), LISTS = 24, listed = []; // apart from the wave, which stays what its seed made it. A list takes 150 kB and a field remembers up to 512 waves, so only the newest LISTS have one
 function placed(w, z) { let S = places.get(w); if (!S) { places.set(w, S = { at: new Map(), ring: [], turn: -1 }); if (listed.push(w) > LISTS) places.delete(listed.shift()); } const old = S.at.get(z); if (old) return w.at = old; const n = S.turn = (S.turn + 1) % KEPT, K = S.ring[n] ||= { z }; S.at.delete(K.z); K.z = z; S.at.set(z, K); w.at = K; }
 export class WaveField {
-  constructor(atlas, key = 'pipeline', settings = {}) { this.atlas = atlas; this.set(key, settings); }
+  constructor(atlas, key = 'pipeline', settings = {}) { this.all = atlas; this.set(key, settings); } // all: what loadAtlas() gave; atlas: the part of it that this break uses
   // settings: size, period, angle, hollow, wind, sets (multipliers / absolutes), swell (its angle, -1 to 1), seed, rough, billows and shelves (multipliers for bumps, for the size of the lumps in the whitewater and for how often a wave has a shelf; rough 0 takes the lumps away too), kind (a key from src/kinds.js: every wave is of that kind), uneven (multiplier for how much a wave differs along itself, src/lineup.js), lull (seconds: the longest wait for a wave worth riding, see wave(); 0 leaves the waves as chance has them)
   set(key, settings = {}) {
     const b = BREAKS[key]; if (!b) throw new Error('unknown break ' + key);
     const s = { size: 1, period: b.period, angle: b.angle, hollow: b.hollow, wind: b.wind, windDir: 180, sets: 1, swell: 0, seed: 1, lull: 180, ...settings };
-    this.key = key; this.def = b; this.s = s;
+    this.atlas = atlasOf(this.all, key); this.key = key; this.def = b; this.s = s;
     this.air = shoreWind(b, s); this.caps = null; // holds the wave up or crumbles it: docs/SEA.md
     this.L = b.scale * s.size; this.C = C0 * Math.sqrt(G * this.L);
     this.tan = Math.tan(clamp(s.angle, 12, 75) * Math.PI / 180);
@@ -99,7 +99,7 @@ export class WaveField {
   // What sets one kind of wave apart, with every range drawn by r(n), 0 to 1. tan: slope of the reef line. dx, at: where it breaks, metres further in and along the reef. Bigger waves break further out.
   shape(k, size, r) {
     const b = this.def, a = this.s.angle, q = (v, n, d) => v ? mix(v[0], v[1], r(n)) : d;
-    return { kind: k.key, name: k.name, dir: b.dir * (k.dir || 1), tan: Math.tan(clamp(q(k.angle, 21, b.angle) * a / b.angle, 4, 75) * Math.PI / 180), at: b.dir * q(k.at, 22, 0), dx: q(k.out, 23, 0) - b.seaward * (size - 1) + this.air.hold * this.L, limit: q(k.limit, 24, this.old), fast: q(k.fast, 25, 1000), after: k.after || 1, reach: k.reach || b.reach, wedge: k.wedge ?? 1, hollow: q(k.hollow, 26, 0) + this.air.hollow };
+    return { kind: k.key, name: k.name, dir: b.dir * (k.dir || 1), tan: Math.tan(clamp(q(k.angle, 21, b.angle) * a / b.angle, 4, b.most || 75) * Math.PI / 180), at: b.dir * q(k.at, 22, 0), dx: q(k.out, 23, 0) - b.seaward * (size - 1) + this.air.hold * this.L, limit: q(k.limit, 24, this.old), fast: q(k.fast, 25, 1000), after: k.after || 1, reach: k.reach || b.reach, wedge: k.wedge ?? 1, hollow: q(k.hollow, 26, 0) + this.air.hollow };
   }
   // The kind of wave i. A kind with set = 1 or -1 comes more often among the big or small waves of a set, by as much as it comes less often among the others (lean: less so when the main kind has no share left to give).
   pick(i, e) {

@@ -29,4 +29,4 @@ export async function ready(e, floor, coast, rest = rests()) {
   await frames(V.lightSteps(o)); const L = JSON.stringify(e.L); o.env = e.target(512, 256, true, true); await frames(e.envSteps(o.env, o)); o.envFor = L; await Promise.all([0, 1, 2].map(i => inFrame(e, (t, cam) => V.first(i, t, cam, NOWHERE, o)))); V.keep(o);
 }
 // What a first look at another break, or under water, would otherwise stop for
-export async function readyOthers(e, floor, keys, rest = rests()) { for (const k of keys) await pace(nearSteps(floor, await pace(floorSteps(floor, k), rest)), rest); readyUnder(e); }
+export async function readyOthers(e, floor, keys, rest = rests()) { for (const k of keys) if (floor.breaks[k]) /* those with a map of their own come when somebody goes there */ await pace(nearSteps(floor, await pace(floorSteps(floor, k), rest)), rest); readyUnder(e); }

@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Big Wave Doug"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="src/play/play.css"><link rel="stylesheet" href="src/loading.css"><link rel="stylesheet" href="src/play/hints.css"><link rel="stylesheet" href="src/play/instruments.css"><link rel="stylesheet" href="src/play/picker.css"><link rel="stylesheet" href="src/play/after.css"><link rel="stylesheet" href="src/life/verdict.css"><link rel="stylesheet" href="src/play/menu.css">
+<link rel="stylesheet" href="src/play/play.css"><link rel="stylesheet" href="src/loading.css"><link rel="stylesheet" href="src/play/hints.css"><link rel="stylesheet" href="src/play/instruments.css"><link rel="stylesheet" href="src/play/picker.css"><link rel="stylesheet" href="src/play/after.css"><link rel="stylesheet" href="src/life/verdict.css"><link rel="stylesheet" href="src/play/menu.css"><link rel="stylesheet" href="src/play/workshop.css">
 </head>
 <body data-state="load">
 <canvas id="gl" role="img" aria-label="The wave and the rider"></canvas>
@@ -26,7 +26,7 @@
   <div class="steps">
     <section class="step" data-step="place"><div id="waters" class="seg" role="group" aria-label="Water"></div><div id="places" class="cards" role="group" aria-label="Place"></div><p id="needs" class="quiet"></p><label class="row" id="sizeRow"><span id="sizeName">Wave size</span> <output id="sizeOut"></output><input id="size" type="range"></label></section>
     <section class="step" data-step="rider"><div id="riders" class="cards tall" role="group" aria-label="Rider"></div></section>
-    <section class="step" data-step="gear"><div id="kinds" class="cards" role="group" aria-label="Board"></div><div id="sizes" class="group" hidden><h3>Board size</h3><div></div></div><p id="own" class="quiet"></p></section>
+    <section class="step" data-step="gear"><div id="kinds" class="cards" role="group" aria-label="Board"></div><div id="sizes" class="group" hidden><h3>Board size</h3><div></div></div><p id="own" class="quiet"></p><button id="gearHome" class="line more" type="button"><span>Change the gear<small>Other sizes, and what they do</small></span></button></section>
     <section class="step" data-step="start"><div id="starts" class="cards" role="group" aria-label="Start"></div></section>
     <section class="step" data-step="sky"><label class="row" id="windRow">Wind <output id="windOut"></output><input id="wind" type="range"></label><h3>Time of day</h3><div id="lights" class="chips" role="group" aria-label="Time of day"></div><h3>Sky</h3><div id="weathers" class="chips" role="group" aria-label="Sky"></div></section>
   </div>
@@ -52,17 +52,18 @@
 </section>
 <section id="options" class="sheet" role="dialog" aria-label="Options">
   <h2>Options</h2>
-  <div class="groups">
+  <div class="groups"><div class="cols">
     <section class="group"><h3>Steering</h3><div id="schemes" role="group" aria-label="Way to steer"></div><ul id="teach"></ul><button id="swap" class="tog" type="button"><span></span></button><button id="rise" class="tog" type="button"><span>Thumb up climbs<small>Off: thumb down climbs, like a plane</small></span></button><button id="gas" class="tog" type="button"><span>Thumb up pulls more<small>Off: thumb up eases the wing</small></span></button></section>
     <section class="group"><h3>Help with balance</h3><div id="assists" class="seg small" role="group" aria-label="How much he balances by himself"></div><p id="assistLine"></p><button id="hints" class="tog" type="button"><span>Hints during the ride</span></button></section>
     <section class="group"><h3>Speed and sound</h3><div class="pace"><div class="seg small" role="group" aria-label="Speed of the game"></div></div><button class="tog sound" type="button"><span class="say"></span></button><p class="quiet">Nothing to hear? Silent mode on the phone turns the game off too.</p></section>
+    <section class="group" id="gearGroup"><h3>Gear</h3><button id="gearOpt" class="line more" type="button"><span>Change the gear</span></button></section>
     <section class="group"><h3>Picture</h3><button id="gfx" class="line more" type="button"><span>Graphics</span></button><button id="insOpt" class="line more" type="button"><span>Instruments and units</span></button></section>
     <section class="group"><h3>This device</h3><button id="measure" class="line more" type="button"><span>Measure how fast it runs</span></button><div id="slot-report"></div></section>
     <section class="group"><h3>About</h3><details id="credits"><summary>Credits for maps and land</summary><div></div></details></section>
-  </div>
+  </div></div>
   <div class="foot"><button id="done" class="btn go" type="button">Done</button></div>
 </section>
-<div id="loading" class="loading" data-page="play.html" data-steps="code:20 wave:45 build:15 rider:10 gear:5 first:5"><div class="in"><p class="what">Fetching the game</p><div class="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div class="foot"></div></div></div>
+<div id="loading" class="loading" data-page="play.html" data-steps="code:20 wave:40 build:12 rider:8 gear:15 bed:3 land:5 extras:8 find:6 ride:14 first:2"><div class="in"><p class="what">Fetching the game</p><div class="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div class="foot"></div></div></div>
 <div id="fail" role="alert" hidden><p id="failText"></p><button id="reload" class="btn go" type="button">Reload</button></div>
 <script type="module" src="src/loading.js"></script>
 <script type="module" src="src/whole.js" data-start="./play/main.js"></script>

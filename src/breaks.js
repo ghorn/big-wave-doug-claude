@@ -53,4 +53,15 @@ export const BREAKS = {
     water: { deep: [0.007, 0.036, 0.046], scatter: [0.009, 0.055, 0.064], absorb: [0.52, 0.17, 0.18], murk: 0.24 },
     sky: { sunAz: 100, sunEl: 25, zenith: [0.06, 0.125, 0.225], horizon: [0.25, 0.315, 0.365], sun: [1.0, 0.90, 0.74], haze: 0.5, cloud: 0.46, land: 'farol' },
   },
+  steamer: { // Steamer Lane, the long right along the cliff. What has a source and what is chosen: docs/STEAMER.md
+    name: 'Steamer Lane', place: 'California · right · soft point', sec: ['steamer-a', 'steamer-b'],
+    dir: 1, angle: 48, back: 2, peakWidth: 12, reach: 300, channel: 40, wrap: 0.0004, seaward: 120, most: 56, easy: true, // back: past the point it breaks later and later, as the water there is deeper. most: degrees, the largest peel angle: flatter still, and a wave of the slider's shortest period would break on while twenty more come in. easy: a soft wave: how rides start on it, and on which board, see EASY where the game looks for starts // reef line and angle: read off the USGS map; seaward: depth for depth on that slope, 1 in 45
+    crowd: [1.1, 0.7, 0.2], billows: { size: 0.1, cell: 0.34, life: 0.6, run: 0.3, keep: 1, burst: 0.1, foot: 0.03 }, scale: 4.4, period: 14, setSize: 5, setDepth: 0.22, jitter: 0.12, hollow: 0.2, wind: 4,
+    surge: { hold: 8, speed: 4.4, last: 20, edge: 1e4 },
+    chop: { knots: [4, 18], light: [0, 0.10, 0.06, 0.04], windy: [0.1, 0.26, 0.18, 0.10], face: 0.5 }, foamLife: 8, bed: 3.1, swash: 0.6, fringe: [0.08, 1.2, 0.5],
+    water: { deep: [0.012, 0.038, 0.044], scatter: [0.016, 0.078, 0.070], absorb: [0.50, 0.13, 0.15], murk: 0.16 },
+    sky: { sunAz: 176, sunEl: 35, zenith: [0.060, 0.155, 0.36], horizon: [0.24, 0.36, 0.52], sun: [1.0, 0.92, 0.78], haze: 0.3, cloud: 0.3, land: 'pillar' }, // about ten in the morning, solar time, at the end of October
+  },
 };
+// The breaks people may choose. hidden: not offered yet; a link with ?break=<key> opens it all the same.
+export const listed = asked => Object.fromEntries(Object.entries(BREAKS).filter(([k, b]) => !b.hidden || k === asked));

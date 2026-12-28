@@ -31,7 +31,7 @@ export const STARTS = { prone: { name: 'Paddle in', about: 'By hand. Experimenta
 // What the button does now, and one line until it is done. The three lines after that come from the controls themselves.
 // With full help he does it by himself in time, and the line says so.
 export const EASY = { prone: 'He stands up when the wave lifts him. Press Stand up to go sooner', tow: 'He lets go by himself when the wave gets steep' };
-export const FLAT = { slow: 'Lean less, and keep some speed for the next turn.', sinks: 'On flat water nothing pushes him once the rope is gone. Stay on it to practise turns.', stalled: 'Turn until the wind comes from the side, then ask for power' };
+export const FLAT = { slow: 'Lean less, and keep some speed for the next turn.', sinks: 'On flat water nothing pushes him once the rope is gone. Stay on it to practise turns.', stalled: 'Turn until the wind comes from the side, then ask for power', light: 'Too little wind to fly here. More wind: Pause, then Change ride' };
 export const line = (dir, turned) => `${turned ? 'Other side now. ' : ''}Slide your thumb ${dir < 0 ? 'left' : 'right'} to ride along it`;
 // What a move of the thumb does to his weight: on a foil thumb down lifts the nose and climbs, as in an aeroplane; with rise it is the other way round.
 export const LEANS = { nose: (foil, rise) => `Thumb ${foil && rise ? 'up' : 'down'} puts his weight back.`, tail: (foil, rise) => `Thumb ${foil && rise ? 'down' : 'up'} puts his weight forward.` };

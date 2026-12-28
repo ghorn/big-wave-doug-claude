@@ -7,6 +7,8 @@ export const LINES = {
   surffoil: { easy: 'Flies slowly and steadily. For small, soft waves', freeride: 'Faster than the big one and turns more', fast: 'Quick and lively. Wants speed before it flies', swift: 'Small, with a larger tail farther back. Steadier when it is fast and steep' },
   wing: { school: 'The larger board forgives the most. To learn on', easy: 'The same foil and wing on a smaller board. Flies a little sooner', freeride: 'Faster and turns more. Falls sooner too', freeride4: 'The same foil with less pull, for strong wind', fast: 'The quickest. For strong wind and sure feet' },
 };
+// One word for each, under its picture: without it the numbers mean nothing to somebody new.
+export const WORDS = { surffoil: { easy: 'Big', freeride: 'Middle', fast: 'Small', swift: 'Steady' }, wing: { school: 'Learn', easy: 'Big', freeride: 'Middle', freeride4: 'Windy', fast: 'Small' } };
 const cm2 = m2 => Math.round(m2 * 1e4 / 10) * 10, one = v => String(Math.round(v * 10) / 10);
 export const sizeOf = (kind, p) => kind === 'wing' ? `${one(p.wing.area)} m²` : `${cm2(p.foil.area)} cm²`; // what is written under it
 export const under = (kind, p) => kind === 'wing' ? p.board.length > 1.9 ? 'big board' : `foil ${cm2(p.foil.area)}` : `tail ${cm2(p.foil.stab)}`;
@@ -31,7 +33,7 @@ export function createFoilRack(root, onPick) {
       if (key !== was) { was = key; const pics = sets.map(o => drawn(kind, o.p)), half = Math.max(...pics.map(d => d.half)) * 1.04, from = Math.min(...pics.map(d => d.from)) - 0.02, to = Math.max(...pics.map(d => d.to)) + 0.02;
         rail.dataset.kind = kind; rail.setAttribute('aria-label', kind === 'wing' ? 'Wing and foil' : 'Foil');
         rail.replaceChildren(...sets.map((o, i) => { const d = pics[i], b = el('button', { type: 'button' }), c = svg('svg', { viewBox: [-half, from, 2 * half, to - from].map(v => v.toFixed(3)).join(' '), 'aria-hidden': 'true' }); if (d.sail) c.append(svg('path', { class: 'cloth', d: d.sail }), bar('strut', d.strut)); c.append(bar('beam', d.beam), svg('path', { class: 'front', d: d.front }), svg('path', { class: 'back', d: d.back }));
-          b.dataset.k = o.k; b.append(c, el('b', { textContent: sizeOf(kind, o.p) }), el('small', { textContent: o.mine ? 'Yours' : under(kind, o.p) })); b.setAttribute('aria-label', `${o.name}${o.mine ? ', your sizes' : ''}`); b.onclick = () => onPick(kind, o.k === S.suits ? '' : o.k); return b; })); }
+          b.dataset.k = o.k; b.append(c, el('b', { textContent: WORDS[kind][o.k] || '' }), el('span', { textContent: sizeOf(kind, o.p) }), el('small', { textContent: o.mine ? 'Yours' : under(kind, o.p) })); b.setAttribute('aria-label', `${o.name}${o.mine ? ', your sizes' : ''}`); b.onclick = () => onPick(kind, o.k === S.suits ? '' : o.k); return b; })); }
       for (const b of rail.children) { b.setAttribute('aria-pressed', b.dataset.k === is); b.classList.toggle('suits', b.dataset.k === suits); }
       const name = k => all.find(b => b.key === k)?.name || k; best.firstChild.textContent = kind === 'wing' ? 'Suggested for this wind' : calm ? 'Suggested for flat water' : 'Suggested for this wave'; best.lastChild.textContent = name(suits); best.setAttribute('aria-pressed', is === suits); note.textContent = `${name(is)}${own(is) ? ', in your sizes' : ''}. ${LINES[kind][is] || ''}.`;
     }

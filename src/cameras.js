@@ -117,10 +117,10 @@ function view(f, name, w, t) {
   if (!v.from && v.eye[0] > 0) { const d = (ridge(f, w, eye[2], t) + (name === 'channel' ? 2.6 : 1.6) * w.L - eye[0]) / (0.2 * w.L); eye[0] += 0.2 * w.L * (d > 30 ? d : Math.log1p(Math.exp(d))); } // a small or slow wave runs ahead on the shoulder: stay in front of it
   return { eye, target: at(v.target), fov, still: !!v.from }; // from: a fixed place on land, in metres
 }
-// Where the water gets thinner than SHOAL, as x for every 4 m along the reef: the most seaward such place within 8 m, then smoothed. A camera low on the water stays outside this line. Worked out once per break from the map.
+// Where the water gets thinner than SHOAL, as x for every 4 m along the reef, looked for every 2 m, the finest grid of the maps, so that no single boulder is stepped over: the most seaward such place within 8 m, then smoothed. A camera low on the water stays outside this line. Worked out once per break from the map.
 const SHOAL = 0.56, EDGE = 600, STEP = 4, shoals = new WeakMap();
 function shoalAt(field, z) {
-  const f = field.floor; if (!f) return Infinity; let S = shoals.get(f); if (!S || S.key !== f.key) { const n = 2 * EDGE / STEP + 1, a = Array.from({ length: n }, (_, k) => { for (let x = -60; x < 500; x += 2) if (f.height(x, k * STEP - EDGE) > -SHOAL) return x; return 500; }), low = a.map((_, k) => Math.min(...a.slice(Math.max(0, k - 2), k + 3))); S = { key: f.key, x: low.map((_, k) => { let s = 0, q = 0; for (let i = -2; i <= 2; i++) { const g = 3 - Math.abs(i); s += g * low[Math.max(0, Math.min(n - 1, k + i))]; q += g; } return s / q; }) }; shoals.set(f, S); }
+  const f = field.floor; if (!f) return Infinity; let S = shoals.get(f); if (!S || S.key !== f.key) { const n = 2 * EDGE / STEP + 1, a = Array.from({ length: n }, (_, k) => { let x = -60; for (const z = k * STEP - EDGE; x < 500; x += 2) if (f.height(x, z) > -SHOAL || f.height(x, z + STEP / 2) > -SHOAL) break; return x; }), low = a.map((_, k) => Math.min(...a.slice(Math.max(0, k - 2), k + 3))); S = { key: f.key, x: low.map((_, k) => { let s = 0, q = 0; for (let i = -2; i <= 2; i++) { const g = 3 - Math.abs(i); s += g * low[Math.max(0, Math.min(n - 1, k + i))]; q += g; } return s / q; }) }; shoals.set(f, S); }
   const u = Math.max(0, Math.min(S.x.length - 1.001, (z + EDGE) / STEP)), i = Math.floor(u); return mix(S.x[i], S.x[i + 1], u - i);
 }
 // Steps back from thin water, and up by 3 m at most, so that the foam runs through under the eye and on to the beach.

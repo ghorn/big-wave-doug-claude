@@ -1,9 +1,9 @@
 // The long test: one quality for several minutes without a pause, going round the four breaks, to see whether the device slows down as it warms up.
 // Each round visits every break, so rounds can be compared with each other. It is measured with the settings chosen in the graphics options.
-import { BREAKS } from './breaks.js'; import { KINDS } from './kinds.js';
+import { BREAKS } from './breaks.js'; import { KINDS } from './kinds.js'; import { hasAtlas } from './atlas.js';
 const pct = (a, p) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(p * a.length))], mean = a => a.reduce((x, y) => x + y, 0) / a.length, r2 = v => +v.toFixed(2);
 export async function sustained(wave, { minutes = 4, leg = 15, mode: as = wave.engine.q, cam = 'follow', tick, refresh, onUpdate, finish, began }) {
-  const e = wave.engine, keys = Object.keys(BREAKS), rounds = Math.max(2, Math.round(minutes * 60 / (leg * keys.length))), legs = [], total = rounds * keys.length; e.setQuality(as); const mode = wave.graphics?.name || as.name || as;
+  const e = wave.engine, keys = Object.keys(BREAKS).filter(k => hasAtlas(e.waves.all, k)) /* fetched by benchmark() */, rounds = Math.max(2, Math.round(minutes * 60 / (leg * keys.length))), legs = [], total = rounds * keys.length; e.setQuality(as); const mode = wave.graphics?.name || as.name || as;
   for (let round = 1; round <= rounds; round++) for (const key of keys) {
     e.setBreak(key, { kind: KINDS[key].kinds[0].key }); const F = e.field, first = F.wave(2), gaps = [], cpu = [], cost = []; let n = 0;
     const draw = t => { const c = performance.now(); e.resize(e.canvas.clientWidth, e.canvas.clientHeight); e.render(t, wave.view(F, cam, t)); return performance.now() - c; };

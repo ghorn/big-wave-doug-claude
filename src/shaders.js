@@ -170,18 +170,18 @@ void main(){
  float post=j.te-v.z,reefOn=1.-ss(.7,1.,j.open),sp=sqrt(9.81*L),tq=w.x*sp/L;
  float dx=pos.x-j.crest,dC=dx/L,cb=.72*sp,dist=pos.x-(j.xr+j.shift+L*(j.meta.x+j.meta.z)),pb=post,rg=1.;
  float body=0.,film=0.,seam=1.,lead=0.;                  // thick aerated water; 0 where the lip meets the trough
- if(c>=0.&&c<=LAST&&post>-.05&&reefOn>0.){
+ if(c>=0.&&c<=LAST&&post>-.05-uB2.z&&reefOn>0.){
   // ragged alongshore: pb delays the whitening, rg sets how far each tongue of foam runs ahead
   pb-=R.late;if(c>TIP)rg=R.rag;
   float outer=ss(CREST-10.,TIP,c)*(1.-ss(TIP+2.,TIP+8.,c)),cyy=j.meta.w*L*j.amp;
-  body=outer*ss(-.02,.75,pb-.30*(TIP-c)/(TIP-CREST));seam=ss(.02,.30,length(vec2(dist,pos.y-cyy))/L);
+  float pc=pb+uB2.z;body=outer*ss(-.02,.75,pc-.30*(TIP-c)/(TIP-CREST));seam=ss(.02,.30,length(vec2(dist,pos.y-cyy))/L);
   if(c>CAVE)body=max(body,ss(-.06,.35,pb)*exp(-pow(max(0.,dist)/(L*(.20+.06*min(post,3.))*rg),2.))*ss(-.25*L,-.02*L,dist));
   if(c>CAVE&&uB2.x>0.){lead=R.lead+uBy.y*12.*max(0.,R.tongue-.36)*ss(.2,1.,post); // tongues of foam run out along the foot and are left behind, new ones all the time
    body=max(body,ss(-.02,.18,post)*(1.-ss(lead,lead+.08+.10*rg,dist/L)));}else if(uB2.x>0.)body=max(body,ss(.3,.9,pb)*ss(CREST-18.,CREST-6.,c));else if(uSl.x>0.)body=max(body,ss(.05,.5,pb)*ss(CREST-18.,CREST-6.,c)*(1.-ss(TIP+2.,TIP+8.,c))); // the splash is a wall of white water, as far as it reaches
   if(c>CAVE&&uBw.z>0.)body=max(body,min(1.,uBw.z)*ss(-.03,.10,post)*(1.-ss(3.,5.,post))*ss(-.10,-.02,dist/L)*(1.-ss(.40,.50+.12*rg,dist/L))); // the roller of src/billows.js is white from the moment of the landing
   float collapse=ss(.9-.45*uBw.z,1.9-.7*uBw.z,pb);if(c>TIP)body=max(body,collapse*(1.-ss(CAVE+6.,CAVE+14.+20.*rg,c)));
   if(c>CAVE){body=max(body,ss(-.04,.16,mix(post,pb,.3))*(1.-ss(3.,5.5,post))*max(ss(.004,.03+.05*rg,pos.y/L),ss(.02,.06+.03*rg,(pos.y-cyy)/L)*(1.-ss(.3,.45+.3*rg,dist/L)))*ss(-.05*L,.03*L,dist)*.9);film=.78*max(ss(-.06,.6,pb),min(1.,uBw.z)*ss(-.05,.08,post))*exp(-pow(max(0.,dist)/(L*(.55+.10*min(post,4.))*rg),2.))*reefOn*(1.-ss(5.,11.,post));} // thrown water is white, also down in the trough where the lip landed; a thin film runs out ahead of it
-  if(c<=CREST)body=max(body,ss(.6,2.0,pb)*exp(-pow(dC/(-.55),2.)*1.));else if(c<=TIP)body=max(body,.92*ss(.9,2.4,pb));
+  if(c<=CREST)body=max(body,ss(.6,2.0,pc)*exp(-pow(dC/(-.55),2.)*1.));else if(c<=TIP)body=max(body,.92*ss(.9,2.4,pc)); // uB2.z: how much sooner a wave that spills is white from the crest down
   body*=reefOn*R.white;
  }
  if(uB2.x<=0.&&c>CREST&&c<CAVE&&j.open>.02&&j.te>0.)body=max(body,ss(.10,.55,j.open)*ss(.1,.75*v.z,j.te)*ss(CREST+4.,TIP-8.,c)*(1.-ss(CAVE-24.,CAVE-4.,c))*white(j,7.,12.5,v.z)); // the last metres of the break: the lip is a hand or two thick there and falls as white water, inside and out
@@ -381,7 +381,8 @@ ${SLAB_FACE} vec2 wk=vec2(0);float wfoam=0.;
  vec3 rs=envUp(vec3(Re.x,abs(Re.y)+.01,Re.z),4.7+.9*clamp(dist/(30.*uM.z),0.,1.));if(R.y<0.)rs=mix(rs,rs*.5+uDeep,ss(0.,-.45,R.y)); // a ray that goes down meets the next ripple, which mirrors the low sky in its turn: about half as bright. As plain deep water it was a hard green sliver or a turquoise pool with a rim
  ro*=1.-roofed*ss(-.85,.15,R.z*vD);vec3 inner=mix(uScat*(.55*skyA+.5*uSunCol*trans)+uDeep,uDeep+thru*(.10+.12*ss(-.2,.7,R.x)+(uSl.x>0.?.4:.2)*cv),roofed);vec3 refl=mix(inner,rs,ro)*(1.-.62*shade)*(1.-.6*roof)*max(0.,1.+streak);
  vec3 H=normalize(uSun+V);float wall=ss(.06,.4,sqrt(max(0.,1.-Nw.y*Nw.y)))*(1.-ss(3.,6.,vS.z)),ms=.003+.0026*uM.w*air.x,glitter=near3>0.?1.-ss(1.,6.,max(length(ux),length(uy))*.63*lk*512.):0.,rough=sqrt(2.*ms*(1.-.85*glitter))+.3*relo,a2=rough*rough;vec3 ng=normalize(n-glitter*sqrt(ms)*4.*((d3.x-.5)*vT+(d3.y-.5)*Tz));float nh=max(dot(ng,H),.05);nh*=nh;float spec=exp((nh-1.)/(nh*a2))/(3.14159*a2*nh*nh)*.25*(.02+.98*pow(1.-max(dot(V,H),0.),5.))*max(NL,0.)*sunv;
- float spark=0.;if(spec>.004&&glitter<1.){vec2 z=exp2(ceil(log2(max(vec2(length(vec2(ux.x,uy.x)),length(vec2(ux.y,uy.y)))*1.2,.01))));uvec2 q=uvec2(ivec2(floor(uv/z)))*uvec2(1597334677u,3812015801u);float h=float((q.x^q.y)*1597334677u>>8)/16777216.;spark=(.35+.8*fract(h*53.))*step(1.-min(.4,3.*spec*spec),fract(h+t*(.5+2.*fract(h*97.))));} // too far off to draw the ripples: each patch of water about a pixel wide holds one that mirrors the sun or none, by chance, and the more often the nearer to the middle of the band. The mean of them all, drawn instead, was a cream blur over the whole wave
+ float spark=0.;if(spec>.004&&glitter<1.){vec2 z=exp2(ceil(log2(max(vec2(length(vec2(ux.x,uy.x)),length(vec2(ux.y,uy.y)))*1.2,.01))));uvec2 q=uvec2(ivec2(floor(uv/z)))*uvec2(1597334677u,3812015801u);float h=float((q.x^q.y)*1597334677u>>8)/16777216.;vec2 o=(fract(uv/z)-.5)*z;float J=ux.x*uy.y-uy.x*ux.y;o=vec2(uy.y*o.x-uy.x*o.y,ux.x*o.y-ux.y*o.x)/(abs(J)<1e-9?1e-9:J);spark=(.35+.8*fract(h*53.))*step(1.-min(.4,3.*spec*spec),fract(h+t*(.5+2.*fract(h*97.))))*ss(1.5,.5,length(o));} // o: how far this pixel is from the middle of the patch, in pixels: seen at a slant a patch is long and thin, and a spark that filled it was a white dash
+  // too far off to draw the ripples: each patch of water about a pixel wide holds one that mirrors the sun or none, by chance, and the more often the nearer to the middle of the band. The mean of them all, drawn instead, was a cream blur over the whole wave
  F*=(1.-.3*frond)*(1.-(uSl.z>0.?.5:.8)*wall);vec3 c=mix(body,refl,F)+uSunCol*(mix(min(spec*.3,.15),clamp(spec*3.-.4,0.,1.3),glitter)+spark*(1.-glitter))*(1.-.5*wall)*uDisc; // wall: how steep the wave is here, its ripples left out. Not on what is left of a wave long broken. Seen along the reef such a face shows its own next ripples more than the sky, in every film it is dark glass: median 38 to 75 of 255 while the sky stands at 200 (chosen by eye against those). // ms: how much the ripples lean, as a mean square, by the wind in knots (Cox and Munk 1954: .003 + .0051 per m/s). Where d3 shows them (glitter) they lean ng and the glint breaks into sparks; where it cannot they are the sparks above. The slopes are spread as in a bell curve: a glint with long tails (GGX) reached over all of the face
  // ---- foam
  float fk=lk*.055,fl=.055*mix(lk,1.,.75),face=ss(CREST-2.,TIP+6.,vS.x)*(1.-ss(150.,190.,vS.x))*ss(-3.,-.6,vS.z);vec4 f1=vec4(0),f2=f1,f3=f1; // turned off the axes of the wave and warped by the slow noise, or the tile repeats in rows
@@ -433,7 +434,7 @@ ${SLAB_LIP}${CURTAIN_LIP}
   if(uSl.x>0.)fc=mix(fc,dot(fc,vec3(.3,.5,.2))*mix(vec3(.98,1.,1.03),mix(hr,uSunCol/max(dot(uSunCol,vec3(.3,.5,.2)),1e-3),.4),warm*(1.-high))*(.72+.42*lb.z),lipf*(1.-inn))*mix(1.,(.42+.58*vE)*(.45+.75*lb.z),inn); // under it: darker the further in
   if(mouth>0.)fc=mix(fc,dot(fc,vec3(.3,.5,.2))*vec3(.80,1.,1.03)*mix(.22,.50,ss(.1,1.2,vS.y))*(.45+1.1*f2.a),mouth);
   c=mix(c,fc,all*mix((.52+.42*f2.r)*(1.-(.28+.22*grey)*uT.w*(1.-lipf)),.985,max(thick,uSl.x>0.?lipf:max(mass,.9*inn))));}
- float fog=1.-exp(-pow(dist*layer(0.,uEye.y,150.)/(uM.z*mix(260.,105.,uT.y)),1.35));vec3 fd=normalize(vec3(-V.x,.012,-V.z));if(LEAN==0||fog>.003)c=mix(c,env(fd,2.5),clamp(fog,0.,1.));
+ float fog=1.-exp(-pow(dist*layer(0.,uEye.y,150.)/(uM.z*mix(260.,105.,uT.y)),1.35));vec3 fd=normalize(vec3(-V.x,.012,-V.z));if(LEAN==0||fog>.003)c=mix(c,env(fd,2.5+4.5*ss(.45,.95,V.y)),clamp(fog,0.,1.)); // haze seen straight down is lit from all round: read by compass direction, it drew a star under the eye
  if(uT.z>.5){vec3 q=vec3(.12);if(uT.z<1.5)q=vS.y>0.?mix(vec3(.95,.93,.85),vec3(.75,.35,.2),ss(0.,8.,vS.y)):(vS.z>0.?vec3(.1,.85,.65):mix(vec3(.05,.12,.3),vec3(.1,.5,.8),ss(-6.,0.,vS.z)));
   else if(uT.z<2.5){vec2 g=abs(fract(uv/(.25*uM.z))-.5);q=mix(vec3(.05,.3,.45),vec3(.95),ss(.44,.48,max(g.x,g.y)));}
   else q=vec3(1.-clamp(th/(.6*uM.z),0.,1.),amb,sunv);c=q*(.45+.65*max(n.y*.5+.5,0.));}

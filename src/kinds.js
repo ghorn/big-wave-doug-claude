@@ -38,10 +38,10 @@ export const KINDS = {
     { key: 'small', name: 'Small one between sets', share: [0.10, 0.07, 0.07], set: -1, size: [0.35, 0.6], at: [-50, 50] },
   ] },
   steamer: { swell: [300, 280, 225], kinds: [ // north-west swell bends in round the point, west comes straight, south-west is the summer's. No closeouts. Shares, sizes and lengths are chosen
-    { key: 'point', name: 'Point wall', angle: [46, 51], fast: [130, 170], after: 0.75 },
-    { key: 'mellow', name: 'Fat and slow', share: [0.25, 0.20, 0.30], size: [0.8, 1], angle: [51, 56], at: [-10, 25], hollow: [-0.3, -0.1] },
-    { key: 'steep', name: 'Steeper section inside', share: [0.10, 0.15, 0.08], size: [0.95, 1.15], angle: [43, 47], fast: [60, 100], after: 0.8, hollow: [0.15, 0.35] },
-    { key: 'small', name: 'Small one between sets', share: [0.10, 0.10, 0.12], set: -1, size: [0.55, 0.75], angle: [48, 54], at: [0, 40], reach: 260, hollow: [-0.3, -0.1] },
+    { key: 'point', name: 'Point wall', angle: [52, 56], out: [18, 30], fast: [165, 195], after: 0.45 },
+    { key: 'mellow', name: 'Fat and slow', share: [0.25, 0.20, 0.30], size: [0.8, 1], angle: [55, 59], out: [18, 30], at: [-10, 25], fast: [170, 200], after: 0.5, hollow: [-0.3, -0.1] },
+    { key: 'steep', name: 'Steeper section inside', share: [0.10, 0.15, 0.08], size: [0.95, 1.15], angle: [50, 54], fast: [130, 165], after: 0.45, hollow: [0.15, 0.35] },
+    { key: 'small', name: 'Small one between sets', share: [0.10, 0.10, 0.12], set: -1, size: [0.55, 0.75], angle: [52, 57], at: [0, 40], fast: [170, 200], after: 0.5, reach: 260, hollow: [-0.3, -0.1] },
   ] },
 
 };

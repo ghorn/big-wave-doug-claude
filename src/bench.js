@@ -1,7 +1,7 @@
 // Frame timing on whatever device opens the page: every break in every graphics mode.
 // Gaps are animation-frame callbacks, not confirmed screen presentations, and cannot beat the display's refresh rate.
 // "cost" gets past that ceiling: it draws frames back to back and reads a pixel after each, which makes the GPU finish.
-import { BREAKS, listed } from './breaks.js'; import { needAtlas } from './atlas.js'; import { KINDS } from './kinds.js'; import { QUALITY } from './engine.js'; import { gpuBreakdown } from './profile.js'; import { sustained } from './sustain.js';
+import { BREAKS, listed } from './breaks.js'; import { needAtlas, hasAtlas } from './atlas.js'; import { ownFloor } from './floor.js'; import { KINDS } from './kinds.js'; import { QUALITY } from './engine.js'; import { gpuBreakdown } from './profile.js'; import { sustained } from './sustain.js';
 export const MODES = ['low', 'medium', 'high'];
 const fixed = key => ({ kind: KINDS[key].kinds[0].key }); // every wave of the main kind, so runs can be compared
 const pct = (a, p) => a.length ? [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(p * a.length))] : null, mean = a => a.reduce((x, y) => x + y, 0) / a.length, r2 = v => v == null ? null : +v.toFixed(2);
@@ -12,14 +12,18 @@ function watch(gl) {
   for (const k of MAKERS) { const f = gl[k]; gl[k] = function (...a) { if (k !== 'bufferData' || (a[1]?.byteLength ?? a[1]) > 0) { const e = W.list.at(-1); if (e && e[0] === W.phase && e[1] === W.frame && e[2] === k) e[3]++; else W.list.push([W.phase, W.frame, k, 1]); } return f.apply(gl, a); }; } return W;
 }
 export async function benchmark(wave, { seconds = 3.5, breakdown = ['medium', 'high'], control = 'medium', rounds = 5, modes = MODES, keys = Object.keys(listed()), cam = 'follow', warm = 24, costFrames = 24, frames = 4, long = 0, leg = 15, signal, onUpdate = () => {} } = {}) {
-  const { engine: e, state } = wave, gl = e.gl, saved = { q: e.q, key: state.key, set: { ...state.set }, t: state.t }, old = e.onGpu, runs = [], total = modes.length * keys.length, parts = [], extra = keys.length * (breakdown.length * 0.8 + (control ? 0.25 : 0)), again = [], all = total + extra;
+  const { engine: e, state } = wave, gl = e.gl, saved = { q: e.q, key: state.key, set: { ...state.set }, t: state.t }, old = e.onGpu, runs = [], parts = [], again = []; let total = modes.length * keys.length, extra = 0, all = 1;
   let made = null, hidden = false; const hide = () => { if (document.hidden) hidden = true; }; document.addEventListener('visibilitychange', hide);
   const tick = async () => { const t = await new Promise(requestAnimationFrame); if (signal?.aborted) throw new DOMException('Stopped', 'AbortError'); if (hidden) throw new Error('The app went to the background, so the timings would be wrong. Run it again and leave it open.'); return t; };
   let lock = null; try { lock = await navigator.wakeLock?.request('screen'); } catch { /* the screen may dim; harmless for a one-minute run */ }
   const version = async () => { try { return (await caches.keys()).find(k => k.startsWith('wave-lab-')) || 'uncached'; } catch { return 'uncached'; } };
   const about = () => { const x = gl.getExtension('WEBGL_debug_renderer_info'); return { test: 'wave-lab-bench-5', graphics: wave.graphics?.json, renderer: x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER), agent: navigator.userAgent, installed: !!(navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches), screen: [innerWidth, innerHeight], dpr: devicePixelRatio, cores: navigator.hardwareConcurrency }; };
-  wave.hold = true; const began = performance.now();
+  wave.hold = true; let began = performance.now();
   try {
+    // Places with files of their own are fetched first, so that nothing is fetched while frames are timed. One that cannot be had is left out, and its row stays empty.
+    for (const key of long ? Object.keys(BREAKS) : keys) if (!hasAtlas(e.waves.all, key)) { const told = what => (n, of) => onUpdate({ phase: `Fetching ${what} of ${BREAKS[key].name}, ${Math.round(n / 1000).toLocaleString('en')} of ${Math.round(of / 1000).toLocaleString('en')} kB`, progress: Math.min(1, n / of), runs, total, gaps: [] });
+      try { await needAtlas(e.waves.all, key, { tick: told('the wave'), signal }); if (e.floorData) await ownFloor(e.floorData, key, undefined, { tick: told('the sea bed'), signal }); } catch (x) { if (signal?.aborted) throw new DOMException('Stopped', 'AbortError'); console.warn('not measured:', key, x); } }
+    keys = keys.filter(k => hasAtlas(e.waves.all, k)); total = modes.length * keys.length; extra = keys.length * (breakdown.length * 0.8 + (control ? 0.25 : 0)); all = total + extra; began = performance.now();
     onUpdate({ phase: 'Checking the display', progress: 0, runs, total, gaps: [] });
     const idle = []; let l = await tick(); for (let i = 0; i < 40; i++) { const n = await tick(); if (i > 8) idle.push(n - l); l = n; } const refresh = 1000 / mean(idle);
     // The back-to-back cost of a frame: draws in bursts of four, waiting for the GPU after each frame.

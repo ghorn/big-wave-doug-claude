@@ -15,7 +15,7 @@
    "place": "Steamer Lane, Santa Cruz",
    "zero": "mean sea level",
    "cell": "1 m map from 2 m sonar and lidar",
-   "x": 340,
+   "x": 340.6,
    "growth": "algae",
    "tile": {
     "style": "ledges",

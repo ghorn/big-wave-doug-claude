@@ -12,7 +12,8 @@ export const TRY = { secs: 2.2, kept: 0.75, most: 6, board: [[0.6, 0.45, 3.3], [
 // Chosen, not measured: jet skis do more than 13 m/s. With it a thumb that watches the lip gets him into the tube at Pipeline in most rides, where without a thumb he seldom comes (docs/CONTROLS.md)
 export const TOW = { more: 1.2, most: 16, upTo: 17.5, turn: 0.45 };
 // A soft wave carries him long before it breaks and is easily outrun. There (easy in src/breaks.js) he goes at its own speed, along it rather than down it, and starts earlier: lead takes the place of LEAD.most, the turns that of START.heading.
-export const EASY = { most: 6, along: 0.75, board: [[0.75, 0.4, 6], [0.6, 0.45, 6], [0.45, 0.6, 4]], lying: [[0.7, 0.35, 6], [0.6, 0.45, 6], [0.3, 0.55, 4]] };
+// But not too early: 3 rather than 6 of its times before the lip a towed rider stands 10 s rather than 8 at 100% and 7 rather than 5 at 70%, the middle one of 32 starts.
+export const EASY = { most: 6, along: 0.75, board: [[0.9, 0.25, 3], [0.75, 0.4, 6], [0.6, 0.45, 6]], lying: [[0.9, 0.35, 4.5], [0.7, 0.35, 6], [0.5, 0.45, 5]] };
 export const PRONE = { speed: 0.88 }; // lying down he starts a little slower than the wave
 export const PACE = { limit: 2.05, least: 2.5, tall: 0.6 }; // fastest pace along the shore that a rider can follow, as speed over that of the crest; seconds of wall that make a wave worth going for; how high the crest must still be where it breaks, as a share of the peak's
 

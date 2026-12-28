@@ -1,0 +1,16 @@
+// The fixed lumps of the reef line in src/lineup.js, read off the surveyed seafloor. node tools/lineup.mjs prints wavelengths, amplitudes and phases to paste there.
+// Along the authored reef line, depth is averaged over 8 m along the wave and from 25 m seaward to 15 m shoreward of the line; a cubic in z is taken off, as the line itself stands for that.
+// Shallower than the trend: a wave breaks further out. By how much is `per` metres for each metre of depth: how far out a wave twice as high breaks (seaward in src/breaks.js, a guess) over the depth it needs more (its height).
+// What is left is fitted with four sines, 28 to 180 m long, one after another. Nazare's survey is smooth at this scale, so its lumps are invented.
+import { readFileSync } from 'fs'; import { gunzipSync } from 'zlib'; import { decodeFloor, SeaFloor } from '../src/floor.js'; import { field } from '../tests/helpers.mjs'; import { reefAt } from '../src/field.js';
+const u = f => new URL('../data/' + f, import.meta.url), b = gunzipSync(readFileSync(u('floor.bin.gz'))), D = decodeFloor(JSON.parse(readFileSync(u('floor.json'))), b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+const solve = (A, y) => { const n = y.length; for (let i = 0; i < n; i++) { let p = i; for (let r = i; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r; [A[i], A[p]] = [A[p], A[i]]; [y[i], y[p]] = [y[p], y[i]]; for (let r = 0; r < n; r++) if (r !== i) { const k = A[r][i] / A[i][i]; for (let c = i; c < n; c++) A[r][c] -= k * A[i][c]; y[r] -= k * y[i]; } } return y.map((v, i) => v / A[i][i]); };
+const fit = (cols, y) => solve(cols.map(a => cols.map(c => a.reduce((s, v, i) => s + v * c[i], 0))), cols.map(a => a.reduce((s, v, i) => s + v * y[i], 0)));
+for (const [key, H, seaward] of [['teahupoo', 7, 12], ['pipeline', 5.2, 45], ['mavericks', 13.4, 60], ['nazare', 18, 90]]) {
+  const f = field(key, { sets: 0, uneven: 0 }), F = new SeaFloor(D, key), w = f.wave(3), R = Math.min(f.def.reach, 170), Z = Array.from({ length: Math.round(2 * R / 5) + 1 }, (_, i) => -R + 5 * i), per = seaward / H, pw = f.def.peakWidth;
+  const line = z => { const zr = w.dir * z, d = Math.hypot(zr, pw) - pw; return reefAt(w, d) * (zr >= 0 ? 1 : f.def.back) * w.tan - f.bend(z); };
+  let y = Z.map(z => { let s = 0, n = 0; for (let a = -4; a <= 4; a += 4) for (let x = -25; x <= 15; x += 5) { s -= F.height(line(z) + x, z + a); n++; } return per * s / n; });
+  const T = [0, 1, 2, 3].map(p => Z.map(z => (z / R) ** p)), c = fit(T, [...y]); y = y.map((v, i) => v - T.reduce((s, q, p) => s + c[p] * q[i], 0)); const rms = v => Math.sqrt(v.reduce((s, q) => s + q * q, 0) / v.length), all = rms(y), out = []; let rest = y;
+  for (let n = 0; n < 4; n++) { let best = null; for (let l = 28; l <= 180; l *= 1.02) { if (out.some(o => Math.abs(Math.log(l / o[0])) < 0.25)) continue; const k = 2 * Math.PI / l, C = [Z.map(z => Math.sin(k * z)), Z.map(z => Math.cos(k * z))], [p, q] = fit(C, [...rest]), r = rest.map((v, i) => v - p * C[0][i] - q * C[1][i]), e = rms(r); if (!best || e < best.e) best = { e, r, o: [l, Math.hypot(p, q), Math.atan2(q, p)] }; } rest = best.r; out.push(best.o); }
+  console.log(`${key.padEnd(10)} rms ${all.toFixed(1)} m, ${rms(rest).toFixed(1)} left | len ${out.map(o => o[0].toFixed(0))} | a ${out.map(o => o[1].toFixed(1))} | p ${out.map(o => o[2].toFixed(2))}`);
+}

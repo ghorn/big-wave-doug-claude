@@ -1,0 +1,9 @@
+// The held button on a real wave: the ride hears 'bail', he pushes the board away, the fall is one he chose, and a replay does just the same.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { field } from '../helpers.mjs'; import { Game } from '../../src/play/game.js'; import { windFor } from '../../src/wind.js';
+const f = field('pipeline'), hold = (at, o) => { const I = { roll: 0, fore: 0, crouch: 0.4, twist: 0, hip: 0, sheet: 0.6, wingYaw: 0, wingTilt: 0, action: 0, deed: null, look: null, line: null, assist: { G: 1, B: 1, H: 1, S: 0.6 } }; let n = 0; return { update: () => { I.deed = n++ === at ? 'bail' : null; return I; } }; };
+for (const [kind, start, at] of [['surf', 'tow', 200], ['surf', 'paddle', 60], ['surffoil', 'tow', 200], ['wing', 'stand', 200]]) test(`${kind}, ${start}: a held button bails, and the replay too`, () => {
+  const g = new Game({ field: f, air: windFor(f) }); g.set({ kind, start }); g.ready(); g.start(); let i = hold(at); for (let n = 0; n < 2000 && g.state !== 'over'; n++) g.tick(i, 0);
+  assert.equal(g.state, 'over'); assert.ok(g.count > at, `over at ${g.count}, before the button`); assert.ok(g.count < at + 90, `${g.count - at} steps from the button to the jump`); assert.equal(g.reason, 'bail'); assert.ok(g.body, 'he has a body'); assert.notEqual(g.body.move, undefined);
+  const was = { count: g.count, move: g.body.move, com: [...g.b.rider.com] }, rec = g.record(); g.play(rec); i = hold(-1); for (let n = 0; n < 2500 && g.state !== 'over'; n++) g.tick(i, 0);
+  assert.equal(g.reason, 'bail'); assert.equal(g.count, was.count, 'the replay ends at the same step'); assert.equal(g.body.move, was.move); assert.ok(Math.max(...was.com.map((v, k) => Math.abs(v - g.b.rider.com[k]))) < 0.05, 'the replay falls elsewhere');
+});

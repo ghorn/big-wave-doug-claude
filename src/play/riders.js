@@ -8,6 +8,7 @@ export const RIDERS = {
   fabriel: { name: 'Fabriel', about: 'One more wave before the duck à l’orange.', is: 'he' },
   savannah: { name: 'Savannah', about: 'Never spills. Never hurries.', is: 'she', craft: 'lounger' }, // in the list as soon as the ride knows her lounger
   brent: { name: 'Brent', about: 'Forgot the board. Again.', is: 'he', craft: 'body' },
+  eleanor: { name: 'Eleanor', about: 'Five years old. Fears nothing.', is: 'she', craft: 'boogie', gentle: true },
 };
 // Who is offered: gear is the ride's own list for the surfboard's kind (GEAR.surf), so nobody is shown whose craft it does not know yet.
 export const offered = (gear, all = RIDERS) => Object.keys(all).filter(k => !all[k].hidden && (!all[k].craft || gear.includes(all[k].craft)));

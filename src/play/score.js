@@ -1,7 +1,7 @@
 // What a ride was worth, in plain numbers and short sentences. It only reads: nothing here can change the ride or the sea. No points and no grades, because a better wave is luck.
-//   const score = createScore(); score.reset({ kind: 'surf', place: 'mavericks', dir });     dir: the way the wave runs along z, 1 or -1; left out on open water
+//   const score = createScore(); score.reset({ kind: 'surf', place: 'mavericks', dir });     dir: the way the wave runs along z, 1 or -1; left out on open water. height: of the wave, m
 //   each step, or 30 times a second: score.step(dt, ride.info, waterAt(field, t, pose));   at the end, once: score.end(ride.info.reason) => { lines, isBest, small, bests, numbers }
-import { plain } from '../input/fell.js';
+import { plain } from '../input/fell.js'; import { speedText, lengthText, SPEEDS } from './meters.js';
 const G = 9.81, KEEP = 'ride-bests-1', fin = (x, or = 0) => Number.isFinite(x) ? x : or, wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 export const TURN = { least: 0.35, rate: 0.15, firm: 0.3, hard: 0.8 }, CARRIED = 2; // a turn: 20 degrees or more, at 0.15 rad/s or more. Firm and hard by its sideways pull in g, held for a moment. CARRIED: m/s, faster than anybody swims or paddles for long
 
@@ -15,12 +15,17 @@ export function waterAt(field, t, pose, out = {}) {
 
 const n1 = x => (Math.round(x * 10) / 10).toFixed(1), n0 = x => String(Math.round(x)), some = (n, one, many = one + 's') => `${n} ${n === '1' ? one : many}`, foil = k => k === 'surffoil' || k === 'wing';
 // Each number: how fine it is told, from where on it is worth telling, whether less is better
-export const NUMBERS = { seconds: [1, 1], metres: [1, 5], along: [1, 3], speed: [1 / 3.6, 2], drop: [0.1, 1], tube: [0.1, 0.3], lip: [0.1, 0, true], turn: [0.1, TURN.firm], flight: [1, 2], pump: [1, 2] };
+export const NUMBERS = { seconds: [1, 1], metres: [1, 5], along: [1, 3], speed: [1 / 3.6, 2], drop: [0.1, 1], tube: [0.1, 0.3], lip: [0.1, 0, true], turn: [0.1, TURN.firm], flight: [1, 2], pump: [1, 2], wave: [0.1, 0.3] }; // wave: how high the wave was, m, of a ride of WAVED seconds or more
+const WAVED = 3, sane = o => Object.fromEntries(Object.keys(NUMBERS).filter(k => Number.isFinite(o?.[k]) && o[k] >= 0).map(k => [k, o[k]])), read = shop => { const s = shop?.getItem(KEEP); if (!s) return {}; try { const a = JSON.parse(s); if (a && typeof a === 'object' && !Array.isArray(a)) return a; } catch { /* below */ } try { if (!shop.getItem(KEEP + '-old')) shop.setItem(KEEP + '-old', s); } catch { /* full */ } return {}; }; // what cannot be read is put aside, not written over
+// The bests of all days with this craft at this place, for the menu: { seconds, speed, tube, wave, ... }, empty before the first. They stay through every update of the game: an update takes away only the files it kept (sw.js), and what a newer version wrote beside these numbers is left as it is.
+export const bestAt = (kind, place, storage) => { try { return sane(read(storage ?? globalThis.localStorage)[`${kind}/${place}`]); } catch { return {}; } };
+// In a few words, the longest first.
+export const bestWords = (b, units = {}) => !(b.seconds >= 1) ? [] : [`Best ${Math.round(b.seconds)} s`, b.tube >= NUMBERS.tube[1] && `tube ${b.tube.toFixed(1)} s`, b.speed >= NUMBERS.speed[1] && `${speedText(b.speed, units.speed)} ${SPEEDS[units.speed || 'kmh'][0]}`, b.wave > 0 && `wave ${lengthText(b.wave, units.len)}`].filter(Boolean);
 
 export function createScore({ storage } = {}) {
   let S, meta = {}, done = null; const shop = () => { try { return storage ?? globalThis.localStorage; } catch { return null; } };
-  const load = () => { try { const a = JSON.parse(shop()?.getItem(KEEP)); return a && typeof a === 'object' && !Array.isArray(a) ? a : {}; } catch { return {}; } }, key = () => `${meta.kind ?? 'surf'}/${meta.place ?? 'here'}`;
-  const where = () => meta.lies ? 'on the wave' : 'on his feet', known = o => Object.fromEntries(Object.keys(NUMBERS).filter(k => Number.isFinite(o?.[k]) && o[k] >= 0).map(k => [k, o[k]]));
+  const load = () => { try { return read(shop()); } catch { return {}; } }, key = () => `${meta.kind ?? 'surf'}/${meta.place ?? 'here'}`;
+  const where = () => meta.lies ? 'on the wave' : 'on his feet', known = sane;
   const closeTurn = () => { if (Math.abs(S.angle) >= TURN.least) { S.turns++; if (S.pull >= TURN.hard) S.hard++; else if (S.pull >= TURN.firm) S.firm++; S.turn = Math.max(S.turn, S.pull); } S.angle = S.pull = S.slack = 0; };
   const closeAir = () => { S.flight = Math.max(S.flight, S.air); S.air = 0; closePump(); }, closePump = () => { if (S.spent > 0.03) S.pump = Math.max(S.pump, S.pumped); S.pumped = S.spent = 0; S.quiet = 9; };
   const score = {
@@ -39,13 +44,13 @@ export function createScore({ storage } = {}) {
       return score;
     },
     end(reason = '', unit = 'm') { // unit: 'm' or 'ft', for the lines only; what is kept is in metres
-      if (done) return done; closeTurn(); closeAir(); const N = { seconds: S.seconds, metres: S.metres, along: meta.dir && S.from !== null ? Math.max(0, meta.dir * (S.at2 - S.from)) : null, speed: S.speed, drop: S.drop, tube: S.tube, lip: Number.isFinite(S.lip) ? S.lip : null, turn: S.turn, flight: S.flight, pump: S.pump, turns: S.turns, firm: S.firm, hard: S.hard, flying: S.flying };
+      if (done) return done; closeTurn(); closeAir(); const N = { seconds: S.seconds, metres: S.metres, along: meta.dir && S.from !== null ? Math.max(0, meta.dir * (S.at2 - S.from)) : null, speed: S.speed, drop: S.drop, tube: S.tube, lip: Number.isFinite(S.lip) ? S.lip : null, turn: S.turn, flight: S.flight, pump: S.pump, turns: S.turns, firm: S.firm, hard: S.hard, flying: S.flying, wave: S.seconds >= WAVED && meta.height > 0 ? meta.height : null };
       const why = plain(reason) ? `, then ${plain(reason)}` : ''; if (N.seconds < 1) return done = { lines: [`Less than a second ${where()}${why}.`], isBest: [false], bests: known(load()[key()]), numbers: N };
       const all = load(), old = known(all[key()]), bests = { ...old }, beat = {};
       for (const [k, [fine, least, less]] of Object.entries(NUMBERS)) { const v = N[k]; if (v === null || v < least || (less && N.seconds < 3)) continue; const told = x => Math.round(x / fine), had = k in old; if (!had || (less ? v < old[k] : v > old[k])) bests[k] = v; beat[k] = had && (less ? told(v) < told(old[k]) : told(v) > told(old[k])); } // a best that reads the same as the old one is kept but not announced
       const worth = k => N[k] !== null && N[k] >= NUMBERS[k][1], far = (m, fine = n0) => unit === 'ft' ? `${fine(m * 3.28084)} ft` : `${fine(m)} m`, L = [], say = (k, text) => { if (L.length < 3) L.push([beat[k] ? text + '. Your best here.' : text + '.', !!beat[k]]); }; // three at most, the rarest first
       if (worth('tube')) say('tube', `${n1(N.tube)} s in the tube`); if (N.lip !== null && N.lip < 5) say('lip', `Closest to the lip ${far(N.lip, n1)}`); if (N.along !== null) { if (worth('along')) say('along', `${far(N.along)} along the wave`); } else if (worth('metres')) say('metres', unit === 'ft' ? `${n0(N.metres * 3.28084)} feet` : `${n0(N.metres)} metres`); if (worth('flight')) say('flight', `${n0(N.flight)} seconds in the air`);
-      all[key()] = bests; try { shop()?.setItem(KEEP, JSON.stringify(all)); } catch { /* not remembered */ }
+      all[key()] = { ...all[key()], ...bests }; try { shop()?.setItem(KEEP, JSON.stringify(all)); } catch { /* not remembered */ }
       return done = { lines: L.map(x => x[0]), isBest: L.map(x => x[1]), small: `${some(n0(N.seconds), 'second')} ${where()}${why}.`, bests, numbers: N };
     }
   };

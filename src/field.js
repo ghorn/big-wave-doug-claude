@@ -172,7 +172,8 @@ export class WaveField {
     o.tau = tau; o.te = te; o.open = open; o.along = along; o.xr = K.zero; o.cap = cap; o.late = late; o.shift = this.C * w.tu * (Math.min(te + T_PRE, 0) + (tau - te)); return o;
   }
   // When this slice breaks (tau) and how far past the end of the reef it is (open), and no more: for spray and mist, which ask along a whole wave.
-  when(w, z, t, o = {}) { const K = w.at.z === z ? w.at : placed(w, z) || this.locate(w, z); o.tau = (t - w.T - K.xr / this.C) / w.tu; o.open = K.open; return o; }
+  place(w, z) { return w.at.z === z ? w.at : placed(w, z) || this.locate(w, z); } // what of it stays: xr and open. The next place may take its room, so copy them
+  when(w, z, t, o = {}) { const K = this.place(w, z); o.tau = (t - w.T - K.xr / this.C) / w.tu; o.open = K.open; return o; }
   // Its second half: how high the slice stands and how fast its water goes. o: what moment() made of the same w, z and t.
   build(w, z, t, o) {
     const b = this.def, K = w.at.z === z ? w.at : placed(w, z) || this.locate(w, z), { tau, te, lag, cap, late, open } = o, { wedge } = K;
@@ -388,6 +389,9 @@ export class WaveField {
     }
     return out;
   }
+  // The two questions of contactMany() that need no more than heights, for whoever scans the water for a crest or looks for a roof: the topmost surface at each point, into the place of y in out and nothing else; and the lowest roof over a point, Infinity in the open.
+  tops(points, t, out, count) { for (let i = 0; i < count; i++) { const n = this.cross(points[i * 3], points[i * 3 + 2], t, 2); out[i * CONTACT.stride] = hits[underOf(hits, n, Infinity, -1)].y; } return out; }
+  roofAt(x, y, z, t) { const n = this.cross(x, z, t, 2), r = roofOf(hits, n, y); return r < 0 ? Infinity : hits[r].y; }
   // The water at any point: velocity u v w and turbulence (rms, m/s), depth below the surface above it, and bed, the height of the sea floor there.
   // In the air (above the water, or inside the barrel) air is true, velocities are 0 and depth is minus the height above the water below. o.brief: air, depth and bed are all that is wanted, and the velocities stay 0.
   water(x, y, z, t, o = {}) {

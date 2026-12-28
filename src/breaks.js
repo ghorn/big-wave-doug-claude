@@ -17,7 +17,7 @@ export const BREAKS = {
   teahupoo: {
     name: "Teahupo'o", place: 'Tahiti · left · coral slab', sec: ['teahupoo-a', 'teahupoo-b'],
     dir: -1, angle: 33, back: 0.55, peakWidth: 14, reach: 150, channel: 22, trail: 5, wrap: 0.0016, lead: [75, 150], seaward: 12,
-    crowd: [1.1, 0.8, 0.6], billows: { size: 0.09, cell: 0.32, roll: 0.9 }, scale: 12.5, period: 15, setSize: 4, setDepth: 0.22, jitter: 0.10, hollow: 0.55, wind: 4,
+    crowd: [1.1, 0.8, 0.6, 0, 0.6], billows: { size: 0.09, cell: 0.32, roll: 0.9 }, scale: 12.5, period: 15, setSize: 4, setDepth: 0.22, jitter: 0.10, hollow: 0.55, wind: 4,
     chop: { knots: [4, 20], light: [0, 0.24, 0.12, 0.072], windy: [0, 0.45, 0.28, 0.14], face: 0.4 }, leak: 0.0045, foamLife: 11, bed: 6.8, swash: 0.15, fringe: [0.10, 1.3, 0.55], glass: 1, curtain: 0.6, burst: 0.9,
     water: { deep: [0.002, 0.020, 0.032], scatter: [0.005, 0.082, 0.100], absorb: [0.42, 0.065, 0.060], murk: 0.02 },
     sky: { sunAz: 352, sunEl: 44, zenith: [0.045, 0.15, 0.42], horizon: [0.18, 0.33, 0.60], sun: [1.0, 0.95, 0.86], haze: 0.15, cloud: 0.4, land: 'tahiti' }, // where the sun stands at five past ten, solar time, in the middle of May: over the land, on the face
@@ -26,14 +26,14 @@ export const BREAKS = {
     name: 'Pipeline', place: "O'ahu · left and right · limestone reef", sec: ['pipeline-a', 'pipeline-b'],
     dir: -1, angle: 38, back: 0.9, peakWidth: 10, reach: 165, channel: 20, wrap: 0.0004, seaward: 45,
     billows: { size: 0.15, cell: 0.3, roll: 1 }, scale: 10.5, period: 14, setSize: 5, setDepth: 0.28, jitter: 0.14, hollow: 0.5, wind: 9,
-    chop: { knots: [9, 20], light: [0, 0.28, 0.155, 0.09], windy: [0, 0.5, 0.32, 0.15], face: 0.55 }, boils: [[5, -10, 2.6, 0.16], [-1, -16, 2, 0.12]], foamLife: 6.5, bed: 4.3, swash: 0.8, beach: [140, -0.6, 0.37], curtain: 1, veil: 1, crowd: [1.12, 1.6, 0.3], fringe: [0.12, 1.5, 0.7], // see docs/SPIT.md
+    chop: { knots: [9, 20], light: [0, 0.28, 0.155, 0.09], windy: [0, 0.5, 0.32, 0.15], face: 0.55 }, boils: [[5, -10, 2.6, 0.16], [-1, -16, 2, 0.12]], foamLife: 14, lies: 1, bed: 4.3, swash: 0.8, beach: [140, -0.6, 0.37], curtain: 1, veil: 1, crowd: [1.12, 1.6, 0.3, 0, 0.6], fringe: [0.12, 1.5, 0.7], // see docs/SPIT.md
     water: { deep: [0.003, 0.022, 0.040], scatter: [0.014, 0.145, 0.185], absorb: [0.46, 0.09, 0.07], murk: 0.06 },
     sky: { sunAz: 106, sunEl: 17, zenith: [0.050, 0.155, 0.42], horizon: [0.235, 0.375, 0.58], sun: [1.0, 0.86, 0.65], haze: 0.16, cloud: 0.34, dim: [0.72, 0.75, 0.80], land: 'oahu' }, // ten to four, solar time, in late December: the sun stands in the south-west, along the beach, 17 degrees high. In winter it never stands out at sea here
   },
   mavericks: {
     name: 'Mavericks', place: 'California · right · deep reef', sec: ['mavericks-a', 'mavericks-b'],
     dir: 1, angle: 44, back: 0.8, peakWidth: 16, reach: 200, channel: 45, wrap: 0.0009, seaward: 60,
-    crowd: [1.35, 0.55], billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9 }, scale: 24, period: 18, setSize: 3, setDepth: 0.25, jitter: 0.12, hollow: 0.4, wind: 6, veil: 0.85, plume: { size: 0.6, dense: 1 },
+    crowd: [1.35, 0.55, 0.5, 0, 0.8], billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9 }, scale: 24, period: 18, setSize: 3, setDepth: 0.25, jitter: 0.12, hollow: 0.4, wind: 6, veil: 0.85, plume: { size: 0.6, dense: 1 },
     surge: { hold: 8, speed: 8.5, last: 56, edge: 100 },
     ledge: [0.38, -3.8, 0.6], slab: { foam: 0.05, torn: 0.4, streaks: 0.42, dark: 0.3 }, // see src/slab.js; fitted to film, see docs/KINDS.md
     chop: { knots: [6, 20], light: [0, 0.33, 0.15, 0.10], windy: [0, 0.62, 0.35, 0.16], face: 1.05 },
@@ -46,7 +46,7 @@ export const BREAKS = {
     // About 18 m crest to trough at 100%, 26 m at the top of the size slider: the largest wave ever measured there.
     // Usually ridden left, away from the cliff and lighthouse (+z here). The right is there too, but it closes out sooner.
     dir: -1, angle: 47, back: 0.7, peakWidth: 40, reach: 250, channel: 58, wrap: 0.0009, seaward: 90, wedge: 0.33, wedgeWidth: 150,
-    plume: { size: 1 }, crowd: [1.3, 0.6], billows: { size: 0.2, cell: 0.36, life: 0.6, run: 0.45, keep: 1, burst: 0.3, foot: 0.06 }, scale: 29.5, period: 17, setSize: 3, setDepth: 0.25, jitter: 0.10, hollow: 0.35, wind: 10,
+    plume: { size: 1 }, crowd: [1.3, 0.6, 0.5, 0, 0.9], billows: { size: 0.2, cell: 0.36, life: 0.6, run: 0.45, keep: 1, burst: 0.3, foot: 0.06 }, scale: 29.5, period: 17, setSize: 3, setDepth: 0.25, jitter: 0.10, hollow: 0.35, wind: 10,
     surge: { hold: 8, speed: 10, last: 58, edge: 1e4 },
     chop: { knots: [2, 10], light: [0.5, 0.33, 0.15, 0.10], windy: [0.6, 0.62, 0.35, 0.16], face: 1, calm: 0.75, fine: 3 },
     shelf: { mark: 0.6, share: 0.5, windy: 1, height: [1, 2.5], width: [10, 25], skew: 0.8 }, foamLife: 22, bed: 15, swash: 1, fringe: [0.12, 1, 0.7], leak: 0.15, // the lip falls in pieces and shuts little in: docs/SPIT.md
@@ -57,16 +57,16 @@ export const BREAKS = {
     name: 'Jaws', place: 'Maui \u00b7 right and left \u00b7 deep reef', hidden: true, sec: ['jaws-a', 'jaws-b'],
     // Right and left from one top. back: the left falls away at 58 degrees, as the 12, 15 and 18 m lines do on that side (57 to 61). reach: 200 yards to the end of the right (Maui Now, 13 October 2012), where those lines turn a corner. seaward: depth for depth down the ridge, where 30 m lie 300 m further out
     dir: 1, angle: 44, back: 1.7, peakWidth: 24, reach: 183, channel: 40, wrap: 0.0010, seaward: 300,
-    crowd: [1.2, 0.55, 0.3], billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9 }, scale: 25, period: 17, setSize: 4, setDepth: 0.25, jitter: 0.11, hollow: 0.5, wind: 8, veil: 0.85, plume: { size: 0.6, dense: 1 },
+    crowd: [1.2, 0.55, 0.5, 0, 0.8], billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9 }, scale: 25, period: 17, setSize: 4, setDepth: 0.25, jitter: 0.11, hollow: 0.5, wind: 8, veil: 0.85, plume: { size: 0.6, dense: 1 },
     surge: { hold: 8, speed: 9, last: 50, edge: 1e4 },
     chop: { knots: [6, 20], light: [0, 0.33, 0.15, 0.10], windy: [0, 0.62, 0.35, 0.16], face: 1.05 }, foamLife: 7, bed: 13, swash: 1, beach: [700, 0, 0], leak: 0.02, fringe: [0.15, 0.7, 0.5],
     water: { deep: [0.002, 0.020, 0.036], scatter: [0.008, 0.095, 0.120], absorb: [0.43, 0.075, 0.065], murk: 0.04 },
     sky: { sunAz: 347, sunEl: 34, zenith: [0.050, 0.155, 0.42], horizon: [0.22, 0.36, 0.58], sun: [1.0, 0.92, 0.78], haze: 0.18, cloud: 0.38, land: 'maui' }, // half past nine in the morning, solar time, in the middle of January: over the cliff, on the face
   },
-  waimea: { // The sea bed, the shore, the hills and the reef line are Waimea's own; the wave on it is a stand-in, with Mavericks' sections, until it has been worked out
-    name: 'Waimea Bay', place: "O'ahu \u00b7 right \u00b7 off the point", hidden: true, sec: ['mavericks-a', 'mavericks-b'],
+  waimea: { // The ground: docs/WAIMEA.md. The wave: docs/WAIMEA-WAVE.md
+    name: 'Waimea Bay', place: "O'ahu \u00b7 right \u00b7 off the point", hidden: true, sec: ['waimea-a', 'waimea-b'],
     dir: 1, angle: 32, back: 0.8, peakWidth: 16, reach: 125, channel: 40, wrap: 0.0006, seaward: 90, // reach: the reef ends 125 m from the peak, and beside it lie 15 m of water over sand
-    crowd: [1.35, 0.8], billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9 }, scale: 20, period: 16, setSize: 4, setDepth: 0.25, jitter: 0.12, hollow: 0.2, wind: 8, veil: 0.8, plume: { size: 0.5, dense: 1 },
+    crowd: [1.35, 0.8, 0.5, 0, 0.8], billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9 }, scale: 21, period: 16, setSize: 4, setDepth: 0.25, jitter: 0.12, hollow: 0.3, wind: 8, veil: 0.8, plume: { size: 0.5, dense: 1 },
     surge: { hold: 8, speed: 9, last: 45, edge: 110 },
     chop: { knots: [8, 20], light: [0, 0.32, 0.16, 0.10], windy: [0, 0.58, 0.34, 0.16], face: 0.95 }, foamLife: 7, bed: 11, swash: 1, beach: [500, 2.5, -2.5], leak: 0.02, fringe: [0.15, 0.7, 0.5],
     water: { deep: [0.002, 0.020, 0.037], scatter: [0.010, 0.110, 0.140], absorb: [0.44, 0.080, 0.067], murk: 0.05 },
@@ -77,7 +77,7 @@ export const BREAKS = {
     dir: 1, angle: 54, back: 2, peakWidth: 12, reach: 300, channel: 40, wrap: 0.0004, seaward: 120, most: 59, easy: true, spill: 0.9, // back: past the point it breaks later and later, as the water there is deeper. most: degrees, the largest peel angle: flatter still, and a wave of the slider's shortest period would break on while twenty more come in. easy: a soft wave: how rides start on it, and on which board, see EASY where the game looks for starts // reef line and angle: the 3 m line of the USGS map, 54 degrees for the first 180 m and 32 further in, within 11 m; seaward: depth for depth on that slope, 1 in 45
     crowd: [0.42, 1, 1, 1], billows: { size: 0.2, cell: 0.42, life: 0.6, run: 0.3, keep: 1, burst: -0.7, foot: 0.03 }, scale: 4.4, period: 14, setSize: 5, setDepth: 0.22, jitter: 0.12, hollow: 0.2, wind: 4,
     surge: { hold: 8, speed: 4.4, last: 20, edge: 1e4 },
-    chop: { knots: [4, 18], light: [0, 0.10, 0.06, 0.04], windy: [0.1, 0.26, 0.18, 0.10], face: 0.5 }, foamLife: 8, bed: 3.1, swash: 0.6, beach: [150, 0.75, 0.95], fringe: [0.08, 1.2, 0.5],
+    chop: { knots: [4, 18], light: [0, 0.10, 0.06, 0.04], windy: [0.1, 0.26, 0.18, 0.10], face: 0.5 }, foamLife: 8, bed: 3.1, swash: 0.6, beach: [150, 0.75, 0.95], fringe: [0.12, 0.9, 0.7],
     water: { deep: [0.013, 0.039, 0.039], scatter: [0.020, 0.080, 0.060], absorb: [0.48, 0.12, 0.17], murk: 0.16 },
     sky: { sunAz: 176, sunEl: 35, zenith: [0.060, 0.155, 0.36], horizon: [0.24, 0.36, 0.52], sun: [1.0, 0.92, 0.78], haze: 0.3, cloud: 0.3, land: 'pillar' }, // about ten in the morning, solar time, at the end of October
   },

@@ -44,14 +44,16 @@ export const KINDS = {
     { key: 'closeout', name: 'Bowl shuts', share: [0.05, 0.08, 0.12], big: [0.3, 1.6], set: 1, size: [1, 1.3], angle: [3, 8], at: [-20, 10], reach: 210, hollow: [0.1, 0.4] },
     { key: 'small', name: 'Small one between sets', share: [0.10, 0.09, 0.09], set: -1, size: [0.45, 0.65], angle: [42, 52], at: [-15, 20], reach: 130, hollow: [-0.4, -0.1] },
   ] },
-  waimea: { swell: [335, 318, 300], kinds: [ // a stand-in, like the wave
-    { key: 'peak', name: 'Drop and shoulder', angle: [30, 35], at: [-12, 12] },
+  waimea: { swell: [345, 321, 306], kinds: [ // 10, 50 and 90% of the hours with 4 m of swell and more at the Waimea buoy (NDBC 51201, 2017 to 2024)
+    { key: 'peak', name: 'Drop and shoulder', angle: [29, 35], at: [-12, 12] },
+    { key: 'steep', name: 'Late drop over the ledge', share: [0.10, 0.18, 0.22], set: 1, size: [1, 1.2], angle: [27, 32], at: [-10, 8], hollow: [0.2, 0.45] },
+    { key: 'closeout', name: 'The bay closes out', share: [0.01, 0.015, 0.02], big: [0, 14], set: 1, size: [1.15, 1.3], angle: [2, 7], at: [-20, 10], reach: 300, hollow: [0, 0.3] }, // the 16 m line runs level across the bay: only waves of some 16 m of face reach it
     { key: 'small', name: 'Smaller, on the inside', share: [0.30, 0.25, 0.12], set: -1, size: [0.55, 0.8], angle: [32, 40], at: [-15, 20], out: [30, 60], hollow: [-0.35, 0] },
   ] },
   steamer: { swell: [300, 280, 225], kinds: [ // north-west swell bends in round the point, west comes straight, south-west is the summer's. No closeouts. Shares, sizes and lengths are chosen
     { key: 'point', name: 'Point wall', angle: [52, 56], out: [18, 30], fast: [165, 195], after: 0.45 },
     { key: 'mellow', name: 'Fat and slow', share: [0.25, 0.20, 0.30], size: [0.8, 1], angle: [55, 59], out: [18, 30], at: [-10, 25], fast: [170, 200], after: 0.5, hollow: [-0.3, -0.1] },
-    { key: 'steep', name: 'Steeper section inside', share: [0.10, 0.15, 0.08], size: [0.95, 1.15], angle: [50, 54], fast: [130, 165], after: 0.45, hollow: [0.15, 0.35] },
+    { key: 'steep', name: 'Steeper section inside', share: [0.10, 0.15, 0.08], size: [0.95, 1.15], angle: [50, 54], fast: [130, 165], after: 0.45, hollow: [0.5, 0.75] },
     { key: 'small', name: 'Small one between sets', share: [0.10, 0.10, 0.12], set: -1, size: [0.55, 0.75], angle: [52, 57], at: [0, 40], fast: [170, 200], after: 0.5, reach: 260, hollow: [-0.3, -0.1] },
   ] },
 

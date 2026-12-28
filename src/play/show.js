@@ -5,7 +5,17 @@ const CUT = 0.8, LEAST = 2.5, MOST = 11, TRIES = 4; // s before the end that it 
 const calm = kind => ({ roll: 0, fore: 0, crouch: 0.4, twist: 0, hip: 0, wingYaw: 0, wingTilt: 0, sheet: kind === 'wing' ? 0.6 : 0, action: 0, look: null, line: kind === 'surf' ? 0 : null, assist: { G: 1, B: 1, H: 1, S: 0.6 } });
 // Three ways to look at him, all close: low in front of him with the wave behind, beside him, and from over the shoulder of the wave. dir: the way he rides along the wave. The numbers are metres toward the shore, up, and along.
 const VIEWS = [{ eye: [5.5, 1.5, 6.5], to: [4.6, 1.2, 4.2] }, { eye: [8, 2.6, 0.5], to: [7, 2.2, 3.5] }, { eye: [3, 3.4, 10], to: [4, 2.4, 7] }];
+// With the hand wing: from the side the wind comes from, from ahead of him to abeam, for there the sail stands behind him and never in front. from, to: radians round him from his nose; up: metres.
+
+const CLEAR = [{ from: 0.85, to: 1.35, up: 1.2 }, { from: 1.9, to: 1.4, up: 1.6 }, { from: 1.1, to: 1.6, up: 0.9 }];
+function beside(n, k, pose, wave, aspect) {
+  const V = CLEAR[n % CLEAR.length], c = pose.rider.com, g = pose.wing.p, q = pose.board.q, nose = Math.atan2(2 * (q[0] * q[2] - q[3] * q[1]), 1 - 2 * (q[1] * q[1] + q[2] * q[2])), M = (wave.keep || {}), off = M.n === n ? Math.atan2(Math.sin(nose - M.nose), Math.cos(nose - M.nose)) : 9;
+  if (Math.abs(off) > 1) { M.n = n; M.nose = nose; M.side = (g[2] - c[2]) * Math.cos(nose) - (g[0] - c[0]) * Math.sin(nose) > 0 ? -1 : 1; } else M.nose += 0.03 * off; // his nose swings with every wave, the eye does not
+  const a = M.nose + M.side * (V.from + (V.to - V.from) * k), d = 6.8, eye = [c[0] + d * Math.cos(a), c[1] + V.up, c[2] + d * Math.sin(a)], least = wave.near?.(eye[0], eye[2]); if (least !== undefined && Number.isFinite(least)) eye[1] = Math.max(eye[1], least);
+  return { eye, target: [c[0], c[1] + 0.25, c[2]], fov: aspect < 1 ? 58 : 38 };
+}
 export function lookAt(n, share, pose, wave, aspect) {
+  if (pose.wing) return beside(n, Math.min(1, Math.max(0, share)), pose, wave, aspect);
   const V = VIEWS[n % VIEWS.length], c = pose.rider.com, k = Math.min(1, Math.max(0, share)), at = V.eye.map((v, i) => v + (V.to[i] - v) * k), eye = [c[0] + at[0], c[1] + at[1], c[2] + wave.dir * at[2]], least = wave.near?.(eye[0], eye[2]); if (Number.isFinite(least)) eye[1] = Math.max(eye[1], least);
   return { eye, target: [c[0], c[1] + 0.1, c[2]], fov: aspect < 1 ? 58 : 38 };
 }

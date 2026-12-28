@@ -202,5 +202,5 @@ EVENLY(evenly2,fine)
 vec4 ripAt(sampler2D s,vec2 p,vec2 px,vec2 py,vec3 k,vec4 mean){vec4 r=vec4(0);for(int m=0;m<2;m++){float w=m==0?k.y:k.z,n=k.x+float(m);if(w<.03)continue;vec2 d=vec2(exp2(-n),1),q=p*d,a=px*d,b=py*d;r+=w*(hexAll(s,vec2(uRr.x*q.x+uRr.y*q.y-uRr.z,uRr.x*q.y-uRr.y*q.x+${f(SHIFT)}*n),vec2(uRr.x*a.x+uRr.y*a.y,uRr.x*a.y-uRr.y*a.x),vec2(uRr.x*b.x+uRr.y*b.y,uRr.x*b.y-uRr.y*b.x),mean)-mean);}return r+mean;}
 ${SPILL_GLSL}float relDense(vec3 k){return exp2(-k.x)*(k.y*k.y+.5*k.z*k.z);} // how much flatter slopes along the water are for it
 // Old foam on a clean face: a few lacy patches, no longer up the face than across. fk: as the foam's scale. f: noise
-float faceFoam(vec2 uv,vec2 ux,vec2 uy,float fk,vec3 k,float b,float D){float p=evenly(uFoam,uv*fk*.55+.07*b,ux*fk*.55,uy*fk*.55,FOAM,k,true).b,l=0.;if(p+.3*D>.52)l=evenly2(uFoam,uv*fk*2.3,ux*fk*2.3,uy*fk*2.3,FOAM,k,true).r;return ss(.56,.78,p*(.55+.6*b)+.3*D)*ss(.38,.72,l+.25*D);}
+float faceFoam(vec2 uv,vec2 ux,vec2 uy,float fk,vec3 k,float b,float D){float p=evenly(uFoam,uv*fk*.55+.07*b,ux*fk*.55,uy*fk*.55,FOAM,k,true).b,l=0.,q=p*(.55+.6*b)+.3*D;if(q>.56&&p+.3*D>.52)l=evenly2(uFoam,uv*fk*2.3,ux*fk*2.3,uy*fk*2.3,FOAM,k,true).r;return ss(.56,.78,q)*ss(.38,.72,l+.25*D);} // up to q = .56 it is 0 whatever the second read says
 `;

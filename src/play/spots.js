@@ -28,7 +28,7 @@ export class Scout {
     this.f = field; const s = field.s || {}, d = field.def || {}; this.size = ok(d.scale, 2) * ok(s.size, 1); this.period = ok(s.period, ok(d.period, 10)); this.reach = ok(d.reach, 120); this.open = !!field.open; this.easy = !!d.easy; this.most = d.easy ? EASY.most : LEAD.most; this.guess = Math.sqrt(g * this.size); this.seen = { waves: 0, tries: 0, wave: false }; this.tu = Math.sqrt(this.size / g); this.asked = 0;
   }
   // A row of n points along x at one z and time. top: highest sheet; otherwise the lowest sheet, with any roof over it.
-  row(x0, dx, n, z, t, top) { for (let i = 0; i < n; i++) { points[3 * i] = x0 + dx * i; points[3 * i + 1] = top ? 1e3 : -1e3; points[3 * i + 2] = z; } this.asked += n; this.f.contactMany(points, t, out, n, 0.5, flow); return out; }
+  row(x0, dx, n, z, t, top) { for (let i = 0; i < n; i++) { points[3 * i] = x0 + dx * i; points[3 * i + 1] = top ? 1e3 : -1e3; points[3 * i + 2] = z; } this.asked += n; if (top && this.f.tops) return this.f.tops(points, t, out, n); /* whoever asks for the top reads heights alone */ this.f.contactMany(points, t, out, n, 0.5, flow); return out; }
   height(x, z, t) { this.row(x, 0, 1, z, t, true); return out[CONTACT.y]; }
   // The highest water near x: the crest of the wave that is there.
   crest(x, z, t, half, step) {

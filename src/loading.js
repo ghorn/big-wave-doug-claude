@@ -40,7 +40,8 @@ class Wait {
   look(now) { if (!this.fetching || !this.open || this.bad) return; const s = now - this.last; if (s > QUIET) { this.note = navigator.onLine ? `Nothing has come for ${Math.round(s / 1000)} s` : 'You are offline'; this.show(); } }
   show() { if (this.box) draw(this.box, this); else strip.show(); }
 }
-function draw(box, w) {
+let waits = 0;
+function draw(box, w) { box.dataset.wait = w.number ||= ++waits; // which wait it is: each has a bar of its own
   const part = w.plan.part, p = Math.floor(100 * part + 1e-9), [text, bar, foot] = box.parts ||= fill(box); if (text.textContent !== w.text) text.textContent = w.text; box.classList.toggle('bad', !!w.bad);
   bar.setAttribute('aria-valuenow', p); bar.setAttribute('aria-valuetext', `${p}%. ${w.text}`); bar.firstElementChild.style.transform = `scaleX(${part.toFixed(4)})`; const [note, much, again] = foot.children; if (note.textContent !== w.note) note.textContent = w.note; much.textContent = p + '%'; again.hidden = !(w.again && (w.bad || w.note)); again.onclick = () => w.again?.();
 }

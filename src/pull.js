@@ -2,8 +2,8 @@
 import { BYTES } from './sizes.js';
 // One file, with what has come of it told as it comes: tick(bytes so far, bytes of the whole). signal: to give up. The size is known beforehand; what the server says can be the size it was packed to for the way.
 export async function pull(url, { tick, signal } = {}) {
-  const r = await fetch(url, { signal }), name = new URL(url).pathname.split('/').pop(); if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`); if (!tick || !r.body?.getReader) return r.arrayBuffer();
-  const all = BYTES['data/' + name] || 0, parts = [], from = r.body.getReader(); let n = 0; tick(0, all); for (;;) { const { done, value } = await from.read(); if (done) break; parts.push(value); n += value.length; tick(n, all); }
+  const name = new URL(url).pathname.split('/').pop(), all = BYTES['data/' + name] || 0; tick?.(0, all); const r = await fetch(url, { signal }); if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`); if (!tick || !r.body?.getReader) return r.arrayBuffer();
+  const parts = [], from = r.body.getReader(); let n = 0; for (;;) { const { done, value } = await from.read(); if (done) break; parts.push(value); n += value.length; tick(n, all); }
   const out = new Uint8Array(n); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out.buffer;
 }
 // Several files as one: tick for each of them, told together. names: files of data/, whose sizes are known before the first byte.

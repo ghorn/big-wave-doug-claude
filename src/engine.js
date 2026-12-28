@@ -12,7 +12,9 @@ export const QUALITY = {
 };
 const CELLS = 32, SPRAY = [[0.12, 0.1, 0], [0.3, 0.5, 1], [0.22, 0.9, 2], [0.2, 0.2, 3]]; // cells along a wave; kinds of spray: share of the particles, number in SPRAY_VS, which span of time (sprayJobs). The last is the mist of the veil, for breaks that have one (src/spindrift.js)
 const LATER = { crowd: [CROWD_VS, CROWD_FS], mist: [MIST_VS, MIST_FS] }; // the splash and the spit: the first picture does without them
-const DIVE = { brief: true };
+// Which sides of the view (six bits) a box lies beyond with all of its corners. 0: some of it may be seen.
+const beyond = (vp, x0, x1, y0, y1, z0, z1) => { let out = 63; for (let c = 0; c < 8 && out; c++) { const x = c & 1 ? x1 : x0, y = c & 2 ? y1 : y0, z = c & 4 ? z1 : z0, X = vp[0] * x + vp[4] * y + vp[8] * z + vp[12], Y = vp[1] * x + vp[5] * y + vp[9] * z + vp[13], Z = vp[2] * x + vp[6] * y + vp[10] * z + vp[14], W = vp[3] * x + vp[7] * y + vp[11] * z + vp[15]; out &= +(X < -W) | +(X > W) << 1 | +(Y < -W) << 2 | +(Y > W) << 3 | +(Z < -W) << 4 | +(Z > W) << 5; } return out; };
+const DIVE = { brief: true }, edges = new WeakMap(); // edges: see sprayRuns()
 export class WaveEngine {
   // Without the atlas (null) this starts all that does not need it, so that programs compile while it loads. begin(atlas) does the rest.
   constructor(canvas, atlas, opts = {}) {
@@ -145,7 +147,7 @@ export class WaveEngine {
   // How far each part of the section (CUTS) reaches from the crest, in L, in every slice: least and most of both sections in use, with a margin for blends beyond them.
   spans() {
     const F = this.field, id = F.ia + ',' + F.ib; if (this.spansOf === id) return this.spanData; this.spansOf = id; const D = F.atlas.data, S = F.atlas.stride, N = CUTS.length - 1, o = this.spanData = new Float32Array(ROWS * N * 2);
-    for (let r = 0, k = 0; r < ROWS; r++) for (let p = 0; p < N; p++, k += 2) { let lo = 1e9, hi = -1e9; for (let c = Math.max(0, CUTS[p]), e = Math.min(COLS - 1, CUTS[p + 1]); c <= e; c++) { const i = (r * WIDTH + c) * CH, a = D[F.ia * S + i], b = D[F.ib * S + i], m = 0.2 * Math.abs(a - b); lo = Math.min(lo, a - m, b - m); hi = Math.max(hi, a + m, b + m); } o[k] = lo; o[k + 1] = hi; } return o;
+    for (let r = 0, k = 0; r < ROWS; r++) for (let p = 0; p < N; p++, k += 2) { let lo = 1e9, hi = -1e9; for (let c = Math.max(0, CUTS[p]), e = Math.min(COLS - 1, CUTS[p + 1]); c <= e; c++) { const i = (r * WIDTH + c) * CH, a = D[F.ia * S + i], b = D[F.ib * S + i], m = 0.2 * Math.abs(a - b); lo = Math.min(lo, a - m, b - m); hi = Math.max(hi, a + m, b + m); } o[k] = lo; o[k + 1] = hi; } o.lo = Math.min(...o); o.hi = Math.max(...o); return o;
   }
   // Runs of indices for the parts of the alongshore blocks whose bounding box can touch the view, and the rows they need (runs.rows).
   visible(wv, m, t, vp, zc, inner, last, first) {
@@ -153,21 +155,25 @@ export class WaveEngine {
     const late = 0.4 + AGO / wv.tu, slack = 0.35 * L + F.R.top + (F.billows ? F.billows.size * L : 0) + 4 * F.C * AGO, B9 = this.blocks ||= Array.from({ length: GROUPS }, () => ({ lo: new Float64Array(N), hi: new Float64Array(N) }));
     for (let i = 0; i < GROUPS; i++) { const b = B9[i], q0 = 2 * i, c0 = C[q0], c1 = C[q0 + 1], c2 = C[q0 + 2]; let r = 1e9, f = -1e9, t0 = 1e9, t1 = -1e9, a0 = 0, a1 = 0, r1 = -1e9, f0 = 1e9; // what all parts of a block share
       for (let q = q0; q < q0 + 3; q++) { const b = 0.5 * (C[q] + B[q]), a = 0.5 * (C[q] + A[q]); r = Math.min(r, b); r1 = Math.max(r1, b); f = Math.max(f, a); f0 = Math.min(f0, a); t0 = Math.min(t0, C[n + q]); t1 = Math.max(t1, C[n + q]); a0 = Math.min(a0, C[2 * n + q]); a1 = Math.max(a1, C[2 * n + q]); }
-      b.r = r; b.r1 = r1; b.f = f; b.f0 = f0; b.a0 = a0; b.a1 = a1; b.pad = slack + Math.abs(c0 + c2 - 2 * c1); b.c = Math.min(c0, c1, c2); b.d = Math.max(c0, c1, c2); const { lo, hi } = b; lo.fill(1e9); hi.fill(-1e9);
+      b.r = r; b.r1 = r1; b.f = f; b.f0 = f0; b.a0 = a0; b.a1 = a1; b.pad = slack + Math.abs(c0 + c2 - 2 * c1); b.c = Math.min(c0, c1, c2); b.d = Math.max(c0, c1, c2); // First the whole block, as far as any moment of the section could reach: most of the wave is beside the picture, and then its parts need no look.
+      { const sea = last ? Math.min(r, b.c) - S.SEA : r, x0 = Math.min(b.c + L * X.lo + a0, f0, sea) - b.pad, x1 = Math.max(b.d + L * X.hi + a1 + b.pad, r1 + b.pad, (first ? f + 9000 : f) + 1.5 * L + F.C * AGO); if (b.out = !this.boxes && !!beyond(vp, x0, x1, dn, up, Z[q0], Z[q0 + 2])) continue; }
+      const { lo, hi } = b; lo.fill(1e9); hi.fill(-1e9);
       for (let k = Math.max(0, Math.floor(rowOf(t0 - late, wv.td))), e = Math.min(ROWS - 1, Math.ceil(rowOf(t1 + late, wv.td))); k <= e; k++) for (let p = 0, o = k * N * 2; p < N; p++, o += 2) { if (X[o] < lo[p]) lo[p] = X[o]; if (X[o + 1] > hi[p]) hi[p] = X[o + 1]; } }
     for (let p = 0; p < N; p++) { let run = null;
-      for (let i = 0; i < GROUPS; i++) { const g = G[i].parts[p], z0 = Z[2 * i], z1 = Z[2 * i + 2], b = B9[i], { r, r1, f, f0, pad } = b, lo = b.lo[p], hi = b.hi[p]; let out = 63;
+      for (let i = 0; i < GROUPS; i++) { if (B9[i].out) { run = null; continue; } const g = G[i].parts[p], z0 = Z[2 * i], z1 = Z[2 * i + 2], b = B9[i], { r, r1, f, f0, pad } = b, lo = b.lo[p], hi = b.hi[p];
         let x0 = b.c + L * lo + b.a0 - pad, x1 = b.d + L * hi + b.a1 + pad; if (p < 2) { x0 = Math.max(x0, r - pad); x1 = Math.max(x1, r1 + pad); } if (p > N - 3) { x0 = Math.min(x0, f0 - pad); x1 = Math.min(x1, f + pad); } // no strip leaves its share of the water
         if (!p) x0 = (last ? Math.min(r, b.c) - S.SEA : r) - pad; if (p === N - 1) x1 = (first ? f + 9000 : f) + 1.5 * L + F.C * AGO;
-        for (let c = 0; c < 8 && out; c++) { const x = c & 1 ? x1 : x0, y = c & 2 ? up : dn, z = c & 4 ? z1 : z0, X = vp[0] * x + vp[4] * y + vp[8] * z + vp[12], Y = vp[1] * x + vp[5] * y + vp[9] * z + vp[13], Z = vp[2] * x + vp[6] * y + vp[10] * z + vp[14], W = vp[3] * x + vp[7] * y + vp[11] * z + vp[15]; out &= +(X < -W) | +(X > W) << 1 | +(Y < -W) << 2 | +(Y > W) << 3 | +(Z < -W) << 4 | +(Z > W) << 5; }
+        const out = beyond(vp, x0, x1, dn, up, z0, z1);
         if (this.boxes) this.boxes.push([x0, dn, z0, x1, up, z1, !out]); // debug hook: src/debug.js shows them
         if (out) { run = null; continue; } seen[i] = 1; if (run) run.n += g.n; else runs.push(run = { start: g.start, n: g.n, rim: p === RIM }); } }
     runs.rows = []; for (let i = 0; i < GROUPS; i++) if (seen[i]) { if (seen[i - 1]) runs.rows.at(-1)[1] = G[i].r1; else runs.rows.push([G[i].r0, G[i].r1]); } return runs;
   }
   // Alongshore cells where one kind of spray can be in the air. Times are in units of the wave's own clock, matching SPRAY_VS.
   sprayRuns(wv, t, from, to, cells) {
-    const F = this.field, runs = [], o = {}; let run = null; const tau = c => { F.when(wv, wv.zp + wv.reach * 1.05 * (2 * c / cells - 1), t, o); return [o.tau, o.open]; }; let a = tau(0);
-    for (let c = 0; c < cells; c++) { const m = tau(c + 0.5), d = tau(c + 1), lo = Math.min(a[0], m[0], d[0]) - 0.3, hi = Math.max(a[0], m[0], d[0]) + 0.3, op = Math.min(a[1], m[1], d[1]); a = d; if (hi < from || lo > to || op > 0.44) run = null; else if (run) run[1]++; else runs.push(run = [c, 1]); }
+    const F = this.field, runs = []; let run = null, had = edges.get(wv), K = had?.[cells]; if (!K || K.F !== F || K.C !== F.C) { // the places stand still: how far out the wave breaks there (xr) and how far past the end of the reef it is (open) stay
+      K = { F, C: F.C, xr: new Float64Array(2 * cells + 1), open: new Float64Array(2 * cells + 1) }; for (let q = 0; q <= 2 * cells; q++) { const k = F.place(wv, wv.zp + wv.reach * 1.05 * (2 * (q / 2) / cells - 1)); K.xr[q] = k.xr; K.open[q] = k.open; } if (had) had[cells] = K; else edges.set(wv, { [cells]: K }); }
+    const { xr, open } = K, C = F.C, tau = q => (t - wv.T - xr[q] / C) / wv.tu; let a = tau(0);
+    for (let c = 0; c < cells; c++) { const q = 2 * c, m = tau(q + 1), d = tau(q + 2), lo = Math.min(a, m, d) - 0.3, hi = Math.max(a, m, d) + 0.3, op = Math.min(open[q], open[q + 1], open[q + 2]); a = d; if (hi < from || lo > to || op > 0.44) run = null; else if (run) run[1]++; else runs.push(run = [c, 1]); }
     return runs;
   }
   // A key of src/places.js shows open water: field is then an OpenSea, which answers contact(), contactMany(), water() and the rest as a WaveField does.

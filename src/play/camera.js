@@ -24,9 +24,9 @@ export class PlayCamera {
   }
   use(field) { this.field = field; }
   // Highest water at (x, z), and whether a point has air around it.
-  top(x, z, t) { const p = this.pt; p[0] = x; p[1] = 1e3; p[2] = z; this.field.contactMany(p, t, this.out, 1); return this.out[0]; }
+  top(x, z, t) { const p = this.pt; p[0] = x; p[1] = 1e3; p[2] = z; if (this.field.tops) return this.field.tops(p, t, this.out, 1)[0]; this.field.contactMany(p, t, this.out, 1); return this.out[0]; }
   clear(x, y, z, t, room = CLEAR) {
-    const w = this.field.water(x, y, z, t, this.W); if (!w.air || -w.depth < room) return false; const p = this.pt; p[0] = x; p[1] = y; p[2] = z; this.field.contactMany(p, t, this.out, 1, 0); const roof = this.out[CONTACT.roof]; if (roof > y && (roof - y < ROOF || !this.tubed && roof < 1e3)) return false; // under the lip only with him, or the next moment it falls between them
+    const w = this.field.water(x, y, z, t, this.W); if (!w.air || -w.depth < room) return false; let roof; if (this.field.roofAt) roof = this.field.roofAt(x, y, z, t); else { const p = this.pt; p[0] = x; p[1] = y; p[2] = z; this.field.contactMany(p, t, this.out, 1, 0); roof = this.out[CONTACT.roof]; } if (roof > y && (roof - y < ROOF || !this.tubed && roof < 1e3)) return false; // under the lip only with him, or the next moment it falls between them
     return y - this.field.bottom(x, z) > 0.8;
   }
   // The longest share of the arm, from the rider's head outward, that stays in the air. The steps are some 14 cm, because a falling lip is thin.

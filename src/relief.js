@@ -152,10 +152,15 @@ const f = x => { const s = String(+x.toFixed(8)); return /[.e]/.test(s) ? s : s 
 // The GPU's side. relHex: value and slopes, no clamping, as the tile is stored in floating point. In a vertex shader give the level of detail; in a fragment shader the gradients.
 export const RELIEF_GLSL = `
 uniform highp sampler2D uRel;uniform vec4 uRl[2],uRs,uRph;uniform vec4 uRc; // rows of the two layers; slides, height, tear mean; phases of the groups; slope limits
-vec2 relAt(ivec2 c){c.x=((c.x%${HEX.wrap})+${HEX.wrap})%${HEX.wrap};uint n=(uint(c.x)*1597334677u)^(uint(c.y)*3812015801u);n=(n^(n>>15u))*2246822519u;n^=n>>13u;return vec2(n&65535u,n>>16u)/65536.;}
+vec2 relAt(ivec2 c){c.x-=${HEX.wrap}*int(floor((float(c.x)+.5)/${HEX.wrap}.));uint n=(uint(c.x)*1597334677u)^(uint(c.y)*3812015801u);n=(n^(n>>15u))*2246822519u;n^=n>>13u;return vec2(n&65535u,n>>16u)/65536.;}
 vec2 relUv(int i,vec2 p,float n){p.x*=exp2(-n);return vec2(dot(uRl[i].xy,p)-uRs[i],dot(uRl[i].zw,p)+${f(SHIFT)}*n);}
 vec3 relCopies(float v){float n=floor(v),F=1.57079633*ss(0.,1.,v-n);return vec3(n,cos(F),sin(F));} // number of the first copy, shares of it and the next
-vec2 relSize(vec2 p){vec4 s=${G4(3)}*sin(${G4(0)}*p.x+${G4(1)}*p.y+uRph);return ${f(LEVEL)}+vec2(s.x+s.y,s.z+s.w);} // groups
+#ifdef BENT
+vec4 waves4(vec4 x){x=fract(x*.15915494)-.5;x*=16.*abs(x)-8.;return x*(.775+.225*abs(x));} // sin() to a thousandth, for a third of its price on a phone
+#else
+#define waves4 sin
+#endif
+vec2 relSize(vec2 p){vec4 s=${G4(3)}*waves4(${G4(0)}*p.x+${G4(1)}*p.y+uRph);return ${f(LEVEL)}+vec2(s.x+s.y,s.z+s.w);} // groups
 #define REL_HEX(READ,LEAST) highp vec2 k=${f(HEX.cells)}*vec2(p.x-.57735027*p.y,1.15470054*p.y),i=floor(k),f=k-i;ivec2 c=ivec2(i);bool up=f.x+f.y<1.;vec2 u=up?f:f-1.,v=f-vec2(1,0),q=f-vec2(0,1);vec3 w=max(1.-2.*vec3(dot(u,u)+u.x*u.y,dot(v,v)+v.x*v.y,dot(q,q)+q.x*q.y),0.);w=max(w*w-LEAST,0.);vec4 r=vec4(0);vec2 o;if(w.x>0.){o=p+relAt(c+(up?ivec2(0):ivec2(1)));r+=w.x*READ;}if(w.y>0.){o=p+relAt(c+ivec2(1,0));r+=w.y*READ;}if(w.z>0.){o=p+relAt(c+ivec2(0,1));r+=w.z*READ;}return r/length(w);
 `;
 export const RELIEF_VS = `${RELIEF_GLSL}
@@ -175,13 +180,17 @@ float spillAt(vec2 p){float w=0.;if(p.x<uSn.y||p.x>uSn.z)return w; // white() of
 export const RELIEF_FS = `${RELIEF_GLSL}
 #ifdef BENT
 vec4 relG(vec2 p,vec2 dx,vec2 dy){REL_HEX(textureGrad(uRel,o,dx,dy),.07)}
-vec3 lightCopies(float v){float n=floor(v),F=1.57079633*ss(.4,.6,v-n);return vec3(n,cos(F),sin(F));} // for the light alone the copies, and the hexagons above, are mixed over a shorter stretch, so that most pixels read one
+vec3 lightCopies(float v){float n=floor(v),w=ss(.4,.6,v-n);vec2 q=vec2(1.-w,w),e=q*q;return vec3(n,q*(1.57079633+e*(-.64596+e*.07516)));} // for the light alone the copies, and the hexagons above, are mixed over a shorter stretch, so that most pixels read one
 #else
 vec4 relG(vec2 p,vec2 dx,vec2 dy){REL_HEX(textureGrad(uRel,o,dx,dy),0.)}
 #define lightCopies relCopies
 #endif
 vec4 relShade(vec2 p,vec2 px,vec2 py,vec4 g){vec2 e=relSize(p)*g.xy;vec3 k=lightCopies(g.w);vec4 r=vec4(0);
- for(int i=0;i<4;i++){int l=i>>1,m=i&1;float s=(l==0?e.x:e.y)*(m==0?k.y:k.z),n=k.x+float(m);if(s<=.003)continue;vec2 d=uRl[l].xz*exp2(-n),b=uRl[l].yw;vec4 v=relG(relUv(l,p,n),d*px.x+b*px.y,d*py.x+b*py.y);r.z+=s*v.x;r.xy+=s*${f(SEAT.size)}*vec2(dot(d,v.yz),dot(b,v.yz));if(l==0)r.w+=(v.w+uRs.w)*s;}
+ for(int i=0;i<4;i++){int l=i>>1,m=i&1;float s=(l==0?e.x:e.y)*(m==0?k.y:k.z),n=k.x+float(m);
+#ifdef BENT
+  s-=.025; // a copy or layer this weak is not worth a read
+#endif
+  if(s<=.003)continue;vec2 d=uRl[l].xz*exp2(-n),b=uRl[l].yw;vec4 v=relG(relUv(l,p,n),d*px.x+b*px.y,d*py.x+b*py.y);r.z+=s*v.x;r.xy+=s*${f(SEAT.size)}*vec2(dot(d,v.yz),dot(b,v.yz));if(l==0)r.w+=(v.w+uRs.w)*s;}
  float n=.12*(g.x+g.y),l=sqrt(r.z*r.z+n*n)+1e-6;r.xy*=1.-.5*g.z*(1.-r.z/l);return r;}
 // Any texture laid over water (label along x, z along y; both in tiles) in the copies of src/relief.js, so that squeezed water does not draw it out. at: turns that into where to read, k: relCopies()
 #define EVENLY(name,read) vec4 name(sampler2D s,vec2 p,vec2 dx,vec2 dy,vec4 mean,vec3 k,bool turn){vec4 r=vec4(0);for(int m=0;m<2;m++){float w=m==0?k.y:k.z,n=k.x+float(m);if(w<.03)continue;vec2 d=vec2(exp2(-n),1);vec2 q=p*d,a=dx*d,b=dy*d;r+=w*(turn?read(s,q.yx+vec2(${f(SHIFT)}*n,0),a.yx,b.yx,mean):read(s,q+vec2(0,${f(SHIFT)}*n),a,b,mean))-w*mean;}return r+mean;}

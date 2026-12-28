@@ -1,5 +1,5 @@
 // The debug views on open water (src/debug.js has those of a breaking wave). Everything shown is what OpenSea and wind() answer, or what the GPU drew: nothing is worked out a second way. docs/DEBUG.md.
-import { CONTACT, FLOW } from './field.js'; import { windOf } from './windviz.js'; import { gaze } from './seacam.js'; import { SeaSkin } from './skin.js'; import { VIEW_GLSL } from './gust.js'; import { SKY_VS } from './shaders.js'; import { OPEN_VS } from './open.glsl.js'; import { nearer } from './draw.js';
+import { CONTACT, FLOW } from './field.js'; import { windOf } from './windviz.js'; import { gaze } from './seacam.js'; import { SeaSkin } from './skin.js'; import { VIEW_GLSL } from './gust.js'; import { SKY_VS } from './shaders.js'; import { OPEN_VS } from './open.glsl.js'; import { nearer, ease } from './draw.js';
 import { edges, probeAt, INK, BEYOND, RAMP, WIRE_FS } from './debug.js'; // these two files know each other: nothing here may use debug.js before it is called
 export const SEA_VIEWS = ['surface', 'slice', 'air', 'gusts', 'wires', 'probe'];
 const STEPS = [0.05, 0.1, 0.2, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 100, 200], up = v => STEPS.find(q => q >= v * 0.999) || 200, down = v => STEPS.findLast(q => q <= v * 1.001) || 0.05, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
@@ -26,9 +26,9 @@ export const gustColour = (g, top) => Math.abs(g) > top ? BEYOND[+(g > 0)] : RAM
 export function seaFrame(V, e, t, cam, vp) {
   const F = e.field, D = e.debug, on = V.on, o = V.o; if (F.s !== V.s) V.stamp++; V.s = F.s; if (V.pin && V.pin.of !== F.key) V.pin = V.pin.of ? null : { ...V.pin, of: F.key }; if (V.first) { const p = V.first; V.first = null; V.tap(t, ...p); }
   if (on.wires) meshLines(V, e, cam);
-  const g = gaze(cam), cell = up(g.d / 15), c = Math.cos(F.head), s = Math.sin(F.head), ia = Math.round((g.x * c + g.z * s) / cell), ib = Math.round((g.z * c - g.x * s) / cell), key = ['sea', t, V.stamp, cell, ia, ib].join();
+  const g = gaze(cam), want = up(g.d / 15), cell = V.net = V.net && want < 2.1 * V.net && want > 0.45 * V.net ? V.net : want, c = Math.cos(F.head), s = Math.sin(F.head), fa = (g.x * c + g.z * s) / cell, fb = (g.z * c - g.x * s) / cell, ia = Math.round(fa), ib = Math.round(fb), key = ['sea', t, V.stamp, cell, ia, ib].join();
   if (key !== V.key) { // while time stands still nothing is worked out again
-    V.key = key; V.V = [0, 0, 0]; const T = seaScales(F), k = { F, D, t, c, s, cell, ia, ib, V: V.V, max: T.water, gust: T.gust, at: (a, b) => [a * c - b * s, a * s + b * c] }, long = o.long ?? 1; V.max = T.water; V.gustTop = T.gust; V.ref = null;
+    V.key = key; V.V = [0, 0, 0]; const T = seaScales(F), k = { F, D, t, c, s, cell, ia, ib, fa, fb, V: V.V, max: T.water, gust: T.gust, at: (a, b) => [a * c - b * s, a * s + b * c] }, long = o.long ?? 1; V.max = T.water; V.gustTop = T.gust; V.ref = null;
     V.sea = k; k.sw = long * down(1.5 * cell / T.water); k.sa = long * down(2 * cell / Math.max(1, F.s.ms + T.gust));
     if (on.surface) surface(V, k); if (on.slice) slice(V, k); if (on.air) air(V, k); if (on.probe) probe(V, k);
   }
@@ -38,7 +38,7 @@ const batch = (V, k, name, o) => V.begin({ ...k, D: k.D, s: k.sw }, name, { widt
 function surface(V, k) {
   const { F, t } = k, b = batch(V, k, 'v:surface'), nx = 25, nz = 21, n = nx * nz, P = new Float64Array(n * 3), C = new Float64Array(n * CONTACT.stride), E = new Float64Array(n * FLOW.stride); k.over = k.top = 0;
   for (let j = 0, i = 0; j < nz; j++) for (let q = 0; q < nx; q++, i++) { const [x, z] = k.at((k.ia + q - 12) * k.cell, (k.ib + j - 10) * k.cell); P[i * 3] = x; P[i * 3 + 1] = 1e3; P[i * 3 + 2] = z; }
-  F.contactMany(P, t, C, n, 0, E); for (let i = 0; i < n; i++) { const o = i * CONTACT.stride; V.put(b, 'water', k, P[i * 3], C[o + CONTACT.y], P[i * 3 + 2], C[o + CONTACT.u], C[o + CONTACT.v], E[i * FLOW.stride + FLOW.w]); }
+  F.contactMany(P, t, C, n, 0, E); for (let i = 0; i < n; i++) { const o = i * CONTACT.stride; V.put(b, 'water', k, P[i * 3], C[o + CONTACT.y], P[i * 3 + 2], C[o + CONTACT.u], C[o + CONTACT.v], E[i * FLOW.stride + FLOW.w], ease((12.5 - Math.abs(k.ia + i % nx - 12 - k.fa)) / 2.5) * ease((10.5 - Math.abs(k.ib + (i / nx | 0) - 10 - k.fb)) / 2.5)); }
   V.notes.surface = { n: b.n, over: k.over, top: k.top };
 }
 function blow(k, b, x, y, z, u, v, w) { const g = gustIn(k.F, [u, v, w], y); b.arrow(x, y, z, u, v, w, gustColour(g, k.gust)); if (Math.abs(g) > k.gust) k.past++; k.lo = Math.min(k.lo, g); k.hi = Math.max(k.hi, g); }

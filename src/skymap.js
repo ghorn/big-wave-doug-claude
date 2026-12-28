@@ -4,7 +4,7 @@ export class SkyMap {
   constructor(e) { this.e = e; this.at = 0; this.t = NaN; this.now = this.next = null; this.part = -1; this.old = 0; this.dirty = true; }
   make(n) { const gl = this.e.gl, r = this.e.target(n, n, false); gl.bindTexture(gl.TEXTURE_2D, r.t); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return { ...r, at: 0 }; }
   drop(r) { if (r) { this.e.gl.deleteTexture(r.t); this.e.gl.deleteFramebuffer(r.f); } }
-  draw(r, from, to) { const e = this.e, gl = e.gl, P = e.programs.clouds; gl.useProgram(P.p); e.sky(P.u, 0); gl.uniform1f(P.u.uDrift, r.at); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, from, r.w, to - from); e.pass(P, r); gl.disable(gl.SCISSOR_TEST); }
+  draw(r, from, to) { const e = this.e, gl = e.gl, P = e.programs.clouds; gl.useProgram(P.p); e.sky(P.u, 0, true); gl.uniform1f(P.u.uDrift, r.at); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, from, r.w, to - from); e.pass(P, r); gl.disable(gl.SCISSOR_TEST); }
   // Before the frame is drawn. Its own clock: a jump in the game's time must not throw the clouds about.
   step(t) {
     const n = SIZE[this.e.q.name] || SIZE.medium, dt = t - this.t; this.t = t; if (dt > 0) this.at += Math.min(dt, 0.1) * RATE;

@@ -10,7 +10,7 @@ export const lightOf = hour => hour === 'sunset' ? 1.38 : hour === 'late' ? 1.12
 // What changes of a sky. At sunset a closed sky opens a little and the haze thins: otherwise there would be none to see. An open sea has no coast to measure from, the sun goes down ahead and to the side.
 export function skyAt(key, sky, hour) {
   const h = HOURS.find(h => h[0] === hour); if (!h || !h[2]) return null; const el = h[2], k = hour === 'sunset' ? 1 : 0.6, open = Math.min(sky.cloud, 0.36), blue = [0.095, 0.135, 0.265];
-  return { sunAz: WHERE[key] ? alongWave(key, el) : 150, sunEl: el, cloud: sky.cloud + (open - sky.cloud) * k, haze: sky.haze + (Math.min(sky.haze, 0.30) - sky.haze) * k, zenith: sky.zenith.map((v, i) => (v + (blue[i] - v) * 0.7 * k) * (1 - 0.35 * k)), horizon: sky.horizon.map(v => v * (1 - 0.30 * k)), sun: [1, 0.93, 0.80] };
+  return { sunAz: WHERE[key] ? alongWave(key, el) : 150, sunEl: el, cloud: sky.cloud + (open - sky.cloud) * k, haze: sky.haze + (Math.min(sky.haze, 0.30) - sky.haze) * k, zenith: sky.zenith.map((v, i) => (v + (blue[i] - v) * 0.7 * k) * (1 - 0.35 * k)), horizon: sky.horizon.map(v => v * (1 - 0.30 * k)), sun: [1, 0.93, 0.80], dim: sky.dim?.map(v => v + (1 - v) * k) };
 }
 const kept = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 // Gives the engine its hour and keeps it on this device. ?hour=sunset for one visit only.

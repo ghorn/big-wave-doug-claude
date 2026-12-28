@@ -20,6 +20,13 @@ export class Batch { // a growing list of marks in one flat array
   line(ax, ay, az, bx, by, bz, c, width) { this.mark(ax, ay, az, bx, by, bz, c, 0, width); }
   dot(x, y, z, c, width) { this.mark(x, y, z, x, y, z, c, 0, width); }
 }
+export const ease = v => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
+// Heights that are followed without their shaking: a place on the water goes up and down with the wave, but not with every lump that runs under it. It knows where each is going, so on a steadily rising face it does not lag. The first look, a pause, a jump in time and a step to another sheet of water give the plain answer.
+export class Steady {
+  constructor(n) { this.y = new Float64Array(n).fill(NaN); this.v = new Float64Array(n); this.id = new Float64Array(n); this.t = NaN; this.dt = 0; }
+  at(t) { const d = t - this.t; this.dt = d > 0 && d < 0.12 ? d : 0; if (t !== this.t && !this.dt) this.y.fill(NaN); this.t = t; return this; } // once a frame, before the heights
+  of(i, id, y, far) { const was = this.y[i], dt = this.dt; if (!dt) { if (was !== was || this.id[i] !== id) { this.y[i] = y; this.v[i] = 0; this.id[i] = id; } return this.y[i]; } const go = was + this.v[i] * dt, r = y - go; if (was !== was || this.id[i] !== id || Math.abs(r) > far) { this.y[i] = y; this.v[i] = 0; this.id[i] = id; return y; } const k = 1 - Math.exp(-dt / 0.045), g = k * k / (2 - k); this.v[i] += g * r / dt; return this.y[i] = go + k * r; }
+}
 const MARK_VS = `#version 300 es
 precision highp float;layout(location=0)in vec4 aA;layout(location=1)in vec4 aB;layout(location=2)in vec4 aC; // ax ay az bx | by bz r g | b a kind width
 uniform mat4 uVP;uniform vec4 uPx;uniform vec3 uLim; // half canvas in pixels, pixels per CSS pixel, focal length in pixels | least and greatest thickness, depth of the eye

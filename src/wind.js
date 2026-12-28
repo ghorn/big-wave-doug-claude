@@ -1,7 +1,7 @@
 // The air. One pure function wind(x, y, z, t, out) shared by a wing, a sail, spray and the sea surface: out[0..2] = air velocity in m/s along +x (shoreward), +y (up), +z (right, facing shore).
 // Three layers: a log profile over a rough sea, gusts that travel downwind, and the way a big wave moves the air. docs/WIND.md explains each and says what is left out.
 // Works with no wave (field = null). Keeps no state: the same arguments always give the same air. A field must be set up before makeWind(); a wind made before the last field.set() throws when asked.
-import { BILLOW_TOP, BILLOW_FROM } from './billows.js';
+import { BILLOW_TOP, BILLOW_FROM, ROLL_TOP } from './billows.js';
 import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, T_POST, POST_K } from './layout.js';
 import { G, smooth } from './field.js'; import { gains } from './rough.js'; import { slowModes, NSLOW } from './gust.js'; import { rises, relief, beside } from './relief.js'; import { along, jet } from './spit.js';
 export const KNOT = 0.514444, KAPPA = 0.4, CHARNOCK = 0.011;
@@ -126,7 +126,7 @@ export function makeWind(settings = {}, field = null) {
   // that is about as close as the closest one has a say, weighted by distance. Taking only the closest would make the air jump where two parts of the surface are equally far, as in a tube.
   function skin(x, y, z, t, V, w, j) {
     const F = field, L = w.L, reach = 0.13 * L, high = swell + (w.shelf ? w.shelf.A : 0), // the most that any bump can move this wave's surface
-       base = j.xr + j.shift + L * F.fetch(META, j.row, j, 0), slack = Math.abs(j.away) + L * Math.abs(j.lag), top = F.chop(x, z, t), lumps = j.billow ? j.billow * BILLOW_TOP * L + j.roll * Math.max(0, j.yc + 0.1 * L) : 0, far = j.fx + L * Math.max(j.lead + 0.12, j.roll ? 0.52 : 0) + slack; if (y > 1.25 * L * j.amp + reach + 3 * rough + lumps) return; // lumps: how far those of the whitewater can move a column, as in WaveField.layers(); far: there are none beyond, src/billows.js
+       base = j.xr + j.shift + L * F.fetch(META, j.row, j, 0), slack = Math.abs(j.away) + L * Math.abs(j.lag), top = F.chop(x, z, t), lumps = j.billow ? j.billow * BILLOW_TOP * L + j.roll * Math.max(0, ROLL_TOP * j.yc + 0.1 * L) : 0, far = j.fx + L * Math.max(j.lead + 0.12, j.roll ? 0.58 : 0) + slack; if (y > 1.25 * L * j.amp + reach + 3 * rough + lumps) return; // lumps: how far those of the whitewater can move a column, as in WaveField.layers(); far: there are none beyond, src/billows.js
     const x0 = Math.max(j.rear, base + j.away + L * F.fetch(0, j.row, j, 0)), x1 = Math.min(j.front, base + j.away + L * F.fetch(COLS - 1, j.row, j, 0)), edge = smooth(reach, L, x - x0) * smooth(reach, L, x1 - x) * smooth(0, 0.3, j.life); if (!edge) return; // the pull goes with the wave
     // Rule out blocks of columns that cannot matter: roughly how far each block's middle is, less how far its columns can be from there.
     const D = F.atlas.data, S = F.atlas.stride, r0 = Math.floor(j.row), f = j.row - r0, w0 = (1 - j.m) * (1 - f), w1 = (1 - j.m) * f, w2 = j.m * (1 - f), w3 = j.m * f, a = F.ia * S + r0 * WIDTH * CH, b = F.ib * S + r0 * WIDTH * CH, row = WIDTH * CH, Ra = air.a.reach, Rb = air.b.reach, H = L * j.amp, ry = top - y, rag = F.ragged(w, j, z); let near = Infinity;

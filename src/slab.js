@@ -30,10 +30,14 @@ export const SLAB_VS = `
 // In WATER_FS, before the ripples are used: ripples that the water has stretched up the face. They sit on the label, so they climb with the water and go over with it. Dark marks a few metres long with gaps between, not combed lines.
 // Flat water has no streaks, but its troughs are darker: seen from near the water that is what shows of a chop.
 export const SLAB_FACE = `
- float streak=0.;if(uSl.z>0.){sl*=1.+2.5*ss(CREST,CREST-12.,vS.x)+2.5*ss(150.,180.,vS.x);streak=uSl.z*far*calm*((d2.b-.5)*.9+(d1.b-.5)*.7)*.35;
-  if(vS.x>CREST-8.&&vS.x<190.&&vS.z>-4.){float a=uSl.z*ss(-4.,-1.,vS.z)*ss(CREST-8.,CREST+4.,vS.x)*(1.-ss(150.,180.,vS.x));vec2 w=vec2(d2.x-.5,d1.b-.5),q=vec2(uv.y*.052+uv.x*.007+.10*w.x,uv.x*.0165+.05*w.y);float slow=.65*vQ.w+.35*vUV.w-.45;
+ float streak=0.;if(uSl.z>0.){float flat1=max(ss(CREST,CREST-12.,vS.x)+ss(150.,180.,vS.x),ss(CAVE-10.,CAVE+4.,vS.x)*ss(.72,.95,Nw.y));
+  if(flat1>0.){ // flat water: short waves of 6 down to .3 m with sharp crests, not the drawn-out marks of the face
+   vec3 a=vec3(d1.xy-.5,d1.b-.5);a.xy*=4.5*max(.3,1.+3.*a.z);float near=IF_RIPPLES?exp(-dist/(3.*uM.z)):0.;if(near>.03){vec4 b=textureGrad(uRip,mat2(.8,.6,-.6,.8)*r2*3.75,mat2(.8,.6,-.6,.8)*r2x*3.75,mat2(.8,.6,-.6,.8)*r2y*3.75);a.xy+=near*3.*max(.3,1.+3.*(b.z-.5))*(mat2(.8,-.6,.6,.8)*(b.xy-.5));}
+   sl=mix(sl,sl*.5+vec2(uRr.x*a.x-uRr.y*a.y,uRr.y*a.x+uRr.x*a.y)/max(length(uRr.xy),1e-6)*far*calm*air.x,flat1);}
+  sl/=sqrt(1.+dot(sl,sl)*2.);/* steeper ones hide behind the next, and mirror the water at their foot: hard green spots */streak=uSl.z*far*calm*((d2.b-.5)*.9+(d1.b-.5)*.7)*.3;
+  if(vS.x>CREST-8.&&vS.x<190.&&vS.z>-4.){float a=uSl.z*(1.-.7*flat1)*ss(-4.,-1.,vS.z)*ss(CREST-8.,CREST+4.,vS.x)*(1.-ss(150.,180.,vS.x));vec2 w=vec2(d2.x-.5,d1.b-.5),q=vec2(uv.y*.052+uv.x*.007+.10*w.x,uv.x*.0165+.05*w.y);float slow=.65*vQ.w+.35*vUV.w-.45;
   vec4 A=textureGrad(uDet,q,ux.yx*vec2(.052,.0165)+ux.xy*vec2(.007,0),uy.yx*vec2(.052,.0165)+uy.xy*vec2(.007,0));float m=ss(.40,.66,A.b+.45*slow);sl.y+=a*((A.x-.5)*1.2);sl.x+=a*(A.y-.5)*.5;streak+=a*((.35-m)*1.05+slow*.8);}}
- float roof=uSl.w*ss(TIP-1.,TIP+4.,vS.x)*(1.-ss(CAVE-4.,CAVE+16.,vS.x))*ss(-.3,.4,vS.z),shade=uSl.w*ss(.0,.42,vS.w)*ss(-3.,-.4,vS.z)*ss(CREST-2.,CREST+10.,vS.x);
+ float roof=min(.9,2.*uSl.w)*ss(TIP-1.,TIP+4.,vS.x)*(1.-ss(CAVE-4.,CAVE+16.,vS.x))*ss(-.3,.4,vS.z),shade=uSl.w*ss(.0,.42,vS.w)*ss(-3.,-.4,vS.z)*ss(CREST-2.,CREST+10.,vS.x);
 `;
 // In WATER_FS, once the foam of the lip is known: a solid soft white with lumps, and an outline that fades into the mist. lb: slope and height of those lumps.
 // Their place is z and how far down the outside of the lip (y - x), so they are never drawn out into creases as marks tied to the water are. They still fall with it: two copies take turns, each carried along at the speed of the water here for a second or so while it is seen, and starting afresh while it is not. Divided by the length of their weights, so the lumps do not go flat while both are seen.
@@ -43,5 +47,5 @@ export const SLAB_LIP = `
   if(vF.y>.02){float on=ss(.05,.4,vF.y),h=0.,run=t*3.132/sqrt(uM.z);vec2 g=vec2(0),wp=.25*(d2.xy-.5);vec3 q=vec3(0);float n2=0.;
    for(int i=0;i<2;i++){float ph=fract(run+.5*float(i)),w=1.-abs(2.*ph-1.),k=floor(run+.5*float(i));vec2 r=P+wp+vec2(0,uM.z*(.9+max(vS.z,0.))*(ph-.5))+vec2(7.3,3.1)*mod(k,64.)+5.*float(i);
     vec4 a=textureGrad(uBil,r*.071,px*.071,py*.071),b=textureGrad(uBil,mat2(.8,.6,-.6,.8)*r*.23,px*.23,py*.23);n2+=w*w;q+=w*vec3((a.xy-.5)*3.2+mat2(.8,-.6,.6,.8)*(b.xy-.5)*2.4,a.z*.6+b.z*.4-.555);}
-   q/=sqrt(n2);q.xy*=1.15;h=.555+q.z*1.4;lb=vec3(q.xy*vec2(1,-1)*on,mix(1.,ss(.05,.85,h),on));foam=max(foam,.97*ss(.30,.60,vF.y+(vS.x>TIP?1.1:.45)*(h-.55)));}}
+   q/=sqrt(n2);q.xy*=1.15;h=.555+q.z*1.4;on*=.3+.7*ss(.35,.65,.5*vQ.w+.5*vUV.w);/* rough in places, a hard clean sheet between them */lb=vec3(q.xy*vec2(1,-1)*on,mix(1.,.45+.55*ss(.05,.85,h),on));foam=max(foam,.97*ss(.30,.60,vF.y+(vS.x>TIP?1.1:.45)*(h-.55)));}}
 `;

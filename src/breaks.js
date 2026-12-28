@@ -35,11 +35,11 @@ export const BREAKS = {
     dir: 1, angle: 44, back: 0.8, peakWidth: 16, reach: 200, channel: 45, wrap: 0.0009, seaward: 60,
     crowd: [1.35, 0.55], billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9 }, scale: 24, period: 18, setSize: 3, setDepth: 0.25, jitter: 0.12, hollow: 0.4, wind: 6, plume: { size: 0.6, dense: 1 },
     surge: { hold: 8, speed: 8.5, last: 56, edge: 100 },
-    ledge: [0.38, -3.8, 0.6], slab: { foam: 0.05, torn: 0.4, streaks: 0.42, dark: 0.85 }, // see src/slab.js; fitted to film, see docs/KINDS.md
+    ledge: [0.38, -3.8, 0.6], slab: { foam: 0.05, torn: 0.4, streaks: 0.42, dark: 0.3 }, // see src/slab.js; fitted to film, see docs/KINDS.md
     chop: { knots: [6, 20], light: [0, 0.33, 0.15, 0.10], windy: [0, 0.62, 0.35, 0.16], face: 1.05 },
-    shelf: { mark: 1.11, share: 0.25, windy: 2, height: [0.6, 1.8], width: [10, 15], skew: 0.3 }, boils: [[22, 7, 3.2, 0.25], [36, -14, 2.6, 0.2]], foamLife: 11, bed: 9, swash: 1, leak: 0.06, fringe: [0.15, 0.7, 0.5],
-    water: { deep: [0.008, 0.017, 0.018], scatter: [0.020, 0.062, 0.053], absorb: [0.55, 0.20, 0.22], murk: 0.22 },
-    sky: { sunAz: 215, sunEl: 21, zenith: [0.195, 0.235, 0.30], horizon: [0.225, 0.27, 0.345], sun: [0.92, 0.92, 0.92], haze: 0.8, cloud: 0.72, land: 'pillar' },
+    shelf: { mark: 1.11, share: 0.25, windy: 2, height: [0.6, 1.8], width: [10, 15], skew: 0.3 }, boils: [[22, 7, 3.2, 0.25], [36, -14, 2.6, 0.2]], foamLife: 6.5, bed: 9, swash: 1, leak: 0.06, fringe: [0.15, 0.7, 0.5],
+    water: { deep: [0.036,0.052,0.060], scatter: [0.020, 0.062, 0.053], absorb: [0.55, 0.20, 0.22], murk: 0.22 },
+    sky: { sunAz: 215, sunEl: 21, zenith: [0.195, 0.235, 0.30], horizon: [0.225, 0.27, 0.345], sun: [0.92, 0.92, 0.92], haze: 0.8, cloud: 0.72, dim: [0.52,0.56,0.61], land: 'pillar' },
   },
   nazare: {
     name: 'Nazaré', place: 'Portugal · left · canyon peak', sec: ['nazare-a', 'nazare-b'],

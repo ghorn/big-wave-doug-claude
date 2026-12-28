@@ -17,7 +17,10 @@ export function heads(cell, seed, S, z, T) {
 }
 // The roller. Where the landed lip meets flat water the splash of the solved section comes late and low, so the water just ahead of the foot is lifted here towards the height of the crest: roll times that height at the full.
 // UP: clock units after the landing between which it rises, DOWN: between which it is let go, when the wave itself has fallen into the front. FROM, TO: where it begins and ends, in L ahead of the foot.
-const UP = [0.05, 0.75], DOWN = [1.9, 3.6], FROM = [-0.05, 0.09], TO = [0.2, 0.52];
+const UP = [0.05, 0.75], DOWN = [1.9, 3.6], FROM = [-0.05, 0.26], TO = [0.14, 0.58];
+// How high it gets at each place along the wave, as a share of the crest's height: level, then two waves of swing, turns per L, turns per clock unit, turns per wave. Without them its top is a table with a straight rim.
+const TOP = [1.02, 0.19, 3.1, -0.9, 1.9, 0.1, 7.9, 1.3, 0.7], topAt = (z, T, i) => TOP[0] + TOP[1] * Math.sin(TOP[2] * z + TOP[3] * T + TOP[4] * i) + TOP[5] * Math.sin(TOP[6] * z + TOP[7] * T + TOP[8] * i);
+export const ROLL_TOP = TOP[0] + TOP[1] + TOP[5]; // the highest it can get, in heights of the crest. The swing with time is the same along the whole wave at any instant, so it adds nothing to the slope (billowRoll.y); the speed of the water takes it from billow() itself, a moment later
 // Settings of a break that change how lively they are. life: a factor on LIFE. run: speed down the front, instead of RUN. keep: share of their strength that is left from 9 units after the landing on; it falls from 3. burst: how much stronger they are in the splash, up to 2 to 4 units after the landing. foot: how much further down and ahead they reach, in L, so that the foot of the wall moves with them.
 export const lively = b => [b?.life ?? 1, b?.run ?? RUN, b?.keep ?? 0.55, b?.burst ?? 0, b?.foot ?? 0];
 // How strong they are. The first part belongs to the slice (billowing(), kept on the joints object j), the second to the place in it.
@@ -31,7 +34,7 @@ export function billowing(field, w, j) {
 export function billow(field, w, j, c, x, y, z, t) {
   if (!j.billow || c > LM.tip && c < 142 || c < BILLOW_FROM) return 0; const L = w.L, ft = lively(field.billows)[4], d = (x - j.fx) / L, e = (y - j.fy) / L, A = ss(BILLOW_FROM, LM.crest + 6, c) * ss(0.01, 0.3, Math.sqrt(d * d + e * e)) * (c <= LM.tip ? 1 - ss(LM.crest - 4, LM.crest + 6, c) * (1 - j.shut) : ss(142, 147, c) * (1 - ss(j.lead - 0.3 + ft, j.lead + 0.12 + ft, d)) * ss(-0.12 - 0.5 * ft, 0.08 - 0.5 * ft, y / L));
   const R = j.roll && c > 142 ? j.roll * ss(142, 146, c) * ss(FROM[0], FROM[1], d) * (1 - ss(TO[0], TO[1], d)) : 0; if (!(A > 0) && !R) return 0;
-  const [life, run] = lively(field.billows), T = (t - w.T) / w.tu, h = heads(field.billows.cell, w.i + 7, (x - j.crest + j.yc - y) / L - (run - RUN / life) * T, z / L, T / life); return j.billow * Math.max(A, R) * L * h + R * Math.max(0, j.yc - y);
+  const [life, run] = lively(field.billows), T = (t - w.T) / w.tu, h = heads(field.billows.cell, w.i + 7, (x - j.crest + j.yc - y) / L - (run - RUN / life) * T, z / L, T / life); return j.billow * Math.max(A, R) * L * h + R * Math.max(0, j.yc * topAt(z / L, T, w.i + 7) - y);
 }
 const f = x => Number.isInteger(x) ? x + '.0' : String(x);
 // Line for line the same on the GPU.
@@ -52,9 +55,9 @@ vec3 billowHeads(float cell,int seed,float S,float z,float T){vec3 R=vec3(${f(-L
  return R;}
 vec3 billows(J j,float c,vec2 p,float z,vec2 t,float ago,float lead){billowRoll=vec2(0);float P=j.te-uV[1].z;if(uBw.x<=0.||P<=.05||c>TIP&&c<142.||c<CREST-12.||c>LAST)return vec3(0);
  float L=uW[1].y,B=uBw.x*(1.+uBy.x*(1.-ss(2.,4.,P)))*ss(.05,.6-.6*uBy.x,P)*(1.-(1.-uBx.z)*ss(3.,9.,P))*j.push*(1.-ss(.25,.75,j.open));if(B<=0.)return vec3(0);vec2 e=(p-vec2(j.crest+L*j.meta.z,L*j.amp*j.meta.w))/L;float A=ss(CREST-12.,CREST+6.,c)*ss(.01,.3,length(e));
- if(c<=TIP)A*=1.-ss(CREST-4.,CREST+6.,c)*(1.-ss(.6,1.4,P));else{A*=ss(142.,147.,c)*(1.-ss(lead-.3+uBy.y,lead+.12+uBy.y,e.x))*ss(-.12-.5*uBy.y,.08-.5*uBy.y,p.y/L);}float R=0.,Rs=0.;if(uBw.z>0.&&c>142.){float u=ss(${f(UP[0])},${f(UP[1])},P),n=1.-ss(${f(DOWN[0])},${f(DOWN[1])},P);billowRoll.y=u*n>1e-3?dsm(${f(UP[0])},${f(UP[1])},P)/u-dsm(${f(DOWN[0])},${f(DOWN[1])},P)/n:0.;R=uBw.z*u*n*j.push*(1.-ss(.25,.75,j.open))*ss(142.,146.,c);float a=ss(${f(FROM[0])},${f(FROM[1])},e.x),b=1.-ss(${f(TO[0])},${f(TO[1])},e.x),r=max(0.,j.amp*j.meta.y-p.y/L);
+ if(c<=TIP)A*=1.-ss(CREST-4.,CREST+6.,c)*(1.-ss(.6,1.4,P));else{A*=ss(142.,147.,c)*(1.-ss(lead-.3+uBy.y,lead+.12+uBy.y,e.x))*ss(-.12-.5*uBy.y,.08-.5*uBy.y,p.y/L);}float R=0.,Rs=0.,Rz=0.;if(uBw.z>0.&&c>142.){float u=ss(${f(UP[0])},${f(UP[1])},P),n=1.-ss(${f(DOWN[0])},${f(DOWN[1])},P);billowRoll.y=u*n>1e-3?dsm(${f(UP[0])},${f(UP[1])},P)/u-dsm(${f(DOWN[0])},${f(DOWN[1])},P)/n:0.;R=uBw.z*u*n*j.push*(1.-ss(.25,.75,j.open))*ss(142.,146.,c);float a=ss(${f(FROM[0])},${f(FROM[1])},e.x),b=1.-ss(${f(TO[0])},${f(TO[1])},e.x),hz=z/L,bT=uW[1].x/uW[1].z-ago,bi=float(int(uV[1].w)+7),s1=${f(TOP[2])}*hz+${f(TOP[3])}*bT+${f(TOP[4])}*bi,s2=${f(TOP[6])}*hz+${f(TOP[7])}*bT+${f(TOP[8])}*bi,yc=j.amp*j.meta.y,r=max(0.,yc*(${f(TOP[0])}+${f(TOP[1])}*sin(s1)+${f(TOP[5])}*sin(s2))-p.y/L);if(r>0.)Rz=R*a*b*yc*(${f(TOP[1] * TOP[2])}*cos(s1)+${f(TOP[5] * TOP[6])}*cos(s2));
   Rs=R*(r*t.x*(b*dsm(${f(FROM[0])},${f(FROM[1])},e.x)-a*dsm(${f(TO[0])},${f(TO[1])},e.x))-a*b*t.y);R*=a*b;A=max(A,R);R*=r;billowRoll=L*R*vec2(1,billowRoll.y);}if(A<=0.)return vec3(0);
- float bt=uW[1].x/uW[1].z-ago;vec3 h=billowHeads(uBw.y,int(uV[1].w)+7,(p.x-j.crest-p.y)/L+j.amp*j.meta.y-(uBx.y-${f(RUN)}/uBx.x)*bt,z/L,bt/uBx.x);return B*A*vec3(L*h.x,h.y*(t.x-t.y),h.z)+vec3(L*R,Rs,0);}
+ float bt=uW[1].x/uW[1].z-ago;vec3 h=billowHeads(uBw.y,int(uV[1].w)+7,(p.x-j.crest-p.y)/L+j.amp*j.meta.y-(uBx.y-${f(RUN)}/uBx.x)*bt,z/L,bt/uBx.x);return B*A*vec3(L*h.x,h.y*(t.x-t.y),h.z)+vec3(L*R,Rs,Rz);}
 vec3 billows(J j,float c,vec2 p,float z,vec2 t,float ago){return billows(j,c,p,z,t,ago,c>TIP?atlas1(META,j.row,j.m).y:0.);}
 vec3 billows(J j,float c,vec2 p,float z,vec2 t){return billows(j,c,p,z,t,0.);}
 `;

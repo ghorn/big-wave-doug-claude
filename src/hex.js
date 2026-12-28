@@ -22,7 +22,7 @@ export const MEAN = { half: 'vec4(.5)', foam: 'vec4(.439,.57,.474,.568)', billow
 // What the graphics options can leave out of the water's shaders (src/graphics.js): with NO_X defined, IF_X is false and the compiler drops what stands behind it.
 export const SWITCH_GLSL = ['FOAM', 'RIPPLES', 'RELIEF', 'BED', 'CAPS'].map(k => `\n#ifdef NO_${k}\n#define IF_${k} false\n#else\n#define IF_${k} true\n#endif`).join('') + '\n';
 export const HEX_GLSL = `
-vec2 hexAt(ivec2 c){c.x=((c.x%${HEX.wrap})+${HEX.wrap})%${HEX.wrap};uint n=(uint(c.x)*1597334677u)^(uint(c.y)*3812015801u);n=(n^(n>>15u))*2246822519u;n^=n>>13u;return vec2(n&65535u,n>>16u)/65536.;}
+vec2 hexAt(ivec2 c){c.x-=${HEX.wrap}*int(floor((float(c.x)+.5)/${HEX.wrap}.));uint n=(uint(c.x)*1597334677u)^(uint(c.y)*3812015801u);n=(n^(n>>15u))*2246822519u;n^=n>>13u;return vec2(n&65535u,n>>16u)/65536.;}
 vec4 hexAll(sampler2D s,highp vec2 p,vec2 dx,vec2 dy,vec4 mean){ // p in tiles, with its gradients, so it may stand in a branch
 #ifdef NO_HEX
  return textureGrad(s,p,dx,dy);
@@ -36,9 +36,13 @@ vec4 hexAll(sampler2D s,highp vec2 p,vec2 dx,vec2 dy,vec4 mean){ // p in tiles, 
 #endif
 }
 // For what is only seen. With BENT (LEAN in src/shaders.js) one read: the rows of the grid are bent instead, so that the eye does not find them. dx and dy leave the bend out, it draws the tile out by a third at most.
+// sway(): a sine to a thousandth, x in turns. The built-in one costs a phone as much as fourteen multiplications (docs/COST.md).
+#ifdef BENT
+vec4 sway(highp vec4 x){x=fract(x)-.5;x*=16.*abs(x)-8.;return x*(.775+.225*abs(x));}
+#endif
 vec4 hex(sampler2D s,highp vec2 p,vec2 dx,vec2 dy,vec4 mean){
 #if defined(BENT)&&!defined(NO_HEX)
- return textureGrad(s,p+.30*sin(p.yx*vec2(.83,1.07))+.07*sin(p.yx*vec2(2.3,-1.9)+1.),dx,dy);
+ vec4 b=sway(p.yxyx*vec4(.13209860,.17029579,.36605636,-.30239439)+vec4(0,0,.15915494,.15915494));return textureGrad(s,p+.30*b.xy+.07*b.zw,dx,dy);
 #else
  return hexAll(s,p,dx,dy,mean);
 #endif

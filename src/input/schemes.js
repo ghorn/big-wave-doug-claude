@@ -10,7 +10,7 @@ const SHEET0 = 0.15; // the wing when nobody holds it: nearly open
 const sheetOf = (o, m, dt) => { m.hold = clamp((m.hold ?? 0) + (o.on ? dt / 0.12 : -dt / 0.25), 0, 1); return mix(SHEET0, 0.5 - 0.5 * o.y, m.hold); };
 
 // What the pads say. ends: for each board, for each thumb, body thumb first: the name of the pad (or ''), then what he does with the thumb left, right, up and down, as map() reads it, before the thumb-up switches turn it over; '' where an axis does nothing.
-const H = ['Lower', 'Higher'], F = ['Nose', 'Tail'], C = ['Stand', 'Crouch'], P = ['Ease', 'Pull'], pad = (name, [up, down], [left, right] = ['Left', 'Right']) => ({ name, left, right, up, down }), foot = (name, press, lighten) => ({ ...pad(name, ['Press', 'Lighten']), sub: { Press: press, Lighten: lighten } }), /* what the foot does, and small beside it what comes of it */ only = (name, y) => pad(name, y, ['', '']); export const LESS = new Set([...C, ...F, 'Lift']); // the up and down words of less weight, drawn smaller
+const H = ['Lower', 'Higher'], N = ['Nose down', 'Nose up'], F = ['Nose', 'Tail'], C = ['Stand', 'Crouch'], P = ['Ease', 'Pull'], pad = (name, [up, down], [left, right] = ['Left', 'Right']) => ({ name, left, right, up, down }), foot = (name, press, lighten) => ({ ...pad(name, ['Press', 'Lighten']), sub: { Press: press, Lighten: lighten } }), /* what the foot does, and small beside it what comes of it */ only = (name, y) => pad(name, y, ['', '']); export const LESS = new Set([...C, ...F, 'Lift']); // the up and down words of less weight, drawn smaller
 // Which pads the switches turn round: with rise a thumb up flies higher, with gas a thumb up is power. One place for the controls and for the words, so that they cannot disagree. first, second: the whole pad's up and down; height: only its height, not what else it does.
 export const flies = kind => kind === 'surffoil' || kind === 'wing'; // the boards with a foil. 'lie' is no board but a way to ride one: lying down all the time, on a boogie board, a lounger or without any
 export function turned(S, kind, { rise = false, gas = true } = {}) { const foil = flies(kind), g = gas && kind === 'wing' && S.power, whole = rise && foil && S.thumbs === 1; return { first: whole || g === 'both', second: !!g, height: (rise && foil && !whole) !== (g === 'both') }; }
@@ -18,8 +18,8 @@ export function turned(S, kind, { rise = false, gas = true } = {}) { const foil 
 export const SCHEMES = {
   one: {
     name: 'One thumb', idea: 'Point your weight', kinds: ['surf', 'surffoil', 'lie'], thumbs: 1,
-    teach: { surf: ['Slide left or right: he turns that way', 'Slide up to stand tall, down to crouch', 'Turn left, then right, without a stop'], surffoil: ['Slide left or right: he turns that way', 'Slide down to fly {D}, up for {U}', 'Small quick strokes up and down: pump'], lie: ['Slide left or right: he turns that way', 'Slide down to brake with the legs', 'Slide up to put weight on the nose'] },
-    learn: { lie: ['lean', 'brake', 'nose'], surf: ['lean', 'fore', 'turns'], surffoil: ['lean', 'height', 'stroke'] }, ends: { lie: [pad('Body', ['Nose', 'Brake'])], surf: [pad('Board', C)], surffoil: [pad('Board', H)] },
+    teach: { surf: ['Slide left or right: he turns that way', 'Slide up to stand tall, down to crouch'], surffoil: ['Slide left or right: he turns that way', 'Slide {N} to climb, {M} to sink'], lie: ['Slide left or right: he turns that way', 'Slide down to brake with the legs'] },
+    learn: { lie: ['lean', 'brake'], surf: ['lean', 'fore'], surffoil: ['lean', 'height'] }, ends: { lie: [pad('Body', ['Nose', 'Brake'])], surf: [pad('Board', C)], surffoil: [pad('Board', N)] },
     map(b, o, m, c, dt, out) {
       if (c.kind === 'lie') { const down = Math.max(0, -b.y); out.roll = b.x; out.fore = b.y > 0 ? b.y : -0.4 * down; out.crouch = 0.35 + 0.65 * down; out.twist = 0.5 * b.x * (1 - down); return; } // braking: both legs down and his weight back. The inner leg helps him turn
       const s = slope(m, 'x', b.x, dt); out.roll = b.x; out.fore = b.y; out.crouch = c.kind === 'surf' ? 0.4 - 0.4 * b.y /* up is up, as with every other scheme */ : 0.45 + 0.6 * b.y; out.twist = 0.6 * b.x + 0.15 * low(m, 's', clamp(s, -4, 4), dt, 0.06);
@@ -31,8 +31,8 @@ export const SCHEMES = {
     map(b, o, m, c, dt, out) { out.roll = b.x; out.fore = b.y; out.crouch = o.y < 0 ? 0.35 - 0.65 * o.y : 0.35 - 0.35 * o.y; out.twist = o.x; } },
   three: {
     name: 'Body and power', idea: 'One thumb rides, one pulls the wing in', kinds: ['wing'], thumbs: 2, axes: [2, 1],
-    teach: { wing: ['{O} thumb {P}: power. Let go: none', '{B} thumb: left/right turns, down flies {D}', 'Keep the {o} thumb {P} to fly'] },
-    learn: { wing: ['power', 'lean', 'pull'] }, ends: { wing: [pad('Board', H), only('Wing', P)] }, power: true,
+    teach: { wing: ['Hold the {o} thumb {P}: the wing pulls', '{B} thumb: sideways turns, {N} climbs'] },
+    learn: { wing: ['pull', 'lean'] }, ends: { wing: [pad('Board', N), only('Wing', P)] }, power: true,
     map(b, o, m, c, dt, out) {
       out.roll = b.x; out.fore = b.y; out.sheet = sheetOf(o, m, dt); out.crouch = 0.35 - 0.35 * o.y; out.twist = 0.5 * b.x; // pulling in also braces him low, so one stroke pumps wing and legs together
     } },

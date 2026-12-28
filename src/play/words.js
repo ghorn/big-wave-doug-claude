@@ -38,3 +38,6 @@ export const SEA = 'Dark water: a gust is coming. Whitecaps: a longer, stronger 
 export const HELP = { prone: 'Press Stand up when the wave lifts you', tow: 'Press Let go when the wave gets steep', kneel: 'Let the wing pull you, then press Stand up', flat: 'Turn left and right on the rope. Without it the board soon stops here' };
 export const FLATS = { wing: 'Flat. Start here if you are new' }, FLATTEN = 'Flat. Turn left and right behind the ski'; // what practice water is good for, by board
 export const OUTSIDE = 'He rides outside, away from the breaking wave, and the swell throws him about. ';
+// How to play, told from the lines of the controls: on the wing each thumb with what it holds and what a move does; any other way to steer keeps its own lines. A pair is a heading and its text.
+export function hands(lines) { const w = /^Hold the (left|right) thumb (down|up): the wing pulls/.exec(lines[0]), b = /^(Left|Right) thumb: sideways turns, (down|up) climbs/.exec(lines[1] || ''); if (!w || !b) return lines; const other = v => v === 'down' ? 'up' : 'down', big = v => v[0].toUpperCase() + v.slice(1);
+  return [[`${big(w[1])} thumb holds the wing`, `${big(w[2])} pulls, ${other(w[2])} eases. Lift it: no pull.`], [`${b[1]} thumb steers the board`, `Left and right to turn. ${big(b[2])} to fly higher, ${other(b[2])} to fly lower.`], ...lines.slice(2)]; }

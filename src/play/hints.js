@@ -57,7 +57,7 @@ export function createHints(parent, { store, tell = t => t } = {}) {
     },
     frame(t, intent, info = {}) {
       if (!key || !intent) return; const dt = was === null || !(t > was) || t - was > 1 ? 0 : t - was; was = t; if (!dt) return;
-      if (info.mode && info.mode !== 'stand' && turn) { steer(false); return; } if (info.mode && info.mode !== 'stand' && !(info.mode === 'kneel' && names[at] === 'power')) { if (phase === 'show') { tried[at] = false; tries[at]--; look('wait'); } return; }
+      if (info.mode && info.mode !== 'stand' && turn) { steer(false); return; } if (info.mode && info.mode !== 'stand' && !(info.mode === 'kneel' && (names[at] === 'power' || names[at] === 'pull' && key === 'wing/three'))) { if (phase === 'show') { tried[at] = false; tries[at]--; look('wait'); } return; }
       since += dt; if (Number.isFinite(info.heading)) s.heading = wrap(info.heading); s.asked = info.asked;
       if (pump(dt, info) || tube(dt, intent, info.lip)) return;
       if (s.dir) { // the way comes before any lesson

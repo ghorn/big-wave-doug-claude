@@ -76,6 +76,7 @@ if (start) {
   const main = box.dataset.page, all = CODE[main] || 0, got = new Set(), see = list => { for (const e of list) if (/\/src\/.*\.js$/.test(new URL(e.name).pathname) && !/\/(loading|sizes|whole)\.js$/.test(new URL(e.name).pathname)) got.add(e.name); if (start.id === 'code' && !start.coded) { start.at('code', all ? got.size / all : 0, `Fetching the game, ${all ? `${Math.min(got.size, all)} of ${all}` : got.size} files`); start.fetching = true; } };
   start.again = () => location.reload(); const watch = new PerformanceObserver(l => see(l.getEntries())); watch.observe({ type: 'resource', buffered: true }); see(performance.getEntriesByType('resource'));
   start.code = () => { start.coded = true; start.again = null; watch.disconnect(); return start.at('code', 1); }; // called by the page's code, once it runs
+  start.renew = (n, all) => { start.coded = true; start.at('code', n / all, `Fetching the new version, ${n} of ${all} files`); }; // an old installed version makes itself new
   start.lost = () => { start.coded = start.missing = true; watch.disconnect(); start.again = () => location.reload(); start.failed(`The game could not be fetched. ${navigator.onLine ? 'A part of it did not come' : 'You are offline'}`); };
   for (const s of document.querySelectorAll('script[type=module]')) s.addEventListener('error', () => start.lost()); addEventListener('online', () => { if (start.missing) start.again(); });
 }

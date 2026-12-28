@@ -19,7 +19,7 @@ export class Plunge {
   top(f, x, y, z, t) { const w = f.water(x, y, z, t, this.w); return y + (Number.isFinite(w.depth) ? w.depth : -y); } // height of the water over (x, y, z), or under it if that is in the air
   view(dt, t, cam, { field: f, engine: e, hit, over, hips, board, wait = false, real = false }) { this.real = real; // real: his body is worked out in the water, which holds him down by itself
    
-    if (!over || !this.on || e.cuts?.has('plunge')) { this.stop(); return cam; } if (hit) this.due = true; if (this.due && !wait && this.s < 0) { this.due = false; this.s = 0; this.first = true; } if (this.s < 0) return cam; this.s += dt; const s = this.s - PLUNGE.delay; if (s < 0) return cam; if (s > PLUNGE.secs) { this.s = -1; return cam; }
+    if (!over || !this.on || f.open /* the open sea has no picture from below */ || e.cuts?.has('plunge')) { this.stop(); return cam; } if (hit) this.due = true; if (this.due && !wait && this.s < 0) { this.due = false; this.s = 0; this.first = true; } if (this.s < 0) return cam; this.s += dt; const s = this.s - PLUNGE.delay; if (s < 0) return cam; if (s > PLUNGE.secs) { this.s = -1; return cam; }
     // It stands on the side away from the sun, so that he and the board are seen against the light.
     const L = e.L.sun, h = Math.hypot(L[0], L[2]) || 1, down = ss(0, 1.15, s), rise = ss(PLUNGE.secs - 0.75, PLUNGE.secs, s), back = 1.1 + 0.9 * down, p = this.p; // tied to him, so that the water carries the eye along as it carries him
     p[0] = hips[0] - L[0] / h * back; p[2] = hips[2] - L[2] / h * back; const bed = Math.max(f.bottom(p[0], p[2]), e.ground?.height ? e.ground.height(p[0], p[2]) : -1e9) + PLUNGE.clear, top = this.top(f, p[0], this.first ? hips[1] - 0.6 : p[1], p[2], t);

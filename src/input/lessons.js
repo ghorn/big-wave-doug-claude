@@ -13,11 +13,11 @@ const SKILL = {
 };
 SKILL.stroke2 = SKILL.stroke;
 // The lines of a scheme in words for this board, these hands and this foil height setting; and the names of the left and right thumb.
-export function lines(scheme, kind, { swap = false, rise = false, gas = true } = {}) { const S = SCHEMES[scheme], b = S.thumbs === 1 ? 'Your' : swap ? 'Right' : 'Left', o = swap ? 'Left' : 'Right', say = { B: b, O: o, b: b.toLowerCase(), o: o.toLowerCase(), U: rise ? 'higher' : 'lower', D: rise ? 'lower' : 'higher', P: gas ? 'up' : 'down', Q: gas ? 'down' : 'up' }; return S.teach[kind].map(t => t.replace(/\{(\w)\}/g, (_, k) => say[k])); }
+export function lines(scheme, kind, { swap = false, rise = false, gas = true } = {}) { const S = SCHEMES[scheme], b = S.thumbs === 1 ? 'Your' : swap ? 'Right' : 'Left', o = swap ? 'Left' : 'Right', say = { B: b, O: o, b: b.toLowerCase(), o: o.toLowerCase(), U: rise ? 'higher' : 'lower', D: rise ? 'lower' : 'higher', N: rise ? 'up' : 'down', M: rise ? 'down' : 'up', P: gas ? 'up' : 'down', Q: gas ? 'down' : 'up' }; return S.teach[kind].map(t => t.replace(/\{(\w)\}/g, (_, k) => say[k])); }
 // What stands on the pads, left pad first: { name, left, right, up, down }, null for a pad that is not there.
 // mode: what he is doing, as the ride's pose calls it. On the rope he stands, and the words are the same. Lying or kneeling his legs and shoulders do nothing (tests/input/low.test.mjs): there the words are made from what really goes out. In the water no thumb does anything.
 export function padsFor(scheme, kind, { swap = false, rise = false, gas = true, mode = 'stand' } = {}) {
-  const S = SCHEMES[scheme], T = turned(S, kind, { rise, gas }), other = { Lower: 'Higher', Higher: 'Lower', Press: 'Lighten', Lighten: 'Press' }, p = S.ends[kind].map((e, i) => { let { up, down } = e; if (i ? T.second : T.first) [up, down] = [down, up]; if (T.height) { up = other[up] ?? up; down = other[down] ?? down; } return { ...e, up, down }; });
+  const S = SCHEMES[scheme], T = turned(S, kind, { rise, gas }), other = { Lower: 'Higher', Higher: 'Lower', 'Nose down': 'Nose up', 'Nose up': 'Nose down', Press: 'Lighten', Lighten: 'Press' }, p = S.ends[kind].map((e, i) => { let { up, down } = e; if (i ? T.second : T.first) [up, down] = [down, up]; if (T.height) { up = other[up] ?? up; down = other[down] ?? down; } return { ...e, up, down }; });
   const P = S.thumbs === 1 ? [p[0], null] : swap && !S.fixed ? [p[1], p[0]] : p; if (mode === 'flag' && kind === 'wing') return P.map((e, i) => e && hung(e, S, i === (swap && !S.fixed ? 0 : 1), scheme)); if (mode === 'pump' && kind === 'wing') return P.map((e, i) => e && beats(e, S, i === (swap && !S.fixed ? 0 : 1), scheme)); return LOW.has(mode) && kind !== 'lie' || mode === 'swim' ? P.map((e, i) => e && low(e, i, { scheme, kind, swap, rise, gas }, mode)) : P;
 }
 // The wing hangs behind him: it pulls nothing, and the thumb that had it has his legs, to pump by weight.
@@ -35,10 +35,10 @@ function low(e, i, o, mode) {
 }
 export class Lessons {
   constructor(done = {}) { this.done = done; this.key = ''; this.m = []; }
-  use(kind, scheme) { const key = kind + '/' + scheme; if (key === this.key) return; this.key = key; this.kind = kind; this.scheme = scheme; this.m = [{}, {}, {}]; this.done[key] ??= [false, false, false]; }
+  use(kind, scheme) { const key = kind + '/' + scheme; if (key === this.key) return; this.key = key; this.kind = kind; this.scheme = scheme; this.m = [{}, {}, {}]; const n = SCHEMES[scheme].learn[kind].length, d = this.done[key]; this.done[key] = Array.from({ length: n }, (_, k) => d?.[k] === true); }
   // Returns true when a line was just learned.
-  step(run, dt) { const d = this.done[this.key], names = SCHEMES[this.scheme].learn[this.kind]; let news = false; for (let k = 0; k < 3; k++) if (!d[k] && SKILL[names[k]](this.m[k], run.controls.intent, run, dt)) { d[k] = true; news = true; } return news; }
+  step(run, dt) { const d = this.done[this.key], names = SCHEMES[this.scheme].learn[this.kind]; let news = false; for (let k = 0; k < names.length; k++) if (!d[k] && SKILL[names[k]](this.m[k], run.controls.intent, run, dt)) { d[k] = true; news = true; } return news; }
   get state() { return this.done[this.key]; } get mastered() { return this.state.every(Boolean); }
-  forget() { this.done[this.key] = [false, false, false]; this.m = [{}, {}, {}]; }
+  forget() { this.done[this.key].fill(false); this.m = [{}, {}, {}]; }
   lines(o) { return lines(this.scheme, this.kind, o); }
 }

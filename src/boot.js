@@ -51,10 +51,12 @@ const quad = v => g => { g.bindVertexArray(v()); g.drawArraysInstanced(g.TRIANGL
 // The torn lip first: the next wave to throw one needs it. Then the spray and what the wind takes off the crest, each only sooner where the first picture has it already. Then the splash and the spit, drawn from then on
 const extras = e => {
   const G = e.programs, key = e.opts.break || 'pipeline', over = { blend: 'over', depth: false }, mesh = g => { g.bindVertexArray(e.meshes[0].vao); g.drawElements(g.TRIANGLES, 3, g.UNSIGNED_INT, 0); };
+  const drift = () => { if (e.rows && !e.cuts.has('mist')) inTurn(e, async () => { const D = makeDrift(e), r = e.target(4, 4, false); await later(e, [[D.P, quad(() => e.quad), { ...over, target: r }], [D.Q, quad(() => e.quad), over]]); e.gl.deleteFramebuffer(r.f); e.gl.deleteTexture(r.t); e.drift ||= D; }, 'mist of the crest'); }; // the mist of a break with a veil: at once where the page opens at one, last of all elsewhere, for one can go there from any break
   if (!OPEN[key]) { if (BREAKS[key]?.fringe && !e.cuts.has('rim')) inTurn(e, () => later(e, [[G.rim, mesh, { torn: e.samples > 1 }]]), 'rim');
     inTurn(e, () => later(e, [...(e.grains ? [[e.grains.P, g => { g.bindVertexArray(e.tri); g.drawArrays(g.TRIANGLES, 0, 3); }, { target: e.grainTex(4) }]] : []), [G.spray, quad(() => e.quad), over], ...['veil', 'plume', 'bank'].filter(k => G[k]).map(k => [G[k], mesh, over])]), 'spray'); // the sheets' own meshes have the same layout
-    if (BREAKS[key]?.veil && e.rows && !e.cuts.has('mist')) inTurn(e, async () => { const D = makeDrift(e), r = e.target(4, 4, false); await later(e, [[D.P, quad(() => e.quad), { ...over, target: r }], [D.Q, quad(() => e.quad), over]]); e.gl.deleteFramebuffer(r.f); e.gl.deleteTexture(r.t); e.drift ||= D; }, 'mist of the crest'); }
+    if (BREAKS[key]?.veil) drift(); }
   for (const [k, v, ...as] of [['crowd', () => e.quad, {}, over], ['mist', () => mistVao(e), over]]) inTurn(e, async () => { const P = e.extra(k); await later(e, as.map(o => [P, quad(v), o])); e.programs[k] = P; }, k); // the splash: its solid middles, then its soft rims
+  if (OPEN[key] || !BREAKS[key]?.veil) drift();
 };
 // The view from under water, for the first dive
 export const readyUnder = e => inTurn(e, () => {

@@ -4,10 +4,13 @@ export const TRAVEL = 72, DEAD = 0.04, LIFT = 0.15, PALM = 160, REACH = 44, RIM 
 export const curve = d => { const a = Math.abs(d); if (!(a > DEAD)) return 0; const u = Math.min(1, (a - DEAD) / (1 - DEAD)); return Math.sign(d) * (0.35 * u + 0.65 * u * u * u); };
 export const uncurve = p => { const a = Math.min(1, Math.abs(p)); if (!a) return 0; let u = a; for (let i = 0; i < 30; i++) u -= (0.35 * u + 0.65 * u ** 3 - a) / (0.35 + 1.95 * u * u); return Math.sign(p) * (DEAD + u * (1 - DEAD)); }; // the drag that gives p
 
+// A tablet is held at its sides, about a third up, not at its lower corners: there the pads lie for thumbs that come in from the edge, a little larger, 23 mm in and 40 to 60 mm up. Half a tablet, beside another app, counts as a phone.
+export const TABLET = 600, big = (w, h) => Math.min(w, h) >= TABLET, IN = 118; // px
+
 // Where the pads are: { x, y, r } each, left first, null for one that is not there. Fixed: they depend on the screen and on how many thumbs there are, on nothing else. r is both the reach of the thumb and half the outline's width.
-export function places({ w, h, left = 0, right = 0, top = 0, bottom = 0 }, one = false, travel = TRAVEL, west = false) { // west: a single pad lies at the left, for the left thumb
-  const wide = w - left - right, high = h - top - bottom, tall = h > w, r = Math.max(24, Math.min(travel, (wide - 2 * RIM - GAP) / 4, (high - 2 * RIM) / 2)), low = r + RIM, y = h - bottom - (tall ? Math.max(low, Math.min(150, high * 0.25 - 60)) : Math.max(low, Math.min(110, high * 0.28))), in_ = tall ? Math.max(low, wide * 0.25) : Math.max(low, Math.min(130, wide * 0.17));
-  const side = tall ? Math.max(low, wide * 0.32) : in_; return one ? [{ x: west ? left + side : w - right - side, y, r }, null] : [{ x: left + in_, y, r }, { x: w - right - in_, y, r }];
+export function places({ w, h, left = 0, right = 0, top = 0, bottom = 0 }, one = false, travel = TRAVEL, west = false) { const slab = big(w, h); if (slab) travel *= 1.12; // west: a single pad lies at the left, for the left thumb
+  const wide = w - left - right, high = h - top - bottom, tall = h > w, r = Math.max(24, Math.min(travel, (wide - 2 * RIM - GAP) / 4, (high - 2 * RIM) / 2)), low = r + RIM, y = h - bottom - (slab ? Math.min(330, Math.max(230, high * 0.3)) : tall ? Math.max(low, Math.min(150, high * 0.25 - 60)) : Math.max(low, Math.min(110, high * 0.28))), in_ = slab ? Math.max(low, IN) : tall ? Math.max(low, wide * 0.25) : Math.max(low, Math.min(130, wide * 0.17));
+  const side = tall && !slab ? Math.max(low, wide * 0.32) : in_; return one ? [{ x: west ? left + side : w - right - side, y, r }, null] : [{ x: left + in_, y, r }, { x: w - right - in_, y, r }];
 }
 
 // One thumb on a pad that stays where it is: its value is the thumb's place against the middle of the pad. All times in milliseconds.

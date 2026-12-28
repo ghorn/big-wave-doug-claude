@@ -41,10 +41,16 @@ export class Breath {
   }
   // The blasts that leave between moments k and k + 1: openings where the air that comes out, by volume, is at its most for BLAST.APART seconds either way. big: how far it clears the opening, 0 to 1. A narrow hole gives a fast but small one.
   blasts(k) {
-    const S = this.step(k); if (S.blasts) return S.blasts; const g0 = Math.sqrt(9.81 * this.w.L), push = e => e.area * Math.max(0, e.v - e.run) * ss(0.25, 0.7, e.of.pace), span = Math.ceil(BLAST.APART / this.dt), list = [];
-    for (const e of S.ends) { const big = ss(0.7, 1.7, (e.v - e.run) / g0) * ss(0.25, 0.7, e.of.pace) * ss(0.07, 0.17, Math.sqrt(e.area) / this.w.L), q = push(e); if (big < 0.05) continue; let top = true; for (let d = 1; d <= span && top; d++) for (const j of [k - d, k + d]) for (const o of this.step(j).ends) if (o.side === e.side && Math.abs(o.z - e.z) < 1.2 * this.w.L && (push(o) > q || push(o) === q && j < k)) top = false; if (top) list.push({ e, big }); }
+    const S = this.step(k); if (S.blasts) return S.blasts; const g0 = Math.sqrt(9.81 * this.w.L), push = (e, q) => e.area * Math.max(0, e.v - e.run) * ss(0.25, 0.7, e.of.pace) * (0.15 + 0.85 * this.free(e, q)), span = Math.ceil(BLAST.APART / this.dt), list = [];
+    for (const e of S.ends) { const big = ss(0.7, 1.7, (e.v - e.run) / g0) * ss(0.25, 0.7, e.of.pace) * ss(0.07, 0.17, Math.sqrt(e.area) / this.w.L), q = push(e, k); if (big < 0.05) continue; let top = true; for (let d = 1; d <= span && top; d++) for (const j of [k - d, k + d]) for (const o of this.step(j).ends) if (o.side === e.side && Math.abs(o.z - e.z) < 1.2 * this.w.L && (push(o, j) > q || push(o, j) === q && j < k)) top = false; if (top && this.free(e, k) > 0.3) list.push({ e, big, go: this.path(e, k)[1] }); }
     return S.blasts = list;
   }
+  // Where the opening e of moment k is 0.4 s later, and its mean speed over 0.8 s, both outwards from where it was: [m, m/s]. The section ahead may shut and carry it on by many metres at once.
+  path(e, k) {
+    if (e.path) return e.path; const near = (z, q) => { let b = null, d = 1e9; for (const o of this.step(q).ends) { const s = (o.z - z) * e.side; if (o.side === e.side && s > -0.3 * this.w.L && s < d) { d = s; b = o; } } return b; }; let z = e.z, half = 0, n = 0; const N = Math.max(2, Math.round(0.8 / this.dt)); for (let q = 1; q <= N; q++) { const o = near(z, k + q); if (!o) break; z = o.z; n = q; if (q <= N / 2) half = (z - e.z) * e.side; } return e.path = [half, n ? (z - e.z) * e.side / (n * this.dt) : Math.max(0, e.run)];
+  }
+  // 1 where the opening goes on steadily for the next 0.8 s, 0 where it leaps ahead: what is blown out there is at once under the next lip, and nobody sees it.
+  free(e, k) { return 1 - ss(1.6, 3, this.path(e, k)[1] / this.w.L); }
   // Between moments k and k + 1. v[i]: speed of the air along z at place i, m/s. ends: openings of every landed stretch: z, side (+1: opens towards +z), area, v (outward speed of the air), run (outward speed of the opening itself).
   // lost, out, leak: m^3/s of each stretch.
   step(k) {
@@ -69,8 +75,9 @@ export function breath(F, w) { let m = F.breaths; if (!m || F.breathSet !== F.s)
 // lose their speed to the wind and drift. The picture (src/spit.glsl.js) and the air a rider feels (jet(), used by src/wind.js) are the same balls. GO: how far it flies, in widths of the opening (a jet keeps its speed over 4 to 6 of them, whatever the speed; the clips give 3.5 to 5.5). SPREAD, LIFT, OUT, CLIMB, LIFE are fitted by eye to the clips.
 export const MIST = { LOBES: 3, GO: 4.5, SPREAD: 0.13, LIFT: 0.05, OUT: 0.4, CLIMB: 0.2, LIFE: 2.6, STRIDE: 28 };
 // A blast: the mist of one strong push, one long body with one front: it fills the mouth, runs out along the wave with its foot on the water and is torn to wisps from behind. The balls only carry it: what they show is the shape of the whole, so no ball is seen.
-// N: balls in it. GO: how far the front runs, in widths of the mouth: 2 to 3 waves ahead within .75 s, the clips give 1.6 to 2.7. HIGH: how high it stands at the end, in heights of the mouth: about 1.3 waves. LONG: half its length per metre run. LIFE: s, at L = 10 m. APART: s, no two closer. HOLD: s it keeps up with the wave. OUT: how far it swings out in front of the face, in L. Fitted by eye to descriptions of the clips.
-export const BLAST = { N: 11, GO: 4, HIGH: 1.8, LONG: 0.44, LIFE: 1.5, APART: 0.45, HOLD: 0.8, OUT: 0.45 };
+// N: balls in it, for the air. GO: how far the front runs, in widths of the mouth: 2 to 3 waves ahead within .75 s, the clips give 1.6 to 2.7. HIGH: how high it stands at the end, in heights of the mouth: about 1.3 waves. LONG: half its length per metre run. LIFE: s, at L = 10 m. APART: s, no two closer. HOLD: s it keeps up with the wave. OUT: how far it swings out in front of the face, in L. Fitted by eye to descriptions of the clips.
+// MOUTH, TALL: a full blast is as large as from a hole this wide and this high, in L, times the height the wave has there, or a wide tube still larger, however narrow the hole has become by then: the air was driven together in the whole tube.
+export const BLAST = { N: 7, GO: 6, HIGH: 2.1, LONG: 0.42, LIFE: 2.3, APART: 0.45, HOLD: 1.6, OUT: 0.16, MOUTH: 0.34, TALL: 0.44 };
 const here = {}, frac = x => x - Math.floor(x), rnd = (a, b) => frac(Math.sin(a * 127.1 + b * 311.7) * 43758.5453);
 export const windOver = F => { if (F.air) return { u: -F.air.off * 0.514, w: F.air.cross * 0.514 }; const d = (F.s.windDir ?? 180) * Math.PI / 180, k = F.s.wind * 0.514; return { u: k * Math.cos(d), w: k * Math.sin(d) }; }; // steady wind towards the shore and along it, m/s
 // Balls in the air at time t: a list of { x y z r, vx vy vz, k: strength 0 to 1, age 0 to 1, seed, hot: how fast it left, up: 1 on the upper rim, inside: 1 while in a tube, room: 0 when it has shut, then the hole there: lip, hx hy: its middle, wx wy }. every: only each second or third moment sends some off, a little larger: for phones.
@@ -79,22 +86,22 @@ export function mist(F, t, every = 1) {
   for (const w of F.active(t, 2, 0)) {
     const age0 = t - w.T, life = MIST.LIFE * Math.sqrt(w.L / 10), b = breath(F, w), k1 = Math.floor(age0 / b.dt), k0 = Math.max(0, Math.floor((age0 - life) / b.dt)); if (k1 < 0 || age0 > F.ride(w, w.reach + F.def.channel) + 8 * w.tu + life) continue;
     for (let k = k0; k <= k1; k++) {
-      const S = b.step(k); for (const { e, big } of b.blasts(k)) { const n = every > 2 ? 6 : every > 1 ? 8 : BLAST.N; body(w, b, k, e, big, n, age0); }
+      const S = b.step(k); for (const { e, big, go } of b.blasts(k)) body(w, b, k, e, big, go, every > 1 ? 0 : BLAST.N, age0);
       if (every > 1 && ((k % every) + every) % every) continue; for (const e of S.ends) { const g = ss(0.5, 1.4, (e.v - e.run) / Math.sqrt(9.81 * w.L)) * ss(0.25, 0.7, e.of.pace) - 0.01; if (g > 0) for (let j = 0; j < lobes; j++) ball(w, b, k, e, g, j, age0, life); }
     }
   }
   return list;
   // A blast. Its body is an egg-shaped room, long along the wave: middle bx by bz, half axes wx wy and long, leaning with the crest by lean (metres towards the shore per metre along the reef).
-  function body(w, b, k, e, big, n, age0) {
+  function body(w, b, k, e, big, go, n, age0) {
     const life = BLAST.LIFE * Math.sqrt(w.L / 10), born = (k + 0.5) * b.dt, a0 = age0 - born; if (a0 < 0 || a0 > life) return; const L = w.L, tb = w.T + born, at = e.at ||= slice(F, w, e.z, tb, {}, true), D = Math.sqrt(e.area), h = at.hh || D, q = a0 / life, S = e.side;
     if (e.lean === undefined) { F.crestX(w, e.z + S * 0.8 * L, tb, here); e.lean = clamp((here.crest - at.crest) / (S * 0.8 * L), -0.7, 0.7); }
-    const deep = Math.min(0.2 * L, 0.8 * (e.of.z1 - e.of.z0)), a1 = Math.min(a0, deep / e.v), a = a0 - a1, T = clamp(BLAST.GO * D / e.v, 0.2, 1.2), run = Math.tanh(a / T), left = 1 - run * run, s = e.v * (T * run - (deep / e.v - a1)), out = Math.max(0, s), g = Math.min(1, out / (2.2 * D)) * (0.4 + 0.6 * big); // s: how far the front is past the mouth
-    const long = 0.6 * h + BLAST.LONG * out + 0.12 * L * q, high = mix(0.46, 0.5 * BLAST.HIGH, g) * h, wide = mix(0.4 * at.hb, 0.85 * h, g) + 0.1 * L * q, held = BLAST.HOLD * (1 - Math.exp(-a / BLAST.HOLD)), bz = e.z + S * (s - long) + air.w * (a - held), lean = e.lean, bx = at.hx + lean * (bz - e.z) + BLAST.OUT * L * g + F.C * (a1 + held) + air.u * (a - held), by = at.hy - 0.5 * h + 0.92 * high, turn = 6.283 * rnd(k, w.i);
-    for (let j = 0; j < n; j++) {
-      // Spread along the body like seeds in a pod: close enough to cover it, and no more.
-      const u = n > 1 ? -0.8 + 1.62 * j / (n - 1) : 0, rho = 0.45 * Math.sqrt(1 - u * u), th = 2.4 * j + turn, c = Math.cos(th), d = Math.sin(th), r = (0.62 * Math.max(wide, high) + 1.1 * long / n) * (0.8 + 0.3 * Math.sqrt(1 - u * u)), z = bz + S * u * long, x = bx + lean * S * u * long + wide * rho * c, y = by + high * rho * d; let lip = 0, room = 1, hx = 0, hy = 0, wx = 0, wy = 0;
-      if (y < 0.45 * L) { const o = slice(F, w, z, t, here, true), H = o.hh || 0, low = ss(0.08 * L, 0.18 * L, H) * (1 - ss(0.35, 0.7, (x - o.hx) / Math.max(o.hb || 0, 0.05 * L))); lip = low * ss(0.3 * o.lands, 0.7 * o.lands, o.te); if (lip > 0) { hx = o.hx; hy = o.hy; wx = 2 / Math.max(o.hb || 0, 0.05 * L); wy = 2 / Math.max(H, 0.05 * L); } room = o.te > o.lands ? mix(1, ss(0.04 * L, 0.12 * L, H), lip) : 1; }
-      list.push({ x, y, z, r, vx: 0.85 * F.C * left + air.u * (1 - left), vy: 0, vz: S * e.v * left + air.w * (1 - left), k: (0.5 + 0.5 * big) * ss(0, 0.05, q) * (1 - ss(0.75, 1, q)), age: q, seed: rnd(k * 7 + w.i * 57 + (S > 0 ? 0.5 : 0), 6), hot: Math.min(1, e.v / 30), up: 0, w, blast: k * 2 + (S > 0), inside: 0, room, lip, hx, hy, wx, wy, bx: bx - x, by: by - y, bz: bz - z, long: S * long, wide, high, lean });
+    const deep = Math.min(0.2 * L, 0.8 * (e.of.z1 - e.of.z0)), a1 = Math.min(a0, deep / e.v), a = a0 - a1, full = L * Math.min(1, 0.25 + 0.8 * at.amp), wideD = mix(D, Math.max(D, BLAST.MOUTH * full), big), tall = mix(h, Math.max(h, BLAST.TALL * full, 1.45 * at.hb * full / L), big), T = clamp(BLAST.GO * wideD / e.v, 0.2, 1.4), run = Math.tanh(a / T), left = 1 - run * run, s = e.v * (T * run - (deep / e.v - a1)), out = Math.max(0, s), g = Math.min(1, out / (2.2 * wideD)) * (0.4 + 0.6 * big), drift = Math.max(0, go) * 0.8 * (1 - Math.exp(-a0 / 0.8)); // s: how far the front is past the mouth. drift: how far the mouth itself has moved on: what comes out of it has that speed too, and loses it to the air
+    const long = 0.6 * h + BLAST.LONG * (out + 0.35 * drift) + 0.12 * L * q, high = mix(0.46 * h, 0.5 * BLAST.HIGH * tall, g), wide = mix(0.4 * at.hb, 0.95 * tall, g) + 0.1 * L * q, held = BLAST.HOLD * (1 - Math.exp(-a / BLAST.HOLD)), bz = e.z + S * (s + drift - long) + air.w * (a - held), lean = e.lean, bx = at.hx + lean * (bz - e.z) + BLAST.OUT * L * ss(0.25, 1, g) * big + F.C * (a1 + held) + air.u * (a - held), by = at.hy - 0.5 * h + 0.8 * high, turn = 6.283 * rnd(k, w.i);
+    for (let j = -1; j < n; j++) {
+      // j = -1: the whole of it, one ball round all of the body: that is what is drawn. The others are spread along the body like seeds in a pod and carry only the air: jet().
+      const whole = j < 0, u = whole ? 0 : -0.8 + 1.62 * j / (n - 1), rho = whole ? 0 : 0.45 * Math.sqrt(1 - u * u), th = 2.4 * j + turn, c = Math.cos(th), d = Math.sin(th), r = whole ? 1.04 * Math.max(wide, high, 0.8 * long) : (0.62 * Math.max(wide, high) + 1.1 * long / n) * (0.8 + 0.3 * Math.sqrt(1 - u * u)), z = bz + S * u * long, x = bx + lean * S * u * long + wide * rho * c, y = by + high * rho * d; let lip = 0, room = 1, hx = 0, hy = 0, wx = 0, wy = 0;
+      const open = whole ? 1 - ss(0.05, 0.5, g) : 1; if (y < 0.45 * L && open > 0) { const o = slice(F, w, z, t, here, true), H = o.hh || 0, low = ss(0.08 * L, 0.18 * L, H) * (1 - ss(0.35, 0.7, (x - o.hx) / Math.max(o.hb || 0, 0.05 * L))); lip = open * low * ss(0.3 * o.lands, 0.7 * o.lands, o.te); if (lip > 0) { hx = o.hx; hy = o.hy; wx = 2 / Math.max(o.hb || 0, 0.05 * L); wy = 2 / Math.max(H, 0.05 * L); } room = o.te > o.lands ? mix(1, ss(0.04 * L, 0.12 * L, H), lip) : 1; } // open: once it is out, no hole holds it
+      list.push({ whole, x, y, z, r, vx: 0.85 * F.C * left + air.u * (1 - left), vy: 0, vz: S * e.v * left + air.w * (1 - left), k: (0.5 + 0.5 * big) * ss(0, 0.05, q) * (1 - ss(0.75, 1, q)), age: q, seed: rnd(k * 7 + w.i * 57 + (S > 0 ? 0.5 : 0), 6), hot: Math.min(1, e.v / 30), up: 0, w, blast: k * 2 + (S > 0), inside: 0, room, lip, hx, hy, wx, wy, bx: bx - x, by: by - y, bz: bz - z, near: ss(0, 0.35, g), long: S * long, wide, high, lean });
     }
   }
   // One ball of the steady stream.
@@ -112,7 +119,7 @@ export function mist(F, t, every = 1) {
 }
 // The air the balls carry: adds nothing where there are none. out: velocity already there, changed in place.
 export function jet(F, x, y, z, t, out) {
-  let n = 0, a = 0, b = 0, c = 0, free = 1; for (const p of mist(F, t)) { const dx = x - p.x, dy = y - p.y, dz = z - p.z, d = (dx * dx + dy * dy + dz * dz) / (p.r * p.r); if (d > 6) continue; const g = p.k * Math.exp(-d) * (1 - d / 6) ** 2; n += g; a += g * p.vx; b += g * p.vy; c += g * p.vz; free *= 1 - 0.9 * g; }
+  let n = 0, a = 0, b = 0, c = 0, free = 1; for (const p of mist(F, t)) { if (p.whole) continue; const dx = x - p.x, dy = y - p.y, dz = z - p.z, d = (dx * dx + dy * dy + dz * dz) / (p.r * p.r); if (d > 6) continue; const g = p.k * Math.exp(-d) * (1 - d / 6) ** 2; n += g; a += g * p.vx; b += g * p.vy; c += g * p.vz; free *= 1 - 0.9 * g; }
   if (n > 1e-9) { const f = 1 - free; out[0] += f * (a / n - out[0]); out[1] += f * (b / n - out[1]); out[2] += f * (c / n - out[2]); } return out;
 }
 // Speed along z of the air in the tube at place z and time t, m/s, and how much of an answer there is (0: no landed tube near).

@@ -38,11 +38,12 @@ export function seat() {
 // Smaller and smaller averages of the tile, for the GPU: [size, numbers].
 export function seatLevels() { const out = [[SEAT.n, seat().d]]; for (let n = SEAT.n; n > 1; n /= 2) { const a = out[out.length - 1][1], m = n / 2, b = new Float32Array(m * m * 4); for (let z = 0; z < m; z++) for (let x = 0; x < m; x++) for (let c = 0; c < 4; c++) b[(z * m + x) * 4 + c] = (a[(2 * z * n + 2 * x) * 4 + c] + a[(2 * z * n + 2 * x + 1) * 4 + c] + a[((2 * z + 1) * n + 2 * x) * 4 + c] + a[((2 * z + 1) * n + 2 * x + 1) * 4 + c]) / 4; out.push([m, b]); } return out; }
 
+// calm: how much of the lumps goes from the crest and the upper face as the wave stands up, 0 to 1: a very large wave is one smooth wall long before it throws, though the sea before and behind it stays lumpy. fine: how many times shorter and lower the ridges up its face are, so that they are lines drawn by the wind and not folds.
 // Settings for one break and wind. hs: significant heights of the wind sea in the bands 6-12 and 3-6 m. from: where the wind sea comes from, radians. face: share of it that a clean face keeps.
-export function makeRelief(hs, face, from) {
+export function makeRelief(hs, face, from, { calm = 0, fine = 1 } = {}) {
   const T = seat(), S = SEAT.size, H = SEAT.steepen * face * face * Math.min(SEAT.sea, Math.hypot(hs[0], 1.15 * hs[1])); // 1.15: with what is shorter than 3 m
-  const L = LAYERS.map((l, i) => { const a = i ? l.turn : l.turn + 0.35 * from, c = Math.cos(a), s = Math.sin(a), d = 1 / l.long; return { a: c * d / S, b: s / S, c: -s * d / S, d: c / S, v: l.drift / S, along: Math.hypot(c * d * T.sx, s * d * T.sz), topL: Math.hypot(c * T.tx, s * T.tz) * d, topZ: Math.hypot(s * T.tx, c * T.tz) }; }); // waves of the wind sea turn toward the wave they ride on
-  return { H, L, made: new Map(), te: NaN, td: NaN, air: 0.5, end: 0.5, old: 0.5, up: 0.5, n: 0, m: -1, v: 0.5, c0: 0.5, c1: 0.5, h: new Float64Array(4), top: Math.min(4.5 * H, 3.2), t: NaN, p: new Float64Array(4), slide: new Float64Array(2) };
+  const L = LAYERS.map((l, i) => { const a = i ? l.turn : l.turn + 0.35 * from, k = i ? fine : 1, c = k * Math.cos(a), s = k * Math.sin(a), d = 1 / l.long; return { a: c * d / S, b: s / S, c: -s * d / S, d: c / S, v: l.drift * Math.sqrt(k) / S, along: Math.hypot(c * d * T.sx, s * d * T.sz), topL: Math.hypot(c * T.tx, s * T.tz) * d, topZ: Math.hypot(s * T.tx, c * T.tz) }; }); // waves of the wind sea turn toward the wave they ride on
+  return { H, L, calm, fine, still: 0.5, made: new Map(), te: NaN, td: NaN, air: 0.5, end: 0.5, old: 0.5, up: 0.5, n: 0, m: -1, v: 0.5, c0: 0.5, c1: 0.5, h: new Float64Array(4), top: Math.min(4.5 * H, 3.2), t: NaN, p: new Float64Array(4), slide: new Float64Array(2) };
 }
 export function slides(Q, t) { if (Q.t !== t) { Q.t = t; GROUPS.forEach((g, i) => { Q.p[i] = (1.7 * i - g[2] * t) % TAU; }); LAYERS.forEach((l, i) => { Q.slide[i] = Q.L[i].v * t % (HEX.wrap / HEX.cells); }); } return Q; }
 
@@ -52,10 +53,10 @@ export function slides(Q, t) { if (Q.t !== t) { Q.t = t; GROUPS.forEach((g, i) =
 const fifth = q => { let y = 0.7796 + q * (0.2475 - 0.0289 * q); for (let i = 0; i < 3; i++) { const p = y * y; y = 0.8 * y + 0.2 * q / (p * p); } const p = y * y; return p * p > 2 ? 2 : p * p; };
 const grown = q => q > 2.3785 ? 2 : q === 1 ? 1 : q > 1 ? fifth(q) : q ** 0.8;
 export function rises(Q, c, te, td, q, tx, f, o) {
-  o.w = o.r = o.lip = 0; o.v = levelOf(q); const e = Math.min(q, SQUEEZE); if (c < 4 || c > 185 || f <= 0 || !Q.H) return o; if (Q.te !== te || Q.td !== td) { Q.te = te; Q.td = td; Q.air = ss(-0.1, 0.35, te); Q.end = ss(td, td + 1.1, te); Q.old = 1 - ss(4, 9, te); Q.up = mix(0.4, 1, ss(-4, -1.2, te)); } // the same for all columns
+  o.w = o.r = o.lip = 0; o.v = levelOf(q); const e = Math.min(q, SQUEEZE); if (c < 4 || c > 185 || f <= 0 || !Q.H) return o; if (Q.te !== te || Q.td !== td) { Q.te = te; Q.td = td; Q.air = ss(-0.1, 0.35, te); Q.end = ss(td, td + 1.1, te); Q.old = 1 - ss(4, 9, te); Q.up = mix(0.4, 1, ss(-4, -1.2, te)); Q.still = Q.calm * ss(-7, -3.5, te); } // the same for all columns
   const air = Q.air, on = ss(0, 0.3, f) * (Q.end ? 1 - Q.end * ss(30, 50, c) : 1) * Q.old * Q.up * (air ? 1 - air * ss(76, 84, c) * (1 - ss(130, 146, c)) : 1);
   if (on <= 0) return o; o.lip = air ? air * ss(40, 54, c) * (1 - ss(131, 146, c)) : 0; const top = SEAT.cap * (c > 30 && c < 115 ? 1 + SEAT.crest * ss(30, 44, c) * (1 - ss(90, 115, c)) : 1), a = Q.H * (1 - 0.3 * o.lip) * on * grown(Math.max(q, 1.9 * o.lip)) / Math.sqrt(0.55 + 0.45 * tx * tx), end = 1 - ss(158, 185, c), [A, B] = Q.L;
-  o.w = Math.min(a * ss(4, 36, c) * mix(1, 0.45, ss(95, 135, c)), top / (e * A.topL + A.topZ)) * end; o.r = Math.min(a * (0.3 * ss(10, 40, c) + 0.55 * ss(75, 115, c)), top / (e * B.topL + B.topZ)) * end; return o;
+  o.w = Math.min(a * ss(4, 36, c) * mix(1, 0.45, ss(95, 135, c)), top / (e * A.topL + A.topZ)) * end * (Q.still ? 1 - Q.still * ss(14, 34, c) * (1 - ss(115, 155, c)) : 1); o.r = Math.min(a / Q.fine * (0.3 * ss(10, 40, c) + 0.55 * ss(75, 115, c)), top / (e * B.topL + B.topZ)) * end; return o;
 }
 // The cells of src/hex.js with round patches: (1 - 2 d^2)^2, d in cell sides. Weights that run straight across a triangle, as there, leave a crease along its edges; harmless on ripples, not on half a metre. 1.8 reads on average.
 // One loop with nothing but local numbers, as this is most of what a contact costs: sums of weight times tile, and at the end the division by the length of the weights. got: height, and its slopes in the tile's own metres.
@@ -104,7 +105,7 @@ function doubt(F, w, i, k) { // cell i in beat k: what the clock alone says. nul
 const spare = {}, risen = {};
 function top(F, w, z, t) { const b = F.slice(w, F.joints(w, z, t, {}), z, t, 0); let y = -1e9, m = 0; for (let c = 30; c <= LM.cave; c += 3) { F.bumpy(b, c); if (b.Y[c] > y) { y = b.Y[c]; m = c; } } return { y, z, l: b.l[m], q: b.q[m] }; } // the highest lump
 function step(F, w, c) { // one step of the search: first the chance, then nine places along the cell, then where that water is when the spill ends. True when done
-  const n = c.n++; if (n < 0) { const z = (c.i + 0.5) * SPILL.cell, j = F.joints(w, z, c.born, {}), a = F.slice(w, j, z, c.born, 0), C = LM.crest; F.bumpy(a, C, true); const o = rises(F.R.relief, C, j.te, w.td, a.q[C], a.tx[C], a.f[C], risen); return !(c.luck < ss(0.3, 1.1, o.w + o.r) * ss(-2.2, -1.2, j.te)); }
+  const n = c.n++; if (n < 0) { const z = (c.i + 0.5) * SPILL.cell, j = F.joints(w, z, c.born, {}), a = F.slice(w, j, z, c.born, 0), C = LM.crest; F.bumpy(a, C, true); const o = rises(F.R.relief, C, j.te, w.td, a.q[C], a.tx[C], a.f[C], risen); /* small crests go on spilling on a wall that is calm: as many as if it were not */ return !(c.luck < ss(0.3, 1.1, o.w / (1 - F.R.relief.still) + o.r) * ss(-2.2, -1.2, j.te)); }
   if (n < 9) { const p = top(F, w, (c.i + 0.15 + 0.0875 * n) * SPILL.cell, c.born); if (!c.s || p.y > c.s.y) c.s = p; return false; }
   const s = c.s, end = top(F, w, s.z, c.born + c.life); c.s = { i: c.i, l: s.l + 0.6 * c.size * s.q, z: s.z, born: c.born, life: c.life, q: s.q, size: c.size, r: c.r, v: clamp((end.l - s.l) / s.q / c.life, 0, 15) + SPILL.ahead }; c.n = 99; return true;
 }
@@ -165,11 +166,12 @@ vec2 relSize(vec2 p){vec4 s=${G4(3)}*waves4(${G4(0)}*p.x+${G4(1)}*p.y+uRph);retu
 `;
 export const RELIEF_VS = `${RELIEF_GLSL}
 vec4 relLod(vec2 p,float lod){REL_HEX(textureLod(uRel,o,lod),0.)}
+uniform vec3 uRq; // calm, 1 / fine, and how many levels coarser that is read
 vec4 rises(float c,float te,float td,float q,float tx,float fd){ // rises() of src/relief.js, with the level last
  float v=clamp(log2(max(q,1.)),0.,${f(LEVELS)}),e=min(q,${f(SQUEEZE)});if(c<4.||c>185.||fd<=0.||uRs.z<=0.)return vec4(0,0,0,v);float air=ss(-.1,.35,te),a=ss(0.,.3,fd)*(1.-ss(td,td+1.1,te)*ss(30.,50.,c))*(1.-ss(4.,9.,te))*mix(.4,1.,ss(-4.,-1.2,te))*(1.-air*ss(76.,84.,c)*(1.-ss(130.,146.,c)));
  float lip=air*ss(40.,54.,c)*(1.-ss(131.,146.,c)),end=1.-ss(158.,185.,c),top=${f(SEAT.cap)}*(1.+${f(SEAT.crest)}*ss(30.,44.,c)*(1.-ss(90.,115.,c)));a*=uRs.z*(1.-.3*lip)*min(2.,pow(max(q,1.9*lip),.8))/sqrt(.55+.45*tx*tx);
- return vec4(min(a*ss(4.,36.,c)*mix(1.,.45,ss(95.,135.,c)),top/(e*uRc.x+uRc.y))*end,min(a*(.3*ss(10.,40.,c)+.55*ss(75.,115.,c)),top/(e*uRc.z+uRc.w))*end,lip,v);}
-float relief(vec2 p,vec4 g,float lod){float h=0.;if(g.x+g.y<=0.)return h;vec2 e=relSize(p)*g.xy;vec3 k=relCopies(g.w);for(int m=0;m<2;m++){float s=m==0?k.y:k.z;if(s<1e-3)continue;if(g.x>0.)h+=s*e.x*relLod(relUv(0,p,k.x+float(m)),lod).x;if(g.y>0.)h+=s*e.y*relLod(relUv(1,p,k.x+float(m)),lod).x;}float r=.12*(g.x+g.y);return mix(h,.5*(h+sqrt(h*h+r*r)),g.z);}
+ return vec4(min(a*ss(4.,36.,c)*mix(1.,.45,ss(95.,135.,c)),top/(e*uRc.x+uRc.y))*end*(1.-uRq.x*ss(-7.,-3.5,te)*ss(14.,34.,c)*(1.-ss(115.,155.,c))),min(a*uRq.y*(.3*ss(10.,40.,c)+.55*ss(75.,115.,c)),top/(e*uRc.z+uRc.w))*end,lip,v);}
+float relief(vec2 p,vec4 g,float lod){float h=0.;if(g.x+g.y<=0.)return h;vec2 e=relSize(p)*g.xy;vec3 k=relCopies(g.w);for(int m=0;m<2;m++){float s=m==0?k.y:k.z;if(s<1e-3)continue;if(g.x>0.)h+=s*e.x*relLod(relUv(0,p,k.x+float(m)),lod).x;if(g.y>0.)h+=s*e.y*relLod(relUv(1,p,k.x+float(m)),lod+uRq.z).x;}float r=.12*(g.x+g.y);return mix(h,.5*(h+sqrt(h*h+r*r)),g.z);}
 `;
 export const SPILL_GLSL = `uniform vec4 uSp[${2 * SPILL.most}];uniform vec3 uSn; // spills: label, z, age, life | squeeze, size, chance, speed; how many, and the labels they lie between
 float spillAt(vec2 p){float w=0.;if(p.x<uSn.y||p.x>uSn.z)return w; // white() of src/relief.js

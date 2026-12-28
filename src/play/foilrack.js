@@ -5,11 +5,11 @@ import { BOARDS_OF, gearFor } from './parts.js'; import { foilShape, planform } 
 // What each is good for, in one line.
 export const LINES = {
   surffoil: { easy: 'Flies slowly and steadily. For small, soft waves', freeride: 'Faster than the big one and turns more', fast: 'Quick and lively. Wants speed before it flies', swift: 'Small, with a larger tail farther back. Steadier when it is fast and steep' },
-  wing: { easy: 'Flies first and forgives the most', freeride: 'Faster and turns more. Falls sooner too', freeride4: 'The same foil with less pull, for strong wind', fast: 'The quickest. For strong wind and sure feet' },
+  wing: { school: 'The larger board forgives the most. To learn on', easy: 'The same foil and wing on a smaller board. Flies a little sooner', freeride: 'Faster and turns more. Falls sooner too', freeride4: 'The same foil with less pull, for strong wind', fast: 'The quickest. For strong wind and sure feet' },
 };
 const cm2 = m2 => Math.round(m2 * 1e4 / 10) * 10, one = v => String(Math.round(v * 10) / 10);
 export const sizeOf = (kind, p) => kind === 'wing' ? `${one(p.wing.area)} m²` : `${cm2(p.foil.area)} cm²`; // what is written under it
-export const under = (kind, p) => kind === 'wing' ? `foil ${cm2(p.foil.area)}` : `tail ${cm2(p.foil.stab)}`;
+export const under = (kind, p) => kind === 'wing' ? p.board.length > 1.9 ? 'big board' : `foil ${cm2(p.foil.area)}` : `tail ${cm2(p.foil.stab)}`;
 const line = pts => 'M' + pts.map(p => p.map(v => v.toFixed(3)).join(' ')).join('L') + 'Z', N = 24;
 // A blade of the foil from above: its quarter chord lies straight, as in boards.js. y grows to the tail.
 const blade = ({ half, root, tip }, y) => { const a = [], b = []; for (let i = -N; i <= N; i++) { const v = i / N, c = root * planform(Math.abs(v), tip / root); a.push([v * half, y - c / 4]); b.unshift([v * half, y + c * 3 / 4]); } return line([...a, ...b]); };

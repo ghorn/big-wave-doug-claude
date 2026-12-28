@@ -18,6 +18,8 @@ export function createReplay(seconds = 12, { extra = [] } = {}) {
   const find = t => { let a = 0, b = n - 1; while (b - a > 1) { const m = (a + b) >> 1; if (T[slot(m)] <= t) a = m; else b = m; } return a; };
   // Where he was, averaged over some time either way, so that the view does not shake with him
   const calm = (t, wide) => { const s = [0, 0, 0]; let sum = 0; for (let k = -4; k <= 4; k++) { const u = clamp(t + k / 4 * wide, replay.start, replay.end), i = find(u), a = slot(i), b = slot(Math.min(i + 1, n - 1)), f = T[b] > T[a] ? clamp((u - T[a]) / (T[b] - T[a]), 0, 1) : 0, w = 5 - Math.abs(k); for (let j = 0; j < 3; j++) s[j] += w * mix(D[a * size + 7 + j], D[b * size + 7 + j], f); sum += w; } return s.map(v => v / sum); };
+  // When he fell: from then on, to the end, he is in the water. NaN when he did not.
+  const fell = () => { let i = n; while (i > 0 && M[slot(i - 1)] >= MODES.indexOf('swim')) i--; return i < n ? T[slot(i)] : NaN; };
   const replay = {
     get start() { return n ? T[slot(0)] : 0; }, get end() { return n ? T[slot(n - 1)] : 0; }, get length() { return n; }, bytes: D.byteLength + T.byteLength + M.byteLength + W.byteLength,
     clear() { n = head = 0; view = null; cord = undefined; return replay; },
@@ -35,15 +37,15 @@ export function createReplay(seconds = 12, { extra = [] } = {}) {
       const near = f < 0.5 ? a : b; out.wing = wing; for (const { keys, n: m, at, q } of F) { if (m === 1) { put(out, keys, at4(at)); continue; } let v = get(out, keys); if (!v) put(out, keys, v = new Array(m).fill(0)); const s = q ? side(b, at) : 1, s0 = q ? side(E, at) : 1, s3 = q ? side(G, at) : 1; let l = 0; for (let j = 0; j < m; j++) { v[j] = at4(at + j, s, s0, s3); l += v[j] * v[j]; } if (q) { l = Math.sqrt(l) || 1; for (let j = 0; j < 4; j++) v[j] /= l; } }
       if (!(W[near] & 1)) out.wing = null; out.cord = W[near] & 2 ? null : cord; /* null: no leash, or none any more */ out.mode = MODES[M[near]]; return out;
     },
-    // close: from the same boat through a longer lens, for what he does on the board.
+    // close: from the same boat through a longer lens, for what he does on the board. As he falls it opens to the lens of the boat: the white water takes him, and so near there is nothing else to see.
     // channel: a boat that stays where it is, past the place where the ride ended, with a long lens. drone: flies along, in front of the face and above it.
     camera(name, pose, wave = {}, aspect = 1.25) {
       const dir = wave.dir || 1, L = clamp(wave.L || 8, 3, 40), c = n ? calm(now, name === 'drone' ? 0.8 : 0.35) : [...pose.rider.com]; let eye;
-      if (name !== 'drone') { if (!view || view.dir !== dir) { const e = n ? calm(replay.end, 0) : c; view = { dir, eye: [e[0] + Math.max(1.6 * L, 12), Math.max(0.22 * L, 2.5), e[2] + dir * Math.max(3 * L, 25)] }; } eye = [...view.eye]; } else eye = [c[0] + Math.max(2 * L, 14), c[1] + Math.max(1.5 * L, 10), c[2] + dir * Math.max(0.9 * L, 7)];
+      if (name !== 'drone') { if (!view || view.dir !== dir) { const e = n ? calm(replay.end, 0) : c; view = { dir, fell: n ? fell() : NaN, eye: [e[0] + Math.max(1.6 * L, 12), Math.max(0.22 * L, 2.5), e[2] + dir * Math.max(3 * L, 25)] }; } eye = [...view.eye]; } else eye = [c[0] + Math.max(2 * L, 14), c[1] + Math.max(1.5 * L, 10), c[2] + dir * Math.max(0.9 * L, 7)];
       const least = wave.clear?.(eye[0], eye[2]); if (Number.isFinite(least)) eye[1] = Math.max(eye[1], least); const far = Math.hypot(eye[0] - c[0], eye[1] - c[1], eye[2] - c[2]);
-      if (name === 'close') return { eye, target: c, fov: 2 * Math.atan(((aspect < 1 ? 3 : 2) + 0.05 * L) / far) * 180 / Math.PI };
-      const fov = name === 'channel' ? clamp(2 * Math.atan((0.55 * L + 1.5) / far) * 180 / Math.PI, 6, 60) : 44;
-      return { eye, target: c, fov: aspect >= 1.25 || !(aspect > 0) ? fov : Math.max(fov, Math.min(78, 2 * Math.atan(Math.tan(fov * Math.PI / 360) * 1.25 / aspect) * 180 / Math.PI)) };
+      const fov = name !== 'drone' ? clamp(2 * Math.atan((0.55 * L + 1.5) / far) * 180 / Math.PI, 6, 60) : 44;
+      const lens = aspect >= 1.25 || !(aspect > 0) ? fov : Math.max(fov, Math.min(78, 2 * Math.atan(Math.tan(fov * Math.PI / 360) * 1.25 / aspect) * 180 / Math.PI)); if (name !== 'close') return { eye, target: c, fov: lens };
+      const near = ((aspect < 1 ? 3 : 2) + 0.05 * L) / far, open = clamp((now - view.fell) / 0.8, 0, 1) || 0, wide = Math.max(near, Math.tan(lens * Math.PI / 360)); return { eye, target: c, fov: 2 * Math.atan(near * (wide / near) ** (open * open * (3 - 2 * open))) * 180 / Math.PI };
     }
   };
   return replay;

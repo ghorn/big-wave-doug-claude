@@ -1,7 +1,7 @@
 // Camera positions as pure functions of (field, time), so a paused or seeked frame is reproducible.
 // Lengths scale with the wave: one unit is field.L metres.
-import { LM, COLS, META } from './layout.js';
-import { rowOf2, smooth } from './field.js'; import { seaCamera } from './seacam.js'; import { edgeOf, viewAt, swing } from './edge.js';
+import { LM, COLS } from './layout.js';
+import { smooth } from './field.js'; import { seaCamera } from './seacam.js'; import { edgeOf, viewAt, swing } from './edge.js';
 const mix = (a, b, f) => a + (b - a) * f;
 // How far a view may be pulled back, as a multiple of its usual distance. Views that only turn the head change their angle instead, and gain nothing beyond 4.
 export const pullBack = name => ['barrel', 'under', 'look', 'rider', 'side', 'helm'].includes(name) ? 4 : name === 'channel' ? 240 : 120; // channel is a long lens and needs more to show as much
@@ -92,7 +92,7 @@ const OWN = {
     coast: { target: [1.5, 1.6, -3.3] }, // the bluff and its white domes in the picture, also on a phone held upright
   },
   jaws: {
-    follow: { eye: [1.65, 0.16, 2.05], target: [0.22, 0.31, -0.2], fov: 41 }, channel: { eye: [1.9, 0.17, 6.5], target: [0.12, 0.28, 0], fov: 14.5 }, // as at Mavericks, whose wave it has
+    follow: { eye: [1.65, 0.16, 2.05], target: [0.22, 0.31, -0.2], fov: 41 }, channel: { eye: [1.9, 0.17, 6.5], target: [0.12, 0.28, 0], fov: 14.5 }, // as at Mavericks
     shore: { from: [749, 51, 212.8], target: [0, 0.15, 0.6], fov: 12 }, // from the rim of the cliff, at eye level, where people stand and watch
     lineup: { eye: [-3.0, 1.3, 1.7], target: [0.7, 0.15, -0.3], fov: 42 },
   },

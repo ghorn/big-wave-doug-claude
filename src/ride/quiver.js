@@ -18,15 +18,15 @@ const LIST = {
     ['tow7', "Tow gun 7'0\"", 'Longest and heaviest, with straps', [15, 40], TOW],
   ],
   surffoil: [['easy', 'Big foil 1550', 'Slow and steady', [0.5, 6], PADDLE], ['freeride', 'Middle foil 1180', 'Faster, turns more', [1, 15], PADDLE], ['fast', 'Small foil 700', 'For speed, needs a push', [4, 20], PADDLE], ['swift', 'Steady foil 700', 'Small, with a larger tail', [3, 12], PADDLE]],
-  wing: [['easy', 'Big foil, 6 m² wing', 'Flies first', [12, 25], PADDLE], ['freeride', 'Middle foil, 5 m² wing', 'Faster, turns more', [15, 22], PADDLE], ['freeride4', 'Middle foil, 4 m² wing', 'For strong wind', [19, 28], PADDLE], ['fast', 'Small foil, 4 m² wing', 'Fast, needs strong wind', [20, 26], PADDLE]],
+  wing: [['school', 'Big board, 6 m² wing', 'Steadiest to learn on', [12, 25], PADDLE], ['easy', 'Big foil, 6 m² wing', 'Flies first', [12, 25], PADDLE], ['freeride', 'Middle foil, 5 m² wing', 'Faster, turns more', [15, 22], PADDLE], ['freeride4', 'Middle foil, 4 m² wing', 'For strong wind', [19, 28], PADDLE], ['fast', 'Small foil, 4 m² wing', 'Fast, needs strong wind', [20, 26], PADDLE]],
 };
 const round = (x, k) => Math.round(x * k) / k, entry = kind => ([key, name, about, best, starts]) => { const { board: b, foil: f, wing: w, litres } = partsOf(kind, key); return { key, name, about, length: b.length, width: b.beam, thick: b.thick, litres: Math.round(litres), kg: round(b.mass + (f?.mass || 0), 10), best, starts, ...(f && { front: f.area }), ...(w && { sail: w.area }) }; };
 const made = {};
 export const BOARDS_OF = kind => made[kind] ||= (LIST[kind] || []).map(entry(kind));
 const by = start => start === 'tow' ? 'tow' : 'paddle';
 export const takes = (kind, key, start) => (LIST[kind] || []).some(([k, , , , s]) => k === key && s.includes(by(start)));
-// Height of the face where a ride begins (about what the game tells as 'about 7 m'), as a share of scale x size: measured over 6 seeds each; Steamer Lane over 30 seeds at 50, 100 and 145% (0.8, 1.5 and 2.2 m). Jaws and Waimea have Mavericks' until their own waves are there.
-export const FACE = { pipeline: 0.43, teahupoo: 0.40, mavericks: 0.31, nazare: 0.44, steamer: 0.35, jaws: 0.31, waimea: 0.31 };
+// Height of the face where a ride begins (about what the game tells as 'about 7 m'), as a share of scale x size: measured over 6 seeds each; Steamer Lane over 30 seeds at 50, 100 and 145% (0.8, 1.5 and 2.2 m). Waimea has Mavericks' until their own waves are there.
+export const FACE = { pipeline: 0.43, teahupoo: 0.40, mavericks: 0.31, nazare: 0.44, steamer: 0.35, jaws: 0.48, waimea: 0.31 };
 // By height of the face (m, up to): the board surfers take there, as nearly everywhere the boards do not differ by more than chance. Behind the ski the semi-gun, also on the largest: with learn, at Mavericks and Nazare, 0.5 s longer than the gun 9'0" (+-0.14) and 0.8 s longer than the shortboard. And not a tow board: with his feet in straps he cannot move them to where the speed needs them, and on the largest waves he stood 2 s shorter.
 const BY = { paddle: [[1.5, 'fish'], [4, 'short'], [6, 'stepup'], [11, 'semigun'], [Infinity, 'gun9']], tow: [[1.5, 'fish'], [4, 'short'], [Infinity, 'semigun']] };
 // Where one board stood clearly longer, on two sets of waves: place, start and help -> [height from, to, key].
@@ -39,6 +39,7 @@ const under = (list, h) => list.find(([to]) => h <= to)?.[1];
 export function suggest({ kind = 'surf', place = '', height = 0, start = 'tow', aid = '' } = {}) {
   const learn = aid === 'learn';
   if (kind === 'surffoil') { const [from, to] = FLEW[`${place} ${learn ? 'learn' : 'own'}`] || []; return height >= from && height <= to ? 'swift' : learn ? 'easy' : 'freeride'; }
-  if (kind === 'wing') return 'easy'; // in any wind and with any help: on open water, 12 to 25 knots, two sets of seas, normal help, he stayed up 24 to 55 s on it and 12 to 28 s on the middle ones (docs/QUIVER.md)
+  // With learn the larger board, with the same wing and foil. On practice water, 5 ways of using the thumb and 48 seas each, 50 s, he fell in 286 of 1200 rides on it and in 380 on the usual one, for up to 2 s less in the air. Who pulls steadily gains only below 20 knots, and there he is in the air 7 to 9 s less; above, he falls as often or a little more.
+  if (kind === 'wing') return learn ? 'school' : 'easy'; // otherwise in any wind: on open water, 12 to 25 knots, two sets of seas, normal help, he stayed up 24 to 55 s on it and 12 to 28 s on the middle ones (docs/QUIVER.md)
   const [from, to, key] = STOOD[`${place} ${by(start)} ${learn ? 'learn' : 'own'}`] || []; return height >= from && height <= to ? key : under(BY[by(start)], height);
 }

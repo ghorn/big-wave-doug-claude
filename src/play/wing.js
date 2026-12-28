@@ -1,7 +1,7 @@
 // The hand wing: a blown-up leading edge and middle strut, cloth between them that the wind fills, two handles. One mesh and two draw calls, tubes and cloth; the cloth is shaped in the vertex shader, so it costs no script.
 // Origin at its middle, x to the leading edge, y away from the rider (the way it pulls), z the span; the grips lie at x = 0.30 and -0.32, y = -0.20. Drawn for 5 m2 on a span of 3.45 m, as src/ride/gear.js has it.
 // Sizes as is usual for wings of 4 to 6 m2 (chosen, not taken from one maker's sheet): leading edge 20 cm thick in the middle and 7 at the tips, strut 15 to 9 cm, tips 0.4 m higher than the middle (they rise away from him: seen from the front it is a flat V, so that he looks out under it).
-import { sub, add, scale, cross, norm, dot } from '../math.js';
+import { sub, add, scale, cross, norm } from '../math.js';
 import { compile, paintCode, qrot, SHADOW, SHADOW_IN } from './body.js'; import { AIR, WATER, setAir } from './air.js'; import { HALF, AREA, X0, X1, OUTLINE } from './outline.js'; export { HALF, AREA, OUTLINE }; import { MOTIF, UPRIGHT } from './motifs.js';
 const CLOTH = 0, TUBE = 1, STRUT = 2, GRIP = 6, CORD = 7, RIBBON = 8;
 // Streamers on the trailing edge, long ones at the tips, that lie in the wind past the wing and hang when there is none. Green, whoever's wing it is, as the wind he feels is on the dial of the instruments; the true wind is white, there and in breeze.js: [place along the span, length in m]

@@ -24,7 +24,7 @@ export class Hull {
   clear() { this.last.fill(0); this.lift = this.wetted = this.float = this.finLoad = 0; }
   // k: the body (forces go to k.push and k.press). water: plane of the water per grid place and rail, see Core.blend(). load: the weight used to scale wave drag.
   apply(k, dt, load) {
-    const { b, n, X, Y, Z, A, T, NX, NY, B, wet, last, vn, dep, S } = this, L = b.length, x0 = this.at[0] - L / 2, V = k.vb, W = k.wb, u = [0, 0, 0]; let any = 0, lift = 0, flo = 0, cx = 0, ut = 0, rough = 0;
+    const { b, n, X, Y, Z, A, T, NX, NY, B, wet, last, vn, dep, S } = this, L = b.length, x0 = this.at[0] - L / 2, V = k.vb, W = k.wb, u = [0, 0, 0]; let any = 0, lift = 0, flo = 0, cx = 0, ut = 0;
     for (let i = 0; i < n; i++) {
       k.plane(clamp((X[i] - x0) / L, 0, 1) * (GRID - 1), clamp((Z[i] - this.at[2]) / (2 * this.half) + 0.5, 0, 1), S); // S: normal in body axes, offset, and the index weights kept in k.pu
       const pu = k.pu, d = S[3] - (S[0] * X[i] + S[1] * Y[i] + S[2] * Z[i]), e = 0.5 * (Math.abs(S[0] * NY[i] - S[1] * NX[i]) * this.dx + Math.abs(S[2]) * this.dz[i]) + 0.004, c = clamp(0.5 + d / (2 * e), 0, 1); dep[i] = d; wet[i] = c;
@@ -60,8 +60,8 @@ export class Hull {
   }
   fin(k, S) {
     const V = k.vb, W = k.wb, x = this.fx, y = this.fy, L = this.b.length; k.plane(clamp((x - this.at[0]) / L + 0.5, 0, 1) * (GRID - 1), 0.5, S); const d = S[3] - (S[0] * x + S[1] * y), wet = clamp(0.5 + d / (2 * FIN.depth), 0, 1); if (wet <= 0) return;
-    const pu = k.pu, a = V[0] + 0 - W[2] * y - pu[0], c = V[1] + W[2] * x - pu[1], w = V[2] + W[0] * y - W[1] * x - pu[2], U = Math.sqrt(a * a + w * w) + 1e-9, beta = Math.atan2(Math.abs(w), Math.abs(a)), [cl, cd] = finForce(beta), q = Math.min(0.5 * RHO * (1 - pu[3]) * U * U, 1e5) * FIN.area * wet;
-    const Lf = -Math.sign(w) * q * cl, lx = -w / U * Math.sign(a) * 1, lz = Math.abs(a) / U; // lift stands square to the flow, toward the side the fin is pushed from
+    const pu = k.pu, a = V[0] + 0 - W[2] * y - pu[0], w = V[2] + W[0] * y - W[1] * x - pu[2], U = Math.sqrt(a * a + w * w) + 1e-9, beta = Math.atan2(Math.abs(w), Math.abs(a)), [cl, cd] = finForce(beta), q = Math.min(0.5 * RHO * (1 - pu[3]) * U * U, 1e5) * FIN.area * wet;
+    const Lf = -Math.sign(w) * q * cl, lz = Math.abs(a) / U; // lift stands square to the flow, toward the side the fin is pushed from
     k.push(x, y, 0, q * cl * Math.abs(w) / U * Math.sign(a) - q * cd * a / U, 0, 0); k.press(x, y, 0, 0, 0, 1, Lf * lz - q * cd * w / U, q / U * FIN.slope, 0, 0, w, 0); this.finLoad = Lf;
   }
 }

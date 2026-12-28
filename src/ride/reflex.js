@@ -43,9 +43,13 @@ export function trim(k, U, depth = null, mode = 'stand') {
 }
 // Steady turns, solved on the real forces: board and rider circle together about an upright axis with the rider leaning b (0: straight on). Kept is what he then feels, so that his corrections act against the turn
 // he wants, and the best corrections about it. A turn to the left is the mirror image.
+const TWIST = 0.9; // kg m2: his trunk turns with the board, held by a stiff twist of the legs, but lets go of it while he is unweighted; so 0.6 of the trunk's 1.5. Without it the board seemed to turn 1.8 times as easily as it does, and on a foil he swung himself up from side to side [A]
 export const LEG = 0.81, KNEEL = 0.45; // m from the deck to his centre of mass, standing at ease and kneeling
 const NIL = new Array(FEEL).fill(0), BARE = { A: null, B: null, K: [new Array(PUSHES * GAIN).fill(0)], S: NIL, side: NIL, wash: NIL }; // running across a slope only the steady state is kept: corrections come from the turn with the same bank, which in chop does better
 function circles(k, T, U, depth, mode = 'stand', LEG = 0.81, cross = false) { // cross: no turn, but straight on across water that falls to his left just as steeply as this lean needs. Then the third unknown is that fall: it pulls him to the left with q[2] U per kg.
+  const own = k.I; k.I = [own[0], own[1] + (k.kind === 'wing' ? 0 : TWIST), own[2]]; try { return circle(k, T, U, depth, mode, LEG, cross); } finally { k.I = own; }
+}
+function circle(k, T, U, depth, mode, LEG, cross) {
   const fly = depth != null, w = k.mr * G, P = [0, 0, 0], at = []; let q = [T.pitch, 0, 0, 0, 0, 0, 0, T.drag, fly ? T.ux : T.y], q0 = null, top = 0; k.mode = mode; k.ell = LEG; if (k.foil) k.foil.quick = true; // flow memory (lift lag) counted as settled
   // q: pitch, roll less lean, turning rate, slip, side pressure, lean forward, leg, pull, foot pressure or height. d: small raw changes, one for each feeling in their order, then of what he does.
   const place = (q, b, d) => { const Om = cross ? 0 : q[2], pull = cross ? -q[2] * U : 0, L = LONG; k.reset2(); attitude(0, q[0] + d[2], b + q[1] + d[L + 2], k.Q); matrix(k.Q, k.R); const o = toWorld(k.R, k.org, [0, 0, 0]); k.X[0] = k.X[2] = 0; if (fly) { toWorld(k.R, k.foil.at, P); k.X[1] = -depth - P[1]; } else k.X[1] = q[8] - o[1];

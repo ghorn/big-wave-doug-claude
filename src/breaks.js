@@ -53,10 +53,11 @@ export const BREAKS = {
     water: { deep: [0.007, 0.036, 0.046], scatter: [0.009, 0.055, 0.064], absorb: [0.52, 0.17, 0.18], murk: 0.24 },
     sky: { sunAz: 100, sunEl: 25, zenith: [0.06, 0.125, 0.225], horizon: [0.25, 0.315, 0.365], sun: [1.0, 0.90, 0.74], haze: 0.5, cloud: 0.46, dim: [0.42, 0.45, 0.51], land: 'farol' },
   },
-  jaws: { // The sea bed, the hills and the reef line are Jaws' own; the wave on it is a stand-in, with Mavericks' sections, until it has been worked out. See docs/JAWS.md
-    name: 'Jaws', place: 'Maui \u00b7 right and left \u00b7 deep reef', hidden: true, sec: ['mavericks-a', 'mavericks-b'],
-    dir: 1, angle: 35, back: 0.8, peakWidth: 18, reach: 300, channel: 60, wrap: 0.0006, seaward: 300, // the reef line is read off the map, at 15 m: level for some 130 m, then a corner (kinds.js); 35 degrees is a rounding of its first part. seaward: depth for depth down the ridge, where 30 m lie 300 m further out
-    crowd: [1.35, 0.55], billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9 }, scale: 24, period: 17, setSize: 4, setDepth: 0.25, jitter: 0.12, hollow: 0.4, wind: 8, veil: 0.85, plume: { size: 0.6, dense: 1 },
+  jaws: { // Pe'ahi. The ground: docs/JAWS.md. The wave: docs/JAWS-WAVE.md
+    name: 'Jaws', place: 'Maui \u00b7 right and left \u00b7 deep reef', hidden: true, sec: ['jaws-a', 'jaws-b'],
+    // Right and left from one top. back: the left falls away at 58 degrees, as the 12, 15 and 18 m lines do on that side (57 to 61). reach: 200 yards to the end of the right (Maui Now, 13 October 2012), where those lines turn a corner. seaward: depth for depth down the ridge, where 30 m lie 300 m further out
+    dir: 1, angle: 44, back: 1.7, peakWidth: 24, reach: 183, channel: 40, wrap: 0.0010, seaward: 300,
+    crowd: [1.2, 0.55, 0.3], billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9 }, scale: 25, period: 17, setSize: 4, setDepth: 0.25, jitter: 0.11, hollow: 0.5, wind: 8, veil: 0.85, plume: { size: 0.6, dense: 1 },
     surge: { hold: 8, speed: 9, last: 50, edge: 1e4 },
     chop: { knots: [6, 20], light: [0, 0.33, 0.15, 0.10], windy: [0, 0.62, 0.35, 0.16], face: 1.05 }, foamLife: 7, bed: 13, swash: 1, beach: [700, 0, 0], leak: 0.02, fringe: [0.15, 0.7, 0.5],
     water: { deep: [0.002, 0.020, 0.036], scatter: [0.008, 0.095, 0.120], absorb: [0.43, 0.075, 0.065], murk: 0.04 },

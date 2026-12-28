@@ -20,6 +20,16 @@ export const WINGED = { roll: 0.7, fore: 0.3, slow: 0.5, turn: 0.4, k: 1.5, d: 0
 // Pumping the wing (docs/RIDE.md, "Pumping the wing"): quick strokes of the power thumb, both ways within a second or two, are given to the ride whole, between low and 1, and as fast as they come, where a plain pull is held back. How far the thumb goes does not matter once it is a stroke: a pad gives little in its middle, and short quick strokes are what a hand can keep up. slow, keep: s of the mean the strokes are taken about, and how long one counts; from, full: half a stroke, share of the thumb's travel, from which it counts and counts in full; draw: full travels a second; still: share of the crouch that goes with the strokes; flying: m/s between which it is over, for he flies then
 export const PUMPED = { slow: 0.5, keep: 2, from: 0.05, full: 0.08, low: 0.3, draw: 6, still: 0, flying: [6, 7.5] };
 export function strokes(m, p, dt) { const Q = PUMPED, s = p - (m.mid = (m.mid ?? p) + (p - (m.mid ?? p)) * (1 - Math.exp(-dt / Q.slow))), f = Math.exp(-dt / Q.keep); m.ins = Math.max(s, (m.ins || 0) * f); m.outs = Math.max(-s, (m.outs || 0) * f); const size = Math.min(m.ins, m.outs); m.sway = clamp(s / Math.max(size, Q.from)); const u = line(size, Q.from, Q.full, 0, 1); return u * u * (3 - 2 * u); }
+// Turning round (a gybe), with full help: a full thumb toward downwind, let go, and the same again soon after, while he flies. Not a long press: who only turns hard holds the thumb for seconds, and would be sent round against his will. full: share of the thumb; soon: s between the two; held: s the second one stays; from: m/s through the water; rate: rad/s of the course he is given; out: rad from downwind on the other side where it ends
+// He finishes it by himself, for to stop with the wind astern throws him. Only a thumb the other way, before stay (rad from downwind), calls it off
+export const ROUND = { full: 0.8, soon: 1.2, held: 0.25, from: 4.5, rate: 0.7, out: 0.85, stay: 0.6 };
+function round(o, c, m, dt, side, thumb, h, way) {
+  const R = ROUND, off = Number.isFinite(c.down) ? wrap(h - c.down) : NaN; if (way < 1 || c.mode !== 'stand' || c.flagged || !Number.isFinite(off)) { m.round = m.press = 0; m.gap = 9; return; }
+  const to = -Math.sign(off), full = side === to && Math.abs(thumb) > R.full; if (full) { m.press = (m.press || 0) + dt; if (m.gap > 0) { m.twice = m.gap < R.soon && m.way === to; m.gap = 0; } m.way = to; } else if (!side) { m.press = 0; m.gap = (m.gap ?? 9) + dt; } else if (side !== to) { m.press = 0; m.gap = 9; }
+  if (!m.round && full && m.twice && m.press > R.held && (c.water ?? c.speed) > R.from) { m.round = to; m.at = off; m.twice = false; } if (!m.round) return;
+  if (side === -m.round && m.round * off < -R.stay) { m.round = 0; return; } m.at = m.round * Math.min(R.out, m.round * m.at + R.rate * dt); o.look = wrap(c.down + m.at); o.roll = 0;
+  if (m.round * m.at >= R.out && Math.abs(wrap(h - o.look)) < 0.2) { m.round = 0; m.from = h - side * WINGED.turn; } // round: the same press turns him no further
+}
 function winged(o, c, m, dt, help, thumb, way = help) {
   const W = WINGED, low = o.crouch - 0.35, h = Number.isFinite(c.heading) ? c.heading : 0, side = Math.abs(thumb) < 0.12 ? 0 : Math.sign(thumb), was = m.head ?? h;
   o.crouch = mix(o.crouch, 0.35, way * (m.beat || 0) * (1 - PUMPED.still)); m.legs = (m.legs ?? low) + (low - (m.legs ?? low)) * (1 - Math.exp(-dt / W.slow)); o.crouch -= way * m.legs; o.fore *= mix(1, W.fore, way);
@@ -29,7 +39,7 @@ function winged(o, c, m, dt, help, thumb, way = help) {
   if (!down && c.mode !== undefined && Number.isFinite(c.water)) o.fore = clamp(o.fore + help * W.float * line(c.water, W.floats[0], W.floats[1], 1, 0));
   const carried = Number.isFinite(c.water) ? line(c.water, W.wade[0], W.wade[1], 0, 1) : 1, roll = o.roll * W.roll * carried; let left = W.turn * Math.abs(thumb) - side * (wrap(h - m.from) + W.d * m.rate);
   if (Number.isFinite(c.down)) { const off = wrap(h - c.down); if (side * off < 0) left = Math.min(left, Math.abs(off) - W.deep - side * W.d * m.rate); }
-  o.roll = mix(o.roll, side ? side * clamp(W.k * left, -W.back, Math.abs(roll)) : roll, way);
+  o.roll = mix(o.roll, side ? side * clamp(W.k * left, -W.back, Math.abs(roll)) : roll, way); round(o, c, m, dt, side, thumb, h, way);
 }
 export function onCourse(roll, c, m, dt, help) {
   const off = wrap(c.heading - c.wave.dir), was = m.off ?? off; m.off = off; m.turn = (m.turn ?? 0) + ((dt > 0 ? wrap(off - was) / dt : 0) - (m.turn ?? 0)) * (1 - Math.exp(-dt / 0.06));

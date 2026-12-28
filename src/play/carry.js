@@ -4,7 +4,7 @@
 //   figure.place(carry.step(dt, pose, view, ask));            every frame, once; or figure.draw(view, ...). The pose is not changed, a new one comes back. dt 0: the same moment again
 //     view: needs eye and, if known, fov (degrees, upright). ask: the thumb sideways, -1 to 1, + to the right as seen by him looking along the board (intent.roll), or nothing
 //   carry.k: the factor now: 1 up to 4 m away, 1 + GAIN from 11 m on (through a lens of 42 degrees; wider lenses count as further). gain 0: off
-import { sub, add, scale, dot, cross, norm, mixv } from '../math.js'; import { clamp, ss, qrot } from './body.js';
+import { sub, add, scale, dot, norm, mixv } from '../math.js'; import { clamp, ss, qrot } from './body.js';
 export const GAIN = 0.6, NEAR = 4, FAR = 11, HIP = 0.76, CROUCH = 0.3; // hips above the feet (m) and crouch when nothing is asked
 export const LEAN = { ask: 0.20, turn: 0.18, most: 0.36 }, TWIST = { ask: 0.34, turn: 0.22, most: 0.55 }, MOST = 0.62; // radians at full thumb, per radian a second, at most; and the furthest he leans in all
 export const loud = (dist, fov = 42, gain = GAIN) => 1 + gain * ss(NEAR, FAR, dist * Math.tan(fov * Math.PI / 360) / Math.tan(21 * Math.PI / 180));

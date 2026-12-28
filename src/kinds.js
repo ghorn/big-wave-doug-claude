@@ -37,10 +37,12 @@ export const KINDS = {
     { key: 'hollow', name: 'Hollow left', share: [0.01, 0.03, 0.07], big: [3, 0.7], size: [0.7, 0.95], angle: [40, 50], at: [80, 120], reach: 190, hollow: [0.5, 0.65], wedge: 0.4 },
     { key: 'small', name: 'Small one between sets', share: [0.10, 0.07, 0.07], set: -1, size: [0.35, 0.6], at: [-50, 50] },
   ] },
-  jaws: { swell: [350, 326, 310], kinds: [ // a stand-in, like the wave
-    { key: 'peak', name: 'Peak and right', angle: [33, 37], at: [-10, 15], fast: [140, 170], after: 3 },
-    { key: 'small', name: 'Smaller, on the inside', share: [0.25, 0.20, 0.10], set: -1, size: [0.55, 0.8], angle: [34, 39], at: [60, 100], fast: [70, 100], after: 3, hollow: [-0.35, 0] },
-    { key: 'bowl', name: 'West bowl', share: [0.05, 0.15, 0.25], set: 1, size: [0.95, 1.2], angle: [31, 34], at: [-10, 10], fast: [140, 160], after: 2.5, hollow: [0.2, 0.4] },
+  jaws: { swell: [350, 326, 305], kinds: [ // 10 to 90% of the big swell at the Pauwela buoy comes from 317 to 347 degrees; at 299 Moloka'i starts to shade the reef
+    { key: 'bowl', name: 'Peak into West Bowl', angle: [38, 48], at: [-15, 25], fast: [90, 120], after: 0.5 },
+    { key: 'north', name: 'North peak, short wall', share: [0.45, 0.18, 0.05], size: [0.75, 1.05], angle: [44, 54], at: [-20, 10], reach: 130, hollow: [-0.2, 0.1] },
+    { key: 'west', name: 'West wall', share: [0.02, 0.12, 0.35], size: [0.85, 1.15], angle: [28, 38], at: [-30, 0], reach: 210, hollow: [0, 0.3] },
+    { key: 'closeout', name: 'Bowl shuts', share: [0.05, 0.08, 0.12], big: [0.3, 1.6], set: 1, size: [1, 1.3], angle: [3, 8], at: [-20, 10], reach: 210, hollow: [0.1, 0.4] },
+    { key: 'small', name: 'Small one between sets', share: [0.10, 0.09, 0.09], set: -1, size: [0.45, 0.65], angle: [42, 52], at: [-15, 20], reach: 130, hollow: [-0.4, -0.1] },
   ] },
   waimea: { swell: [335, 318, 300], kinds: [ // a stand-in, like the wave
     { key: 'peak', name: 'Drop and shoulder', angle: [30, 35], at: [-12, 12] },

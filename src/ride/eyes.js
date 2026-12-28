@@ -7,6 +7,15 @@ export function look(k, t) {
   const o = k.ocean, S = k.sight ??= { on: false, ahead: 0, gain: 0, seen: false }; if (!o.height) return S; if (k.n % EVERY && S.seen) return S; const size = o.size || 10, at = S.seen ? S.ahead * size : 0, d = 2 * WIDE * size / (N - 1), x0 = k.X[0] - at - WIDE * size; let hi = -Infinity, lo = Infinity, x = x0, a = 0, b = 0, was = 0, i0 = 0;
   for (let i = 0; i < N; i++) { const y = o.height(x0 + i * d, k.X[2], t); if (y > hi) { hi = y; i0 = i; a = was; b = NaN; } else if (i === i0 + 1) b = y; lo = Math.min(lo, y); was = Y[i] = y; }
   let fall = 0; for (let i = i0; i + 3 < N; i++) fall = Math.max(fall, (Y[i] - Y[i + 3]) / (3 * d)); S.steep = S.seen ? S.steep + (fall - S.steep) * 0.3 : fall;
-  x = x0 + i0 * d; if (i0 > 0 && i0 < N - 1) { const c = a - 2 * hi + b; if (c < 0) x += clamp(0.5 * (a - b) / c, -0.5, 0.5) * d; } // between the points, by a parabola
+  S.crest = i0 > 0 && i0 < N - 1; x = x0 + i0 * d; if (i0 > 0 && i0 < N - 1) { const c = a - 2 * hi + b; if (c < 0) x += clamp(0.5 * (a - b) / c, -0.5, 0.5) * d; } // between the points, by a parabola
   const ahead = (k.X[0] - x) / size, jump = S.seen ? clamp((ahead - S.ahead) / (EVERY * k.h) * Math.sqrt(size / 9.81), -1, 1) : 0; S.gain += (jump - S.gain) * (S.seen ? 0.3 : 0); S.ahead = ahead; S.seen = true; S.on = hi - lo > 0.12 * size; return S;
+}
+
+// The bend he sees coming (docs/RIDE.md, "Bracing for a bend"). From three heights ahead, as the water stands now, he judges how hard the face will throw him up or let him drop when he gets there, and has his legs ready for it. In time: he looks 0.4 s ahead; that is longer than it takes to see and answer (0.17 s, arm, to a light) and to build up force (peak rate after 0.06 s). HALF: s between the three places; shorter, and he fights the chop.
+const DUE = 0.4, HALF = 0.3, BUILD = 0.1, MOST = [-9.81, 14.7]; // s, s, s, m/s2
+export function expect(k, t) {
+  const o = k.ocean, S = k.sight; if (!o.height || k.mode !== 'stand' || !S?.seen) { k.brace = 0; k.due = null; return; }
+  const q = k.due ??= [0, 0, 0, 0]; // looks, 0.1 s apart: the oldest is due now
+  if (k.n % EVERY === 0) { const v = S.crest ? S.gain * Math.sqrt(9.81 * (o.size || 10)) : k.Vr[0] /* how fast he moves over the wave, which moves too */, y = s => o.height(k.X[0] + v * s, k.X[2] + k.Vr[2] * s, t), a = y(DUE - HALF), b = y(DUE), c = y(DUE + HALF); q.shift(); q.push(Number.isFinite(a + b + c) ? clamp((a - 2 * b + c) / (HALF * HALF), ...MOST) : 0); }
+  k.brace += (q[0] * k.gain(k.help ?? 1) - k.brace) * (1 - Math.exp(-k.h / BUILD));
 }

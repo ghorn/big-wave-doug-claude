@@ -5,7 +5,7 @@ import { createAir } from '../play/sea.js'; import { AIR, setAir } from '../play
 export const FIX = 0, SUIT = 1, BOARD = 2, SKIN = 3, HAIR = 4, LEGS = 5; // whose colour: the mesh's own, or one of the person's
 export const STILL = 0, ARM_L = 1, ARM_R = 2, ROTOR = 3, TAIL = 4, HEAD = 5, HEADS = [5, 6, 7, 8]; // what moves
 const N = 16; // numbers an instance
-const V3 = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f), sub = (a, b) => a.map((v, i) => v - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
+const sub = (a, b) => a.map((v, i) => v - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
 export class Mesh {
   constructor() { this.v = []; this.c = []; this.i = []; }
   get n() { return this.v.length / 6; } get tris() { return this.i.length / 3; }

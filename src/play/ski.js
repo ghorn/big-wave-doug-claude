@@ -1,6 +1,6 @@
 // What pulls him into the big ones: a jet ski with its driver and a rescue sled, one mesh and one draw call, and the tow rope with its handle.
 // Ski: origin at the waterline in the middle of the hull, x to the bow, y up, z to starboard. An invented design. Rope: from a (at the ski) to b (between his hands).
-import { sub, add, scale, dot, cross, norm, mixv } from '../math.js';
+import { sub, add, scale, cross, norm, mixv } from '../math.js';
 import { Shape, skin, settle, thin, lines, compile, compileLater, paintCode, clamp, ss, qrot, qconj } from './body.js'; import { AIR, WATER, setAir } from './air.js';
 // Points on the ski a game needs, in its own space: where the rope is tied, where the jet leaves (it blows toward -x), where the bow parts the water, the stern corners, the end of the sled.
 export const SKI = { tow: [-1.02, 0.985, 0], jet: [-1.70, -0.10, 0], bow: [1.25, 0, 0], stern: [[-1.58, 0, -0.50], [-1.58, 0, 0.50]], sled: [-3.42, 0.02, 0], length: 3.2 };

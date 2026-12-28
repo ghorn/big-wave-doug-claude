@@ -3,7 +3,7 @@
 // water's speed is exactly the motion of the surface. Everything is a pure function of time.
 import { gustOf, sin, cos } from './gust.js'; import { OPEN } from './places.js'; import { Breakers } from './caps.js';
 import { CONTACT, FLOW } from './field.js';
-const G = 9.81, TAU = 2 * Math.PI, KNOT = 0.514444, clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+const G = 9.81, TAU = 2 * Math.PI, KNOT = 0.514444, clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f;
 const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 export const NW = 48, NS = 8, NT = NW - NS - 12, SHORT = 2.5; // waves in all, those kept for swell, and the shortest one that moves the drawn surface, m
 export const TILE = { size: 16, n: 28, long: 2.5, short: 0.4, turn: 0.31 }; // ripples: a square of moving waves, laid twice, turned by + and - this angle from the wind, so that it never repeats

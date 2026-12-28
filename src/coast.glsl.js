@@ -1,5 +1,5 @@
 // Draws the land of src/coast.js: hills with their own light and shade, trees and houses near the water, and the same land in the reflection map.
-import { HEX_GLSL, MEAN } from './hex.js'; import { PROP_VS } from './ground.js'; import { SKY_VS, SKY_FN, NOISE, TONE, FOAM_FS } from './shaders.js'; import { HAZE } from './haze.js'; import { Coast, coastMeshSteps, sectorSeen, DROP } from './coast.js'; import { finish, inBands } from './steps.js'; import { standingSteps, plantAtlas } from './plants.js';
+import { HEX_GLSL, MEAN } from './hex.js'; import { PROP_VS } from './ground.js'; import { SKY_VS, SKY_FN, NOISE, TONE, FOAM_FS } from './shaders.js'; import { HAZE } from './haze.js'; import { Coast, coastMeshSteps, sectorSeen, DROP } from './coast.js'; import { finish, inBands } from './steps.js'; import { shadedVS } from './clouds.glsl.js'; import { standingSteps, plantAtlas } from './plants.js';
 // Largest error of the mesh, as an angle seen from the break; and trees.
 export const COAST_QUALITY = { high: { tol: 0.0008, plants: 1 }, medium: { tol: 0.0018, plants: 0.7 }, low: { tol: 0.0035, plants: 0.3 } };
 
@@ -22,12 +22,12 @@ export const CROWNS_FS = RELIEF2(`float s=.25*fb(u,9.);for(int k=0;k<3;k++){floa
 export const GULLY_FS = RELIEF2(`vec2 w=u+.05*vec2(fb(u,4.)-.5,fb(u+.37,4.)-.5);float s=0.,a=.5,n=5.;for(int i=0;i<6;i++){float v=abs(2.*fb(w+float(i)*.17,n)-1.)*1.9;s+=a*min(v,1.);n*=2.;a*=.52;}return s;`);
 // The sea is drawn flat and the land sunk by the earth's curve. That hides far shores from a low eye, as it should, but from high up it drowned every plain lower than the curve: there the land is lifted back.
 const LIFT = `smoothstep(150.,600.,uEye.y)*smoothstep(6.25e6,2.025e7,dot(vPos.xz,vPos.xz))`; // by eye height, and from 2.5 to 4.5 km out: beyond the seafloor map, whose edge must stay joined
-export const COAST_VS = `#version 300 es
+export const COAST_VS = shadedVS(`#version 300 es
 precision highp float;in vec3 aP;in vec2 aU;uniform mat4 uVP;uniform vec4 uAt;uniform vec2 uSize;uniform vec3 uEye;out vec3 vPos;out vec2 vU; // uAt: risen tide | 0 screen, 1 reflection map, -1 the same upside down
 void main(){vPos=aP-vec3(0,uAt.x,0);vPos.y+=${LIFT}*dot(vPos.xz,vPos.xz)*${DROP};vU=(aU*(uSize-1.)+.5)/uSize;if(uAt.y==0.)gl_Position=uVP*vec4(vPos,1);
- else{vec3 d=vPos-vec3(0,3,0);float r=length(d.xz);gl_Position=vec4(atan(d.z,d.x)*.31830989,uAt.y*atan(d.y,r)*.63661977,r/6e4*2.-1.,1);}}`;
+ else{vec3 d=vPos-vec3(0,3,0);float r=length(d.xz);gl_Position=vec4(atan(d.z,d.x)*.31830989,uAt.y*atan(d.y,r)*.63661977,r/6e4*2.-1.,1);}}`, 'vPos.xz');
 const FS = (env, cut) => `#version 300 es
-precision highp float;precision highp int;in vec3 vPos;in vec2 vU;out vec4 o;uniform sampler2D uRelief,uColour,uCrowns,uGully,uFoam;uniform vec3 uEye;uniform float uExp,uMax;uniform vec2 uSize;${cut ? 'uniform highp sampler2D uH;uniform vec4 uAt;' : ''}
+precision highp float;precision highp int;in vec3 vPos;in vec2 vU;in float vLit;out vec4 o;uniform sampler2D uRelief,uColour,uCrowns,uGully,uFoam;uniform vec3 uEye;uniform float uExp,uMax;uniform vec2 uSize;${cut ? 'uniform highp sampler2D uH;uniform vec4 uAt;' : ''}
 ${NOISE}${SKY_FN}${TONE}${HAZE}${HEX_GLSL}
 const vec4 CROWNS=${MEAN.crowns},FOAM=${MEAN.foam};
 void main(){float lift=${LIFT};${cut ? 'if(textureLod(uH,vU,0.).r<uAt.z-9.*(1.-lift))discard;' : ''}vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec4 R=texture(uRelief,vU),b1=hex(uCrowns,vPos.xz/170.,CROWNS),b3=hex(uCrowns,vPos.zx/47.+.3,CROWNS);vec3 c=pow(texture(uColour,vU+(b1.xy+b3.xy-1.)*5./uSize).rgb,vec3(2.2))*uMax; // the pattern also bends the colours by a few metres, or 10 m squares would melt into each other
@@ -41,31 +41,30 @@ void main(){float lift=${LIFT};${cut ? 'if(textureLod(uH,vU,0.).r<uAt.z-9.*(1.-l
  float hole=mix(1.,(.25+1.25*b1.b)*(.62+.8*b3.b),tree*mix(.5,1.,lie))*mix(1.,.62+.85*b2.b,rib)*mix(1.,(.45+1.*b3.b)*(.7+.6*b1.b),scrub*mix(.5,1.,lie));
  if(side>.12&&tree<.9){vec4 f=mix(texture(uFoam,vec2(vPos.z,vPos.y*1.6)*.021+.3),texture(uFoam,vec2(vPos.x,vPos.y*1.6)*.021),flank);vec4 g=mix(texture(uFoam,vec2(vPos.z,vPos.y*2.)*.0047+.6),texture(uFoam,vec2(vPos.x,vPos.y*2.)*.0047+.2),flank);float k=smoothstep(.12,.6,side)*(1.-plant);hole*=mix(1.,(.25+1.1*f.a+.4*f.r)*(.55+.8*g.a),k);c=mix(c,(min(lum,.16)*.5+.026)*vec3(1.05,.98,.87),.8*k);} // bare steep ground is broken rock
  n=normalize(n-vec3(s.x,0.,s.y)*.6);c*=hole;c=mix(c,c*vec3(1.35,1.12,.8),rib*smoothstep(.35,.75,b2.b+.3*b2.a-.15)); // sunlit ribs carry fern and grass, gullies dark forest
- float cloud=mix(1.,.38,uSkyP.y*smoothstep(.45,.95,texture(uFoam,vPos.xz/7300.+vec2(uSkyP.w*.0009,.1)).b)*2.); // shade of passing clouds
- float sun=max(dot(n,uSun),0.);sun=mix(sun,.25+.75*sun,.35*tree)*R.b*clamp(cloud,.3,1.);
+ float sun=max(dot(n,uSun),0.);sun=mix(sun,.25+.75*sun,.35*tree)*R.b*vLit;
  c*=mix(uHor,uZen,.45)*(.52+.48*n.y)*mix(.35,1.,R.a*R.a)+uSunCol*sun;
- float wash=smoothstep(1.3,.2,vPos.y+.7*b1.b-.3)*(1.-plant)*(1.-lift);c=mix(c,(mix(uHor,uZen,.4)+uSunCol*max(uSun.y,.2))*.55,wash*.7*smoothstep(.35,.7,b1.a+.3*b1.b)); // the wash at the waterline
+ float wash=smoothstep(1.3,.2,vPos.y+.7*b1.b-.3)*(1.-plant)*(1.-lift);c=mix(c,(mix(uHor,uZen,.4)+uSunCol*vLit*max(uSun.y,.2))*.55,wash*.7*smoothstep(.35,.7,b1.a+.3*b1.b)); // the wash at the waterline
  o=vec4(${env ? 'haze(c,V,dist,vPos.y)' : 'tone(haze(c,V,dist,vPos.y))'},1);}`;
 export const COAST_FS = FS(false), COAST_ENV_FS = FS(true), COAST_CUT_FS = FS(false, true); // cut: far shores by the height map, pixel by pixel, not by the mesh's coarse triangles. A program of its own, because a shader that can discard costs early depth tests
 
-export const PLANT_VS = `#version 300 es
+export const PLANT_VS = shadedVS(`#version 300 es
 precision highp float;precision highp int;in vec2 aQ;in vec4 aB;in vec4 aK;uniform mat4 uVP;uniform vec3 uEye;out vec3 vPos;out vec2 vU;out vec3 vC;flat out float vSway; // foot x y z, height | tile, width/height, shade, flip
-void main(){vec3 b=aB.xyz;vec2 d=normalize(uEye.xz-b.xz);vec3 r=vec3(d.y,0,-d.x);vec3 p=b+r*aQ.x*.5*aB.w*aK.y+vec3(0,(aQ.y*.5+.5)*aB.w,0);vPos=p;float u=aQ.x*aK.w*.5+.5;vU=vec2((aK.x+mix(.01,.99,u))*.2,.5-aQ.y*.49);
- vC=vec3(aK.z,aQ.x,aQ.y);vSway=aB.w;gl_Position=uVP*vec4(p,1);}`;
+void main(){vec3 b=aB.xyz;vec2 d=normalize(uEye.xz-b.xz);vec3 r=vec3(d.y,0,-d.x);vec3 p=b+r*aQ.x*.5*aB.w*aK.y+vec3(0,(aQ.y*.5+.5)*aB.w,0);vPos=p;float u=aQ.x*aK.w*.5+.5;vU=vec2((aK.x+mix(.01,.99,u))*.1666667,.5-aQ.y*.49);
+ vC=vec3(aK.z,aQ.x,aQ.y);vSway=aB.w;gl_Position=uVP*vec4(p,1);}`, 'aB.xz');
 export const PLANT_FS = `#version 300 es
-precision highp float;in vec3 vPos;in vec2 vU;in vec3 vC;flat in float vSway;out vec4 o;uniform sampler2D uAtlas;uniform vec3 uEye;uniform float uExp;uniform vec3 uLeaf;
+precision highp float;in vec3 vPos;in vec2 vU;in vec3 vC;in float vLit;flat in float vSway;out vec4 o;uniform sampler2D uAtlas;uniform vec3 uEye;uniform float uExp;uniform vec3 uLeaf;
 ${NOISE}${SKY_FN}${TONE}${HAZE}
 void main(){vec4 t=texture(uAtlas,vU);float a=clamp((t.a-.42)/max(fwidth(t.a),.02)+.5,0.,1.);if(a<.05)discard;vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec3 r=normalize(vec3(V.z,0.,-V.x)),n=normalize(r*vC.y*.8+vec3(0,.45+.5*vC.z,0)+V*.5);
- vec3 q=t.rgb/max(t.a,.02),c=mix(vec3(.115,.10,.082),uLeaf*vC.x,q.g)*(.25+1.1*q.r);float s=max(dot(n,uSun),0.)*.8+.2*pow(max(dot(-V,uSun),0.),3.);
- c*=mix(uHor,uZen,.45)*(.5+.5*n.y)*(.55+.45*(vC.z*.5+.5))+uSunCol*s*(.35+.65*(vC.z*.5+.5));o=vec4(tone(haze(c,V,dist,vPos.y)),a);}`;
+ vec3 q=t.rgb/max(t.a,.02),c=mix(vec3(.115,.10,.082),uLeaf*vC.x*mix(vec3(1),vec3(.86,.82,1.15),q.b),q.g)*(.25+1.1*q.r);float s=max(dot(n,uSun),0.)*.8+.2*pow(max(dot(-V,uSun),0.),3.);
+ c*=mix(uHor,uZen,.45)*(.5+.5*n.y)*(.55+.45*(vC.z*.5+.5))+uSunCol*vLit*s*(.35+.65*(vC.z*.5+.5));o=vec4(tone(haze(c,V,dist,vPos.y)),a);}`;
 
 // Walls with rows of dark windows, roofs with a darker weathered side. A normal of half length marks rock or metal without windows.
 export const HOUSE_FS = `#version 300 es
-precision highp float;in vec3 vPos;in vec3 vN;in vec3 vC;out vec4 o;uniform sampler2D uFoam;uniform vec3 uEye;uniform float uExp;
+precision highp float;in vec3 vPos;in vec3 vN;in vec3 vC;in float vLit;out vec4 o;uniform sampler2D uFoam;uniform vec3 uEye;uniform float uExp;
 ${NOISE}${SKY_FN}${TONE}${HAZE}
 void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec3 n=normalize(vN),c=vC*(.72+.5*texture(uFoam,vec2(vPos.x+vPos.z,vPos.y)*.06).a);vec2 q=vec2(dot(vPos.xz,vec2(-n.z,n.x))/2.7,vPos.y/3.),w=fwidth(q);
- if(abs(n.y)<.2&&dot(vN,vN)>.5){vec2 f=abs(fract(q)-.5);float g=smoothstep(.30+w.x,.30-w.x,f.x)*smoothstep(.24+w.y,.24-w.y,f.y);c=mix(c,vec3(.025,.03,.035),.8*mix(g,.27,smoothstep(.35,.8,max(w.x,w.y))));}
- c*=mix(uHor,uZen,.45)*(.52+.48*n.y)*.85+uSunCol*max(dot(n,uSun),0.);o=vec4(tone(haze(c,V,dist,vPos.y)),1);}`;
+ float gl=0.;if(abs(n.y)<.2&&dot(vN,vN)>.5){vec2 f=abs(fract(q)-.5);float g=smoothstep(.30+w.x,.30-w.x,f.x)*smoothstep(.24+w.y,.24-w.y,f.y);gl=.8*mix(g,.27,smoothstep(.35,.8,max(w.x,w.y)));c=mix(c,vec3(.025,.03,.035),gl);}
+ c*=mix(uHor,uZen,.45)*(.52+.48*n.y)*.85+uSunCol*vLit*(max(dot(n,uSun),0.)+.12*max(uSun.y,0.)*(1.-n.y));c+=gl*.06*mix(uHor,uZen,.3);o=vec4(tone(haze(c,V,dist,vPos.y)),1);}`; // light thrown back by the ground in front, about a quarter of what falls on it; and panes mirror the low sky
 
 export class CoastView {
   constructor(engine) { const e = this.e = engine; this.gl = e.gl; this.data = {}; // starts its programs; each is read when it is first used
@@ -97,7 +96,7 @@ export class CoastView {
     const { gl, e } = this, d = o.coast.data, F = o.coast.floor, s = e.L.sun, k = s.join(); if (k === o.sunAt) return; if (!o.slope) o.slope = e.target(d.w, d.h, false, true); const P = this.relief, u = P.u; yield* inBands(e, o.slope, () => { gl.useProgram(P.p); e.bind(P, [['uH', o.tH]]);
     gl.uniform4f(u.uGrid, d.a0, d.da, d.s0, o.coast.ds); gl.uniform4f(u.uRing, d.d0, d.k, d.w, d.h); gl.uniform3f(u.uSunM, F.c * s[0] - F.s * s[2], s[1], F.s * s[0] + F.c * s[2]); gl.uniform2f(u.uTurn, F.c, F.s); e.pass(P, o.slope); }); gl.bindTexture(gl.TEXTURE_2D, o.slope.t); gl.generateMipmap(gl.TEXTURE_2D); o.sunAt = k;
   }
-  use(P, t, eye, o = this) { const { gl, e } = this, d = o.coast.data, u = P.u; gl.useProgram(P.p); e.bind(P, [['uRelief', o.slope?.t], ['uH', o.tH], ['uColour', o.tC], ['uCrowns', this.crowns], ['uGully', this.gully], ['uFoam', e.tex.foam], ['uEnv', e.env.t], ['uAtlas', this.atlas]]); e.sky(u, t, true); gl.uniform1f(u.uExp, e.exposure); gl.uniform1f(u.uMax, d.max); gl.uniform3fv(u.uEye, eye); gl.uniform2f(u.uSize, d.w, d.h); return u; }
+  use(P, t, eye, o = this) { const { gl, e } = this, d = o.coast.data, u = P.u; gl.useProgram(P.p); e.bind(P, [['uRelief', o.slope?.t], ['uH', o.tH], ['uColour', o.tC], ['uCrowns', this.crowns], ['uGully', this.gully], ['uFoam', e.tex.foam], ['uEnv', e.env.t], ['uAtlas', this.atlas]]); e.sky(u, t, true); e.skyMap?.cast(u, P !== this.mirror); gl.uniform1f(u.uExp, e.exposure); gl.uniform1f(u.uMax, d.max); gl.uniform3fv(u.uEye, eye); gl.uniform2f(u.uSize, d.w, d.h); return u; }
   // Gives the near ground (LAND_FS) the same satellite colours, so the two meet.
   paint(u, unit) { const { gl } = this, c = this.coast; gl.uniform1f(u.uMax, c ? c.data.max : 0); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, c ? this.tC : this.e.tex.foam); gl.uniform1i(u.uColour, unit); if (!c) return; const d = c.data, F = c.floor; gl.uniform4f(u.uCoast, d.a0, d.da, d.s0, c.ds); gl.uniform4f(u.uCoastR, d.d0, d.k, F.ax - d.at[0], F.az - d.at[1]); gl.uniform2f(u.uTurn, F.c, F.s); }
   // Before the water, so that the water it hides is not shaded. Returns the triangles drawn.

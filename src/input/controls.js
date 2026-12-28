@@ -5,18 +5,18 @@ export class Controls {
   constructor({ scheme = 'one', assist = 'learn', swap = false, stance = 1, rise = false, gas = true, real = false } = {}) { this.real = real; this.grip = {}; this.intent = neutral(); this.prev = neutral(); this.memory = {}; this.t = 1; this.swap = swap; this.stance = stance; this.rise = rise; this.gas = gas; this.preset = assist; this.scheme = scheme; this.assist = new Assist(this.dials()); }
   dials() { const o = this.own ?? PRESETS[this.preset], p = this.real && this.foil && o.foil ? { ...o, ...o.foil } : o, s = SCHEMES[this.scheme], f = this.real && s.tuned || s.assist, d = f ? f(p) : p; return this.real && !this.own ? { ...d, S: p.T } : d; }
   custom(d) { this.own = d; this.assist.set(this.dials()); }
-  use({ scheme = this.scheme, assist } = {}, instant = false) {
+  use({ scheme = this.scheme, assist } = {}, instant = false) { instant ||= !!this.rested; // nobody steers yet: there is nothing to glide from
     if (scheme !== this.scheme) { this.scheme = scheme; this.memory = {}; if (!instant) { Object.assign(this.prev, this.intent, { assist: this.prev.assist }); this.t = 0; } }
     if (assist) { this.preset = assist; this.own = null; } this.assist.set(this.dials(), instant); if (instant) this.t = 1;
   }
   // From limp to standing: the thumbs take hold over the same quarter second, from neutral.
   wake() { neutral(this.prev); this.memory = {}; this.grip = {}; this.t = 0; }
   over(i, e) { const u = (this.turned ??= [{}, {}])[i]; u.on = e.on; u.x = e.x; u.y = -e.y; return u; }
-  reset() { this.memory = {}; this.grip = {}; this.t = 1; }
+  reset() { this.memory = {}; this.grip = {}; this.t = 1; neutral(this.intent); this.foil = undefined; this.assist.finish(); this.rested = true; /* a change of board or scheme for the next ride does not begin from the thumbs and the help of the last */ }
   // rise: on a foil, thumb up flies higher. gas: thumb up is power in the wing. Both are switches on the test page; the schemes themselves are written the other way round.
   // ends: the two thumbs, left end first. held: the action is held down. c: { kind, heading, speed, stance, tack }. real: the ride is the one of src/ride/, see fit.js
   step(dt, ends, c, held = false) {
-    const S = SCHEMES[this.scheme], o = neutral(this.intent), flip = this.swap && !S.fixed, first = S.thumbs === 1 ? ends[0] : ends[flip ? 1 : 0], second = S.thumbs === 1 ? ends[1] : ends[flip ? 0 : 1], foil = flies(c.kind), T = turned(S, c.kind, this); // one thumb for all: turned round whole, so that he stands tall as he rises
+    this.rested = false; const S = SCHEMES[this.scheme], o = neutral(this.intent), flip = this.swap && !S.fixed, first = S.thumbs === 1 ? ends[0] : ends[flip ? 1 : 0], second = S.thumbs === 1 ? ends[1] : ends[flip ? 0 : 1], foil = flies(c.kind), T = turned(S, c.kind, this); // one thumb for all: turned round whole, so that he stands tall as he rises
     if (c.kind && this.foil !== foil) { const first = this.foil === undefined; this.foil = foil; this.assist.set(this.dials(), first); } // Raw is not the same on a foil
     const body = T.first ? this.over(0, first) : first, other = T.second ? this.over(1, second) : second;
     S.map(body, other, this.memory, c, dt, o); if (T.height) o.fore = -o.fore; if (c.flagged && c.kind === 'wing' && !S.fixed) { o.crouch = 0.45 - 0.45 * (S.power === 'both' ? (first.y + second.y) / 2 : second.y); o.wingYaw = 0; } // the wing hangs behind him: up is up, and strokes pump

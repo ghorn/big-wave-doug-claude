@@ -1,6 +1,6 @@
 // The drawn ground: beach, cliffs, rocks and the reef's edge as real geometry from the seafloor map, plus the few buildings that stand on them.
 // What lies under water is drawn by the water itself (WATER_FS in src/shaders.js); this mesh starts a little below the waterline, so rocks bare as the water drops.
-import { cover } from './floor.js'; import { finish } from './steps.js'; import { FLOOR_GLSL } from './floor.glsl.js'; import { TONE, NOISE, SKY_FN } from './shaders.js'; import { HAZE } from './haze.js'; import { HEX_GLSL, MEAN } from './hex.js';
+import { shadedVS } from './clouds.glsl.js'; import { cover } from './floor.js'; import { finish } from './steps.js'; import { FLOOR_GLSL } from './floor.glsl.js'; import { TONE, NOISE, SKY_FN } from './shaders.js'; import { HAZE } from './haze.js'; import { HEX_GLSL, MEAN } from './hex.js';
 // Lines of the mesh along x and z in the map's own axes, as [from, to, step]: fine where the shore is. They stop at the map's edge, where src/coast.js takes over, point for point.
 // wet: height the swash keeps dark, metres. green: plants grow shoreward of map x = green[0] and above green[1] metres. Both assumed, not surveyed.
 // beds: a cliff of level beds: their mean thickness, the height where soil lies on the rock, how far hard beds stand out, how high the sea has undercut the foot; metres, estimated from descriptions. Drawn only: the shape one can touch stays the survey's.
@@ -68,6 +68,14 @@ const CLOTH = [[0.03, 0.04, 0.07], [0.35, 0.33, 0.30], [0.25, 0.05, 0.04], [0.05
 // Somebody who stands and watches from afar: number i of the crowd, h(i, k) his numbers between 0 and 1.
 function person(x, y, z, i, h) { const t = 0.92 + 0.14 * h(i, 4), top = CLOTH[Math.floor(6 * h(i, 5))], legs = CLOTH[Math.floor(3 * h(i, 6))], skin = SKIN[Math.floor(3 * h(i, 7))];
   return [['box', x, z, y - 0.1, y + 0.86 * t, 0.09, 0.15, 0, legs], ['box', x, z, y + 0.84 * t, y + 1.46 * t, 0.12, 0.20, -0.02, top], ['box', x, z, y + 1.46 * t, y + 1.54 * t, 0.05, 0.05, 0, skin], ['tube', x, z, y + 1.52 * t, y + 1.74 * t, 0.075, 0.09, i % 3 ? skin : top]]; }
+// Pipeline on a day of waves: people on the high part of the beach in groups, some under parasols, and the lifeguards' tower on its legs. By eye, the same every time.
+function onTheBeach(g) {
+  const out = [], h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }, rise = (z, y) => { let x = 30; while (g(x, z) < y && x < 400) x++; return x; }, gay = [[0.42, 0.06, 0.04], [0.45, 0.30, 0.05], [0.05, 0.16, 0.30], [0.44, 0.43, 0.40]];
+  for (let i = 0; i < 90; i++) { const z = -70 + 300 * h(i >> 2, 1) + 9 * (h(i, 2) - 0.5), x = rise(z, 2.5) + 2 + 34 * h(i >> 2, 3) ** 1.6 + 8 * h(i, 8); out.push(...person(x, g(x, z), z, i, h)); }
+  for (let i = 0; i < 9; i++) { const z = -60 + 280 * h(i, 31), x = rise(z, 2.5) + 12 + 24 * h(i, 32), y = g(x, z), c = gay[i % 4]; out.push(['tube', x, z, y - 0.2, y + 2.0, 0.025, 0.025, [0.4, 0.4, 0.4]], ['tube', x, z, y + 1.75, y + 2.2, 1.05, 0.05, c]); }
+  { const z = 74, x = rise(z, 2.5) + 16, y = g(x, z), wood = [0.36, 0.30, 0.17], dark = [0.05, 0.055, 0.06]; for (const a of [-1, 1]) for (const b of [-1, 1]) out.push(['box', x + 1.1 * a, z + 1.1 * b, y - 0.5, y + 2.1, 0.09, 0.09, 0.05, wood]); out.push(['box', x - 0.4, z, y + 2.0, y + 2.2, 2.0, 1.6, 0, wood], ['box', x + 0.2, z, y + 2.2, y + 3.1, 1.2, 1.3, 0, wood], ['box', x + 0.2, z, y + 3.1, y + 4.1, 1.16, 1.26, 0, dark], ['box', x, z, y + 4.1, y + 4.7, 0.5, 0.6, 1.3, [0.40, 0.39, 0.36]]); for (const b of [-1.5, 1.5]) out.push(['rail', x - 2.3, z + b, y + 3.0, x - 1, z + b, y + 3.0, 0.04, wood]); }
+  return out;
+}
 // Jaws on a day of big waves: people along the rim of the cliff and the trucks they came in, on the bare ground behind them. The rim is the survey's; who stands where is invented, the same every time.
 function onTheCliff(g) {
   const out = [], h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }, rim = z => { let x = 660; while ((g(x, z) < 30 || g(x + 4, z) - g(x, z) > 1.2) && x < 860) x++; return x; };
@@ -104,6 +112,7 @@ const PROPS = {
   steamer: g => { const x = 138, z = -107, y = g(x, z), brick = [0.17, 0.088, 0.062], tile = [0.105, 0.080, 0.066], white = [0.62, 0.62, 0.59]; return [['box', x, z, y - 1, y + 3.3, 4.6, 4.2, 0, brick], ['box', x, z, y + 3.3, y + 3.6, 5.1, 4.7, 0, white], ['box', x, z, y + 3.6, y + 5.3, 1.9, 1.9, 3.2, tile], ['box', x, z, y + 3.6, y + 8.4, 1.75, 1.75, 0, brick], ['box', x, z, y + 8.4, y + 8.8, 2.25, 2.25, 0, white], ['tube', x, z, y + 8.8, y + 10.7, 1.15, 1.15, white], ['tube', x, z, y + 10.7, y + 11.9, 1.4, 0.1, [0.05, 0.055, 0.06]], ...alongCliff(g)]; },
   nazare: g => { const x = 902, z = 284, y = g(x, z) - 3, top = y + 13, wall = [0.40, 0.33, 0.23]; return [['box', x, z, y, top, 17, 12, 1.2, wall], ['box', x, z, top, top + 1.1, 16.4, 11.4, 0, wall], ['tube', x - 15, z - 10, y, top + 2.5, 2.6, 2.2, wall], ['tube', x - 15, z + 10, y, top + 2.5, 2.6, 2.2, wall], ['box', x + 7, z + 3, top, top + 4, 6, 4.5, 0, [0.42, 0.36, 0.27]], ['tube', x - 9, z, top, top + 8, 1.7, 1.5, [0.42, 0.022, 0.014]], ['tube', x - 9, z, top + 8, top + 8.5, 2.3, 2.3, [0.42, 0.022, 0.014]], ['tube', x - 9, z, top + 8.5, top + 10.6, 1.1, 1.1, [0.05, 0.06, 0.07]], ['tube', x - 9, z, top + 10.6, top + 11.9, 1.3, 0.1, [0.42, 0.022, 0.014]]]; },
 };
+PROPS.pipeline = onTheBeach;
 export function propMesh(floor) { const list = PROPS[floor.key]; return list ? shapes(list((a, b) => floor.height(a, b))) : null; }
 // Boxes, tubes and balls as triangles: position, normal and colour of each corner. Each entry: kind, x, z, then its sizes and colour.
 export function shapes(list) {
@@ -120,15 +129,15 @@ export function shapes(list) {
   return new Float32Array(out);
 }
 const LIT = `
-uniform highp sampler2D uEnv;uniform sampler2D uFoam;uniform vec3 uEye;uniform float uExp;uniform vec4 uGr; // L haze wet time
+uniform highp sampler2D uEnv;uniform sampler2D uFoam;uniform vec3 uEye;uniform float uExp;uniform vec4 uGr;in float vLit; // L haze wet time | share of the sun that the clouds let through
 ${NOISE}${SKY_FN}${HAZE}
 vec3 env(vec3 d,float lod){return textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),lod).rgb;}
 vec3 air(vec3 c,vec3 V,float dist,float y){return haze(c,V,dist,y);}
-vec3 lit(vec3 n){return mix(uHor,uZen,.45)*(.52+.48*n.y)+uSunCol*max(dot(n,uSun),0.);}`;
-export const LAND_VS = `#version 300 es
+vec3 lit(vec3 n){return mix(uHor,uZen,.45)*(.52+.48*n.y)+uSunCol*vLit*max(dot(n,uSun),0.);}`;
+export const LAND_VS = shadedVS(`#version 300 es
 precision highp float;precision highp int;
 in vec3 aP;in vec4 aS;uniform mat4 uVP;uniform float uDrop;uniform vec4 uCoast,uCoastR;uniform vec2 uTurn;out vec2 vU;out vec3 vPos;out vec3 vN;out vec4 vG; // uDrop: how far the tide has risen since the mesh was built
-void main(){vPos=aP-vec3(0,uDrop,0);vN=vec3(-aS.x,1,-aS.y);vG=vec4(vPos.y,0,aS.zw);vec2 q=mat2(uTurn.x,uTurn.y,-uTurn.y,uTurn.x)*vPos.xz+uCoastR.zw;vU=vec2((atan(q.y,q.x)-uCoast.x)/uCoast.y,(log(1.+uCoastR.y*length(q)/uCoastR.x)/uCoastR.y-uCoast.z)/uCoast.w);gl_Position=uVP*vec4(vPos,1);}`;
+void main(){vPos=aP-vec3(0,uDrop,0);vN=vec3(-aS.x,1,-aS.y);vG=vec4(vPos.y,0,aS.zw);vec2 q=mat2(uTurn.x,uTurn.y,-uTurn.y,uTurn.x)*vPos.xz+uCoastR.zw;vU=vec2((atan(q.y,q.x)-uCoast.x)/uCoast.y,(log(1.+uCoastR.y*length(q)/uCoastR.x)/uCoastR.y-uCoast.z)/uCoast.w);gl_Position=uVP*vec4(vPos,1);}`, 'vPos.xz');
 export const LAND_FS = `#version 300 es
 precision highp float;precision highp int;
 in vec3 vPos;in vec3 vN;in vec4 vG;in vec2 vU;out vec4 o;uniform vec2 uGreen;uniform sampler2D uColour;uniform vec4 uBeds;uniform float uMax; // the satellite's colours (src/coast.js), 0 until they have loaded
@@ -150,8 +159,8 @@ void main(){vec3 V=uEye-vPos,gx=dFdx(vPos),gy=dFdy(vPos);float dist=length(V),y=
  vec3 R=reflect(-V,n);R.y=abs(R.y);c+=wet*env(R,3.)*(.02+.6*pow(1.-max(dot(n,V),0.),5.))*(.4+.6*(1.-rock));
  float bare=smoothstep(-.05,-.3,y);if(bare>0.){vec2 q=vec2(vPos.x+2.*uGr.w,vPos.z);float a=hex(uFoam,q*vec2(.035,.09)+.6,FOAM).r,b=hex(uFoam,q*vec2(.11,.23)+.2,FOAM).r;vec3 up=lit(vec3(0,1,0));c=mix(c,mix(floorAlbedo(vG,vPos.xz,lod)*up*.9+env(vec3(-V.x,abs(V.y)+.05,-V.z),3.)*(.03+.30*pow(1.-V.y,4.)),up*vec3(.80,.86,.88),smoothstep(.55,1.05,.65*a+.55*b)*.45),bare);} // ground below still water that shows is reef or sand a wave has just drawn bare: a film of water with white streaks still runs off it, towards the wave (drawn only)
  o=vec4(tone(air(c,V,dist,y)),1);}`;
-export const PROP_VS = `#version 300 es
-in vec3 aP,aN,aC;uniform mat4 uVP;out vec3 vPos;out vec3 vN;out vec3 vC;void main(){vPos=aP;vN=aN;vC=aC;gl_Position=uVP*vec4(aP,1);}`;
+export const PROP_VS = shadedVS(`#version 300 es
+in vec3 aP,aN,aC;uniform mat4 uVP;out vec3 vPos;out vec3 vN;out vec3 vC;void main(){vPos=aP;vN=aN;vC=aC;gl_Position=uVP*vec4(aP,1);}`, 'aP.xz');
 export const PROP_FS = `#version 300 es
 precision highp float;in vec3 vPos;in vec3 vN;in vec3 vC;out vec4 o;${LIT}${TONE}
 void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec3 n=normalize(vN);if(dot(n,V)<0.)n=-n;o=vec4(tone(air(vC*lit(n)*(.85+.3*texture(uFoam,vPos.xz*.03+vPos.y*.05).b),V,dist,vPos.y)),1);}`;

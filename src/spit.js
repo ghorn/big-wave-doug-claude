@@ -1,7 +1,7 @@
 // The air shut in by a breaking wave, and how it gets out. Where the lip has landed, the tube is closed towards the shore; as it collapses, the air can only leave through the ends that are still open.
 // For every stretch of landed tube: outflow speed = volume lost per second / (area of its open ends + leaks). Volumes come from the wave's own section (docs/SPIT.md). A pure function of field and time:
 // one wave is worked out on a fixed grid of places and moments, each moment once, and kept.
-import { COLS, WIDTH, ROWS, C0, rowOf } from './layout.js';
+import { COLS, WIDTH, ROWS, rowOf } from './layout.js';
 import { CH } from './atlas.js';
 import { TRAIL } from './field.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -25,7 +25,7 @@ export function holeTable(atlas, ia, ib) {
 }
 // The one place that reads the state of a slice. out: te clock, lands: clock at which the lip lands, area m^2. With where = true also the hole's middle hx hy, its height hh and width hb, in metres, and crest.
 export function slice(F, w, z, t, o = {}, where = false) {
-  if (where) F.crestX(w, z, t, o); else F.clock(w, z, t, o); o.lands = o.td ?? w.td; const x = o.te - o.lands; if (!where && (x < -0.5 || x > 4)) { o.area = 0; return o; }
+  if (where) F.crestX(w, z, t, o); else F.moment(w, z, t, o); o.lands = o.td ?? w.td; const x = o.te - o.lands; if (!where) { if (x < -0.5 || x > 4) { o.area = 0; return o; } F.build(w, z, t, o); }
   if (F.holeSet !== F.s) { F.hole = holeTable(F.atlas, F.ia, F.ib); F.holeSet = F.s; } const H = F.hole, k = clamp(o.m ?? w.m, 0, 1) * (NM - 1), q = Math.min(NM - 2, Math.floor(k)), f = k - q, row = clamp(rowOf(o.te, o.lands), 0, ROWS - 1.001), r = Math.floor(row), g = row - r, L = w.L, p = (q * ROWS + r) * NC, s = ROWS * NC, at = c => mix(mix(H[p + c], H[p + c + NC], g), mix(H[p + c + s], H[p + c + s + NC], g), f);
   o.area = L * L * o.amp * at(0); if (where) { o.hx = o.crest + L * at(1); o.hy = L * o.amp * at(2); o.hh = L * o.amp * at(3); o.hb = L * at(4); } return o;
 }

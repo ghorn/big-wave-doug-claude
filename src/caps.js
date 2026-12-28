@@ -2,7 +2,7 @@
 // There is no list to keep: time and the sea are cut into cells, and a cell's whole numbers decide whether a whitecap starts there, so any instant can be asked for by itself. The GPU works out the same ones.
 // How many: cover follows the wind, W = 3.18e-5 (U - 3.70)^3 up to about 10 m/s and 4.82e-6 (U + 1.98)^3 above (Callaghan and others 2008), with U the lagged wind of the gust field at that very place and moment.
 import { VIEW_GLSL, NMODE, gustOf } from './gust.js';
-const G = 9.81, TAU = 2 * Math.PI, clamp = (x, a, b) => x < a ? a : x > b ? b : x, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+const TAU = 2 * Math.PI, clamp = (x, a, b) => x < a ? a : x > b ? b : x, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export const ONSET = 3.7, cover = U => U > ONSET ? 0.01 * Math.min(3.18e-3 * (U - ONSET) ** 3, 4.82e-4 * (U + 1.98) ** 3) : 0;
 export const COVER_GLSL = `float cover(float u){return u>${ONSET}?.01*min(3.18e-3*pow(u-${ONSET},3.),4.82e-4*pow(u+1.98,3.)):0.;}`;
 export const OTHERS = { 'Monahan & O\'Muircheartaigh 1980': U => 3.84e-6 * U ** 3.41, 'Schwendeman & Thomson 2015': U => U > 3.87 ? 2.81e-5 * (U - 3.87) ** 2.76 : 0 }; // to compare with
@@ -132,7 +132,6 @@ export function capUniforms(gl, u, B, box, t, map) {
 }
 // First cell and how many each way, of one class over a box
 export const cellsOf = (q, [x0, z0, x1, z1]) => { if (!q.slots) return [0, 0, 0, 0]; const m = q.reach + 0.5 * q.slots * SLOT, c = q.cell, i = Math.floor((x0 - m) / c), j = Math.floor((z0 - m) / c); return [i, j, Math.floor((x1 + m) / c) - i + 1, Math.floor((z1 + m) / c) - j + 1]; };
-export const SLOTS = SLOT;
 
 // ---- at a breaking wave ----
 // Whitecaps on the water round a break, for a WaveField. The chop of src/rough.js is what breaks. Wind off the land needs a kilometre or two of water before it can raise any.

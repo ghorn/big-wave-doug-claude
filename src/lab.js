@@ -1,5 +1,5 @@
 // The measuring screen: live numbers while it runs, then a table and one button that copies everything.
-import { BREAKS } from './breaks.js'; import { benchmark, report, MODES } from './bench.js'; import { verdict } from './sustain.js';
+import { BREAKS, listed } from './breaks.js'; import { benchmark, report, MODES } from './bench.js'; import { verdict } from './sustain.js';
 const $ = id => document.getElementById(id), cap = s => s[0].toUpperCase() + s.slice(1);
 export async function runLab(wave, opts = {}) {
   let again = true; document.body.classList.add('measuring'); $('lab').hidden = false;
@@ -27,7 +27,7 @@ function plot(g, ideal) { // one bar per frame; the line is a frame delivered on
 }
 function table(runs, now = {}) {
   const at = (k, m) => runs.find(r => r.key === k && r.mode === m), cell = (k, m) => { const r = at(k, m); return r ? `<td>${r.fps.toFixed(0)} fps<small>${r.cost.toFixed(1)} ms</small></td>` : now.key === k && now.mode === m ? '<td class="live">measuring</td>' : '<td>·</td>'; };
-  $('labTable').innerHTML = `<thead><tr><th>Break</th>${MODES.map(m => `<th>${cap(m)}</th>`).join('')}</tr></thead><tbody>${Object.entries(BREAKS).map(([k, b]) => `<tr><td>${b.name}</td>${MODES.map(m => cell(k, m)).join('')}</tr>`).join('')}</tbody>`;
+  $('labTable').innerHTML = `<thead><tr><th>Break</th>${MODES.map(m => `<th>${cap(m)}</th>`).join('')}</tr></thead><tbody>${Object.entries(listed()).map(([k, b]) => `<tr><td>${b.name}</td>${MODES.map(m => cell(k, m)).join('')}</tr>`).join('')}</tbody>`;
 }
 function finish(r, problem) {
   show(false); $('copy').hidden = !r; $('labTable').hidden = !r;

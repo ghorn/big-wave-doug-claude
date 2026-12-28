@@ -31,9 +31,12 @@ export const STARTS = { prone: { name: 'Paddle in', about: 'By hand. Experimenta
 // What the button does now, and one line until it is done. The three lines after that come from the controls themselves.
 // With full help he does it by himself in time, and the line says so.
 export const EASY = { prone: 'He stands up when the wave lifts him. Press Stand up to go sooner', tow: 'He lets go by himself when the wave gets steep' };
-export const FLAT = { slow: 'Lean less, and keep some speed for the next turn.', sinks: 'On flat water nothing pushes him once the rope is gone. Stay on it to practise turns.', stalled: 'Turn until the wind comes from the side, then ask for power', light: 'Too little wind to fly here. More wind: Pause, then Change ride' };
+export const FLAT = { slow: 'Lean less, and keep some speed for the next turn.', sinks: 'On flat water nothing pushes him once the rope is gone. Stay on it to practise turns.', wait: 'Keep pulling: he has to get faster before he flies', stuck: 'Too slow to fly', light: 'Too little wind to fly here. More wind: Pause, then Change ride' };
 // Where on a hollow wave he starts behind the ski: spots.js, DEEP
 export const WHERE = { shoulder: { name: 'On the shoulder', about: 'A long run ahead of the lip' }, deep: { name: 'Deep, for the tube', about: 'The lip is close from the start' } };
+// To which side he rides, where a break has both: spots.js, BOTH
+export const SIDES = { left: { name: 'Left', to: -1 }, right: { name: 'Right', to: 1 }, best: { name: 'Whichever is better', to: 0 } };
+export const breaks = (d, white) => d >= 1 ? `Breaks ${Math.round(d)} m behind him` : white ? 'He is in the white water' : d > -0.5 ? 'It breaks right beside him' : 'The break has passed him'; // d: metres he is ahead of it along the wave
 export const waits = dir => `Thumb still: let the lip come, then slide it ${dir < 0 ? 'left' : 'right'}`;
 export const line = (dir, turned, hold) => `${turned ? 'Other side now. ' : ''}${hold ? 'Hold' : 'Slide'} your thumb ${dir < 0 ? 'left' : 'right'} to ride along it`;
 // What a move of the thumb does to his weight: on a foil thumb down lifts the nose and climbs, as in an aeroplane; with rise it is the other way round.

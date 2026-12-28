@@ -1,7 +1,7 @@
 // What he stands on and holds: a longboard, a short surfboard, a big-wave gun, a tow board with straps, a foil board with mast and wings, and a hand wing. A small foam board for lying on, and a pool lounger. Each is one mesh and one draw call.
 // Boards: origin at the middle of the deck, x to the nose, y up. Hand wing: origin at its middle, x to the leading edge, y away from the rider, z the span; the grips lie at x = 0.30 and -0.32, y = -0.20.
 import { sub, add, scale, cross, norm } from '../math.js';
-import { compile, paintCode, ss, SHADOW, SHADOW_IN } from './body.js'; import { AIR, WATER, setAir } from './air.js';
+import { compile, paintCode, SHADOW, SHADOW_IN } from './body.js'; import { AIR, WATER, setAir } from './air.js';
 import { printCanvas } from './prints.js'; import { VEIL, setVeil } from './outline.js'; import { createWing, wingCode, wingMesh, COLOURS } from './wing.js'; import { shape, halfAt, foilShape, planform, FAMILY } from './shapes.js'; import { gearFor, PLUG } from './parts.js'; import { MOTIF } from './motifs.js'; import { livery, PLACE } from './liveries.js';
 const HULL = 0, FIN = 1, RUBBER = 2, CARBON = 3, GRIP = 6, REST = 7;
 class Mesh { constructor() { this.pos = []; this.tri = []; this.tag = []; } get n() { return this.pos.length / 3; }

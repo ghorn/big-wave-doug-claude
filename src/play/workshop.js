@@ -32,7 +32,7 @@ export function outline(P) { const o = {}, b = P.board, n = 40, up = [], dn = []
 const NS = 'http://www.w3.org/2000/svg', svg = (tag, o = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(o)) e.setAttribute(k, v); e.append(...kids); return e; }, el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 export const SHOPS = ['Change the gear', 'Shape this board']; // the page's name, by what is changed
 export function createWorkshop({ kind, set, saved = {}, changed = () => {}, note = () => '', tell = s => s }) {
-  const kept = structuredClone(saved || {}); for (const k of ['surffoil', 'wing']) if (kept[k]) { kept[slot(k, 'easy')] ??= kept[k]; delete kept[k]; } const usual = new Map(); let live = null, job = 0, wait = 0, hand = null;
+  const kept = structuredClone(saved || {}); for (const k of ['surffoil', 'wing']) if (kept[k]) { for (const s of k === 'wing' ? ['easy', 'school'] : ['easy']) kept[slot(k, s)] ??= { ...kept[k] }; delete kept[k]; } const usual = new Map(); let live = null, job = 0, wait = 0, hand = null;
   const at = () => slot(kind(), set()), stop = () => { clearTimeout(wait); job++; hand?.postMessage(null); }, sizes = () => kept[at()] || {}, quit = () => { hand?.terminate(); hand = null; };
   // The trial goes on beside the page. No worker, no figures: never on the page's own time.
   const begin = (gear, end) => { stop(); const mine = job, none = () => { if (mine === job && live) { live.told.removeAttribute('aria-busy'); live.told.textContent = 'It could not be measured here.'; } quit(); };

@@ -21,8 +21,8 @@ export const LINEUP = {
     m: [0.3, -0.4, 0.4, 0.3], mr: 0.08, h: [0.07, -0.07, 0.056, 0.042], hr: 0.012, first: [0.5, 0.65], ahead: [[0.4, 0.45], [1, 1.1]], teeth: 0.035, wall: [0.336, 0.252, 0.189, 0.126], hum: 1.92 },
   mavericks: { reef: { len: [103, 53, 151, 32], a: [5.6, 4.6, 1.8, 1.7], p: [-1.87, -0.81, -1.17, -2.24] }, swell: { len: [6, 3.6, 2.3, 1.5], a: [0.22, 0.20, 0.11, 0.04] }, finger: { len: [1.05, 0.66, 0.41, 0.27], a: [0.045, 0.03, 0.018, 0.01] },
     m: [0.4, -0.5, 0.5, 0.3], mr: 0.05, h: [0.084, -0.07, 0.07, 0.042], hr: 0.008, first: [0.42, 0.28], ahead: [[0.35, 0.5], [0.8, 1.0]], teeth: 0.03, wall: [0.336, 0.252, 0.189, 0.126], hum: 1.44 },
-  jaws: { reef: { len: [118, 50, 85, 40], a: [4.8, 1.5, 1.4, 0.9], p: [-1.27, -0.88, -1.47, -0.1] }, swell: { len: [6, 3.6, 2.3, 1.5], a: [0.22, 0.20, 0.11, 0.04] }, finger: { len: [1.05, 0.66, 0.41, 0.27], a: [0.045, 0.03, 0.018, 0.01] }, // the reef: the 15 m line of the map without its two corners, 0.3 of its lumps; the rest is Mavericks'
-    m: [0.4, -0.5, 0.5, 0.3], mr: 0.02, h: [0.084, -0.07, 0.07, 0.042], hr: 0.004, first: [0.42, 0.28], ahead: [[0.5, 0.35], [1.1, 0.9]], teeth: 0.03, wall: [0.336, 0.252, 0.189, 0.126], hum: 1.44 },
+  jaws: { reef: { len: [118, 50, 85, 40], a: [4.8, 1.5, 1.4, 0.9], p: [-1.27, -0.88, -1.47, -0.1] }, swell: { len: [6, 3.6, 2.3, 1.5], a: [0.16, 0.15, 0.18, 0.12] }, finger: { len: [1, 0.66, 0.44, 0.29], a: [0.11, 0.075, 0.035, 0.015] }, // the reef: the 15 m line of the map without its two corners, 0.3 of its lumps; the rest is chosen, between Mavericks and Nazaré
+    m: [0.4, -0.5, 0.5, 0.3], mr: 0.05, h: [0.084, -0.07, 0.07, 0.042], hr: 0.008, first: [0.5, 0.2], ahead: [[0.5, 0.4], [1.1, 1]], teeth: 0.07, wall: [0.336, 0.252, 0.189, 0.126], hum: 1.44 },
   waimea: { reef: { len: [97, 68, 30, 43], a: [2.8, 1.6, 0.5, 0.5], p: [-1.11, 2.73, 1.54, 2.98] }, swell: { len: [6, 3.6, 2.3, 1.5], a: [0.22, 0.20, 0.11, 0.04] }, finger: { len: [1.05, 0.66, 0.41, 0.27], a: [0.045, 0.03, 0.018, 0.01] }, // the reef: the 10 m line of the map along the ledge, a tenth of its lumps; the rest is Mavericks'
     m: [0.4, -0.5, 0.5, 0.3], mr: 0.02, h: [0.084, -0.07, 0.07, 0.042], hr: 0.004, first: [0.42, 0.28], ahead: [[0.35, 0.5], [0.8, 1.0]], teeth: 0.03, wall: [0.336, 0.252, 0.189, 0.126], hum: 1.44 },
   steamer: { reef: { len: [150, 101, 50, 37], a: [6, 2, 0.8, 0.8], p: [-0.54, 0.79, -0.11, -0.39] }, swell: { len: [7, 4.1, 2.6, 1.7], a: [0.24, 0.2, 0.12, 0.08] }, finger: { len: [1.5, 0.9, 0.55, 0.35], a: [0.10, 0.07, 0.04, 0.02] }, // the reef read off the map, the rest chosen
@@ -31,7 +31,7 @@ export const LINEUP = {
     m: [0.4, -0.5, 0.5, 0.3], mr: 0.03, h: [0.098, -0.098, 0.084, 0.056], hr: 0.006, first: [0.7, 0.85], ahead: [[0.45, 0.9], [0.9, 1.5]], broad: [0.5, 1.2], teeth: 0.04, wall: [0.378, 0.294, 0.21, 0.147], hum: 1.5 },
 };
 // How uneven each kind is against the main one of its break. Not listed: 1.
-export const UNEVEN = { teahupoo: { south: 1.6, west: 0.75, closeout: 1.3, small: 2.3 }, pipeline: { straight: 1.2, small: 1.2 }, mavericks: { small: 0.7, squared: 1, slab: 0.8, wide: 0.9 }, nazare: { small: 1.2, hollow: 0.9, wall: 1, cap: 0.8 }, jaws: { small: 0.7, bowl: 1.1 }, waimea: { small: 0.7 }, steamer: { small: 0.8, steep: 1.1 } };
+export const UNEVEN = { teahupoo: { south: 1.6, west: 0.75, closeout: 1.3, small: 2.3 }, pipeline: { straight: 1.2, small: 1.2 }, mavericks: { small: 0.7, squared: 1, slab: 0.8, wide: 0.9 }, nazare: { small: 1.2, hollow: 0.9, wall: 1, cap: 0.8 }, jaws: { small: 0.9, closeout: 1.1 }, waimea: { small: 0.7 }, steamer: { small: 0.8, steep: 1.1 } };
 // Everything one swell at one break shares. L: the break's wave scale. uneven: a multiplier for all of it, 0 for the even waves of before.
 export function makeLineup(def, key, s, L) {
   const c = LINEUP[key], k = v => Float64Array.from(v.len, l => TAU / l), u = s.uneven ?? 1, near = Math.abs(def.reach) * 2.2 + 60;
@@ -52,7 +52,7 @@ export function lumps(Q, w, z, o) {
   const f = 1 - ss(Q.far, 2 * Q.far, Math.abs(z)); let e = 0, m = w.m, h = 1, fast = 0;
   if (f > 0) {
     const { K0, P0, K1, K2, M, H, c, broad } = Q, { d, g } = w.lump; let er = 0, es = 0, ew = 0, x = 0, dm = 0, dh = 0, eg = 0, gust = 0;
-    for (let n = 0; n < 4; n++) { const s = Math.sin(K1[n] * z + d[8 + n]), q = (z - d[20 + n]) * d[24 + n]; er += d[n] * Math.sin(K0[n] * z + P0[n]); es += d[4 + n] * s; dm += M[n] * s; dh += H[n] * s; { const r = Math.sin(K2[n] * z + d[16 + n]); x += d[12 + n] * (Math.sqrt(r * r + LOBE * LOBE) - LOBES[1]); } const v = d[28 + n] * Math.exp(-q * q * q * q), b = ss(broad[0], broad[1], 1 / (w.L * d[24 + n])); ew += b * v; eg += (1 - b) * v; if (n === 2) gust = s; }
+    for (let n = 0; n < 4; n++) { const s = Math.sin(K1[n] * z + d[8 + n]), q = (z - d[20 + n]) * d[24 + n]; er += d[n] * Math.sin(K0[n] * z + P0[n]); es += d[4 + n] * s; dm += M[n] * s; dh += H[n] * s; { const r = Math.sin(K2[n] * z + d[16 + n]); x += d[12 + n] * (Math.sqrt(r * r + LOBE * LOBE) - LOBES[1]); } const p = q * q * q * q, v = p > 746 ? 0 : d[28 + n] * Math.exp(-p), b = ss(broad[0], broad[1], 1 / (w.L * d[24 + n])); ew += b * v; eg += (1 - b) * v; if (n === 2) gust = s; }
     fast = f * (eg - (1 + 0.6 * gust) * x); e = f * (er + es + ew) + fast; dm = f * (g * dm - c.mr * er); dh = f * (g * dh - c.hr * er); h = 1 + dh / Math.sqrt(1 + dh * dh / 0.09);
     const room = dm > 0 ? BLEND[1] - w.m : w.m - BLEND[0]; m = room > 1e-6 ? w.m + dm / Math.sqrt(1 + dm * dm / (room * room)) : w.m;
   }

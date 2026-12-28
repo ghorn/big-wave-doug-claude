@@ -24,5 +24,5 @@ export function fillDrift(e, jobs, t, vp, view, W, H) {
 // Lays it over the sea. uFar: depth in the depth buffer from one over the distance.
 export function drawDrift(e, tiles, m) {
   const gl = e.gl, { Q, t } = e.drift, u = Q.u, a = (m[2] * m[3] + m[6] * m[7] + m[10] * m[11]) / (m[3] * m[3] + m[7] * m[7] + m[11] * m[11]); gl.useProgram(Q.p); e.bind(Q, [['uDrift', t]]); gl.uniform2f(u.uFar, a, m[14] - a * m[15]);
-  gl.uniform3fv(u.uSunCol, e.L.sunCol); gl.uniform3fv(u.uZen, e.L.air.zen); gl.uniform3fv(u.uHor, e.L.air.hor); gl.uniform1f(u.uExp, e.exposure); gl.bindVertexArray(e.quad); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, tiles);
+  gl.uniform3fv(u.uSunCol, e.lit.sunCol); gl.uniform3fv(u.uZen, e.L.air.zen); gl.uniform3fv(u.uHor, e.L.air.hor); gl.uniform1f(u.uExp, e.exposure); gl.bindVertexArray(e.quad); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, tiles);
 }

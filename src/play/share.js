@@ -3,28 +3,37 @@
 import { drained, nextFrame } from '../steps.js';
 export function resultText({ lines = [], small = '' } = {}, { what = '', place = '', url = '' } = {}) { const top = [what, place].filter(Boolean).join(', '); return [top, ...lines, small, url].filter(Boolean).join('\n'); }
 
-// The picture on the screen, without the page waiting for the graphics chip: copied there at once, fetched when it is done, turned the right way up (its rows come from below) a few at a time. Null where that does not work.
-async function fetched(gl, w, h, doc) {
-  const b = gl.createBuffer(); let ok = false, all; try { while (gl.getError()); const was = gl.getParameter(gl.FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); gl.bufferData(gl.PIXEL_PACK_BUFFER, w * h * 4, gl.STREAM_READ); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindFramebuffer(gl.FRAMEBUFFER, was);
-    ok = !gl.getError(); if (!ok) return null; await drained(gl); if (gl.isContextLost()) return null; const c = doc.createElement('canvas'), x = c.getContext('2d'), rows = Math.max(1, Math.ceil(h / 24)); c.width = w; c.height = h; all = new Uint8ClampedArray(w * rows * 4);
-    for (let y = 0; y < h; y += rows) { const n = Math.min(rows, h - y), part = all.subarray(0, w * n * 4), im = x.createImageData(w, n); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, y * w * 4, part); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); for (let i = 0; i < n; i++) im.data.set(part.subarray(i * w * 4, (i + 1) * w * 4), (n - 1 - i) * w * 4); x.putImageData(im, 0, h - y - n); await nextFrame(); }
-    return c; } finally { gl.deleteBuffer(b); }
+// Where such a picture is put on its way: some MB on the graphics chip, and a few rows of it here. Made once, behind the loading screen, and kept for every ride, as making it in play costs a frame. Another only when the picture has another size or the chip has lost it.
+const ROWS = 24, kept = { gl: null, b: null, w: 0, h: 0, part: null };
+function room(gl, w, h) {
+  if (kept.gl === gl && kept.w === w && kept.h === h && gl.isBuffer(kept.b)) return kept; if (kept.gl) kept.gl.deleteBuffer(kept.b); kept.gl = gl; kept.w = w; kept.h = h; kept.b = gl.createBuffer(); kept.part = new Uint8ClampedArray(w * Math.max(1, Math.ceil(h / ROWS)) * 4);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, kept.b); gl.bufferData(gl.PIXEL_PACK_BUFFER, w * h * 4, gl.STREAM_READ); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); return kept;
+}
+function copy(gl, w, h) { const was = gl.getParameter(gl.FRAMEBUFFER_BINDING), { b } = room(gl, w, h); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindFramebuffer(gl.FRAMEBUFFER, was); }
+
+// The picture on the screen, without the page waiting for the graphics chip: copied there at once, fetched when it is done, turned the right way up (its rows come from below) a few at a time. Null where that does not work, or when live() says that nobody wants it any more: the next one goes to the same place.
+async function fetched(gl, w, h, doc, live) {
+  while (gl.getError()); copy(gl, w, h); if (gl.getError()) { kept.w = 0; return null; } await drained(gl); if (gl.isContextLost() || !live()) return null; const { b, part: all } = kept, c = doc.createElement('canvas'), x = c.getContext('2d'), rows = Math.max(1, Math.ceil(h / ROWS)); c.width = w; c.height = h;
+  for (let y = 0; y < h; y += rows) { const n = Math.min(rows, h - y), part = all.subarray(0, w * n * 4), im = x.createImageData(w, n); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, y * w * 4, part); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); for (let i = 0; i < n; i++) im.data.set(part.subarray(i * w * 4, (i + 1) * w * 4), (n - 1 - i) * w * 4); x.putImageData(im, 0, h - y - n); await nextFrame(); if (!live()) return null; }
+  return c;
 }
 
 export function createShare({ win = globalThis, most = 1600 } = {}) {
   const nav = win.navigator ?? {}, doc = win.document; let file = null, turn = 0;
-  const copy = async text => { try { await nav.clipboard.writeText(text); return 'copied'; } catch { return 'failed'; } };
+  const paste = async text => { try { await nav.clipboard.writeText(text); return 'copied'; } catch { return 'failed'; } };
   const share = {
     get can() { return typeof nav.share === 'function'; }, get ready() { return !!file; }, forget() { file = null; turn++; },
+    // Behind the loading screen: the room for the picture, and one copy into it, so that the first fall asks for nothing new.
+    prepare(canvas, gl) { try { copy(gl, canvas.width, canvas.height); while (gl.getError()); } catch { /* then without */ } },
     // draw() must draw the scene once more: a WebGL canvas is empty again after the frame, so it is copied in the same breath. With gl the page does not wait for that. False when there is no picture; then only text is sent.
     async picture(canvas, draw, gl = null) {
-      const mine = ++turn; file = null; try { draw?.(); if (gl) { const got = await fetched(gl, canvas.width, canvas.height, doc); if (!got || mine !== turn) return false; canvas = got; } const k = Math.min(1, most / Math.max(canvas.width, canvas.height)), c = doc.createElement('canvas'); c.width = Math.max(1, Math.round(canvas.width * k)); c.height = Math.max(1, Math.round(canvas.height * k)); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
+      const mine = ++turn; file = null; try { draw?.(); if (gl) { const got = await fetched(gl, canvas.width, canvas.height, doc, () => mine === turn); if (!got || mine !== turn) return false; canvas = got; } const k = Math.min(1, most / Math.max(canvas.width, canvas.height)), c = doc.createElement('canvas'); c.width = Math.max(1, Math.round(canvas.width * k)); c.height = Math.max(1, Math.round(canvas.height * k)); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
         const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9)); if (!blob || mine !== turn) return false; file = new win.File([blob], 'ride.jpg', { type: 'image/jpeg' }); return true; } catch { return false; }
     },
     // 'shared', 'cancelled', 'copied' (no share sheet here: the text is on the clipboard) or 'failed'. Call it straight from a tap: phones refuse it otherwise.
     send(text) {
-      if (!share.can) return copy(text); const data = { text }; try { if (file && nav.canShare?.({ files: [file], text })) data.files = [file]; } catch { /* text only */ }
-      let going; try { going = Promise.resolve(nav.share(data)); } catch (e) { going = Promise.reject(e); } return going.then(() => 'shared', e => e?.name === 'AbortError' ? 'cancelled' : copy(text));
+      if (!share.can) return paste(text); const data = { text }; try { if (file && nav.canShare?.({ files: [file], text })) data.files = [file]; } catch { /* text only */ }
+      let going; try { going = Promise.resolve(nav.share(data)); } catch (e) { going = Promise.reject(e); } return going.then(() => 'shared', e => e?.name === 'AbortError' ? 'cancelled' : paste(text));
     },
     save() { if (!file) return false; const url = win.URL.createObjectURL(file), a = doc.createElement('a'); a.href = url; a.download = file.name; doc.body.append(a); a.click(); a.remove(); win.setTimeout(() => win.URL.revokeObjectURL(url), 10000); return true; } // for computers, where there is no sheet
   };

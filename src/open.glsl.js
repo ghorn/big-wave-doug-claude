@@ -1,5 +1,5 @@
 // Open water on the GPU: the same list of waves as src/sea.js, summed at the corners of the mesh for its shape and again in every pixel for the light. docs/SEA.md counts the cost.
-import { NOISE, TONE, FOAM_FS } from './shaders.js'; import { VIEW_GLSL } from './gust.js'; import { TILE, NW } from './sea.js'; import { COVER_GLSL, BEYOND_GLSL } from './caps.js'; import { LAYER } from './haze.js'; import { SWITCH_GLSL } from './hex.js';
+import { shadedVS, shadedFS } from './clouds.glsl.js'; import { TONE, FOAM_FS } from './shaders.js'; import { VIEW_GLSL } from './gust.js'; import { TILE, NW } from './sea.js'; import { COVER_GLSL, BEYOND_GLSL } from './caps.js'; import { AIR } from './haze.js'; import { SWITCH_GLSL } from './hex.js';
 const f = x => Number.isInteger(x) ? x + '.0' : String(x), GROUPS = NW / 4;
 // Foam left on open water, a tile some 4.5 m across: r a web of thin walls round holes of 0.05 to 0.3 m, made even, so that the share 1 - v of it lies above v; g bubbles; a billows. Not the foam of the breaks, which is thicker and whose walls fall apart into dots where little of it is left.
 export const LACE_FS = FOAM_FS.slice(0, FOAM_FS.indexOf('void main()')) + `
@@ -34,7 +34,7 @@ uniform vec3 uSun,uSunCol,uZen,uHor,uDeep,uScat;uniform vec3 uEye;uniform float 
 uniform vec4 uRi[2];uniform vec4 uRs;     // each copy of the tile: cos and sin over its size, where the origin falls on it | strength of ripples and of the finest, encoding
 uniform vec4 uPc;uniform vec2 uPe;uniform vec4 uSe,uSf; // whitecap map; gust encoding | wind, where the water ends (0: do not fade), haze, half the height of the sea | heading, width of a pixel at 1 m, far whitecaps
 uniform mat3x2 uTx[5];                    // from X to pictures: foam twice, foam drawn out along the wind, finest ripples twice. LOOKS in src/open.js
-${VIEW_GLSL}${SEA_GLSL}${TONE}${LAYER}
+${VIEW_GLSL}${SEA_GLSL}${TONE}${AIR}
 float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
 vec3 env(vec3 d,float lod){return textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),lod).rgb;} // 512 across: a texel is .0123 rad
 ${COVER_GLSL}${BEYOND_GLSL}
@@ -80,5 +80,6 @@ void main(){
   foam=max(foam,mix(ss(th-.06,th+.06,lace)*(.55+.6*ss(0.,.3,lace-th))*ss(0.,.05,D),D,far)*tone*(.7+.4*f2.g));solid=mix(ss(.3,.62,hot+.55*(lace-.5)),hot,far);}
  c=mix(c,(uScat*1.1+vec3(.05,.07,.08))*light,.28*D*fresh*(1.-foam)); // bubbles under a fresh patch
  float a=max(max(foam,solid),all);if(a>.001){float nl=max(dot(n,uSun),0.);vec3 w=mix(vec3(.72,.80,.82),vec3(.94,.95,.96),max(solid,.5*fresh))*(mix(uHor,uZen,.45)*(.70+.30*n.y)+uSunCol*(.30+.62*nl))*(D>.01?.86+.20*f1.a:.96);c=mix(c,w,a);}
- float fog=1.-exp(-pow(dist*layer(0.,uEye.y,150.)/mix(16000.,5200.,uSe.z),1.3));c=mix(c,env(normalize(vec3(-V.x,.012,-V.z)),1.5),clamp(fog,0.,1.));
+ c=mix(env(normalize(vec3(-V.x,.012,-V.z)),1.5),c,clearness(uSe.z,dist,vPos.y,uEye.y));
  o=vec4(tone(c),uSe.y>0.?ss(.98,.67,r/uSe.y):1.);}`; // from high up the end of the mesh would show: its last third fades into the sea that the sky shader paints
+export const OPEN_LIT_VS = shadedVS(OPEN_VS, 'vPos.xz'), OPEN_LIT_FS = shadedFS(OPEN_FS); // in the shadows of the clouds

@@ -1,7 +1,7 @@
 // Gets the engine ready while the data loads: the textures that repeat, and the first use of each program, where many drivers do half their work. The page stays free all the while.
 //   const engine = new WaveEngine(canvas, null, opts), [atlas] = await Promise.all([loadAtlas(), warm(engine)]); engine.begin(atlas);
 // Leaving warm() out gives the same pictures, with all of it in the first frame.
-import * as S from './shaders.js'; import { RIPPLES, ripples } from './rough.js'; import { seatLevels } from './relief.js'; import { inBands, linked, soon, rests, nextFrame } from './steps.js'; import { OPEN } from './places.js'; import { BREAKS } from './breaks.js'; import { OpenView } from './open.js'; import { hazeProgram } from './horizon.js'; import { plumeProgram } from './plume.js'; import { mistVao } from './spit.glsl.js'; import { makeDrift } from './spindrift.js';
+import { RIPPLES, ripples } from './rough.js'; import { seatLevels } from './relief.js'; import { inBands, linked, soon, rests, nextFrame } from './steps.js'; import { OPEN } from './places.js'; import { BREAKS } from './breaks.js'; import { OpenView } from './open.js'; import { hazeProgram } from './horizon.js'; import { plumeProgram } from './plume.js'; import { mistVao } from './spit.glsl.js'; import { makeDrift } from './spindrift.js';
 // Noise, foam, billows, ripples (src/shaders.js) and the relief of small waves (src/relief.js). Each step says what it did.
 export function* bakeSteps(e) {
   const { gl, tex } = e;

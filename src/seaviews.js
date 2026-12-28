@@ -2,7 +2,7 @@
 import { CONTACT, FLOW } from './field.js'; import { windOf } from './windviz.js'; import { gaze } from './seacam.js'; import { SeaSkin } from './skin.js'; import { VIEW_GLSL } from './gust.js'; import { SKY_VS } from './shaders.js'; import { OPEN_VS } from './open.glsl.js'; import { nearer, ease } from './draw.js';
 import { edges, probeAt, INK, BEYOND, RAMP, WIRE_FS } from './debug.js'; // these two files know each other: nothing here may use debug.js before it is called
 export const SEA_VIEWS = ['surface', 'slice', 'air', 'gusts', 'wires', 'probe'];
-const STEPS = [0.05, 0.1, 0.2, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 100, 200], up = v => STEPS.find(q => q >= v * 0.999) || 200, down = v => STEPS.findLast(q => q <= v * 1.001) || 0.05, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const STEPS = [0.05, 0.1, 0.2, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 100, 200], up = v => STEPS.find(q => q >= v * 0.999) || 200, down = v => STEPS.findLast(q => q <= v * 1.001) || 0.05;
 
 // ---- a slice along the wind ----
 // Through (x, z), half metres to either side, down to deep and up to high. a: metres downwind of (x, z). Each answer is as given by at(), water() and wind(). Used by the Section tab too.

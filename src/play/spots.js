@@ -12,7 +12,7 @@ export const TRY = { secs: 2.2, kept: 0.75, most: 6, board: [[0.6, 0.45, 3.3], [
 // Chosen, not measured: jet skis do more than 13 m/s. With it a thumb that watches the lip gets him into the tube at Pipeline in most rides, where without a thumb he seldom comes (docs/CONTROLS.md)
 export const TOW = { more: 1.2, most: 16, upTo: 17.5, turn: 0.45 };
 // A soft wave carries him long before it breaks and is easily outrun. There (easy in src/breaks.js) he goes at its own speed, along it rather than down it, and starts earlier: lead takes the place of LEAD.most, the turns that of START.heading.
-export const EASY = { most: 6, along: 0.75, board: [[0.75, 0.4, 6], [0.6, 0.45, 6], [0.45, 0.6, 4]], lying: [[0.7, 0.35, 6], [0.6, 0.45, 6], [0.3, 0.55, 4]] };
+export const EASY = { most: 6, along: 0.75, known: 4 /* the side a break is known for, over the other: a soft shoulder that crawls the other way, into the land, would leave him the most time and be taken on nearly every wave */, board: [[0.75, 0.4, 6], [0.6, 0.45, 6], [0.45, 0.6, 4]], lying: [[0.7, 0.35, 6], [0.6, 0.45, 6], [0.3, 0.55, 4]] };
 export const PRONE = { speed: 0.88 }; // lying down he starts a little slower than the wave
 export const PACE = { limit: 2.05, least: 2.5, tall: 0.6 }; // fastest pace along the shore that a rider can follow, as speed over that of the crest; seconds of wall that make a wave worth going for; how high the crest must still be where it breaks, as a share of the peak's
 
@@ -70,7 +70,7 @@ export class Scout {
   // The best place on wave r: { z, dir, lead, room }, best first. Only sides to which the break really runs.
   *best(r, wish) {
     const v = (this.easy ? EASY.along : START.along) * r.C, fav = wish || this.f.wave(r.i).dir || 0, lead = yield* this.lead(r, r.peak), all = []; yield;
-    for (let z = r.from; z <= r.to; z += r.dz / 2) { for (const s of [1, -1]) { const S = r.sides[s]; if (S.hold <= 0 || s !== r.dir && S.hold < 0.5 * r.hold || s * (z - S.end) >= 0) continue; const room = this.room(r, z, r.breaks(z) - lead, s, v); all.push({ z, dir: s, lead, room, worth: room * (s === fav ? wish ? 3 : 1.3 : 1) }); } yield; }
+    for (let z = r.from; z <= r.to; z += r.dz / 2) { for (const s of [1, -1]) { const S = r.sides[s]; if (S.hold <= 0 || s !== r.dir && S.hold < 0.5 * r.hold || s * (z - S.end) >= 0) continue; const room = this.room(r, z, r.breaks(z) - lead, s, v); all.push({ z, dir: s, lead, room, worth: room * (s === fav ? wish ? 3 : this.easy ? EASY.known : 1.3 : 1) }); } yield; }
     return all.sort((a, b) => b.worth - a.worth || Math.abs(a.z - r.peak) - Math.abs(b.z - r.peak)); }
   // The next ride at or after time t. kind: surf | surffoil | wing. start: prone | tow | kneel | stand. After last (a wave number) if given. wish: 1 or -1 for a side, if he has one.
   // room: seconds this wave gives someone who goes along it as fast as he can. So long, and no longer, the lip stays behind him.

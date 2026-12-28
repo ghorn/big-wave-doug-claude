@@ -1,9 +1,10 @@
 // The splash where a rider goes into the water: from ten metres away it says when and where he fell. Drops flung out and up, and a patch of foam that spreads and floats away. Two draw calls while it lasts, no textures, nothing worked out per drop in script.
 //   const splash = createSplash(engine);                 once
+//   splash.prepare();                                    before the first fall: gets its programs ready beside the page. Without it the first splash waits for them
 //   splash.watch(t, fall, 1);                            every step of a fall (from createFall): begins by itself when he hits. size: 1 for a man
 //   splash.hit(t, { p, v, size });                       or by hand, for a board or a ski that lands: v is how fast it came in
 //   splash.draw({ ...view, air: here });                 every frame, after marks and air.lap, before or after him; it needs the depth of what is drawn and writes none
-import { add, scale, sub, norm } from '../math.js'; import { compile } from './body.js'; import { AIR, sheet, setAir } from './air.js';
+import { add, scale, sub, norm } from '../math.js'; import { compile, compileLater } from './body.js'; import { use, later, inTurn } from '../boot.js'; import { AIR, sheet, setAir } from './air.js';
 export const DROPS = 960, AIRTIME = 1.25, FOAM = 2.6, MANY = 3; // drops, how long they fly and how long the foam stays (s), splashes at once
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // How large it gets: from the speed he goes in at, down and along.
@@ -30,12 +31,14 @@ const FFS = `#version 300 es
 precision highp float;in vec3 vP;in vec2 vS;out vec4 o;uniform vec4 uK;${LIT}
 void main(){float t=uK.x/uK.w,r=length(vS),R=.30+.66*pow(t,.4),x=r/R;vec2 q=vS*uSH.xy+vec2(23.,41.);q+=.35*vec2(lapN(vec3(q*2.1,1.)),lapN(vec3(q*2.1,8.)));float n=.55*lapN(vec3(q*3.1,uK.y*7.))+.27*lapN(vec3(q.yx*8.3,3.))+.18*lapN(vec3(q*21.+q.yx*9.,5.)),ring=exp(-pow((x-.82)*4.5,2.)),full=(1.-smoothstep(.55,1.05,x))*(1.-smoothstep(.0,.42,t)),k=max(ring*.75,full),a=smoothstep(.44,.80,n*.86+k*.42-t*.40)*min(1.,k*1.6)*(1.-smoothstep(.88,1.,r))*smoothstep(0.,.04,t)*(1.-smoothstep(.6,1.,t))*.9;if(a<.004)discard;o=white(vP,.95,a);}`;
 export function createSplash(engine) {
-  const gl = engine.gl, live = [], seen = new WeakSet(); let G = null;
-  const make = () => { const D = compile(gl, DVS, DFS), W = compile(gl, FVS, FFS), b = [0, 1, 2, 3].map(() => gl.createBuffer()), vd = gl.createVertexArray(), vf = gl.createVertexArray(), N = 12, g = [], ix = []; for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) g.push(i / N * 2 - 1, j / N * 2 - 1); for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const a = i * (N + 1) + j; ix.push(a, a + 1, a + N + 1, a + 1, a + N + 2, a + N + 1); }
+  const gl = engine.gl, live = [], seen = new WeakSet(); let G = null, coming = false;
+  const make = (D = compile(gl, DVS, DFS), W = compile(gl, FVS, FFS)) => { const b = [0, 1, 2, 3].map(() => gl.createBuffer()), vd = gl.createVertexArray(), vf = gl.createVertexArray(), N = 12, g = [], ix = []; for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) g.push(i / N * 2 - 1, j / N * 2 - 1); for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const a = i * (N + 1) + j; ix.push(a, a + 1, a + N + 1, a + 1, a + N + 2, a + N + 1); }
     gl.bindVertexArray(vd); gl.bindBuffer(gl.ARRAY_BUFFER, b[0]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, b[1]); gl.bufferData(gl.ARRAY_BUFFER, seeds(), gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(1, 1);
     gl.bindVertexArray(vf); gl.bindBuffer(gl.ARRAY_BUFFER, b[2]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(g), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b[3]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW); gl.bindVertexArray(null); return { D, W, b, vd, vf, n: ix.length }; };
   const look = t => (x, y, z) => engine.field.contact(x, y, z, t).surface;
   return { live,
+    prepare() { if (G || coming) return; coming = true; inTurn(engine, async () => { if (G || !coming) return; const [D, W] = await Promise.all([compileLater(gl, DVS, DFS), compileLater(gl, FVS, FFS)]); if (G || !coming) { gl.deleteProgram(D.p); gl.deleteProgram(W.p); return; } const g = G = make(D, W), first = (P, f) => () => { if (G === g) use(engine, P, f, { blend: 'over', depth: false }); }; // one first use a frame, on one pixel that is drawn over: src/boot.js
+      return later(engine, [first(W, () => { gl.bindVertexArray(g.vf); gl.drawElements(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0); }), first(D, () => { gl.bindVertexArray(g.vd); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1); })]); }); }, // draw() says what is wrong
     hit(t, { p, v = [0, -4, 0], size = 1 }) { const c = look(t)(...p), n = norm([c.nx, c.ny, c.nz]), go = [c.u || 0, c.v || 0, c.w || 0], rel = sub(v, go), into = rel[0] * n[0] + rel[1] * n[1] + rel[2] * n[2], along = sub(rel, scale(n, into)), l = Math.hypot(...along), k = power(scale(n, 0).map((_, i) => i === 1 ? into : along[i]), size); live.unshift({ t0: t, at: [p[0], c.y, p[2]], n, go, along: scale(along, l > 0 ? Math.min(l * 0.22, 1.8) / l : 0), slide: scale(along, l > 0 ? Math.min(l, 16) / 5.5 / l : 0), k, sheet: null, here: [p[0], c.y, p[2]], t }); if (live.length > MANY) live.length = MANY; return live[0]; },
     watch(t, fall, size = 1) { if (fall && fall.hit >= 0 && !seen.has(fall)) { seen.add(fall); this.hit(t, { p: fall.hips, v: fall.entry || [fall.v[0], -4.5, fall.v[2]], size }); } },
     draw(view) { const t = view.t; for (let i = live.length; i--;) if (!(t >= live[i].t0 - 0.05 && t - live[i].t0 < FOAM)) live.splice(i, 1); if (!live.length) return; G ||= make(); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); const F = look(t);
@@ -45,5 +48,5 @@ export function createSplash(engine) {
         if (t - s.t0 < AIRTIME) { const u = set(G.D, s, view.air), e = Math.max(1e-3, t - s.t0); gl.uniform3fv(u.uAt, sub(s.here, scale(s.go, e))); gl.uniform3fv(u.uN, norm(add(s.n, [0, 0.6, 0]))); gl.uniform3fv(u.uAlong, s.along); gl.uniform3fv(u.uGo, s.go); gl.uniform3fv(u.uSlide, s.slide); gl.bindVertexArray(G.vd); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, DROPS); } }
       gl.bindVertexArray(null); gl.depthMask(true); gl.disable(gl.BLEND); },
     forget() { live.length = 0; },
-    dispose() { if (G) { for (const P of [G.D, G.W]) gl.deleteProgram(P.p); gl.deleteVertexArray(G.vd); gl.deleteVertexArray(G.vf); G.b.forEach(b => gl.deleteBuffer(b)); G = null; } live.length = 0; } };
+    dispose() { if (G) { for (const P of [G.D, G.W]) gl.deleteProgram(P.p); gl.deleteVertexArray(G.vd); gl.deleteVertexArray(G.vf); G.b.forEach(b => gl.deleteBuffer(b)); G = null; } coming = false; live.length = 0; } };
 }

@@ -1,34 +1,58 @@
-// After a fall the view goes under with him: down through the churned water toward the reef, then it turns and looks up at him and his board on its leash against the light, and comes up again. Pictures only: the ride and the ocean do not know of it.
-//   const plunge = new Plunge();   each frame, after the camera: cam = plunge.view(dt, t, cam, { field, engine, hit: gear.hit, over, hips: gear.to.hips, board: pose.board.p })
+// After a fall the view goes under with him: three to four metres off, a little lower than he is, from the side or from the front, with the light behind him; it drifts along while he turns in the churned water. Pictures only: the ride and the ocean do not know of it.
+//   const plunge = new Plunge();   each frame, after the camera: cam = plunge.view(dt, t, cam, { field, engine, hit: gear.hit, over, hips: gear.to.hips, board: pose.board.p, q: gear.to.q, room: after.room })
+// q: how he lies in the water, x the way he faces. room: the part of the picture that no card covers, [left, top, right, bottom], each 0 to 1 from the upper left corner.
 // It gives back the camera it was given whenever it has nothing to show: too little water, switched off, or done.
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, f) => a + (b - a) * f;
-export const PLUNGE = { delay: 0.12, secs: 3.1, deep: 3.7, least: 1.7, clear: 0.55, sink: 0.75 }; // s after he hits the water that the view goes under; how long it stays; how deep it goes at most, m; least water for it, m; how near it comes to the bottom, m
+export const PLUNGE = { delay: 0.12, secs: 3.1, least: 1.7, clear: 0.55, sink: 0.75, far: [3.1, 4.5], body: 1.25, low: 1.15, front: [0.45, 1.5], slack: 0.2 }; // s after he hits the water that the view goes under; how long it stays; least water for it, m; how near it comes to the bottom, m; how far off it is at least and at most, m; half the room he needs in the picture, m; how much lower than he, m; the angles from the way he faces that it likes, from three quarters to the side; how far he may drift from where he should be in the picture, m
 // The camera's direction that shows a point, seen in direction d, at (nx, ny) of the picture, -1 to 1 each way. fov: degrees, up and down; roll as lookAt() in src/math.js takes it.
 export function aimAt(d, nx, ny, fov, aspect, roll = 0, out = [0, 0, 0]) {
   const k = Math.tan(fov * Math.PI / 360), a = nx * k * aspect, b = ny * k, c = Math.cos(roll), s = Math.sin(roll), x = a * c - b * s, y = a * s + b * c, l = Math.hypot(...d) || 1;
   const pitch = clamp(Math.asin(clamp(d[1] / l * Math.hypot(x, y, 1) / Math.hypot(1, y), -1, 1)) - Math.atan(y), -1.45, 1.45), az = Math.atan2(d[2], d[0]) - Math.atan2(x, Math.cos(pitch) - y * Math.sin(pitch)); out[0] = Math.cos(pitch) * Math.cos(az); out[1] = Math.sin(pitch); out[2] = Math.cos(pitch) * Math.sin(az); return out;
 }
-// Where he is to be in the picture from FOUND seconds under water on: above the card, which comes from below; held sideways, right of the middle.
-export const SPOT = { found: 0.6, tall: [0, 0.42], wide: [0.36, 0.1] };
+// Where he is to be in the picture, -1 to 1 each way: in the middle of what the card leaves free, a little toward the middle of the picture.
+export const spotOf = (r = [0, 0, 1, 1]) => [(r[0] + r[2] - 1) * 0.96, (1 - r[1] - r[3]) * 0.96];
+const TAU = 2 * Math.PI, wrap = a => a - TAU * Math.round(a / TAU), ease = (dt, s) => 1 - Math.exp(-dt / s);
 export class Plunge {
-  constructor() { this.on = true; this.s = -1; this.p = [0, 0, 0]; this.look = [0, 0, 0]; this.w = { brief: true }; this.cam = { eye: [0, 0, 0], target: [0, 0, 0], fov: 74, roll: 0, near: 0.08 }; this.calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches; }
+  constructor() { this.on = true; this.s = -1; this.p = [0, 0, 0]; this.v = [0, 0, 0]; this.m = [0, 0, 0]; this.last = [0, 0, 0]; this.spot = [0, 0]; this.g = [0, 0, 0]; this.az = this.goal = this.rate = this.tick = this.lost = this.y = this.d = this.k = 0; this.at = null; this.w = { brief: true }; this.cam = { eye: [0, 0, 0], target: [0, 0, 0], fov: 74, roll: 0, near: 0.08 }; this.calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches; }
   get under() { return this.s >= PLUNGE.delay; }
   get stir() { return this.s < 0 ? 0 : 1 - ss(0.7, 2.4, this.s); } // the air he took down with him
   get held() { if (this.real) return 0; const s = this.s - PLUNGE.delay; return s < 0 ? 0 : PLUNGE.sink * ss(0, 0.6, s) * (1 - ss(PLUNGE.secs - 1, PLUNGE.secs - 0.1, s)); } // how far the water holds him down meanwhile, to look at
   stop() { this.s = -1; this.due = false; } // wait: not yet, the word is still up
   top(f, x, y, z, t) { const w = f.water(x, y, z, t, this.w); return y + (Number.isFinite(w.depth) ? w.depth : -y); } // height of the water over (x, y, z), or under it if that is in the air
-  view(dt, t, cam, { field: f, engine: e, hit, over, hips, board, wait = false, real = false }) { this.real = real; // real: his body is worked out in the water, which holds him down by itself
-   
-    if (!over || !this.on || f.open /* the open sea has no picture from below */ || e.cuts?.has('plunge')) { this.stop(); return cam; } if (hit) this.due = true; if (this.due && !wait && this.s < 0) { this.due = false; this.s = 0; this.first = true; } if (this.s < 0) return cam; this.s += dt; const s = this.s - PLUNGE.delay; if (s < 0) return cam; if (s > PLUNGE.secs) { this.s = -1; return cam; }
-    // It stands on the side away from the sun, so that he and the board are seen against the light.
-    const L = e.L.sun, h = Math.hypot(L[0], L[2]) || 1, down = ss(0, 1.15, s), rise = ss(PLUNGE.secs - 0.75, PLUNGE.secs, s), back = 1.1 + 0.9 * down, p = this.p; // tied to him, so that the water carries the eye along as it carries him
-    p[0] = hips[0] - L[0] / h * back; p[2] = hips[2] - L[2] / h * back; const bed = Math.max(f.bottom(p[0], p[2]), e.ground?.height ? e.ground.height(p[0], p[2]) : -1e9) + PLUNGE.clear, top = this.top(f, p[0], this.first ? hips[1] - 0.6 : p[1], p[2], t);
-    if (top - bed < PLUNGE.least - PLUNGE.clear) { this.s = -1; return cam; } this.shallow = this.first ? 1 - ss(5, 11, top - bed) : this.shallow; const y = Math.max(bed, top - mix(0.55, PLUNGE.deep, down * (1 - 0.72 * rise))); const rel = y - hips[1]; this.rel = this.first ? rel : this.rel + (rel - this.rel) * (1 - Math.exp(-dt / 0.12)); p[1] = hips[1] + this.rel; p[1] = Math.min(Math.max(p[1], bed), top - 0.3);
-    // First at the bottom coming near, or into the bubbles where it is too far down to be seen, then up at him and the board.
-    const near = 1 - ss(3, 6, Math.hypot(board[0] - hips[0], board[1] - hips[1], board[2] - hips[2])), up = ss(mix(0.25, 0.75, this.shallow), mix(1.15, 1.7, this.shallow), s), c = this.cam, a = [0, 1, 2].map(i => (mix(hips[i] - (i === 1 && !real ? this.held : 0), board[i], 0.22 * near)) - p[i]), l = Math.hypot(...a) || 1, fall = [L[0] / h * 0.75, mix(-0.12, -0.62, this.shallow), L[2] / h * 0.75], q = this.first ? 1 : 1 - Math.exp(-dt / 0.16); for (let i = 0; i < 3; i++) { const v = mix(fall[i], a[i] / l, up); this.look[i] += (v - this.look[i]) * q; c.eye[i] = p[i]; }
-    c.fov = cam.fov > 60 ? 78 : 70; const aspect = e.canvas ? e.canvas.width / Math.max(1, e.canvas.height) : 1, stir = Math.min(1, (this.w.turbulence || 0) / 3) * (1 - 0.5 * up); c.roll = this.calm ? 0 : 0.75 * Math.exp(-1.3 * s) * Math.sin(2.4 * s + 0.5) + 0.05 * stir * Math.sin(5.1 * s) + 0.03 * Math.sin(1.7 * s);
-    const found = ss(0.2, SPOT.found, s); if (found > 0) { const [nx, ny] = aspect > 1 ? SPOT.wide : SPOT.tall, g = aimAt([hips[0] - p[0], hips[1] - (real ? 0 : this.held) - p[1], hips[2] - p[2]], nx, ny, c.fov, aspect, c.roll, this.g ||= [0, 0, 0]); for (let i = 0; i < 3; i++) this.look[i] = mix(this.look[i], g[i], found); }
-    const m = Math.hypot(...this.look) || 1; for (let i = 0; i < 3; i++) c.target[i] = p[i] + this.look[i] / m * 4; if (!this.calm) { c.target[0] += 0.10 * stir * Math.sin(6.3 * s); c.target[1] += 0.10 * stir * Math.sin(7.9 * s + 1); }
-    if (Math.abs(this.look[0]) + Math.abs(this.look[2]) < 0.02) c.target[0] += 0.05; this.first = false; return c;
+  // Is there water all the way from him to an eye in direction az, far metres off? Gives the height of the eye, or NaN.
+  sees(f, e, h, az, far, t) {
+    const x = h[0] + far * Math.cos(az), z = h[2] + far * Math.sin(az), bed = Math.max(f.bottom(x, z), e.ground?.height ? e.ground.height(x, z) : -1e9) + PLUNGE.clear, top = this.top(f, x, h[1] - PLUNGE.low, z, t) - 0.45; if (!(top > bed)) return NaN; const y = clamp(h[1] - PLUNGE.low, bed, top);
+    for (const k of [1, 0.85, 0.7, 0.55, 0.4, 0.25]) if (f.water(h[0] + (x - h[0]) * k, h[1] + (y - h[1]) * k, h[2] + (z - h[2]) * k, t, this.w).air) return NaN; return y;
+  }
+  // The best side of him. Light behind him counts, more so that he is not seen from the back; then a short way from where it is now.
+  side(f, e, h, board, face, far, t) {
+    const L = e.L.sun, sun = Math.atan2(L[2], L[0]), low = Math.hypot(L[0], L[2]); let best = NaN, least = 1e9;
+    for (let i = 0; i < 24; i++) { const az = (this.first ? sun + Math.PI : this.az) + i * TAU / 24, off = Math.abs(wrap(az - face.az)), [a, b] = PLUNGE.front, cost = face.k * (off > b ? 1.5 * (off - b) : off < a ? 0.5 * (a - off) : 0) + low * 0.45 * (1 + Math.cos(az - sun)) + (this.first ? 0 : 0.5 * Math.abs(wrap(az - this.az))) + (Math.hypot(board[0] - h[0] - far * Math.cos(az), board[2] - h[2] - far * Math.sin(az)) < 1.3 ? 0.8 : 0); if (cost < least && Number.isFinite(this.sees(f, e, h, az, far, t))) { least = cost; best = az; } }
+    return best;
+  }
+  // The view from above, turned so that he lies in what the card leaves free. k: how far it has turned, 1 at once when it comes after the one under water.
+  place(dt, cam, hips, r, e) {
+    if (!r || r[2] - r[0] > 0.99 && r[3] - r[1] > 0.99) return cam; this.k += (1 - this.k) * ease(dt, 0.35); const o = this.up ||= { eye: [0, 0, 0], target: [0, 0, 0] }, at = this.at ||= [...hips], to = spotOf(r), d = [0, 0, 0]; Object.assign(o, { ...cam, eye: o.eye, target: o.target }); for (let i = 0; i < 3; i++) { at[i] += (hips[i] - at[i]) * ease(dt, 0.12); o.eye[i] = cam.eye[i]; d[i] = at[i] - cam.eye[i]; }
+    const l = Math.hypot(...cam.target.map((v, i) => v - cam.eye[i])) || 1; aimAt(d, to[0], to[1], cam.fov, e.canvas ? e.canvas.width / Math.max(1, e.canvas.height) : 1, cam.roll || 0, this.g); for (let i = 0; i < 3; i++) o.target[i] = cam.eye[i] + mix((cam.target[i] - cam.eye[i]) / l, this.g[i], this.k) * l; return o;
+  }
+  view(dt, t, cam, { field: f, engine: e, hit, over, hips, board, q = null, room, wait = false, real = false }) { this.real = real; // real: his body is worked out in the water, which holds him down by itself
+    if (!over) { this.stop(); this.k = 0; return cam; } if (wait) this.k = 0; const up = () => wait ? cam : this.place(dt, cam, hips, room, e);
+    if (!this.on || f.open /* the open sea has no picture from below */ || e.cuts?.has('plunge')) { this.stop(); return up(); } if (hit) this.due = true; if (this.due && !wait && this.s < 0) { this.due = false; this.s = 0; this.first = true; } if (this.s < 0) return up(); this.s += dt; const s = this.s - PLUNGE.delay; if (s < 0) return up(); if (s > PLUNGE.secs) { this.s = -1; return up(); }
+    const h = this.h ||= [0, 0, 0], v = this.v, m = this.m, l = this.last, p = this.p, c = this.cam, first = this.first; h[0] = hips[0]; h[1] = hips[1] - (real ? 0 : this.held); h[2] = hips[2];
+    // The water throws him about; the eye goes with it, but not with each jerk: so he drifts in the picture.
+    for (let i = 0; i < 3; i++) { if (first) { m[i] = l[i] = h[i]; v[i] = 0; } else if (dt > 0) { v[i] += ((h[i] - l[i]) / dt - v[i]) * ease(dt, s < 0.25 ? 0.05 : 0.3); l[i] = h[i]; m[i] += v[i] * dt + (h[i] - m[i]) * ease(dt, 0.5); } } const away = Math.hypot(h[0] - m[0], h[1] - m[1], h[2] - m[2]); if (away > PLUNGE.slack) for (let i = 0; i < 3; i++) m[i] += (h[i] - m[i]) * (1 - PLUNGE.slack / away);
+    if (first) c.fov = cam.fov > 60 ? 78 : 70; const aspect = e.canvas ? e.canvas.width / Math.max(1, e.canvas.height) : 1, free = Math.min((room ? room[2] - room[0] : 1) * aspect, room ? room[3] - room[1] : 1) * Math.tan(c.fov * Math.PI / 360), far = clamp(PLUNGE.body / free, ...PLUNGE.far) - 0.3 * (1 - ss(0, 1.5, s));
+    const Q = q || [0, 0, 0, 0], k = q ? 1 : 0, fx = k - 2 * (Q[1] * Q[1] + Q[2] * Q[2]) + 1.6 * (Q[0] * Q[1] - Q[2] * Q[3]), fz = 2 * (Q[0] * Q[2] - Q[1] * Q[3]) + 1.6 * (Q[1] * Q[2] + Q[0] * Q[3]), face = { az: Math.atan2(fz, fx), k: Math.min(1, Math.hypot(fx, fz)) }; // the way he faces, over the water; lying flat it is the way his head points
+    if (this.top(f, h[0], h[1], h[2], t) - Math.max(f.bottom(h[0], h[2]), e.ground?.height ? e.ground.height(h[0], h[2]) : -1e9) < PLUNGE.least) { this.s = -1; return up(); }
+    if (first) { const az = this.side(f, e, m, board, face, far, t); if (!Number.isFinite(az)) { this.s = -1; return up(); } this.az = this.goal = az; this.tick = 0; }
+    else if ((this.tick += dt) > 0.25) { this.tick = 0; const az = this.side(f, e, m, board, face, far, t); if (Number.isFinite(az)) this.goal = az; }
+    let d = far, y = this.sees(f, e, m, this.az, d, t); while (!Number.isFinite(y) && d > 2.6) y = this.sees(f, e, m, this.az, d -= 0.3, t);
+    if (!Number.isFinite(y) && (this.lost += dt) > 0.05) { // a hollow of the wave has come between: a cut to a side where there is water all the way, or up to the view from above
+      const az = this.side(f, e, m, board, face, far, t); if (!Number.isFinite(az)) { this.s = -1; return up(); } this.az = this.goal = az; this.rate = 0; this.d = d = far; y = this.sees(f, e, m, az, d, t); this.y = y - m[1]; } if (Number.isFinite(y)) this.lost = 0; else { y = m[1] + this.y; d = this.d; }
+    this.rate = first ? 0 : this.rate + (clamp(wrap(this.goal - this.az) * 1.2, -0.35, 0.35) - this.rate) * ease(dt, 0.3); this.az += this.rate * dt; // slowly round him
+    this.d = first ? d : this.d + (d - this.d) * ease(dt, d < this.d ? 0.08 : 0.6); this.y = first ? y - m[1] : this.y + (y - m[1] - this.y) * ease(dt, 0.3); p[0] = m[0] + this.d * Math.cos(this.az); p[1] = m[1] + this.y; p[2] = m[2] + this.d * Math.sin(this.az); p[1] = Math.min(p[1], this.top(f, p[0], p[1], p[2], t) - 0.3);
+    const stir = Math.min(1, (this.w.turbulence || 0) / 3) * (1 - 0.5 * ss(0.5, 1.5, s)); c.roll = this.calm ? 0 : 0.3 * Math.exp(-1.6 * s) * Math.sin(2.4 * s + 0.5) + 0.03 * stir * Math.sin(5.1 * s) + 0.03 * Math.sin(1.7 * s);
+    const to = spotOf(room); for (let i = 0; i < 2; i++) this.spot[i] = first ? to[i] : this.spot[i] + (to[i] - this.spot[i]) * ease(dt, 0.25); for (let i = 0; i < 3; i++) this.g[i] = m[i] - p[i]; aimAt(this.g, this.spot[0], this.spot[1], c.fov, aspect, c.roll, this.g); for (let i = 0; i < 3; i++) { c.eye[i] = p[i]; c.target[i] = p[i] + this.g[i] * 4; }
+    if (!this.calm) { c.target[0] += 0.05 * stir * Math.sin(6.3 * s); c.target[1] += 0.05 * stir * Math.sin(7.9 * s + 1); } this.first = false; this.k = 1; this.at = null; return c;
   }
 }

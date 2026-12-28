@@ -1,0 +1,49 @@
+{
+ "version": 1,
+ "detail": 0.02,
+ "coarse": 4,
+ "warning": "Not for navigation.",
+ "sources": {
+  "usgs": {
+   "credit": "USGS CoNED topobathymetric model, Central Coast of California, 1 m (NOAA Digital Coast 8657), with NOAA Digital Coast 2616 to tell surveyed from filled; US Army Corps of Engineers (USACE), JALBTCX: 2010 and 2014 NCMP topobathy lidar, 1 m (9438, 5189)",
+   "licence": "US Government data, tagged NLPL by NOAA",
+   "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/CA_Central_CoNED_DEM_2017_8657/index.html"
+  }
+ },
+ "breaks": {
+  "steamer": {
+   "place": "Steamer Lane, Santa Cruz",
+   "zero": "mean sea level",
+   "cell": "1 m map from 2 m sonar and lidar",
+   "x": 340,
+   "growth": "algae",
+   "tile": {
+    "style": "ledges",
+    "grain": 38,
+    "seed": 12
+   },
+   "source": "usgs",
+   "layers": [
+    {
+     "name": "reef",
+     "x0": -440,
+     "z0": -400,
+     "cell": 4,
+     "w": 281,
+     "h": 251,
+     "step": 0.1
+    },
+    {
+     "name": "cliff",
+     "x0": 60,
+     "z0": -250,
+     "cell": 2,
+     "w": 291,
+     "h": 281,
+     "step": 0.05,
+     "blend": 10
+    }
+   ]
+  }
+ }
+}

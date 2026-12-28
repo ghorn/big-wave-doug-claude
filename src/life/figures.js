@@ -1,7 +1,7 @@
 // Small things seen from some way off, all drawn alike: people on boards, skis, a boat, a helicopter. One mesh a kind, one draw call a kind, whatever their number. Pictures only.
 //   const F = new Figures(); F.kind('sit', () => mesh, 16);  each frame: F.begin(); F.put('sit', x, y, z, yaw, nx, nz, size, seed, t); F.draw(engine, t, cam, vp);
 // mesh: Mesh below. nx, nz: slope of the water it lies on. A mesh is built on the first use of its kind.
-import { createAir } from '../play/sea.js'; import { AIR, setAir } from '../play/air.js'; import { paintCode } from '../play/body.js';
+import { createAir } from '../play/sea.js'; import { AIR, setAir } from '../play/air.js'; import { paintCode } from '../play/body.js'; import { later, inTurn, use } from '../boot.js'; import { linked } from '../steps.js';
 export const FIX = 0, SUIT = 1, BOARD = 2, SKIN = 3, HAIR = 4, LEGS = 5; // whose colour: the mesh's own, or one of the person's
 export const STILL = 0, ARM_L = 1, ARM_R = 2, ROTOR = 3, TAIL = 4, HEAD = 5; // what moves
 const N = 12; // numbers an instance
@@ -44,10 +44,13 @@ export class Figures {
   put(name, x, y, z, yaw, nx, nz, size, seed, t, cold = 0, lean = 0) { const k = this.kinds[name], o = k.n * N, d = k.d; if (k.n >= k.most) return; k.n++; d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = yaw; d[o + 4] = nx; d[o + 5] = nz; d[o + 6] = size; d[o + 7] = seed; d[o + 8] = t; d[o + 9] = cold; d[o + 10] = lean; }
   build(gl, k) { const m = k.make(), at = (l, b, n, s, o, div, type = gl.FLOAT, norm = false) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, type, norm, s, o); gl.vertexAttribDivisor(l, div); }, buf = (data, to = gl.ARRAY_BUFFER, use = gl.STATIC_DRAW) => { const b = gl.createBuffer(); gl.bindBuffer(to, b); gl.bufferData(to, data, use); return b; };
     k.vao = gl.createVertexArray(); gl.bindVertexArray(k.vao); const v = buf(new Float32Array(m.v)), c = buf(new Uint8Array(m.c)); k.ib = buf(k.d.byteLength, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); at(0, v, 3, 24, 0, 0); at(1, v, 3, 24, 12, 0); at(2, c, 4, 4, 0, 0, gl.UNSIGNED_BYTE, true); for (let i = 0; i < 3; i++) at(3 + i, k.ib, 4, N * 4, i * 16, 1); const e = buf(new Uint16Array(m.i), gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(null); k.count = m.i.length; k.bufs = [v, c, k.ib, e]; }
+  // They come into the picture when all is ready, a mesh a frame, instead of stopping it.
+  prepare(e) { if (this.P || this.coming) return; this.coming = true; inTurn(e, () => { if (!this.coming) return; const gl = e.gl, P = this.P = e.program(VS, paintCode(FS), []), all = Object.values(this.kinds), live = f => () => { if (this.P === P) f(); };
+    return linked(e, [P]).then(() => later(e, [...all.map(k => live(() => { if (!k.vao) this.build(gl, k); })), live(() => { use(e, P, () => { gl.bindVertexArray(all[0].vao); gl.drawElementsInstanced(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0, 1); }); this.coming = false; })])).catch(() => { this.coming = false; }); }); }
   draw(e, t, cam, vp) {
-    this.drawn = this.tris = 0; let any = false; for (const k in this.kinds) any ||= this.kinds[k].n > 0; if (!any || e.under) return; const gl = e.gl, P = this.P ||= e.program(VS, paintCode(FS), []), u = P.u, v = (this.air ||= createAir(e)).view(t, cam, vp); gl.useProgram(P.p);
+    this.drawn = this.tris = 0; this.prepare(e); if (this.coming) return; let any = false; for (const k in this.kinds) any ||= this.kinds[k].n > 0; if (!any || e.under) return; const gl = e.gl, P = this.P ||= e.program(VS, paintCode(FS), []), u = P.u, v = (this.air ||= createAir(e)).view(t, cam, vp); gl.useProgram(P.p);
     gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, v.sun); gl.uniform3fv(u.uSunCol, v.sunCol); gl.uniform3fv(u.uSky, v.sky); gl.uniform3fv(u.uGround, v.ground); gl.uniform1f(u.uExp, v.exposure); setAir(gl, u, v); gl.disable(gl.CULL_FACE);
     for (const name in this.kinds) { const k = this.kinds[name]; if (!k.n) continue; if (!k.vao) this.build(gl, k); this.pivots.fill(0); for (const i in k.moves) this.pivots.set(k.moves[i], i * 4); gl.uniform4fv(u.uPv, this.pivots); gl.bindVertexArray(k.vao); gl.bindBuffer(gl.ARRAY_BUFFER, k.ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, k.d, 0, k.n * N); gl.drawElementsInstanced(gl.TRIANGLES, k.count, gl.UNSIGNED_SHORT, 0, k.n); this.drawn++; this.tris += k.count / 3 * k.n; } gl.bindVertexArray(null);
   }
-  dispose(e) { const gl = e.gl; for (const n in this.kinds) { const k = this.kinds[n]; if (k.vao) { gl.deleteVertexArray(k.vao); k.bufs.forEach(b => gl.deleteBuffer(b)); k.vao = null; } } if (this.P) gl.deleteProgram(this.P.p); this.P = this.air = null; }
+  dispose(e) { const gl = e.gl; for (const n in this.kinds) { const k = this.kinds[n]; if (k.vao) { gl.deleteVertexArray(k.vao); k.bufs.forEach(b => gl.deleteBuffer(b)); k.vao = null; } } if (this.P) gl.deleteProgram(this.P.p); this.P = this.air = null; this.coming = false; }
 }

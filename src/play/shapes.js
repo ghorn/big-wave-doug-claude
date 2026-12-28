@@ -17,15 +17,15 @@ export function shape({ length: L, width, thick, rocker, wide = 0, nose, tail = 
   else if (fins === 'quad') { set(at(0.345), 0.80, 0.114, 0.110, 0.062); set(at(0.205), 0.60, 0.098, 0.095, 0.052); } else { s.fins.push([at(0.145), 0, 0.112, 0.110, 0.062]); set(at(0.34), 0.80, 0.114, 0.112, 0.062); }
   if (straps) s.straps = straps; return s;
 }
-// The family, in feet and inches: 9'2, 7'6, 5'8, 6'8, 7'6, 9'0, 10'0, and two to be towed on, 6'0 and 7'0, narrow and heavy. The 6'1 is 'short' in boards.js.
+// Length, width, thickness, rocker and straps as in src/ride/gear.js, where the water has them. The family, in feet and inches: 9'2, 7'6, 5'8, 6'8, 7'6, 9'0, 10'0, and two to be towed on, 6'0 and 7'0, narrow and heavy. The 6'1 is 'short' in boards.js.
 export const FAMILY = {
-  longboard: { length: 2.794, width: 0.578, thick: 0.079, rocker: [0.115, 0.062], nose: [0.462, 0.50], tail: 'round', end: 0.395, fins: 'single', look: 'long' },
-  funboard: { length: 2.286, width: 0.546, thick: 0.071, rocker: [0.115, 0.055], wide: 0.02, nose: [0.405, 0.56], tail: 'round', end: 0.385, look: 'fun' },
-  fish: { length: 1.727, width: 0.527, thick: 0.063, rocker: [0.090, 0.035], wide: 0.05, nose: [0.395, 0.64], tail: 'swallow', end: 0.410, fins: 'twin', look: 'fish' },
-  stepup: { length: 2.032, width: 0.480, thick: 0.064, rocker: [0.130, 0.060], wide: 0.02, nose: 0.295, tail: 'round', end: 0.345, look: 'step' },
-  semigun: { length: 2.286, width: 0.489, thick: 0.071, rocker: [0.150, 0.066], wide: 0.05, nose: 0.295, tail: 'pin', end: 0.315, look: 'semi' },
-  gun9: { length: 2.743, width: 0.508, thick: 0.080, rocker: [0.170, 0.076], wide: 0.10, nose: 0.292, tail: 'pin', end: 0.290, fins: 'quad', look: 'gun9' },
-  gun: { length: 3.048, width: 0.524, thick: 0.087, rocker: [0.185, 0.085], wide: 0.13, nose: 0.295, tail: 'pin', end: 0.285, look: 'gun' },
-  tow: { length: 1.829, width: 0.406, thick: 0.047, rocker: [0.110, 0.042], wide: 0.02, nose: 0.255, tail: 'squash', end: 0.290, straps: [[0.10, 0.35], [-0.58, 0.05]], look: 'tow' },
-  tow7: { length: 2.134, width: 0.400, thick: 0.050, rocker: [0.130, 0.050], wide: 0.05, nose: 0.240, tail: 'pin', end: 0.250, fins: 'quad', straps: [[0.02, 0.35], [-0.66, 0.05]], look: 'tow' },
+  longboard: { length: 2.79, width: 0.572, thick: 0.073, rocker: [0.115, 0.06], nose: [0.462, 0.50], tail: 'round', end: 0.395, fins: 'single', look: 'long' },
+  funboard: { length: 2.29, width: 0.559, thick: 0.073, rocker: [0.12, 0.055], wide: 0.02, nose: [0.405, 0.56], tail: 'round', end: 0.385, look: 'fun' },
+  fish: { length: 1.73, width: 0.521, thick: 0.059, rocker: [0.11, 0.045], wide: 0.05, nose: [0.395, 0.64], tail: 'swallow', end: 0.410, fins: 'twin', look: 'fish' },
+  stepup: { length: 2.03, width: 0.495, thick: 0.067, rocker: [0.14, 0.06], wide: 0.02, nose: 0.295, tail: 'round', end: 0.345, look: 'step' },
+  semigun: { length: 2.29, width: 0.508, thick: 0.070, rocker: [0.165, 0.065], wide: 0.05, nose: 0.295, tail: 'pin', end: 0.315, look: 'semi' },
+  gun9: { length: 2.74, width: 0.525, thick: 0.081, rocker: [0.205, 0.075], wide: 0.10, nose: 0.292, tail: 'pin', end: 0.290, fins: 'quad', look: 'gun9' },
+  gun: { length: 3.05, width: 0.52, thick: 0.082, rocker: [0.24, 0.08], wide: 0.13, nose: 0.295, tail: 'pin', end: 0.285, look: 'gun' },
+  tow: { length: 1.83, width: 0.42, thick: 0.045, rocker: [0.13, 0.05], wide: 0.02, nose: 0.255, tail: 'squash', end: 0.290, straps: [[0.055, 0.35], [-0.645, 0.05]], look: 'tow' },
+  tow7: { length: 2.13, width: 0.43, thick: 0.050, rocker: [0.155, 0.055], wide: 0.05, nose: 0.240, tail: 'pin', end: 0.269, fins: 'quad', straps: [[-0.095, 0.35], [-0.795, 0.05]], look: 'tow' },
 };

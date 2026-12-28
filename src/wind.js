@@ -10,7 +10,7 @@ const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
 
 // ---- directions and settings ------------------------------------------------------------------
 // Compass bearing of our +x (shoreward) at each break: where pure offshore wind comes FROM. From the seafloor survey's axes (tests/map.test.mjs compares). Published best-wind directions agree to about 15 degrees. See docs/WIND.md.
-export const SHOREWARD = { teahupoo: 47, pipeline: 112, mavericks: 90, nazare: 100 };
+export const SHOREWARD = { teahupoo: 47, pipeline: 112, mavericks: 90, nazare: 100, steamer: 340.6 };
 // dir is where the air is going, in degrees: 0 onshore (+x), 90 toward +z, 180 offshore (-x), 270 toward -z. Weather reports say where wind comes from: convert with this.
 export const dirFromCompass = (from, shoreward) => (((from + 180 - (typeof shoreward === 'string' ? SHOREWARD[shoreward] : shoreward)) % 360) + 360) % 360;
 // Typical days: compass direction the wind comes from, speed in knots at 10 m. sourced: 'both', 'direction' or 'none' (the rest is a judgement).
@@ -179,7 +179,7 @@ export function makeWind(settings = {}, field = null) {
     const tube = smooth(0, 0.15 * L, -s) * smooth(0.08, 0.2, h / L) * smooth(-0.8, 0, j.te) * (1 - smooth(1.5, 3, j.te - w.td));
     if (tube) { along(F, w, z, t, blow); const p = mix(w.dir * F.tubeSpeed(w, j.along), blow[0], blow[1]), q = mix(tube, 1 - (1 - tube) ** 4, blow[1]); // once the lip has landed, what the closing tube drives out: src/spit.js
       out[0] = mix(out[0], c + cz * p, q); out[1] = mix(out[1], 0, q); out[2] = mix(out[2], p, q); }
-    if (field.s && s.waves) jet(F, x, y, z, t, out); // the blast in front of the opening
+    if (follow) jet(F, x, y, z, t, out); // the blast in front of the opening
     skin(x, y, z, t, out, w, j); return out;
   }
   wind.settings = s; wind.mean = mean; wind.z0 = z0; wind.ustar = ustar; wind.sigma = sigma; wind.surface = surfaceWind(s); wind.gustAt = (x, y, z, t, o = new Float64Array(3)) => { gusts(x, y, z, t, 0); o.set(g); return o; };

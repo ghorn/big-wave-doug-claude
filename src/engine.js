@@ -1,55 +1,61 @@
 // WebGL2 renderer. One strip per wave, drawn from a static grid; the vertex shader evaluates the wave.
-import { CROWD_VS, CROWD_FS, drawCrowd } from './crowd.js'; import { skyAt, lightOf } from './hour.js'; import { SkyMap } from './skymap.js';
+import { kelpUniform } from './kelp.js'; import { CROWD_VS, CROWD_FS, drawCrowd } from './crowd.js'; import { skyAt, lightOf, airLight } from './hour.js'; import { SkyMap } from './skymap.js';
 import { lively } from './billows.js'; import { WaveField, G, CH } from './field.js';
 import { COLS, WIDTH, ROWS, LM, rowOf } from './layout.js';
 import * as S from './shaders.js'; import { FLAT } from './slab.js';
-import { mul, invert, perspective, lookAt } from './math.js'; import { phases, pulse, ripples, RIPPLES, TILE } from './rough.js'; import { SeaFloor } from './floor.js'; import { floorTextures, bindFloor, levelFloor } from './floor.glsl.js'; import * as D from './ground.js'; import * as U from './under.js'; import { Draw } from './draw.js'; import { CoastView } from './coast.glsl.js'; import { lineupUniforms, lineupWave } from './lineup.js'; import { spanOf } from './edge.js';
-import { slides, seat, seatLevels, seek, spillUniforms } from './relief.js'; import { OpenSea } from './sea.js'; import { OPEN } from './places.js'; import { OpenView, HIGH, farOf } from './open.js'; import { SeaSkin, gustOf } from './skin.js'; import { shoreCaps } from './caps.js'; // open water, gusts and whitecaps: docs/SEA.md
+import { mul, invert, perspective, lookAt } from './math.js'; import { phases, pulse, ripples, TILE } from './rough.js'; import { SeaFloor } from './floor.js'; import { floorTextures, bindFloor, levelFloor } from './floor.glsl.js'; import * as D from './ground.js'; import * as U from './under.js'; import { Draw } from './draw.js'; import { CoastView } from './coast.glsl.js'; import { lineupUniforms, lineupWave } from './lineup.js'; import { spanOf } from './edge.js';
+import { slides, seat, seek, spillUniforms } from './relief.js'; import { OpenSea } from './sea.js'; import { OPEN } from './places.js'; import { OpenView, HIGH, farOf } from './open.js'; import { SeaSkin, gustOf } from './skin.js'; import { shoreCaps } from './caps.js'; import { finish } from './steps.js'; import { bakeSteps } from './boot.js'; // open water, gusts and whitecaps: docs/SEA.md
 import { drawMist, MIST_VS, MIST_FS } from './spit.glsl.js'; import { drawVeil, veilOf, VEIL_VS, VEIL_FS } from './veil.glsl.js'; import { fillDrift, drawDrift } from './spindrift.js'; import { drawPlume } from './plume.js';
 const AGO = 0.035, WAVES = 20, GROUPS = 25, BAND = 6, BASE = 22, REAR = 21, FRONT = 13; export const CUTS = [-REAR, 0, 30, 70, 90, 150, 180, COLS - 1 + FRONT], RIM = CUTS.indexOf(70); // RIM: the part with the torn lip (src/fringe.js), LM.tip - 5 to + 5. CUTS: columns at which a block is cut into parts, culled one by one: from the rear skirt to the front one
 export const QUALITY = {
   high: { rows: 426, near: 1, spray: 15000, dpr: 2, pixels: 3.6e6, lean: 0, aniso: 8 }, medium: { rows: 301, near: 2, spray: 8000, dpr: 1.5, pixels: 1.6e6, lean: 1, aniso: 4 }, low: { rows: 201, near: 2, spray: 3500, dpr: 1, pixels: 1e6, lean: 2, aniso: 4 },
 };
 const CELLS = 32, SPRAY = [[0.12, 0.1, 0], [0.3, 0.5, 1], [0.22, 0.9, 2], [0.2, 0.2, 3]]; // cells along a wave; kinds of spray: share of the particles, number in SPRAY_VS, which span of time (sprayJobs). The last is the mist of the veil, for breaks that have one (src/spindrift.js)
+const LATER = { crowd: [CROWD_VS, CROWD_FS], mist: [MIST_VS, MIST_FS] }; // the splash and the spit: the first picture does without them
 export class WaveEngine {
+  // Without the atlas (null) this starts all that does not need it, so that programs compile while it loads. begin(atlas) does the rest.
   constructor(canvas, atlas, opts = {}) {
     const gl = this.gl = canvas.getContext('webgl2', { antialias: opts.antialias ?? true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opts.capture });
     if (!gl) throw new Error('WebGL2 is not available in this browser.');
-    this.canvas = canvas; this.samples = gl.getParameter(gl.SAMPLES); this.atlas = atlas; this.field = this.waves = new WaveField(atlas, OPEN[opts.break] ? 'pipeline' : opts.break || 'pipeline', OPEN[opts.break] ? {} : opts.settings);
+    this.canvas = canvas; this.samples = gl.getParameter(gl.SAMPLES); this.opts = opts; this.due = []; this.parallel = gl.getExtension('KHR_parallel_shader_compile'); gl.getExtension('EXT_texture_filter_anisotropic'); // asked for here, as the first call waits for all that was sent before
     this.hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')); this.timer = gl.getExtension('EXT_disjoint_timer_query_webgl2'); this.queries = []; this.gpuMs = null;
     this.paint = 0; this.extras = []; this.exposure = 0.92; this.fog = 0; this.stats = {}; this.focusZ = 0; this.sprayOn = true; this.wakeOn = false; this.cuts = new Set(opts.cuts); this.variants = {}; this.q = QUALITY[opts.quality || 'high'] || opts.quality; // cuts: what the graphics options leave out, src/graphics.js
     this.programs = {
       water: this.water(this.bodyFs), rim: this.water(S.WATER_FS), sky: this.program(S.SKY_VS, S.SKY_FS, ['aP']), env: this.program(S.SKY_VS, S.ENV_FS, ['aP']), clouds: this.program(S.SKY_VS, S.CLOUDS_FS, ['aP']),
-      detail: this.program(S.SKY_VS, S.DETAIL_FS, ['aP']), foam: this.program(S.SKY_VS, S.FOAM_FS, ['aP']), billow: this.program(S.SKY_VS, S.BILLOW_FS, ['aP']), ripple: this.program(S.SKY_VS, S.RIPPLE_FS, ['aP']), spray: this.program(this.rows ? S.SPRAY_GRAINS : S.SPRAY_VS, S.SPRAY_FS, ['aQ']), crowd: this.program(CROWD_VS, CROWD_FS, ['aQ']), mist: this.program(MIST_VS, MIST_FS, ['aQ']), veil: this.program(VEIL_VS, VEIL_FS, ['aQ']), wake: this.program(S.SKY_VS, S.WAKE_FS, ['aP']),
-    };
+      detail: this.program(S.SKY_VS, S.DETAIL_FS, ['aP']), foam: this.program(S.SKY_VS, S.FOAM_FS, ['aP']), billow: this.program(S.SKY_VS, S.BILLOW_FS, ['aP']), ripple: this.program(S.SKY_VS, S.RIPPLE_FS, ['aP']), spray: this.program(this.rows ? S.SPRAY_GRAINS : S.SPRAY_VS, S.SPRAY_FS, ['aQ']), veil: this.program(VEIL_VS, VEIL_FS, ['aQ']), wake: this.program(S.SKY_VS, S.WAKE_FS, ['aP']),
+    }; this.skin; if (this.rows) this.grains = this.newGrains(); // their programs too
     this.tri = this.vao([[0, new Float32Array([-1, -1, 3, -1, -1, 3]), 2]]);
     this.quad = this.vao([[0, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), 2]]);
     this.tex = { a0: this.atlasTex() };
-    this.tex.detail = this.bakeTex(512, 512, this.programs.detail); this.tex.foam = this.bakeTex(1024, 1024, this.programs.foam); this.tex.billow = this.bakeTex(512, 512, this.programs.billow);
-    { const P = this.programs.ripple; gl.useProgram(P.p); gl.uniform4fv(P.u.uM, RIPPLES.flat()); gl.uniform1f(P.u.uTop, ripples().top); this.tex.ripple = this.bakeTex(512, 512, P); }
-    { const t = this.tex.relief = gl.createTexture(), L = seatLevels(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, L.length, gl.RGBA16F, L[0][0], L[0][0]); L.forEach(([n, d], i) => gl.texSubImage2D(gl.TEXTURE_2D, i, 0, 0, n, n, gl.RGBA, gl.FLOAT, d)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); const a = gl.getExtension('EXT_texture_filter_anisotropic'); if (a) gl.texParameterf(gl.TEXTURE_2D, a.TEXTURE_MAX_ANISOTROPY_EXT, 4); } // src/relief.js
     this.wake = [0, 1].map(() => this.target(256, 256, true)); this.wakeHit = [0, 0, 1, 0]; this.wakeOrigin = [0, 0]; this.wakeSize = 60;
-    this.setQuality(opts.quality || 'high'); this.setBreak(OPEN[opts.break] ? opts.break : this.field.key, opts.settings); if (opts.floor) this.setFloor(opts.floor);
+    this.setQuality(opts.quality || 'high'); if (atlas) this.begin(atlas);
+  }
+  bake() { finish(bakeSteps(this)); } // the textures that repeat, unless warm() in src/boot.js has made them
+  extra(k) { return this.program(...LATER[k], ['aQ']); }
+  begin(atlas) {
+    if (!this.warmed) for (const k in LATER) this.programs[k] ||= this.extra(k); // after warm() they follow when the picture moves, and are not drawn before
+    this.bake(); const { opts } = this; for (const P of Object.values(this.programs)) P.u; // any that failed says so here
+    this.atlas = atlas; this.field = this.waves = new WaveField(atlas, OPEN[opts.break] ? 'pipeline' : opts.break || 'pipeline', OPEN[opts.break] ? {} : opts.settings); this.setBreak(OPEN[opts.break] ? opts.break : this.field.key, opts.settings); if (opts.floor) this.setFloor(opts.floor);
   }
   // ---- debug hook (src/draw.js, docs/DEBUG.md) ----
   // engine.debug.arrows(), lines() and points() draw forces and velocities in the scene. Made on first use. Everything in extras gets frame(engine, t, cam, vp) after the scene is drawn; quiet turns all of it off (the benchmark).
   get debug() { if (!this.marks) this.extras.push(this.marks = new Draw(this)); return this.marks; }
   // The seafloor, from loadFloor(). It may come after the first frames; until then floor is null and the bottom is drawn level.
   setFloor(data) { this.floorData = data; this.useFloor(); }
-  useFloor() { if (this.field.open) { this.floor = null; this.ground ||= { c: 1, s: 0, ax: 0 }; return; } const F = this.field, D = this.floorData; this.floor = F.floor = D ? new SeaFloor(D, F.key) : null; this.ground = this.floor || levelFloor(F.key, F.def.bed); this.gl.activeTexture(this.gl.TEXTURE0 + 7); this.floorTex = floorTextures(this.gl, this.ground, this.floorTex); this.makeLand(); }
+  useFloor() { if (this.field.open) { this.floor = null; this.ground ||= { c: 1, s: 0, ax: 0 }; return; } const F = this.field, D = this.floorData; this.floor = F.floor = D?.breaks[F.key] ? new SeaFloor(D, F.key) : null; this.ground = this.floor || levelFloor(F.key, F.def.bed); this.gl.activeTexture(this.gl.TEXTURE0 + 7); this.floorTex = floorTextures(this.gl, this.ground, this.floorTex); this.makeLand(); }
   // The hills behind the break, from loadCoast(key); one call per break. Until they come the land ends at the seafloor map's edge.
   addCoast(data) { (this.coast ||= new CoastView(this)).add(data); if (data.key === this.field.key) this.makeCoast(); }
-  makeCoast() { if (this.coast) { this.field.coast = this.coast.set(this.floor, this.land?.edge, this.q.name); this.envDirty = true; } }
-  makeLand() {
+  makeCoast() { if (this.coast) { const was = this.field.coast; this.field.coast = this.coast.set(this.floor, this.land?.edge, this.q.name); if (was || this.field.coast) this.envDirty = true; } }
+  landPrograms() { this.programs.land ||= this.program(D.LAND_VS, D.LAND_FS, ['aP', 'aS']); this.programs.prop ||= this.program(D.PROP_VS, D.PROP_FS, ['aP', 'aN', 'aC']); }
+  makeLand() { // src/ready.js makes the slow parts of this beforehand
     const gl = this.gl, F = this.floor; for (const m of [this.land, this.props]) if (m) { gl.deleteVertexArray(m.vao); m.bufs.forEach(o => gl.deleteBuffer(o)); } this.land = this.props = null; if (!F) return this.makeCoast();
-    this.programs.land ||= this.program(D.LAND_VS, D.LAND_FS, ['aP', 'aS']); this.programs.prop ||= this.program(D.PROP_VS, D.PROP_FS, ['aP', 'aN', 'aC']);
-    const m = D.landMesh(F); this.land = { ...m, vao: this.vao([[0, m.v, 3], [1, m.s, 4]], m.index), bufs: this.made }; const p = D.propMesh(F); if (p) { const k = [0, 1, 2].map(c => Float32Array.from({ length: p.length / 3 }, (_, i) => p[(i / 3 | 0) * 9 + c * 3 + i % 3])); this.props = { n: p.length / 9, vao: this.vao(k.map((d, i) => [i, d, 3])), bufs: this.made }; } this.makeCoast();
+    this.landPrograms(); const m = (this.floorData.near ||= {})[F.key] ||= D.landMesh(F); this.land = { ...m, vao: this.vao([[0, m.v, 3], [1, m.s, 4]], m.index), bufs: this.made }; const p = D.propMesh(F); if (p) { const k = [0, 1, 2].map(c => Float32Array.from({ length: p.length / 3 }, (_, i) => p[(i / 3 | 0) * 9 + c * 3 + i % 3])); this.props = { n: p.length / 9, vao: this.vao(k.map((d, i) => [i, d, 3])), bufs: this.made }; } this.makeCoast();
   }
   // Dry and barely covered ground, before the water so that what it hides is not shaded. Returns the triangles drawn; none are while no part of it is in view.
   drawLand(t, cam, vp) {
     if (!this.land) return 0; const gl = this.gl, G = D.GROUNDS[this.floor.key], runs = []; for (const b of this.land.blocks) if (D.boxSeen(vp, b)) { const r = runs.at(-1); if (r && r.start + r.n === b.start) r.n += b.n; else runs.push({ start: b.start, n: b.n }); } if (!runs.length) return 0;
     const use = P => { const u = P.u; gl.useProgram(P.p); this.bind(P, [['uEnv', this.env.t], ['uFoam', this.tex.foam]]); this.sky(u, t, true); gl.uniform1f(u.uExp, this.exposure); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform4f(u.uGr, this.field.L, this.L.p[0], G.wet, t); return u; };
-    const u = use(this.programs.land); bindFloor(gl, u, this.ground, this.floorTex, 8); gl.uniform1f(u.uDrop, this.ground.tide - this.land.tide); gl.uniform2fv(u.uGreen, G.green); if (this.coast) this.coast.paint(u, 11); else { gl.uniform1f(u.uMax, 0); gl.activeTexture(gl.TEXTURE0 + 11); gl.bindTexture(gl.TEXTURE_2D, this.tex.foam); gl.uniform1i(u.uColour, 11); } /* unused until the coast is in, but it may not stay on a unit that another one reads */ gl.bindVertexArray(this.land.vao); let n = 0; for (const r of runs) { gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, r.start * 4); n += r.n / 3; }
+    const u = use(this.programs.land); bindFloor(gl, u, this.ground, this.floorTex, 8); gl.uniform1f(u.uDrop, this.ground.tide - this.land.tide); gl.uniform2fv(u.uGreen, G.green); gl.uniform4fv(u.uBeds, G.beds || [0, 0, 0, 0]); if (this.coast) this.coast.paint(u, 11); else { gl.uniform1f(u.uMax, 0); gl.activeTexture(gl.TEXTURE0 + 11); gl.bindTexture(gl.TEXTURE_2D, this.tex.foam); gl.uniform1i(u.uColour, 11); } /* unused until the coast is in, but it may not stay on a unit that another one reads */ gl.bindVertexArray(this.land.vao); let n = 0; for (const r of runs) { gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, r.start * 4); n += r.n / 3; }
     if (this.props) { use(this.programs.prop); gl.bindVertexArray(this.props.vao); gl.drawArrays(gl.TRIANGLES, 0, this.props.n); n += this.props.n / 3; } return n;
   }
   // A shader without what the options leave out. Those once made are kept, so going back costs nothing.
@@ -58,12 +64,14 @@ export class WaveEngine {
   get tabled() { if (this.rows === undefined) this.rowTex(); return !!this.rows && !this.cuts.has('rows'); } get bodyFs() { return this.cuts.has('rim') ? S.WATER_FS : S.WATER_BODY_FS; }
   water(fs) { const T = this.tabled, n = this.q?.lean | 0; return this.variant((fs === S.WATER_FS ? 'rim' : 'water') + (T ? '' : ' alone') + (n ? ' lean ' + n : ''), T ? S.WATER_ROWS : S.WATER_VS, S.lean(fs, n), ['aG']); } // built apart for every grade, see `lean` in src/shaders.js
   cut(names) { this.cuts = new Set(names); this.programs.water = this.water(this.bodyFs); this.programs.rim = this.water(S.WATER_FS); }
+  // Starts a program and returns at once. Reading u, its uniforms, waits until it is linked and throws what went wrong: start all first, read late.
   program(vs, fs, attrs, tf) {
-    const gl = this.gl, p = gl.createProgram();
-    for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error('shader: ' + gl.getShaderInfoLog(o)); gl.attachShader(p, o); }
+    const gl = this.gl, p = gl.createProgram(), parts = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([t, s]) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); return o; });
     attrs.forEach((a, i) => gl.bindAttribLocation(p, i, a)); if (tf) gl.transformFeedbackVaryings(p, tf, gl.SEPARATE_ATTRIBS);
-    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(p));
-    const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i), k = a.name.replace('[0]', ''); u[k] = gl.getUniformLocation(p, a.name); } return { p, u };
+    gl.linkProgram(p); let known; const read = () => { if (gl.isContextLost()) return {}; // on the way to another page: nothing is drawn any more
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { for (const o of parts) if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error('shader: ' + gl.getShaderInfoLog(o)); throw new Error('link: ' + gl.getProgramInfoLog(p)); }
+      const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i), k = a.name.replace('[0]', ''); u[k] = gl.getUniformLocation(p, a.name); } return u; };
+    return { p, get read() { return !!known; }, get u() { return known ||= read(); } };
   }
   vao(bufs, index) { const gl = this.gl, v = gl.createVertexArray(), made = this.made = [], buf = () => { const o = gl.createBuffer(); made.push(o); return o; }; gl.bindVertexArray(v); for (const [loc, data, n] of bufs) { gl.bindBuffer(gl.ARRAY_BUFFER, buf()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0); } if (index) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW); } gl.bindVertexArray(null); return v; }
   // The two sections of the break in use, side by side in each texel and as the 16-bit integers they are stored in. The shader blends them, slice by slice. See SURFACE in src/shaders.js for the layers.
@@ -87,8 +95,9 @@ export class WaveEngine {
     list.forEach(({ wv, m, runs }, i) => { if (!runs.length) return; this.waveUniforms(u, wv, t); gl.uniform4f(u.uGrid, zc, inner, m.step, 0); gl.uniform1i(u.uRow, i * N); for (const [a, b] of runs.rows) { gl.scissor(a, i * N, b - a + 1, N); gl.drawArrays(gl.TRIANGLES, 0, 3); } }); gl.disable(gl.SCISSOR_TEST);
   }
   // The table of the spray, see GRAIN_FS: a line per cell along each wave, the kinds side by side. Made for as many waves as throw spray at once.
+  newGrains() { return { P: this.program(S.SKY_VS, S.GRAIN_FS, ['aP']), f: this.gl.createFramebuffer(), t: [], waves: 0 }; }
   grainTex(waves) {
-    const gl = this.gl, G = this.grains ||= { P: this.program(S.SKY_VS, S.GRAIN_FS, ['aP']), f: gl.createFramebuffer(), t: [], waves: 0 }; if (G.waves >= waves) return G; G.waves = Math.max(4, waves); G.w = 3 + SPRAY.reduce((q, [share]) => q + Math.round(QUALITY.high.spray * share / CELLS), 0); G.h = G.waves * CELLS; gl.bindFramebuffer(gl.FRAMEBUFFER, G.f); for (const t of G.t) gl.deleteTexture(t);
+    const gl = this.gl, G = this.grains; if (G.waves >= waves) return G; G.waves = Math.max(4, waves); G.w = 3 + SPRAY.reduce((q, [share]) => q + Math.round(QUALITY.high.spray * share / CELLS), 0); G.h = G.waves * CELLS; gl.bindFramebuffer(gl.FRAMEBUFFER, G.f); for (const t of G.t) gl.deleteTexture(t);
     G.t = [gl.RGBA32F, gl.RGBA16F, gl.RGBA16F].map((form, i) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, form, G.w, G.h); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0); return t; }); gl.drawBuffers([0, 1, 2].map(i => gl.COLOR_ATTACHMENT0 + i)); return G;
   }
   // What spray there is: for each wave and kind the runs of cells in use, the place of its ids and its corner of the table.
@@ -107,12 +116,13 @@ export class WaveEngine {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return { t, f, w, h };
   }
-  bakeTex(w, h, prog) { const gl = this.gl, r = this.target(w, h, false, true); this.pass(prog, r); gl.bindTexture(gl.TEXTURE_2D, r.t); gl.generateMipmap(gl.TEXTURE_2D); const a = gl.getExtension('EXT_texture_filter_anisotropic'); if (a) gl.texParameterf(gl.TEXTURE_2D, a.TEXTURE_MAX_ANISOTROPY_EXT, 8); return r.t; }
+  bakeTex(w, h, prog) { const gl = this.gl, r = this.target(w, h, false, true); this.pass(prog, r); return this.mips(r); }
+  mips(r) { const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, r.t); gl.generateMipmap(gl.TEXTURE_2D); const a = gl.getExtension('EXT_texture_filter_anisotropic'); if (a) gl.texParameterf(gl.TEXTURE_2D, a.TEXTURE_MAX_ANISOTROPY_EXT, 8); return r.t; }
   pass(prog, r) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, r ? r.f : null); if (r) gl.viewport(0, 0, r.w, r.h); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.useProgram(prog.p); gl.bindVertexArray(this.tri); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
   // The water's programs for this grade and these cuts. Those not made before are built here, and the frame waits for them.
   gradeWater() { const n = this.q.lean | 0; if (this.leanNow === n && this.cutsNow === this.cuts) return; const P = this.programs; P.water = this.water(this.bodyFs); P.rim = this.water(S.WATER_FS); this.leanNow = n; this.cutsNow = this.cuts; }
-  // How many places along a slanting view a tile is read at: the dearest part of the water, as each read costs that many times more. The relief tile never has more than 4 (constructor).
-  gradeTiles() { if (this.q.aniso === this.anisoNow) return; const gl = this.gl, a = gl.getExtension('EXT_texture_filter_anisotropic'), n = this.q.aniso || 8; if (!a || !this.tex?.ripple || n === this.anisoNow) return; this.anisoNow = n; gl.activeTexture(gl.TEXTURE0); for (const t of ['detail', 'foam', 'billow', 'ripple']) { gl.bindTexture(gl.TEXTURE_2D, this.tex[t]); gl.texParameterf(gl.TEXTURE_2D, a.TEXTURE_MAX_ANISOTROPY_EXT, n); } }
+  // How many places along a slanting view a tile is read at: the dearest part of the water, as each read costs that many times more. The relief tile never has more than 4. On medium the three tiles that only lean the light on the water (ripples, relief, finest ripples and Mavericks' streaks) take 2: next to no difference to see, also at a flat angle (docs/COST.md).
+  gradeTiles() { const key = this.q.aniso + ',' + this.q.lean; if (key === this.anisoNow) return; const gl = this.gl, a = gl.getExtension('EXT_texture_filter_anisotropic'), n = this.q.aniso || 8, few = this.q.lean === 1 ? 2 : n; if (!a || !this.tex?.relief) return; this.anisoNow = key; gl.activeTexture(gl.TEXTURE0); for (const [t, k] of [['detail', few], ['foam', n], ['billow', n], ['ripple', few], ['relief', Math.min(4, few)]]) { gl.bindTexture(gl.TEXTURE_2D, this.tex[t]); gl.texParameterf(gl.TEXTURE_2D, a.TEXTURE_MAX_ANISOTROPY_EXT, k); } }
   setQuality(q) {
     const gl = this.gl, c = this.q = typeof q === 'string' ? { name: q, ...QUALITY[q] } : q; this.gradeWater(); const keep = this.meshCache ||= {}, key = c.rows + ',' + c.near; if (this.land) this.makeCoast(); if (keep[key]) { this.meshes = keep[key]; return; } // built once, about 5 MB for all three: a switch must not stall the game
     const mesh = (rows, step) => { const cols = []; // the skirts, flat water between two waves, are thinned like the rest: place and label run evenly over them, so nothing shifts
@@ -166,6 +176,7 @@ export class WaveEngine {
     this.exposure = 0.92 * lightOf(this.hour); // a camera opens up for a low sun
     const s = { ...this.field.def.sky, ...(this.hour && skyAt(this.field.key, this.field.def.sky, this.hour)), ...(this.skyOver || {}) }, el = s.sunEl * Math.PI / 180, az = s.sunAz * Math.PI / 180, low = Math.exp(-s.sunEl / 9), warm = [1, 1 - 0.32 * low, 1 - 0.62 * low];
     this.L = { sun: [Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)], sunCol: s.sun.map((v, i) => v * warm[i] * (1.75 - 0.55 * low) * (1 - 0.35 * Math.max(0, s.haze - 0.5))), zen: s.zenith, hor: s.horizon.map((v, i) => v * (1 - low * [0, 0.10, 0.28][i])), dim: s.dim, p: [s.haze, s.cloud, { tahiti: 1, oahu: 2, pillar: 3, farol: 4 }[s.land] || 0] };
+    this.L.air = airLight(this.L); // the light of the sky for spray and mist
     // The outside of a landed curtain faces the shore and a little up. Half of what falls on it goes on into the tube, white water being what it is, less what 0.3 wave lengths of water take from each colour: more than the sheet's own thickness, as it is crossed aslant and again by what the foam throws back (by eye).
     { const L = this.L, F = this.field, on = Math.max(0, 0.82 * L.sun[0] + 0.57 * L.sun[1]), out = L.hor.map((v, i) => 0.42 * (0.55 * v + 0.45 * L.zen[i]) + 0.44 * L.sunCol[i] * on); L.out = out; L.thru = out.map((v, i) => v * Math.exp(-F.def.water.absorb[i] * 0.3 * F.def.scale)); }
   }
@@ -177,7 +188,7 @@ export class WaveEngine {
   // Phases are worked out here, in double precision, so the bumps stay smooth however long the page has been open.
   bumpUniforms(u, t) {
     const gl = this.gl, R = this.field.R, P = phases(R, t), q = this.bumpData ||= Array.from({ length: 4 }, () => new Float32Array(8)), B = new Float32Array(8); R.w.forEach((m, i) => { q[0][i] = m.kx; q[1][i] = m.kz; q[2][i] = m.a; q[3][i] = P[i]; }); R.boils.forEach((b, i) => B.set([b[0], b[1], b[2], pulse(b, t)], i * 4));
-    [u.uRx, u.uRz, u.uRa, u.uRp].forEach((l, i) => gl.uniform4fv(l, q[i])); gl.uniform4f(u.uRg, R.S, R.X, R.face, R.ripple); gl.uniform1f(u.uRb, R.limit); gl.uniform4fv(u.uBo, B); this.reliefUniforms(u, t); if (u.uRr) gl.uniform4f(u.uRr, R.cos / TILE.size, R.sin / TILE.size, TILE.drift * t / TILE.size % 256, 2 * ripples().top * TILE.size);
+    [u.uRx, u.uRz, u.uRa, u.uRp].forEach((l, i) => gl.uniform4fv(l, q[i])); gl.uniform4f(u.uRg, R.S, R.X, R.face, R.ripple); gl.uniform1f(u.uRb, R.limit); gl.uniform4fv(u.uBo, B); kelpUniform(gl, u, this.field.key); this.reliefUniforms(u, t); if (u.uRr) gl.uniform4f(u.uRr, R.cos / TILE.size, R.sin / TILE.size, TILE.drift * t / TILE.size % 256, 2 * ripples().top * TILE.size);
   }
   reliefUniforms(u, t) { if (!u.uRl) return; const gl = this.gl, Q = slides(this.field.R.relief, t), [A, B] = Q.L, U = 11; gl.uniform4fv(u.uRl, [A.a, A.b, A.c, A.d, B.a, B.b, B.c, B.d]); gl.uniform4f(u.uRs, Q.slide[0], Q.slide[1], Q.H, seat().mean); gl.uniform4f(u.uRph, ...Q.p); if (u.uRc) gl.uniform4f(u.uRc, A.topL, A.topZ, B.topL, B.topZ); if (u.uRel) { gl.activeTexture(gl.TEXTURE0 + U); gl.bindTexture(gl.TEXTURE_2D, this.tex.relief); gl.uniform1i(u.uRel, U); } } // needs the program in use
   bind(prog, units) { const gl = this.gl; units.forEach(([name, t, array], i) => { if (!prog.u[name]) return; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(array ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, t); gl.uniform1i(prog.u[name], i); }); }
@@ -202,6 +213,7 @@ export class WaveEngine {
   flatWater() { const T = this.tabled; return this.programs[T ? 'flat' : 'flatAlone'] ||= this.program(T ? S.WATER_ROWS : S.WATER_VS, S.FLAT_FS, ['aG']); }
   get skin() { return this.seaSkin ||= new SeaSkin(this); } // what the wind does to the surface: src/skin.js
   renderOpen(t, cam, t0, q) {
+    { const i = this.due.findIndex(f => f.open); if (i >= 0) this.due.splice(i, 1)[0](t, cam); } // as in render(), without the land's
     const gl = this.gl, W = this.canvas.width, H = this.canvas.height, proj = perspective(cam.fov * Math.PI / 180, W / H, cam.near || 0.12, 1.43 * farOf(cam.eye[1])), at = o => mul(proj, lookAt(cam.eye.map((v, i) => v - o[i]), cam.target.map((v, i) => v - o[i]), cam.roll || 0)), vp = this.vp = at([0, 0, 0]), d = cam.target.map((v, i) => v - cam.eye[i]), inv = invert(mul(proj, lookAt([0, 0, 0], d, cam.roll || 0))); this.cam = cam; this.shownT = t; this.under = false; this.drawn = [];
     const only = this.only || {}, sky = () => { const K = this.programs.sky; gl.useProgram(K.p); this.bind(K, [['uEnv', this.env.t], ['uClouds', this.skyMap.now.t], ['uCloudsOld', (this.skyMap.next || this.skyMap.now).t]]); this.skyMap.use(K.u); this.sky(K.u, t, true); this.farSea(K.u, cam, 16000 + (5200 - 16000) * this.L.p[0], 1.3); gl.uniform1f(K.u.uExp, this.exposure); gl.uniformMatrix4fv(K.u.uInv, false, inv); gl.bindVertexArray(this.tri); gl.drawArrays(gl.TRIANGLES, 0, 3); }, first = !only.noSky && !only.noWater && cam.eye[1] > HIGH, tris = only.noWater ? (gl.bindFramebuffer(gl.FRAMEBUFFER, null), gl.viewport(0, 0, W, H), gl.clear(gl.DEPTH_BUFFER_BIT), 0) : (this.openView ||= new OpenView(this)).frame(t, cam, at, first && sky); this.lap('submit');
     if (!only.noSky && !first) sky();
@@ -214,6 +226,8 @@ export class WaveEngine {
     while (this.queries.length && gl.getQueryParameter(this.queries[0], gl.QUERY_RESULT_AVAILABLE)) { const d = this.queries.shift(); if (!gl.getParameter(this.timer.GPU_DISJOINT_EXT)) { this.gpuMs = gl.getQueryParameter(d, gl.QUERY_RESULT) / 1e6; this.onGpu && this.onGpu(this.gpuMs); } gl.deleteQuery(d); }
     this.stats = { tris, particles, mist, cpuMs: performance.now() - t0, gpuMs: this.gpuMs, waves, width: this.canvas.width, height: this.canvas.height };
   }
+  // The sky, and the land that stands against it, for the water to reflect
+  *envSteps(r, land) { const gl = this.gl, P = this.programs.env; gl.useProgram(P.p); this.sky(P.u, 0, true); this.pass(P, r); if (land) { yield; this.coast.reflect(r, land); } gl.bindTexture(gl.TEXTURE_2D, r.t); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
   render(t, cam) {
     const only = this.only || {}; this.lap();
     const gl = this.gl, F = this.field, b = F.def, t0 = performance.now(); let q = null; this.gradeWater(); this.gradeTiles();
@@ -221,8 +235,8 @@ export class WaveEngine {
     const back = Math.min(F.before, WAVES - 3), waves = F.open ? [] : F.active(t, back, Math.max(2, Math.min(6, WAVES - back))).sort((a, c) => a.i - c.i); this.lap('sections');
     if (this.timer && this.queries.length < 6) { q = gl.createQuery(); gl.beginQuery(this.timer.TIME_ELAPSED_EXT, q); }
     const newSky = this.envDirty;
-    if (this.envDirty) { this.lighting(); if (!this.env) this.env = this.target(512, 256, true, true); const P = this.programs.env; gl.useProgram(P.p); this.sky(P.u, 0, true); this.pass(P, this.env); this.coast?.reflect(this.env); gl.bindTexture(gl.TEXTURE_2D, this.env.t); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); this.envDirty = false; }
-    this.skyMap ||= new SkyMap(this); if (newSky) this.skyMap.dirty = true; if (!this.under || !this.skyMap.now) this.skyMap.step(t);
+    if (this.envDirty) { this.lighting(); const r = this.coast?.takeEnv(); if (r) { gl.deleteTexture(this.env.t); gl.deleteFramebuffer(this.env.f); this.env = r; } else finish(this.envSteps(this.env ||= this.target(512, 256, true, true), this.coast)); this.envDirty = false; }
+    this.skyMap ||= new SkyMap(this); if (newSky) { const lit = JSON.stringify(this.L); if (lit !== this.skyMap.lit) { this.skyMap.lit = lit; this.skyMap.dirty = true; } } /* new land is no new light */ if (!this.under || !this.skyMap.now) this.skyMap.step(t);
     this.stepWake(); if (F.open) return this.renderOpen(t, cam, t0, q);
     const W = this.canvas.width, H = this.canvas.height; if (!only.flat && !only.noWater) this.skin.draw(t, cam, W / H, gustOf(F), F.caps ||= shoreCaps(F)); // gusts and whitecaps
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
@@ -237,8 +251,8 @@ export class WaveEngine {
       const runs = this.visible(wv, m, t, this.cullVp || vp, zc, inner, k === waves.length - 1, k === 0); this.drawn.push({ wv, m, runs, grid: [zc, inner, m.step, b.foamLife], outer: [k === waves.length - 1 ? 1 : 0, k === 0 ? 1 : 0] }); /* debug hook: all that a second pass over the same mesh needs */ this.lap('visibility');
     });
     const jobs = this.sprayOn && !only.noSpray && !this.paint && !this.under ? this.sprayJobs(spray, t) : [];
-    const rows = this.tabled && !this.under && !only.noWater, grains = this.rows && jobs.length; if (rows) this.fillRows(this.drawn, t, zc, inner); if (grains) this.fillGrains(jobs, spray.length, t, view, cam); const drift = grains && fillDrift(this, jobs, t, vp, view, W, H); if (rows || grains) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); this.lap('submit'); }
-    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); let tris = 0; gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
+    const rows = this.tabled && !this.under && !only.noWater, grains = this.rows && jobs.length; if (rows) this.fillRows(this.drawn, t, zc, inner); if (grains) this.fillGrains(jobs, spray.length, t, view, cam); const drift = grains && (this.drift || !this.warmed) && fillDrift(this, jobs, t, vp, view, W, H); if (rows || grains) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); this.lap('submit'); }
+    const solid = () => { gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); }; let tris = 0; solid(); gl.clear(gl.DEPTH_BUFFER_BIT); if (!this.under && this.due.length) { this.due.shift()(t, cam); solid(); } // one first use a frame: src/ready.js
     if (this.under) { this.underPrograms(); const P = this.programs.bed, u = this.sea(P, t, cam, vp, deep), [x, z] = U.patchAt(cam.eye); this.bind(P, [['uDet', this.tex.detail], ['uFoam', this.tex.foam]]); bindFloor(gl, u, this.ground, this.floorTex, 8); gl.uniform2f(u.uPatch, x, z); gl.bindVertexArray(this.patch.vao); gl.drawElements(gl.TRIANGLES, this.patch.n, gl.UNSIGNED_SHORT, 0); tris += this.patch.n / 3; }
     else if (!only.noLand && !only.noWater) tris += this.drawLand(t, cam, vp) + (!this.cuts.has('hills') && this.coast?.draw(t, cam, vp) || 0);
     // water strips
@@ -258,10 +272,10 @@ export class WaveEngine {
     let parts = 0; this.lap('submit');
     if (this.under && this.sprayOn && !only.noSpray) { const R = this.programs.bubble, r = this.sea(R, t, cam, vp, deep), z0 = Math.max(-b.reach, cam.eye[2] - 36), z1 = Math.min(b.reach, cam.eye[2] + 36); this.breakUniforms(r, t); this.bind(R, [['uA0', this.tex.a0, 1], ['uFoam', this.tex.foam]]); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.uniformMatrix4fv(r.uInv, false, inv); gl.uniform2f(r.uView, W, H); gl.uniform3f(r.uRight, view[0], view[4], view[8]); gl.uniform3f(r.uUp, view[1], view[5], view[9]); gl.uniform4f(r.uP, z0, z1, -this.ground.height(cam.eye[0], cam.eye[2]), 0); gl.bindVertexArray(this.quad);
       if (z1 > z0) for (const wv of spray) { this.waveUniforms(r, wv, t); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, U.BUBBLE_COUNT); parts += U.BUBBLE_COUNT; } gl.depthMask(true); gl.disable(gl.BLEND); }
-    else if (this.sprayOn && !only.noSpray && !this.paint) { const R = this.programs.spray, r = R.u; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); if (!this.cuts.has('mist')) tris += drawPlume(this, waves, t, vp, cam); /* the bank of spray over Nazare's crest */ if (drift) drawDrift(this, drift, vp); gl.useProgram(R.p); this.bind(R, [['uA0', this.tex.a0, 1], ['uFoam', this.tex.foam]]); gl.uniform3fv(r.uSunCol, this.L.sunCol); gl.uniform3fv(r.uZen, this.L.zen); gl.uniform3fv(r.uHor, this.L.hor); gl.uniform1f(r.uExp, this.exposure); gl.uniformMatrix4fv(r.uVP, false, vp);
+    else if (this.sprayOn && !only.noSpray && !this.paint) { const R = this.programs.spray, r = R.u; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); if (!this.cuts.has('mist')) tris += drawPlume(this, waves, t, vp, cam); /* the bank of spray over Nazare's crest */ if (drift) drawDrift(this, drift, vp); gl.useProgram(R.p); this.bind(R, [['uA0', this.tex.a0, 1], ['uFoam', this.tex.foam]]); gl.uniform3fv(r.uSunCol, this.L.sunCol); gl.uniform3fv(r.uZen, this.L.air.zen); gl.uniform3fv(r.uHor, this.L.air.hor); gl.uniform1f(r.uExp, this.exposure); gl.uniformMatrix4fv(r.uVP, false, vp);
       const table = !!r.uG0; let at = null; if (table && jobs.length) { this.bind(R, [['uFoam', this.tex.foam], ...this.grains.t.map((x, i) => ['uG' + i, x])]); gl.uniform3f(r.uRight, view[0], view[4], view[8]); gl.uniform3f(r.uUp, view[1], view[5], view[9]); } else if (jobs.length) this.sprayUniforms(r, t, view, cam);
       gl.bindVertexArray(this.quad); for (const J of jobs) { if (J.sel === 0.2) continue; if (!table && J.wv !== at) this.sprayWave(r, at = J.wv, t); for (const [c, n] of J.runs) { if (table) { gl.uniform1f(r.uL, J.wv.L); gl.uniform4i(r.uAt, J.x, J.y, c, J.per); } else gl.uniform4f(r.uK, J.first + c * J.per, c, J.per, J.sel); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n * J.per); parts += n * J.per; } }
-      if (!this.cuts.has('mist')) tris += drawVeil(this, spray, t, vp, cam); if (!this.cuts.has('burst')) parts += drawCrowd(this, spray, t, vp, view, cam); if (!this.cuts.has('spit')) parts += drawMist(this, t, vp, view, cam); /* the veil and the spit: docs/SPIT.md */ gl.depthMask(true); gl.disable(gl.BLEND); }
+      if (!this.cuts.has('mist')) tris += drawVeil(this, spray, t, vp, cam); if (!this.cuts.has('burst') && this.programs.crowd) parts += drawCrowd(this, spray, t, vp, view, cam); if (!this.cuts.has('spit') && this.programs.mist) parts += drawMist(this, t, vp, view, cam); /* the veil and the spit: docs/SPIT.md */ gl.depthMask(true); gl.disable(gl.BLEND); }
     this.finish(t, cam, vp, q, { tris, particles: parts, mist: this.mistCover || 0, t0, waves: waves.length });
   }
 }

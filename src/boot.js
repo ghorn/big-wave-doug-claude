@@ -1,0 +1,77 @@
+// Gets the engine ready while the data loads: the textures that repeat, and the first use of each program, where many drivers do half their work. The page stays free all the while.
+//   const engine = new WaveEngine(canvas, null, opts), [atlas] = await Promise.all([loadAtlas(), warm(engine)]); engine.begin(atlas);
+// Leaving warm() out gives the same pictures, with all of it in the first frame.
+import * as S from './shaders.js'; import { RIPPLES, ripples } from './rough.js'; import { seatLevels } from './relief.js'; import { inBands, linked, soon, rests, nextFrame } from './steps.js'; import { OPEN } from './places.js'; import { BREAKS } from './breaks.js'; import { OpenView } from './open.js'; import { hazeProgram } from './horizon.js'; import { plumeProgram } from './plume.js'; import { mistVao } from './spit.glsl.js'; import { makeDrift } from './spindrift.js';
+// Noise, foam, billows, ripples (src/shaders.js) and the relief of small waves (src/relief.js). Each step says what it did.
+export function* bakeSteps(e) {
+  const { gl, tex } = e;
+  for (const [k, n] of [['detail', 512], ['foam', 1024], ['billow', 512], ['ripple', 512]]) if (!tex[k]) {
+    const P = e.programs[k]; const r = e.target(n, n, false, true);
+    for (const _ of inBands(e, r, () => { if (k === 'ripple') { gl.useProgram(P.p); gl.uniform4fv(P.u.uM, RIPPLES.flat()); gl.uniform1f(P.u.uTop, ripples().top); } e.pass(P, r); })) yield { did: 'picture: ' + k, more: true };
+    tex[k] = e.mips(r); yield { did: 'picture: ' + k };
+  }
+  if (!tex.relief) { const t = gl.createTexture(), L = seatLevels(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, L.length, gl.RGBA16F, L[0][0], L[0][0]); L.forEach(([n, d], i) => gl.texSubImage2D(gl.TEXTURE_2D, i, 0, 0, n, n, gl.RGBA, gl.FLOAT, d)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); const a = gl.getExtension('EXT_texture_filter_anisotropic'); if (a) gl.texParameterf(gl.TEXTURE_2D, a.TEXTURE_MAX_ANISOTROPY_EXT, 4); tex.relief = t; yield { did: 'picture: relief' }; }
+}
+const unmade = ({ tex }) => ['detail', 'foam', 'billow', 'ripple', 'relief'].filter(k => !tex[k]).length;
+// One triangle with program P in the state it is really used in, cut to a single pixel that the first frame draws over. A driver compiles for the state: kind of target, blending, layout of the corners.
+export function use(e, P, draw, { target = null, blend = '', depth = !blend && !target, torn = false } = {}) { // torn: by share of samples, as the torn lip is drawn
+  const { gl } = e, on = [], was = gl.isEnabled(gl.DEPTH_TEST); P.u; gl.useProgram(P.p); // every sampler gets a unit and a texture of its own kind; which one does not matter
+  for (let i = 0, n = gl.getProgramParameter(P.p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(P.p, i), k = a.type === gl.SAMPLER_2D ? gl.TEXTURE_2D : a.type === gl.UNSIGNED_INT_SAMPLER_2D_ARRAY ? gl.TEXTURE_2D_ARRAY : 0, l = P.u[a.name.replace('[0]', '')]; if (k) { gl.activeTexture(gl.TEXTURE0 + on.length); gl.bindTexture(k, k === gl.TEXTURE_2D ? e.tex.detail : e.tex.a0); gl.uniform1i(l, on.length); on.push([k, l]); } }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target && target.f); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); gl.disable(gl.CULL_FACE); gl[depth || blend === 'over' ? 'enable' : 'disable'](gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(depth);
+  if (blend) { gl.enable(gl.BLEND); if (blend === 'max') gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, blend === 'max' ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND);
+  if (torn) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); draw(gl); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl[was ? 'enable' : 'disable'](gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD); gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null); on.forEach(([k, l], i) => { gl.uniform1i(l, 0); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(k, null); }); gl.activeTexture(gl.TEXTURE0);
+}
+// The programs of the first picture: a list of [name, its first use]
+function usesOf(e) {
+  const G = e.programs, { gl } = e, open = !!OPEN[e.opts.break], small = f => e.target(4, 4, f), drop = r => { gl.deleteFramebuffer(r.f); gl.deleteTexture(r.t); }, mesh = m => g => { g.bindVertexArray(m.vao); g.drawElements(g.TRIANGLES, 3, g.UNSIGNED_INT, 0); }, tri = g => { g.bindVertexArray(e.tri); g.drawArrays(g.TRIANGLES, 0, 3); }, quads = v => g => { g.bindVertexArray(v); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, 1); }, list = [], add = (n, f) => list.push([n, f]);
+  if (!open) {
+    const torn = e.samples > 1, rim = !!BREAKS[e.opts.break || 'pipeline']?.fringe, whole = rim && e.cuts.has('rim'); // whole: all of it is drawn by the program of the torn lip, see bodyFs in src/engine.js
+    if (e.tabled) add('rows', () => use(e, e.rows.P, tri, { target: e.rows })); // the table the water reads
+    add('water', () => use(e, G.water, mesh(e.meshes[0]), { torn: torn && whole })); // the torn lip, a job as long, comes when the picture moves
+  }
+  else add('open sea', () => { const V = e.openView; use(e, V.water, mesh(V.mesh(e.q.name))); });
+  add('clouds', () => { const r = small(false); use(e, G.clouds, tri, { target: r }); drop(r); });
+  add('sky', () => use(e, G.sky, tri, { depth: true }));
+  add('reflection', () => { const r = small(true); use(e, G.env, tri, { target: r }); drop(r); });
+  add('gusts', () => use(e, e.skin.gustP, tri, { target: e.skin.gustT }));
+  add('whitecaps', () => { const r = small(false); use(e, e.skin.capsP, quads(e.quad), { target: r, blend: 'max', depth: false }); drop(r); });
+  if (!open) add('haze', () => use(e, G.haze, tri, { blend: 'over', depth: false }));
+  return list;
+}
+// Programs that are wanted soon but not for the first picture: the splash and the spit, those of a fall, of what is under water, of the people about. They wait until the picture moves. Then one group after the other compiles beside the page, and each program is used once, one a frame.
+//   inTurn(engine, () => later(engine, [[program, draw, state as for use()], () => { something else to make in a frame of its own }, ...]))    the programs are started in there, not before
+const STILL = 20;
+const moving = async e => { for (let was = e.stats, n = 0, still = 0; n < 5 && still < STILL;) { await nextFrame(); if (e.gl.isContextLost()) return new Promise(() => {}); if (e.stats !== was) { was = e.stats; n++; still = 0; } else if (n) still++; } }; // five frames drawn, or no more after the first: a page that is held (wave.hold) gets ready as well
+export const inTurn = (e, f, name) => e.turn = (e.turn || moving(e)).then(f).catch(x => { if (name) console.warn(name, x); }); // without a name: what went wrong is said where the program is needed
+export const anywhere = f => Object.assign(f, { open: true }); // a job in engine.due that can be done over open water too
+// Done when all of it has been
+export async function later(e, list) { await linked(e, list.filter(Array.isArray).map(([P]) => P)); let left = list.length, bad = null; const jobs = list.map(j => anywhere(() => { left--; try { if (!Array.isArray(j)) j(); else if (e.gl.isProgram(j[0].p)) use(e, ...j); } catch (x) { bad = x; } })); e.due.push(...jobs);
+  for (let was = e.stats, still = 0; left > 0 && !e.gl.isContextLost();) { await nextFrame(); if (e.stats !== was) { was = e.stats; still = 0; } else if (++still > STILL) { still = 0; const i = e.due.findIndex(f => jobs.includes(f)); if (i < 0) break; e.due.splice(i, 1)[0](); } } if (bad) throw bad; } // where no frames are drawn, without one
+const quad = v => g => { g.bindVertexArray(v()); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, 1); };
+// The torn lip first: the next wave to throw one needs it. Then the spray and what the wind takes off the crest, each only sooner where the first picture has it already. Then the splash and the spit, drawn from then on
+const extras = e => {
+  const G = e.programs, key = e.opts.break || 'pipeline', over = { blend: 'over', depth: false }, mesh = g => { g.bindVertexArray(e.meshes[0].vao); g.drawElements(g.TRIANGLES, 3, g.UNSIGNED_INT, 0); };
+  if (!OPEN[key]) { if (BREAKS[key]?.fringe && !e.cuts.has('rim')) inTurn(e, () => later(e, [[G.rim, mesh, { torn: e.samples > 1 }]]), 'rim');
+    inTurn(e, () => later(e, [...(e.grains ? [[e.grains.P, g => { g.bindVertexArray(e.tri); g.drawArrays(g.TRIANGLES, 0, 3); }, { target: e.grainTex(4) }]] : []), [G.spray, quad(() => e.quad), over], ...['veil', 'plume', 'bank'].filter(k => G[k]).map(k => [G[k], mesh, over])]), 'spray'); // the sheets' own meshes have the same layout
+    if (BREAKS[key]?.veil && e.rows && !e.cuts.has('mist')) inTurn(e, async () => { const D = makeDrift(e), r = e.target(4, 4, false); await later(e, [[D.P, quad(() => e.quad), { ...over, target: r }], [D.Q, quad(() => e.quad), over]]); e.gl.deleteFramebuffer(r.f); e.gl.deleteTexture(r.t); e.drift ||= D; }, 'mist of the crest'); }
+  for (const [k, v, ...as] of [['crowd', () => e.quad, {}, over], ['mist', () => mistVao(e), over]]) inTurn(e, async () => { const P = e.extra(k); await later(e, as.map(o => [P, quad(v), o])); e.programs[k] = P; }, k); // the splash: its solid middles, then its soft rims
+};
+// The view from under water, for the first dive
+export const readyUnder = e => inTurn(e, () => {
+  if (e.programs.ceil) return; e.underPrograms(); const G = e.programs, of = (v, n, type = 'UNSIGNED_INT') => g => { g.bindVertexArray(v()); g.drawElements(g.TRIANGLES, n, g[type], 0); };
+  return later(e, [[G.ceil, of(() => e.meshes[0].vao, 3)], [G.bed, of(() => e.patch.vao, 3, 'UNSIGNED_SHORT')], [G.murk, g => { g.bindVertexArray(e.tri); g.drawArrays(g.TRIANGLES, 0, 3); }], [G.bubble, quad(() => e.quad), { blend: 'over', depth: false }]]);
+});
+// The canvas stays hidden meanwhile: to show it, a browser first waits for all that was sent to the chip, and the page with it, for seconds where compiling is slow.
+// tick(n, all) is told how far it is: programs compiled, pictures drawn and first uses, each counted when the chip has done it.
+// engine.bootLog, if there is one, gets [what, when it was done] of each job (src/startup.js).
+export async function warm(e, tick) {
+  const { gl, programs: G } = e, { style } = e.canvas, was = style.visibility, sent = [], count = () => tick?.(++n, all), rest = rests(soon), done = f => gl.getSyncParameter(f, gl.SYNC_STATUS) === gl.SIGNALED, look = () => { while (sent.length && done(sent[0][1])) { const [r, f] = sent.shift(); gl.deleteSync(f); e.bootLog?.push([r.did, performance.now()]); if (!r.more) count(); } }, mark = r => { sent.push([r, gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)]); gl.flush(); }; style.visibility = 'hidden'; e.warmed = true; let n = 0, all = 0;
+  try {
+    if (OPEN[e.opts.break]) e.openView ||= new OpenView(e); else hazeProgram(e); { const b = BREAKS[e.opts.break]?.plume; if (b) plumeProgram(e, b); }
+    const list = [...Object.values(G), e.skin.gustP, e.skin.capsP, ...(e.tabled ? [e.rows.P] : []), ...(e.grains ? [e.grains.P] : [])], uses = usesOf(e); all = list.length + unmade(e) + uses.length; tick?.(0, all);
+    mark({ did: 'compiling', more: true }); await linked(e, list, soon, count); look(); // all first: to read about a program is to wait for what was sent before
+    // The pictures first: a browser goes on compiling beside them, and the water's first use, the longest job by far, then has less to wait for.
+    for (const steps of [bakeSteps(e), (function* () { for (const [name, f] of uses) { f(); yield { did: 'first use: ' + name }; } })()]) for (let r; !gl.isContextLost() && !(r = steps.next()).done; look()) { mark(r.value); await rest(); }
+    for (const t = performance.now(); sent.length && !gl.isContextLost() && performance.now() - t < 1e4; look()) await soon();
+  } finally { style.visibility = was; } extras(e);
+}

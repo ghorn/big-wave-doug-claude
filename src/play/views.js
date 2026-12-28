@@ -6,7 +6,7 @@ export const FREE = { yaw: 0, up: 0.3, far: 8, least: 2.5, most: 60 }; // yaw: 0
 // How far the lens must open to hold a thing this wide, in degrees; never less than least.
 const lens = (half, far, aspect, least, most = 62) => clamp(2 * Math.atan(half / far / Math.min(1, aspect)) * DEG, least, most);
 export class Views {
-  constructor(cam) { this.cam = cam; this.free = { ...FREE }; this.eye = [0, 0, 0]; this.yaw = this.lift = this.pull = this.pitch = this.roll = 0; this.off = [0, 0.62, 0]; this.ski = [0, 0, 0]; this.boat = [0, 0]; this.pace = [0, 0]; this.skiOn = 0; this.lee = 1; }
+  constructor(cam) { this.cam = cam; this.free = { ...FREE }; this.eye = [0, 0, 0]; this.yaw = this.lift = this.pull = this.pitch = this.roll = 0; this.off = [0, 0.62, 0]; this.ski = [0, 0, 0]; this.boat = [0, 0]; this.pace = [0, 0]; this.skiOn = 0; this.lee = 1; this.duck = 0; }
   // Fingers on the free view: a turn in radians, and nearer or further by a factor.
   turn(dx, dy) { const f = this.free; f.yaw = wrap(f.yaw + dx); f.up = clamp(f.up + dy, -0.1, 1.45); }
   zoom(k) { const f = this.free; f.far = clamp(f.far * k, FREE.least, FREE.most); }
@@ -23,7 +23,12 @@ export class Views {
     if (name === 'eyes') {
       if (s.over) return null; const m = s.pose.rider.com, o = this.off, h = s.head; for (let i = 0; i < 3; i++) { const v = h ? h[i] : i === 1 ? 0.62 : 0; o[i] = fresh ? v : o[i] + (v - o[i]) * ease(dt, 0.12); e[i] = m[i] + o[i]; } e[0] += 0.05 * X; e[2] += 0.05 * Z;
       const inside = s.tube > 0.5, climb = clamp(pv[1] / Math.max(4, rl), -0.5, 0.5), p = -0.13 - 0.1 * tall + 0.35 * climb + (inside ? 0.08 : 0); this.pitch = fresh ? p : this.pitch + (p - this.pitch) * ease(dt, 0.3); const lean = clamp(-0.22 * (s.lean || 0), -0.16, 0.16); this.roll = fresh ? lean : this.roll + (lean - this.roll) * ease(dt, 0.25);
-      const ok = (x, y, z) => C.field.water(x, y - 0.1, z, t, C.W).air && C.field.water(x, y + 0.08, z, t, C.W).air; if (!ok(e[0], e[1], e[2])) { let hit = false; for (const r of [0.25, 0.5, 0.8, 1.2]) for (const [f, u, o] of [[0, 1, 0], [1, 0, 0], [0, -0.7, 0.4], [0.7, -0.5, 0.5], [0, 0, 1]]) { if (hit) continue; const x = e[0] + r * (f * X + (wave ? o : 0)), y = e[1] + r * u, z = e[2] + r * f * Z; if (ok(x, y, z)) { hit = true; e[0] = x; e[1] = y; e[2] = z; } } } // where the lip touches his head: beside it
+      const ok = (x, y, z) => C.field.water(x, y - 0.1, z, t, C.W).air && C.field.water(x, y + 0.08, z, t, C.W).air; 
+      // The lip comes down on his head: the eye ducks, forward and down, before it touches, and comes up again after it. As far as his chest there is always a way without a jump.
+      const low = (d, up, k) => { const x = e[0] + k * d * X, y = e[1] - d, z = e[2] + k * d * Z; return ok(x, y, z) && (!up || C.field.water(x, y + up, z, t, C.W).air); }, find = (up, k) => { for (let d = 0; d < 0.75; d += 0.04) if (low(d, up, k)) return d; return -1; };
+      let k = 0.5, need = find(0.35, k), must = need === 0 ? 0 : find(0, k); if (must < 0) { must = find(0, k = 0); need = find(0.35, k); } const want = Math.max(need, must, 0);
+      this.duck = fresh ? want : this.duck + (want - this.duck) * ease(dt, want > this.duck ? 0.06 : 0.35); if (must > this.duck) this.duck = must; if (this.duck > 0.005) { const d = low(this.duck, 0, k) ? this.duck : must; if (d > 0) { e[0] += k * d * X; e[1] -= d; e[2] += k * d * Z; } }
+      if (!ok(e[0], e[1], e[2])) { let hit = false; for (const r of [0.25, 0.5, 0.8, 1.2]) for (const [f, u, o] of [[0, 1, 0], [1, 0, 0], [0, -0.7, 0.4], [0.7, -0.5, 0.5], [0, 0, 1]]) { if (hit) continue; const x = e[0] + r * (f * X + (wave ? o : 0)), y = e[1] + r * u, z = e[2] + r * f * Z; if (ok(x, y, z)) { hit = true; e[0] = x; e[1] = y; e[2] = z; } } } // no air there either: beside it
       c.eye[0] = e[0]; c.eye[1] = e[1]; c.eye[2] = e[2]; T[0] = e[0] + 10 * X; T[1] = e[1] + 10 * Math.tan(this.pitch); T[2] = e[2] + 10 * Z; c.fov = mix(66, 84, tall); c.roll = this.roll; c.near = 0.06; return c;
     }
     let room = 1, half = 0, least = 30, aim = 0.1, side = 0;

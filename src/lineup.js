@@ -21,11 +21,13 @@ export const LINEUP = {
     m: [0.3, -0.4, 0.4, 0.3], mr: 0.08, h: [0.07, -0.07, 0.056, 0.042], hr: 0.012, first: [0.8, 0.17], ahead: [[0.4, 0.45], [1, 1.1]], teeth: 0.035, wall: [0.336, 0.252, 0.189, 0.126], hum: 1.92 },
   mavericks: { reef: { len: [103, 53, 151, 32], a: [5.6, 4.6, 1.8, 1.7], p: [-1.87, -0.81, -1.17, -2.24] }, swell: { len: [6, 3.6, 2.3, 1.5], a: [0.22, 0.20, 0.11, 0.04] }, finger: { len: [1.05, 0.66, 0.41, 0.27], a: [0.045, 0.03, 0.018, 0.01] },
     m: [0.4, -0.5, 0.5, 0.3], mr: 0.05, h: [0.084, -0.07, 0.07, 0.042], hr: 0.008, first: [0.42, 0.28], ahead: [[0.5, 0.35], [1.1, 0.9]], teeth: 0.03, wall: [0.336, 0.252, 0.189, 0.126], hum: 1.44 },
+  steamer: { reef: { len: [150, 101, 50, 37], a: [6, 2, 0.8, 0.8], p: [-0.54, 0.79, -0.11, -0.39] }, swell: { len: [7, 4.3, 2.7, 1.7], a: [0.12, 0.09, 0.04, 0.015] }, finger: { len: [1.15, 0.74, 0.48, 0.32], a: [0.022, 0.015, 0.009, 0.005] },
+    m: [0.2, -0.25, 0.25, 0.15], mr: 0.03, h: [0.05, -0.042, 0.042, 0.028], hr: 0.008, first: [0.35, 0.5], ahead: [[0.12, 1.2], [0.35, 2.4]], teeth: 0.03, wall: [0.294, 0.224, 0.168, 0.112], hum: 1.7 },
   nazare: { reef: { len: [173, 97, 61, 44], a: [3, 3.5, 3, 2], p: [0.7, 2.9, -1.6, 1.1] }, swell: { len: [6, 3.4, 2.1, 1.4], a: [0.26, 0.26, 0.19, 0.08] }, finger: { len: [0.9, 0.58, 0.38, 0.24], a: [0.05, 0.032, 0.015, 0.006] },
     m: [0.4, -0.5, 0.5, 0.3], mr: 0.03, h: [0.098, -0.098, 0.084, 0.056], hr: 0.006, first: [0.7, 0.85], ahead: [[0.45, 0.9], [0.9, 1.5]], broad: [0.5, 1.2], teeth: 0.04, wall: [0.378, 0.294, 0.21, 0.147], hum: 1.5 },
 };
 // How uneven each kind is against the main one of its break. Not listed: 1.
-export const UNEVEN = { teahupoo: { south: 1.6, west: 0.75, closeout: 1.3, small: 2.3 }, pipeline: { straight: 1.2, small: 1.2 }, mavericks: { small: 0.7, squared: 1, slab: 0.8, wide: 0.9 }, nazare: { small: 1.2, hollow: 0.9, wall: 1, cap: 0.8 } };
+export const UNEVEN = { steamer: { small: 0.8 }, teahupoo: { south: 1.6, west: 0.75, closeout: 1.3, small: 2.3 }, pipeline: { straight: 1.2, small: 1.2 }, mavericks: { small: 0.7, squared: 1, slab: 0.8, wide: 0.9 }, nazare: { small: 1.2, hollow: 0.9, wall: 1, cap: 0.8 } };
 // Everything one swell at one break shares. L: the break's wave scale. uneven: a multiplier for all of it, 0 for the even waves of before.
 export function makeLineup(def, key, s, L) {
   const c = LINEUP[key], k = v => Float64Array.from(v.len, l => TAU / l), u = s.uneven ?? 1, near = Math.abs(def.reach) * 2.2 + 60;

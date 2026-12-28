@@ -20,7 +20,7 @@ export class Controls {
     if (c.kind && this.foil !== foil) { const first = this.foil === undefined; this.foil = foil; this.assist.set(this.dials(), first); } // Raw is not the same on a foil
     const body = T.first ? this.over(0, first) : first, other = T.second ? this.over(1, second) : second;
     S.map(body, other, this.memory, c, dt, o); if (T.height) o.fore = -o.fore; if (c.flagged && c.kind === 'wing' && !S.fixed) { o.crouch = 0.45 - 0.45 * (S.power === 'both' ? (first.y + second.y) / 2 : second.y); o.wingYaw = 0; } // the wing hangs behind him: up is up, and strokes pump
-    const A = this.asked ??= {}; A.roll = o.roll; A.fore = o.fore; A.crouch = o.crouch; A.sheet = o.sheet; A.look = o.look; // what the thumbs ask, before the help makes something else of it: for the hints
+    const A = this.asked ??= {}; A.roll = o.roll; A.fore = o.fore; A.crouch = o.crouch; A.sheet = o.sheet; A.wingYaw = o.wingYaw; A.look = o.look; // what the thumbs ask, before the help makes something else of it: for the hints
     if (this.real) { Object.assign(o.assist, this.assist.now); const raw = o.roll; fit(bound(o), c, this.grip, dt, !!S.arms); if (c.kind === 'surf' && c.wave && this.scheme !== 'catch' && o.look === null && o.assist.B >= 0.95) o.line = c.mode === 'tow' ? 0 : raw; } // with full help he is told where to go, not how far to lean; on the rope nothing yet, or he lets go leaning over
     if (this.t < 1) { this.t = Math.min(1, this.t + dt / BLEND); const f = ease(this.t); for (const k of KEYS) o[k] = mix(this.prev[k], o[k], f); if (o.look !== null && this.prev.look === null) o.look = wrap(c.heading + f * wrap(o.look - c.heading)); }
     o.action = held ? 1 : 0;

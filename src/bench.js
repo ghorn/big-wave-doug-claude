@@ -8,7 +8,7 @@ const pct = (a, p) => a.length ? [...a].sort((x, y) => x - y)[Math.min(a.length 
 // What the engine makes while it is being timed. A program, texture, buffer or picture made late costs a frame or more, so a slow stretch can be told from a chip that has slowed down. Gives [phase, frame, call, how many times], in order.
 const MAKERS = ['linkProgram', 'createTexture', 'texStorage2D', 'texImage2D', 'renderbufferStorage', 'renderbufferStorageMultisample', 'createFramebuffer', 'createVertexArray', 'bufferData', 'generateMipmap', 'getProgramParameter'];
 function watch(gl) {
-  const W = { phase: 'first', frame: 0, list: [], stop() { for (const k of MAKERS) delete gl[k]; } };
+  const W = { phase: 'first', frame: 0, list: [], stop() { for (const [k, f] of had) if (f) gl[k] = f; else delete gl[k]; } }, had = MAKERS.map(k => [k, Object.hasOwn(gl, k) && gl[k]]); // src/watch.js has its own there
   for (const k of MAKERS) { const f = gl[k]; gl[k] = function (...a) { if (k !== 'bufferData' || (a[1]?.byteLength ?? a[1]) > 0) { const e = W.list.at(-1); if (e && e[0] === W.phase && e[1] === W.frame && e[2] === k) e[3]++; else W.list.push([W.phase, W.frame, k, 1]); } return f.apply(gl, a); }; } return W;
 }
 export async function benchmark(wave, { seconds = 3.5, breakdown = ['medium', 'high'], control = 'medium', rounds = 5, modes = MODES, keys = Object.keys(BREAKS), cam = 'follow', warm = 24, costFrames = 24, frames = 4, long = 0, leg = 15, signal, onUpdate = () => {} } = {}) {

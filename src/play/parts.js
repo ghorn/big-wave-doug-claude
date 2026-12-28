@@ -1,9 +1,10 @@
 // The only file that knows which ride and which controls the game uses, and how their words fit the game's.
-import { oceanFor } from '../ride/ocean.js'; import { createRide as make, REASONS, GEAR } from '../ride/index.js'; export { GEAR }; export { slerp } from '../ride/math.js';
+import { oceanFor } from '../ride/ocean.js'; import { createRide as make, practise, REASONS, GEAR } from '../ride/index.js'; export { GEAR }; export { slerp } from '../ride/math.js';
+export { BOARDS_OF, suggest, takes, FACE } from '../ride/quiver.js';
 import { schemes as ways } from '../input/index.js'; export { createInput, linesFor, presets, presetsFor } from '../input/index.js';
 export const schemes = ways.map(s => s.id === 'catch' ? { ...s, kinds: s.kinds.filter(k => k !== 'wing') } : s); // nobody can hold a wing foil that way yet
 export { neutral } from '../input/intent.js'; export { REASONS as FALLS };
-export const createRide = make, createOcean = oceanFor; // the ride reads the ocean through its own adapter
+export { practise }; export const createRide = make, createOcean = oceanFor; // the ride reads the ocean through its own adapter
 // Heading in the game: nose = [cos h, 0, sin h], the same as in the ride.
 export const heading = h => h;
 // What he stands on: on a big wave the gun, or behind the ski the tow board; the smaller the help he wants and the wind, the smaller the foil and the larger the wing. big: the size of the waves in metres. wind: knots.

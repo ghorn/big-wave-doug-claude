@@ -12,6 +12,8 @@ export const FIRST = (list, want = 'pipeline') => (list.find(p => p.key === want
 // Settings the player may change. At a break: the size of the waves and the wind across the lab's range. On open water: the swell in metres, and wind from 6 knots,
 // because the engine draws no water at all where the wind sea is too short (a wave left at k = 0 in makeWaves() of src/sea.js gives 0 / 0 in the shader). Practice water keeps clear of that by its fetch, in km. When that is mended: air = wind, and a fetch of 1.
 export const RANGE = { size: [0.5, 1.45, 0.05], swell: [0, 3, 0.1], wind: [0, 25, 1], air: [6, 25, 1] };
+// How big the waves will be, in metres, and how strong the wind, in knots, with settings s: known before the engine is
+export const outlook = (p, s) => ({ big: p.sea ? 0 : BREAKS[p.use].scale * (s.size ?? 1), wind: Math.abs(p.sea ? (s.ms ?? OPEN[p.use].wind) / KNOT : s.wind ?? BREAKS[p.use].wind) });
 // size: the size slider's number, or none. wind: knots, or none.
 export function settings(p, size, wind, kind) {
   const within = (v, [a, b]) => Math.min(b, Math.max(a, v)); size = within(size, RANGE[p.sea ? 'swell' : 'size']); wind = within(wind, RANGE[p.sea ? 'air' : 'wind']); // none (NaN) stays none; a link can ask for anything

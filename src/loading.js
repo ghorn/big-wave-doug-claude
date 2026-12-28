@@ -33,6 +33,8 @@ class Wait {
       try { const r = await work({ tick: (n, all) => stop.signal.aborted || (then && all && n >= all ? this.at(id, 1, then) : this.bytes(id, text, n, all)), signal: stop.signal }); this.again = null; this.at(id, 1); return r; }
       catch (e) { if (!stop.signal.aborted) { stop.abort(); /* the files that came with it */ console.info(what + ' did not come: ' + e.message); this.fetching = false; this.failed(`${what[0].toUpperCase()}${what.slice(1)} could not be fetched. ${navigator.onLine ? /HTTP \d+/.test(e.message) ? `The server answered ${/HTTP (\d+)/.exec(e.message)[1]}` : 'The connection broke off' : 'You are offline'}`); addEventListener('online', this.again, { once: true }); const gone = this.box ? 0 : setTimeout(this.quit, STAY); try { await asked; } finally { clearTimeout(gone); removeEventListener('online', this.again); } } this.bad = false; } }
   }
+  // For a step that goes on beside an earlier one. It has at(), bytes() and again as this has; what it tells is kept, and from now() on, when the earlier one is over, shown: the last of it at once.
+  beside() { const w = this; let on = false, last = null, again = null; const say = f => (...a) => { if (on) w[f](...a); else last = [f, a]; }; return { at: say('at'), bytes: say('bytes'), get again() { return again; }, set again(f) { again = f; if (on) w.again = f; }, now() { if (on) return; on = true; w.again = again; if (last) w[last[0]](...last[1]); } }; }
   stop() { this.finish(); this.quit?.(); }
   failed(text) { this.bad = true; this.text = text; this.note = ''; this.show(); }
   finish() { if (!this.open) return; this.plan.finish(); this.again = null; this.bad = false; this.note = ''; this.show(); this.open = false; close(this); }
@@ -52,7 +54,7 @@ function fill(box) {
 // The strip: one at a time, the oldest wait that is still going on. One that failed gives way to one that is at work.
 const strip = { list: [], box: null, since: 0, timer: 0,
   show() { const now = performance.now(), w = strip.list.find(w => !w.bad && now - w.born >= SOON) || strip.list.find(w => w.bad); if (!w || start?.open) return; if (!strip.box) { strip.box = el('div', { className: 'loading strip' }); document.body.append(strip.box); } if (strip.box.hidden || !strip.since) { strip.box.hidden = false; strip.since = now; } clearTimeout(strip.timer); strip.now = w; draw(strip.box, w); },
-  gone(w) { strip.list = strip.list.filter(x => x !== w); if (strip.now !== w) return; strip.now = null; clearTimeout(strip.timer); strip.timer = setTimeout(() => { if (strip.list.length) strip.show(); if (!strip.now) { strip.box.hidden = true; strip.since = 0; } }, Math.max(0, LEAST - (performance.now() - strip.since))); } };
+  gone(w) { strip.list = strip.list.filter(x => x !== w); if (strip.now !== w) return; strip.was = { text: w.text, at: performance.now() }; strip.now = null; clearTimeout(strip.timer); strip.timer = setTimeout(() => { if (strip.list.length) strip.show(); if (!strip.now) { strip.box.hidden = true; strip.since = 0; } }, Math.max(0, LEAST - (performance.now() - strip.since))); } };
 const close = w => { if (w.box) { w.box.hidden = true; if (strip.list.length) strip.show(); } else strip.gone(w); };
 // A wait after the first picture. steps: as in data-steps, one step called 'it' if there are none.
 export function wait(text, steps = [['it', 1]]) { const w = new Wait(steps, null, text); w.born = performance.now(); strip.list.push(w); setTimeout(() => { if (w.open) strip.show(); }, SOON); return w; }
@@ -62,10 +64,12 @@ export const during = (text, p) => { const w = wait(text), over = () => w.finish
 
 // Work that holds the page up, so that no strip could come while it goes on: it has to be drawn before. Whether it will be long is known from what the same kind of work took on this device the last time (or cost() told, from the start).
 // jobs: [[text, function], ...], done in turn, with a picture between them. Where it is quick they are all done at once, before this returns, and nothing is shown. still(on): stop and go on drawing meanwhile. off(): true to leave the rest undone.
+// What the page is waiting for just now, and the last work that held it up: for src/watch.js.
+export const doing = after => strip.now ? strip.now.text : strip.was && strip.was.at >= after ? strip.was.text : '', work = { text: '', at: -1e9, ms: 0 };
 const costs = {}; export const cost = (kind, ms) => { costs[kind] = ms; };
 export function held(kind, jobs, { still = () => {}, off = () => false } = {}) {
-  let spent = 0; const run = f => { const t = performance.now(); try { f(); } finally { spent += performance.now() - t; } }, long = costs[kind] > SOON; if (!long) { for (const [, f] of jobs) run(f); costs[kind] = spent; return Promise.resolve(); }
-  const w = wait(jobs[0][0], jobs.map((_, i) => [i, 1])); w.born = -1e9; return (async () => { still(true); try { for (const [i, [text, f]] of jobs.entries()) { await w.begin(i, text); if (off()) return; run(f); } costs[kind] = spent; } finally { still(false); w.finish(); } })();
+  let spent = 0; const run = (f, text) => { const t = performance.now(); try { f(); } finally { work.text = text; work.at = t; work.ms = performance.now() - t; spent += work.ms; } }, long = costs[kind] > SOON; if (!long) { for (const [text, f] of jobs) run(f, text); costs[kind] = spent; return Promise.resolve(); }
+  const w = wait(jobs[0][0], jobs.map((_, i) => [i, 1])); w.born = -1e9; return (async () => { still(true); try { for (const [i, [text, f]] of jobs.entries()) { await w.begin(i, text); if (off()) return; run(f, text); } costs[kind] = spent; } finally { still(false); w.finish(); } })();
 }
 
 // ---- the first screen ----

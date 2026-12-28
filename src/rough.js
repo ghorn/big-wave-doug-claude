@@ -1,7 +1,7 @@
 // Bumps on the water: one list for the CPU (src/field.js) and the GPU (SURFACE and WATER_FS in src/shaders.js). docs/ROUGH.md says what is measured and what is assumed.
 // Chop: eight plane waves, 6 to 37 m long, which move the drawn surface and everything on it. Ripples: a 24 m tile of shorter waves sliding downwind, too fine for the mesh; they are felt and shaded.
 // Steps: a shelf that climbs the face of some waves, and boils that stay over one spot of the reef. All of it is displaced along the surface normal, in the plane of the section.
-import { surfaceWind, KNOT } from './wind.js'; import { HEX, hexAt } from './hex.js'; import { sin, both, two } from './trig.js'; import { shoreWind } from './shore.js'; import { makeRelief, HALVES, share, turn, SHIFT, SQUEEZE } from './relief.js';
+import { kelpAt, DAMP } from './kelp.js'; import { surfaceWind, KNOT } from './wind.js'; import { HEX, hexAt } from './hex.js'; import { sin, both, two } from './trig.js'; import { shoreWind } from './shore.js'; import { makeRelief, HALVES, share, turn, SHIFT, SQUEEZE } from './relief.js';
 export const BANDS = [[26, 37], [12, 25], [6, 12], [3, 6], [1.5, 3], [0.8, 1.5]]; // metres
 export const CAP = { chop: 0.42, ripple: 0.36, step: 2.6 }; // steepest slope each part may reach, over the face it is on. A sine wave breaks near 0.45. For steps it is face and step together, 69 degrees
 export const TILE = { size: 24, n: 256, drift: 1.8, decay: 2.1 }; // metres, samples across, m/s downwind (the speed of a 2 m wave), 1/m below the surface
@@ -80,7 +80,7 @@ export const ends = c => c < 10 ? ss(0, 10, c) : c > 189 ? ss(0, 10, 199 - c) : 
 // o.g chop, o.b ripples, o.k steps. All vanish where the face is close to vertical, and from the lip through the tube once it throws, so no bump can fold the surface.
 export function gains(R, x, z, c, te, td, q, tx, fade, o) {
   let W = ss(0.05, 0.5 + .5 * ss(-1.6, -0.6, te), tx); if (W <= 0) { o.g = o.b = o.k = 0; o.q = mix(1, q, fade); return o; }
-  const p = 1 + 0.25 * (sin(0.083 * x + 0.031 * z + 1) + sin(0.052 * z - 0.049 * x + 4)); // rough and calm patches
+  const p = (1 + 0.25 * (sin(0.083 * x + 0.031 * z + 1) + sin(0.052 * z - 0.049 * x + 4))) * (1 - DAMP * kelpAt(R.kelp, x, z)); // rough and calm patches, and beds of kelp
   const own = ss(0, 0.015, fade); // at a joint what depends on the column must be gone, as the next wave has another column there
   const th = ss(-0.5, -0.1, te); if (th && own) { const s = 20 * ss(td - 0.3, td + 0.2, te) - 5 + 13 * ss(-0.4, 0.3, te); W *= 1 - own * th * ss(46, 60, c) * (1 - ss(131 + s, 145 + s, c)); }
   q = mix(1, q, fade); const e = Math.min(q, 2), on = own * ss(-3, -1, te) * ss(46, 62, c) * (1 - ss(160, 182, c)), G = p * Math.sqrt(q) * mix(1, R.face, on);

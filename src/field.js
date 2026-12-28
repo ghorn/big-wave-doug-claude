@@ -3,6 +3,7 @@
 // evaluated directly: seek, replay, rollback and network sync need no history.
 import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, SETTLE, rowOf, tauOf, WRAP } from './layout.js';
 import { BREAKS } from './breaks.js'; import { KINDS, shares } from './kinds.js'; import { between, lack, pace } from './pace.js'; import { FLAT, rise, foamOn } from './slab.js'; import { flowOf, outline, flowAt, bedAt, steep } from './flow.js'; import { makeRough, sea, span, spread, gains, ends, shelfOf, shelf, lower, boil, TILE } from './rough.js'; import { shoreWind } from './shore.js'; import { rises, relief, beside, levelOf } from './relief.js'; import { sin } from './trig.js'; import { BLEND, makeLineup, lumpsOf, lumps, wall, ragged } from './lineup.js'; import { billow, billowing, BILLOW_TOP, BILLOW_FROM, ROLL_TOP } from './billows.js';
+import { KELP } from './kelp.js';
 export const G = 9.81, CH = 8, SHORE = 30; const THIN = 22, LEAST = 30; // metres
 // The last lips off the end of the reef fall late (passing() below), so they have run further in by then, 30 to 90 m past the reef line at Pipeline. They shrink EARLY metres sooner before a beach than other waves, or they would be thrown onto the sand. Chosen, by measuring where they land.
 export const EARLY = 30;
@@ -56,8 +57,8 @@ export const FLOW = { w: 0, turbulence: 1, stride: 2 }; // what contactMany() wr
 export const CONTACT = { y: 0, nx: 1, ny: 2, u: 3, v: 4, roof: 5, tau: 6, col: 7, nz: 8, depth: 9, stride: 10 }; // what contactMany() writes for each point. depth: surface to sea floor
 
 // The last KEPT places a wave's clock was asked for. What it finds there does not change with time, so a frame finds what the one before worked out: the mesh, the spray and the mist ask at fixed places. Sets w.at; returns nothing if the place is new, and w.at is then to be filled in.
-const KEPT = 384, places = new WeakMap(); // apart from the wave, which stays what its seed made it
-function placed(w, z) { let S = places.get(w); if (!S) places.set(w, S = { at: new Map(), ring: [], turn: -1 }); const old = S.at.get(z); if (old) return w.at = old; const n = S.turn = (S.turn + 1) % KEPT, K = S.ring[n] ||= { z }; S.at.delete(K.z); K.z = z; S.at.set(z, K); w.at = K; }
+const KEPT = 384, places = new WeakMap(), LISTS = 24, listed = []; // apart from the wave, which stays what its seed made it. A list takes 150 kB and a field remembers up to 512 waves, so only the newest LISTS have one
+function placed(w, z) { let S = places.get(w); if (!S) { places.set(w, S = { at: new Map(), ring: [], turn: -1 }); if (listed.push(w) > LISTS) places.delete(listed.shift()); } const old = S.at.get(z); if (old) return w.at = old; const n = S.turn = (S.turn + 1) % KEPT, K = S.ring[n] ||= { z }; S.at.delete(K.z); K.z = z; S.at.set(z, K); w.at = K; }
 export class WaveField {
   constructor(atlas, key = 'pipeline', settings = {}) { this.atlas = atlas; this.set(key, settings); }
   // settings: size, period, angle, hollow, wind, sets (multipliers / absolutes), swell (its angle, -1 to 1), seed, rough, billows and shelves (multipliers for bumps, for the size of the lumps in the whitewater and for how often a wave has a shelf; rough 0 takes the lumps away too), kind (a key from src/kinds.js: every wave is of that kind), uneven (multiplier for how much a wave differs along itself, src/lineup.js), lull (seconds: the longest wait for a wave worth riding, see wave(); 0 leaves the waves as chance has them)
@@ -77,7 +78,7 @@ export class WaveField {
     const span = on.flatMap(k => [0, 1].map(q => ({ ...this.shape(k, s.size * (k.size || [1])[0] * (1 - s.sets * b.setDepth), n => n === 21 ? 1 : q), L: this.L * (k.size || [1, 1])[1], share: s.kind ? 1 : this.shares[this.kinds.indexOf(k)] }))), end = w => this.ride(w, w.reach + b.channel) + Math.max(0, w.dx) / this.C; this.rideTime = this.breakSeconds({ ...this.shape(this.kinds[0], 1, () => 0.5), tu: Math.sqrt(this.L / G), td: this.tda });
     this.span = Math.max(...span.map(w => Math.abs(w.at) + w.reach)); Object.assign(this, this.bounds()); this.setSurge(span);
     const S = this.surge, stand = S.on ? w => S.hold * Math.sqrt(w.L * 1.2 / G) + S.last : w => 14 * Math.sqrt(w.L * 1.2 / G); this.before = Math.max(1, Math.ceil(Math.max(...span.map(w => end(w) + stand(w))) / s.period));
-    this.billows = b.billows && this.s.billows !== 0 && this.s.rough !== 0 ? { ...b.billows, size: b.billows.size * (s.billows ?? 1) } : null; this.R = makeRough(b, s); this.plan = plan(this.atlas); this.runs = risingRuns(this.atlas, this.ia, this.ib); this.flow = flowOf(this.atlas, this.ia, this.ib); return this;
+    this.billows = b.billows && this.s.billows !== 0 && this.s.rough !== 0 ? { ...b.billows, size: b.billows.size * (s.billows ?? 1) } : null; this.R = makeRough(b, s); this.R.kelp = KELP[this.key]; this.plan = plan(this.atlas); this.runs = risingRuns(this.atlas, this.ia, this.ib); this.flow = flowOf(this.atlas, this.ia, this.ib); return this;
   }
   // The surge that a broken wave turns into. Without one: a broken wave goes on at swell speed while it fades.
   // hold: section time at which its shape stops changing. Past a line on the inner reef crests run at rate times the swell speed, whatever their size or age. In shallow water speed belongs to the
@@ -115,7 +116,7 @@ export class WaveField {
   // Worth riding: it throws a lip, has at least 0.6 of the size asked for, and its lip runs along the reef for 3 seconds or more (assumed).
   worth(w) { return w.limit >= 2 && w.L >= 0.6 * this.L && this.breakSeconds(w) - w.td * w.tu >= 3; }
   // Whether chance would bring waits longer than s.lull now and then on this swell: more than once in 1000 waves, by the share of poor ones among 200. A wave takes the view for a period, or a ride and the 5 s after it, whichever is longer. Not on the usual sliders.
-  get lulls() { if (this.long === undefined) { let n = 0; for (let i = 0; i < 200; i++) n += !this.worth(this.draw(i)); this.long = this.s.lull > 0 && !this.s.kind && (n / 200) ** (this.s.lull / Math.max(this.s.period, this.rideTime + 5)) > 1e-3; } return this.long; }
+  get lulls() { if (this.long === undefined) { let n = 0; for (let i = 0; i < 200; i++) n += +!this.worth(this.draw(i)); this.long = this.s.lull > 0 && !this.s.kind && (n / 200) ** (this.s.lull / Math.max(this.s.period, this.rideTime + 5)) > 1e-3; } return this.long; }
   // Swell schedule: wave i breaks at the peak at T. Without its kind's dx it would have been there at due. Sets rise and fall in size. fair: a wave that ends a lull, of the main kind and 0.65 to 0.85 of the size asked for, or more if the set has it so, from the half of its kind that runs slower along the reef.
   draw(i, fair = false) {
     let w = fair ? undefined : this.drawn.get(i); if (w) return w;

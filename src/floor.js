@@ -1,7 +1,7 @@
 // The seafloor and rocks: depth, normal, material and solid ground at any (x, z).
 // Same axes as the wave: +x shoreward, +y up, +z right facing shore, y = 0 is still water. Where the data comes from: docs/FLOOR.md.
 // The wave does not feel this floor. src/floor.glsl.js reads the same arrays on the GPU.
-import { gunzip } from './atlas.js'; import { pull, together } from './pull.js';
+import { gunzip } from './atlas.js'; import { pull, together } from './pull.js'; import { finish, pace, rests } from './steps.js';
 
 // Where the break sits on its map. at: map position (x, z) of the wave's origin. turn: degrees the wave's axes are turned on the map, + from +x toward +z,
 // which is clockwise on a compass. tide: still water above the map's zero, metres (mean sea level, but lowest tide at Nazaré).
@@ -10,6 +10,7 @@ export const FLOORS = {
   pipeline: { at: [-38, 12], turn: -17, tide: 0 }, // 40 m seaward of the first estimate of First Reef, which no survey gives; our choice, see docs/FLOOR.md
   mavericks: { at: [-203, 35], turn: 0, tide: 0 },
   nazare: { at: [0, 0], turn: 0, tide: 2 },
+  steamer: { at: [70, 0], turn: 0, tide: 0 }, // off the lighthouse, where the bottom has risen to 3.3 m
 };
 export const MATERIALS = ['sand', 'rock', 'algae', 'coral'];                       // what material() returns indexes this
 export const ORIGINS = ['surveyed', 'interpolated', 'estimated', 'handmade'];      // and origin() this
@@ -17,33 +18,43 @@ export const FLOOR_CH = 4, TILE = 128;                                          
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, unzig = v => (v >>> 1) ^ -(v & 1);
 
 // Bytes per layer: height differences (high bytes, then low bytes), kind (material + 4 * origin), detail strength on every info.coarse-th cell.
-export function decodeFloor(info, buffer) {
+export const decodeFloor = (info, buffer) => finish(decodeFloorSteps(info, buffer));
+export function* decodeFloorSteps(info, buffer) {
   const b = new Uint8Array(buffer), breaks = {}; let p = 0;
-  for (const [key, def] of Object.entries(info.breaks)) breaks[key] = { ...def, layers: def.layers.map(l => {
+  for (const [key, def] of Object.entries(info.breaks)) { const layers = []; for (const l of def.layers) {
     const { w, h } = l, n = w * h, K = info.coarse, rw = Math.ceil((w - 1) / K) + 1, rh = Math.ceil((h - 1) / K) + 1, q = new Int32Array(n), data = new Float32Array(n * FLOOR_CH);
     if (p + 3 * n + rw * rh > b.length) throw new Error('seafloor size mismatch');
     const lo = p + n, kind = b.slice(p + 2 * n, p + 3 * n), ro = p + 3 * n; let top = -Infinity;
-    for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i++) {
+    for (let j = 0, i = 0; j < h; j++) { if (!(j & 31)) yield; for (let k = 0; k < w; k++, i++) {
       const d = unzig(b[p + i] << 8 | b[lo + i]); q[i] = d + (k ? q[i - 1] : 0) + (j ? q[i - w] : 0) - (k && j ? q[i - w - 1] : 0);
       const u = k / K, v = j / K, a = Math.min(u | 0, rw - 2), c = Math.min(v | 0, rh - 2), f = u - a, g = v - c, r = ro + c * rw + a, m = kind[i] & 3, o = i * FLOOR_CH;
       data[o] = q[i] * l.step; data[o + 1] = info.detail * (-128 + (b[r] * (1 - f) + b[r + 1] * f) * (1 - g) + (b[r + rw] * (1 - f) + b[r + rw + 1] * f) * g); data[o + 2] = m === 0 ? 1 : 0; data[o + 3] = m > 1 ? 1 : 0;
       top = Math.max(top, data[o] + 4 * Math.abs(data[o + 1]));
-    }
-    p = ro + rw * rh; return { ...l, data, kind, top };
-  }) };
+    } }
+    p = ro + rw * rh; layers.push({ ...l, data, kind, top });
+  } breaks[key] = { ...def, layers }; }
   if (p !== b.length) throw new Error('seafloor size mismatch');
   return { info, breaks, tiles: {} };
 }
 export async function loadFloor(base = new URL('../data/', import.meta.url), { tick, signal } = {}) {
   const names = ['floor.json', 'floor.bin.gz'], of = tick && together(names, tick);
   const [a, b] = await Promise.all(names.map(f => pull(new URL(f, base), { tick: of?.(f), signal })));
-  return decodeFloor(JSON.parse(new TextDecoder().decode(a)), await gunzip(b));
+  return pace(decodeFloorSteps(JSON.parse(new TextDecoder().decode(a)), await gunzip(b)), rests());
 }
+
+// Places whose map came later have files of their own, data/floor-<key>.*, so that nobody else has to fetch them. Adds one to what loadFloor() gave; nothing to do when it is there or has none.
+export const OWN = ['steamer'];
+export async function ownFloor(data, key, base = new URL('../data/', import.meta.url), { tick, signal } = {}) {
+  if (!OWN.includes(key) || data.breaks[key]) return false; const names = [`floor-${key}.json`, `floor-${key}.bin.gz`], of = tick && together(names, tick);
+  const [a, b] = await Promise.all(names.map(f => pull(new URL(f, base), { tick: of?.(f), signal }))); addFloor(data, JSON.parse(new TextDecoder().decode(a)), await gunzip(b)); return true;
+}
+export const addFloor = (data, info, buffer) => Object.assign(data.breaks, decodeFloor(info, buffer).breaks);
 
 // Invented relief finer than a map cell: two TILE x TILE metre patterns that repeat, each mean 0 and rms 1, multiplied by the map's detail strength.
 // Where the strength is positive the break's own pattern is used (ledges, grooves, pits, ripples); where it is negative, plain lumps. Interleaved: pattern, lumps.
 // Values are whole 1/256ths, so every device and the GPU hold the same numbers.
-export function makeTile({ style, grain = 0, seed = 1 }) {
+export const makeTile = def => finish(tileSteps(def));
+function* tileSteps({ style, grain = 0, seed = 1 }) {
   let s = seed * 0x9e3779b1 >>> 0; const rnd = () => { s = s + 0x6d2b79f5 >>> 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const N = TILE, W = 2 * Math.PI / N, across = (grain + 90) * Math.PI / 180, out = new Float32Array(N * N * 2);
   // Whole-number waves, so the tile has no seam. spread: how far crests may stray from the grain, radians.
@@ -51,16 +62,16 @@ export function makeTile({ style, grain = 0, seed = 1 }) {
   const sum = (list, x, z) => { let v = 0, a = 0; for (const w of list) { v += w[3] * Math.sin(w[0] * x + w[1] * z + w[2]); a += w[3] * w[3]; } return v / Math.sqrt(a / 2); };
   const bend = waves(5, 26, 64, Math.PI), gate = waves(6, 18, 50, Math.PI), fine = waves(20, 2.6, 11, Math.PI);
   const main = { ledges: waves(6, 4.5, 12, 0.5), grooves: waves(3, 9, 16, 0.2), pits: waves(12, 4, 10, Math.PI), ripples: waves(12, 4, 14, 0.5) }[style]; if (!main) throw new Error('unknown floor style ' + style);
-  for (let z = 0, i = 0; z < N; z++) for (let x = 0; x < N; x++, i += 2) {
+  for (let z = 0, i = 0; z < N; z++) { if (!(z & 15)) yield; for (let x = 0; x < N; x++, i += 2) {
     const b = sum(bend, x, z), g = sum(gate, x, z), f = sum(fine, x, z); let v = 0;
     if (style === 'ledges') { main.forEach((w, n) => { const t = (w[0] * x + w[1] * z + w[2] + 1.3 * b) / 6.2832, q = t - Math.floor(t); v += ((q < 0.72 ? q / 0.72 : (1 - q) / 0.28) - 0.5) * (0.6 + 0.5 * Math.sin(1.7 * g + 2 * n)); }); v += 0.45 * f; } // tilted beds: a long back and a short broken face
     else if (style === 'grooves') { main.forEach((w, n) => { v -= Math.max(0, Math.sin(w[0] * x + w[1] * z + w[2] + 0.7 * b)) ** 6 * clamp(0.4 + 0.9 * Math.sin(1.8 * g + 2.1 * n), 0, 1.2); }); v += 0.12 * f + 0.1 * g; } // flat ridges cut by narrow grooves that start, stop and join
     else if (style === 'pits') { const n = sum(main, x, z); v = 0.6 * n + 0.3 * f - 1.1 * Math.max(0, n - 0.9); }                                 // small hollows eaten into limestone
     else v = sum(main, x, z);
     out[i] = v; out[i + 1] = f - 0.35 * Math.abs(f) + 0.3 * g;
-  }
+  } }
   for (let c = 0; c < 2; c++) {
-    const at = (i, j) => out[((j % N) * N + i % N) * 2 + c]; let m = 0, e = 0; for (let i = c; i < out.length; i += 2) m += out[i] / (N * N);
+    yield; const at = (i, j) => out[((j % N) * N + i % N) * 2 + c]; let m = 0, e = 0; for (let i = c; i < out.length; i += 2) m += out[i] / (N * N);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = at(i, j) - m, b = at(i + 1, j) - m, p = at(i, j + 1) - m, q = at(i + 1, j + 1) - m; e += (4 * (a * a + b * b + p * p + q * q) + 4 * (a * b + a * p + b * q + p * q) + 2 * (a * q + b * p)) / 36; } // mean square of the interpolated surface, exact for a bilinear patch
     const k = 256 / Math.sqrt(e / (N * N)); for (let i = c; i < out.length; i += 2) out[i] = clamp(Math.round((out[i] - m) * k), -1024, 1024) / 256;
   }
@@ -76,6 +87,7 @@ function read(l, x, z, w) { // adds w times the layer's height and detail streng
 // How much a fine layer counts: 0 outside its box, 1 from l.blend metres inside, so there is no step at its edge.
 export function cover(l, x, z) { const d = Math.min(x - l.x0, z - l.z0, l.x0 + (l.w - 1) * l.cell - x, l.z0 + (l.h - 1) * l.cell - z) / l.blend; return d <= 0 ? 0 : d >= 1 ? 1 : d * d * (3 - 2 * d); }
 
+export function* floorSteps(data, key) { data.tiles[key] ||= yield* tileSteps(data.breaks[key].tile); return new SeaFloor(data, key); }
 export class SeaFloor {
   constructor(data, key = 'pipeline', place = {}) { this.data = data; this.set(key, place); }
   set(key, place = {}) { // place overrides at, turn or tide

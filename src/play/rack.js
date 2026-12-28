@@ -1,0 +1,29 @@
+// The surfboards to choose from, as they stand in a shop: upright, side by side, all at one scale, so that one sees how long each is. The first place is for the one that suits the wave.
+import { FAMILY } from './shapes.js';
+export const RACK = ['fish', 'tow', 'short', 'stepup', 'tow7', 'funboard', 'semigun', 'gun9', 'longboard', 'gun']; // from the shortest to the longest, and their order in pics/rack.webp (tools/board-cards.mjs)
+export const CELL = [64, 328, 3.2]; // one board in that picture: px wide, px high, and the metres that height stands for
+const L = k => FAMILY[k]?.length ?? 1.86, feet = m => { const n = Math.round(m / 0.0254); return `${Math.floor(n / 12)}′${n % 12}″`; }; // 'short' is no member of the family: its measures are in boards.js
+// What each is good for, in one line.
+export const BOARDS = {
+  fish: ['Fish', 'Short, wide and flat. Quick in small, soft waves'], tow: ['Tow board', 'Narrow and heavy, with straps. For faces too fast to paddle into'], short: ['Shortboard', 'Turns the quickest. Wants a steep wave'],
+  stepup: ['Step-up', 'A shortboard with more length to hold on to when it gets hollow'], tow7: ['Long tow board', 'With straps. Calmer at the highest speeds'], funboard: ['Funboard', 'Floats well, planes early, forgives a lot'], semigun: ['Semi-gun', 'Gets in early and holds a line on big faces'],
+  gun9: ['Nine-foot gun', 'For the big days: long, narrow, steady when it is fast'], longboard: ['Longboard', 'Glides on the smallest push. Turns when it feels like it'], gun: ['Ten-foot gun', 'The longest. For giants you paddle into']
+};
+export const sizeOf = k => feet(L(k)), nameOf = k => BOARDS[k]?.[0] || k;
+// root: an empty element. onPick(key): '' stands for the one that suits the wave, whatever wave comes.
+export function createRack(root, onPick) {
+  const rail = document.createElement('div'), note = document.createElement('p'), all = {}, S = { suits: '', on: '' }; rail.className = 'rack'; rail.setAttribute('role', 'group'); rail.setAttribute('aria-label', 'Board size'); note.className = 'quiet'; root.append(rail, note);
+  for (const [i, k] of RACK.entries()) { const b = all[k] = document.createElement('button'), p = document.createElement('i'); b.type = 'button'; b.dataset.k = k; p.style.cssText = `--n:${i};--sink:${((CELL[2] - L(k)) / 2 / CELL[2]).toFixed(4)}`; b.innerHTML = `<b>${sizeOf(k)}</b><small></small>`; b.prepend(p); b.setAttribute('aria-label', `${nameOf(k)}, ${sizeOf(k)}`); b.onclick = () => onPick(k === S.suits ? '' : k); rail.append(b); }
+  const rack = {
+    // list: those that can be ridden here. suits: the one that suits. on: the chosen one, '' for the one that suits
+    show({ list, suits, on = '' }) {
+      const moved = S.suits !== suits || S.on !== on; S.suits = suits; S.on = on; const is = on || suits;
+      for (const [k, b] of Object.entries(all)) { b.hidden = !list.includes(k); b.setAttribute('aria-pressed', k === is); b.lastElementChild.textContent = k === suits ? 'Suits it' : ''; }
+      note.textContent = `${nameOf(is)}. ${BOARDS[is]?.[1] || ''}.${on ? ` For this wave: ${sizeOf(suits)}.` : ''}`;
+      if (moved && rail.offsetParent) this.see();
+    },
+    see() { const b = all[S.on || S.suits]; if (b) rail.scrollLeft = b.offsetLeft - (rail.clientWidth - b.offsetWidth) / 2; }
+  };
+  new ResizeObserver(() => { if (rail.offsetParent) rack.see(); }).observe(rail); // the page with it is opened, or turned
+  return rack;
+}

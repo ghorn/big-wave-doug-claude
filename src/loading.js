@@ -2,7 +2,7 @@
 // Two forms of one thing. start: the screen before the first picture, #loading in the page, whose data-steps names its steps and the share of the bar each gets, "code:15 wave:45 ...". wait(): a small strip for later waits,
 // seen only when one lasts longer than 0.3 s, and then for at least 0.6 s. Loaded before the page's own code, so it can count that code coming in. It imports only the numbers of the files.
 import { CODE } from './sizes.js';
-const SOON = 300, LEAST = 600, QUIET = 8000, STAY = 12000, clamp = x => x > 1 ? 1 : x > 0 ? x : 0;
+const SOON = 300, LEAST = 600, QUIET = 8000, STAY = 12000, READY = 450, GONE = 350, clamp = x => x > 1 ? 1 : x > 0 ? x : 0;
 
 // How far a plan of steps is. Shares are of the whole bar, each step fills its own from 0 to 1. The bar never goes back, and it is full only when finish() says that everything is over.
 export class Plan {
@@ -38,6 +38,8 @@ class Wait {
   stop() { this.finish(); this.quit?.(); }
   failed(text) { this.bad = true; this.text = text; this.note = ''; this.show(); }
   finish() { if (!this.open) return; this.plan.finish(); this.again = null; this.bad = false; this.note = ''; this.show(); this.open = false; close(this); }
+  // The end of the first screen: the bar full and "Ready" for a moment, long enough to be read, over what was there; then done(), and the screen is gone. The page itself goes on meanwhile.
+  ready(done = () => {}) { if (!this.open) return; this.text = 'Everything is here'; const b = this.box, word = b?.querySelector('.big b'); if (!b) { this.finish(); return done(); } if (word) word.textContent = 'Ready'; b.classList.add('ready'); this.plan.finish(); this.again = null; this.bad = false; this.note = ''; this.show(); this.open = false; setTimeout(() => { b.classList.add('gone'); /* the word and the bar first, or they would stand over the menu */ setTimeout(done, 160); setTimeout(() => { if (full === this) { close(this); b.classList.remove('ready', 'gone'); if (word) word.innerHTML = BIG.slice(3, -4); } }, GONE); }, READY); }
   // Nothing has come for a while: said, with a way to ask again. The bar stays where it is.
   look(now) { if (!this.fetching || !this.open || this.bad) return; const s = now - this.last; if (s > QUIET) { this.note = navigator.onLine ? `Nothing has come for ${Math.round(s / 1000)} s` : 'You are offline'; this.show(); } }
   show() { if (this.box) draw(this.box, this); else strip.show(); }
@@ -47,9 +49,10 @@ function draw(box, w) { box.dataset.wait = w.number ||= ++waits; // which wait i
   const part = w.plan.part, p = Math.floor(100 * part + 1e-9), [text, bar, foot] = box.parts ||= fill(box); if (text.textContent !== w.text) text.textContent = w.text; box.classList.toggle('bad', !!w.bad);
   bar.setAttribute('aria-valuenow', p); bar.setAttribute('aria-valuetext', `${p}%. ${w.text}`); bar.firstElementChild.style.transform = `scaleX(${part.toFixed(4)})`; const [note, much, again] = foot.children; if (note.textContent !== w.note) note.textContent = w.note; much.textContent = p + '%'; again.hidden = !(w.again && (w.bad || w.note)); again.onclick = () => w.again?.();
 }
+const BIG = '<b>Loading<i>.</i><i>.</i><i>.</i></b>'; // as both pages have it before this file is here
 function fill(box) {
   const text = el('p', { className: 'what' }), bar = el('div', { className: 'bar' }, el('i')), much = el('b'), again = el('button', { type: 'button', textContent: 'Try again', hidden: true }), foot = el('div', { className: 'foot' }, el('span'), much, again);
-  text.setAttribute('role', 'status'); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Loading'); bar.setAttribute('aria-valuemin', 0); bar.setAttribute('aria-valuemax', 100); much.setAttribute('aria-hidden', true); box.replaceChildren(el('div', { className: 'in' }, text, bar, foot)); return [text, bar, foot];
+  text.setAttribute('role', 'status'); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Loading'); bar.setAttribute('aria-valuemin', 0); bar.setAttribute('aria-valuemax', 100); much.setAttribute('aria-hidden', true); const full = box.id === 'loading', big = el('p', { className: 'big' }); if (full) big.innerHTML = BIG; box.querySelector('.in')?.remove(); box.append(el('div', { className: 'in' }, ...(full ? [big] : []), text, bar, foot)); return [text, bar, foot];
 }
 // The strip: one at a time, the oldest wait that is still going on. One that failed gives way to one that is at work.
 const strip = { list: [], box: null, since: 0, timer: 0,
@@ -80,7 +83,7 @@ const box = page && document.getElementById('loading'), stepsOf = b => (b.datase
 export const start = box ? new Wait(stepsOf(box), box, 'Fetching the game') : null;
 let full = start; // the screen that is up, the first one or a later one
 // The same screen again, for a wait after the first picture that may cover it.
-export function screen(text, steps = [['it', 1]]) { if (!box) return wait(text, steps); full = new Wait(steps, box, text); box.hidden = false; full.show(); return full; }
+export function screen(text, steps = [['it', 1]]) { if (!box) return wait(text, steps); full = new Wait(steps, box, text); box.classList.remove('ready', 'gone'); const word = box.querySelector('.big b'); if (word) word.innerHTML = BIG.slice(3, -4); box.hidden = false; full.show(); return full; }
 if (start) {
   // The code itself: how many of its files are here. Counted as the browser reports them, so also when they come from its own store.
   const main = start.box.dataset.page, all = CODE[main] || 0, got = new Set(), see = list => { for (const e of list) if (/\/src\/.*\.js$/.test(new URL(e.name).pathname) && !/\/(loading|sizes|whole)\.js$/.test(new URL(e.name).pathname)) got.add(e.name); if (start.id === 'code' && !start.coded) { start.at('code', all ? got.size / all : 0, `Fetching the game, ${all ? `${Math.min(got.size, all)} of ${all}` : got.size} files`); start.fetching = true; } };

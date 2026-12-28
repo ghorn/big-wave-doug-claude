@@ -24,11 +24,12 @@
 <main id="home" class="sheet">
   <header class="head"><button id="toTitle" class="round" type="button" aria-label="Back" data-ico="back"></button><h2 id="stepName"></h2><button id="optHome" class="round" type="button" aria-label="Options" data-ico="options"></button></header>
   <div class="steps">
+    <p id="moved" role="status" hidden><span></span><button type="button"></button></p>
     <section class="step" data-step="place"><div id="waters" class="seg" role="group" aria-label="Water"></div><div id="places" class="cards" role="group" aria-label="Place"></div><p id="needs" class="quiet"></p><label class="row" id="sizeRow"><span id="sizeName">Wave size</span> <output id="sizeOut"></output><input id="size" type="range"></label></section>
     <section class="step" data-step="rider"><div id="riders" class="cards tall" role="group" aria-label="Rider"></div></section>
-    <section class="step" data-step="gear"><div id="kinds" class="cards" role="group" aria-label="Board"></div><div id="sizes" class="group" hidden><h3>Board size</h3><div></div></div><p id="own" class="quiet"></p><button id="gearHome" class="line more" type="button"><span>Change the gear<small>Other sizes, and what they do</small></span></button></section>
+    <section class="step" data-step="gear"><div id="kinds" class="cards" role="group" aria-label="Board"></div><div id="sizes" class="group" hidden><h3>Board size</h3><div></div></div><p id="own" class="quiet"></p><button id="gearHome" class="line more" type="button"><span><i></i><small></small></span></button></section>
     <section class="step" data-step="start"><div id="starts" class="cards" role="group" aria-label="Start"></div></section>
-    <section class="step" data-step="sky"><label class="row" id="windRow">Wind <output id="windOut"></output><input id="wind" type="range"></label><h3>Time of day</h3><div id="lights" class="chips" role="group" aria-label="Time of day"></div><h3>Sky</h3><div id="weathers" class="chips" role="group" aria-label="Sky"></div></section>
+    <section class="step" data-step="sky"><label class="row" id="windRow">Wind <output id="windOut"></output><input id="wind" type="range"></label><h3>Time of day</h3><div id="lights" class="cards skies" role="group" aria-label="Time of day"></div><h3>Sky</h3><div id="weathers" class="cards skies" role="group" aria-label="Sky"></div></section>
   </div>
   <nav id="steps" aria-label="Set up your ride"></nav>
   <div class="foot"><button id="go" class="btn go" type="button">Ride</button></div>

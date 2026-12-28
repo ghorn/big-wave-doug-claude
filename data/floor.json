@@ -71,7 +71,7 @@
    "place": "Pipeline",
    "zero": "mean sea level",
    "cell": "1 m lidar",
-   "x": 129,
+   "x": 129.35,
    "growth": "algae",
    "tile": {
     "style": "pits",
@@ -95,7 +95,7 @@
    "place": "Mavericks",
    "zero": "mean sea level",
    "cell": "1 m map from 2 m sonar and lidar",
-   "x": 90,
+   "x": 90.302,
    "growth": "algae",
    "tile": {
     "style": "ledges",

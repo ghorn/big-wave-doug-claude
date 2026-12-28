@@ -6,7 +6,8 @@
 //   air.lap(here, { board: { p, q, kind }, rider: figure }); figure.draw(here, pose); board.draw(here, { p, q, rider: figure });
 import { add } from '../math.js'; import { compile, SHADOW_IN, NC } from './body.js'; import { SPEC } from './boards.js'; import { AIR, NONE, opening, section, sheet, setAir } from './air.js';
 // What the sky sheds on a thing. The clear blue is only a part of it: sunlit clouds and the bright haze round the sun give two or three times as much, and warmer light, so that a rider with the sun behind him is dark but not black. The sums fit the engine's own picture of the sky, averaged over what an upward face sees, at four breaks; a fifth less, as that picture is brighter than films show it. cloud: L.p[1]
-export const skyLight = (L, cloud = L.p?.[1] ?? 0.35) => L.hor.map((h, i) => 0.8 * (0.55 * h + 0.45 * L.zen[i]) + 0.20 * (1 - Math.exp(-6 * cloud)) * L.sunCol[i]);
+// With a low sun, from 15 degrees down, haze and clouds all round take its colour and little of the blue is left: measured the same way at 9 and at 3.2 degrees.
+export const skyLight = (L, cloud = L.p?.[1] ?? 0.35) => { const low = Math.min(1, Math.max(0, (0.27 - (L.sun?.[1] ?? 1)) / 0.21)), blue = 0.8 - 0.62 * low, warm = (0.20 + 0.06 * low) * (1 - Math.exp(-6 * cloud)); return L.hor.map((h, i) => blue * (0.55 * h + 0.45 * L.zen[i]) + warm * L.sunCol[i]); };
 // White water about him lights him from the side and from below: eight places round him, one looked at in each frame, tell how much of what he stands before is white.
 const ROUND = Array.from({ length: 8 }, (_, i) => { const a = 3 * i * Math.PI / 4, r = i % 2 ? 7 : 3.5; return [r * Math.cos(a), r * Math.sin(a)]; }), CHURN = 1.2 /* m/s of turbulence from which on the water is white */, WHITE = 0.7 /* of the light that falls on it comes back */;
 const mix = (a, b, f) => a + (b - a) * f, EASE = 0.15 /* seconds */, HULL = { L: 3.2, half: 0.55 }; // the ski

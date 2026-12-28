@@ -12,14 +12,15 @@ export const BOARDS = {
 export const sizeOf = k => feet(L(k)), nameOf = k => BOARDS[k]?.[0] || k;
 // root: an empty element. onPick(key): '' stands for the one that suits the wave, whatever wave comes.
 export function createRack(root, onPick) {
-  const rail = document.createElement('div'), note = document.createElement('p'), all = {}, S = { suits: '', on: '' }; rail.className = 'rack'; rail.setAttribute('role', 'group'); rail.setAttribute('aria-label', 'Board size'); note.className = 'quiet'; root.append(rail, note);
+  const rail = document.createElement('div'), note = document.createElement('p'), all = {}, S = { suits: '', on: '' }; rail.className = 'rack'; rail.setAttribute('role', 'group'); rail.setAttribute('aria-label', 'Board size'); note.className = 'quiet'; const best = document.createElement('button'); best.type = 'button'; best.className = 'best'; best.innerHTML = '<span>Suggested for this wave</span><b></b>'; best.onclick = () => onPick(''); root.append(best, rail, note);
   for (const [i, k] of RACK.entries()) { const b = all[k] = document.createElement('button'), p = document.createElement('i'); b.type = 'button'; b.dataset.k = k; p.style.cssText = `--n:${i};--sink:${((CELL[2] - L(k)) / 2 / CELL[2]).toFixed(4)}`; b.innerHTML = `<b>${sizeOf(k)}</b><small></small>`; b.prepend(p); b.setAttribute('aria-label', `${nameOf(k)}, ${sizeOf(k)}`); b.onclick = () => onPick(k === S.suits ? '' : k); rail.append(b); }
   const rack = {
-    // list: those that can be ridden here. suits: the one that suits. on: the chosen one, '' for the one that suits
-    show({ list, suits, on = '' }) {
+    // own(key): its length in metres if it was given other sizes in the workshop. list: those that can be ridden here. suits: the one that suits. on: the chosen one, '' for the one that suits
+    show({ list, suits, on = '', own = () => 0 }) {
       const moved = S.suits !== suits || S.on !== on; S.suits = suits; S.on = on; const is = on || suits;
-      for (const [k, b] of Object.entries(all)) { b.hidden = !list.includes(k); b.setAttribute('aria-pressed', k === is); b.lastElementChild.textContent = k === suits ? 'Suits it' : ''; }
-      note.textContent = `${nameOf(is)}. ${BOARDS[is]?.[1] || ''}.${on ? ` For this wave: ${sizeOf(suits)}.` : ''}`;
+      for (const [k, b] of Object.entries(all)) { b.hidden = !list.includes(k); b.setAttribute('aria-pressed', k === is); const m = own(k); b.querySelector('b').textContent = m ? feet(m) : sizeOf(k); b.lastElementChild.textContent = m ? 'Yours' : ''; b.classList.toggle('suits', k === suits); }
+      best.lastElementChild.textContent = `${nameOf(suits)}, ${sizeOf(suits)}`; best.setAttribute('aria-pressed', is === suits);
+      note.textContent = `${nameOf(is)}. ${BOARDS[is]?.[1] || ''}.`;
       if (moved && rail.offsetParent) this.see();
     },
     see() { const b = all[S.on || S.suits]; if (b) rail.scrollLeft = b.offsetLeft - (rail.clientWidth - b.offsetWidth) / 2; }

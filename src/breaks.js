@@ -48,7 +48,7 @@ export const BREAKS = {
     dir: -1, angle: 47, back: 0.7, peakWidth: 40, reach: 250, channel: 58, wrap: 0.0009, seaward: 90, wedge: 0.33, wedgeWidth: 150,
     plume: { size: 1 }, crowd: [1.3, 0.6], billows: { size: 0.2, cell: 0.36, life: 0.6, run: 0.45, keep: 1, burst: 0.3, foot: 0.06 }, scale: 29.5, period: 17, setSize: 3, setDepth: 0.25, jitter: 0.10, hollow: 0.35, wind: 10,
     surge: { hold: 8, speed: 10, last: 58, edge: 1e4 },
-    chop: { knots: [2, 10], light: [0.5, 0.33, 0.15, 0.10], windy: [0.6, 0.62, 0.35, 0.16], face: 1, calm: 0.9, fine: 3 },
+    chop: { knots: [2, 10], light: [0.5, 0.33, 0.15, 0.10], windy: [0.6, 0.62, 0.35, 0.16], face: 1, calm: 0.75, fine: 3 },
     shelf: { mark: 0.6, share: 0.5, windy: 1, height: [1, 2.5], width: [10, 25], skew: 0.8 }, foamLife: 22, bed: 15, swash: 1, fringe: [0.12, 1, 0.7], leak: 0.15, // the lip falls in pieces and shuts little in: docs/SPIT.md
     water: { deep: [0.007, 0.036, 0.046], scatter: [0.009, 0.055, 0.064], absorb: [0.52, 0.17, 0.18], murk: 0.24 },
     sky: { sunAz: 100, sunEl: 25, zenith: [0.06, 0.125, 0.225], horizon: [0.25, 0.315, 0.365], sun: [1.0, 0.90, 0.74], haze: 0.5, cloud: 0.46, dim: [0.42, 0.45, 0.51], land: 'farol' },
@@ -56,10 +56,10 @@ export const BREAKS = {
   steamer: { // Steamer Lane, the long right along the cliff. What has a source and what is chosen: docs/STEAMER.md
     name: 'Steamer Lane', place: 'California · right · soft point', sec: ['steamer-a', 'steamer-b'],
     dir: 1, angle: 54, back: 2, peakWidth: 12, reach: 300, channel: 40, wrap: 0.0004, seaward: 120, most: 59, easy: true, spill: 0.9, // back: past the point it breaks later and later, as the water there is deeper. most: degrees, the largest peel angle: flatter still, and a wave of the slider's shortest period would break on while twenty more come in. easy: a soft wave: how rides start on it, and on which board, see EASY where the game looks for starts // reef line and angle: the 3 m line of the USGS map, 54 degrees for the first 180 m and 32 further in, within 11 m; seaward: depth for depth on that slope, 1 in 45
-    crowd: [0.6, 0.7, 0.2], billows: { size: 0.1, cell: 0.34, life: 0.6, run: 0.3, keep: 1, burst: 0.1, foot: 0.03 }, scale: 4.4, period: 14, setSize: 5, setDepth: 0.22, jitter: 0.12, hollow: 0.2, wind: 4,
+    crowd: [0.42, 1, 1, 1], billows: { size: 0.1, cell: 0.34, life: 0.6, run: 0.3, keep: 1, burst: 0.1, foot: 0.03 }, scale: 4.4, period: 14, setSize: 5, setDepth: 0.22, jitter: 0.12, hollow: 0.2, wind: 4,
     surge: { hold: 8, speed: 4.4, last: 20, edge: 1e4 },
     chop: { knots: [4, 18], light: [0, 0.10, 0.06, 0.04], windy: [0.1, 0.26, 0.18, 0.10], face: 0.5 }, foamLife: 8, bed: 3.1, swash: 0.6, beach: [150, 0.75, 0.95], fringe: [0.08, 1.2, 0.5],
-    water: { deep: [0.012, 0.038, 0.044], scatter: [0.016, 0.078, 0.070], absorb: [0.50, 0.13, 0.15], murk: 0.16 },
+    water: { deep: [0.013, 0.039, 0.039], scatter: [0.020, 0.080, 0.060], absorb: [0.48, 0.12, 0.17], murk: 0.16 },
     sky: { sunAz: 176, sunEl: 35, zenith: [0.060, 0.155, 0.36], horizon: [0.24, 0.36, 0.52], sun: [1.0, 0.92, 0.78], haze: 0.3, cloud: 0.3, land: 'pillar' }, // about ten in the morning, solar time, at the end of October
   },
 };

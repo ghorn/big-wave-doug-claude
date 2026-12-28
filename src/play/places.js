@@ -8,7 +8,9 @@ export function places(waves = listed(), open = OPEN) {
   return [{ key: 'practice', name: 'Practice water', where: 'Flat. Start here if you are new', open: true, calm: true, ...calm }, ...w.map(row(waves, false)).sort((a, b) => b.easy - a.easy), /* the easy ones first */ ...o.map(k => ({ ...row(open, true)(k), sea: true }))];
 }
 // Where a new player starts: a wave, not the flat water.
-export const FIRST = (list, want = 'pipeline') => (list.find(p => p.key === want) || list.find(p => !p.open) || list[0]).key;
+// EASY_FIRST: true lets somebody new begin on the easy wave instead. Who has been here before keeps the place he had.
+export const EASY_FIRST = true;
+export const FIRST = (list, want = EASY_FIRST ? list.find(p => p.easy)?.key : 'pipeline') => (list.find(p => p.key === want) || list.find(p => !p.open) || list[0]).key;
 // Settings the player may change. At a break: the size of the waves and the wind across the lab's range. On open water: the swell in metres, and wind from 6 knots,
 // because the engine draws no water at all where the wind sea is too short (a wave left at k = 0 in makeWaves() of src/sea.js gives 0 / 0 in the shader). Practice water keeps clear of that by its fetch, in km. When that is mended: air = wind, and a fetch of 1.
 export const RANGE = { size: [0.5, 1.45, 0.05], swell: [0, 3, 0.1], wind: [0, 25, 1], air: [6, 25, 1] };

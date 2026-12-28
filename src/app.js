@@ -21,7 +21,7 @@ const state = { key: pick(PLACES, q.get('break'), saved.key) || 'pipeline', cam:
 if (!camsOf(state.key)[state.cam]) state.cam = Object.keys(camsOf(state.key))[0];
 const wave = window.wave = { frames: 0, state, view: (F, cam, t, focus, orbit) => { const m = cam === 'look' ? wave.map.viewFrom(F, t, orbit, focus) : cameraAt(F, cam, t, orbit, focus), C = $('gl'); m.fov = fitFov(m.fov, C.clientWidth / C.clientHeight); wave.engine.focusZ = m.focus; return m; } };
 const fail = e => { console.error(e); $('fail').hidden = false; $('failText').textContent = `The wave stopped. ${e.message}`; opening?.finish(); };
-$('reload').onclick = () => location.reload(); toGame($('toPlay')); parting(() => { if (wave.engine) save(); }, () => wave.engine?.gl);
+$('reload').onclick = () => location.reload(); toGame($('toMenu')); parting(() => { if (wave.engine) save(); }, () => wave.engine?.gl);
 try { await start(); } catch (e) { fail(e); }
 
 fresh($('update'), save, () => wait('Opening the new version'));

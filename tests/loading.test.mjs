@@ -1,0 +1,14 @@
+// The bar never lies: src/loading.js without a page, and src/sizes.js against the files it speaks of.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, readdirSync } from 'fs';
+import { Plan, kB } from '../src/loading.js'; import { together } from '../src/pull.js'; import { BYTES, CODE } from '../src/sizes.js'; import { STOPS } from '../src/play/doug.js'; import { LEVELS } from '../src/play/ella.js';
+const root = new URL('../', import.meta.url), text = f => readFileSync(new URL(f, root), 'utf8');
+test('the bar follows the steps, never back, and is full only when all is over', () => {
+  const p = new Plan([['a', 20], ['b', 60], ['c', 20]]); assert.equal(p.part, 0); p.at('a', 0.5); assert.ok(Math.abs(p.part - 0.1) < 1e-9); p.at('a', 0.2); assert.ok(Math.abs(p.part - 0.1) < 1e-9); p.at('b', 0); assert.ok(Math.abs(p.part - 0.2) < 1e-9, 'a step that begins ends those before it');
+  p.at('b', 0.5); p.at('b', 0); assert.ok(Math.abs(p.part - 0.5) < 1e-9, 'asked for again, it stays'); p.at('nobody', 1); p.at('c', 7); assert.ok(p.part < 1); assert.equal(p.finish().part, 1); assert.ok(new Plan([['a', 1]]).at('a', NaN).part === 0);
+});
+test('sizes in plain numbers', () => { assert.equal(kB(180400, 284617), '180 of 285 kB'); assert.equal(kB(3e6, 1941227), '1,941 of 1,941 kB'); assert.equal(kB(1234567), '1,235 kB'); });
+test('several files are told as one', () => { const L = [], t = together(['sections.json', 'flow.bin.gz'], (n, all) => L.push([n, all])); t('sections.json')(100); t('flow.bin.gz')(1000); t('sections.json')(200); const all = BYTES['data/sections.json'] + BYTES['data/flow.bin.gz']; assert.deepEqual(L, [[100, all], [1100, all], [1200, all]]); });
+test('src/sizes.js is up to date: run tools/pages.mjs', () => { for (const f of readdirSync(new URL('data', root))) assert.equal(BYTES['data/' + f], readFileSync(new URL('data/' + f, root)).length, f); for (const p of ['index.html', 'play.html']) assert.ok(/data-page="([^"]+)"/.exec(text(p))[1] === p && CODE[p] > 40, p); });
+test('every step a page speaks of is in its plan', () => { for (const [p, f] of [['index.html', 'src/app.js'], ['play.html', 'src/play/main.js']]) { const steps = /data-steps="([^"]+)"/.exec(text(p))[1].split(' ').map(s => s.split(':')[0]); for (const [, id] of text(f).matchAll(/opening\.(?:begin|trying)\('(\w+)'/g)) assert.ok(steps.includes(id), id); } });
+test('the list of files can be read out of sw.js, as src/whole.js does it', () => { const re = /\/(FILES = .*?)\/\.exec/.exec(text('src/whole.js'))[1], list = JSON.parse(new RegExp(re).exec(text('sw.js'))[1]); assert.ok(list.length > 100 && list.includes('play.html')); });
+test('a figure made in the page stops as often as is said', async () => { let n = 0; await LEVELS(async () => { n++; }); assert.equal(n, STOPS); });

@@ -1,7 +1,7 @@
 // Uncle Doug: his shape, clothes, ukulele, seven shirts and longboard. The body machinery is in body.js.
 import { sub, add, scale, dot, cross, norm, mixv } from '../math.js';
 import { Shape, Figure, pack, unbake, figureProgram, makeRig, skin, thin, clip, rim, lines, gradient, settle, clamp, ss, qaxis, qmul, qrot, facing, GLASS } from './body.js';
-import { gunzip } from '../atlas.js'; import { PRINTS, printCanvas, nextShirt } from './prints.js';
+import { gunzip } from '../atlas.js'; import { pull } from '../pull.js'; import { PRINTS, printCanvas, nextShirt } from './prints.js';
 export const MAT = { skin: 0, shirt: 1, shorts: 2, hair: 3, eye: 4, wood: 5, leather: 6, metal: 7, string: 8, mouth: 9, frame: 10, throat: 11, lens: GLASS };
 export const RIG = makeRig(), J = RIG.J, HC = [0.016, 1.632, 0]; // HC: between the ears
 const h = (x, y, z) => [HC[0] + x, HC[1] + y, HC[2] + z];
@@ -199,10 +199,11 @@ export const LEVELS = async (wait = pause) => { const o = []; for (const [fine, 
 export { h, PAINT, smin, inShorts, faceOf, merge, hem, tube, box, tips, seeded, curl, HCG, EYEG };
 const RIDERS = { doug: async () => ({ LEVELS, paint: PAINT }), laird: () => import('./laird.js'), ryan: () => import('./ryan.js'), fabriel: () => import('./fabriel.js'), ella: () => import('./ella.js') };
 // The finished mesh comes from data/<rider>.bin.gz (tools/figure.mjs writes them). Without that file it is built here, which takes seconds.
-const ready = async (rider, build) => { try { const r = await fetch(new URL(`../../data/${rider}.bin.gz`, import.meta.url)); if (!r.ok) throw new Error('HTTP ' + r.status); return Object.assign(unbake(await gunzip(await r.arrayBuffer())), { file: true }); } catch (e) { console.warn(rider + ' is built on the spot: ' + e.message); return build(); } };
+const ready = async (rider, build, say) => { for (;;) { const signal = say.signal?.(); try { return Object.assign(unbake(await gunzip(await pull(new URL(`../../data/${rider}.bin.gz`, import.meta.url), { tick: say.bytes, signal }))), { file: true }); } catch (e) { if (signal?.aborted) continue; /* asked for again */ console.warn(rider + ' is built on the spot: ' + e.message); let n = 0; say.made?.(0, STOPS); return build(async () => { say.made?.(++n, STOPS); await pause(); }); } } };
+export const STOPS = 21; // how often LEVELS of every rider calls wait
 // rider: 'doug', 'laird' or 'ryan'. stance: 1 left foot forward, -1 right foot forward. shirt: Doug's, a name from prints.js; without one the next from the bag. build: true to ignore the file.
-export async function createFigure(gl, { rider = 'doug', stance = 1, shirt, build = false } = {}) {
-  if (!Object.hasOwn(RIDERS, rider)) throw new Error('no such rider: ' + rider); const R = await RIDERS[rider](), step = async v => { const r = await v; await pause(); return r; }; packed[rider] ||= build ? R.LEVELS() : ready(rider, R.LEVELS); // the page gets a turn after every step
-  const program = figureProgram(gl, R.paint), levels = await step(packed[rider]), P = await step(program), f = await step(new Figure(gl, { rig: RIG, levels, paint: R.paint, eye: EYE, stance, program: P, way: R.way, moods: R.moods })); f.rider = rider; f.fromFile = !!levels.file; /* false: the file was missing and the page had to build him, with blocks of up to half a second */ if (rider !== 'doug') return f;
+export async function createFigure(gl, { rider = 'doug', stance = 1, shirt, build = false, say = {} } = {}) { // say: told how far it is, { signal(): to give up a download that stands still, bytes(n, all), made(n, all), dress() }
+  if (!Object.hasOwn(RIDERS, rider)) throw new Error('no such rider: ' + rider); const R = await RIDERS[rider](), step = async v => { const r = await v; await pause(); return r; }; packed[rider] ||= build ? R.LEVELS() : ready(rider, R.LEVELS, say); // the page gets a turn after every step
+  const program = figureProgram(gl, R.paint), levels = await step(packed[rider]), dressing = say.dress?.(), P = await step(program), f = await step(new Figure(gl, { rig: RIG, levels, paint: R.paint, eye: EYE, stance, program: P, way: R.way, moods: R.moods })); f.rider = rider; f.fromFile = !!levels.file; /* false: the file was missing and the page had to build him, with blocks of up to half a second */ if (rider !== 'doug') return f;
   const name = shirt || nextShirt(); await step(f.setPrint(await step(printCanvas(name)))); f.shirt = name; f.wear = n => { f.shirt = n; f.setPrint(printCanvas(n)); }; return f;
 }

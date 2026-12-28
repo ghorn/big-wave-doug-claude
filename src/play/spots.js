@@ -14,10 +14,11 @@ export const TOW = { more: 1.2, most: 16, upTo: 17.5, turn: 0.45 };
 export const PRONE = { speed: 0.88 }; // lying down he starts a little slower than the wave
 export const PACE = { limit: 2.05, least: 2.5, tall: 0.6 }; // fastest pace along the shore that a rider can follow, as speed over that of the crest; seconds of wall that make a wave worth going for; how high the crest must still be where it breaks, as a share of the peak's
 
+export const MOST = 7; // waves read at most in one search
 export class Scout {
   constructor(field) { this.use(field); }
   use(field) { // call again after every change of place, size or wind
-    this.f = field; const s = field.s || {}, d = field.def || {}; this.size = ok(d.scale, 2) * ok(s.size, 1); this.period = ok(s.period, ok(d.period, 10)); this.reach = ok(d.reach, 120); this.open = !!field.open; this.guess = Math.sqrt(g * this.size); this.tu = Math.sqrt(this.size / g); this.asked = 0;
+    this.f = field; const s = field.s || {}, d = field.def || {}; this.size = ok(d.scale, 2) * ok(s.size, 1); this.period = ok(s.period, ok(d.period, 10)); this.reach = ok(d.reach, 120); this.open = !!field.open; this.guess = Math.sqrt(g * this.size); this.seen = { waves: 0, tries: 0, wave: false }; this.tu = Math.sqrt(this.size / g); this.asked = 0;
   }
   // A row of n points along x at one z and time. top: highest sheet; otherwise the lowest sheet, with any roof over it.
   row(x0, dx, n, z, t, top) { for (let i = 0; i < n; i++) { points[3 * i] = x0 + dx * i; points[3 * i + 1] = top ? 1e3 : -1e3; points[3 * i + 2] = z; } this.asked += n; this.f.contactMany(points, t, out, n, 0.5, flow); return out; }
@@ -73,11 +74,11 @@ export class Scout {
   // room: seconds this wave gives someone who goes along it as fast as he can. So long, and no longer, the lip stays behind him.
   *plan(t, kind, start, last, { wish = 0, trial = null } = {}) {
     if (this.open || kind === 'wing' || !this.f.wave) return yield* this.flat(t, kind, start);
-    let i = Math.floor(t / this.period) - 1, best = null, small = null, n = 0; const extra = LEAD[start] || 0; while (this.f.wave(i).T < t + (LEAD.most + 1) * this.tu + extra + 0.5 || i <= last) i++;
-    for (; n < 7; n++, i++) { const r = yield* this.read(i); if (!r) continue; r.places = yield* this.best(r, wish); if (!r.places.length) continue; r.room = r.places[0].room; if (r.height < 0.1 * this.size) { small ||= r; continue; } // the small ones between the sets only if there is nothing else
+    const seen = this.seen = { waves: 0, tries: 0, wave: false }; /* how far this search is: waves read, starts ridden, and whether the wave is chosen */ let i = Math.floor(t / this.period) - 1, best = null, small = null, n = 0; const extra = LEAD[start] || 0; while (this.f.wave(i).T < t + (LEAD.most + 1) * this.tu + extra + 0.5 || i <= last) i++;
+    for (; n < MOST; n++, i++) { seen.waves = n; const r = yield* this.read(i); if (!r) continue; r.places = yield* this.best(r, wish); if (!r.places.length) continue; r.room = r.places[0].room; if (r.height < 0.1 * this.size) { small ||= r; continue; } // the small ones between the sets only if there is nothing else
       if (!best || r.room > best.room) best = r; if (r.room > Math.max(PACE.least, 5 * this.tu)) { best = r; break; } }
     best ||= small; if (!best) return yield* this.flat(t, kind, start);
-    const H = this.size, r = best, foil = kind === 'surffoil', lying = start === 'prone', need = C => START.fast * C / Math.cos(START.heading), quick = start === 'tow' && !foil && need(r.C) < TOW.upTo; let P = null, tested = 0;
+    seen.wave = true; const H = this.size, r = best, foil = kind === 'surffoil', lying = start === 'prone', need = C => START.fast * C / Math.cos(START.heading), quick = start === 'tow' && !foil && need(r.C) < TOW.upTo; let P = null, tested = 0;
     for (const q of r.places.slice(0, 24)) { // the places in order of the time they give, each in a few ways; the first that carries him is taken
       if (P && P.good || tested >= TRY.most) break; const { z, dir: s } = q, tb = r.breaks(z);
       for (const [turn, share, early] of lying ? TRY.lying : foil ? TRY.foil : quick ? [[TOW.turn, 0.45, 3.3], ...TRY.board.slice(1)] : TRY.board) {
@@ -86,7 +87,7 @@ export class Scout {
         this.row(x, 0, 1, z, t0, false); const deep = out[CONTACT.depth]; if (out[CONTACT.roof] < 1e9 || flow[1] > 0.5 || deep < 0.5 + 0.1 * H) continue; // never under a lip, in white water or over bare reef
         const C = yield* this.pace(c, z, t0, r.C); yield; const heading = s * turn, speed = quick ? Math.max(START.fast * C / Math.cos(heading), Math.min(TOW.more * need(C), TOW.most)) : Math.min(lying ? PRONE.speed * C : START.fast * C / Math.cos(heading), foil ? START.foil : 1e9);
         const plan = { open: false, wave: r.i, name: r.name, dir: s, t: t0, release: t0 + extra, breaks: tb, room: q.room, lead: tb - t0 - extra, until: Math.max(r.breaks(r.end), t0 + q.room) + 4 * this.tu, crest: C, pace: r.pace || C, hold: r.hold, height, peak: r.peak, end: r.sides[s].end, start: { x, y, z, heading, speed, start }, good: !trial, stood: 0 };
-        if (!trial) { P = plan; break; } const u = yield* trial(plan); tested++; plan.stood = u.stood; plan.kept = u.kept * speed / Math.min(speed, START.fast * C / Math.cos(heading)); /* of the speed the wave needs, not of what the ski gave him on top */ plan.good = u.stood >= TRY.secs - 0.01 && plan.kept >= TRY.kept; const worth = p => Math.min(p.stood, TRY.secs) + p.kept; if (!P || plan.good || worth(plan) > worth(P)) P = plan; if (plan.good || tested >= TRY.most) break;
+        if (!trial) { P = plan; break; } const u = yield* trial(plan); seen.tries = ++tested; plan.stood = u.stood; plan.kept = u.kept * speed / Math.min(speed, START.fast * C / Math.cos(heading)); /* of the speed the wave needs, not of what the ski gave him on top */ plan.good = u.stood >= TRY.secs - 0.01 && plan.kept >= TRY.kept; const worth = p => Math.min(p.stood, TRY.secs) + p.kept; if (!P || plan.good || worth(plan) > worth(P)) P = plan; if (plan.good || tested >= TRY.most) break;
       }
     }
     if (P) P.tested = tested;

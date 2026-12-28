@@ -1,0 +1,81 @@
+// Every wait of both pages: a bar and a line of text that says what is being done and how far it is. The bar shows only what has really happened: bytes that came, files that came, steps that are over. No clock moves it.
+// Two forms of one thing. start: the screen before the first picture, #loading in the page, whose data-steps names its steps and the share of the bar each gets, "code:15 wave:45 ...". wait(): a small strip for later waits,
+// seen only when one lasts longer than 0.3 s, and then for at least 0.6 s. Loaded before the page's own code, so it can count that code coming in. It imports only the numbers of the files.
+import { CODE } from './sizes.js';
+const SOON = 300, LEAST = 600, QUIET = 8000, STAY = 12000, clamp = x => x > 1 ? 1 : x > 0 ? x : 0;
+
+// How far a plan of steps is. Shares are of the whole bar, each step fills its own from 0 to 1. The bar never goes back, and it is full only when finish() says that everything is over.
+export class Plan {
+  constructor(steps) { this.steps = steps.map(([id, share]) => ({ id, share, done: 0 })); this.all = this.steps.reduce((n, s) => n + s.share, 0) || 1; this.over = false; this.top = 0; }
+  at(id, part) { const i = this.steps.findIndex(s => s.id === id); if (i < 0) return this; this.steps[i].done = Math.max(this.steps[i].done, clamp(part)); for (let k = 0; k < i; k++) this.steps[k].done = 1; return this; } // a step has begun: those before it are over
+  finish() { this.over = true; return this; }
+  get part() { return this.over ? 1 : this.top = Math.max(this.top, Math.min(0.99, this.steps.reduce((n, s) => n + s.share * s.done, 0) / this.all)); }
+}
+const thousands = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ',');
+export const kB = (done, all) => all ? `${thousands(Math.min(done, all) / 1000)} of ${thousands(all / 1000)} kB` : `${thousands(done / 1000)} kB`;
+
+const page = typeof document !== 'undefined', el = (tag, o = {}, ...kids) => { const n = Object.assign(document.createElement(tag), o); n.append(...kids); return n; };
+// The next picture with the new text in it, before work that holds the page up. A hidden page draws none, so not for long.
+export const shown = () => new Promise(ok => { let gone = false; const go = () => { if (!gone) { gone = true; ok(); } }; requestAnimationFrame(() => setTimeout(go)); setTimeout(go, 120); });
+
+// box: an element with a text, a bar and a note in it. For a strip box is null: it is put into the page when it is needed.
+class Wait {
+  constructor(steps, box, text = '') { this.plan = new Plan(steps); this.box = box; this.text = text; this.note = ''; this.again = null; this.last = page ? performance.now() : 0; this.fetching = false; this.open = true; this.id = steps[0]?.[0]; }
+  // part: 0 to 1 of step id; or done and all, any two numbers.
+  at(id, part, text) { if (!this.open) return this; this.plan.at(id, part); if (text) this.text = text; this.last = performance.now(); this.note = ''; this.fetching = false; this.show(); return this; }
+  bytes(id, what, done, all) { this.at(id, all ? done / all : 0, `${what}, ${kB(done, all)}`); this.fetching = true; return this; }
+  // Says what comes next and lets it be drawn: for work during which the page cannot draw.
+  async begin(id, text) { this.at(id, 0, text); await shown(); return this; }
+  // Does work({ tick, signal }), and when it fails says so and does it again when asked, or as soon as the line is back. what: for "could not be fetched".
+  // A strip that failed goes by itself after a while, or when stop() is called: then trying() throws and the caller does without.
+  async trying(id, what, work, { text = `Fetching ${what}`, then } = {}) { // then: what is said once every byte is here and is being made into something
+    for (;;) { const stop = new AbortController(); let retry; const asked = new Promise((ok, no) => { retry = ok; this.quit = () => no(new Error('given up')); }); asked.catch(() => {}); this.again = () => { stop.abort(); retry(); }; this.at(id, 0, text); this.fetching = true;
+      try { const r = await work({ tick: (n, all) => stop.signal.aborted || (then && all && n >= all ? this.at(id, 1, then) : this.bytes(id, text, n, all)), signal: stop.signal }); this.again = null; this.at(id, 1); return r; }
+      catch (e) { if (!stop.signal.aborted) { stop.abort(); /* the files that came with it */ console.info(what + ' did not come: ' + e.message); this.fetching = false; this.failed(`${what[0].toUpperCase()}${what.slice(1)} could not be fetched. ${navigator.onLine ? /HTTP \d+/.test(e.message) ? `The server answered ${/HTTP (\d+)/.exec(e.message)[1]}` : 'The connection broke off' : 'You are offline'}`); addEventListener('online', this.again, { once: true }); const gone = this.box ? 0 : setTimeout(this.quit, STAY); try { await asked; } finally { clearTimeout(gone); removeEventListener('online', this.again); } } this.bad = false; } }
+  }
+  stop() { this.finish(); this.quit?.(); }
+  failed(text) { this.bad = true; this.text = text; this.note = ''; this.show(); }
+  finish() { if (!this.open) return; this.plan.finish(); this.again = null; this.bad = false; this.note = ''; this.show(); this.open = false; close(this); }
+  // Nothing has come for a while: said, with a way to ask again. The bar stays where it is.
+  look(now) { if (!this.fetching || !this.open || this.bad) return; const s = now - this.last; if (s > QUIET) { this.note = navigator.onLine ? `Nothing has come for ${Math.round(s / 1000)} s` : 'You are offline'; this.show(); } }
+  show() { if (this.box) draw(this.box, this); else strip.show(); }
+}
+function draw(box, w) {
+  const part = w.plan.part, p = Math.floor(100 * part + 1e-9), [text, bar, foot] = box.parts ||= fill(box); if (text.textContent !== w.text) text.textContent = w.text; box.classList.toggle('bad', !!w.bad);
+  bar.setAttribute('aria-valuenow', p); bar.setAttribute('aria-valuetext', `${p}%. ${w.text}`); bar.firstElementChild.style.transform = `scaleX(${part.toFixed(4)})`; const [note, much, again] = foot.children; if (note.textContent !== w.note) note.textContent = w.note; much.textContent = p + '%'; again.hidden = !(w.again && (w.bad || w.note)); again.onclick = () => w.again?.();
+}
+function fill(box) {
+  const text = el('p', { className: 'what' }), bar = el('div', { className: 'bar' }, el('i')), much = el('b'), again = el('button', { type: 'button', textContent: 'Try again', hidden: true }), foot = el('div', { className: 'foot' }, el('span'), much, again);
+  text.setAttribute('role', 'status'); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Loading'); bar.setAttribute('aria-valuemin', 0); bar.setAttribute('aria-valuemax', 100); much.setAttribute('aria-hidden', true); box.replaceChildren(el('div', { className: 'in' }, text, bar, foot)); return [text, bar, foot];
+}
+// The strip: one at a time, the oldest wait that is still going on. One that failed gives way to one that is at work.
+const strip = { list: [], box: null, since: 0, timer: 0,
+  show() { const now = performance.now(), w = strip.list.find(w => !w.bad && now - w.born >= SOON) || strip.list.find(w => w.bad); if (!w || start?.open) return; if (!strip.box) { strip.box = el('div', { className: 'loading strip' }); document.body.append(strip.box); } if (strip.box.hidden || !strip.since) { strip.box.hidden = false; strip.since = now; } clearTimeout(strip.timer); strip.now = w; draw(strip.box, w); },
+  gone(w) { strip.list = strip.list.filter(x => x !== w); if (strip.now !== w) return; strip.now = null; clearTimeout(strip.timer); strip.timer = setTimeout(() => { if (strip.list.length) strip.show(); if (!strip.now) { strip.box.hidden = true; strip.since = 0; } }, Math.max(0, LEAST - (performance.now() - strip.since))); } };
+const close = w => { if (w.box) { w.box.hidden = true; if (strip.list.length) strip.show(); } else strip.gone(w); };
+// A wait after the first picture. steps: as in data-steps, one step called 'it' if there are none.
+export function wait(text, steps = [['it', 1]]) { const w = new Wait(steps, null, text); w.born = performance.now(); strip.list.push(w); setTimeout(() => { if (w.open) strip.show(); }, SOON); return w; }
+
+// For a wait of a single step, over when promise p is: during('Fetching the credits', fetch(...)). Returns p.
+export const during = (text, p) => { const w = wait(text), over = () => w.finish(); p.then(over, over); return p; };
+
+// Work that holds the page up, so that no strip could come while it goes on: it has to be drawn before. Whether it will be long is known from what the same kind of work took on this device the last time (or cost() told, from the start).
+// jobs: [[text, function], ...], done in turn, with a picture between them. Where it is quick they are all done at once, before this returns, and nothing is shown. still(on): stop and go on drawing meanwhile. off(): true to leave the rest undone.
+const costs = {}; export const cost = (kind, ms) => { costs[kind] = ms; };
+export function held(kind, jobs, { still = () => {}, off = () => false } = {}) {
+  let spent = 0; const run = f => { const t = performance.now(); try { f(); } finally { spent += performance.now() - t; } }, long = costs[kind] > SOON; if (!long) { for (const [, f] of jobs) run(f); costs[kind] = spent; return Promise.resolve(); }
+  const w = wait(jobs[0][0], jobs.map((_, i) => [i, 1])); w.born = -1e9; return (async () => { still(true); try { for (const [i, [text, f]] of jobs.entries()) { await w.begin(i, text); if (off()) return; run(f); } costs[kind] = spent; } finally { still(false); w.finish(); } })();
+}
+
+// ---- the first screen ----
+const box = page && document.getElementById('loading'), stepsOf = b => (b.dataset.steps || 'code:1').split(' ').map(s => s.split(':')).map(([id, n]) => [id, +n]);
+export const start = box ? new Wait(stepsOf(box), box, 'Fetching the game') : null;
+if (start) {
+  // The code itself: how many of its files are here. Counted as the browser reports them, so also when they come from its own store.
+  const main = box.dataset.page, all = CODE[main] || 0, got = new Set(), see = list => { for (const e of list) if (/\/src\/.*\.js$/.test(new URL(e.name).pathname) && !/\/(loading|sizes|whole)\.js$/.test(new URL(e.name).pathname)) got.add(e.name); if (start.id === 'code' && !start.coded) { start.at('code', all ? got.size / all : 0, `Fetching the game, ${all ? `${Math.min(got.size, all)} of ${all}` : got.size} files`); start.fetching = true; } };
+  start.again = () => location.reload(); const watch = new PerformanceObserver(l => see(l.getEntries())); watch.observe({ type: 'resource', buffered: true }); see(performance.getEntriesByType('resource'));
+  start.code = () => { start.coded = true; start.again = null; watch.disconnect(); return start.at('code', 1); }; // called by the page's code, once it runs
+  start.lost = () => { start.coded = start.missing = true; watch.disconnect(); start.again = () => location.reload(); start.failed(`The game could not be fetched. ${navigator.onLine ? 'A part of it did not come' : 'You are offline'}`); };
+  for (const s of document.querySelectorAll('script[type=module]')) s.addEventListener('error', () => start.lost()); addEventListener('online', () => { if (start.missing) start.again(); });
+}
+if (page) setInterval(() => { const now = performance.now(); if (start?.open) start.look(now); for (const w of strip.list) w.look(now); }, 1000);

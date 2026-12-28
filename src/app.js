@@ -1,4 +1,4 @@
-import { createHour } from './hour.js';
+import { createHour } from './hour.js'; import { start as opening, wait, during } from './loading.js';
 import { loadAtlas } from './atlas.js'; import { loadFloor } from './floor.js'; import { loadCoast } from './coast.js'; import { WaveEngine } from './engine.js'; import { BREAKS } from './breaks.js'; import { KINDS, swellName } from './kinds.js';
 import { CAMERAS, cameraAt, focusWave, pullBack } from './cameras.js'; import { OPEN } from './places.js'; import { SEACAMS, place } from './seacam.js'; import { edgeZ } from './edge.js'; import { createGraphics } from './graphics.js'; import { COLS, LM } from './layout.js';
 import { fresh, parting, toGame } from './nav.js';
@@ -20,29 +20,29 @@ const KEY = 'wave-lab:view', saved = (() => { try { return location.search ? {} 
 const state = { key: pick(PLACES, q.get('break'), saved.key) || 'pipeline', cam: pick({ ...CAMERAS, ...SEACAMS }, q.get('cam'), saved.cam) || 'follow', t: 0, focus: undefined, playing: !q.has('paused') && !matchMedia('(prefers-reduced-motion: reduce)').matches, speed: num('speed', 1), orbit: { yaw: num('yaw', 0), pitch: num('pitch', 0), zoom: num('zoom', 1) }, set: {}, tab: 'swell' };
 if (!camsOf(state.key)[state.cam]) state.cam = Object.keys(camsOf(state.key))[0];
 const wave = window.wave = { frames: 0, state, view: (F, cam, t, focus, orbit) => { const m = cam === 'look' ? wave.map.viewFrom(F, t, orbit, focus) : cameraAt(F, cam, t, orbit, focus), C = $('gl'); m.fov = fitFov(m.fov, C.clientWidth / C.clientHeight); wave.engine.focusZ = m.focus; return m; } };
-const fail = e => { console.error(e); $('fail').hidden = false; $('failText').textContent = `The wave stopped. ${e.message}`; $('loading').hidden = true; };
+const fail = e => { console.error(e); $('fail').hidden = false; $('failText').textContent = `The wave stopped. ${e.message}`; opening?.finish(); };
 $('reload').onclick = () => location.reload(); toGame($('toPlay')); parting(() => { if (wave.engine) save(); }, () => wave.engine?.gl);
 try { await start(); } catch (e) { fail(e); }
 
-fresh($('update'), save);
+fresh($('update'), save, () => wait('Opening the new version'));
 
 function save() { if (!location.search) try { localStorage.setItem(KEY, JSON.stringify({ key: state.key, cam: state.cam, set: state.set, map: wave.map?.prefs || saved.map })); } catch { /* private browsing */ } }
 
 async function start() {
-  const atlas = await (window.WAVE_ATLAS ? window.WAVE_ATLAS() : loadAtlas()), mobile = matchMedia('(pointer: coarse)').matches, C = $('gl');
+  opening.code(); const atlas = await (window.WAVE_ATLAS ? window.WAVE_ATLAS() : opening.trying('wave', 'the wave', o => loadAtlas(undefined, o), { then: 'Unpacking the wave' })), mobile = matchMedia('(pointer: coarse)').matches, C = $('gl');
   // iOS drops the graphics context of apps left in the background, and may do so before the first frame. Reloading is quick because the site is cached.
   // Lost again within a minute of coming back, the memory is short: the next start is on low and says so, and after a third loss the page waits for a tap.
   const LOST = 'wave-lab:lost', losses = n => { try { if (n === undefined) return +sessionStorage.getItem(LOST) || 0; sessionStorage.setItem(LOST, n); } catch { /* private browsing */ } return n || 0; }, tight = losses() > 1, graphics = wave.graphics = createGraphics({ canvas: $('gl'), usual: mobile ? 'medium' : 'high', low: tight, q }); let lost = 0; setTimeout(() => losses(0), 6e4);
   C.addEventListener('webglcontextlost', e => { e.preventDefault(); wave.hold = true; lost = losses(losses() + 1); if (wave.engine) save(); fail(new Error('iOS took the graphics memory back.')); }); C.addEventListener('webglcontextrestored', () => { if (lost < 3) location.reload(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (wave.engine) save(); } else if (lost || wave.engine?.gl.isContextLost()) location.reload(); }); // no engine yet: nothing new to save
-  const engine = wave.engine = new WaveEngine($('gl'), atlas, { break: state.key, ...graphics.start() }); graphics.attach(engine); if (!q.has('bare')) Promise.all([import('./life/crowd.js'), import('./life/depths.js')]).then(([a, b]) => engine.extras.push(wave.crowd = new a.Crowd(), wave.depths = new b.Depths())).catch(e => console.warn('nobody about', e)); /* people, craft and what drifts under water; the wave does without them */ if (tight) graphics.notice('The device took back the graphics memory twice, so this time the page starts on low. Your own graphics settings are kept.');
+  await opening.begin('build', 'Building the wave'); const engine = wave.engine = new WaveEngine($('gl'), atlas, { break: state.key, ...graphics.start() }); graphics.attach(engine); if (!q.has('bare')) Promise.all([import('./life/crowd.js'), import('./life/depths.js')]).then(([a, b]) => engine.extras.push(wave.crowd = new a.Crowd(), wave.depths = new b.Depths())).catch(e => console.warn('nobody about', e)); /* people, craft and what drifts under water; the wave does without them */ if (tight) graphics.notice('The device took back the graphics memory twice, so this time the page starts on low. Your own graphics settings are kept.');
   let F = engine.field; wave.atlas = atlas; let floorAt = Infinity;
   for (const [k, , lo, hi] of slidersOf(state.key)) { const v = q.has(k) ? num(k) : saved.set?.[k]; if (Number.isFinite(v)) state.set[k] = Math.min(hi, Math.max(lo, v)); }
   if (KINDS[state.key]?.kinds.some(k => k.key === q.get('kind'))) state.set.kind = q.get('kind'); // every wave of one kind, for looking at it
   if (q.has('lull')) state.set.lull = Math.max(0, +q.get('lull') || 0); // ?lull=0: the waves as chance has them, however long the wait
   const watch = (i, lead = 1.5) => { if (F.open) { state.focus = 0; state.t = Math.max(0, F.front(0, 0, 60) - 45); return; } const w = F.wave(i); state.focus = i; state.t = w.T - lead * w.tu; }, firstWave = () => watch(1 + Math.round(F.def.setSize / 2), 1.2), focus = () => focusWave(F, state.t, state.focus).w; wave.focusIndex = () => focus().i; wave.focusOf = (t, i) => focusWave(F, t, i).w.i;
   // The land behind the break: one file per break, fetched when that break is first shown and the seafloor is in.
-  const lands = {}, land = async k => { if (lands[k] || !engine.floorData || !BREAKS[k]) return; lands[k] = true; try { engine.addCoast(await (window.WAVE_COAST ? window.WAVE_COAST(k) : loadCoast(k))); } catch (e) { lands[k] = false; console.warn('no coast', e); } };
+  const LAND = [['it', 80], ['laid', 20]]; let landJob = null; const lands = {}, land = async k => { if (landJob?.key !== k) { landJob?.stop(); landJob = null; } if (lands[k] || !engine.floorData || !BREAKS[k]) return; lands[k] = true; try { const w = landJob = wait('Fetching the land', LAND); w.key = k; try { engine.addCoast(await (window.WAVE_COAST ? window.WAVE_COAST(k) : w.trying('it', 'the land', o => loadCoast(k, undefined, undefined, o), { then: 'Laying out the land' }))); } finally { w.finish(); } } catch (e) { lands[k] = false; console.warn('no coast', e); } };
   const apply = () => { engine.setBreak(state.key, state.set); F = engine.field; land(state.key); if (q.has('sun') && engine.skyOver?.key !== state.key) engine.setSky({ sunEl: num('sun'), key: state.key }); };
   const labels = () => {
     $('name').textContent = F.def.name; $('place').textContent = F.def.place;
@@ -67,7 +67,7 @@ async function start() {
   $('play').onclick = toggle; $('prev').onclick = () => step(-1); $('nextw').onclick = () => step(1); $('speed').onclick = () => { state.speed = { 1: 0.5, 0.5: 0.25, 0.25: 0.1 }[state.speed] || 1; labels(); };
   const panel = on => { $('panel').hidden = !on; $('tune').setAttribute('aria-expanded', on); }; $('tune').onclick = () => panel($('panel').hidden); $('closePanel').onclick = () => { panel(false); $('tune').focus(); };
   // Debug views and visible wind (src/views.js): fetched when the tab is first opened, or at the start if the wind was left on or the link asks for a view.
-  const debug = () => wave.debugPane ||= import('./views.js').then(m => m.debugPane(wave, $('pane-debug'), $('readout'), q)).catch(e => { wave.debugPane = null; console.warn('no debug views', e); });
+  const debug = () => wave.debugPane ||= during('Fetching the debug views', import('./views.js')).then(m => m.debugPane(wave, $('pane-debug'), $('readout'), q)).catch(e => { wave.debugPane = null; console.warn('no debug views', e); });
   const tab = k => { state.tab = k; for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === k); for (const p of document.querySelectorAll('[data-pane]')) p.hidden = p.dataset.pane !== k; if (k === 'debug') debug(); };
   for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => tab(b.dataset.tab);
   $('debug').onchange = e => { engine.paint = +e.target.value; }; createHour(engine).panel($('hour')); graphics.panel($('graphics'));
@@ -85,7 +85,7 @@ async function start() {
   if (q.has('panel')) { panel(true); tab(q.get('panel') || 'swell'); } if (q.has('bare')) for (const e of document.querySelectorAll('header,footer')) e.style.display = 'none'; if (q.has('z')) $('probeZ').value = num('z');
 
   if (q.has('views') || q.has('air') || !location.search && localStorage.getItem('wave-lab:air')) await debug();
-  const frame = wave.frame = t => { engine.resize(C.clientWidth, C.clientHeight, graphics.dpr); { const w = focusWave(F, t, state.focus).w, name = F.open ? airNow(F, t) : w.name; state.focus = w.i; if ($('kind').textContent !== name) $('kind').textContent = name; } engine.render(t, wave.cam = wave.view(F, state.cam, t, state.focus, state.orbit)); if (!wave.frames++) $('loading').hidden = true; if (q.has('hold') && wave.frames >= 2 && wave.frames > floorAt) wave.hold = true; };
+  const frame = wave.frame = t => { engine.resize(C.clientWidth, C.clientHeight, graphics.dpr); { const w = focusWave(F, t, state.focus).w, name = F.open ? airNow(F, t) : w.name; state.focus = w.i; if ($('kind').textContent !== name) $('kind').textContent = name; } engine.render(t, wave.cam = wave.view(F, state.cam, t, state.focus, state.orbit)); if (!wave.frames++) opening.finish(); if (q.has('hold') && wave.frames >= 2 && wave.frames > floorAt) wave.hold = true; };
   let last = performance.now(), gaps = [], cpu = [], gpu = [], ui = 0; engine.onGpu = v => { gpu.push(v); if (gpu.length > 120) gpu.shift(); };
   const loop = now => {
     requestAnimationFrame(loop); if (!graphics.due(now)) return; const gap = now - last; last = now; if (wave.hold || engine.gl.isContextLost()) return; // asked for first, so no error below can stop the wave for good
@@ -97,11 +97,11 @@ async function start() {
   };
   requestAnimationFrame(loop);
   // The seafloor follows once the wave is on screen. Without it (an old cache, a lost connection) the bottom stays level and everything else works.
-  requestAnimationFrame(() => setTimeout(async () => { try { const floor = await (window.WAVE_FLOOR ? window.WAVE_FLOOR() : loadFloor()); if (engine.gl.isContextLost()) return; /* the page was left meanwhile */ engine.setFloor(floor); } catch (e) { console.warn('no seafloor', e); } await land(state.key); floorAt = wave.frames; }));
+  requestAnimationFrame(() => setTimeout(async () => { try { const w = wait('Fetching the sea bed', LAND), floor = await (window.WAVE_FLOOR ? window.WAVE_FLOOR() : w.trying('it', 'the sea bed', o => loadFloor(undefined, o), { then: 'Laying out the sea bed' })).finally(() => w.finish()); if (engine.gl.isContextLost()) return; /* the page was left meanwhile */ engine.setFloor(floor); } catch (e) { console.warn('no seafloor', e); } await land(state.key); floorAt = wave.frames; }));
   // The map (src/minimap.js) loads after the first frame too. ?map=0 leaves it out, ?map=large opens it.
   if (q.get('map') !== '0') requestAnimationFrame(() => setTimeout(async () => { try { const { MiniMap } = await import('./minimap.js'); wave.map = new MiniMap(wave, { host: document.querySelector('header'), panel: $('pane-swell'), prefs: saved.map || {}, go: { look: () => pickCam('look'), save } }); if (q.get('map') === 'large') wave.map.show(true); } catch (e) { console.warn('no map', e); } }));
   wave.benchmark = async o => { const was = engine.quiet; engine.quiet = true; try { return await (await import('./bench.js')).benchmark(wave, o); } finally { engine.quiet = was; } }; // quiet: no debug views, no wind streaks
-  const measure = wave.measure = async o => { const { runLab } = await import('./lab.js'); panel(false); engine.quiet = true; try { await runLab(wave, o); } finally { engine.quiet = false; } graphics.apply(); gaps = []; labels(); }; $('bench').onclick = () => measure(); $('benchGame').onclick = () => location.assign('play.html?bench=short'); $('longtest').onclick = () => measure({ long: 4 }); if (q.has('bench')) measure({ seconds: num('bench', 3.5) || 3.5 });
+  const measure = wave.measure = async o => { const { runLab } = await during('Fetching the measurement', import('./lab.js')); panel(false); engine.quiet = true; try { await runLab(wave, o); } finally { engine.quiet = false; } graphics.apply(); gaps = []; labels(); }; $('bench').onclick = () => measure(); $('benchGame').onclick = () => location.assign('play.html?bench=short'); $('longtest').onclick = () => measure({ long: 4 }); if (q.has('bench')) measure({ seconds: num('bench', 3.5) || 3.5 });
 }
 // Wind where the viewer is, twice a second, in words for under the name.
 function airNow(F, t) { const v = F.local(...place(F, state.cam, t), Math.round(t * 2) / 2); return `${v.toFixed(1)} m/s · ${Math.round(v * KT)} kt here now`; }

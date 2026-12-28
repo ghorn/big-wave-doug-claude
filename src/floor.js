@@ -1,7 +1,7 @@
 // The seafloor and rocks: depth, normal, material and solid ground at any (x, z).
 // Same axes as the wave: +x shoreward, +y up, +z right facing shore, y = 0 is still water. Where the data comes from: docs/FLOOR.md.
 // The wave does not feel this floor. src/floor.glsl.js reads the same arrays on the GPU.
-import { gunzip } from './atlas.js';
+import { gunzip } from './atlas.js'; import { pull, together } from './pull.js';
 
 // Where the break sits on its map. at: map position (x, z) of the wave's origin. turn: degrees the wave's axes are turned on the map, + from +x toward +z,
 // which is clockwise on a compass. tide: still water above the map's zero, metres (mean sea level, but lowest tide at Nazaré).
@@ -34,10 +34,10 @@ export function decodeFloor(info, buffer) {
   if (p !== b.length) throw new Error('seafloor size mismatch');
   return { info, breaks, tiles: {} };
 }
-export async function loadFloor(base = new URL('../data/', import.meta.url)) {
-  const get = async f => { const r = await fetch(new URL(f, base)); if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); return r; };
-  const [a, b] = await Promise.all([get('floor.json').then(r => r.json()), get('floor.bin.gz').then(r => r.arrayBuffer())]);
-  return decodeFloor(a, await gunzip(b));
+export async function loadFloor(base = new URL('../data/', import.meta.url), { tick, signal } = {}) {
+  const names = ['floor.json', 'floor.bin.gz'], of = tick && together(names, tick);
+  const [a, b] = await Promise.all(names.map(f => pull(new URL(f, base), { tick: of?.(f), signal })));
+  return decodeFloor(JSON.parse(new TextDecoder().decode(a)), await gunzip(b));
 }
 
 // Invented relief finer than a map cell: two TILE x TILE metre patterns that repeat, each mean 0 and rms 1, multiplied by the map's detail strength.

@@ -16,6 +16,8 @@ export const CHARTS = {
     names: [[365, -132, 'Sail Rock', 'rock'], [560, -520, 'Pillar Point', 'land']] },
   jaws: { small: [-200, 820, -420, 520], large: [-300, 1070, -600, 680], tides: [-0.34, 0.35], levels: [2, 5, 10, 15, 20, 25, 30, 35, 40], few: [10, 20, 30], credit: 'USACE, NOAA NCEI',
     names: [[850, 90, "Pe\u02bbahi", 'land']] },
+  waimea: { small: [-270, 650, -330, 480], large: [-560, 660, -530, 730], tides: [-0.28, 0.31], levels: [1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20], few: [5, 10, 20], credit: 'USACE',
+    names: [[590, 210, 'Waimea Bay', 'land']] },
   steamer: { small: [-250, 420, -230, 400], large: [-500, 600, -390, 580], tides: [-0.86, 0.76], levels: [1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16], few: [3, 5, 10], credit: 'USGS, USACE',
     names: [[235, -120, 'Lighthouse Point', 'land'], [15, -193, 'Seal Rock', 'rock'], [560, 420, "Cowell's", 'water']] },
   nazare: { small: [-420, 1090, -760, 500], large: [-860, 1100, -960, 1160], tides: [0.4, 3.6], levels: [2, 5, 10, 15, 20, 25, 30, 50, 75, 100, 125, 150], few: [10, 20, 50, 100], credit: 'EMODnet Bathymetry 2024 (CC BY 4.0), Direção-Geral do Território (CC BY)',

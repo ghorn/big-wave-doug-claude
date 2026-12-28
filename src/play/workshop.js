@@ -1,7 +1,7 @@
 // The gear workshop: board, foil and wing in other sizes, for whoever wants it. A page for the setup, { label, build(element), done() }. Sizes stay within what is sold (docs/WORKSHOP.md). What a size does is not claimed: each time a slider is let go our own ride is ridden with it on flat water or a plain slope (trial.js, beside the page, so that no frame waits for it), and the page shows what came out, beside the same for the usual gear.
 //   const shop = createWorkshop({ kind: () => 'wing', set: () => 'easy', saved, changed: kept => {} })     saved: what the last changed() was given
 //   shop.gear('wing', 'easy')     for createRide: the plain name while nothing was changed, else { set, board, foil, wing }. set may be such an object itself: the sizes are then laid over it
-// Sizes are kept by kind, for surfboards by board: who shortens the shortboard has not shortened the gun.
+// Sizes are kept by set: who shortens the shortboard has not shortened the gun, nor made the small foil large. Before the foils could be chosen they were kept by kind: such sizes go to the big foil, with which newcomers rode.
 import { gearFor, Hull, beamAt } from './parts.js'; import { nameOf } from './rack.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)); const mix = (a, b, f) => a + (b - a) * f;
 const FOOT = [['l75'], ['l95'], ['l130'], ['l160']].map(([k]) => { const b = gearFor('wing', { board: k }).board; return { ...b, litres: litresOf(b, false) }; }); // the ride's own foil boards; between them a size is in between
@@ -17,7 +17,7 @@ export const SLIDERS = {
   wing: [{ key: 'square', name: 'Wing', unit: 'm²', from: 3, to: 7, by: 0.5, get: g => g.wing.area, put: (g, v) => { g.wing = { area: v, span: 1.55 * Math.sqrt(v), mass: 0.4 * v + 0.7 }; }, says: 'Larger flies in less wind. Smaller is lighter in the hands.' }, cm2, wide, { key: 'litres', name: 'Board', unit: 'l', from: 70, to: 160, by: 5, get: g => litresOf(g.board, false), put: (g, v) => { g.board = boardOf(v); }, says: 'More litres carry him while he waits. Fewer lift off sooner.' }],
 };
 function area(b) { return litresOf({ ...b, thick: 1 }, true) / 1000; } // of the bottom, weighed as the thickness runs
-export const slot = (kind, set) => kind === 'surf' ? called(set) : kind, called = set => typeof set === 'string' ? set : set.set || '';
+export const slot = (kind, set) => kind === 'surf' ? called(set) : `${kind} ${called(set)}`, called = set => typeof set === 'string' ? set : set.set || '';
 const edge = (v, g) => typeof v === 'function' ? v(g) : v, near = (s, a, b) => Math.abs(a - b) < s.by / 2;
 // The parts of a set with some sizes changed. sizes: { square: 5, area: 1200 }, in what the sliders show.
 export function partsOf(kind, set, sizes = {}) { const g = gearFor(kind, set), P = { board: { ...g.board }, foil: g.foil && { ...g.foil }, wing: g.wing && { ...g.wing } }; for (const s of SLIDERS[kind]) if (Number.isFinite(sizes[s.key])) s.put(P, clamp(sizes[s.key], edge(s.from, P), edge(s.to, P))); return P; }
@@ -32,7 +32,7 @@ export function outline(P) { const o = {}, b = P.board, n = 40, up = [], dn = []
 const NS = 'http://www.w3.org/2000/svg', svg = (tag, o = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(o)) e.setAttribute(k, v); e.append(...kids); return e; }, el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 export const SHOPS = ['Change the gear', 'Shape this board']; // the page's name, by what is changed
 export function createWorkshop({ kind, set, saved = {}, changed = () => {}, note = () => '', tell = s => s }) {
-  const kept = structuredClone(saved || {}), usual = new Map(); let live = null, job = 0, wait = 0, hand = null;
+  const kept = structuredClone(saved || {}); for (const k of ['surffoil', 'wing']) if (kept[k]) { kept[slot(k, 'easy')] ??= kept[k]; delete kept[k]; } const usual = new Map(); let live = null, job = 0, wait = 0, hand = null;
   const at = () => slot(kind(), set()), stop = () => { clearTimeout(wait); job++; hand?.postMessage(null); }, sizes = () => kept[at()] || {}, quit = () => { hand?.terminate(); hand = null; };
   // The trial goes on beside the page. No worker, no figures: never on the page's own time.
   const begin = (gear, end) => { stop(); const mine = job, none = () => { if (mine === job && live) { live.told.removeAttribute('aria-busy'); live.told.textContent = 'It could not be measured here.'; } quit(); };

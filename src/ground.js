@@ -10,6 +10,7 @@ export const GROUNDS = {
   pipeline: { x: [[20, 211, 3.5]], z: [[-380, 449, 5]], wet: 1.3, green: [204, 4.5] },
   mavericks: { x: [[177, 307, 6], [309, 487, 1.5], [491, 673, 5]], z: [[-598, -395, 6], [-389, -211, 9], [-205, -41, 1.5], [-35, 235, 9]], wet: 2.2, green: [-1e4, 17] },
   jaws: { x: [[-60, 140, 8], [148, 404, 3], [412, 640, 6]], z: [[-440, -148, 6], [-142, 398, 3], [404, 580, 6]], wet: 3, green: [-1e4, 9], dry: 0.1 },
+  waimea: { x: [[88, 172, 6], [176, 560, 3], [566, 644, 6]], z: [[-560, -176, 8], [-170, 40, 3], [46, 316, 9], [320, 716, 4]], wet: 3, green: [-1e4, 6], dry: 0.2 },
   steamer: { x: [[-60, 64, 4], [66, 430, 2], [434, 680, 4]], z: [[-400, -204, 4], [-200, 248, 2], [252, 592, 5]], wet: 1.1, green: [-1e4, 5], beds: [0.55, 7.6, 0.3, 1.5] },
   nazare: { x: [[570, 765, 7], [771, 1000, 3], [1010, 1100, 10]], z: [[-1000, 90, 10], [99, 420, 3]], wet: 3, green: [-1e4, 9] },
 };
@@ -76,6 +77,15 @@ function onTheCliff(g) {
     out.push(['box', x, z, y + 0.42, y + 1.0, 2.55, 0.92, 0, c], ['box', x + (up ? -0.45 : 0.35), z, y + 1.0, y + 1.5, up ? 0.85 : 1.65, 0.80, 0.12, glass], ['box', x + (up ? -0.45 : 0.35), z, y + 1.5, y + 1.6, up ? 0.8 : 1.6, 0.78, 0, c]); for (const a of [-1.6, 1.6]) for (const b of [-0.85, 0.85]) out.push(['box', x + a, z + b, y - 0.05, y + 0.68, 0.34, 0.12, 0, tyre]); }
   return out;
 }
+// Waimea Bay on a big day: people on top of the beach, and others at the rail of the road that climbs round the south side of the bay; the tower of the mission above the road on the point. The road, the beach and the level ground under the tower are the survey's; sizes, colours and who stands where are by eye, the same every time.
+function roundTheBay(g) {
+  const out = [], h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const rim = z => { let x = 470; while (x < 660 && (g(x, z) < 17 || g(x + 3, z) - g(x, z) > 0.6)) x++; return x; }, back = z => Math.max(rim(z - 1.5), rim(z), rim(z + 1.5)), top = z => { let x = 560; while (x < 640 && g(x, z) < 4) x++; return x; };
+  for (let i = 0; i < 34; i++) { const z = 60 + 290 * h(i >> 1, 1) + 1.4 * (i & 1), x = top(z) + 1 + 14 * h(i, 3) ** 2; out.push(...person(x, g(x, z), z, i, h)); }
+  for (let i = 0; i < 30; i++) { const z = 425 + 90 * h(i >> 2, 21) + 2.4 * (i & 3) + h(i, 2), x = back(z) + 0.8 + 0.9 * h(i, 3); if (Math.abs(z - 497) > 11) out.push(...person(x, g(x, z), z, i + 40, h)); } // nobody in front of the camera that stands there
+  { const x = 497, z = -138, y = g(x, z), wall = [0.42, 0.38, 0.30], roof = [0.16, 0.10, 0.075]; out.push(['box', x, z, y - 1, y + 19, 3.4, 3.4, 0, wall], ['box', x, z, y + 19, y + 19.8, 3.8, 3.8, 0, [0.34, 0.31, 0.25]], ['box', x, z, y + 19.8, y + 22.5, 3.0, 3.0, 2.9, roof], ['box', x + 0.5, z - 11, y - 1.5, y + 4.6, 5, 7.5, 0, wall], ['box', x + 0.5, z - 11, y + 4.6, y + 7.4, 5.5, 7.9, 5.2, roof]); }
+  return out;
+}
 // What stands along the edge of the cliff at Steamer Lane: a pipe railing, a flight of concrete steps down to the water, and people who watch, at rest. Placed by eye along the surveyed edge; the same ones every time.
 function alongCliff(g) {
   const out = [], pipe = [0.20, 0.19, 0.17], stone = [0.30, 0.28, 0.25], edge = z => { let x = 60; while (g(x, z) < 7.8 && x < 480) x++; return x + 2.5; }, h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -89,7 +99,7 @@ function alongCliff(g) {
   return out;
 }
 const PROPS = {
-  jaws: onTheCliff,
+  jaws: onTheCliff, waimea: roundTheBay,
   // Steamer Lane: the small brick lighthouse on the point. Its place is from the 2010 lidar, good to 2 m; its sizes are estimated from its height, given as 39 ft.
   steamer: g => { const x = 138, z = -107, y = g(x, z), brick = [0.17, 0.088, 0.062], tile = [0.105, 0.080, 0.066], white = [0.62, 0.62, 0.59]; return [['box', x, z, y - 1, y + 3.3, 4.6, 4.2, 0, brick], ['box', x, z, y + 3.3, y + 3.6, 5.1, 4.7, 0, white], ['box', x, z, y + 3.6, y + 5.3, 1.9, 1.9, 3.2, tile], ['box', x, z, y + 3.6, y + 8.4, 1.75, 1.75, 0, brick], ['box', x, z, y + 8.4, y + 8.8, 2.25, 2.25, 0, white], ['tube', x, z, y + 8.8, y + 10.7, 1.15, 1.15, white], ['tube', x, z, y + 10.7, y + 11.9, 1.4, 0.1, [0.05, 0.055, 0.06]], ...alongCliff(g)]; },
   nazare: g => { const x = 902, z = 284, y = g(x, z) - 3, top = y + 13, wall = [0.40, 0.33, 0.23]; return [['box', x, z, y, top, 17, 12, 1.2, wall], ['box', x, z, top, top + 1.1, 16.4, 11.4, 0, wall], ['tube', x - 15, z - 10, y, top + 2.5, 2.6, 2.2, wall], ['tube', x - 15, z + 10, y, top + 2.5, 2.6, 2.2, wall], ['box', x + 7, z + 3, top, top + 4, 6, 4.5, 0, [0.42, 0.36, 0.27]], ['tube', x - 9, z, top, top + 8, 1.7, 1.5, [0.42, 0.022, 0.014]], ['tube', x - 9, z, top + 8, top + 8.5, 2.3, 2.3, [0.42, 0.022, 0.014]], ['tube', x - 9, z, top + 8.5, top + 10.6, 1.1, 1.1, [0.05, 0.06, 0.07]], ['tube', x - 9, z, top + 10.6, top + 11.9, 1.3, 0.1, [0.42, 0.022, 0.014]]]; },

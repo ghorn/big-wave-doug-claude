@@ -10,7 +10,7 @@ const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
 
 // ---- directions and settings ------------------------------------------------------------------
 // Compass bearing of our +x (shoreward) at each break: where pure offshore wind comes FROM. From the seafloor survey's axes (tests/map.test.mjs compares). Published best-wind directions agree to about 15 degrees. See docs/WIND.md.
-export const SHOREWARD = { teahupoo: 47, pipeline: 112.35, mavericks: 90.3, nazare: 100, steamer: 340.6, jaws: 150 };
+export const SHOREWARD = { teahupoo: 47, pipeline: 112.35, mavericks: 90.3, nazare: 100, steamer: 340.6, jaws: 150, waimea: 125.34 };
 // dir is where the air is going, in degrees: 0 onshore (+x), 90 toward +z, 180 offshore (-x), 270 toward -z. Weather reports say where wind comes from: convert with this.
 export const dirFromCompass = (from, shoreward) => (((from + 180 - (typeof shoreward === 'string' ? SHOREWARD[shoreward] : shoreward)) % 360) + 360) % 360;
 // Typical days: compass direction the wind comes from, speed in knots at 10 m. sourced: 'both', 'direction' or 'none' (the rest is a judgement).
@@ -20,6 +20,7 @@ export const TYPICAL = {
   mavericks: { clean: { from: 90, knots: 6, sourced: 'direction' }, northwester: { from: 337, knots: 20, sourced: 'direction' } },
   nazare: { clean: { from: 118, knots: 7, sourced: 'direction' }, northwester: { from: 315, knots: 15, sourced: 'direction' } },
   jaws: { clean: { from: 150, knots: 8, sourced: 'direction' }, trades: { from: 70, knots: 18, sourced: 'direction' } },
+  waimea: { clean: { from: 115, knots: 8, sourced: 'none' }, trades: { from: 67, knots: 16, sourced: 'none' } },
   steamer: { clean: { from: 20, knots: 4 }, northwester: { from: 300, knots: 15 } }, // off the land in the morning, along the cliff in the afternoon
 };
 export const typical = (key, day) => { const d = TYPICAL[key][day]; return { speed: d.knots * KNOT, dir: dirFromCompass(d.from, key) }; };

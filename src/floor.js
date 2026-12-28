@@ -11,6 +11,7 @@ export const FLOORS = {
   mavericks: { at: [-203, 35], turn: 0, tide: 0 },
   nazare: { at: [0, 0], turn: 0, tide: 2 },
   jaws: { at: [-378, -159], turn: 10.03, tide: 0 }, // the eastern corner of the ridge's end, in 15 metres, where the biggest waves break first; the wave runs toward 150
+  waimea: { at: [-25, -20], turn: 0, tide: 0 }, // over the ledge off the point, in 11 metres, where the big waves break first; the wave runs toward 125, along the map
   steamer: { at: [70, 0], turn: 0, tide: 0 }, // off the lighthouse, where the bottom has risen to 3.3 m
 };
 export const MATERIALS = ['sand', 'rock', 'algae', 'coral'];                       // what material() returns indexes this
@@ -44,7 +45,7 @@ export async function loadFloor(base = new URL('../data/', import.meta.url), { t
 }
 
 // Places whose map came later have files of their own, data/floor-<key>.*, so that nobody else has to fetch them. Adds one to what loadFloor() gave; nothing to do when it is there or has none.
-export const OWN = ['steamer', 'jaws'];
+export const OWN = ['steamer', 'jaws', 'waimea'];
 export async function ownFloor(data, key, base = new URL('../data/', import.meta.url), { tick, signal } = {}) {
   if (!OWN.includes(key) || data.breaks[key]) return false; const names = [`floor-${key}.json`, `floor-${key}.bin.gz`], of = tick && together(names, tick);
   const [a, b] = await Promise.all(names.map(f => pull(new URL(f, base), { tick: of?.(f), signal }))); addFloor(data, JSON.parse(new TextDecoder().decode(a)), await gunzip(b)); return true;

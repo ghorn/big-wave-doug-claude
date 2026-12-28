@@ -32,6 +32,9 @@ export const STARTS = { prone: { name: 'Paddle in', about: 'By hand. Experimenta
 // With full help he does it by himself in time, and the line says so.
 export const EASY = { prone: 'He stands up when the wave lifts him. Press Stand up to go sooner', tow: 'He lets go by himself when the wave gets steep' };
 export const FLAT = { slow: 'Lean less, and keep some speed for the next turn.', sinks: 'On flat water nothing pushes him once the rope is gone. Stay on it to practise turns.', stalled: 'Turn until the wind comes from the side, then ask for power', light: 'Too little wind to fly here. More wind: Pause, then Change ride' };
+// Where on a hollow wave he starts behind the ski: spots.js, DEEP
+export const WHERE = { shoulder: { name: 'On the shoulder', about: 'A long run ahead of the lip' }, deep: { name: 'Deep, for the tube', about: 'The lip is close from the start' } };
+export const waits = dir => `Thumb still: let the lip come, then slide it ${dir < 0 ? 'left' : 'right'}`;
 export const line = (dir, turned, hold) => `${turned ? 'Other side now. ' : ''}${hold ? 'Hold' : 'Slide'} your thumb ${dir < 0 ? 'left' : 'right'} to ride along it`;
 // What a move of the thumb does to his weight: on a foil thumb down lifts the nose and climbs, as in an aeroplane; with rise it is the other way round.
 export const LEANS = { nose: (foil, rise) => `Thumb ${foil && rise ? 'up' : 'down'} puts his weight back.`, tail: (foil, rise) => `Thumb ${foil && rise ? 'down' : 'up'} puts his weight forward.` };

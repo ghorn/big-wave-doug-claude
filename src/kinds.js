@@ -42,6 +42,10 @@ export const KINDS = {
     { key: 'small', name: 'Smaller, on the inside', share: [0.25, 0.20, 0.10], set: -1, size: [0.55, 0.8], angle: [34, 39], at: [60, 100], fast: [70, 100], after: 3, hollow: [-0.35, 0] },
     { key: 'bowl', name: 'West bowl', share: [0.05, 0.15, 0.25], set: 1, size: [0.95, 1.2], angle: [31, 34], at: [-10, 10], fast: [140, 160], after: 2.5, hollow: [0.2, 0.4] },
   ] },
+  waimea: { swell: [335, 318, 300], kinds: [ // a stand-in, like the wave
+    { key: 'peak', name: 'Drop and shoulder', angle: [30, 35], at: [-12, 12] },
+    { key: 'small', name: 'Smaller, on the inside', share: [0.30, 0.25, 0.12], set: -1, size: [0.55, 0.8], angle: [32, 40], at: [-15, 20], out: [30, 60], hollow: [-0.35, 0] },
+  ] },
   steamer: { swell: [300, 280, 225], kinds: [ // north-west swell bends in round the point, west comes straight, south-west is the summer's. No closeouts. Shares, sizes and lengths are chosen
     { key: 'point', name: 'Point wall', angle: [52, 56], out: [18, 30], fast: [165, 195], after: 0.45 },
     { key: 'mellow', name: 'Fat and slow', share: [0.25, 0.20, 0.30], size: [0.8, 1], angle: [55, 59], out: [18, 30], at: [-10, 25], fast: [170, 200], after: 0.5, hollow: [-0.3, -0.1] },

@@ -395,7 +395,7 @@ ${SLAB_FACE} vec2 wk=vec2(0);float wfoam=0.;
  if(!IF_FOAM){f2=FOAM;f3=FOAM;}else{if(foamy)f2=fine(uFoam,uv.yx*fl*2.7+.4,ux.yx*fl*2.7,uy.yx*fl*2.7,FOAM);
  if(foamy||face>0.&&uT.w>.5)f3=textureGrad(uFoam,uv*fl*9.,ux*fl*9.,uy*fl*9.);}
  float lace=clamp(f1.r*.72+f2.r*.34*f1.b+.08*f3.g,0.,1.);float D=max(clamp(vF.x*(.9+.25*uT.w)*(.62+.55*f1.b)*mix(.16,1.12,pn),0.,1.),shore*(.45+.5*f1.b));air.yzw*=(1.-.9*ss(-4.,-1.5,vS.z)*vR.z*ss(CREST-10.,CREST,vS.x))*ss(.8,2.5,depth); // none on a face about to throw, or in the shallows
- float foam=ss(1.02-D,1.30-D*.85,lace+.12)*ss(0.,.12,D);
+ float foam=ss(1.02-D,1.30-D*.85,lace+.12)*ss(0.,.12,D)*(LEAN>0?max(ss(LEAST,.17,most),ss(.004,.05,shore)):1.);/* gone before the reads stop at LEAST: cut off there, whole white patches vanished within four frames */
  if(vF.y>.021){vec2 q=vUV.yx/uM.z,ex=ux.yx/uM.z,ey=uy.yx/uM.z;const vec2 a=vec2(.7,.30),b=vec2(2.1,.75); // the lip: torn foam stretched along the throw
   if(uSl.x<=0.)foam=max(foam,.95*ss(0.,.34,min(vF.y,1.)*.82-1.+hex(uFoam,q*a+.1,ex*a,ey*a,FOAM).a*.55+hex(uFoam,q*b+.4,ex*b,ey*b,FOAM).r*.55+(f3.r-.3)*.35));
   if(vF.y>.9){const vec2 e=vec2(3.1,.42),g=vec2(1.15,.24);q+=vec2(.10,.35)*(d2.xy-.5)+vec2(.10,.25)*(d1.xy-.5);float w=clamp((vF.y-1.)*2.5,0.,1.),s=hex(uFoam,q*e+.7,ex*e,ey*e,FOAM).a*.55+hex(uFoam,q*g+.4,ex*g,ey*g,FOAM).a*.55;foam=mix(foam,mix(mix(.12,.36,w),.97,ss(.40,.82,s*1.15+w*.50-.36)),ss(.95,1.12,vF.y));}} // Nazare's curtain: white at the top and along the torn edge, in between dark water shows through broken streaks. As one veil with streaks 40 to 1 it was a pleated cloth

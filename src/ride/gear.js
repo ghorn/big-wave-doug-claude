@@ -23,6 +23,8 @@ const BOARDS = {
   l95: { length: 1.65, beam: 0.64, nose: 0.07, tail: 0.02, thick: 0.122, mass: 6.5, tailWide: 0.8, low: 0.4 },
   l75: { length: 1.5, beam: 0.58, nose: 0.06, tail: 0.02, thick: 0.115, mass: 5.5, tailWide: 0.8, low: 0.4 },
 };
+// The leash: as long as the board, and tied to a plug 17 cm from the end of the tail. Ride, fall and picture all go by this.
+export const PLUG = 0.17, cordOf = b => ({ long: Math.round(b.length * 20) / 20, x: PLUG - b.length / 2 });
 const FOILS = { // area, aspect of the front wing; stabiliser area and arm; mast length, chord, thickness; parasitic drag area; mass
   easy: { area: 0.1550, aspect: 7.5, stab: 0.0300, arm: 0.65, mast: 0.75, chord: 0.12, thick: 0.019, drag: 0.0008, mass: 5 },
   freeride: { area: 0.1180, aspect: 9.63, stab: 0.0220, arm: 0.60, mast: 0.85, chord: 0.12, thick: 0.016, drag: 0.0007, mass: 4.5 },

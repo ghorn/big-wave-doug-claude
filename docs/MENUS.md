@@ -43,3 +43,7 @@ Targets at least 44 px, on a tablet 58. Text 4.5:1 on the brightest sky: every w
 - Apple, design tips, 44 pt: <https://developer.apple.com/design/tips>
 - Xbox Accessibility Guideline 101, text, and 102, contrast: <https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/102>
 - How people hold phones and tablets: <https://alistapart.com/1-9-tablet-zones-jpg/>
+
+## The release and what is new
+
+The title has one more button, `#which`, right under the logo: the name and time of the release. A tap opens Settings at About with `#news` ("What's new") unfolded. `body.news` puts a dot on Settings (`#optTitle`) while something is unread. This file only gives the places; what fills them is the list of releases. While `#which` is empty neither it nor `#news` shows.

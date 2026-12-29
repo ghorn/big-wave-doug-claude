@@ -24,7 +24,7 @@ export function tellTry(points, a, b) {
   let lo = Infinity, hi = -Infinity, g = 0; for (let i = 0; i < N; i++) { lo = Math.min(lo, C[i]); hi = Math.max(hi, C[i]); g = Math.max(g, Math.abs(V[i] * slope(C, i, 0.15)) / G); } const mean = q => q.reduce((s, v) => s + v, 0) / q.length, k = Math.min(5, N >> 1), v0 = mean(V.slice(0, k)), v1 = mean(V.slice(-k));
   return { round: hi - lo, g, secs: P[N - 1].t - P[0].t, kept: v0 > 0.5 ? v1 / v0 : NaN };
 }
-const HEAD = ['Try', 'Turned', 'Pull', 'Rode', 'Speed kept'];
+const HEAD = ['Try', 'Turned', 'Turn force', 'Rode', 'Speed kept'];
 export function showTries(box, loop) {
   box.hidden = !loop.on || !loop.tries.length; if (box.hidden) return; const top = loop.top, doc = box.ownerDocument, row = (tag, cells) => { const r = doc.createElement('tr'); for (const [text, best] of cells) { const c = doc.createElement(tag); c.textContent = text; if (best) c.className = 'top'; r.append(c); } return r; };
   box.replaceChildren(row('th', HEAD.map(h => [h])), ...loop.tries.map(q => row('td', [[`${q.n}`], [`${Math.round(q.round * 180 / Math.PI)}\u00b0`, top.round === q.n], [`${q.g.toFixed(1)} g`, top.g === q.n], [`${q.secs.toFixed(1)} s${q.fell ? ', fell' : ''}`, top.secs === q.n && !q.fell], [Number.isFinite(q.kept) ? `${Math.round(q.kept * 100)} %` : '\u2013', top.kept === q.n]])));

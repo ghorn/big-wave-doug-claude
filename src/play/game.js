@@ -16,6 +16,7 @@ function blendPose(o, a, b, f) { copyPose(o, b); blendV(o.board.p, a.board.p, b.
 // Who lies for the whole ride (gear.lies) never stands up: he rides from the moment the plan has him on the wave, or lets the rope go.
 const waits = (R, mode, P, t) => mode === 'tow' || mode === 'prone' && !(R.gear?.lies && (P?.start?.start !== 'prone' || t > P.release));
 const letGo = (P, t, later = 0) => t > P.release + later - 1e-6 && Math.floor((t - P.release) * 4 + 1e-6) % 2 === 0; // in short presses, as a player would
+const GUST = { wait: 60, secs: 30, step: 2 }; // s
 export class Game {
   // states: home (choosing) > ready (on the spot, waiting for a tap) > ride (paddling and towing included) > over. paused is separate.
   constructor({ field, air, makeRide = createRide, onState = () => {} }) { this.makeRide = makeRide; this.taught = new Set(); this.onState = onState; this.state = 'home'; this.paused = false; this.choice = { kind: 'surf', start: 'prone', stance: 1, body: 'A' /* bodies.js */ }; this.scout = new Scout(field); this.blow = [0, 0]; this.a = newPose(); this.b = newPose(); this.pose = newPose(); this.vel = V3(); this.hold = newIntent(); this.log = new Float32Array(ROWS * FIELDS.length); this.row = new Float32Array(FIELDS.length); this.tell = TOLD(); this.wind = V3(); this.away = null; this.s = {}; this.t = 0; this.left = 0; this.idle = 0; this.replay = null; this.body = null; this.falls = {}; this.was = {}; this.skis = false; /* somebody waits in the channel with a ski */ this.fetch = this.eye = null; this.moments = new Moments(); this.use(field, air); }
@@ -43,7 +44,12 @@ export class Game {
     if (film && stood && !down && up >= (P.secs ?? TRY.secs) - STEP) { while (!down && film.on(P, t)) { I.action = 0; R.step(t, STEP, I); t += STEP; R.pose(pose); down = fallen(pose.mode); if (!down) film.push(t, pose); film.did(); yield; } P.film = film.done(P, stood, t, down); }
     return { stood: up, kept: top ? last / top : 0 };
   }
-  face(P) { if (P.open && P.start) { const s = P.start; this.air(s.x, s.y + 3, s.z, P.t, this.wind); s.heading = this.choice.kind === 'wing' ? reach(this.wind, this.away) : Math.PI / 2; } return P; }
+  // On flat water with the wing he waits for wind, as a surfer does: of the next GUST.wait s he takes the moment with the strongest mean wind over the GUST.secs s after it. The wind stays as it is.
+  gust(P) {
+    const s = P.start, n = Math.round(GUST.secs / GUST.step), v = [], W = [0, 0, 0]; for (let i = 0; i < (GUST.wait + GUST.secs) / GUST.step; i++) { this.air(s.x, s.y + 3, s.z, P.t + i * GUST.step, W); v.push(Math.hypot(W[0], W[2])); }
+    let sum = 0, best = 0, at = 0; for (let i = 0; i < v.length; i++) { sum += v[i] - (i >= n ? v[i - n] : 0); if (i >= n - 1 && sum > best + 1e-6) { best = sum; at = i - n + 1; } } if (at) { P.t = P.release = P.t + at * GUST.step; s.y = this.scout.height(s.x, s.z, P.t); }
+  }
+  face(P) { if (P.open && P.start) { const s = P.start; if (this.choice.kind === 'wing') this.gust(P); this.air(s.x, s.y + 3, s.z, P.t, this.wind); s.heading = this.choice.kind === 'wing' ? reach(this.wind, this.away) : Math.PI / 2; } return P; }
   // Puts the rider at the start of the next wave, or of the same one again, and waits.
   ready(again = false) { this.replay = null; if (!again || !this.plan) { this.think(1e9); this.plan = this.next; this.next = null; } this.place(this.plan.start, this.plan.t); this.go('ready'); return this.plan; }
   place(s, t) {

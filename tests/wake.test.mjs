@@ -2,7 +2,7 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib';
 import { unpack, setWake } from '../src/waketable.js'; import { WakeSea, seaOf } from '../src/wake.js'; import { OpenSea } from '../src/sea.js'; import { windFor } from '../src/wind.js'; import { Game } from '../src/play/game.js'; import { places } from '../src/play/places.js'; import { suggest } from '../src/ride/quiver.js';
 setWake(unpack(new Uint8Array(gunzipSync(readFileSync(new URL('../data/wake.bin.gz', import.meta.url))))));
-const sea = s => new WakeSea('boat', s || {}), calm = { wind: 0.5 };
+const sea = s => new WakeSea('boat', s || {}), calm = { ms: 0.5 };
 const thumb = (line, act, B = 1) => ({ roll: 0, fore: 0, twist: 0, hip: 0, wingYaw: 0, wingTilt: 0, hand: 0, over: 0, hers: 0, crouch: 0.35, sheet: 0.15, look: null, line, asks: 'turn', action: act ? 1 : 0, assist: { G: 1, B, H: 1, S: 0.6, R: 1 } });
 const game = s => { const F = sea(s), G = new Game({ field: F, air: windFor(F) }); G.set({ kind: 'surf', board: null, start: 'tow', stance: 1, body: 'A', aid: 'learn' }); return G; };
 const ride = (G, secs, { go = 5, line = () => 0 } = {}) => { for (let i = 0; i < secs * 60 && G.state === 'ride'; i++) { const t = i / 60, I = thumb(line(t), t >= go && t < go + 0.1); G.advance(1 / 60, { intent: null, update: () => I }, 0); } return G; };

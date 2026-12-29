@@ -42,9 +42,9 @@ Foam: born where the crest is squeezed most and behind the transom, carried stra
 
 Every force on him is one the ride has everywhere (`src/ride`). Nothing pulls him to a place. With the help of Learn or Helped, `pocket.js` steers as a rider does, by leaning and by weight forward or back: toward a line along the crest, and against drifting to or from the boat. The thumb moves that line. What it asks goes into the log of the ride like a thumb. Without that help the thumb is the lean, and he keeps his place himself.
 
-Its numbers are [F]: for this wave, load 1.2, wind 1.2 m/s, the 5'0" board. At load 1.1 or less they do not hold (load 1: 4 of 24), so other sizes of wave need their own.
+Its numbers are [F]: for this wave, load 1.2, wind 2.4 m/s, the 5'0" board. At load 1.1 or less they do not hold (thumb still, starboard: load 1.1 3 of 24, load 1 none), so other sizes of wave need their own. More wind costs him some: 20 of 24 at 4 m/s to starboard, 16 to port, and 16 to starboard at 7 m/s.
 
-24 starts on the rope, let go, how many are still up after 30 s:
+24 starts on the rope, let go, wind 1.2 m/s as the place has it, how many are still up after 30 s:
 
 | board, side | thumb still | light |
 | --- | --- | --- |

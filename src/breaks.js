@@ -41,7 +41,7 @@ export const BREAKS = {
     ledge: [0.38, -3.8, 0.6], slab: { foam: 0.05, torn: 0.4, streaks: 0.42, dark: 0.3 }, // see src/slab.js; fitted to film, see docs/KINDS.md
     chop: { knots: [6, 20], light: [0, 0.33, 0.15, 0.10], windy: [0, 0.62, 0.35, 0.16], face: 1.05 },
     shelf: { mark: 1.11, share: 0.25, windy: 2, height: [0.6, 1.8], width: [10, 15], skew: 0.3 }, boils: [[22, 7, 3.2, 0.25], [36, -14, 2.6, 0.2]], foamLife: 16 /* inferred: the same share of the 18 s between two waves as at Jaws, where it is measured */, bed: 9, swash: 1, leak: 0.06, fringe: [0.15, 0.7, 0.5],
-    water: { deep: [0.040, 0.051, 0.059], scatter: [0.026, 0.060, 0.053], absorb: [0.55, 0.20, 0.22], murk: 0.22 },
+    water: { deep: [0.039, 0.056, 0.044], scatter: [0.040, 0.095, 0.048], absorb: [0.55, 0.20, 0.22], murk: 0.22 },
     sky: { sunAz: 215, sunEl: 21, zenith: [0.195, 0.235, 0.30], horizon: [0.225, 0.27, 0.345], sun: [0.92, 0.92, 0.92], haze: 0.8, cloud: 0.72, dim: [0.52,0.56,0.61], land: 'pillar' },
   },
   nazare: {

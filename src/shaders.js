@@ -401,6 +401,7 @@ ${SLAB_FACE} vec2 wk=vec2(0);float wfoam=0.;
    depth=max(vPos.y-g.x,.02);vec3 path=exp(-K*depth*way);float bow=(d2.b-.5)*2.+(d1.b-.5)*1.5+(d3.b-.5)*near3*2.8,play=1.+(.9*exp(-4.*bow*bow)+.5*exp(-20.*bow*bow)-.6)*.30*sunv*ss(0.,1.2,depth)*exp(-.22*depth-1.6*max(lod+3.,0.)); // a net of light where the ripples gather it, softer with depth
    bt=floorAlbedo(g,q,lod)*path*light*play*see;deep=1.-path*see;}}
  vec3 body=(uDeep*(.35+light)+uScat*light*(.07+.40*up*(1.-n.y*.6)))*deep;
+ if(uSl.x>0.)body+=uScat*vec3(1.6,1.,.72)*skyA*1.4*amb*(1.-.85*sunv)*(.6+.5*d1.b+1.2*ss(.04,.7,vPos.y/uM.z)); // Mavericks: the face lies in its own shadow nearly the whole ride. The water there is full of life and spreads the light of the sky: bottle green to olive, as in films, not black
  body+=uScat*2.1*trans*(skyA*.42+uSunCol*(.14+.62*vs3))*(.3+.7*ss(.0,.5,vS.w))*mix(1.,mix(.4,1.,ss(-.2,.5,dot(-V,uSun))),1.-ss(.3,.8,vS.z))*(uSl.x>0.?1.-.93*ss(CREST,TIP,vS.x)*ss(-.3,.3,vS.y):1.); // before the throw it needs the sun behind the wave
  body*=(1.-.72*roof)*(1.-.35*shade)*max(0.,1.+streak);body+=bt+bt0;
  body=mix(body,(uScat*1.5+vec3(.05,.07,.07))*light,.42*ss(.05,.8,vF.x)*pn);body=mix(body,vec3(.030,.027,.012)*light*(.6+.8*d3.a),.75*frond);

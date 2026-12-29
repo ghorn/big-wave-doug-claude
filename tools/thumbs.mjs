@@ -20,7 +20,7 @@ const lot = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647, headi
 const read = s => { const m = s.m; if (s.line !== m.line) { m.line = s.line; m.at = s.t; } return s.line && s.t - m.at > 0.5 ? s.line : ''; }, way = l => /\bright\b/i.test(l) ? 1 : /\bleft\b/i.test(l) ? -1 : 0;
 const THUMBS = {
   still: () => null, hold: s => [s.dir, 0],
-  obey: s => { const m = s.m, l = read(s), d = s.t - m.at - 0.5; if (!l) return m.keep && !s.line ? m.keep : null; if (/weight/i.test(l)) return d < 0.8 ? [0, 0.7] : d < 1.6 ? [0, -0.7] : null; if (/still|lift|let go/i.test(l) && !way(l)) return m.keep = null; if (/turn/i.test(l) && /let go/i.test(l)) { m.keep = null; return d < 1 ? [way(l), 0] : null; } const w = way(l) && !/left or right/i.test(l) ? [way(l), 0] : null; m.keep = /^turn/i.test(l) ? null : w; return w; },
+  obey: s => { const m = s.m, l = read(s), d = s.t - m.at - 0.5; if (!l) return m.keep && !s.line ? m.keep : null; if (/weight/i.test(l)) return d < 0.8 ? [0, 0.7] : d < 1.6 ? [0, -0.7] : null; if (/still|lift|let go/i.test(l) && !way(l)) return m.keep = null; if (/try a turn/i.test(l)) { m.keep = null; m.tap ??= s.t; return [way(l), 0]; } const w = way(l) && !/left or right/i.test(l) ? [way(l), 0] : null; m.keep = /^turn/i.test(l) ? null : w; return w; },
   newcomer: s => { if (/lift|let go/i.test(read(s))) s.m.off = true; return s.t > 1 && !s.m.off ? [s.dir, 0] : null; }
 };
 const tap = spec => { const [, to, a, secs, far = 0, from = 0, back] = spec.split(':'); return s => { const m = s.m, w = (to === 'back' ? -1 : 1) * s.dir * a; if (m.tap === undefined && s.t >= +from && s.lip > +far) m.tap = s.t; const d = s.t - m.tap; return d < +secs ? [w, 0] : back && d > +secs + 0.6 && d < 2 * secs + 0.6 ? [-w, 0] : null; }; };
@@ -38,7 +38,7 @@ function ride(seed, thumb, hinted) {
     const D = deed.step(dt, false, false, false, false); C.step(dt, ends, c, D.action); C.intent.deed = D.deed; return C.intent; } };
   let begun = false; for (let n = 1; n < 90 / STEP && g.state === 'ride'; n++) {
     g.advance(STEP, input, 0); if (n % 2) continue; lip.update(2 * STEP, g.t, g.pose.board.p); s.lip = lip.on ? lip.behind : NaN; if (!g.begun) continue; s.t += 2 * STEP;
-    if (!begun) { begun = true; hints.ride(kind, 'one', { assist, dir: plan.dir, now: true, soft: easy && kind === 'surf', deep: kind === 'surf' }); }
+    if (!begun) { begun = true; hints.ride(kind, 'one', { assist, dir: plan.dir, now: true, soft: easy && kind === 'surf', deep: kind === 'surf', turns: place.use !== 'teahupoo' }); }
     if (hinted) { hints.frame(g.t, C.intent, { asked: C.asked, mode: g.mode, heading: headingOf(g.pose.board.q), height: g.ride.info.height, lip: s.lip, speed: g.ride.info.waterSpeed, foil: g.ride.gear.foil?.area, beat: 0, pumps: 0 }); const l = box.on.has('on') && !box.on.has('done') ? text.textContent : ''; if (l && l !== s.line) out.lines.push([l, s.t]); s.line = l; }
     if (n % 4 === 0 && g.pose.mode !== 'tow' && waterAt(F, g.t, g.pose, wet).inside) out.tube += 4 * STEP; }
   out.secs = s.t; out.tap = s.m.tap; out.why = g.state === 'over' ? g.cause || g.reason : 'time'; return out;

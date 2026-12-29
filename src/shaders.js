@@ -462,6 +462,7 @@ ${SLAB_LIP}${CURTAIN_LIP}
  if(flat0>0.)foam=max(foam,flat0*ss(.05,.4,vK.w)*(.40+.30*ss(.05,.75,f2.r*.55+f3.r*.35+.3*f1.b-.05)));
  if(flat0>0.&&uCurtain>.9)foam*=1.-.75*flat0*exp(-dist/(.5*uM.z))*ss(.55,.25,.5*f3.r+.5*f2.r);
  float close=uCurtain>.9?body2*exp(-dist/(.45*uM.z))*(1.-ss(.02,.2,vF.y)):0.,web=close>.01?ss(.08,.52,f3.r*.62+f2.r*.30+.30*(f1.b-.4)):1.;thick*=1.-.75*close*(1.-web); // Pipeline: the bank a step or two from the eye: the broad noise has nothing left to show there, and it was a smooth pale slab. The fine net of bubbles has, with water between. Not at Waimea and Jaws: on their thick waves its meshes were the spots of a hide
+float drawn=0.;if(IF_FOAM&&uCurtain>.9&&foam>.02&&vS.y>.1){drawn=ss(1.1,.4,length(vT))*ss(.1,.6,vS.y);if(drawn>.01){vec2 q=vec2(vPos.z,vPos.x-.8*vPos.y)*1.9/uM.z+.05*(d2.xy-.5);vec4 m=textureGrad(uFoam,q,dFdx(q),dFdy(q));foam=mix(foam,mix(ss(0.,.45,foam+.08)*ss(.02,.22,foam)*.88,foam,.15)*ss(.32,.78,m.b*.6+m.r*.5),drawn);}} // Pipeline: where the water is drawn out behind the lip its lace was drawn out with it, to ruled bent stripes. There it breaks up by a second lace that is not carried along
  float all=max(foam,thick);
  if(all>.004){
   vec3 Nb=normalize(N*(back?-1.:1.)+vec3(0,.9*uB2.z*thick,0)),Ts=normalize(vT-Nb*dot(vT,Nb)+vec3(1e-5,0,0)),Zs=normalize(vec3(0,0,1)-Nb*Nb.z);vec3 fn=normalize(Nb-(G1-Nb*dot(G1,Nb))*uM.z*mix(.024,.018,uT.w)*(1.+1.1*uB2.z)*thick-(lb.y*Ts+lb.x*Zs));

@@ -41,6 +41,7 @@ export const FAMILY = {
   gun9: { length: 2.74, width: 0.525, thick: 0.081, wide: 0.10, nose: 0.292, tail: 'pin', end: 0.290, fins: 'quad', look: 'gun9' },
   gun: { length: 3.05, width: 0.52, thick: 0.082, wide: 0.13, nose: 0.295, tail: 'pin', end: 0.285, look: 'gun' },
   tow: { length: 1.83, width: 0.42, thick: 0.045, wide: 0.02, nose: 0.255, tail: 'squash', end: 0.290, straps: [[0.055, 0.35], [-0.645, 0.05]], look: 'tow' },
+  wake: { length: 1.52, width: 0.53, thick: 0.050, wide: 0.02, nose: [0.42, 0.62], tail: 'squash', end: 0.43, look: 'fun' },
   tow7: { length: 2.13, width: 0.43, thick: 0.050, wide: 0.05, nose: 0.240, tail: 'pin', end: 0.269, fins: 'quad', straps: [[-0.04, 0.35], [-0.74, 0.05]], look: 'tow' },
 };
 export const bendOf = key => { const b = gearFor('surf', key).board; return [b.nose, b.tail, b.lift, b.low]; };

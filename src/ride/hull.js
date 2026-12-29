@@ -5,8 +5,8 @@ export const STATIONS = 8, LANES = 3, GRID = 5; // patches along and across; wat
 const END = 1.15; // force coefficient of a blunt end square to the flow, as of a flat plate
 const TUCK = 0.06; // m: rounded rails, narrower by this much below than on top
 const CROSS = 1.15, SKIN = 0.0035, FIN = { area: 0.0220, slope: 2.29, peak: 0.76, cd0: 0.015, k: 0.39, depth: 0.09 };
-export const beamAt = (b, s) => { const x = clamp(s / b.length, 0, 1); return b.beam * (x < 0.5 ? 1 - (1 - b.tailWide) * Math.pow((0.5 - x) / 0.5, 2.2) : Math.pow(Math.max(0, 1 - Math.pow((x - 0.5) / 0.5, 2.4)), 0.75)); };
-export const rockerAt = (b, s) => { const x = clamp(s / b.length, 0, 1); return x < b.low ? b.tail * ((b.low - x) / b.low) ** 2 : b.nose * ((x - b.low) / (1 - b.low)) ** 2.4; };
+export const beamAt = (b, s) => { const x = clamp(s / b.length, 0, 1); return b.beam * (x < 0.5 ? 1 - (1 - b.tailWide) * Math.pow((0.5 - x) / 0.5, 2.2) : Math.pow(Math.max(0, 1 - Math.pow((x - 0.5) / 0.5, 2.4)), b.tip ?? 0.75)); };
+export const rockerAt = (b, s) => { const x = clamp(s / b.length, 0, 1); return x < b.low ? b.tail * ((b.low - x) / b.low) ** 2 : b.nose * ((x - b.low) / (1 - b.low)) ** (b.lift ?? 2.4); };
 export const finForce = beta => { // lift and drag coefficients of the fin set at leeway beta >= 0
   const s = Math.sin(beta), c = Math.cos(beta), cl = Math.min(FIN.slope * beta, FIN.peak), cd = FIN.cd0 + FIN.k * cl * cl, f = smooth(0.35, 0.52, beta), n = 1.38 * s; return [cl + (n * c - cl) * f, cd + (n * s + FIN.cd0 - cd) * f];
 };
@@ -41,7 +41,7 @@ export class Hull {
     this.wetted = any / this.area; this.float = flo; this.finLoad = 0; if (any <= 0) { this.lift = 0; return; }
     for (let j = 0; j < LANES; j++) { // rails: water pushed aside by the sunk edge; and the attached planing lift, one lane at a time
       let l = 0, area = 0, mx = 0, dk = 0, sole = 0; for (let i = 0; i < STATIONS; i++) { const p = i * LANES + j, c = wet[p]; l += c * this.dx; area += c * A[p]; mx += c * this.dx * X[p]; dk = Math.max(dk, top[p]); sole = Math.max(sole, bot[p]); }
-      if (!this.planing || l < 0.02) continue; mx /= l; const lo = mx - l / 2, beam = area * LANES / l, As = beam / l, C = 0.5 * Math.PI * As / (1 + As);
+      if (!this.planing || l < 0.005) continue; mx /= l; const lo = mx - l / 2, beam = area * LANES / l, As = beam / l, C = 0.5 * Math.PI * As / (1 + As);
       const at = x => { const s = x - x0, e = 0.02, sl = (rockerAt(b, s + e) - rockerAt(b, s - e)) / (2 * e), h = Math.sqrt(1 + sl * sl), z = (j - 1) * (beamAt(b, s) - (b.tuck ?? TUCK)) / LANES + this.at[2], y = this.at[1] + rockerAt(b, s); k.plane(clamp(s / L, 0, 1) * (GRID - 1), clamp((z - this.at[2]) / (2 * this.half) + 0.5, 0, 1), S); const pu = k.pu, a = V[0] + W[1] * z - W[2] * y - pu[0], c = V[1] + W[2] * x - W[0] * z - pu[1], w = V[2] + W[0] * y - W[1] * x - pu[2]; return { x, y, z, nx: -sl / h, ny: 1 / h, v: (-a * sl + c) / h, U: Math.sqrt(a * a + c * c + w * w), rho: RHO * (1 - pu[3]) }; };
       // Thin-aerofoil split: the angle at mid length loads the front (7/8 of the wetted length); the bend of the rocker, angle at 1/4 less angle at 1/2, unloads the middle. Together the lift reads the angle at 1/4 from the tail.
       const front = at(lo + 0.875 * l), mid = at(lo + 0.5 * l), rear = at(lo + 0.25 * l), K = 0.5 * mid.rho * area * C * mid.U, both = dk > 0 ? -dk : 0, ang = v => v < 0 ? -v * sole : v * both, f1 = K * ang(mid.v), sum = K * ang(rear.v), f2 = f1 >= 0 ? clamp(sum - f1, -f1, f1) : clamp(sum - f1, f1, -f1);

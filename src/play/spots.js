@@ -4,7 +4,7 @@
 import { CONTACT, FLOW } from '../field.js';
 const S = CONTACT.stride, g = 9.81, clamp = (x, a, b) => x < a ? a : x > b ? b : x, ok = (v, d) => Number.isFinite(v) ? v : d;
 const N = 40, points = new Float64Array(3 * N), out = new Float64Array(S * N), flow = new Float64Array(FLOW.stride * N);
-export const LEAD = { most: 3.3, tow: 0.3, prone: 0.35 }; // how long before the lip comes he may start at most, in units of the time a drop from the height of the wave takes; and seconds on the rope or lying down before that
+export const LEAD = { most: 3.3, tow: 1.5, prone: 0.35, short: 0.3 }, HURRY = ['wedge']; // how long before the lip comes he may start at most, in units of the time a drop from the height of the wave takes; and seconds on the rope or lying down before that. tow: long enough to choose when to let go; the rides after it are as long as after 0.3 s (4 waves at each of 8 breaks, thumb at rest), but for those in HURRY, where many waves then have no start: short. Lying down 1 s and more cost seconds of the ride at Mavericks, Teahupo'o and the Wedge
 export const START = { slope: 0.3, share: 0.45, heading: 0.6, along: 0.5, fast: 1.05, foil: 17, tall: 0.4, edge: 0.3 }; // slope of the face that carries a board; how far down it he starts; rad off straight in; his speed along the reef over that of the crest; his speed over what keeps him level with the crest; s that the lip may come near. From trials with a simulated thumb on the ride (tests/input/lip.pilots.mjs)
 // Before a start is taken the game rides it once with no thumb (trial): secs he must stand, share of his speed he must keep, tries for one wave at most. Then the ways to start at one place: rad off straight in, how far down the face, how long before the lip at most (in times of a drop)
 // Into a wave with a wing: he starts beside a wave that is still coming, far enough ahead that it reaches him where a surf foiler would let go of the rope. before: s until then; heading: rad off the way the wave runs, to the open side; speed: m/s he starts with, and pace: what he makes on the way.
@@ -91,13 +91,13 @@ export class Scout {
     return all.sort((a, b) => b.worth - a.worth || Math.abs(a.z - r.peak) - Math.abs(b.z - r.peak)); }
   // The next ride at or after time t. kind: surf | surffoil | wing. start: prone | tow | kneel | stand. After last (a wave number) if given. wish: 1 or -1 for a side, if he wants one: then he waits for a wave that runs to it, and takes the other side only if none of them does.
   // room: seconds this wave gives someone who goes along it as fast as he can. So long, and no longer, the lip stays behind him.
-  *plan(t, kind, start, last, { wish = 0, trial = null, deep = 0, secs = TRY.secs } = {}) {
+  *plan(t, kind, start, last, { wish = 0, trial = null, deep = 0, secs = TRY.secs, short = false } = {}) {
     if (kind === 'wing' && start === 'wave' && !this.open && this.f.wave) return yield* this.into(t, last);
     if (this.open || kind === 'wing' || !this.f.wave) return yield* this.flat(t, kind, start);
-    const seen = this.seen = { waves: 0, tries: 0, wave: false }; /* how far this search is: waves read, starts ridden, and whether the wave is chosen */ let i = Math.floor(t / this.period) - 1, best = null, small = null, n = 0; const extra = LEAD[start] || 0; while (this.f.wave(i).T < t + (this.most + 1) * this.tu + extra + 0.5 || i <= last) i++;
+    const seen = this.seen = { waves: 0, tries: 0, wave: false }; /* how far this search is: waves read, starts ridden, and whether the wave is chosen */ let i = Math.floor(t / this.period) - 1, best = null, small = null, n = 0; const extra = (start === 'tow' && (short || HURRY.includes(this.f.key)) ? LEAD.short : LEAD[start]) || 0; while (this.f.wave(i).T < t + (this.most + 1) * this.tu + extra + 0.5 || i <= last) i++;
     for (; n < MOST + (wish ? WAIT : 0); n++, i++) { seen.waves = n; const r = yield* this.read(i); if (!r) continue; r.places = yield* this.best(r, wish); if (!r.places.length) continue; r.room = r.places[0].room; if (r.height < (this.easy ? 0.1 : SMALL) * this.size || this.easy && this.f.wave(i).L < EASY.least * this.size) { small ||= r; continue; } // the small ones between the sets only if there is nothing else; on a gentle break that is more of them: they leave him behind within seconds, and he lets them pass
       if (!best || r.room > best.room) best = r; if (r.room > Math.max(PACE.least, 5 * this.tu)) { best = r; break; } }
-    if (!best && wish) return yield* this.plan(t, kind, start, last, { trial, deep, secs }); best ||= small; if (!best) return yield* this.flat(t, kind, start);
+    if (!best && wish) return yield* this.plan(t, kind, start, last, { trial, deep, secs, short }); best ||= small; if (!best) return yield* this.flat(t, kind, start);
     seen.wave = true; const H = this.size, r = best, foil = kind === 'surffoil', lying = start === 'prone', need = C => START.fast * C / Math.cos(START.heading), easy = this.easy && !lying && !foil, quick = start === 'tow' && !foil && !easy && need(r.C) < TOW.upTo; let P = null, tested = 0; const most = deep ? TRY.most - TRY.spare : TRY.most, places = deep ? [...r.places.map(q => ({ ...q, z: q.z - q.dir * deep, deep: true })).filter(q => q.z >= r.from && q.z <= r.to).slice(0, 16), ...r.places.slice(0, 8)] /* the last ones are not deep: better those than no wave */ : r.places.slice(0, 24);
     for (const q of places) { // the places in order of the time they give, each in a few ways; the first that carries him is taken
       if (P && P.good || tested >= TRY.most) break; if (q.deep && tested >= most) continue; const { z, dir: s } = q, tb = r.breaks(z);
@@ -111,10 +111,10 @@ export class Scout {
       }
     }
     if (P) P.tested = tested;
-    return P || (yield* this.flat(t, kind, start));
+    if (!P && start === 'tow' && !short && !HURRY.includes(this.f.key)) return yield* this.plan(t, kind, start, last, { wish, trial, deep, secs, short: true }); /* a small wave has no face yet so early: then the short rope */ return P || (yield* this.flat(t, kind, start));
   }
   *into(t, last) {
-    const q = yield* this.plan(t + INTO.before, 'surffoil', 'tow', last); if (q.open) return yield* this.flat(t, 'wing', 'stand'); const s = q.start, e = q.release - q.t, a = q.dir * INTO.heading, r = INTO.pace * INTO.before;
+    const q = yield* this.plan(t + INTO.before, 'surffoil', 'tow', last, { short: true }); if (q.open) return yield* this.flat(t, 'wing', 'stand'); const s = q.start, e = q.release - q.t, a = q.dir * INTO.heading, r = INTO.pace * INTO.before;
     const x = s.x + s.speed * Math.cos(s.heading) * e - r * Math.cos(a), z = s.z + s.speed * Math.sin(s.heading) * e - r * Math.sin(a), at = q.release - INTO.before;
     return { ...q, into: true, t: at, release: at, meets: q.release, start: { x, y: this.height(x, z, at), z, heading: a, speed: INTO.speed, start: 'stand' } };
   }

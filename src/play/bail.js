@@ -86,7 +86,7 @@ export const MOVES = {
   tip: { air: 'wide', wet: 'long', keep: 0.4, then: 'tread', push: [1.5, 0.5], swim: 0, up: 0.7 },
   tuck: { head: true, air: 'shoulder', wet: 'shoulder', keep: 1.1, then: 'guard', push: [0.8, 0], swim: 200, up: 1.5 }, rag: { air: 'limp', wet: 'limp', keep: 1.8, then: 'guard', push: null, swim: 0, up: 2.6 } };
 const FAST = 6; // rad/s
-const ROUGH = 1, LATEST = 9; // rms m/s of the water about him: above it he does not fight his way up but waits, curled up, until it lets go, as big wave surfers are taught; and the longest he waits, s. Our own judgement
+const ROUGH = 1.5, LATEST = 9; // rms m/s of the water about him: above it he does not fight his way up but waits, curled up, until it lets go, as big wave surfers are taught; and the longest he waits, s. Our own judgement
 const QUIET = { spin: 2.5, foam: 0.25, secs: 0.35 }; // thrown off, he is limp for as long as the water turns him over (rad/s) or is white about him; once it has let him be for so many seconds he makes for the surface, and M.up is the latest. Our own judgement
 const WEAK = 0.07, COVER = 0.2, TIRED = 0.25; // how strongly a rag doll holds itself together, when he bails out of control: hands to the head, no more; and what comes back to him afterwards
 

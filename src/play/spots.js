@@ -1,7 +1,7 @@
 // Where and when a ride starts. Everything here is found by asking the ocean ahead in time, through its public queries only,
 // so it stays right when the waves change shape, when a place is added, or when there is no wave at all.
 // Scout.plan() is a generator: the game runs it a few milliseconds per frame, while the last ride is still going on.
-import { CONTACT, FLOW } from '../field.js';
+import { START as BEHIND } from './pocket.js'; import { CONTACT, FLOW } from '../field.js';
 const S = CONTACT.stride, g = 9.81, clamp = (x, a, b) => x < a ? a : x > b ? b : x, ok = (v, d) => Number.isFinite(v) ? v : d;
 const N = 40, points = new Float64Array(3 * N), out = new Float64Array(S * N), flow = new Float64Array(FLOW.stride * N);
 export const LEAD = { most: 3.3, tow: 1.5, prone: 0.35, short: 0.3, own: { mavericks: 1.05 } }, HURRY = ['wedge']; // how long before the lip comes he may start at most, in units of the time a drop from the height of the wave takes; and seconds on the rope or lying down before that. tow: long enough to choose when to let go; the rides after it are as long as after 0.3 s (4 waves at each of 8 breaks, thumb at rest), but for those in HURRY, where many waves then have no start: short. own: at Mavericks the wave under him at the end of the rope is 7.2 m with 1.0 s, 6.9 with 1.5 (means of 12 waves each); with 1 s or less there is no time for the line that says he may let go (ROPE in main.js). Lying down 1 s and more cost seconds of the ride at Mavericks, Teahupo'o and the Wedge
@@ -135,6 +135,7 @@ export class Scout {
   }
   // Water without a wave to catch: the calmest of a few places over the next minute and a half, deep enough, with the wind across.
   *flat(t, kind, start) {
+    if (this.f.table) { const F = this.f, y = 0; return { open: true, behind: true, wave: null, name: '', dir: F.side, t, until: Infinity, release: t, room: Infinity, crest: 0, pace: 0, hold: 0, height: 0, peak: 0, end: 0, start: { x: -BEHIND.back, y, z: F.side * BEHIND.out, heading: F.def.wake.heading || 0, speed: F.U, start } }; } // behind a boat, which is there at that time: game.place()
     const f = this.f, R = this.reach, spots = this.open || !f.wave ? [[0, 0]] : []; if (!spots.length) for (const z of [1.5, -1.5, 2.2, -2.2]) for (const x of [-1.6, -0.9, -0.3]) spots.push([x * R, z * R]);
     let best = null, low = Infinity; for (const [x, z] of spots) { if (spots.length === 1) { best = spots[0]; break; } let hi = -1e9, lo = 1e9, bad = 0; for (let q = 0; q < 24; q++) { this.row(x, 0, 1, z, t + q * 3.7, false); hi = Math.max(hi, out[0]); lo = Math.min(lo, out[0]); if (out[CONTACT.roof] < 1e9 || flow[1] > 0.5) bad++; if (out[CONTACT.depth] < 3) bad += 9; } yield; const score = hi - lo + 5 * bad; if (score < low) { low = score; best = [x, z]; } }
     const [x, z] = best, y = this.height(x, z, t); return { open: true, wave: null, name: '', dir: 1, t, until: Infinity, release: t, room: Infinity, crest: 0, pace: 0, hold: 0, height: 0, peak: z, end: z, start: { x, y, z, heading: 0, speed: start === 'tow' ? 7 : start === 'stand' ? 8 : 2, start } };

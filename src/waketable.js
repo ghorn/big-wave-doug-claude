@@ -1,0 +1,25 @@
+// The table of a surf boat's wave: fetching, unpacking and reading it. Made by tools/wake.mjs, used by src/wake.js and src/wakeview.js. docs/WAKE.md.
+import { pull } from './pull.js'; import { gunzip } from './atlas.js';
+const ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+let table = null, coming = null; export const wakeReady = () => !!table, wakeTable = () => table, setWake = t => { table = t; };
+export function loadWake(o) { return table ? Promise.resolve(table) : coming ||= pull(new URL('../data/wake.bin.gz', import.meta.url), o).then(gunzip).then(b => table = unpack(new Uint8Array(b))).finally(() => { coming = null; }); }
+// Two grids: far, coarse and wide; near, fine, holds only what far leaves out. Their sum is the wave. Each point: A = along, up, across, change of across with across; B = change of along with along, of up with along, of along with across, of up with across.
+export function unpack(bytes) {
+  const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), got = []; let at = 0;
+  for (let q = 0; q < 2; q++) { const [x, z, d, nx, nz, scale, U, mass] = new Float32Array(buf, at, 8), n = nx * nz, v = new Int16Array(buf, at + 32, n * 3), f = [0, 1, 2].map(() => new Float32Array(n)); at += 32 + n * 6; const D = Math.fround(d); for (let c = 0; c < 3; c++) for (let i = 0; i < nx; i++) for (let j = 0, s = 0; j < nz; j++) f[c][i * nz + j] = (s = (s + v[c * n + i * nz + j]) << 16 >> 16) * scale; got.push({ x, z, d: +D.toFixed(4), nx, nz, f, U, mass }); }
+  const make = (g, less) => { const { x, z, d, nx, nz, f } = g, n = nx * nz, A = g.A = new Float32Array(n * 4), B = g.B = new Float32Array(n * 4), end = less ? [3, 3, 3] : [30, 4, 10], o = less && new Float64Array(8);
+    const soft = (i, j) => ss(0, end[0], i * d) * ss(0, end[1], (nx - 1 - i) * d) * ss(0, end[2], Math.min(j, nz - 1 - j) * d); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const k = i * nz + j, w = less ? 1 : soft(i, j); for (let c = 0; c < 3; c++) f[c][k] *= w; }
+    const D = (a, i, j, u, v) => { const p = Math.min(nx - 1, i + u) * nz + Math.min(nz - 1, j + v), m = Math.max(0, i - u) * nz + Math.max(0, j - v); return (a[p] - a[m]) / (2 * d); };
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const k = i * nz + j, q = k * 4; A[q] = f[0][k]; A[q + 1] = f[1][k]; A[q + 2] = f[2][k]; A[q + 3] = D(f[2], i, j, 0, 1); B[q] = D(f[0], i, j, 1, 0); B[q + 1] = D(f[1], i, j, 1, 0); B[q + 2] = (D(f[0], i, j, 0, 1) + D(f[2], i, j, 1, 0)) / 2; B[q + 3] = D(f[1], i, j, 0, 1);
+      if (less) { const w = soft(i, j); o.fill(0); look(less, x + i * d, z + j * d, 1, o); for (let c = 0; c < 4; c++) { A[q + c] = w * (A[q + c] - o[c]); B[q + c] = w * (B[q + c] - o[4 + c]); } } }
+    delete g.f; return g; };
+  const far = make(got[1], null), near = make(got[0], far); return { near, far, U: near.U, mass: near.mass, foam: foamOf(near, far) };
+}
+export function look(g, x, z, w, o) { const u = (x - g.x) / g.d, v = (z - g.z) / g.d, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= g.nx - 1 || j >= g.nz - 1) return; const f = u - i, h = v - j, k = (i * g.nz + j) * 4, m = k + g.nz * 4, a = w * (1 - f) * (1 - h), b = w * (1 - f) * h, c = w * f * (1 - h), e = w * f * h, { A, B } = g; for (let q = 0; q < 4; q++) { o[q] += a * A[k + q] + b * A[k + 4 + q] + c * A[m + q] + e * A[m + 4 + q]; o[4 + q] += a * B[k + q] + b * B[k + 4 + q] + c * B[m + q] + e * B[m + 4 + q]; } }
+// Foam in the boat's frame. Where it is born: in the boil behind the transom, and where a crest is so sharp that it spills. The water then carries it straight back, and it dies away. White where and how fast is chosen by eye [authored]; the crests are the table's own.
+export const FOAM = { x: -130, z: -14, d: 0.25, nx: 560, nz: 113, spill: [0.34, 0.54], ragged: [0.17, 0.32], lasts: 20, boil: 32 }; // m; how much a crest is squeezed when it spills, on the clean side and on the other, whose plate and lifted chine break it up; m of foam's way behind the boat until a third is left
+function foamOf(near, far) { const { x, z, d, nx, nz } = FOAM, n = nx * nz, out = new Uint8Array(n * 2), o = new Float64Array(8), keep = Math.exp(-d / FOAM.lasts), last = new Float64Array(nz);
+  for (let i = nx - 1; i >= 0; i--) for (let j = 0; j < nz; j++) { const X = x + i * d, Z = z + j * d, back = -X; o.fill(0); look(far, X, Z, 1, o); look(near, X, Z, 1, o); const squeeze = -(o[4] + o[3]), [a, b] = Z > 0 ? FOAM.spill : FOAM.ragged, hot = X < 0.5 && X > -40 ? ss(a, b, squeeze) * ss(0, 0.12, o[1]) : 0; last[j] = Math.max(last[j] * keep, 0.62 * hot);
+    const wide = 1.0 + 0.16 * Math.sqrt(Math.max(0, back)) + 0.012 * back, boil = back > 0 ? ss(wide + 0.35, wide - 0.45, Math.abs(Z)) * Math.exp(-back / FOAM.boil) : 0, fresh = back > 0 ? ss(1.3, 0.7, Math.abs(Z)) * Math.exp(-back / 3) : 0; const q = (i * nz + j) * 2; out[q] = Math.round(255 * Math.min(0.97, Math.max(last[j], 0.66 * boil))); out[q + 1] = Math.round(255 * Math.max(0.55 * hot, 0.62 * fresh)); }
+  return { ...FOAM, data: out };
+}

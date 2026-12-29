@@ -1,0 +1,30 @@
+// The place behind the boat: its wave (data/wake.bin.gz, src/wake.js), the ride on it without a rope, and that it goes over the same way twice. docs/WAKE.md. About a minute.
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib';
+import { unpack, setWake } from '../src/waketable.js'; import { WakeSea, seaOf } from '../src/wake.js'; import { OpenSea } from '../src/sea.js'; import { windFor } from '../src/wind.js'; import { Game } from '../src/play/game.js'; import { places } from '../src/play/places.js'; import { suggest } from '../src/ride/quiver.js';
+setWake(unpack(new Uint8Array(gunzipSync(readFileSync(new URL('../data/wake.bin.gz', import.meta.url))))));
+const sea = s => new WakeSea('boat', s || {}), calm = { wind: 0.5 };
+const thumb = (line, act, B = 1) => ({ roll: 0, fore: 0, twist: 0, hip: 0, wingYaw: 0, wingTilt: 0, hand: 0, over: 0, hers: 0, crouch: 0.35, sheet: 0.15, look: null, line, asks: 'turn', action: act ? 1 : 0, assist: { G: 1, B, H: 1, S: 0.6, R: 1 } });
+const game = s => { const F = sea(s), G = new Game({ field: F, air: windFor(F) }); G.set({ kind: 'surf', board: null, start: 'tow', stance: 1, body: 'A', aid: 'learn' }); return G; };
+const ride = (G, secs, { go = 5, line = () => 0 } = {}) => { for (let i = 0; i < secs * 60 && G.state === 'ride'; i++) { const t = i / 60, I = thumb(line(t), t >= go && t < go + 0.1); G.advance(1 / 60, { intent: null, update: () => I }, 0); } return G; };
+const place = G => G.field.inBoat(G.b.board.p[0], G.b.board.p[2], G.t, [0, 0]);
+
+test('the wave is as high as those measured behind surf boats, within a third', () => {
+  const F = sea({ load: 1, ...calm }); F.launch(0); const t = 60, b = F.boat(t), high = e => { let hi = -9, lo = 9; for (let a = -110; a < 5; a += 0.2) { const y = F.at(b.x + a, b.z + e, t, {}).y; hi = Math.max(hi, y); lo = Math.min(lo, y); } return hi - lo; };
+  const near = high(10.4), far = high(34.1); assert.ok(near > 0.52 && near < 1.33, `10.4 m off ${near}`); assert.ok(far > 0.33 && far < 0.63, `34 m off ${far}`); // Marr et al. 2022, two boats full of ballast: 0.52 and 1.00 m, 0.33 and 0.47 m
+});
+test('it stands still behind the boat, and the water moves as its surface does', () => {
+  const F = sea({ side: -1, ...calm }); F.launch(0); const P = (t, a, e) => { const b = F.boat(t); return F.at(b.x + a, b.z + F.side * e, t, {}); };
+  for (const [a, e] of [[-5, 1.5], [-6, 2], [-9, 3]]) { const y = [40, 41.3, 47.7].map(t => P(t, a, e).y); assert.ok(Math.max(...y) - Math.min(...y) < 0.12, `${a} ${e}: ${y}`); }
+const h = 0.02, b = { ...F.boat(33) }; let off = 0, all = 0; // over two steps of 2 cm in time: finer than the table's cells of 20 cm one would see its grain
+  for (let a = -12; a < -1; a += 0.37) for (let e = -4; e < 4; e += 0.41) { const [p, q, r] = [33 - h, 33, 33 + h].map(t => F.rest(b.x + a, b.z + e, t, {})); off += ((r.y - p.y) / 2 / h - q.v) ** 2; all += q.v ** 2; } assert.ok(Math.sqrt(off / all) < 0.03, `${Math.sqrt(off / all)}`);
+});
+test('he drops the rope and stays, by his own weight on the board alone, on either side', () => {
+  for (const side of [1, -1]) { const G = game({ side }); assert.equal(G.choice.gear, 'wake'); G.ready(); G.start(); ride(G, 4); assert.equal(G.mode, 'tow'); ride(G, 25, { go: 0 }); assert.equal(G.state, 'ride', `side ${side}: ${G.reason} after ${G.length}`); assert.equal(G.ride.tow, null); const [a, e] = place(G); assert.ok(a < -1 && a > -8 && e > 0 && e < 4, `${a} ${e}`); }
+});
+test('without letting go he rides on the rope', () => { const G = game(); G.ready(); G.start(); ride(G, 30, { go: 99 }); assert.equal(G.state, 'ride'); assert.equal(G.mode, 'tow'); });
+test('a ride goes over the same way twice, and the next one begins on the rope again', () => {
+  const G = game(); G.ready(); G.start(); ride(G, 9, { line: t => t > 6 && t < 6.5 ? 0.4 : 0 }); const rec = G.record?.(), at = [...G.b.board.p], n = G.count; assert.ok(rec); assert.ok(G.backTo(G.plan.t + (n - 1) / 120)); assert.ok(Math.hypot(...G.b.board.p.map((v, i) => v - at[i])) < 0.1, `${G.b.board.p} ${at}`);
+  G.ready(); G.start(); ride(G, 1); assert.equal(G.mode, 'tow'); const [a] = place(G); assert.ok(a < -3 && a > -8, `${a}`);
+});
+test('no other place knows of it', () => { assert.ok(!places().some(p => p.key === 'boat')); assert.equal(seaOf('flat', {}).constructor, OpenSea); assert.equal(suggest({ kind: 'surf', place: 'steamer', height: 1, start: 'tow', aid: 'learn' }), 'longboard'); assert.notEqual(suggest({ kind: 'surffoil', place: 'boat', height: 1, start: 'tow', aid: 'learn' }), 'wake'); });
+test('the foil and the wing can be started there too', () => { for (const [kind, start] of [['surffoil', 'tow'], ['wing', 'kneel']]) { const F = sea(), G = new Game({ field: F, air: windFor(F) }); G.set({ kind, board: null, start, stance: 1, body: 'A', aid: 'learn' }); G.ready(); G.start(); ride(G, 3, { go: 99 }); assert.ok(G.b.board.p.every(Number.isFinite), kind); } });

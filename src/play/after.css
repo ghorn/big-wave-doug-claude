@@ -83,3 +83,5 @@ body .verdict { z-index: 1; }
 .after.mini .few.many { display: grid; grid-template-columns: repeat(2, auto); gap: 5px 0; } .after.mini .few.many li:nth-child(odd) { border-left: 0; } .after.mini .few.many li:nth-child(4) { border-left: 1px solid rgba(255, 255, 255, .3); } /* the best four: after.js */
 /* a tablet: the same edges as every other menu, and nothing in the strip of the home bar */
 @media (min-width: 600px) and (min-height: 600px) { .after { --al: var(--l); --ar: var(--r); --ab: var(--low); } }
+/* a tablet on which the numbers do not fit between the small buttons and the edge: two rows of three there as well */
+@media (min-width: 700px) and (min-height: 561px) { .after .few.many.two { display: grid; } .after .few.many.two li:nth-child(4) { border-left: 0; } }

@@ -6,8 +6,10 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Skip, the round button of the first seconds after a fall, before the ring is there: on the side of the same thumb, below the place where Next wave will be, in the middle of what is free there, or beside it at the lower edge where a phone on its side has no room below; never on it, not even with its edge. A thumb on its way to one does not find the other
 export const CLEAR = 24; // px between the two
 const LIFT = 10, base = (W, H, edge, words) => H - edge.b - (W < H && words ? words + LIFT : 0); // px. On an upright screen the words take the whole lower edge, and everything else stands above them
-export function skip({ W, H, at, edge, words = 0 }) {
-  const D = at.d, left = at.x < W / 2, slab = Math.min(W, H) > 599, foot = base(W, H, edge, words), x = clamp(at.x, edge.l + D / 2 - 6, W - edge.r - D / 2 + 6), low = clamp(at.y, D / 2, foot - D / 2 + 6) + D / 2, end = H - edge.b, free = end - low, most = slab ? 104 : W < H && H < 620 ? 76 : 88, d = Math.min(most, free - CLEAR);
+// Where the big button is, for a right thumb, a: how far its place is from the left: { x, y, d }. On an upright phone it gives way to the small ones, C wide, and is a little smaller where both have no room
+const main_ = ({ W, H, at, edge, foot, C }, a, L, R) => { const up = W < H, near = L + (C?.w ?? -L - 2) + 10, d = up ? Math.min(at.d, Math.max(90, W - R + 6 - near)) : at.d, most = W - R - d / 2 + 6; return { x: clamp(a, up ? Math.min(near + d / 2, most) : d / 2 + 8, most), y: clamp(at.y, d / 2, foot - d / 2 + 6), d }; };
+export function skip({ W, H, at, edge, words = 0, column: C = null }) {
+  const left = at.x < W / 2, B = main_({ W, H, at, edge, foot: base(W, H, edge, words), C }, left ? W - at.x : at.x, left ? edge.r : edge.l, left ? edge.l : edge.r), D = B.d,  slab = Math.min(W, H) > 599, foot = base(W, H, edge, words), x = left ? W - B.x : B.x, low = B.y + D / 2, end = H - edge.b, free = end - low, most = slab ? 104 : W < H && H < 620 ? 76 : 88, d = Math.min(most, free - CLEAR);
   if (d < 64) return { x: left ? x + D / 2 + CLEAR : x - D / 2 - CLEAR - most, y: end - most, w: most, h: most };
   return { x: x - d / 2, y: low + Math.max(CLEAR, (free - d) / 2), w: d, h: d };
 }
@@ -15,8 +17,8 @@ export function skip({ W, H, at, edge, words = 0 }) {
 // at: { x, y, d } the thumb's place and its width, edge: { t, r, b, l } what stays free at the edges, words: height of what is told at the bottom, map: is there one, column: { w, h } of the small buttons as they are (kit.css), slam: { w, h, y } the big word of the fall as it stood alone, or null. All in px.
 // Returns { left: the thumb is on the left, flat: a phone on its side, big, map (or null), column: { x, y, w, h } across from the big button, mini: the smallest phone on its side, words: { x, y, w, h }, title (or null): { x, y, w, h, k } where the big word goes when the rest comes, k times as large, room: the free middle [left, top, right, bottom] }
 export function ring({ W, H, at, edge, words = 0, map = true, column: C = { w: 170, h: 320 }, slam = null }) {
-  const left = at.x < W / 2, a = left ? W - at.x : at.x, L = left ? edge.r : edge.l, R = left ? edge.l : edge.r, flat = W > H && H < 561, foot = base(W, H, edge, words), d = at.d, slab = Math.min(W, H) > 599, mini = flat && W < 700; // worked out for a right thumb, mirrored at the end
-  const big = { x: clamp(a, d / 2 + 8, W - R - d / 2 + 6) - d / 2, y: clamp(at.y, d / 2, foot - d / 2 + 6) - d / 2, w: d, h: d }, side = W > H, col = { x: L, y: foot - C.h, w: C.w, h: C.h }; let M = null;
+  const left = at.x < W / 2, a = left ? W - at.x : at.x, L = left ? edge.r : edge.l, R = left ? edge.l : edge.r, flat = W > H && H < 561, foot = base(W, H, edge, words), B = main_({ W, H, at, edge, foot, C }, a, L, R), d = B.d, slab = Math.min(W, H) > 599, mini = flat && W < 700; // worked out for a right thumb, mirrored at the end
+  const big = { x: B.x - d / 2, y: B.y - d / 2, w: d, h: d }, side = W > H, col = { x: L, y: foot - C.h, w: C.w, h: C.h }; let M = null;
   const small = slam ? Math.min(0.62, (slab ? 0.11 : flat ? 0.17 : 0.09) * H / slam.h) : 0, top = edge.t + (slam && !side ? slam.h * small + 8 : 0); // on its side a phone has the word beside the small buttons, not above them
   // The map is a card about as wide as high, on the side of the thumb: right above the button, on an upright tablet below it. Where he is stays free: on an upright phone that is the picture above the middle.
   if (map) {

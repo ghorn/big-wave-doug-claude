@@ -7,7 +7,7 @@ export const MASS = { gull: 1.1, beak: 0.12, ball: [1.7, 0.55], duck: [25, 8], s
 export const SPEED = { land: 3, peck: 3, leave: 2.5, duck: 3.2, splash: 4, drip: 2, spray: 4, nudge: 0.5 };
 export const BOUNCE = { ball: 0.6, duck: 0.4 }, RUB = { ball: 0.3, duck: 0.3 };
 // The small shark: kg of it all and of its head, which is what he feels of the shaking; how far the head goes to a side (m), rad/s, how far it turns (rad); so long it holds on, s; m2 of drag; what it swims against that by itself, N; and N at which its teeth slide.
-export const BITE = { m: 60, head: 5, swing: 0.16, beat: 2 * Math.PI * 2.5, turn: 0.55, long: 3.4, area: 0.006, swims: 120, slides: 260 };
+export const BITE = { m: 60, head: 5, swing: 0.16, beat: 2 * Math.PI * 2.5, turn: 0.55, long: 3, area: 0.006, swims: 120, slides: 260 };
 // What hangs on his leg, N: side, to and fro; pull, against his way through the water v, and its weight as far as it is out of the water (dry 0 to 1). u: s since it bit.
 export const shaken = (u, v, dry = 0) => { const s = Math.hypot(...v), D = Math.min(BITE.slides, Math.max(0, 0.5 * 1025 * BITE.area * s * s * (1 - dry) - BITE.swims)) / (s || 1), W = Math.min(BITE.slides, BITE.m * G * dry); return { side: BITE.head * BITE.swing * BITE.beat ** 2 * Math.sin(BITE.beat * u) * Math.min(1, u / 0.3), pull: [-D * v[0], -D * v[1] - W, -D * v[2]] }; };
 export const PEEL = { rub: 0.15, long: 0.35 }; // so little holds his foot on a banana peel, and for so long: what pushes the board forward pushes him back

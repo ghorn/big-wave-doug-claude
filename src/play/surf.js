@@ -11,10 +11,10 @@ export function radius(u, a, b) {
 // How the water comes in gusts: a level round 1 at every 1/50 s of a loop, slow and quick mixed, that ends as it begins
 export function gusts(secs, deep, rand) { const n = Math.round(secs * 50), g = new Float32Array(n), W = []; for (let k = 1; k < 9 * secs; k++) W.push([k, rand() * 6.283, (k / secs + 0.25) ** -0.7]); let sum = 0; for (let i = 0; i < n; i++) { for (const [k, p, a] of W) g[i] += a * Math.sin(6.283185307 * k * i / n + p); sum += g[i] * g[i]; } const s = deep / Math.sqrt(sum / n); for (let i = 0; i < n; i++) g[i] = Math.exp(s * g[i]); return g; }
 // A loop without a seam: whatever rings past its end goes on at its beginning. a, b: smallest and largest bubble, m; rate_: bubbles a second; bed: share of the power that is noise; damp: least damping, as a share of its pitch; plumes: a second, plume: from and to Hz
-export function* water({ secs, rate, seed = 3, a = 0.0003, b = 0.004, many = 1500, bed = 0.5, f = 500, low = 60, deep = 0.35, plumes = 0, plume = [50, 220], damp = 0.22, loud = 0.25 }) {
-  const n = Math.round(secs * rate), x = new Float32Array(n), y = new Float32Array(n), rand = dice(seed), G = gusts(secs, deep, rand), at = i => G[Math.floor(i / n * G.length)], top = Math.max(...G); let work = 0;
+export function* water({ secs, rate, seed = 3, a = 0.0003, b = 0.004, many = 1500, bed = 0.5, f = 500, low = 60, deep = 0.35, plumes = 0, plume = [50, 220], damp = 0.22, loud = 0.25, mid = 0, wide = 1.5 }) {
+  const n = Math.round(secs * rate), x = new Float32Array(n), y = new Float32Array(n), rand = dice(seed), G = gusts(secs, deep, rand), at = i => G[Math.floor(i / n * G.length)], top = Math.max(...G); let work = 0; yield;
   const grain = (r, k, hz, d) => { let i = Math.floor(rand() * n); for (let q = 0; q < 6 && rand() * top > at(i); q++) i = Math.floor(rand() * n); const w = 6.283185307 * hz / rate; if (w > 2.8) return; const c = Math.cos(w), s = Math.sin(w), q = Math.exp(-d / rate), L = Math.min(n, Math.ceil(6 * rate / d)), up = Math.max(1, Math.min(L >> 2, Math.round(0.35 * rate / hz))); let u = 0, v = k * (0.4 + 1.2 * rand()) * (rand() < 0.5 ? 1 : -1), e = 0; for (let j = 0; j < L; j++, i++) { if (i === n) i = 0; e = j < up ? j / up : 1; x[i] += e * u; const t = (u * c + v * s) * q; v = (v * c - u * s) * q; u = t; } work += L; };
-  for (let k = Math.round(many * secs); k > 0; k--) { const r = radius(rand(), a, b), hz = ring(r); grain(r, (r / HINZE) ** 1.5, hz, Math.max(fades(r), hz * damp)); /* a bubble in the thick of others is damped by them: only a few swings, or it would beep */ if (work > 40000) { work = 0; yield; } }
+  for (let k = Math.round(many * secs); k > 0; k--) { const r = radius(rand(), a, b), hz = ring(r); grain(r, (r / HINZE) ** (mid ? 0.5 : 1.5) * (mid ? Math.exp(-((Math.log2(hz / mid) / wide) ** 2)) : 1), hz, Math.max(fades(r), hz * damp)); /* a bubble in the thick of others is damped by them: only a few swings, or it would beep */ if (work > 40000) { work = 0; yield; } }
   for (let k = Math.round(plumes * secs); k > 0; k--) { const hz = plume[0] * (plume[1] / plume[0]) ** rand(); grain(1, 14 * (plume[0] / hz) ** 0.35, hz, hz * 1.5); if (work > 40000) { work = 0; yield; } }
   // The bed: noise that falls 6 dB an octave above f and is cut below low, and swells with the gusts. Twice round, so that the filters know the end when they begin.
   const p = 1 - Math.exp(-6.283 * f / rate), h = Math.exp(-6.283 * low / rate); let l1 = 0, l2 = 0, o = 0, sum = 0, sx = 0; const w = new Float32Array(n); for (let i = 0; i < n; i++) { w[i] = 2 * rand() - 1; if (!(i & 65535)) yield; }
@@ -24,8 +24,8 @@ export function* water({ secs, rate, seed = 3, a = 0.0003, b = 0.004, many = 150
 export const run = g => { let r; while (!(r = g.next()).done); return r.value; };
 // The loops of the game: [recipe, sides]. roar: the low half of a breaking wave. froth: its foam. rush: air going past his ears under water.
 export const RATE = 32000, LOOPS = {
-  roar: { secs: 9.7, rate: RATE, seed: 5, a: 0.0012, b: 0.009, many: 2200, damp: 0.35, bed: 0.55, f: 260, low: 35, deep: 0.35, plumes: 26, plume: [45, 240] },
-  froth: { secs: 6.1, rate: RATE, seed: 9, a: 0.00025, b: 0.0025, many: 2600, bed: 0.4, f: 2600, low: 500, deep: 0.3 },
+  roar: { secs: 9.7, rate: RATE, seed: 5, a: 0.0007, b: 0.012, mid: 480, wide: 1.3, many: 3200, damp: 0.5, bed: 0.66, f: 260, low: 35, deep: 0.35, plumes: 26, plume: [45, 240] },
+  froth: { secs: 6.1, rate: RATE, seed: 9, a: 0.00025, b: 0.007, mid: 1900, wide: 1.4, many: 3000, bed: 0.5, f: 1500, low: 260, deep: 0.3 },
   rush: { secs: 5.3, rate: RATE, seed: 21, a: 0.0009, b: 0.006, many: 2600, damp: 0.7, bed: 0.3, f: 700, low: 120, deep: 0.6, plumes: 14, plume: [90, 260] },
 };
 // The same loop on both sides, the right one shifted by half its length: wide, and never the same at both ears at once.

@@ -137,12 +137,16 @@ export class Gear {
     if (dry) {
     if (apart) { if (man) marks.shadow(body, { rider: man }); marks.shadow(hull, { board: B, wing, who: 'board' }); } else marks.shadow(body, { board: none ? null : B, rider: man, wing }); if (!swims) { const K = { ...B, carve: apart ? 0 : this.carve || 0 }, sp = none ? null : this.spec || SPEC[kind]; if (!sp) this.wet = null; else if (hull.air.sheet) this.wet = wetted(hull.air.sheet, B.p, B.q, sp, this.fresh ? {} : this.wet || {}, t - (this.wetAt ?? t)); this.wetAt = t; marks.wake(hull, K); if (sp) marks.wash(hull, K, this.wet); } if (craft) { marks.shadow(craft, { board: K, who: 'ski' }); marks.wake(craft, K); air.lap(craft, { board: K }); } if (apart) { air.lap(hull, { board: B }); if (man) air.lap(body, { rider: man }); } else air.lap(body, { board: none ? null : B, rider: man });
     }
-    const v = near(body), vb = apart ? near(hull) : v; if (man) man.draw(v, to); // the man before his board: his shadow falls on it
+    const v = near(body), vb = apart ? near(hull) : v, own = none ? null : this.boards[kind];
+    if (!engine.cuts?.has('ghost')) { // his shape and his board's where the water hides them; before them, or it would lie over what is out of the water
+      const seen = dry && this.to.limbs && man, tau = seen ? engine.field.layers(to.hips[0], to.hips[2], t)[0]?.tau ?? -1 : -1, white = tau < 0 ? 0 : 1 - Math.min(1, Math.max(0, (tau - 2.5) / 5)), show = (thing, view, p, more) => { const w = engine.field.water(p[0], p[1], p[2], t, GHOST), level = p[1] + (w.depth || 0); if (level > p[1] - 0.6) thing.ghost?.(view, { ...more, level, wild: Math.min(1, w.turbulence || 0), white, t }); };
+      if (seen) { if (own) show(own, vb, D, { p: D, q: pose.board.q }); show(man, v, to.hips); } else if (man && !this.ghosts) { this.ghosts = man.ghost?.(null, {}); if (own) own.ghost?.(null, {}); } // the programs are made while he rides
+    }
+    if (man) man.draw(v, to); // the man before his board: his shadow falls on it
     if (this.rests) { const L = this.things(man); if (L.length) (this.props ||= createProps(gl)).draw(v, L); }
     this.prepare(gl); set(at.p, D[0], D[1], D[2]); at.q = pose.board.q; at.rider = man; if (!none) this.boards[kind].draw(vb, at); if (wing) this.boards.wing.draw(v, wing);
     to.hips[1] += held; const cord = pose.cord === null ? null : this.leash[kind], long = pose.cord?.long ?? cord?.long; if (cord && man) { const a = man.ankle(); if (Math.hypot(a.p[0] - D[0], a.p[1] - D[1], a.p[2] - D[2]) < long * STRETCH + 1) cord.draw(vb, { ankle: a, board: B, spec: this.spec || undefined, long }); }
     if (this.tow.on > 0 && this.ski) { const s = near(craft); this.ski.draw(s, this.towed); if (this.pulls) this.rope.draw(s, this.line); }
-    if (man) { if (dry && this.to.limbs && !engine.cuts?.has('ghost')) { const h = to.hips, w = engine.field.water(h[0], h[1], h[2], t, GHOST), level = h[1] + (w.depth || 0); if (level > h[1] - 0.6) man.ghost?.(v, { level, wild: Math.min(1, w.turbulence || 0), t }); } else if (!this.ghosts) this.ghosts = man.ghost?.(null, {}); } // his shape where the water hides him
     if (dry && !engine.cuts?.has('splash')) splash.draw({ ...sea, air: body.air }); // last: it lies over everything and writes no depth
   }
   dispose() { this.man?.dispose(); this.ski?.dispose(); this.rope?.dispose(); this.ski = this.rope = null; this.air?.dispose(); this.marks?.dispose(); this.splash?.dispose?.(); this.props?.dispose(); this.props = null; this.air = this.marks = this.splash = null; for (const l of Object.values(this.leash)) l?.dispose(); this.leash = {}; for (const b of Object.values(this.boards)) b.dispose(); this.boards = {}; }

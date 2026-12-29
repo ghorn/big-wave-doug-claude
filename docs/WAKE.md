@@ -44,19 +44,24 @@ Every force on him is one the ride has everywhere (`src/ride`). Nothing pulls hi
 
 Its numbers are [F]: for load 1.2, wind 1.2 m/s, the 5'0" board; the fish does as well with them. He settles 3.4 m behind the transom and 1.9 m out, at the foot of the face, his nose 15 degrees outward, and there he starts on the rope too (`START`).
 
-Starts on the rope at places, times and lengths of hold drawn by chance, none of them used to find the numbers; let go; how many of 24 are still up after 30 s, starboard and port:
+Starts on the rope at places, times and lengths of hold drawn by chance, none of them used to find the numbers; let go; how many of 48, half to each side, are still up after 30 s. The wake board and the fish did the same but for the last line:
 
-| thumb, board, wave | Learn | Helped |
+| thumb | Learn | Helped |
 | --- | --- | --- |
-| still | 24, 24 | 24, 24 |
-| light, now and then | 24, 24 | 24, 24 |
-| carves up to the crest and back down | 24, 24 | 24, 24 |
-| hard from side to side without looking | 21, 21 | 19, 19 |
-| still, wind 4.1 m/s | 24, 24 | 24, 24 |
-| still, fish | 24, 24 | 24, 24 |
-| still, load 0.85 and load 1 | 24, 24 | 24, 24 |
-| still, load 1.4 | 24, 24 | 20, 22 |
-| still, load 0.7 | 12, 14 | 19, 18 |
+| still, on small, medium and big | 48 | 48 |
+| hard from side to side without looking, on small, medium and big | 48 | 48 |
+| light, big, wake board | 48 | 48 |
+| still, big, wind 4.1 m/s, wake board | 48 | 48 |
+
+A thumb that watches where he is, 0.15 s late, turns him up to the crest, down again and lets him settle, over and over; of 24:
+
+| all its travel | Learn | Helped | up and down | turn of the nose |
+| --- | --- | --- | --- | --- |
+| big, wake board and fish | 22, 23 | 18, 23 | 0.37 to 0.43 m | 22 to 25 degrees |
+| medium, wake board and fish | 24, 23 | 23, 24 | 0.43 to 0.46 m | 26 to 27 degrees |
+| small, wake board and fish | 14, 10 | 14, 7 | he hangs near the crest and falls off its back | |
+
+With half its travel he turns 13 degrees, 0.17 m up and down, on the big one, and stays in 24 of 24. Slashes and hits on the lip are not among these.
 
 The 9'2" longboard has numbers of its own (`LONG`), for with those above none of 48 stayed. Two more sets of starts, of 48 each:
 
@@ -67,7 +72,7 @@ The 9'2" longboard has numbers of its own (`LONG`), for with those above none of
 | carves | 43, 47 | 41, 47 |
 | hard from side to side without looking | 19, 20 | 6, 15 |
 
-**Three sizes** (`sizes` in `src/places.js`): small, medium and big are load 0.85, 1 and 1.2. 5 m behind the boat the crest stands 0.77, 0.89 and 1.04 m over the trough beside it [C]. Only the load changes, not the speed. On the two smaller ones the wake board and the fish stay as on the big one: 24 of 24 every time with a still or a carving thumb, 19 to 24 with the hard one. The longboard runs slower there, so he keeps his weight in the middle and stays nearer to the crest (`LONG_SMALL`): 22 to 24 of 24 with a still thumb, 20 to 24 carving on the small one.
+**Three sizes** (`sizes` in `src/places.js`): small, medium and big are load 0.85, 1 and 1.2. 5 m behind the boat the crest stands 0.77, 0.89 and 1.04 m over the trough beside it [C]. Only the load changes, not the speed. The longboard runs slower there, so he keeps his weight in the middle and stays nearer to the crest (`LONG_SMALL`): 22 to 24 of 24 with a still thumb, 20 to 24 carving on the small one.
 
 Raw and Expert get no such steering. With the thumb at rest he is down after 6 to 9 s, 2 to 5 s after he lets go. It can be done: with this steering in place of the player's hand he stays (Raw 21 and 23 of 24, Expert 21 and 22), but not when that hand is 0.1 s late (5 to 10 s). Whether a person can hold it is not known.
 
@@ -85,4 +90,4 @@ Nothing: the lagoon, the open sea, Mavericks and Pipeline drawn before and after
 
 ## Not done
 
-The surf foil. Big turns, slashes, hits on the lip: not tried on the wave at its true size. Sound. A frame time on a real phone.
+The surf foil. Slashes, hits on the lip, pumping on purpose. Full turns on the small wave and on the longboard. Sound. A frame time on a real phone.

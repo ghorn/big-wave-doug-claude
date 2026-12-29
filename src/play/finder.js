@@ -1,7 +1,7 @@
 // Looking for the next start, in a thread beside the page. To learn a board nobody has ridden yet, to try the starts and to ride the first ride for the title is a second or more of work on a computer and several on a phone; done in the page's own frames it left the sea empty for a quarter of a minute.
 // The thread has a sea of its own from the same numbers, so it finds the very same start as the page would: it does not matter who is first, and where there is no such thread, or it says nothing for PATIENCE ms, the page looks for itself as before. A thread that has fallen silent, as a phone may end it while the page is in the background, is made anew once for each time it had spoken.
 // The page sends { sea } when there is more of it to know, and { job, key, settings, bed, choice, plan, t, ride }; it gets { job, at: { part, text } } on the way, { job, learned, plan }, and with ride also { job, ride, done }, once or more often: each is better than the one before; { job } alone is a sign of life. A newer job goes before an older one.
-import { WaveField } from '../field.js'; import { OpenSea } from '../sea.js'; import { OPEN } from '../places.js'; import { SeaFloor } from '../floor.js'; import { windFor } from '../wind.js'; import { Game } from './game.js'; import { createShow } from './show.js'; import { learned } from './parts.js';
+import { WaveField } from '../field.js'; import { OpenSea } from '../sea.js'; import { OPEN } from '../places.js'; import { SeaFloor } from '../floor.js'; import { windFor } from '../wind.js'; import { Game } from './game.js'; import { createShow } from './show.js'; import { learned, studied } from './parts.js';
 export const PATIENCE = 3000, LEAST = 2; // LEAST: s of a ride that is still going on with which it is shown, if there is nothing else
 
 // ---- the thread
@@ -12,9 +12,9 @@ export function createSeeker(tell) {
   return {
     know({ atlas, own, floor }) { if (atlas) { sea.atlas = atlas; atlas.own ||= {}; } if (own) Object.assign(sea.atlas.own, own); if (floor) sea.floor = floor; },
     *run(d) {
-      const { job, choice, plan, t } = d, had = new Set(learned.keys()), field = fieldOf(d), air = windFor(field), game = new Game({ field, air }); game.set({ ...choice }); game.plan = plan; game.t = t; const show = d.ride ? createShow({ field, air, way: () => game.next?.dir || 0 }) : null; if (show) game.film = show.keeper(() => false);
+      const { job, choice, plan, t } = d, had = new Set(learned.keys()), had2 = new Set(studied.keys()), field = fieldOf(d), air = windFor(field), game = new Game({ field, air }); game.set({ ...choice }); game.plan = plan; game.t = t; const show = d.ride ? createShow({ field, air, way: () => game.next?.dir || 0 }) : null; if (show) game.film = show.keeper(() => false);
       while (!game.think(PIECE)) { const s = game.lesson || game.search; tell({ job, at: { part: s.part, text: s.text } }); yield; }
-      const { film, ...P } = game.next, pack = b => ({ from: b.from, to: b.to, long: b.long, plan: (({ film, ...p }) => p)(b.plan), tape: b.tape.save() }); let sent = null, till = 0; tell({ job, learned: [...learned].filter(([k]) => !had.has(k)), plan: P }); if (!show) return;
+      const { film, ...P } = game.next, pack = b => ({ from: b.from, to: b.to, long: b.long, plan: (({ film, ...p }) => p)(b.plan), tape: b.tape.save() }); let sent = null, till = 0; tell({ job, learned: [...learned].filter(([k]) => !had.has(k)), studied: [...studied].filter(([k]) => !had2.has(k)) /* the calm rider's part of it */, plan: P }); if (!show) return;
       show.use(field, air, { ...choice }); show.seed({ ...P, film }); const say = () => { const b = show.best; if (b && (b !== sent || b.to !== till) && (!b.grows || !sent && b.long > LEAST) || show.done) { tell({ job, ride: b && (b !== sent || b.to !== till) ? pack(b) : null, done: show.done }); sent = b; till = b?.to; } };
       say(); while (!show.done) { tell({ job }); yield; show.think(PIECE); say(); }
     }
@@ -27,18 +27,18 @@ if (typeof document === 'undefined' && typeof postMessage === 'function' && 'imp
 // ---- the page
 // worker(): makes the thread. sea(): { atlas, floor } as they are now.
 export function createFinder({ worker, sea, now = () => performance.now() }) {
-  let hand = null, dead = false, id = '', job = 0, silent = 0, was = 0, spoke = true, plan = null, ride = null, at = null, over = false, rides = false, ended = false, base = null, bed = null; const own = new Set(), end = () => { hand?.terminate?.(); hand = null; dead = true; };
+  let hand = null, dead = false, id = '', job = 0, silent = 0, was = 0, spoke = true, plan = null, ride = null, at = null, over = false, rides = false, ended = false, given = false, base = null, bed = null; const own = new Set(), end = () => { hand?.terminate?.(); hand = null; dead = true; };
   const start = () => { if (dead || hand) return !dead; try { hand = worker(); } catch { end(); return false; } hand.onerror = end; hand.onmessage = ({ data: d }) => { if (d.job !== job) return; silent = 0; spoke = true; if (d.failed) { console.warn('the thread found no start:', d.failed); end(); return; } if (d.at) at = d.at; if (d.plan) { plan = d; over = !rides; } if (d.ride) ride = d.ride; if (d.done) over = ended = true; }; return true; };
   const know = () => { const { atlas, floor } = sea(), more = {}; let any = false; if (atlas !== base) { const { info, data, stride, index, sections, flow } = atlas; more.atlas = { info, data, stride, index, sections, flow }; base = atlas; own.clear(); any = true; } for (const k in atlas.own || {}) if (!own.has(k)) { (more.own ||= {})[k] = atlas.own[k]; own.add(k); any = true; } if (floor && floor !== bed) { more.floor = floor; bed = floor; any = true; } if (any) hand.postMessage({ sea: more }); };
   return {
     // Behind the loading screen: the thread is made and gets the sea, some 10 MB, so that no frame of the title has to do it.
     warm() { try { if (start()) know(); } catch (e) { console.warn('no thread for the starts', e); end(); } },
     // Call it in every picture as long as something is wanted: only pictures that are drawn count as waiting, and none for more than 100 ms, so an app that comes back from the background does not take its thread for dead.
-    // what: a text that is another one whenever another start is wanted; make(): the job itself
-    want(what, make) { if (dead) return; const n = now(); silent += Math.min(100, Math.max(0, n - was)); was = n; if (what === id) { if (over || silent < PATIENCE) return; if (!spoke) return end(); /* the second one said nothing either */ spoke = false; hand.terminate?.(); hand = base = bed = null; } try { if (!start()) return; id = what; plan = ride = at = null; over = ended = false; know(); silent = 0; const q = make(); rides = !!q.ride; hand.postMessage({ ...q, job: ++job }); } catch (e) { console.warn('no thread for the starts', e); end(); } },
+    // what: a text that is another one whenever another start is wanted; make(): the job itself. need: whoever asks has no start; if this one was given already, and has been dropped since, it is looked for again
+    want(what, make, need = false) { if (dead) return; const n = now(); silent += Math.min(100, Math.max(0, n - was)); was = n; if (what === id && !(need && given)) { if (over || silent < PATIENCE) return; if (!spoke) return end(); /* the second one said nothing either */ spoke = false; hand.terminate?.(); hand = base = bed = null; } try { if (!start()) return; id = what; plan = ride = at = null; over = ended = given = false; know(); silent = 0; const q = make(); rides = !!q.ride; hand.postMessage({ ...q, job: ++job }); } catch (e) { console.warn('no thread for the starts', e); end(); } },
     get able() { return !dead; }, get late() { return dead || !over && silent >= PATIENCE; }, // late: the page had better look for itself
     get at() { return dead || plan ? null : at; }, // how far it is, { part, text }
     get found() { return plan; }, // the start is there, and stays until plan() takes it
-    plan() { const p = plan; plan = null; return p; }, ride() { const r = ride, e = ended; ride = null; ended = false; return r || e ? { ...r, done: over } : null; } // each is given once; { done: true } alone: it has tried enough, and the last ride was the best
+    plan() { const p = plan; plan = null; if (p) given = true; return p; }, ride() { const r = ride, e = ended; ride = null; ended = false; return r || e ? { ...r, done: over } : null; } // each is given once; { done: true } alone: it has tried enough, and the last ride was the best
   };
 }

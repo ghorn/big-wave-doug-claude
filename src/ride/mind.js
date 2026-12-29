@@ -11,7 +11,7 @@ const AIM = 16, FEET = [0.5, 0.4, 0.4, 1.2], CAP = 0.85, HEED = 0.6, LAID = 0.1,
 export const PRICE = { // the change of each feeling that is worth one unit of effort, and the push that costs one
   feel: [0.45, 1.5, 0.30, 1.8, 0.12, 0.5, 0.2, 2, 0.35, 1.5, 0.04, 0.24, 0.35, 2, 1, 1, 0.35, 1.5, 0.6, 2.5, 0.7, 4, 0.7, 4, 0.5, 0.2, 200, 200, 100, 150, 150], push: [0.03125, 0.0125, 12.5, 12.5, 7.5, 10, 10], slow: [0.025, 8, 13] /* a lean that is wrong: at up to 8 m/s this, from 13 m/s the 0.04 above. Slow, he must get into a turn at once; fast, the same haste throws him [T] */ };
 const RAW = [0.004, 0.02, 0.004, 0.02, 0.005, 0.02, 0.004, 0.02, 0.01, 0.03, 0.005, 0.02, 0.005, 0.02, 0.02, 0.02, 0.01, 0.03, 0.01, 0.03, 0.02, 0.05, 0.02, 0.05, 0.01, 0.01, 5, 5, 5, 5, 5], PUSH = [0.01, 0.01, 5, 5, 5, 5, 5];
-const flip = A => A[0].map((_, j) => A.map(r => r[j])), known = new Map();
+const flip = A => A[0].map((_, j) => A.map(r => r[j])), known = new Map(); export { known as studied }; // by gear, as learned in reflex.js: what another thread worked out may be put in here
 const flat = (M, n, m) => { const o = new Float64Array(n * m); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) o[i * m + j] = M[i][j]; return o; };
 // The steady turn at speed U with lean b, or (cross) straight on over water that falls to his left just as steeply as this lean needs. q: pitch, roll less lean, turning rate or fall, slip, uz, lean forward, leg, pull, height, Hr, Hp, Hy
 function place(k, T, U, b, q, cross1, d) {

@@ -43,6 +43,8 @@ export const waits = dir => `He goes ${dir < 0 ? 'left' : 'right'}. Tap to turn,
 export const line = (dir, turned, hold) => `${turned ? 'Other side now. ' : ''}${hold ? 'Hold' : 'Slide'} your thumb ${hold ? 'all the way ' : ''}${dir < 0 ? 'left' : 'right'} to ride along the wave`;
 // What a move of the thumb does to his weight: on a foil thumb down lifts the nose and climbs, as in an aeroplane; with rise it is the other way round.
 export const LEANS = { nose: (foil, rise) => `Thumb ${foil && rise ? 'up' : 'down'} puts his weight back.`, tail: (foil, rise) => `Thumb ${foil && rise ? 'down' : 'up'} puts his weight forward.` };
+// With a wing and too little wind, knots: the notice on the title, or null. With a steady pull he flew 3 quarters of a minute at 14, a third of it at 13, a fifth at 12
+export const FLIES = 14, calm = (kind, wind) => kind === 'wing' && Math.abs(wind) < FLIES ? { now: 'Too little wind', back: `${Math.floor(Math.abs(wind))} knots. Use 18` } : null;
 export const SEA = { long: 'Dark water: a gust is coming. Whitecaps: a longer, stronger spell.', short: 'Dark water: a gust.' }; // short: where the card is small, menu.css
 // The white comes after the dark patch, never before it
 export const HELP = { prone: 'Press Stand up when the wave lifts you', tow: 'Press Let go when the wave gets steep', kneel: 'Let the wing pull you, then press Stand up', flat: 'Turn left and right on the rope. Without it the board soon stops here' };

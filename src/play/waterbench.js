@@ -1,4 +1,4 @@
-// Where the time of the water goes: play.html?bench=water, or Options, Measure this device. One moment of a ride is drawn again and again, whole and with one part of the water's shader left out. What is left out is gone when the shader is built, so the chip has nothing of it to do.
+// Where the time of the water goes: play.html?bench=water, or Settings, Speed tests, Water. One moment of a ride is drawn again and again, whole and with one part of the water's shader left out. What is left out is gone when the shader is built, so the chip has nothing of it to do.
 // The pictures are wrong meanwhile, and are not meant to be seen. The shader itself knows nothing of this file: the parts are taken out of its text here. tests/play/waterbench.test.mjs tells when a change over there has made one of the cuts miss.
 import * as S from '../shaders.js'; import { bench, moment, places, ready, mean, r2 } from './measure.js';
 const MAIN = 'void main(){';

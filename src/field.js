@@ -13,6 +13,8 @@ const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
 // The reef line: how far in the reef's edge lies, over the tangent of the peel angle, at d metres along it from the peak. Its slope goes from 1 to w.after around d = w.fast, over about BEND metres.
 export const BEND = 12, reefAt = (w, d) => { const u = d - w.fast; return d + (w.after - 1) * 0.5 * (u + Math.sqrt(u * u + BEND * BEND) + w.fast - Math.sqrt(w.fast * w.fast + BEND * BEND)); };
 export const reefInverse = (w, y) => { const A = 0.5 * (w.after - 1), m = y - w.fast - A * (w.fast - Math.sqrt(w.fast * w.fast + BEND * BEND)); return w.fast + ((1 + A) * m - A * Math.sqrt(m * m + w.after * BEND * BEND)) / w.after; };
+// A break with onward (Jaws, Waimea Bay): beside the reef the wave does not sink after a while but runs on. Where it broke it loses height like any whitewater; where it did not, it keeps its height until it is NEAR metres and onward more from the waterline (onward for a wave of the usual size; a taller one further out in proportion), where its break clock is let go and it breaks on the shore. BESIDE, WHOLE: from which share of open to which that begins, for all of it and for the unbroken part. GAP: between the two some slices stop in the middle of the throw, so there the wave sinks by this share, over these moments of the clock, or a lip would hang in the air all the way in. REST: where on its clock an unbroken wave stands still. stands: how far past xr, in L, the crest of a section is at that moment. freed: how far the clock has been let go. docs/KINDS.md
+export const BESIDE = [0.1, 0.5], WHOLE = [0.72, 0.9], GAP = [0.85, 3, 8, 0.5, 0.8, 0.9, 0.995], gapped = (open, tau) => 1 - GAP[0] * smooth(GAP[1], GAP[2], tau) * smooth(GAP[3], GAP[4], open) * (1 - smooth(GAP[5], GAP[6], open)), REST = -1.5, NEAR = 12, stands = te => 0.66 + (te < 0 ? 1.05 : 0.745) * te, freed = u => u <= 0 ? 0 : u < 1 ? 0.5 * u * u : u - 0.5;
 const softmin = (a, b, k) => { const m = Math.min(a, b), d = Math.abs(a - b) / k; if (d > 40) return m; const e = Math.exp(-d); return m - k * (d > 20 ? e : Math.log1p(e)); }; // far apart the logarithm is its argument, to the last bit
 // Off the end of the reef the break clock has a limit that falls from slice to slice. A slice whose limit lies in the throw would hang there for as long as the wave lives, a lip frozen in the air. So a limit between FROM (not thrown yet) and top (landed and shut)
 // climbs to top as time goes on, the lower the later: each slice runs through the throw at about its usual speed, the break runs on slower and slower and ends at the place where the limit is FROM. RATE: clock units in which the way left shrinks e times. LAST: when that stops, or the end would be a cliff. DRIFT: FROM itself sinks by this much a clock unit, down to LEAST, so that the end keeps creeping outward and the slice there does not stand either.
@@ -101,7 +103,6 @@ export class WaveField {
   // The farthest a crest now at x could have come without slowing down.
   unsettle(x, z) { const S = this.surge; if (!S.on) return x; const p = this.def.peakWidth, u = x - S.e0 - (z >= 0 ? S.ea : S.eb) * (Math.sqrt(z * z + p * p) - p); return u > 0 ? x - u + u / S.rate : x; }
   // The other way round: the least far a crest is now that would be at x without slowing down.
-  slowed(x, z) { const S = this.surge, p = this.def.peakWidth, u = x - S.e0 - (z >= 0 ? S.ea : S.eb) * (Math.sqrt(z * z + p * p) - p); return u > 0 ? x - u + u * S.rate : x; }
   // What sets one kind of wave apart, with every range drawn by r(n), 0 to 1. tan: slope of the reef line. dx, at: where it breaks, metres further in and along the reef. Bigger waves break further out.
   shape(k, size, r) {
     const b = this.def, a = this.s.angle, q = (v, n, d) => v ? mix(v[0], v[1], r(n)) : d;
@@ -150,6 +151,10 @@ export class WaveField {
   shoreX(z) { const [x, k, turn] = this.def.beach, u = z - SHORE; return x + k * z + turn * 0.5 * (u + Math.sqrt(u * u + SHORE * SHORE)); }
   // How far along the reef a wave of this shape still finds water to break in. Its reef line runs in toward the beach, so it ends where the lip would be thrown closer than THIN to the waterline: over about 1.5 m of water at Pipeline for a wave of usual size.
   ashore(w) { const p = this.def.peakWidth; let d = 0; for (; d < w.reach; d += 2) { const z = w.zp + w.dir * d; if (w.dx + reefAt(w, Math.hypot(d, p) - p) * w.tan - this.bend(z) + 0.63 * w.L > this.shoreX(z) - THIN) break; } return Math.min(w.reach, Math.max(LEAST, d)); }
+  // Where a crest that would be at x, if it had kept its speed, stands over the shallows, and the way back: settle() for a place alone. Two steps toward the answer leave less than 2 m.
+  slowed(x, z) { const S = this.surge, u = this.beyond(x, z); return S.on && u > 0 ? x + (S.rate - 1) * (u - SETTLE * (1 - Math.exp(-u / SETTLE))) : x; }
+  unslowed(x, z) { const S = this.surge, u = this.beyond(x, z); if (!S.on || u <= 0) return x; const f = v => (u - (1 - S.rate) * SETTLE * (1 - Math.exp(-v / SETTLE))) / S.rate; return x - u + f(f(u / S.rate)); }
+  beyond(x, z) { const S = this.surge, p = this.def.peakWidth; return x - S.e0 - (z >= 0 ? S.ea : S.eb) * (Math.sqrt(z * z + p * p) - p); }
   // Break clock at alongshore position z: everything that does not depend on the column.
   clock(w, z, t, o = {}) { this.moment(w, z, t, o); return this.build(w, z, t, o); }
   // What depends on z alone, for placed() to keep: asked for at one z several times in a row, and at the same few hundred again in the next frame.
@@ -164,7 +169,8 @@ export class WaveField {
   // Its first half: when this slice is and where it stands. Enough for whoever wants no more than the crest or the clock itself.
   moment(w, z, t, o = {}) {
     const b = this.def, K = w.at.z === z ? w.at : placed(w, z) || this.locate(w, z);
-    const { along, open } = K, tau = (t - w.T - K.xr / this.C) / w.tu, cap = w.limit < 2 ? mix(mix(w.limit, -1.5, smooth(w.limit + 0.8, w.limit + 4, tau)), -1.5, K.root) : passing(mix(w.limit, -1.5, K.root), Math.min(w.td + PASS.TO, w.limit), tau); // a wave that only caps leans back again
+    const { along, open } = K, tau = (t - w.T - K.xr / this.C) / w.tu; let cap = w.limit < 2 ? mix(mix(w.limit, -1.5, smooth(w.limit + 0.8, w.limit + 4, tau)), -1.5, K.root) : passing(mix(w.limit, -1.5, K.root), Math.min(w.td + PASS.TO, w.limit), tau); // a wave that only caps leans back again
+    if (b.onward && open > WHOLE[0]) cap += smooth(...WHOLE, open) * freed(tau - REST - (this.unslowed(this.shoreX(z) - NEAR - b.onward * w.L / b.scale, z) - K.zero - w.L * stands(REST)) / (this.C * w.tu));
     const te = softmin(tau - K.late, cap, 0.35), late = (tau - softmin(tau, this.surge.hold, 0.35)) * w.tu; // late: seconds as a surge
     const gap = K.q / (this.C * w.tu), lag = o.lag = gap ? softmin(tau - K.late + gap, cap, 0.35) - te : 0; o.away = this.C * w.tu * (Math.min(te + lag + T_PRE, 0) - Math.min(te + T_PRE, 0) - lag); // crestX() adds how far the crest differs
     o.lump = K.e; o.m = K.m;
@@ -177,7 +183,7 @@ export class WaveField {
   // Its second half: how high the slice stands and how fast its water goes. o: what moment() made of the same w, z and t.
   build(w, z, t, o) {
     const b = this.def, K = w.at.z === z ? w.at : placed(w, z) || this.locate(w, z), { tau, te, lag, cap, late, open } = o, { wedge } = K;
-    this.life(w, tau, open, late, z, o); if (b.beach) { const e = this.shoreX(z) - EARLY * smooth(0.1, 0.8, tau - te) * smooth(-1.2, 0, te), X = o.xr + w.L * Math.min(1.05 * tau, 0.66 + 0.745 * tau), J = b.jetty; let f = 1 - smooth(e - mix(18, 45, smooth(1.5, 4, tau)), e + 8, X); if (J) { const s = J[0] + J[1] * X; f *= 1 - smooth(s - 8, s + 6, z) * (1 - J[2] * (1 - smooth(-1.2, 0, te))); } o.life *= f; o.push *= f; } // where the crest is, to about 0.2 L
+    this.life(w, tau, open, late, z, o); if (b.beach) { const e = this.shoreX(z) - EARLY * (b.onward ? 1 - smooth(...WHOLE, open) : 1) * smooth(0.1, 0.8, tau - te) * smooth(-1.2, 0, te), g = b.onward ? smooth(...WHOLE, open) : 0, X = mix(o.xr + w.L * Math.min(1.05 * tau, 0.66 + 0.745 * tau), g ? this.slowed(o.xr + this.C * w.tu * (tau - te) + w.L * stands(te), z) : 0, g), J = b.jetty; let f = 1 - smooth(e - mix(18, 45, smooth(1.5, 4, tau) * (1 - g)), e + 8, X); if (J) { const s = J[0] + J[1] * X; f *= 1 - smooth(s - 8, s + 6, z) * (1 - J[2] * (1 - smooth(-1.2, 0, te))); } o.life *= f; o.push *= f; } // where the crest is, to about 0.2 L
     o.rise = rise(b.ledge || FLAT, tau); o.life *= o.rise; o.push *= o.rise; // see src/slab.js
     const tall = wedge * K.small * (b.ledge ? 1 : mix(0.62, 1, smooth(-13, -6, tau))) * K.h * wall(this.lineup, w, z, te + lag, t - w.T); o.amp = tall * o.life;
     // thin: how much slower the water moves than in the solved section. In a wave that has not broken the water moves in proportion to its height, so where that is lower, beside the break and far out, the water is slower. Where it breaks the crest moves at C whatever its height.
@@ -189,8 +195,8 @@ export class WaveField {
   // life: share of its height a wave still has. A broken section dies sooner off the end of the reef; over a shallow bottom it lives on as a surge that shrinks as it runs.
   // push: the same for its speed. The water gets shallower with the surge, so speed falls only with the root of height.
   life(w, tau, open, late, z, o) {
-    const S = this.surge, a = 1 - smooth(mix(10, 6, open), mix(14, 9, open), tau); o.life = o.push = a; if (!S.on || w.limit < 2) return; // a wave that only capped leaves no surge
-    const p = Math.pow(Math.max(0, 1 - late / S.last), 0.6), keep = a + (1 - a) * (1 - smooth(S.edge, S.edge + 70, z)) * (1 - smooth(0.02, 0.4, open)); o.push = keep * p; o.life = keep * p * p;
+    const S = this.surge, on = this.def.onward, a = Math.max(on ? smooth(...BESIDE, open) : 0, 1 - smooth(mix(10, 6, open), mix(14, 9, open), tau)); o.life = o.push = a; if (!S.on || w.limit < 2) return; // a wave that only capped leaves no surge
+    const p = mix(Math.pow(Math.max(0, 1 - late / S.last), 0.6), 1, on ? smooth(...WHOLE, open) : 0), keep = a + (1 - a) * (1 - smooth(S.edge, S.edge + 70, z)) * (1 - smooth(0.02, 0.4, open)), n = on ? gapped(open, tau) : 1; o.push = keep * p * Math.sqrt(n); o.life = keep * p * p * n;
   }
   // How far the wind chop moves with the water: 1 inside a wave's strip, 0 at the joints with its neighbours, where both must agree on it, and 0 once the wave is gone.
   fade(j, x) { return j.life / j.rise * smooth(0, 0.8 * (j.crest - j.rear), x - j.rear) * smooth(0, 0.8 * (j.front - j.crest), j.front - x); }

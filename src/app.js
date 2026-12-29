@@ -1,7 +1,7 @@
 import { createHour } from './hour.js'; import { start as opening, wait, during, cost, shown as drawn } from './loading.js';
 import { atlasFor, needAtlas, hasAtlas } from './atlas.js'; import { OWN } from './floor.js'; import { layOut, floorFor } from './ownfloor.js'; import { loadCoast } from './coast.js'; import { WaveEngine } from './engine.js'; import { BREAKS, listed } from './breaks.js'; import { KINDS, swellName } from './kinds.js';
 import { CAMERAS, cameraAt, focusWave, pullBack } from './cameras.js'; import { OPEN } from './places.js'; import { SEACAMS, place } from './seacam.js'; import { edgeZ } from './edge.js'; import { createGraphics } from './graphics.js'; import { COLS, LM } from './layout.js'; import { warm } from './boot.js'; import { Horizon } from './horizon.js'; import { early, ready, readyOthers } from './ready.js';
-import { fresh, parting, toGame } from './nav.js'; import { createWatch, nameOf } from './watch.js';
+import { fresh, parting, toGame } from './nav.js'; import { createWatch, nameOf } from './watch.js'; import { watchSize } from './size.js';
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), num = (k, d) => q.has(k) && isFinite(+q.get(k)) ? +q.get(k) : d;
 import { LAG } from './gust.js'; if (q.get('caplag')) LAG.most = Math.min(120, Math.max(0, num('caplag', LAG.most))); // ?caplag=8: whitecaps answer a gust sooner than physics suggests, to compare. Before any sea is made. docs/SEA.md
 const SLIDERS = [
@@ -29,7 +29,7 @@ fresh($('update'), save, () => wait('Opening the new version'));
 function save() { if (!location.search) try { localStorage.setItem(KEY, JSON.stringify({ key: state.key, cam: state.cam, set: state.set, map: wave.map?.prefs || saved.map })); } catch { /* private browsing */ } }
 
 async function start() {
-  opening.code(); const coming = window.WAVE_ATLAS ? window.WAVE_ATLAS() : opening.trying('wave', 'the wave', o => atlasFor(state.key, OWN.includes(state.key), o), { then: 'Unpacking the wave' }), mobile = matchMedia('(pointer: coarse)').matches, C = $('gl');
+  opening.code(); watchSize(); const coming = window.WAVE_ATLAS ? window.WAVE_ATLAS() : opening.trying('wave', 'the wave', o => atlasFor(state.key, OWN.includes(state.key), o), { then: 'Unpacking the wave' }), mobile = matchMedia('(pointer: coarse)').matches, C = $('gl');
   // iOS drops the graphics context of apps left in the background, and may do so before the first frame. Reloading is quick because the site is cached.
   // Lost again within a minute of coming back, the memory is short: the next start is on low and says so, and after a third loss the page waits for a tap.
   const LOST = 'wave-lab:lost', losses = n => { try { if (n === undefined) return +sessionStorage.getItem(LOST) || 0; sessionStorage.setItem(LOST, n); } catch { /* private browsing */ } return n || 0; }, tight = losses() > 1, graphics = wave.graphics = createGraphics({ canvas: $('gl'), usual: mobile ? 'medium' : 'high', low: tight, q }); let lost = 0; setTimeout(() => losses(0), 6e4);
@@ -90,7 +90,7 @@ async function start() {
   if (q.has('panel')) { panel(true); tab(q.get('panel') || 'swell'); } if (q.has('bare')) for (const e of document.querySelectorAll('header,footer')) e.style.display = 'none'; if (q.has('z')) $('probeZ').value = num('z');
 
   if (q.has('views') || q.has('air') || !location.search && localStorage.getItem('wave-lab:air')) await debug();
-  const frame = wave.frame = t => { engine.resize(C.clientWidth, C.clientHeight, graphics.dpr); { const w = focusWave(F, t, state.focus).w, name = F.open ? airNow(F, t) : w.name; state.focus = w.i; if ($('kind').textContent !== name) $('kind').textContent = name; } engine.render(t, wave.cam = wave.view(F, state.cam, t, state.focus, state.orbit)); if (!wave.frames++) opening.finish(); if (q.has('hold') && wave.frames >= 2 && wave.frames > floorAt) wave.hold = true; };
+  const frame = wave.frame = t => { engine.resize(C.clientWidth, C.clientHeight, graphics.dpr); { const w = focusWave(F, t, state.focus).w, name = F.open ? airNow(F, t) : w.name; state.focus = w.i; if ($('kind').textContent !== name) $('kind').textContent = name; } engine.render(t, wave.cam = wave.view(F, state.cam, t, state.focus, state.orbit)); if (!wave.frames++) opening.ready(); if (q.has('hold') && wave.frames >= 2 && wave.frames > floorAt) wave.hold = true; };
   let last = performance.now(), gaps = [], cpu = [], gpu = [], ui = 0; engine.onGpu = v => { gpu.push(v); if (gpu.length > 120) gpu.shift(); };
   const speed = wave.speed = createWatch({ page: 'Wave Lab', gl: engine.gl, limit: () => graphics.s.fps, state: () => state.playing ? 'lab' : 'still', rides: () => false, about: () => `${state.key}, view ${state.cam}; ${graphics.name}, ${C.width}x${C.height}, dpr ${graphics.dpr}, at most ${graphics.s.fps}${graphics.cuts.length ? `, without ${graphics.cuts.join(' ')}` : ''}`, names: p => nameOf(p, { '': engine.programs, engine, ...Object.fromEntries(engine.extras.map(x => [(x.constructor?.name || 'part').toLowerCase(), x])) }) }); speed.tap(engine, ['render'], 'drawing'); // late pictures are written down, src/watch.js; the page to copy them is in the game's options
   const loop = now => {

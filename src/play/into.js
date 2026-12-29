@@ -4,7 +4,7 @@
 // height: m above the water. down: s he lies on it with the wing flagged until he is told to take it again
 // The line waits until the wave really drives him (speed). Flagged at once he stays on it for 17 s, then for 19: the middle one of 32 waves, simulated thumbs.
 export const WHEN = { slope: 0.12, speed: 7.5, slow: 6, late: 1.5, tall: 1, look: 0.2, near: 1.5, reach: 14, down: 2 }; // the water falls away ahead of him by so much; m/s, and once it has done that for so many s, this is enough: longer he does not get, and nearly all come to flag it (31 of 32 rides, not 26); the wave stands so high beside him, m; s between looks; m before and behind him for the slope, and for the height
-export const INTO_SAYS = { card: () => 'A wave comes from behind. Pull all the way until it drives you, then flag the wing.', pull: () => 'Pull all the way: the wave comes from behind', now: () => 'Now! Tap Flag wing', along: dir => `On the wave: steer ${dir > 0 ? 'right' : 'left'}, along it`, left: () => 'The wave has left you. Tap Grab wing' };
+export const INTO_SAYS = { card: () => 'A wave comes from behind. Pull all the way until it drives you, then flag the wing.', pull: () => 'Pull all the way: the wave comes from behind', now: () => 'Now! Tap Flag wing', along: dir => `On the wave: steer gently ${dir > 0 ? 'right' : 'left'}`, left: () => 'The wave has left you. Tap Grab wing' };
 export function createInto() {
   let last, said, tilts, wet; const at = (F, p, x, t) => F.contact(p[0] + x, 1e3, p[2], t).surface.y, into = {
     reset() { last = -1e9; said = ''; tilts = wet = NaN; },

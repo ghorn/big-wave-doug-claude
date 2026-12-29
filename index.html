@@ -71,7 +71,7 @@ if (location.hash !== '#lab' && ![...new URLSearchParams(location.search).keys()
 </section>
 <button id="update" class="btn" hidden>New version ready. Tap to update</button>
 <div id="fail" role="alert" hidden><p id="failText"></p><button id="reload" class="btn go">Reload</button></div>
-<div id="loading" class="loading" data-page="index.html" data-steps="code:15 wave:60 build:20 first:5"><div class="in"><p class="what">Fetching the game</p><div class="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div class="foot"></div></div></div>
+<div id="loading" class="loading" data-page="index.html" data-steps="code:15 wave:60 build:20 first:5"><div class="mark"><img class="logo" src="src/play/logo.svg" alt="Big Wave Doug"></div><div class="in"><p class="big"><b>Loading<i>.</i><i>.</i><i>.</i></b></p><p class="what">Fetching the game</p><div class="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div class="foot"><span></span><b aria-hidden="true">0%</b></div></div></div>
 <script type="module" src="src/loading.js"></script>
 <script type="module" src="src/app.js"></script>
 </body>

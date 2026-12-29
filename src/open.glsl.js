@@ -1,5 +1,5 @@
 // Open water on the GPU: the same list of waves as src/sea.js, summed at the corners of the mesh for its shape and again in every pixel for the light. docs/SEA.md counts the cost.
-import { shadedVS, shadedFS } from './clouds.glsl.js'; import { TONE, FOAM_FS } from './shaders.js'; import { VIEW_GLSL } from './gust.js'; import { TILE, NW } from './sea.js'; import { COVER_GLSL, BEYOND_GLSL } from './caps.js'; import { AIR } from './haze.js'; import { SWITCH_GLSL, HEX_GLSL, HEX } from './hex.js';
+import { STAND_GLSL } from './stand.js'; import { shadedVS, shadedFS } from './clouds.glsl.js'; import { TONE, FOAM_FS } from './shaders.js'; import { VIEW_GLSL } from './gust.js'; import { TILE, NW } from './sea.js'; import { COVER_GLSL, BEYOND_GLSL } from './caps.js'; import { AIR } from './haze.js'; import { SWITCH_GLSL, HEX_GLSL, HEX } from './hex.js';
 const f = x => Number.isInteger(x) ? x + '.0' : String(x), GROUPS = NW / 4;
 // Foam left on open water, a tile some 4.5 m across: r a web of thin walls round holes of 0.05 to 0.3 m, made even, so that the share 1 - v of it lies above v; g bubbles; a billows. Not the foam of the breaks, which is thicker and whose walls fall apart into dots where little of it is left.
 export const LACE_FS = FOAM_FS.slice(0, FOAM_FS.indexOf('void main()')) + `
@@ -30,6 +30,7 @@ precision highp float;in vec2 vP;out vec4 o;uniform vec4 uRa[${TILE.n}];uniform 
 void main(){vec2 u=(vP*.5+.5)*6.28318531,g=vec2(0);float h=0.;for(int i=0;i<${TILE.n};i++){vec4 m=uRa[i];float q=dot(m.xy,u)+m.w,s=m.z*sin(q);g-=s*m.xy*inversesqrt(dot(m.xy,m.xy));h+=m.z*cos(q);}o=vec4(g*uRe.x+uRe.y,h*uRe.x+uRe.y,dot(g,g)*uRe.x*.5);}`;
 export const OPEN_FS = `#version 300 es
 precision highp float;precision highp int;${SWITCH_GLSL}in vec3 vPos;in vec2 vX;in float vRow;out vec4 o;
+${STAND_GLSL}
 uniform vec3 uSun,uSunCol,uZen,uHor,uDeep,uScat;uniform vec3 uEye;uniform float uExp;uniform highp sampler2D uEnv,uTile,uGust,uCaps;uniform sampler2D uFoam,uDet;
 uniform vec4 uRi[4];uniform vec4 uRs;     // ripples, finest ripples: cos and sin over the tile's size, then where the origin lies among the hexagons: part of a cell, whole cells | strength of ripples and of the finest, encoding
 uniform vec4 uPc;uniform vec2 uPe;uniform vec4 uSe,uSf; // whitecap map; gust encoding | wind, where the water ends (0: do not fade), haze, half the height of the sea | heading, width of a pixel at 1 m, far whitecaps
@@ -79,7 +80,7 @@ void main(){
  vec3 body=uDeep*(.35+light)+uScat*light*(.045+.10*thin)+uScat*uSunCol*(.03+.55*back)*thin;if(R.y<0.)sky=mix(sky,body*2.,ss(0.,-.3,R.y));
  // ---- sun: the share of small faces that happen to mirror it
  vec3 H=normalize(uSun+V);float hn=max(dot(n,H),1e-3),v2=lost+.0012,tn=(1./(hn*hn)-1.)/(2.*v2),spec=(.02+.98*pow(1.-max(dot(V,H),0.),5.))*exp(-min(tn,60.))/(6.2832*v2)/(4.*nv*hn*hn*hn*hn);
- if(spec>.003){float few=exp(-150.*lat*lat)*(1.-near)*clamp(3.*length(qa)/length(qb),0.,1.)*ss(.002,.012,lost);if(few>.02){float l=log2(max(lat,1e-4)*1.4),b=exp2(floor(l));spec*=mix(1.,mix(flash(vX,b),flash(vX,2.*b),l-floor(l)),few);}} // far off, or at a low angle, a pixel holds too many to tell apart: they run together into a smooth bright path
+ if(spec>.003)spec*=sunny(vPos);if(spec>.003){float few=exp(-150.*lat*lat)*(1.-near)*clamp(3.*length(qa)/length(qb),0.,1.)*ss(.002,.012,lost);if(few>.02){float l=log2(max(lat,1e-4)*1.4),b=exp2(floor(l));spec*=mix(1.,mix(flash(vX,b),flash(vX,2.*b),l-floor(l)),few);}} // far off, or at a low angle, a pixel holds too many to tell apart: they run together into a smooth bright path
  vec3 c=mix(body,sky,F)+uSunCol*min(spec*1.6,9.)*ss(-.02,.1,dot(n,uSun));
  // ---- foam
  float r=length(vX-uPv.xy),hot=0.,D=0.,fresh=0.,all=IF_CAPS?cover(Ub)*uSf.w:0.;

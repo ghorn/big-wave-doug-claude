@@ -13,7 +13,7 @@ export const CODE = ${JSON.stringify(Object.fromEntries(code.map(([p, f]) => [p,
 // A place with waves of its own (tools/bake.mjs): its land is fetched when somebody goes there, as its waves and its seafloor are. Nobody pays for a place he does not go to.
 // A place that is not in the lists yet (hidden in src/breaks.js): its picture too.
 const unseen = existsSync(new URL('src/breaks.js', root)) ? [...r('src/breaks.js').toString().matchAll(/^  (\w+): \{[^\n]*\n\s*hidden: true/gm)].map(m => `src/play/pics/place-${m[1]}.webp`).filter(f => existsSync(new URL(f, root))) : [];
-const SEPARATE = /-(jaws|waimea|wedge)\./; // places that came later: fetched when somebody goes there, and then kept, like the riders below. All still hidden
+const SEPARATE = /-(jaws|waimea|wedge)\./; // places that came later: fetched when somebody goes there, and then kept, like the riders below. The Wedge is still hidden
 const BEGIN = /-steamer\./; // where somebody new begins (EASY_FIRST in src/play/places.js): kept from the start, or the game would not open without a network, nor after an update taken with one
 // The larger pictures of the menu are for tablets, which fetch them when they show them, and keep them: a phone never pays for them.
 const LARGE = /^src\/play\/pics\/large\/|^src\/play\/film\/.*\.mp4$/; // and the film behind the loading screen, of which a phone needs one of two; its still is kept from the start

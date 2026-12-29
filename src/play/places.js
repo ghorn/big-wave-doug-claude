@@ -3,7 +3,7 @@ import { BREAKS, listed } from '../breaks.js'; import { OPEN } from '../places.j
 const KNOT = 0.514444;
 // Flat lagoon, the place to learn (its key is still practice): the one named flat in src/places.js, or the first open-water place with hardly any swell, and just enough room for the wind to raise a small sea. Without open water it is the first break with its waves turned down to ripples.
 export function places(waves = listed(), open = OPEN) {
-  const w = Object.keys(waves), o = Object.keys(open || {}), row = (list, isOpen) => k => ({ key: k, use: k, name: list[k].name, where: isOpen ? 'Rolling swell and chop, no land in sight' : String(list[k].place || '').split(' · ').slice(0, 2).join(', '), open: isOpen, easy: !!list[k].easy, set: {} });
+  const w = Object.keys(waves), o = Object.keys(open || {}), row = (list, isOpen) => k => ({ key: k, use: k, name: list[k].name, where: isOpen ? 'Rolling swell and chop, no land in sight' : String(list[k].place || '').split(' · ').slice(0, 2).join(', '), open: isOpen, easy: !!list[k].easy, early: !!list[k].early, set: {} });
   const flat = o.includes('flat') ? 'flat' : o[0], calm = o.length ? { use: flat, sea: true, set: { ms: 7 * KNOT, swellH: 0.1, swellT: 7 } } : { use: w[0], sea: false, set: { size: 0.03, sets: 0, wind: 7 } };
   return [{ key: 'practice', name: 'Flat lagoon', where: 'Smooth water. Learn to fly here', open: true, calm: true, ...calm }, ...w.map(row(waves, false)).sort((a, b) => b.easy - a.easy), /* the easy ones first */ ...o.filter(k => k !== 'flat').map(k => ({ ...row(open, true)(k), sea: true, set: { swellH: 1.5, swellT: 11 } }))];
 }

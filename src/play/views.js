@@ -9,7 +9,7 @@ export const WIDE = { turn: [0.1, 1.5], like: 1.1, near: [9, 1.3], far: [30, 1.1
 // How far the lens must open to hold a thing this wide, in degrees; never less than least.
 const lens = (half, far, aspect, least, most = 62) => clamp(2 * Math.atan(half / far / Math.min(1, aspect)) * DEG, least, most);
 export class Views {
-  constructor(cam) { this.cam = cam; this.free = { ...FREE }; this.eye = [0, 0, 0]; this.yaw = this.lift = this.pull = this.pitch = this.roll = 0; this.off = [0, 0.62, 0]; this.ski = [0, 0, 0]; this.boat = [0, 0]; this.pace = [0, 0]; this.skiOn = 0; this.lee = 1; this.duck = 0; this.go = [0, 0, 0, 0, 0, 0, 0, 0]; this.at = [0, 0, 0, 0, 0, 0, 0, 0]; }
+  constructor(cam) { this.cam = cam; this.free = { ...FREE }; this.eye = [0, 0, 0]; this.yaw = this.lift = this.pull = this.pitch = this.roll = 0; this.off = [0, 0.62, 0]; this.ski = [0, 0, 0]; this.boat = [0, 0]; this.pace = [0, 0]; this.skiOn = 0; this.lee = 1; this.duck = this.stood = 0; this.go = [0, 0, 0, 0, 0, 0, 0, 0]; this.at = [0, 0, 0, 0, 0, 0, 0, 0]; }
   // Brings number i to where it should be without a kink; T: about how long that takes, s; fast: at most so much a second
   glide(i, to, dt, T, fresh, fast = 1e9) { const A = this.at, G = this.go; if (fresh) { G[i] = 0; return A[i] = to; } if (!(dt > 0)) return A[i]; const w = 2 / T, d = A[i] - to, v = G[i], e = Math.exp(-w * dt), q = v + w * d; A[i] = to + (d + q * dt) * e; G[i] = (v - w * q * dt) * e; if (Math.abs(G[i]) > fast) { G[i] = clamp(G[i], -fast, fast); A[i] = clamp(A[i], to + d - fast * dt, to + d + fast * dt); } return A[i]; }
   // Fingers on the free view: a turn in radians, and nearer or further by a factor.
@@ -17,8 +17,10 @@ export class Views {
   zoom(k) { const f = this.free; f.far = clamp(f.far * k, FREE.least, FREE.most); }
   // Never in the water nor in the ground, and if water lies between them, higher. In the tube the curtain may be between: he is inside, the eye is out.
   settle(x, y, z, t, dt, s, room, fresh) {
-    const C = this.cam, com = s.at || s.pose.rider.com, floor = Math.max(C.top(x, z, t) + room, C.field.bottom(x, z) + 1.2); let need = Math.max(y, floor); if (!(s.tube > 0.5)) { const far = Math.hypot(x - com[0], z - com[2]), up = Math.max(0.6, 0.12 * far); for (let i = 0; i < 6 && !C.sees(x, need, z, com, t); i++) need += up; }
-    const more = need - y; this.lift = fresh ? more : this.lift + (more - this.lift) * ease(dt, more > this.lift ? 0.18 : 1.2); return Math.max(y + this.lift, floor - 0.5 * room);
+    const C = this.cam, com = s.at || s.pose.rider.com, ground = C.field.bottom(x, z) + 1.2; let floor = Math.max(C.top(x, z, t) + room, ground), roof = 1e9;
+    // The lip comes over the eye: what lies highest there is no longer the water under it. It stays below while there is room, or it would be on top of the lip from one picture to the next.
+    if (!fresh && floor - 0.5 * room > this.stood + 0.5 && C.field.layers) { const L = C.field.layers(x, z, t); if (L.length > 2 && L[1].y > this.stood + 0.3) { roof = L[1].y - 0.3; floor = Math.max(L[2].y + room, ground); } } let need = Math.max(y, floor); if (!(s.tube > 0.5)) { const far = Math.hypot(x - com[0], z - com[2]), up = Math.max(0.6, 0.12 * far); for (let i = 0; i < 6 && !C.sees(x, need, z, com, t); i++) need += up; }
+    const more = need - y; this.lift = fresh ? more : this.lift + (more - this.lift) * ease(dt, more > this.lift ? 0.18 : 1.2); return this.stood = Math.max(Math.min(y + this.lift, roof), floor - 0.5 * room);
   }
   // See WIDE.
   wide(dt, t, s, aspect, fresh, tall, H) {

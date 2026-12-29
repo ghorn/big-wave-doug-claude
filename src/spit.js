@@ -80,7 +80,7 @@ export const MIST = { LOBES: 3, GO: 4.5, SPREAD: 0.13, LIFT: 0.05, OUT: 0.4, CLI
 // WEAK, FULL: what clears the opening at this speed, in sqrt(g L), is no blast yet, or a full one. TUBE: TALL again, for a wide tube, in widths of it. WIDE: half its width at the end, in heights. GROW: the share of its height it still has to gain once it is out.
 export const BLAST = { N: 7, GO: 3.2, HIGH: 1.5, LONG: 0.42, LIFE: 2.3, APART: 0.45, HOLD: 4, OUT: 0.16, MOUTH: 0.34, TALL: 0.44, WEAK: 0.7, FULL: 1.7, TUBE: 1.45, WIDE: 0.95, GROW: 0 };
 // The same for the picture alone, set by eye against the clips: one burst instead of several, higher, and longer in the air. jet() never reads these, so the look can be tuned here without changing what a rider feels.
-export const SHOW = { ...BLAST, GO: 3.6, HIGH: 2.8, LIFE: 3.4, APART: 0.9, WEAK: 0.5, FULL: 1.3, TUBE: 0.8, WIDE: 0.8, GROW: 0.3 };
+export const SHOW = { ...BLAST, GO: 3.4, HIGH: 1.9, LIFE: 2.6, APART: 0.9, WEAK: 0.5, FULL: 1.3, TUBE: 0.8, WIDE: 0.8, GROW: 0.3 };
 const here = {}, frac = x => x - Math.floor(x), rnd = (a, b) => frac(Math.sin(a * 127.1 + b * 311.7) * 43758.5453);
 export const windOver = F => { if (F.air) return { u: -F.air.off * 0.514, w: F.air.cross * 0.514 }; const d = (F.s.windDir ?? 180) * Math.PI / 180, k = F.s.wind * 0.514; return { u: k * Math.cos(d), w: k * Math.sin(d) }; }; // steady wind towards the shore and along it, m/s
 // Balls in the air at time t: a list of { x y z r, vx vy vz, k: strength 0 to 1, age 0 to 1, seed, hot: how fast it left, up: 1 on the upper rim, inside: 1 while in a tube, room: 0 when it has shut, then the hole there: lip, hx hy: its middle, wx wy }. every: only each second or third moment sends some off, a little larger: for phones.

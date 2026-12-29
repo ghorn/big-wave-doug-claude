@@ -28,7 +28,7 @@ export const CRAFTS = {
   lounger: { name: 'Pool lounger', about: 'Lying back, glass in hand', own: 'rides a pool lounger, and nothing else.' },
 };
 export const LIES = { name: 'Kick in', about: 'Until the wave takes over', easy: 'He kicks, and the wave takes him. Then lean the way you want to go' };
-export const STARTS = { prone: { name: 'Paddle in', about: 'By hand. Experimental' }, tow: { name: 'Tow in', about: 'Behind the ski' }, kneel: { name: 'From the knees', about: 'Gets up by himself. Experimental' }, stand: { name: 'Standing', about: 'Wing up, under way' }, wave: { name: 'Into a wave', about: 'Wind from behind, 15 knots. Hard' } };
+export const STARTS = { prone: { name: 'Paddle in', about: 'By hand. Experimental' }, tow: { name: 'Tow in', about: 'Behind the ski' }, kneel: { name: 'From the knees', about: 'Gets up by himself. Experimental' }, stand: { name: 'Standing', about: 'Wing up, under way' }, wave: { name: 'Into a wave', about: 'Wind from behind, 15 knots' } };
 // What the button does now, and one line until it is done. The three lines after that come from the controls themselves.
 // With full help he does it by himself in time, and the line says so.
 export const EASY = { prone: 'He stands up when the wave lifts him. Press Stand up to go sooner', tow: 'He lets go by himself when the wave gets steep' };
@@ -37,7 +37,7 @@ export const FLAT = { slow: 'Lean less, and keep some speed for the next turn.',
 export const WHERE = { shoulder: { name: 'On the shoulder', about: 'A long run ahead of the lip' }, deep: { name: 'Deep, for the tube', about: 'The lip is close from the start' } };
 // To which side he rides, where a break has both: spots.js, BOTH
 export const SIDES = { left: { name: 'Left', to: -1 }, right: { name: 'Right', to: 1 }, best: { name: 'Whichever is better', to: 0 } };
-export const breaks = (d, white, hold = 0) => d >= 1 ? `Breaks ${Math.round(d)} m behind him` : white ? 'He is in the white water' : d > -0.5 ? 'It breaks right beside him' : 'The break has passed him' + (hold ? `: hold ${hold < 0 ? 'left' : 'right'}` : ''); // hold: the side of the thumb on a gentle break, where nothing else gets him back ahead (40 waves: held 29 s, rested 22, turned back 20). d: metres he is ahead of it along the wave
+export const breaks = (d, white, hold = 0) => d >= 1 ? `Breaks ${Math.round(d)} m behind him` : white ? 'He is in the white water' : (d > -0.5 ? 'It breaks right beside him' : 'The break has passed him') + (hold ? `: hold ${hold < 0 ? 'left' : 'right'}` : ''); // hold: the side of the thumb on a gentle break, where nothing else gets him back ahead (40 waves: held 29 s, rested 22, turned back 20). d: metres he is ahead of it along the wave
 export const waits = dir => `Thumb still: let the lip come, then slide it ${dir < 0 ? 'left' : 'right'}`;
 export const line = (dir, turned, hold) => `${turned ? 'Other side now. ' : ''}${hold ? 'Hold' : 'Slide'} your thumb ${hold ? 'all the way ' : ''}${dir < 0 ? 'left' : 'right'} to ride along the wave`;
 // What a move of the thumb does to his weight: on a foil thumb down lifts the nose and climbs, as in an aeroplane; with rise it is the other way round.

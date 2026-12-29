@@ -32,11 +32,11 @@ function set(rows, how) {
   const edge = document.createElementNS(N, 'g'), fill = document.createElementNS(N, 'g'); edge.setAttribute('class', 'edge'); /* all edges first, or each would cut into the letter before it */
   rows.forEach((r, i) => { let x = (W - wide[i]) / 2; for (const c of r) { if (c === ' ') { x += SPACE; continue; } const p = document.createElementNS(N, 'path'); p.setAttribute('d', LETTERS[c][1]); p.setAttribute('transform', `translate(${x} ${118 * i}) scale(${SLIM} 1)`); fill.append(p); x += LETTERS[c][0] * SLIM + GAP; } }); for (const p of fill.children) edge.append(p.cloneNode()); svg.append(edge, fill); return svg; }
 export class Verdict {
-  constructor(root) { this.plain = false; /* the word only */ this.s = -1; this.k = 0; this.grey = 0; this.at = [0, 0, 0]; this.cam = { eye: [0, 0, 0], target: [0, 0, 0] }; this.calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches; if (root) { this.box = document.createElement('div'); this.box.className = 'verdict'; this.box.setAttribute('aria-hidden', 'true'); root.append(this.box); } }
+  constructor(root) { this.plain = false; /* the word only */ this.s = -1; this.k = this.close = 0; this.grey = 0; this.at = [0, 0, 0]; this.cam = { eye: [0, 0, 0], target: [0, 0, 0] }; this.calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches; if (root) { this.box = document.createElement('div'); this.box.className = 'verdict'; this.box.setAttribute('aria-hidden', 'true'); root.append(this.box); } }
   get active() { return this.s >= 0; } // the game waits with what comes next; a word for a good end holds nothing up
   show({ word, line = '', tone = 'hard', done = null }) {
     this.stop(); this.tone = tone; const B = this.box; if (B) { B.dataset.tone = tone; const p = document.createElement('p'); p.textContent = line; B.replaceChildren(...lettering(word), ...(line ? [p] : [])); B.classList.add('on'); }
-    this.held = 0; if (tone === 'good') return; this.s = 0; this.done = done; }
+    this.held = 0; if (tone === 'good') return; this.s = this.close = 0; /* or its first picture leans in as far as the last word's did */ this.done = done; }
   clear() { this.box?.classList.remove('on'); }
   end() { if (this.s < 0) return; this.s = -1; const f = this.done; /* the word stays until stop(), when he goes on */ this.done = null; f?.(); }
   stop() { this.done = null; this.s = -1; this.k = this.grey = this.held = 0; this.clear(); }

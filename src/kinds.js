@@ -41,7 +41,7 @@ export const KINDS = {
     { key: 'bowl', name: 'Peak into West Bowl', angle: [38, 48], at: [-15, 25], fast: [90, 120], after: 0.5 },
     { key: 'north', name: 'North peak, short wall', share: [0.45, 0.18, 0.05], size: [0.75, 1.05], angle: [44, 54], at: [-20, 10], reach: 130, hollow: [-0.2, 0.1] },
     { key: 'west', name: 'West wall', share: [0.02, 0.12, 0.35], size: [0.85, 1.15], angle: [28, 38], at: [-30, 0], reach: 210, hollow: [0, 0.3] },
-    { key: 'closeout', name: 'Bowl shuts', share: [0.05, 0.08, 0.12], big: [0.3, 1.6], set: 1, size: [1, 1.3], angle: [3, 8], at: [-20, 10], reach: 210, hollow: [0.1, 0.4] },
+    { key: 'closeout', name: 'Bowl shuts', share: [0.02, 0.035, 0.08], big: [0.3, 1.6], set: 1, size: [1, 1.3], angle: [3, 8], at: [-20, 10], reach: 210, hollow: [0.1, 0.4] },
     { key: 'small', name: 'Small one between sets', share: [0.10, 0.09, 0.09], set: -1, size: [0.45, 0.65], angle: [42, 52], at: [-15, 20], reach: 130, hollow: [-0.4, -0.1] },
   ] },
   waimea: { swell: [345, 321, 306], kinds: [ // 10, 50 and 90% of the hours with 4 m of swell and more at the Waimea buoy (NDBC 51201, 2017 to 2024)

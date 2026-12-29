@@ -5,9 +5,17 @@ const BROKEN = 1.5, /* s after it breaks that the first look goes on */ SOON = 0
 const calm = kind => ({ roll: 0, fore: 0, crouch: 0.4, twist: 0, hip: 0, wingYaw: 0, wingTilt: 0, hand: 0, sheet: kind === 'wing' ? 0.6 : 0, action: 0, look: null, line: kind === 'surf' ? 0 : null, assist: { G: 1, B: 1, H: 1, S: 0.6 } });
 // Three ways to look at him, all close: low in front of him with the wave behind, beside him, and from over the shoulder of the wave. dir: the way he rides along the wave. The numbers are metres toward the shore, up, and along.
 // The part of the picture that is free of the name and the cards, as shares of half its height from the middle: he and the crest of his wave belong in it, whatever the wave's height. most: so many times as far off the eye goes for that; the first look takes the whole of a big wave in, as the film behind the loading screen does, the others stay nearer to him.
-export const FREE = { tall: [-0.22, 0.52], wide: [-0.62, 0.74], most: [4.4, 1.9, 1.9] }; const band = aspect => aspect < 1 ? FREE.tall : FREE.wide;
+export const FREE = { tall: [-0.5, 0.52], wide: [-0.62, 0.74], most: [4.4, 1.9, 1.9] }; const band = aspect => aspect < 1 ? FREE.tall : FREE.wide;
 // How steeply it looks so that what lies between two angles stands in the middle of that part, and whether it all fits.
 const aim = (lo, hi, T, [a, b]) => (lo + hi) / 2 - (Math.atan(a * T) + Math.atan(b * T)) / 2, fits = (lo, hi, T, [a, b]) => hi - lo <= Math.atan(b * T) - Math.atan(a * T);
+// The first look goes on where the film stops: at a place with a helicopter, under a big wave, the crest stands lower and the helicopter flies along over it, on the side where it breaks. crest, y: how high, as shares of half the picture; x: how far in from the edge of what the title leaves free, as a share of its width; far: m from the eye, upright and across.
+export const SKY = { least: 8, crest: 0.24, x: 0.27, y: 0.4, far: [105, 85] };
+export function escort(keep, n, cam, c, dir, aspect, t, [l0, r0] = [0, 1]) {
+  const shape = n + (aspect < 1 ? 0.5 : 0); if (keep.air !== shape && n % VIEWS.length === 0) { // its place is chosen as the look begins; from there on it keeps up with him, as one does that films him
+    const T = Math.tan(cam.fov * Math.PI / 360), fx = cam.target[0] - cam.eye[0], fz = cam.target[2] - cam.eye[2], l = Math.hypot(fx, fz) || 1, pitch = Math.atan2(cam.target[1] - cam.eye[1], l), a = Math.atan2(fz, fx) + dir * Math.atan((dir > 0 ? 2 * (r0 - SKY.x * (r0 - l0)) - 1 : 1 - 2 * (l0 + SKY.x * (r0 - l0))) * T * aspect), d = SKY.far[aspect < 1 ? 0 : 1];
+    keep.air = shape; keep.by = [cam.eye[0] + d * Math.cos(a) - c[0], cam.eye[1] + d * Math.tan(pitch + Math.atan(SKY.y * T)), cam.eye[2] + d * Math.sin(a) - c[2]]; }
+  const b = keep.by; return b ? { t, p: [c[0] + b[0] + 2 * Math.sin(t * 0.23), b[1] + 1.2 * Math.sin(t * 0.41), c[2] + b[2] + 3 * Math.sin(t * 0.17 + 1)], at: [c[0], c[1], c[2]] } : null;
+}
 const VIEWS = [{ eye: [5.5, 1.5, 6.5], to: [4.6, 1.2, 4.2] }, { eye: [8, 2.6, 0.5], to: [7, 2.2, 3.5] }, { eye: [3, 3.4, 10], to: [4, 2.4, 7] }];
 // With the hand wing: from the side the wind comes from, from ahead of him to abeam, for there the sail stands behind him and never in front. from, to: radians round him from his nose; up: metres.
 
@@ -20,7 +28,7 @@ function beside(n, k, pose, wave, aspect) {
 }
 export function lookAt(n, share, pose, wave, aspect) {
   if (pose.wing) return beside(n, Math.min(1, Math.max(0, share)), pose, wave, aspect);
-  const V = VIEWS[n % VIEWS.length], c = pose.rider.com, k = Math.min(1, Math.max(0, share)), at = V.eye.map((v, i) => v + (V.to[i] - v) * k), fov = aspect < 1 ? 58 : 38, T = Math.tan(fov * Math.PI / 360), free = band(aspect), M = wave.keep || {}, shape = n + (aspect < 1 ? 0.5 : 0), first = M.look !== shape, slow = (key, to, f) => M[key] = first || !Number.isFinite(M[key]) ? to : M[key] + (to - M[key]) * f;
+  const V = VIEWS[n % VIEWS.length], c = pose.rider.com, k = Math.min(1, Math.max(0, share)), at = V.eye.map((v, i) => v + (V.to[i] - v) * k), fov = aspect < 1 ? 58 : 38, T = Math.tan(fov * Math.PI / 360), M = wave.keep || {}, free = wave.sky && n % VIEWS.length === 0 ? [band(aspect)[0], SKY.crest] : band(aspect), shape = n + (aspect < 1 ? 0.5 : 0), first = M.look !== shape, slow = (key, to, f) => M[key] = first || !Number.isFinite(M[key]) ? to : M[key] + (to - M[key]) * f;
   const flat = Math.hypot(at[0], at[2]), crest = wave.crest?.(c[2]), up = crest ? slow('up', Math.max(1, crest.y - c[1]), 0.05) : 1, back = crest ? slow('back', Math.max(0, c[0] - crest.x), 0.05) : 0, angles = far => { const l = flat * far, e = at[1] + 0.35 * (far - 1), d = Math.hypot(at[0] * far + back, at[2] * far); return [Math.atan((-0.95 - e) / l), Math.max(Math.atan((0.85 - e) / l), Math.atan((up - e) / d))]; };
   let want = 1; while (want < FREE.most[n % VIEWS.length] && !fits(...angles(want), T, free)) want += 0.1; const far = slow('far', want, 0.03); M.look = shape; const eye = [c[0] + at[0] * far, c[1] + at[1] + 0.35 * (far - 1), c[2] + wave.dir * at[2] * far], least = wave.near?.(eye[0], eye[2]); if (Number.isFinite(least)) eye[1] = Math.max(eye[1], least);
   const l = flat * far, e = eye[1] - c[1], lo = Math.atan((-0.95 - e) / l), hi = Math.max(Math.atan((0.85 - e) / l), Math.atan((up - e) / Math.hypot(at[0] * far + back, at[2] * far))), p = Math.max(aim(lo, hi, T, free), lo - Math.atan(free[0] * T) - 0.25 * T); // where both do not fit, he stays
@@ -45,7 +53,7 @@ export function keeper(may) {
   return () => { const tape = createReplay(MOST + 9, { extra: [['board.deck', 3]] }); let at = 0; return { push: (t, pose) => tape.push(t, pose), on(P, t) { at = performance.now(); return t < P.breaks + BROKEN && may(0); }, did() { may(performance.now() - at); },
     done(P, from, to, fell) { to = Math.min(tape.end, to - (fell ? CUT : 0)); from = Math.max(from, Math.min(P.breaks - 0.8, to - BROKEN - 0.8)); return { tape, from, to, long: to - from }; } }; };
 }
-export function createShow({ field, air, makeRide } = {}) {
+export function createShow({ field, air, makeRide, way } = {}) { // way(): the side he rides to, +1 or -1, so that all rides of one title go the same way: the buttons stand on the other side
   const game = new Game({ field, air, ...(makeRide ? { makeRide } : {}) }), buffer = () => createReplay(MOST + 1, { extra: [['board.deck', 3]] }); let tape = buffer(), best = null, tries = 0, hand = null, from = 0, over = false;
   const next = () => { game.state = 'home'; tape = buffer(); hand = null; }, done = () => { over = true; game.ride = game.tester = null; };
   const begin = (P, from, to) => P.open ? from : Math.max(from, Math.min(P.breaks - 1, to - 4)); // it opens on a wave that is about to break behind him, not on the back of the sea
@@ -60,7 +68,7 @@ export function createShow({ field, air, makeRide } = {}) {
     seed(plan) { if (over || best || hand || tries || !plan || game.next || game.plan) return; const f = plan.film; plan.film = null; if (f && f.to - f.from > SOON) best = { ...f, plan }; game.job = null; game.next = { ...plan, start: { ...plan.start } }; },
     // At most ms milliseconds of work. True when there is something to show. haste: stop as soon as that is so.
     think(ms = 3, now = () => performance.now(), haste = false) {
-      if (over || haste && best) return !!best; const end = now() + ms;
+      if (over || haste && best) return !!best; const end = now() + ms, side = way?.(); if (side && !game.choice.side) game.choice = { ...game.choice, side };
       do {
         if (!hand) { if (!game.think(Math.max(0.5, end - now()), now)) return !!best; game.ready(); game.start(); hand = calm(game.choice.kind); from = game.t; continue; }
         const I = hand; I.action = 0; game.advance(1 / 60, { update: () => I, intent: I }); if (!game.begun) { from = game.t; if (game.state === 'ride' && game.t - game.from < 12) continue; } else if (game.state === 'ride') { tape.push(game.shown, game.pose); if (!best && game.shown - from > SOON + CUT) { const to = game.shown - CUT; best = { tape, from: begin(game.plan, from, to), to, long: to - from, plan: game.plan, grows: true }; if (haste) return true; } /* enough to begin with, and safe however it goes on */ else if (best?.grows) { best.to = Math.max(best.to, game.shown - CUT); best.long = best.to - from; } } if (game.state === 'ride' && game.t - from < MOST) continue;

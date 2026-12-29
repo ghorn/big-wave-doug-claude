@@ -52,7 +52,7 @@ export const BREAKS = {
     plume: { size: 1 }, crowd: [1.3, 0.6, 0.5, 0, 0.9], billows: { size: 0.2, cell: 0.36, life: 0.6, run: 0.45, keep: 1, burst: 0.3, foot: 0.06 }, scale: 29.5, period: 17, setSize: 3, setDepth: 0.25, jitter: 0.10, hollow: 0.35, wind: 10,
     surge: { hold: 8, speed: 10, last: 58, edge: 1e4 },
     chop: { knots: [2, 10], light: [0.5, 0.33, 0.15, 0.10], windy: [0.6, 0.62, 0.35, 0.16], face: 1, calm: 0.75, fine: 3 },
-    shelf: { mark: 0.6, share: 0.5, windy: 1, height: [1, 2.5], width: [10, 25], skew: 0.8 }, foamLife: 22, bed: 15, swash: 1, fringe: [0.12, 1, 0.7], leak: 0.15, // the lip falls in pieces and shuts little in: docs/SPIT.md
+    shelf: { mark: 0.6, share: 0.5, windy: 1, height: [1, 2.5], width: [10, 25], skew: 0.8 }, fine: [150, 166] /* the foot of the broken wall: with only every second column of the mesh its lumps were panes with straight edges */, foamLife: 22, bed: 15, swash: 1, fringe: [0.12, 1, 0.7], leak: 0.15, // the lip falls in pieces and shuts little in: docs/SPIT.md
     water: { deep: [0.007, 0.036, 0.046], scatter: [0.009, 0.055, 0.064], absorb: [0.52, 0.17, 0.18], murk: 0.24 },
     sky: { sunAz: 100, sunEl: 25, zenith: [0.06, 0.125, 0.225], horizon: [0.25, 0.315, 0.365], sun: [1.0, 0.90, 0.74], haze: 0.5, cloud: 0.46, dim: [0.42, 0.45, 0.51], land: 'farol' },
   },

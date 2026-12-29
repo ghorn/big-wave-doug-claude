@@ -1,11 +1,11 @@
 // Very short lessons: a few seconds of a ride again and again, one line of words, and how the game knows that he did it. No page in here and nothing that touches the ride: it only reads (tests/play/school.test.mjs).
 //   LESSONS                              each { key, group, kind, name, scene, secs, times, steps }. scene: the key of its start in school.data.js. pictures: big arrows do, nothing has to be read. secs: how long a try is. times: so many tries in which it worked, and it is learned: once can be luck
-//                                        steps, in order, each { say(w), plain(w), arrow, done(m, s, dt) }: the line; a simpler one after MISSES tries in vain; which way an arrow points, +1 the open side; and whether he has done it. m: its own memory, new in each try
-//   const c = new Class(lesson, words)   words: { side(s) }: the name of a side as it stands on the pad, s = +1 for his right. {o}, {O} and {P} are left for the page to fill in, as in the lines of schemes.js
+//                                        steps, in order, each { say(w), plain(w), late(m), arrow, low, done(m, s, dt) }: the line; a simpler one after MISSES tries in vain; one for as long as he does it wrong, or ''; which way an arrow points, +1 the open side, and low: down as well; and whether he has done it. m: its own memory, new in each try
+//   const c = new Class(lesson, words)   words: { side(s), keys }: the name of a side as it stands on the pad, s = +1 for his right; keys: true where he plays on a keyboard and sees no pad. {o}, {O} and {P} are left for the page to fill in, as in the lines of schemes.js
 //   c.begin(dir)                         a try begins. dir: the open side, +1 his right, 0 on open water
 //   c.step(dt, s) -> '', 'step' or 'done'      each frame of the ride. s: { asked: { roll, fore, sheet, wingYaw }, what the thumbs ask before any help; heading: rad, + to his right; speed: m/s; up: how high on the face, 0 trough, 1 crest, NaN where there is none; tack: +1 with the wind from his right, -1 from his left; height: m the board flies above the water; past: s he has stood behind the crest, on his feet; flagged: the wing hangs behind him }. 'done': this try worked; what comes after it in the same try counts no more
 //   c.end()                              the try is over, by a fall or by the clock
-//   c.line, c.arrow, c.part              what to say now; -1, 0 or 1, the side it points to; how much of the lesson is done, 0 to 1
+//   c.line, c.arrow, c.low, c.part       what to say now; -1, 0 or 1, the side it points to; whether it points down as well; how much of the lesson is done, 0 to 1
 //   c.learned
 export const MISSES = 3, THUMB = { on: 0.15, long: 1, turn: 5 * Math.PI / 180, look: 1.5, rest: 1 }; // tries; share of its way from which on a thumb is no longer at rest, as in hints.js; s: a thumb held longer is no tap. rad he must come round, within so many s from the touch on; and s he rides on with the thumb at rest
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -19,7 +19,7 @@ export const JOIN = { low: 0.4, high: 0.5, down: 0.4, round: 40 * Math.PI / 180,
 export function climbed(m, x, up, s, dt) { if (up < JOIN.low) m.low = true; if (x * s > THUMB.on) m.push = (m.push || 0) + dt; return !!m.low && m.push >= JOIN.push && up >= JOIN.high; }
 export function dropped(m, x, heading, up, s, dt) { const h = heading * s; m.most = Math.max(m.most ?? h, h); if (x * s < -THUMB.on) m.push = (m.push || 0) + dt; if (m.push >= JOIN.push && up <= JOIN.down && m.most - h >= JOIN.round) m.there = true; if (m.there) m.rest = (m.rest || 0) + dt; return m.rest >= JOIN.rest; }
 // Out over the back: the thumb to the open side and a bit down, and still on his feet behind the wave: a moment before the game itself ends the ride for it (OVER in game.js)
-// More to the side than down: tried on 40 rides at Steamer Lane from his line, that took him out in 32, as far down as to the side in 17
+// From where the lesson begins the thumb must go as far down as to the side: that took him out in 10 of 10 tries on the page, and a bit down only, as the line once said, in none of 12
 export const OUT = { side: 0.3, down: 0.15, push: 0.3, past: 0.2 }; // how far the thumb at least; s in all; s behind the crest
 export function kicked(m, x, y, past, s, dt) { if (x * s > OUT.side && y < -OUT.down) m.push = (m.push || 0) + dt; return m.push >= OUT.push && past >= OUT.past; }
 // The wing held and let go. sheet: 0 open, 1 pulled in; with no thumb it is nearly open
@@ -33,12 +33,12 @@ export const FLY = { up: 0.2, for: 0.5, low: 0.1, hold: 2 }; // m; s it lasts, s
 export const WAVED = 3; // s he flies on the wave with the wing hanging behind him (deed 'flag', src/input/deed.js)
 // A push to the side s for PUSH s in all, however hard and with whatever between: for a small child, who neither reads nor knows how long a tap is
 const PUSH = 0.6, push = way => ({ arrow: way, say: w => `Push ${w.side(way * w.dir)}`, plain: w => `Push ${w.side(way * w.dir)}`, done: (m, s, dt) => (m.t = (m.t || 0) + (s.asked.roll * way * s.dir > THUMB.on ? dt : 0)) >= PUSH });
-const tap = (way, first) => ({ arrow: way, say: w => `${first ? 'Tap' : 'Now tap'} ${w.side(way * w.dir)}, then let go`, plain: w => `One short tap ${w.side(way * w.dir)}. Then let go`, done: (m, s, dt) => tapped(m, s.asked.roll, s.heading, way * s.dir, dt) });
+const tap = (way, first) => ({ arrow: way, late: m => m.was && m.held > THUMB.long ? 'Too long. Let go' : '', say: w => first ? `Tap ${w.side(way * w.dir)}${w.keys ? '' : ' on the pad'}, then let go` : `Now tap ${w.side(way * w.dir)}, then let go`, plain: w => `${w.keys ? 'One' : 'On the round pad: one'} short tap ${w.side(way * w.dir)}`, done: (m, s, dt) => tapped(m, s.asked.roll, s.heading, way * s.dir, dt) });
 export const LESSONS = [{ key: 'thumb', group: 'Surfing', kind: 'surf', name: 'A gentle thumb', scene: 'thumb', secs: 8, times: 2, steps: [tap(1, true), tap(-1, false)] },
   { key: 'join', group: 'Surfing', kind: 'surf', name: 'Up and down the wave', scene: 'join', secs: 9, times: 2, steps: [
     { arrow: 1, say: w => `Hold ${w.side(w.dir)}: up the wave`, plain: w => `Hold ${w.side(w.dir)} until he is high`, done: (m, s, dt) => climbed(m, s.asked.roll, s.up, s.dir, dt) },
     { arrow: -1, say: w => `Now hold ${w.side(-w.dir)}: down again`, plain: w => `Hold ${w.side(-w.dir)} until he is low`, done: (m, s, dt) => dropped(m, s.asked.roll, s.heading, s.up, s.dir, dt) }] },
-  { key: 'out', group: 'Surfing', kind: 'surf', name: 'Out over the back', scene: 'out', secs: 7, times: 2, steps: [{ arrow: 1, say: w => `Hold ${w.side(w.dir)}, a bit down: over the back`, plain: w => `Hold ${w.side(w.dir)}, a bit down, till he is out`, done: (m, s, dt) => kicked(m, s.asked.roll, s.asked.fore, s.past, s.dir, dt) }] },
+  { key: 'out', group: 'Surfing', kind: 'surf', name: 'Out over the back', scene: 'out', secs: 7, times: 2, steps: [{ arrow: 1, low: true, say: w => `Hold ${w.side(w.dir)} and down: over the back`, plain: w => w.keys ? `Hold ${w.side(w.dir)} and down till he is out` : `Hold the lower ${w.side(w.dir)} corner of the pad`, done: (m, s, dt) => kicked(m, s.asked.roll, s.asked.fore, s.past, s.dir, dt) }] },
   { key: 'pull', group: 'Wing', kind: 'wing', name: 'Pull and let go', scene: 'pull', secs: 9, times: 2, steps: [
     { say: () => '{O} thumb {P}: the wing pulls', plain: () => '{O} thumb {P}, and keep it there', done: (m, s, dt) => keeps(m, s.asked.sheet >= PULL.on, PULL.secs, dt) },
     { say: () => 'Now let go: he slows and sinks', plain: () => 'Lift the {o} thumb off', done: (m, s, dt) => keeps(m, s.asked.sheet < PULL.off, PULL.rest, dt) }] },
@@ -58,8 +58,9 @@ export class Class {
   step(dt, s) { if (!this.on || this.won) return ''; const S = this.lesson.steps; s.dir = this.dir; if (!S[this.at].done(this.m, s, dt)) return ''; this.m = {}; if (++this.at < S.length) return 'step'; this.won = true; this.wins++; this.misses = 0; return 'done'; }
   end() { if (!this.on) return; this.on = false; if (!this.won) this.misses++; }
   get now() { return this.lesson.steps[Math.min(this.at, this.lesson.steps.length - 1)]; }
-  get line() { return this.now[this.misses >= MISSES && this.now.plain ? 'plain' : 'say'](this.words); }
+  get line() { return this.now.late?.(this.m) || this.now[this.misses >= MISSES && this.now.plain ? 'plain' : 'say'](this.words); }
   get arrow() { return (this.now.arrow || 0) * this.dir; }
+  get low() { return !!this.now.low; }
   get part() { const n = this.lesson.steps.length; return Math.min(1, (this.wins + (this.won ? 0 : this.at / n)) / this.lesson.times); }
   get learned() { return this.wins >= this.lesson.times; }
 }

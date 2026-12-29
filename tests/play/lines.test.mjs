@@ -1,0 +1,8 @@
+// What a lesson says: where the thumb goes, the way that works, and that a tap was too long while there is still time
+import test from 'node:test'; import assert from 'node:assert/strict'; import { LESSONS, Class, THUMB, MISSES } from '../../src/play/school.js';
+const of = k => new Class(LESSONS.find(l => l.key === k)), s = roll => ({ asked: { roll, fore: 0 }, heading: 0 });
+test('the first line says where to tap', () => { assert.equal(of('thumb').begin(1).line, 'Tap right on the pad, then let go'); });
+test('a thumb held too long hears it at once, and the line comes back when it is off', () => { const c = of('thumb').begin(1), first = c.line; for (let t = 0; t < THUMB.long - 0.05; t += 0.02) c.step(0.02, s(0.8)); assert.equal(c.line, first); for (let i = 0; i < 10; i++) c.step(0.02, s(0.8)); assert.equal(c.line, 'Too long. Let go'); c.step(0.02, s(0)); assert.equal(c.line, first); });
+test('a thumb to the wrong side is not called too long', () => { const c = of('thumb').begin(1), first = c.line; for (let i = 0; i < 100; i++) c.step(0.02, s(-0.8)); assert.equal(c.line, first); });
+test('over the back: to the side and down, and the arrow too', () => { const c = of('out').begin(-1); assert.equal(c.line, 'Hold left and down: over the back'); assert.equal(c.low, true); assert.equal(c.arrow, -1); for (let i = 0; i < MISSES; i++) { c.begin(-1); c.end(); } assert.equal(c.line, 'Hold the lower left corner of the pad'); });
+test('on a keyboard no line speaks of a pad', () => { for (const l of LESSONS) { const c = new Class(l, { side: s => s > 0 ? 'right' : 'left', keys: true }).begin(1); assert.doesNotMatch(l.steps.map(q => q.say(c.words) + q.plain(c.words)).join(), / pad/); } });

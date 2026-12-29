@@ -52,9 +52,9 @@ Starts on the rope at places, times and lengths of hold drawn by chance, none of
 | light, now and then | 36 | 32 |
 | carves: up to the crest, back down, settles | 39 | 38 |
 
-"Carves" is a thumb that watches where he is, 0.15 s late, and turns him some 15 to 20 degrees either way, 0.2 m up and down the face. Bigger turns end sooner. A thumb thrown hard from side to side without looking has him down within about 11 s.
+"Carves" is a thumb that watches where he is, 0.15 s late, and turns him some 15 to 20 degrees either way, 0.2 m up and down the face. Bigger turns end sooner. A thumb thrown hard from side to side without looking: 5 of 48 are still up after 30 s (4 of 24 to starboard, 1 to port), half are down within 10 to 13 s; these starts are among those used to find the numbers. The longboard with a still thumb: 22 of 24 to starboard, same starts.
 
-**Only Learn can be ridden so far.** Helped lasts some 6 s, Raw and Expert 2 to 3 s, even when a program with perfect eyes steers by hand. What makes the difference is how much of the small bumps the help takes away. The short waves that come from the hard edges of the pressure patch, which a real boat's churned water would soon wipe out, are a likely cause; being worked on.
+**Only Learn can be ridden so far.** Helped lasts some 6 s, Raw and Expert 2 to 3 s, even when a program with perfect eyes steers by hand. Why is not known yet. On Learn, taking away either the help with bumps (G) or the help with the bank (B) brings him down within 2 to 5 s; the help with height (H) and the trim (S) make no difference; Expert with G and B whole holds as Learn does. So both are needed. Two guesses did not bear out: a grid twice as fine changed nothing much, and a wave without its short ripples let Raw and Expert last 3 to 5 s instead of 2 to 3. The steering was not fitted anew for those waves.
 
 The board (`wake` in `src/ride/gear.js`) is [A].
 

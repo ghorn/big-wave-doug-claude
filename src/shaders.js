@@ -459,7 +459,7 @@ ${SLAB_LIP}${CURTAIN_LIP}
  if(uB2.z>0.&&body2>.02)foam=max(foam,uB2.z*ss(.10,.55,body2)*(1.-ss(CAVE-3.,CAVE,vS.x))*(.42+.55*ss(.15,.6,f2.r*.6+f3.r*.5))); // where the white of a spilling wave wears thin it goes to lace, not to a dark hole with a clean edge
  if(flat0>0.)foam=max(foam,flat0*ss(.05,.4,vK.w)*(.40+.30*ss(.05,.75,f2.r*.55+f3.r*.35+.3*f1.b-.05)));
  if(flat0>0.&&uCurtain>.9)foam*=1.-.75*flat0*exp(-dist/(.5*uM.z))*ss(.55,.25,.5*f3.r+.5*f2.r);
- float close=uCurtain>.9?body2*exp(-dist/(.45*uM.z))*(1.-ss(.02,.2,vF.y)):0.,web=close>.01?ss(.08,.52,f3.r*.62+f2.r*.30+.30*(f1.b-.4)):1.;thick*=1.-.75*close*(1.-web); // Pipeline: the bank a step or two from the eye: the broad noise has nothing left to show there, and it was a smooth pale slab. The fine net of bubbles has, with water between
+ float close=uCurtain>.9||uT.w>.5&&uB2.y>0.?body2*exp(-dist/((uT.w>.5?1.1:.45)*uM.z))*(1.-ss(.02,.2,vF.y)):0.,web=close>.01?ss(.08,.52,f3.r*.62+f2.r*.30+.30*(f1.b-.4)):1.;thick*=1.-.75*close*(1.-web); // Pipeline: the bank a step or two from the eye: the broad noise has nothing left to show there, and it was a smooth pale slab. The fine net of bubbles has, with water between. Waimea and Jaws the same, from further off: their waves are thicker
  float all=max(foam,thick);
  if(all>.004){
   vec3 Nb=normalize(N*(back?-1.:1.)+vec3(0,.9*uB2.z*thick,0)),Ts=normalize(vT-Nb*dot(vT,Nb)+vec3(1e-5,0,0)),Zs=normalize(vec3(0,0,1)-Nb*Nb.z);vec3 fn=normalize(Nb-(G1-Nb*dot(G1,Nb))*uM.z*mix(.024,.018,uT.w)*(1.+1.1*uB2.z)*thick-(lb.y*Ts+lb.x*Zs));

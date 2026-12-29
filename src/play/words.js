@@ -32,7 +32,7 @@ export const STARTS = { prone: { name: 'Paddle in', about: 'By hand. Experimenta
 // What the button does now, and one line until it is done. The three lines after that come from the controls themselves.
 // With full help he does it by himself in time, and the line says so.
 export const EASY = { prone: 'He stands up when the wave lifts him. Press Stand up to go sooner', tow: 'He lets go by himself when the wave gets steep' };
-export const FLAT = { slow: 'Lean less, and keep some speed for the next turn.', sinks: 'On flat water nothing pushes him once the rope is gone. Stay on it to practise turns.', wait: 'Keep pulling: he has to get faster before he flies', stuck: 'Too slow to fly', light: 'Too little wind to fly here. More wind: Pause, then Change ride' };
+export const FLAT = { slow: 'Lean less, and keep some speed for the next turn.', sinks: 'On flat water nothing pushes him once the rope is gone. Stay on it to practise turns.', wait: 'Keep pulling: he has to get faster before he flies', stuck: 'Too slow to fly', light: 'Too little wind to fly here. More wind: Pause, Surfer & spot, Sea & sky' };
 // Where on a hollow wave he starts behind the ski: spots.js, DEEP
 export const WHERE = { shoulder: { name: 'On the shoulder', about: 'A long run ahead of the lip' }, deep: { name: 'Deep, for the tube', about: 'The lip is close from the start' } };
 // To which side he rides, where a break has both: spots.js, BOTH

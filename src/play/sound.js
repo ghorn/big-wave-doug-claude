@@ -4,6 +4,8 @@
 // levels() is the whole mapping from the state of the ride to loudness and pitch, as one pure function.
 import { CALLS, call } from '../life/voices.js';
 const num = (x, a, b, or = a) => Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : or, mix = (a, b, f) => a + (b - a) * f, ease = (a, b, x) => { x = num((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, amp = dB => 10 ** (dB / 20);
+// Silent since 22.2: they sounded wrong. The people's calls were a buzz through two resonances and came out as groans, a bubble was a bare rising beep, the foil's hum two beeps. Until something better is made they are not played.
+const PLAYED = { calls: false, bubbles: false, hum: false };
 export const EVENTS = ['slap', 'takeoff', 'land', 'lip', 'spit', 'fall', 'surface', 'whitecap', 'word', 'good', 'heart', 'gasp'], MUTED = 'wave-sound-muted';
 const BIG = 15; // metres of face at which the wave is as loud as it gets: Nazare and Mavericks on a big day
 
@@ -91,12 +93,12 @@ export function createSound({ win = globalThis, doc = win.document, storage, con
       if (!N || silent()) return; dt = num(dt, 0, 0.25); clock += dt; age += dt; const U = num(s?.speed, 0, 30); pace += (U - pace) * (1 - Math.exp(-dt / 2)); aloft = num(aloft + (goal.hum > 0 && Math.abs(U - pace) < 1.2 ? dt : -4 * dt), 0, 12); /* s of steady flight; a change of speed or a touch brings the hum back */ if (age < 0.045) return; age = 0; levels({ ...s, steady: ease(8, 12, aloft) }, goal); const t = ctx.currentTime;
       const swell = 1 + 0.2 * Math.sin(clock * 0.9) + 0.13 * Math.sin(clock * 2.3 + 1), puff = 1 + 0.22 * Math.sin(clock * 1.7 + 2) + 0.14 * Math.sin(clock * 4.1); goal.rumble *= swell; goal.body *= swell; goal.wind *= puff; // neither surf nor wind is ever steady
       const send = (k, v, tau, near) => { if (sent[k] !== undefined && Math.abs(v - sent[k]) <= near) return; sent[k] = v; N.params[k]?.setTargetAtTime(v, t, tau); };
-      for (const k of GAINS) send(k, goal[k], 0.06, 0.01 * goal[k] + 1e-6); for (const k of PITCHES) send(k, goal[k], 0.08, 0.01 * goal[k]); send('pan', goal.pan, 0.1, 0.01);
+      for (const k of GAINS) send(k, k === 'hum' && !PLAYED.hum ? 0 : goal[k], 0.06, 0.01 * goal[k] + 1e-6); for (const k of PITCHES) send(k, goal[k], 0.08, 0.01 * goal[k]); send('pan', goal.pan, 0.1, 0.01);
     },
     event(name, strength = 1) { if (!N || silent() || !SHOTS[name] || (!context && ctx.state !== 'running')) return false; const t = ctx.currentTime, k = num(strength, 0, 1, 1); if (k < 0.01 || t - (last[name] ?? -1) < 0.08) return false; last[name] = t; N.shot(name, k); return true; },
-    bubble(hz, strength = 1) { if (!N || silent() || (!context && ctx.state !== 'running')) return false; N.bubble(num(hz, 80, 4000, 500), num(strength, 0, 1, 1)); return true; },
+    bubble(hz, strength = 1) { if (!PLAYED.bubbles) return false; if (!N || silent() || (!context && ctx.state !== 'running')) return false; N.bubble(num(hz, 80, 4000, 500), num(strength, 0, 1, 1)); return true; },
     // Somebody on the water calls: see src/life/voices.js.
-    call(name, o) { return !!N && !silent() && !!CALLS[name] && (!!context || ctx.state === 'running') && N.call(name, o); },
+    call(name, o) { return PLAYED.calls && !!N && !silent() && !!CALLS[name] && (!!context || ctx.state === 'running') && N.call(name, o); },
     mute(on = !muted) { muted = !!on; try { store()?.setItem(MUTED, muted ? '1' : '0'); } catch { /* not remembered */ } if (!muted) sound.unlock(); fade(); return muted; }, // turning it on is a touch too
     dispose() { gone = true; win.clearTimeout?.(asleep); doc?.removeEventListener?.('visibilitychange', seen); win.removeEventListener?.('pagehide', rest); drop(); }
   };

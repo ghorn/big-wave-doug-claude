@@ -31,7 +31,7 @@ export function createInput(host, { scheme = 'one', swap = false, assist = 'lear
     swap(on = !controls.swap) { controls.swap = thumbs.west = !!on; return input; },
     // The name of a preset, or your own dials { G, B, H, S }, each 0..1 with 1 the most help
     assist(a) { if (typeof a === 'string') controls.use({ assist: preset(a) }); else controls.custom(Object.fromEntries(DIALS.map(k => [k, clamp(a[k] ?? controls.assist.to[k], 0, 1)]))); return input; },
-    setup({ travel: t = thumbs.travel, rise: r = controls.rise, gas: g = controls.gas, moves: v = controls.moves, stance: s = c.stance } = {}) { thumbs.travel = t; controls.rise = r; controls.gas = g; controls.moves = v; c.stance = controls.stance = s; return input; },
+    setup({ travel: t = thumbs.travel, rise: r = controls.rise, gas: g = controls.gas, moves: v = controls.moves, stance: s = c.stance, tack: a = c.tack } = {}) { thumbs.travel = t; controls.rise = r; controls.gas = g; controls.moves = v; c.stance = controls.stance = s; c.tack = a; return input; },
     can(c) { deed.can = c; return input; }, asks: 'turn', /* what a thumb to the side asks of a surfboard: 'turn', how hard his path bends, or 'lean', how far he leans */ carve: null, /* what comes of it: ride.info.carve, { ask, got, full, hold }, right +, for the ring to show; the page sets it */ // can: what he can do now, from can() in deed.js
     bail(on) { thumbs.bail = !!on; if (on) deed.wish = WISH; else if (on === null) deed.wish = 0; return input; }, // the button Bail: remembered from the touch on, however short it was; null: forgotten
     press(on) { button = !!on; return input; }, // a button of your own for intent.action, beside the double tap and hold, Space and the pad's first button

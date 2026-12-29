@@ -28,6 +28,7 @@ export class Gear {
   stand(stance) { this.stance = this.carry.stance = stance; if (this.man) this.man.stance = stance; } // 1 left foot forward, -1 right
   as({ kind, gear, stance, parts = null }) { this.kind = kind; this.gear = gear; this.fit(parts); /* parts: { board, foil, wing } if not the usual ones */ this.stand(stance); this.fresh = true; this.dress(); }
   // Whoever has the wing wears an impact vest, and nobody else.
+  tailor() { if (VESTS[this.man?.rider]) this.man.tailor?.(); } // ahead, so that the first tap on the wing does not have to wait for it
   dress() { const man = this.man, hues = this.kind === 'wing' && VESTS[man?.rider] || null; if (!man || man === this.suited && hues === this.suits) return; man.suit?.(hues); this.suited = man; this.suits = hues; }
   // The sizes that are ridden: wing in m2, and the foil board with its foil as they are drawn.
   fit(parts = null) { this.wing = 0; if (this.kind === 'surf') { const a = parts?.board, b = a && gearFor('surf', this.gear).board; this.key = ''; this.spec = a ? cut(this.gear, a.length / b.length, a.beam / b.beam, a.thick / b.thick) : null; return; } const g = partsFor(this.kind, this.gear, parts), key = JSON.stringify([g.board, g.foil]); this.wing = g.wing?.area || 0; if (!this.spec || key !== this.key) { this.key = key; this.spec = foilShape(g); } }

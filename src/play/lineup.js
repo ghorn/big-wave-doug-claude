@@ -2,8 +2,8 @@
 // It only reads the water, and gives the ride what a person has: where he leans (the intent), and his arms (turn). No push that arms do not have: whoever is beaten by the waves is beaten.
 //   const L = createLineup(field, { x, z }); L.step(dt, t, R, board, I)     each step while he lies on the board; R: the ride, board: its pose, I: the intent he is given. L.doing: 'in' | 'across' | 'out' | 'foam' | 'home', L.goal: [x, z] he makes for
 import { CONTACT, FLOW } from '../field.js';
-// Chosen: N m that his arms can turn the board with, a real force of paddling with one arm (about 115 N at 0.35 m on each side, one pulling and one pushing back), which then do not drive it; how hard he turns per rad off and per rad/s; kg m2 of him lying, which turn with the board; m from the shore side of his place at which he is there.
-export const ARMS = { turn: 80, stiff: 130, damp: 60, body: 20, drive: 115 };
+// Chosen: N m that his arms can turn the board with, a real force of paddling with one arm (about 115 N at 0.35 m on each side, one pulling and one pushing back); how hard he turns per rad off and per rad/s; kg m2 of him lying, which turn with the board; m from the shore side of his place at which he is there.
+export const ARMS = { turn: 80, stiff: 130, damp: 60, body: 20 };
 export const WAY = { near: 7, far: 14, sees: 8, turns: 2.5, front: 0.3, steep: 0.93, secs: 45, swing: 0.3 }; // swing: rad/s, how fast he counts on turning the board when he sees a wave coming; steep: a slope over which he turns to it (0.93 is 21 degrees)
 // The map: m between its spots, along x and z; m/s he paddles; by how many times the way is longer where it is always white; how often he looks at every spot before he trusts it
 export const GRID = { x: 20, z: 25, speed: 1.6, white: 30, looks: 3 };
@@ -42,7 +42,7 @@ export function createLineup(field, home, { reach = 60 } = {}) {
       const face = inward && Math.abs(h) < 1.2 ? 0 : SEA; if (L.hit < WAY.turns + Math.abs(wrap(face - h)) / WAY.swing) { L.doing = 'foam'; L.want = face; } else if (rested) { L.doing = 'home'; L.want = SEA; } else { L.want = way; L.doing = Math.abs(Math.sin(L.want)) > 0.8 ? 'across' : Math.cos(L.want) > 0 ? 'in' : 'out'; }
     }
     const M = turn(dt, R, h, L.want, ARMS.body), wet = R.hull.wetted > 0.05 ? 1 : 0; L.resting = L.doing === 'home' ? 1 : 0;
-    const slack = -wet * Math.max(L.resting, Math.abs(M) / ARMS.turn * 0.7) * ARMS.drive * Math.PI / 2 * Math.abs(Math.sin(Math.PI * (R.stroke || 0))) * clamp((4.5 - Math.max(0, R.U)) / 2.7, 0, 1); R.extBoard[0] = slack * R.R[0]; R.extBoard[1] = slack * R.R[3]; R.extBoard[2] = slack * R.R[6];
+    R.rests = wet * Math.max(L.resting, Math.abs(M) / ARMS.turn * 0.7); // arms that turn the board, or rest, do not drive it (paddle() in src/ride/prone.js)
     I.roll = 0; I.fore = 0;
   };
   return L;

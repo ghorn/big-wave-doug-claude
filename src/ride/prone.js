@@ -1,5 +1,5 @@
 // Lying down for the whole ride: a rider who hangs over the tail of a short board with his legs in the water behind it. docs/RIDE.md, "Bodyboard".
-import { G, RHO, clamp, mix, cross, toWorld } from './math.js';
+import { G, RHO, clamp, mix, cross, copy, toWorld } from './math.js';
 export const LIE = { mass: 80, height: 1.8 }; // the rider whose sizes the numbers of lying were first written for; others go by mass and height
 const THIN = 0.05, THIGH = 0.22, SHIN = 0.28, APART = 0.045, SPREAD = 0.1, FRICTION = 0.004, BLUNT = 0.6, HOLD = 0.2; // of the height: thickness of a shin, hip to knee, knee to toes, half the distance between the legs, how much further out one leg alone is put down; friction; force coefficient of a leg across the flow, air behind it; how much one leg can hold against the water, in weights. All [A]
 const REST = 0.35, PARTS = 3;
@@ -29,6 +29,21 @@ const LIMB = { still: 15, flow: 12, most: 150 };
 export function limbsHold(k, I, lie) {
   const s = (k.r.whole ?? k.r.mass) / 80, U = k.U, most = s * Math.min(LIMB.most, LIMB.still + LIMB.flow * U * U) * k.hull.wetted ** 0.5, F = k.T.feet, roll = k.lat[2] - lie - 0.6 * I.roll, pitch = k.long[2] - (0.15 - 0.12 * I.fore);
   F[3] += clamp(-s * (200 * roll + 25 * k.lat[3]), -most, most); F[5] += clamp(-s * (400 * pitch + 80 * k.long[3]), -most, most);
+}
+// Paddling a surfboard, docs/RIDE.md, "Paddling": one arm pulls while the other comes forward. k.stroke counts whole cycles; the right arm goes in at 0, the left half a cycle later.
+// pull: the part of its cycle in which a hand pulls; mean: N of thrust, both arms, over a cycle; gone: m/s from which the water outruns the hands, and at which nothing is left; beat: cycles a minute at no speed, and more for every m/s (36 at 0.6 m/s, 54 at 2 m/s, measured); most: cycles a minute; down: share of a pull that presses down as the hand goes in, and lifts water as it comes out; out: m from the rail to the middle of the hand and forearm, which go in beside it and pull half under it; deep: m under the deck; from, to: m before his hips where a pull begins and ends; arm: share of his weight in one arm, borne by him while it is out of the water; trunk: kg m2 of a man of 80 kg who lies on the deck and turns with it, about his long axis and about the vertical one; early: s ahead of a stroke that his weight goes over against it, for he knows his own strokes, and it takes so long to get there; share: how much of their rolling he meets; more than all of it, because the pull on one side also turns the board, and the water then rolls it the same way.
+export const ARMS = { pull: [0.14, 0.62], mean: 115, gone: [1.8, 4.5], beat: [28, 13], most: 60, down: 0.25, out: 0, deep: 0.3, from: 0.85, to: -0.05, arm: 0.05, trunk: [1.2, 12], early: 0.24, share: 1.4 };
+export const beatOf = U => Math.min(ARMS.most, ARMS.beat[0] + ARMS.beat[1] * Math.max(0, U)) / 60; // cycles a second
+// What the arms do to his roll at a point of the stroke, N m: a pull presses down on its side as the hand goes in, the arm in the air weighs on the other.
+function rolls(stroke, most, z, mass) { const A = ARMS, [a, b] = A.pull; let m = 0; for (const g of [1, -1]) { const p = (stroke + (g < 0 ? 0.5 : 0)) % 1, s = (p - a) / (b - a); if (s > 0 && s < 1) m -= g * z * most * A.down * Math.sin(Math.PI * s) * Math.cos(Math.PI * s); else if (s >= 1) m += g * z * A.arm * mass * G * Math.sin(Math.PI * (p - b) / (1 - b)); } return m; }
+// The moment of his arms about his middle, on top of the thrust that is returned, N. rests: 0..1, how far the arms do something else (play/lineup.js).
+export function paddle(k) {
+  const { T, R, h } = k, A = ARMS, U = Math.max(0, k.U), on = k.rests ? 1 - k.rests : 1; k.stroke = (k.stroke || 0) + h * beatOf(k.U); k.pulls = clamp((A.gone[1] - U) / (A.gone[1] - A.gone[0]), 0, 1) * on; if (!(k.hull.wetted > 0.05) || k.lost) k.pulls = 0; let push = 0; k.meets = 0; copy(k.strokes, [0, 0, 0]); if (!k.pulls) return 0;
+  const [a, b] = A.pull, most = A.mean * Math.PI / (4 * (b - a)) * k.pulls, z = k.gear.board.beam / 2 + A.out, M = T.a; M[0] = M[1] = M[2] = 0;
+  k.meets = -A.share * rolls(k.stroke + A.early * beatOf(k.U), most, z, k.r.mass * k.pulls) / (k.r.mass * G); /* m to the side */ M[0] = rolls(k.stroke, most, z, k.r.mass * k.pulls);
+  for (const g of [1, -1]) { const p = (k.stroke + (g < 0 ? 0.5 : 0)) % 1, s = (p - a) / (b - a);
+    if (s > 0 && s < 1) { const f = most * Math.sin(Math.PI * s), up = f * A.down * Math.cos(Math.PI * s), x = mix(A.from, A.to, s); push += f; M[1] += g * z * f; M[2] += x * up + A.deep * f; } }
+  toWorld(R, M, T.b); copy(k.strokes, T.b); for (let i = 0; i < 3; i++) T.Mo[i] += T.b[i]; return push;
 }
 // Kicking: thrust falls evenly from standing still to the speed at which the feet no longer outrun the water. wet: share of the hull in the water.
 export const kick = (r, U, stroke, wet) => wet * r.kick[0] * (1 + 0.5 * Math.sin(2 * Math.PI * 2 * stroke)) * clamp(1 - Math.max(0, U) / r.kick[1], 0, 1);

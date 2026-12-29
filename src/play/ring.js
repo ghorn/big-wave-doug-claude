@@ -32,7 +32,7 @@ export function ring({ W, H, at, edge, words = 0, map = true, column: C = { w: 1
   return { left, flat, mini, big: turn(big), map: turn(M), column: turn(col), words: turn(T), title: turn(N), room: left ? [W - room[2], room[1], W - room[0], room[3]] : room };
 }
 
-// The few numbers of a ride, FEW at most: those worth telling of this one, a record before everything. [{ value, name, best: a record of all days, or his longest or farthest here, fresh: the best of today }]
+// The few numbers of a ride, FEW at most: those worth telling of this one, a record before everything. [{ value, name, best: a record of all days, or his longest or farthest here, fresh: the best of today, worth: how much it is worth telling }]
 // N: numbers of the ride and beat: which of them are bests here, from score.js; day: from day.js; did: what he did, from turns.js; end and won: how the wave ended for him and which records he set, held: s without a breath so far, from bests.js, null while it is not known, 0 if he was not under (live: it is still running, after.live() counts it on); most: how many there is room for; height: of the wave, m
 // His speed is told only when it is a best: it says more about the place than about him. How hard each turn was stands on the big map.
 export const FEW = 6; const WIDE = 2 * Math.PI / 3;
@@ -48,5 +48,7 @@ export function few(N, { beat = {}, day = [], units = {}, open = false, did = nu
   if (F) add(36, `${F.secs.toFixed(1)} s`, 'floater'); else if (W && Math.abs(W.by) >= WIDE) add(34, degrees(W.by) + '\u00b0', low(W.name));
   if (far >= 3) add(25, lengthText(Math.round(far), units.len), 'ridden', beat.along || beat.metres, 'farthest here', 'farthest');
   if (N.speed > 2 && beat.speed) add(-50, `${speedText(N.speed, units.speed)} ${SPEEDS[units.speed || 'kmh'][0]}`, '', true, 'fastest here'); if (waves) add(10, waves.value, open ? 'rides today' : waves.name);
-  return L.sort((a, b) => b.worth - a.worth || a.i - b.i).slice(0, most).sort((a, b) => a.i - b.i).map(({ value, name, best, fresh, live }) => ({ value, name, best, fresh, ...(live && { live }) }));
+  return choice(L, most).map(({ i, live, ...q }) => ({ ...q, ...(live && { live }) }));
 }
+// The n of them that are worth most, in the order they had: where there is less room, or no more than there was
+export function choice(L, n) { const w = q => q.worth ?? (q.best ? 100 : q.fresh ? 20 : 0); return L.map((q, i) => [q, i]).sort((a, b) => w(b[0]) - w(a[0]) || a[1] - b[1]).slice(0, n).sort((a, b) => a[1] - b[1]).map(q => q[0]); }

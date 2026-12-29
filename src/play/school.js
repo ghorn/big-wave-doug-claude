@@ -59,7 +59,7 @@ export const LESSONS = [{ key: 'thumb', group: 'Surfing', kind: 'surf', name: 'A
   { key: 'turn', group: 'Wing', kind: 'wing', name: 'Turn with the wing', gist: 'Into the wind and away from it', scene: 'pull', secs: 9, times: 2, steps: [
     { say: () => '{O} thumb {P} and {W}: into the wind', plain: () => '{O} thumb {P} and {W}, and wait', done: (m, s, dt) => steered(m, s.asked.wingYaw, s.heading, s.tack, dt) },
     { say: () => 'Now {P} and {A}: away from it', plain: () => '{O} thumb {P} and {A}, and wait', done: (m, s, dt) => steered(m, s.asked.wingYaw, s.heading, -s.tack, dt) }] },
-  { key: 'fly', group: 'Wing', kind: 'wing', name: 'Up on the foil', gist: 'Pump until the board lifts out', scene: 'fly', secs: 15, times: 2, steps: [
+  { key: 'fly', group: 'Wing', kind: 'wing', name: 'Up on the foil', gist: 'Pump until the board lifts out', scene: 'fly', secs: 15, times: 2, waits: true, steps: [
     { say: () => '{O} thumb up and down, quickly: pump', plain: () => '{O} thumb up, down, up, down, up, down', done: (m, s, dt) => { const did = pumped(m, s.asked.sheet); return keeps(m, s.height >= FLY.up, FLY.for, dt) && did; } },
     { say: () => 'He flies! Now hold it {P}', plain: () => '{O} thumb {P}, and keep it there', done: (m, s, dt) => keeps(m, s.height >= FLY.low && s.asked.sheet >= PULL.on, FLY.hold, dt) }] },
   { key: 'gybe', group: 'Wing', kind: 'wing', name: 'Turn round', gist: 'Through the wind behind him, wing pulling', scene: 'gybe', secs: 15, times: 2, steps: [
@@ -70,6 +70,13 @@ export const LESSONS = [{ key: 'thumb', group: 'Surfing', kind: 'surf', name: 'A
     { say: () => 'The wave has him. Tap Flag wing', plain: () => 'Tap the button: Flag wing', done: (m, s) => !!s.flagged },
     { say: () => 'The wave alone carries him now', plain: () => 'Thumbs still: he flies on the wave', done: (m, s, dt) => keeps(m, !!s.flagged && s.height >= FLY.low, WAVED, dt) }] },
   { key: 'boogie', group: 'Boogie board', kind: 'surf', name: 'Push the arrow', gist: 'For small children: nothing to read', scene: 'boogie', secs: 6, times: 1, pictures: true, steps: [push(1), push(-1)] }];
+// A lesson with waits: true stands still at the begin of every try until a thumb moves, so that he can read first. Up on the foil needs it: with the wing let go the board loses its way, and who began to pump after 1 s got up in 15 s every time (24 of 24), after 2 s 9 of 24, after 3 s none. A thumb still held from the try before is no beginning: it has to move.
+export const MOVES = 0.25; // how far, of a full thumb
+export class Wait {
+  constructor() { this.from = null; this.on = false; }
+  begin(on) { this.on = !!on; this.from = null; return this; }
+  still(ends) { if (!this.on) return false; const v = [...ends].flatMap(e => e?.on ? [e.x, e.y] : [0, 0]); this.from ||= v; if (v.some((q, i) => Math.abs(q - (this.from[i] || 0)) > MOVES)) this.on = false; return this.on; }
+}
 export class Class {
   constructor(lesson, words = { side: s => s > 0 ? 'right' : 'left' }) { this.lesson = lesson; this.words = { ...words }; this.wins = this.misses = this.at = 0; this.on = this.won = false; this.m = {}; this.dir = 1; }
   begin(dir = 1) { this.dir = dir || 1; this.words.dir = this.dir; this.at = 0; this.m = {}; this.on = true; this.won = false; return this; }

@@ -30,7 +30,7 @@ export const BREAKS = {
     name: 'Pipeline', place: "O'ahu · left and right · limestone reef", sec: ['pipeline-a', 'pipeline-b'],
     dir: -1, angle: 38, back: 0.9, peakWidth: 10, reach: 165, channel: 20, wrap: 0.0004, seaward: 45,
     billows: { size: 0.15, cell: 0.3, roll: 0.85, late: 0.8 }, scale: 10.5, period: 14, setSize: 5, setDepth: 0.28, jitter: 0.14, hollow: 0.5, wind: 9,
-    chop: { knots: [9, 20], light: [0, 0.28, 0.155, 0.09], windy: [0, 0.5, 0.32, 0.15], face: 0.55 }, boils: [[5, -10, 2.6, 0.16], [-1, -16, 2, 0.12]], foamLife: 14, lies: 1, bed: 4.3, swash: 0.8, beach: [140, -0.6, 0.37], curtain: 1, veil: 1, spikes: 1, crowd: [1.12, 1.6, 0.65, 0, 0.75, 1], crowdNear: [0.3, 0.75, 0], fringe: [0.12, 1.5, 0.7], // see docs/SPIT.md
+    chop: { knots: [9, 20], light: [0, 0.28, 0.155, 0.09], windy: [0, 0.5, 0.32, 0.15], face: 0.55 }, boils: [[5, -10, 2.6, 0.16], [-1, -16, 2, 0.12]], foamLife: 14, lies: 1, bed: 4.3, swash: 0.8, beach: [140, -0.6, 0.37], curtain: 1, veil: 1, spikes: 1, crowd: [1.12, 1.6, 0.65, 0, 0.75, 1, 0.5], crowdNear: [0.06, 0.3, 0.6], fringe: [0.12, 1.5, 0.7], // see docs/SPIT.md
     water: { deep: [0.003, 0.022, 0.040], scatter: [0.014, 0.145, 0.185], absorb: [0.46, 0.09, 0.07], murk: 0.06 },
     sky: { sunAz: 106, sunEl: 17, zenith: [0.050, 0.155, 0.42], horizon: [0.235, 0.375, 0.58], sun: [1.0, 0.86, 0.65], haze: 0.16, cloud: 0.34, dim: [0.72, 0.75, 0.80], land: 'oahu' }, // ten to four, solar time, in late December: the sun stands in the south-west, along the beach, 17 degrees high. In winter it never stands out at sea here
   },

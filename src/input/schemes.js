@@ -2,11 +2,17 @@
 //   map(b, o, m, c, dt, out)   b = the body thumb, o = the other thumb, each { on, x, y } with x right and y up, -1..1, easing to 0 when lifted
 //                              m = this scheme's own memory (an empty object at the start), c = { kind, heading, speed, stance }, out = a neutral intent to fill in
 // Same arguments and memory, same intent.
-import { clamp, mix, wrap } from './intent.js';
+import { clamp, mix, wrap } from './intent.js'; import { plain } from './touch.js';
 const dead = (x, d) => Math.abs(x) <= d ? 0 : (x - Math.sign(x) * d) / (1 - d);
 const slope = (m, k, x, dt) => { const was = m[k] ?? x; m[k] = x; return dt > 0 ? (x - was) / dt : 0; };
 const low = (m, k, x, dt, T) => m[k] = (m[k] ?? x) + (x - (m[k] ?? x)) * (1 - Math.exp(-dt / T)); // for arms and shoulders that follow by themselves, never for a thumb
 const SHEET0 = 0.15; // the wing when nobody holds it: nearly open
+// The pull of a thumb that also slides to the side. A pad is round: all the way at the side there is no room left to pull, and who pushes the wing forward for a gybe lost the pull without meaning to, and came off the foil. So what he loses by sliding out is given back while the thumb is at the side, until he lifts it, brings it back from the side, or moves it past the middle toward Ease.
+// Only what sliding took: a thumb that goes up and down at the side is a stroke and counts whole, or he could not pump there. from, to: how far to the side, of the way to the rim, for none and all of it; off: how far toward Ease ends it; slow: s in which it is forgotten near the middle, longer than a thumb takes to slide across; out: how much of the way must go outward to be a slide; on the rim it is less, as the rim itself bends up there [A]
+export const KEPT = { from: 0.5, to: 0.8, off: 0.2, slow: 0.4, out: 0.5 }; const ease1 = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+export const kept = (o, m, dt) => { if (!o.on) { m.slid = 0; m.at = null; return o.y; } const K = KEPT, x = Math.abs(plain(o.x)), y = -plain(o.y), pull = Math.max(0, -o.y), at = m.at, side = ease1((x - K.from) / (K.to - K.from)), off = 1 - ease1(-y / K.off); let g = m.slid || 0;
+  if (at && pull < at[2]) { const need = K.out * Math.min(1, Math.max(0, at[1]) / Math.max(x, 0.2)) * (at[1] - y); g += (at[2] - pull) * ease1((x - at[0]) / Math.max(1e-6, need)); }
+  m.at = [x, y, pull]; m.slid = g = Math.min(g * Math.exp(-dt * (1 - side) / K.slow) * (off < 1 ? Math.exp(-dt * (1 - off) / 0.05) : 1), 1 - pull); return o.y - g * side * off; };
 const sheetOf = (o, m, dt) => { m.hold = clamp((m.hold ?? 0) + (o.on ? dt / 0.12 : -dt / 0.25), 0, 1); return mix(SHEET0, 0.5 - 0.5 * o.y, m.hold); };
 
 // What the pads say. ends: for each board, for each thumb, body thumb first: the name of the pad (or ''), then what he does with the thumb left, right, up and down, as map() reads it, before the thumb-up switches turn it over; '' where an axis does nothing.
@@ -34,7 +40,7 @@ export const SCHEMES = {
     teach: { wing: ['Keep the {o} thumb {P}: the wing pulls', 'Keep it {P}, slide it sideways: he turns', '{B} thumb: sideways leans, {N}: nose up'] }, // each says that the pull goes on: who lets go for the next line is down after 11 s
     learn: { wing: ['pull', 'yaw', 'lean'] }, ends: { wing: [pad('Board', N), { ...pad('Wing', P), moves: true }] }, power: true, moves: { 1: 'Keep it {P}, back turns him upwind' }, /* where the thumb moves the wing itself (Controls.moves): what the second line says then */
     map(b, o, m, c, dt, out) {
-      out.roll = b.x; out.fore = b.y; out.sheet = sheetOf(o, m, dt); out.wingYaw = dead(o.x, 0.1); out.crouch = 0.35 - 0.35 * o.y; out.twist = 0.5 * b.x; // pulling in also braces him low, so one stroke pumps wing and legs together
+      const y = m.y = kept(o, m, dt); out.roll = b.x; out.fore = b.y; out.sheet = sheetOf({ on: o.on, y }, m, dt); out.wingYaw = dead(o.x, 0.1); out.crouch = 0.35 - 0.35 * y; out.twist = 0.5 * b.x; // pulling in also braces him low, so one stroke pumps wing and legs together
     } },
   feet: {
     name: 'Two feet', idea: 'Experimental: each thumb is a foot on the board', kinds: ['surf', 'surffoil', 'wing'], thumbs: 2, axes: [2, 2], arms: true,

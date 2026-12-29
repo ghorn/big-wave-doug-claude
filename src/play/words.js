@@ -37,7 +37,7 @@ export const FLAT = { slow: 'Lean less, and keep some speed for the next turn.',
 // Where on a hollow wave he starts behind the ski: spots.js, DEEP
 export const WHERE = { shoulder: { name: 'On the shoulder', about: 'A long run ahead of the lip' }, deep: { name: 'Deep, for the tube', about: 'The lip is close from the start' } };
 // To which side he rides, where a break has both: spots.js, BOTH
-export const SIDES = { left: { name: 'Left', to: -1 }, right: { name: 'Right', to: 1 }, best: { name: 'Whichever is better', to: 0 } };
+export const BERTHS = [{ name: 'Left', of: 'left', to: -1 }, { name: 'Right', of: 'right', to: 1 }], /* seen from behind it, as he does */ SIDES = { left: { name: 'Left', to: -1 }, right: { name: 'Right', to: 1 }, best: { name: 'Whichever is better', to: 0 } };
 export const breaks = (d, white, hold = 0) => d >= 1 ? `Breaks ${Math.round(d)} m behind him` : white ? 'He is in the white water' : (d > -0.5 ? 'It breaks right beside him' : 'The break has passed him') + (hold ? `: hold ${hold < 0 ? 'left' : 'right'}` : ''); // hold: the side of the thumb on a gentle break, where nothing else gets him back ahead (40 waves: held 29 s, rested 22, turned back 20). d: metres he is ahead of it along the wave
 export const waits = dir => `He goes ${dir < 0 ? 'left' : 'right'}. Tap to turn, then let go: he holds his line`; // a surfboard on a wave: hints.js says why
 export const line = (dir, turned, hold) => `${turned ? 'Other side now. ' : ''}${hold ? 'Hold' : 'Slide'} your thumb ${hold ? 'all the way ' : ''}${dir < 0 ? 'left' : 'right'} to ride along the wave`;
@@ -47,7 +47,7 @@ export const LEANS = { nose: (foil, rise) => `Thumb ${foil && rise ? 'up' : 'dow
 export const FLIES = 14, calm = (kind, wind) => kind === 'wing' && Math.abs(wind) < FLIES ? { now: 'Too little wind', back: `${Math.floor(Math.abs(wind))} knots. Use 18` } : null;
 export const SEA = { long: 'Dark water: a gust is coming. Whitecaps: a longer, stronger spell.', short: 'Dark water: a gust.' }; // short: where the card is small, menu.css
 // The white comes after the dark patch, never before it
-export const HELP = { prone: 'Press Stand up when the wave lifts you', paddle: 'He paddles. Press Stand up once the wave carries him, not before', tow: 'Press Let go when the wave gets steep', kneel: 'Let the wing pull you, then press Stand up', flat: 'Turn left and right on the rope. Without it the board soon stops here' };
+export const HELP = { prone: 'Press Stand up when the wave lifts you', paddle: 'He paddles. Press Stand up once the wave carries him, not before', tow: 'Press Let go when the wave gets steep', kneel: 'Let the wing pull you, then press Stand up', boat: 'Tap Let go when you like. The wave carries him', flat: 'Turn left and right on the rope. Without it the board soon stops here' };
 export const FLATS = { wing: 'Flat. Start here if you are new' }, FLATTEN = 'Flat. Turn left and right behind the ski'; // what practice water is good for, by board
 export const OUTSIDE = { long: 'He rides outside, away from the breaking wave, and the swell throws him about. ', short: 'He rides outside, in the swell. ' };
 // How to play, told from the lines of the controls: on the wing each thumb with what it holds and what a move does; any other way to steer keeps its own lines. A pair is a heading and its text.

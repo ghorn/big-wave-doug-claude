@@ -440,8 +440,8 @@ float hash(vec2 p){p=fract(p*vec2(.1031,.1137));p+=dot(p,p.yx+33.3);return fract
 float noise(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 void main(){vec3 e=uEye-vP,N=normalize(vN);float l=length(e),near=1.-smoothstep(7.,26.,l),veil=step(1.5,uGhost.w),w=uGhost.w-2.*veil,t=uGhost.z,d=uGhost.x-vP.y,far=1.-smoothstep(.2,4.8,d);
  vec2 s=vP.xz+e.xz*clamp(d/max(e.y,.3),0.,1.);float n=.6*noise(s*2.3+vec2(t*.5,t*.2))+.4*noise(s*6.1-vec2(t*.6,-t*.7)); // where the eye's ray goes through the surface: the ripples and the foam there cut into him, not marks on his skin
- float a=${strong.toFixed(2)}*exp(-3.5*veil*w*max(d-.1,0.))*mix(1.,.93,near)*smoothstep(-.05,.45,d)*far*sqrt(far)*smoothstep(0.,mix(.4,.6,near),abs(dot(N,e/l)))*mix(1.,mix(.35,1.,smoothstep(.3,.52,n)),1.-smoothstep(${own ? '40.,90.' : '14.,34.'},l));
- vec3 pale=mix(vec3(.50,.66,.69),vec3(.58,.74,.72)*(.66+.36*N.y),near);${own ? `vec3 his=(vM==0?vec3(.52,.50,.40):vec3(.15,.25,.27))*(.62+.38*N.y);pale=mix(his,pale*.8,1.-exp(-1.3*max(d,0.)));` : ''}o=vec4(mix(pale,vec3(.09,.24,.31),w)*uDay*a,a);}`;
+ float a=${strong.toFixed(2)}*(1.-.45*veil*w)*exp(-3.5*veil*w*max(d-.1,0.))*mix(1.,.93,near)*smoothstep(-.05,.45,d)*far*sqrt(far)*smoothstep(0.,mix(.4,.6,near),abs(dot(N,e/l)))*mix(1.,mix(.35,1.,smoothstep(.3,.52,n)),1.-smoothstep(${own ? '40.,90.' : '14.,34.'},l));
+ vec3 pale=mix(vec3(.50,.66,.69),vec3(.58,.74,.72)*(.66+.36*N.y),near);${own ? `vec3 his=(vM==0?vec3(.52,.50,.40):vec3(.15,.25,.27))*(.62+.38*N.y);pale=mix(his,pale*.8,1.-exp(-1.3*max(d,0.)));` : ''}o=vec4(mix(pale,mix(vec3(.09,.24,.31),vec3(.36,.56,.60),veil),w)*uDay*a,a);}`;
 // How bright such a shape is: 1 under a clear sky, or it glows in the dark water of a grey day.
 export const dayOf = v => clamp(0.55 * v.sky[1] + v.sunCol[1] * Math.max(0, v.sun[1]), 0.2, 1) ** 0.8;
 // Draws only what lies behind what is there, the sides turned to the eye, and leaves the depth alone.

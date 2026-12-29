@@ -100,11 +100,15 @@ export class SeaFloor {
     this.base = b.layers[0]; this.fine = b.layers[1] || null; this.tile = this.data.tiles[key] ||= makeTile(b.tile);
     this.top = Math.max(...b.layers.map(l => l.top)) - s.tide; return this;
   }
-  // Everything seaward of this x lies deeper than `need` under still water, for every z. Past the map see height(): there the edge goes on, at most until the bottom has sunk to `need`.
-  deepTo(need) {
-    let X = 1e6; for (const l of this.def.layers) { const far = l === this.base ? need / 0.012 : 0; for (let j = 0; j < l.h; j++) for (let i = 0; i < l.w; i++) { if (l.data[(j * l.w + i) * FLOOR_CH] - this.tide <= -need) continue;
-      const u = i ? i < l.w - 1 ? 0 : far : -far, v = j ? j < l.h - 1 ? 0 : far : -far, x = this.c * (l.x0 + i * l.cell - this.ax) + this.s * (l.z0 + j * l.cell - this.az); X = Math.min(X, x + Math.min(0, this.c * u) + Math.min(0, this.s * v)); } }
-    return X;
+  // Two lines in the plan, x = a + b z and x = c + d z: seaward of either there is nowhere less water than `need`. A coast lies aslant to the waves, and one line of equal x left all the deep water beside it to be asked for its depth. Past the map see height(): there the edge goes on, at most until the bottom has sunk to `need`. [a, b, c, d]
+  deepLines(need) {
+    const S = [], B = 25, near = new Map(); for (let q = -12; q <= 12; q++) S.push(q / 4); const at = S.map(() => 1e6), take = (x, z, dx = 0, dz = 0) => { for (let i = 0; i < S.length; i++) at[i] = Math.min(at[i], x - S[i] * z + Math.min(0, dx - S[i] * dz)); };
+    for (const l of this.def.layers) { const far = l === this.base ? need / 0.012 : 0; for (let j = 0; j < l.h; j++) for (let i = 0; i < l.w; i++) { if (l.data[(j * l.w + i) * FLOOR_CH] - this.tide <= -need) continue;
+      const u = i ? i < l.w - 1 ? 0 : far : -far, v = j ? j < l.h - 1 ? 0 : far : -far, X = l.x0 + i * l.cell - this.ax, Z = l.z0 + j * l.cell - this.az, x = this.c * X + this.s * Z, z = this.c * Z - this.s * X;
+      if (u || v) { take(x, z, this.c * u, -this.s * u); take(x, z, this.s * v, this.c * v); take(x, z, this.c * u + this.s * v, this.c * v - this.s * u); } else { const k = Math.floor(z / B); if (!(near.get(k) <= x)) near.set(k, x); } } }
+    for (const [k, x] of near) { take(x, k * B); take(x, (k + 1) * B); } // the two ends of a strip hold all of it
+    const seen = (i, j) => { let n = 0; for (let z = -600; z <= 600; z += 50) n += Math.min(500, Math.max(-400, at[i] + S[i] * z, at[j] + S[j] * z)); return n; }; let best = [12, 12], most = -Infinity; // the pair that leaves the least water round the break to be asked
+    for (let i = 0; i < S.length; i++) for (let j = i; j < S.length; j++) { const n = seen(i, j); if (n > most) { most = n; best = [i, j]; } } return best.flatMap(i => [at[i], S[i]]);
   }
   mapX(x, z) { return this.ax + this.c * x - this.s * z; }
   mapZ(x, z) { return this.az + this.s * x + this.c * z; }

@@ -16,4 +16,11 @@ export const OPEN = {
     water: { deep: [0.004, 0.075, 0.090], scatter: [0.016, 0.170, 0.175], absorb: [0.40, 0.070, 0.055], murk: 0.04 },
     sky: { sunAz: 138, sunEl: 42, zenith: [0.070, 0.200, 0.500], horizon: [0.66, 0.78, 0.88], sun: [1.0, 0.95, 0.86], haze: 0.28, cloud: 0.18, land: '' },
   },
+  // Behind a surf boat, on a lake in the evening: hardly any wind, no swell. wake: the boat's wave is part of this sea (src/wake.js, docs/WAKE.md); side 1 is starboard, load is the boat's weight over 4600 kg, heading in radians from x. Colours chosen. hidden: not in the list yet, only by ?place=boat.
+  boat: {
+    name: 'Behind the boat', place: 'An endless little wave. Drop the rope and surf.', hidden: true, wake: { side: 1, load: 1.2, heading: 0 },
+    wind: 1.2, windDir: 25, gust: 0.8, fetch: 2, swell: [], current: [0, 0], bed: 300,
+    water: { deep: [0.003, 0.026, 0.030], scatter: [0.012, 0.085, 0.075], absorb: [0.50, 0.11, 0.12], murk: 0.05 },
+    sky: { sunAz: 62, sunEl: 17, zenith: [0.070, 0.170, 0.420], horizon: [0.78, 0.74, 0.72], sun: [1.0, 0.90, 0.74], haze: 0.36, cloud: 0.16, land: '' },
+  },
 };

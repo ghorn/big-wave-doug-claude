@@ -18,7 +18,10 @@ vec3 sheet(float z,float q,out vec4 A){vec4 w=uW[1],v=uV[1];float L=w.y,sp=sqrt(
  float k=1.6/sqrt(L/10.),e=(1.-exp(-k*age))/k;p+=vt*age+(v0-vt)*e; // slowed by the air until it moves with the wind
  A=vec4(s+uPl.z*2.3,tb,q,on*mix(.5,1.,grown)*uPl.w*ss(.05*L,.6*L,distance(p,uEye)));return p;}
 // vN: which way the sheet faces, from two places beside this one: along the crest and up. Where it arches over it is seen on its edge, and there it must fade.
-void main(){float z=mix(uZ.x,uZ.y,aQ.x),q=${f1(PLUME.END)}*aQ.y*(.35+.65*aQ.y);vec4 A;vN=vec3(0,1,0);vec3 p=sheet(z,q,vA);if(vA.w>.003){float h=.05*uW[1].y;vec3 r=sheet(z+h,q,A),u=sheet(z,q+.02,A);vN=normalize(cross((r-p)/h,(u-p)*4.)+1e-6);}vD=p-uEye;vL=uW[1].y;gl_Position=uVP*vec4(p,1);}`;
+void main(){float z=mix(uZ.x,uZ.y,aQ.x),q=${f1(PLUME.END)}*aQ.y*(.35+.65*aQ.y);vec4 A;vN=vec3(0,1,0);vec3 p=sheet(z,q,vA);if(vA.w>.003){float h=.05*uW[1].y;vec3 r=sheet(z+h,q,A),u=sheet(z,q+.02,A);vN=normalize(cross((r-p)/h,(u-p)*4.)+1e-6);}vD=p-uEye;
+ float late=ss(uV[1].z-.3,uV[1].z+.6,vA.y);if(vA.w>.003&&late>0.){vec4 w=uW[1],v=uV[1];J j=clockLite(1,z);float row=rowOf(clamp(j.tau,-3.,v.z+${f1(PLUME.TAIL)}),v.z);vec4 c=atlas0(${LM.crest},row,j.m);float x=p.x-j.xr-j.shift-w.y*(atlas0(META,row,j.m).x+c.x),y=max(0.,w.y*j.amp*c.y);
+  vA.w*=mix(1.,ss(.3,.95,abs(dot(normalize(vN),normalize(vD))))*ss(-.01,.16,(p.y-y*exp(-abs(x)/(1.2*w.y)))/w.y),late);} // over water that has broken the sheets are folded and hang across the view: seen on their edge they were glass panes with straight sides, and the next hump cut them off. There they fade sooner, and are soft where they come down to the water
+ vL=uW[1].y;gl_Position=uVP*vec4(p,1);}`;
 function f1(x) { return x.toFixed(2); }
 export const PLUME_FS = `#version 300 es
 precision highp float;in vec4 vA;in vec3 vD,vN;flat in float vL;out vec4 o;uniform sampler2D uBil;uniform vec3 uSun,uSunCol,uZen,uHor;uniform float uExp;

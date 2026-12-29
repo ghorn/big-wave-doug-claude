@@ -58,7 +58,7 @@ export function few(N, { beat = {}, day = [], units = {}, open = false, did = nu
   if (N.tube >= 0.3) add(58, `${N.tube.toFixed(1)} s`, 'in the tube', won.tube || beat.tube, won.tube ? 'longest tube' : 'best here');
   if (held === null || held > 0) add(70, held === null ? '\u2026' : live ? held.toFixed(1) + ' s' : `${Math.max(1, Math.round(held))} s`, 'without air', won.held, 'longest under'), L.at(-1).live = live; // it keeps its place while it is not known yet, so that nothing on the page moves when it is
   if (H) add(30, `${H.g.toFixed(1)} g`, H.land ? 'hardest landing' : 'most felt', won.felt || beat.felt, won.felt ? 'most ever felt' : 'most here');
-  if (fell > 3 && !(beat.speed && Math.abs(N.speed - fell) < 1)) add(fell >= FAST ? 55 : 28, `${speedText(fell, units.speed)} ${SPEEDS[units.speed || 'kmh'][0]}`, 'when he fell');
+  if (fell > 3 && !(beat.speed && Math.abs(N.speed - fell) < 1)) add(fell >= FAST ? 55 : 28, `${speedText(fell, units.speed)} ${SPEEDS[units.speed || 'kmh'][0]}`, 'exit speed');
   if (F) add(36, `${F.secs.toFixed(1)} s`, 'floater'); else if (W && Math.abs(W.by) >= WIDE) add(34, degrees(W.by) + '\u00b0', low(W.name));
   if (far >= 3) add(25, lengthText(Math.round(far), units.len), 'ridden', beat.along || beat.metres, 'farthest here', 'farthest');
   if (N.speed > 2 && beat.speed) add(-50, `${speedText(N.speed, units.speed)} ${SPEEDS[units.speed || 'kmh'][0]}`, '', true, 'fastest here'); if (waves) add(10, waves.value, open ? 'rides today' : waves.name);

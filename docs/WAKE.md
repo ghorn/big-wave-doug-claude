@@ -44,24 +44,21 @@ Every force on him is one the ride has everywhere (`src/ride`). Nothing pulls hi
 
 Its numbers are [F]: for load 1.2, wind 1.2 m/s, the 5'0" board; the fish does as well with them. He settles 3.4 m behind the transom and 1.9 m out, at the foot of the face, his nose 15 degrees outward, and there he starts on the rope too (`START`).
 
-Starts on the rope at places, times and lengths of hold drawn by chance, none of them used to find the numbers; let go; how many of 48, half to each side, are still up after 30 s. The wake board and the fish did the same but for the last line:
+The controls square the way of the thumb: half of it arrives as 0.24. `travel()` in pocket.js takes that back, so his place goes with the way itself. In the game itself, big wave, wake board, 12 starts each (both sides, 1.5, 2.5 and 4 s after the rope); metres out (+) or in, middle of the 12:
 
-| thumb | Learn | Helped |
-| --- | --- | --- |
-| still, on small, medium and big | 48 | 48 |
-| hard from side to side without looking, on small, medium and big | 48 | 48 |
-| light, big, wake board | 48 | 48 |
-| still, big, wind 4.1 m/s, wake board | 48 | 48 |
+| thumb | after 1 s | 2 s | 3 s | 5 s | ends |
+| --- | --- | --- | --- | --- | --- |
+| none | 0.2 | 0.2 | 0.2 | 0.3 | stays, 24 s and more |
+| half out, held | 0.3 | 0.5 | 0.6 | 1.0 | stays |
+| half in, held | 0.0 | -0.1 | -0.2 | -0.5 | stays (Helped: 1 of 12 met the boat) |
+| full out, held | 0.4 | 0.8 | 1.2 | 2.8 | loses the wave after 6 to 8 s |
+| full in, held | -0.1 | -0.4 | -0.8 | | runs into the boat after 4 to 5 s |
 
-A thumb that watches where he is, 0.15 s late, turns him up to the crest, down again and lets him settle, over and over; of 24:
+Pressed for about a second and let go, again and again, 16 rides of 24 s: half 0.7 m across and 0.2 m up and down, all stay; full 1.0 to 1.1 m and 0.4 m, 30 of 32 stay; full in and full out at once 1.4 m and 0.6 m, 12 of 16 stay. From side to side each second without a rest: 15 of 16. On the medium and the small wave the steep strip is narrower, so everything is less: full in and out at once 1.0 and 0.7 m.
 
-| all its travel | Learn | Helped | up and down | turn of the nose |
-| --- | --- | --- | --- | --- |
-| big, wake board and fish | 22, 23 | 18, 23 | 0.37 to 0.43 m | 22 to 25 degrees |
-| medium, wake board and fish | 24, 23 | 23, 24 | 0.43 to 0.46 m | 26 to 27 degrees |
-| small, wake board and fish | 14, 10 | 14, 7 | he hangs near the crest and falls off its back | |
+What makes him fall with help: climbing on until he meets the boat; running out until the wave has left him; weight full forward (the rail catches after about 2 s); weight full back on Helped (12 to 22 s); full turns one after the other. On Raw and Expert he is gone 1 to 6 s after the rope without a thumb, about 1 s after a full one: nobody balances him there.
 
-With half its travel he turns 13 degrees, 0.17 m up and down, on the big one, and stays in 24 of 24. Slashes and hits on the lip are not among these.
+Nobody rides through the boat: the nose of the board or he himself against platform or hull is a fall (`hitsBoat` in game.js). Slashes, hits on the lip and pumping on purpose are not among these.
 
 The 9'2" longboard has numbers of its own (`LONG`), for with those above none of 48 stayed. Two more sets of starts, of 48 each:
 
@@ -82,7 +79,7 @@ The board (`wake` in `src/ride/gear.js`) is [A].
 
 ## The view
 
-The first view looks from the stern back at him, so the boat is behind the eye. For the first 2 s of a ride it stands beside him instead, with boat, rope and wave in it, and by 4 s it has swung round to the stern (`FIRST` in `src/play/wakeboat.js`). It follows from the time of the ride alone.
+The first view looks from the tower back at him, with the stern at the lower edge, and more at his place on the wave than at him, so that the wave stands still and he moves on it. When he comes near the stern the eye goes higher. For the first 2 s of a ride it stands beside him instead, with boat, rope and wave in it, and by 4 s it has swung round ahead of him. After running into the boat it stays for 1.1 s, or the hull would hide him.
 
 ## What the other places see of it
 

@@ -34,3 +34,9 @@ test('the help with small bumps leaves him the wave: he feels its slope, and sta
 test('every board that is offered there keeps him up on every size of the wave', () => {
   for (const { name, load } of OPEN.boat.wake.sizes) for (const board of ['wake', 'fish', 'longboard']) { const G = game({ load }); G.set({ board }); assert.equal(G.choice.gear, board); G.ready(); G.start(); ride(G, 20, { go: 4 }); assert.equal(G.state, 'ride', `${name}, ${board}: ${G.reason} after ${G.length}`); }
 });
+test('half a thumb takes him out and in and he stays; a full one that is held ends the ride, at the boat or behind the wave', () => {
+  // half the way of the thumb arrives here as 0.24: the controls square it. + is to the surf side
+  const held = (line, side, load) => { const G = game({ side, load }); G.ready(); G.start(); ride(G, 7, { go: 3 }); const from = place(G)[1]; ride(G, 5, { go: 99, line: () => line * side }); const to = place(G)[1]; ride(G, 12, { go: 99, line: () => line * side }); return { G, moved: to - from }; };
+  for (const side of [1, -1]) { const out = held(0.24, side), into = held(-0.24, side), still = held(0, side); assert.equal(out.G.state, 'ride', out.G.reason); assert.equal(into.G.state, 'ride', into.G.reason); assert.ok(out.moved - still.moved > 0.35 && still.moved - into.moved > 0.35, `${out.moved} ${still.moved} ${into.moved}`);
+    assert.equal(held(-1, side).G.reason, 'boat'); const far = held(1, side).G; assert.equal(far.state, 'over'); assert.ok(place(far)[1] > 4); }
+});

@@ -42,19 +42,26 @@ Foam: born where the crest is squeezed most and behind the transom, carried stra
 
 Every force on him is one the ride has everywhere (`src/ride`). Nothing pulls him to a place. With the help of Learn or Helped, `pocket.js` steers as a rider does, by leaning and by weight forward or back: toward a line along the crest, and against drifting to or from the boat. The thumb moves that line. What it asks goes into the log of the ride like a thumb. Without that help the thumb is the lean, and he keeps his place himself.
 
-Its numbers are [F]: for this wave, load 1.2, wind 1.2 m/s, the 5'0" board, with a still, a light and a carving thumb on both sides. An earlier set did not hold at load 1.1 or less (3 of 24; at load 1 none), so other sizes of wave need their own; more wind cost it some (16 of 24 at 7 m/s).
+Its numbers are [F]: for load 1.2, wind 1.2 m/s, the 5'0" board. He settles 3.4 m behind the transom and 1.9 m out, at the foot of the face, his nose 15 degrees outward, and there he starts on the rope too (`START`).
 
-Starts on the rope at places, times and lengths of hold drawn by chance, none of them used to find the numbers; let go, wind 1.2 m/s, the 5'0" board; how many of 48 are still up after 30 s:
+Starts on the rope at places, times and lengths of hold drawn by chance, none of them used to find the numbers; let go; how many of 24 are still up after 30 s, starboard and port:
 
-| thumb | starboard | port |
+| thumb, board, wave | Learn | Helped |
 | --- | --- | --- |
-| still | 39 | 38 |
-| light, now and then | 36 | 32 |
-| carves: up to the crest, back down, settles | 39 | 38 |
+| still | 24, 24 | 24, 24 |
+| light, now and then | 24, 24 | 24, 24 |
+| carves up to the crest and back down | 24, 24 | 24, 24 |
+| hard from side to side without looking | 21, 21 | 19, 19 |
+| still, wind 4.1 m/s | 24, 24 | 24, 24 |
+| still, fish | 24, 24 | 24, 24 |
+| still, load 0.85 and load 1 | 24, 24 | 24, 24 |
+| still, load 1.4 | 24, 24 | 20, 22 |
+| still, load 0.7 | 12, 14 | 19, 18 |
+| still, longboard | 0, 0 | 0, 0 |
 
-"Carves" is a thumb that watches where he is, 0.15 s late, and turns him some 15 to 20 degrees either way, 0.2 m up and down the face. Bigger turns end sooner. A thumb thrown hard from side to side without looking: 5 of 48 are still up after 30 s (4 of 24 to starboard, 1 to port), half are down within 10 to 13 s; these starts are among those used to find the numbers. The longboard with a still thumb: 22 of 24 to starboard, same starts.
+Raw and Expert get no such steering. With the thumb at rest he is down after 6 to 9 s, 2 to 5 s after he lets go. It can be done: with this steering in place of the player's hand he stays (Raw 21 and 23 of 24, Expert 21 and 22), but not when that hand is 0.1 s late (5 to 10 s). Whether a person can hold it is not known.
 
-**Only Learn can be ridden so far.** Helped lasts some 6 s, Raw and Expert 2 to 3 s, even when a program with perfect eyes steers by hand. Why is not known yet. On Learn, taking away either the help with bumps (G) or the help with the bank (B) brings him down within 2 to 5 s; the help with height (H) and the trim (S) make no difference; Expert with G and B whole holds as Learn does. So both are needed. Two guesses did not bear out: a grid twice as fine changed nothing much, and a wave without its short ripples let Raw and Expert last 3 to 5 s instead of 2 to 3. The steering was not fitted anew for those waves.
+**The help must know how small this wave is.** Learn and Helped take small bumps out of the water he feels, by a smooth patch laid around him (`smooth()` in `src/ride/index.js`). It is as wide as the wave allows, and a place that does not tell its size counts as a wave of 10 m. With that the patch took the boat's whole wave for a bump: at 5 m behind, 1.6 m out, the slope is 0.48 along and 0.78 across, that of the patch 0.08 and 0.02. He rode a much flatter wave than the one in the picture, and steering found on it failed wherever there was less help. `stands` in `src/wake.js` gives the size now: the patch keeps 0.42 and 0.59.
 
 The board (`wake` in `src/ride/gear.js`) is [A].
 
@@ -64,4 +71,4 @@ Nothing: the lagoon, the open sea, Mavericks and Pipeline drawn before and after
 
 ## Not done
 
-Small, medium and big. The choice of side in the menu. The surf foil: with a still thumb he falls after 2 s. Helped, Raw and Expert, as told above. Sound. A frame time on a real phone.
+Small, medium and big. The choice of side in the menu. The longboard, which needs numbers of its own. The surf foil. Big turns, slashes, hits on the lip: not tried on the wave at its true size. Sound. A frame time on a real phone.

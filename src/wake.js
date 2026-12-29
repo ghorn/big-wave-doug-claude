@@ -5,10 +5,13 @@ const ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); retur
 export const START = 3.5; // s from rest to full speed [chosen]
 export const DEEPER = 0.8; // 1/m: how fast the motion dies with depth, that of waves 8 m long, which is the length of the face; the table holds shorter and longer ones [simplified]
 export const GROWS = [-14, 2]; // m: waves carry their height at half the speed of the boat, so behind it they reach back half as far as it has run, with an end this soft
+export const FACE = 1; // m: height of the face near the boat for load 1 [T]
 const got = new Float64Array(8), ZERO = { S: 0, v: 0, A: 0, rate: 0 };
 export class WakeSea extends OpenSea {
   // settings, besides those of OpenSea: side (1: the wave is to starboard, -1: to port), load (weight over that of the table). The boat's run: launch().
   set(key, settings = {}) { super.set(key, settings); const w = this.def.wake; const table = this.table = wakeTable(); if (!table) throw new Error('the wave of the boat is not loaded: await loadWake() first'); this.side = this.s.side ?? w.side ?? 1; this.load = this.s.load ?? w.load ?? 1; this.U = table.U; this.top += 1.2 * this.load; this.hs = Math.max(this.hs, 0.5 * this.load); const r = this.run; this.launch(r?.t0 ?? -60, r?.x ?? 0, r?.z ?? 0, this.def.wake.heading ?? 0); return this; }
+  // The size of the wave as the rider's help reckons it, m. By twice the face, as at the breaks, its patch still halved the slope under him; so the face alone. Without it he took it for one of 10 m, and the help with small bumps took half of this whole wave for a bump and flattened it under him
+  get stands() { return FACE * this.load; }
   // The boat lies still at (x, z) until t0, then runs straight on at this heading. From then on all of it is known for ever.
   launch(t0, x = 0, z = 0, heading = 0) { this.run = { t0, x, z, heading, c: Math.cos(heading), s: Math.sin(heading) }; this.when = NaN; return this; }
   // Launched so that the middle of its transom is at (x, z) at time t, after `lead` s under way

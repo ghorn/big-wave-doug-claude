@@ -46,17 +46,17 @@ export function strip({ W, H, at, edge, bar = 52, line = 22, slam = null }) {
 }
 
 // The few numbers of a ride, FEW at most: those worth telling of this one, a record before everything. [{ value, name, best: a record of all days, or his longest or farthest here, fresh: the best of today, worth: how much it is worth telling }]
-// N: numbers of the ride and beat: which of them are bests here, from score.js; day: from day.js; did: what he did, from turns.js; end and won: how the wave ended for him and which records he set, held: s without a breath so far, from bests.js, null while it is not known, 0 if he was not under (live: it is still running, after.live() counts it on); most: how many there is room for; height: of the wave, m; fell: how fast he was when he fell, m/s, 0 if he did not
+// N: numbers of the ride and beat: which of them are bests here, from score.js; day: from day.js; did: what he did, from turns.js; end and won: how the wave ended for him and which records he set, held: s without a breath so far, from bests.js, null while it is not known (then it is not told), 0 if he was not under (live: it is still running, after.live() counts it on); most: how many there is room for; height: of the wave, m; fell: how fast he was when he fell, m/s, 0 if he did not
 // His speed is told only when it is a best: it says more about the place than about him. How hard each turn was stands on the big map.
 export const FEW = 6; const WIDE = 2 * Math.PI / 3, FAST = 50 / 3.6; // rad: a turn worth telling; m/s: a fall at this speed is worth more than how long he rode
 export function few(N, { beat = {}, day = [], units = {}, open = false, did = null, end = '', won = {}, held = 0, live = false, height = 0, fell = 0, most = FEW } = {}) {
-  if (!N || !(N.seconds >= 1) && !end) return []; const L = [], low = s => s[0].toLowerCase() + s.slice(1), today = k => !!day.find(d => d.name === k)?.fresh;
+  if (!N || !(N.seconds >= 1) && !end && !(fell > 0)) return []; const L = [], low = s => s[0].toLowerCase() + s.slice(1), today = k => !!day.find(d => d.name === k)?.fresh;
   const add = (worth, value, name, best, record, of) => { const fresh = !best && today(of); L.push({ worth: worth + (best ? 100 : fresh ? 20 : 0), i: L.length, value, name: best ? record : fresh ? 'best today' : name, best: !!best, fresh }); };
   const far = N.along ?? N.metres ?? 0, waves = day.find(d => /today/.test(d.name)), H = did?.felt, F = did?.moves.reduce((m, q) => q.secs > (m?.secs || 0) ? q : m, null), W = did?.widest;
   if (height > 0) { if (end === 'wiped') add(60, lengthText(height, units.len), 'ate him', won.wiped, 'biggest bite'); else add(50, lengthText(height, units.len), end ? 'wave ridden' : 'wave', won.ridden, 'biggest ridden'); }
   if (N.seconds >= 1) add(45, `${Math.round(N.seconds)} s`, open ? 'on the water' : 'on the wave', beat.seconds, 'longest here', 'longest');
   if (N.tube >= 0.3) add(58, `${N.tube.toFixed(1)} s`, 'in the tube', won.tube || beat.tube, won.tube ? 'longest tube' : 'best here');
-  if (held === null || held > 0) add(70, held === null ? '\u2026' : live ? held.toFixed(1) + ' s' : `${Math.max(1, Math.round(held))} s`, 'without air', won.held, 'longest under'), L.at(-1).live = live; // it keeps its place while it is not known yet, so that nothing on the page moves when it is
+  if (held > 0) add(70, live ? held.toFixed(1) + ' s' : `${Math.max(1, Math.round(held))} s`, 'without air', won.held, 'longest under'), L.at(-1).live = live; // not there while it is not known: another number has its place until then, so nothing on the page moves
   if (H) add(30, `${H.g.toFixed(1)} g`, H.land ? 'hardest landing' : 'most felt', won.felt || beat.felt, won.felt ? 'most ever felt' : 'most here');
   if (fell > 3 && !(beat.speed && Math.abs(N.speed - fell) < 1)) add(fell >= FAST ? 55 : 28, `${speedText(fell, units.speed)} ${SPEEDS[units.speed || 'kmh'][0]}`, 'exit speed');
   if (F) add(36, `${F.secs.toFixed(1)} s`, 'floater'); else if (W && Math.abs(W.by) >= WIDE) add(34, degrees(W.by) + '\u00b0', low(W.name));

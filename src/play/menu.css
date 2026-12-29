@@ -81,3 +81,8 @@ body .title #prank { display: flex; align-items: center; gap: .65em; width: auto
 #wingGroup:not(:has(> button:not([hidden]))) { display: none; } @media (max-width: 460px) { #byfoot span { letter-spacing: -.012em; } }
 @media (max-width: 359px) and (orientation: portrait) { .tabs button { min-width: 44px; padding-inline: 3px; } }
 @media (orientation: landscape) and (max-height: 560px) { #paused, #paused[data-thumb=left] { background: none; } body.paused:not(.film):not(.options):not(.picking)::before { background: rgba(3, 17, 25, .16); } } /* the picture comes first there */
+/* tablets: the surfers two and two, their words below their faces */
+@media (min-width: 700px) and (min-height: 561px) { #riders.cards.tall { grid-template-columns: repeat(2, minmax(0, 1fr)); } #riders.cards.tall button { min-height: 236px; } }
+#riders img { object-position: 50% 0; }
+/* upright phones: the lengths of the boards are in sight without scrolling */
+@media (orientation: portrait) and (max-width: 699px) { .rack { --tall: 96px; } .best { flex-wrap: nowrap; justify-content: space-between; min-height: 44px; padding: 4px 12px; font-size: 13px; line-height: 1.2; } .best b { font-size: 15px; white-space: nowrap; } #kinds:has(+ #sizes:not([hidden])) button { min-height: 84px; } }

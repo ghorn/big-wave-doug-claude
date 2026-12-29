@@ -21,7 +21,7 @@ export const PARTS = [
   ['fine', 'Finer ripples, for the light', no('RIPPLES')],
   ['foam', 'Foam: lace, streaks, bubbles', both(no('FOAM'), say(['#define hex(s,p,a,b,m) m', '#define faceFoam(a,b,c,d,e,f,g) .3']))],
   ['repeat', 'Hexagons against repetition', no('HEX')],
-  ['sky', 'Mirrored sky', say(['#define envUp(d,l) vec3(.35,.45,.55)'])],
+  ['sky', 'Mirrored sky', say(['#define env(d,l) vec3(.35,.45,.55)'])],
   ['bed', 'Sea bed', both(no('BED'), say(['#define floorPast(m) 0.', '#define floorBroad(m) vec4(-9)']))],
   ['wind', 'Gusts and whitecaps', say(['#define windOn(p) vec4(1,0,0,0)'])],
   ['blocks', 'Lumps of the broken water', say(['#define lumps(p,x,y,s,k,g) (g=vec3(0),.52)'])],

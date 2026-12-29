@@ -269,6 +269,11 @@ void main(){vec4 a=uInv*vec4(vP,1,1);vec3 d=normalize(a.xyz/a.w);vec3 c=cloudsRe
  if(uFar>0.){vec3 light=mix(uHor,uZen,.45)+uSunCol*uFarSun*(.35+.65*max(uSun.y,0.));float F=.02+.255*pow(1.+d.y,2.62);
   c=mix(mix(uDeep*(.35+light)+uScat*light*.07,textureLod(uEnv,vec2(az,asin(min(-d.y,1.))*.31830989+.5),5.6).rgb,F),c,1.-clearness(uSkyP.x,uFar/-d.y,0.,uFar));}}
  o=vec4(tone(c),1);}`; // past the end of the water, and where two strips of it do not quite meet: a flat rough sea as WATER_FS would draw it, in the same haze. The sun's disc is seen through the cloud in front of it: a thick one leaves only the glow
+// The sky as the water mirrors it: the reflection from its third level on, once for each light (envSteps() in engine.js). Straight up all directions meet in one point, but the blurred map has a colour for each: a hard line down a steep face. So there it is the mean of four quarters of the circle, more and more the nearer to the top. In the water that took three more reads at every steep pixel.
+export const UP_FS = `#version 300 es
+precision highp float;precision highp int;uniform highp sampler2D uEnv;uniform int uLod;out vec4 o;
+void main(){ivec2 p=ivec2(gl_FragCoord.xy),n=textureSize(uEnv,uLod);float w=smoothstep(.80,.975,sin(((float(p.y)+.5)/float(n.y)-.5)*3.14159265));o=texelFetch(uEnv,p,uLod);
+ if(w>0.){vec4 c=o;for(int i=1;i<4;i++)c+=texelFetch(uEnv,ivec2((p.x+i*n.x/4)%n.x,p.y),uLod);o=mix(o,.25*c,w);}}`;
 export const ENV_FS = `#version 300 es
 precision highp float;in vec2 vP;out vec4 o;
 ${NOISE}${SKY_FN}
@@ -352,12 +357,11 @@ ${RELIEF_FS}// The relief of whitewater at p from above, from the front and from
 SIDES(sides,hex)
 SIDES(sides2,fine)
 float lumps(vec3 p,vec3 x,vec3 y,vec3 s,float k,out vec3 g){if(IF_FOAM)return sides2(p,x,y,s,k,g);g=vec3(0);return .52;} // the small ones
-vec3 env(vec3 d,float lod){return textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),lod-1.).rgb;}  // the map is 512x256; lods are quoted for 1024x512
+vec3 env(vec3 d,float lod){return textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),lod-3.).rgb;}  // the map is 128x64, UP_FS; lods are quoted for 1024x512
 ${SKY_BASE}${HAZE}
 // Drifts of kelp: a number of its own for every 5 by 2.7 m, 2 by 1.1 m, .8 by .4 m and, for the blades, .5 by .16 m, smooth between them; the small ones go where a pixel (px, m) is too wide for them. Cut hard out of the tiles of d2 and d3 the bed stood in rows, 5.9 m apart from high up and 1.6 m nearer by. Mean .26
 float spot(vec2 p){ivec2 i=ivec2(floor(p));vec2 f=fract(p);f=f*f*(3.-2.*f);uvec4 h=(uvec4(i.x,i.x+1,i.x,i.x+1)*0x8da6b343u)^(uvec4(i.y,i.y,i.y+1,i.y+1)*0xd8163841u);h=(h^(h>>15))*0x7feb352du;h^=h>>13;h*=0x846ca68bu;vec4 u=vec4(h>>16)/65536.;vec2 a=mix(u.xz,u.yw,f.x);return mix(a.x,a.y,f.y);}
 float drifts(vec2 p,float px){float a=ss(.5,.15,px),b=ss(.10,.03,px),v=.08+.16*spot(mat2(.19,-.06,.11,.35)*p+7.3)+.20*spot(mat2(.42,.37,-.18,.80)*p);if(a>0.)v+=.16*a*(spot(mat2(1.2,-.6,.9,2.1)*p+3.1)-.5);if(b>0.)v+=.22*b*(spot(mat2(1.8,-2.6,.8,5.6)*p+5.7)-.5);return v;}
-vec3 envUp(vec3 d,float lod){vec3 c=env(d,lod);float w=ss(.80,.975,d.y);if(w>0.)c=mix(c,.25*(c+env(vec3(-d.x,d.y,-d.z),lod)+env(vec3(-d.z,d.y,d.x),lod)+env(vec3(d.z,d.y,-d.x),lod)),w);return c;} // straight up all directions meet in one point, but the blurred map has a colour for each: a hard line down a steep face
 void main(){
 /*rim*/${FRINGE_FS}/*rim*/ vec3 gx=dFdx(vPos),gy=dFdy(vPos);vec4 qx=dFdx(vQ),qy=dFdy(vQ);vec2 ux=dFdx(vUV.xy),uy=dFdy(vUV.xy); // gradients taken outside the branches below
  vec3 V=uEye-vPos;float dist=length(V);V/=dist;if(gl_FragCoord.w<=0.){V=-V;dist=1e5;}vec3 N=normalize(vN); // w: where one of four samples catches the last of the water, the middle of the pixel is past the horizon and its point behind the eye. Without haze that was a dark line along the sky
@@ -415,7 +419,7 @@ ${SLAB_FACE} vec2 wk=vec2(0);float wfoam=0.;
  float sig=mix(.13,.24,clamp(dist/(28.*uM.z),0.,1.))+.004*uM.w+clamp(.05*(air.x-1.),-.04,.05)+.35*relo;sig*=1.-.32*seen;vec3 nf=normalize(mix(N*(back?-1.:1.),n,uSl.z>0.?.92:.65+.3*seen)); // ripples that are drawn lean the mirror themselves: counted a second time in sig they left the water near the eye flat, as if painted
  float gz=1.-clamp(dot(nf,V),0.,1.),F=(.02+.98*pow(gz,5.*exp(-2.69*sig))/(1.+22.7*sig*sqrt(sig)))*(1.-.65*min(1.,1.5*cu)); // falling water is drawn out and torn, no mirror: with the sky in it the lip was a grey cloth
  vec3 Re=normalize(R+max(uThru.w,.7)*2.5*sig*gz*gz*nf); // at a glancing look the ripples seen are those leaning to the eye, and they mirror higher, darker sky
- vec3 rs=envUp(vec3(Re.x,abs(Re.y)+.01,Re.z),4.7+.9*clamp(dist/(30.*uM.z),0.,1.));if(R.y<0.)rs=mix(rs,rs*.5+uDeep,ss(0.,-.45,R.y)); // a ray that goes down meets the next ripple, which mirrors the low sky in its turn: about half as bright. As plain deep water it was a hard green sliver or a turquoise pool with a rim
+ vec3 rs=env(vec3(Re.x,abs(Re.y)+.01,Re.z),4.7+.9*clamp(dist/(30.*uM.z),0.,1.));if(R.y<0.)rs=mix(rs,rs*.5+uDeep,ss(0.,-.45,R.y)); // a ray that goes down meets the next ripple, which mirrors the low sky in its turn: about half as bright. As plain deep water it was a hard green sliver or a turquoise pool with a rim
  ro*=1.-roofed*ss(-.85,.15,R.z*vD);vec3 inner=mix(uScat*(.55*skyA+.5*uSunCol*trans)+uDeep,uDeep+thru*(.10+.12*ss(-.2,.7,R.x)+(uSl.x>0.?.4:.2)*cv),roofed);vec3 refl=mix(inner,rs,ro)*(1.-.62*shade)*(1.-.6*roof)*max(0.,1.+streak);
  vec3 H=normalize(uSun+V);float wall=ss(.06,.4,sqrt(max(0.,1.-Nw.y*Nw.y)))*(1.-ss(3.,6.,vS.z)),ms=.003+.0026*uM.w*air.x,glitter=near3>0.?1.-ss(1.,6.,max(length(ux),length(uy))*1.9*lk*512.):0.,rough=sqrt(2.*ms*(1.-.85*glitter))+.3*relo,a2=rough*rough;vec3 ng=normalize(n-glitter*sqrt(ms)*4.*((d3.x-.5)*vT+(d3.y-.5)*Tz));float nh=max(dot(ng,H),.05);nh*=nh;float spec=exp((nh-1.)/(nh*a2))/(3.14159*a2*nh*nh)*.25*(.02+.98*pow(1.-max(dot(V,H),0.),5.))*max(NL,0.)*sunv;
  float spark=0.;if(spec>.004&&glitter<1.){vec2 z=exp2(ceil(log2(max(vec2(length(vec2(ux.x,uy.x)),length(vec2(ux.y,uy.y)))*1.2,.01))));uvec2 q=uvec2(ivec2(floor(uv/z)))*uvec2(1597334677u,3812015801u);float h=float((q.x^q.y)*1597334677u>>8)/16777216.;vec2 o=(fract(uv/z)-.5)*z;float J=ux.x*uy.y-uy.x*ux.y;o=vec2(uy.y*o.x-uy.x*o.y,ux.x*o.y-ux.y*o.x)/(abs(J)<1e-9?1e-9:J);spark=(.35+.8*fract(h*53.))*step(1.-min(.4,3.*spec*spec),fract(h+t*(.5+2.*fract(h*97.))))*ss(1.,.3,length(o))*ss(.0,.22,spec);} // o: how far this pixel is from the middle of the patch, in pixels: seen at a slant a patch is long and thin, and a spark that filled it was a white dash

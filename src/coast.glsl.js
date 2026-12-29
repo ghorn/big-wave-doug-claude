@@ -74,7 +74,7 @@ export class CoastView {
   // The pictures of treetops and gullies, drawn once
   *printSteps() { const e = this.e; for (const [k, P] of Object.entries(this.prints)) if (!this[k]) { P.u; const r = e.target(512, 512, false, true); yield* inBands(e, r, () => this[k] || e.pass(P, r)); const t = e.mips(r); if (this[k]) e.gl.deleteTexture(t); else { this[k] = t; e.gl.deleteProgram(P.p); } yield; } }
   add(data) { this.data[data.key] = data; }
-  free(o) { const gl = this.gl; for (const m of [o.mesh, o.plants, o.houses]) if (m) { gl.deleteVertexArray(m.vao); m.bufs.forEach(b => gl.deleteBuffer(b)); } for (const t of [o.tH, o.tC, o.slope?.t, o.env?.t]) if (t) gl.deleteTexture(t); for (const r of [o.slope, o.env]) if (r) gl.deleteFramebuffer(r.f); }
+  free(o) { const gl = this.gl; for (const m of [o.mesh, o.plants, o.houses]) if (m) { gl.deleteVertexArray(m.vao); m.bufs.forEach(b => gl.deleteBuffer(b)); } for (const t of [o.tH, o.tC, o.slope?.t, o.env?.t, o.env?.up]) if (t) gl.deleteTexture(t); for (const r of [o.slope, o.env]) if (r) gl.deleteFramebuffer(r.f); }
   clear() { this.free(this); this.mesh = this.plants = this.houses = this.tH = this.tC = this.slope = this.coast = this.env = this.sunAt = null; }
   // Everything that depends on the break, the seafloor map's place or the quality setting. near: landMesh().edge
   set(floor, near, quality) {

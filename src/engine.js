@@ -26,7 +26,7 @@ export class WaveEngine {
     this.hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')); this.timer = gl.getExtension('EXT_disjoint_timer_query_webgl2'); this.queries = []; this.gpuMs = null;
     this.paint = 0; this.extras = []; this.exposure = 0.92; this.fog = 0; this.stats = {}; this.focusZ = 0; this.sprayOn = true; this.wakeOn = false; this.cuts = new Set(opts.cuts); this.variants = {}; this.q = QUALITY[opts.quality || 'high'] || opts.quality; // cuts: what the graphics options leave out, src/graphics.js
     this.programs = {
-      water: this.water(this.bodyFs), rim: this.water(S.SEA_FS), sky: this.program(S.SKY_VS, S.SKY_FS, ['aP']), env: this.program(S.SKY_VS, S.ENV_FS, ['aP']), clouds: this.program(S.SKY_VS, S.CLOUDS_FS, ['aP']),
+      water: this.water(this.bodyFs), rim: this.water(S.SEA_FS), sky: this.program(S.SKY_VS, S.SKY_FS, ['aP']), env: this.program(S.SKY_VS, S.ENV_FS, ['aP']), up: this.program(S.SKY_VS, S.UP_FS, ['aP']), clouds: this.program(S.SKY_VS, S.CLOUDS_FS, ['aP']),
       detail: this.program(S.SKY_VS, S.DETAIL_FS, ['aP']), foam: this.program(S.SKY_VS, S.FOAM_FS, ['aP']), billow: this.program(S.SKY_VS, S.BILLOW_FS, ['aP']), ripple: this.program(S.SKY_VS, S.RIPPLE_FS, ['aP']), spray: this.program(this.rows ? S.SPRAY_GRAINS : S.SPRAY_VS, S.SPRAY_FS, ['aQ']), veil: this.program(VEIL_VS, VEIL_FS, ['aQ']), wake: this.program(S.SKY_VS, S.WAKE_FS, ['aP']),
     }; this.skin; if (this.rows) this.grains = this.newGrains(); // their programs too
     this.tri = this.vao([[0, new Float32Array([-1, -1, 3, -1, -1, 3]), 2]]);
@@ -252,7 +252,12 @@ export class WaveEngine {
     this.stats = { tris, particles, mist, cpuMs: performance.now() - t0, gpuMs: this.gpuMs, waves, width: this.canvas.width, height: this.canvas.height };
   }
   // The sky, and the land that stands against it, for the water to reflect
-  *envSteps(r, land) { const gl = this.gl, P = this.programs.env; gl.useProgram(P.p); this.sky(P.u, 0, true); this.pass(P, r); if (land) { yield; this.coast.reflect(r, land); } gl.bindTexture(gl.TEXTURE_2D, r.t); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
+  *envSteps(r, land) { const gl = this.gl, P = this.programs.env; gl.useProgram(P.p); this.sky(P.u, 0, true); this.pass(P, r); if (land) { yield; this.coast.reflect(r, land); } gl.bindTexture(gl.TEXTURE_2D, r.t); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); this.mirrored(r); }
+  // What the water mirrors of it: UP_FS in shaders.js. r.up goes with r.t wherever that is deleted
+  mirrored(r) {
+    const gl = this.gl, P = this.programs.up, w = r.w >> 2, h = r.h >> 2, n = Math.log2(w) - 1, f = gl.createFramebuffer(); if (!r.up) { r.up = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, r.up); gl.texStorage2D(gl.TEXTURE_2D, n, this.hdr ? gl.RGBA16F : gl.RGBA8, w, h); for (const [k, v] of [['MIN_FILTER', gl.LINEAR_MIPMAP_LINEAR], ['MAG_FILTER', gl.LINEAR], ['WRAP_T', gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], v); }
+    gl.useProgram(P.p); this.bind(P, [['uEnv', r.t]]); for (let k = 0; k < n; k++) { gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, r.up, k); gl.uniform1i(P.u.uLod, k + 2); this.pass(P, { f, w: w >> k, h: h >> k }); } gl.deleteFramebuffer(f);
+  }
   render(t, cam) {
     const only = this.only || {}; this.lap(); this.stands = null; for (const x of this.extras) x.hides?.(this);
     const gl = this.gl, F = this.field, b = F.def, t0 = performance.now(); let q = null; this.gradeWater(); this.gradeTiles();
@@ -260,7 +265,7 @@ export class WaveEngine {
     const back = Math.min(F.before, WAVES - 3), waves = F.open ? [] : F.active(t, back, Math.max(2, Math.min(6, WAVES - back))).sort((a, c) => a.i - c.i); this.lap('sections');
     if (this.timer && this.queries.length < 6) { q = gl.createQuery(); gl.beginQuery(this.timer.TIME_ELAPSED_EXT, q); }
     const newSky = this.envDirty;
-    if (this.envDirty) { this.lighting(); const r = this.coast?.takeEnv(); if (r) { gl.deleteTexture(this.env.t); gl.deleteFramebuffer(this.env.f); this.env = r; } else finish(this.envSteps(this.env ||= this.target(512, 256, true, true), this.coast)); this.envDirty = false; }
+    if (this.envDirty) { this.lighting(); const r = this.coast?.takeEnv(); if (r) { gl.deleteTexture(this.env.t); gl.deleteTexture(this.env.up); gl.deleteFramebuffer(this.env.f); this.env = r; } else finish(this.envSteps(this.env ||= this.target(512, 256, true, true), this.coast)); this.envDirty = false; }
     this.skyMap ||= new SkyMap(this); if (newSky) { const lit = JSON.stringify(this.L); if (lit !== this.skyMap.of) { this.skyMap.of = lit; this.skyMap.dirty = true; } } /* new land is no new light */ this.skyMap.step(t, cam.eye, cam.target[0], this.focusZ); this.underClouds();
     this.stepWake(); if (F.open) return this.renderOpen(t, cam, t0, q);
     const W = this.canvas.width, H = this.canvas.height; if (!only.flat && !only.noWater) this.skin.draw(t, cam, W / H, gustOf(F), F.caps ||= shoreCaps(F)); // gusts and whitecaps
@@ -284,7 +289,7 @@ export class WaveEngine {
     const land = () => { if (!this.under && !only.noLand && !only.noWater) tris += this.drawLand(t, cam, vp) + (!this.cuts.has('hills') && this.coast?.draw(t, cam, vp) || 0); }, afloat = !!this.ground && this.ground.height(cam.eye[0], cam.eye[2]) < 0; if (!afloat) land();
     // water strips
     const P = only.flat ? this.flatWater() : this.under ? this.programs.ceil : this.programs.water, plain = this.under || only.flat || !b.fringe, w = b.water, use = P => { const u = P.u; gl.useProgram(P.p); if (this.under && !only.flat) this.sea(P, t, cam, vp, deep);
-    this.bind(P, [['uA0', this.tex.a0, 1], ['uDet', this.tex.detail], ['uFoam', this.tex.foam], ['uBil', this.tex.billow], ['uEnv', this.env.t], ['uWake', this.wake[0].t], ['uRip', this.tex.ripple]]);
+    this.bind(P, [['uA0', this.tex.a0, 1], ['uDet', this.tex.detail], ['uFoam', this.tex.foam], ['uBil', this.tex.billow], ['uEnv', this.under || only.flat ? this.env.t : this.env.up], ['uWake', this.wake[0].t], ['uRip', this.tex.ripple]]);
     if (u.uShut) gl.uniform1f(u.uShut, U.shutOf(F.key));
     if (u.uRows) { gl.activeTexture(gl.TEXTURE0 + 17); gl.bindTexture(gl.TEXTURE_2D, this.rows.t); gl.uniform1i(u.uRows, 17); }
     gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); this.breakUniforms(u, t); this.sky(u, t); this.standing(u); this.skyMap.cast(u); if (this.under) this.dayUnder(u); /* sky() put the full day back */ else gl.uniform1f(u.uExp, this.exposure);

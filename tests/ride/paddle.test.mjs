@@ -1,0 +1,11 @@
+// Paddling a surfboard, on made water only: docs/RIDE.md, "Paddling".
+import test from 'node:test'; import assert from 'node:assert/strict'; import { createRide } from '../../src/ride/index.js'; import { flat, sine, slope } from '../../src/ride/synthetic.js'; import { ARMS, beatOf } from '../../src/ride/prone.js';
+const D = 180 / Math.PI, H = 1 / 60, go = (gear, ocean, { secs = 25, speed = 1.5, knock = 0.3, rests = 0, heading = 0 } = {}) => { const r = createRide({ kind: 'surf', gear, ocean }); r.reset({ start: 'prone', speed, heading }); let lo = 9, hi = -9, u = 0, n = 0, push = [0, 0]; for (let i = 0; i < secs * 60; i++) { if (i === 60) r.W[0] += knock; r.rests = rests; r.step(i * H, H, {}); if (i * H > secs - 8) { const a = r.lat[2] * D; lo = Math.min(lo, a); hi = Math.max(hi, a); u += r.U; n++; } } return { r, roll: hi - lo, U: u / n }; };
+test('on flat water he paddles as fast as surfers were measured to, and the board stays nearly level', () => {
+  for (const gear of ['fish', 'short', 'stepup', 'semigun', 'longboard', 'gun']) { const a = go(gear, flat()); assert.equal(a.r.mode, 'prone'); assert.ok(a.roll < 12, `${gear}: ${a.roll} degrees from side to side`); assert.ok(a.U > 1.5 && a.U < 2.3, `${gear}: ${a.U} m/s`); }
+});
+test('a knock dies away when his arms rest: he does not shake the board himself', () => { for (const gear of ['fish', 'short', 'gun']) { const a = go(gear, flat(), { rests: 1, speed: 0.5, knock: 0.6 }); assert.ok(a.roll < 1, `${gear}: ${a.roll} degrees, 17 s after the knock`); assert.ok(a.U < 0.5, `${gear} rests at ${a.U} m/s`); } });
+test('chop from the side rocks him, but does not throw him; nor does a steep slope', () => { for (const gear of ['fish', 'short', 'longboard']) { const a = go(gear, sine({ height: 0.15, period: 2, dir: 1.2 })); assert.equal(a.r.mode, 'prone'); assert.ok(a.roll < 25, `${gear}: ${a.roll}`); for (const heading of [0, 0.4]) assert.equal(go(gear, slope({ angle: 0.35 }), { secs: 6, speed: 3, heading }).r.mode, 'prone'); } });
+test('36 to 54 strokes a minute for each arm, and the push only while a hand is in the water', () => {
+  assert.ok(Math.abs(beatOf(0.6) * 60 - 36) < 1 && Math.abs(beatOf(2) * 60 - 54) < 1); const [a, b] = ARMS.pull; assert.ok(b - a <= 0.5 && b < 0.7); // with one arm in it the other comes forward
+});

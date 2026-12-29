@@ -1,6 +1,7 @@
 :root { --ink: #f4f7f6; --dim: #c3d0d2; --glass: rgba(9, 24, 32, .74); --line: rgba(255, 255, 255, .16); --on: #ffd479; --l: max(16px, env(safe-area-inset-left)); --r: max(16px, env(safe-area-inset-right)); --t: max(14px, env(safe-area-inset-top)); --b: max(14px, env(safe-area-inset-bottom)); color-scheme: dark; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1d26; color: var(--ink); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+@media (display-mode: standalone), (display-mode: fullscreen) { html, body { height: 100vh; } } /* an app on an iPhone's or iPad's home screen begins one status bar short, and nothing is painted in that strip; with a root as high as the whole screen iOS gives it the rest. 100% and 100dvh are the short height. https://github.com/LivingSparks10/ios-pwa-status-bar-gap */
 #gl, #stage { position: fixed; inset: 0; width: 100%; height: calc(100% + var(--lost, 0px)); display: block; touch-action: none; }
 h1, h2 { margin: 0; font-weight: 650; letter-spacing: -.015em; line-height: 1.15; } h1 { font-size: 22px; } h2 { font-size: 24px; } p { margin: 0; }
 button, input, output { font: inherit; color: inherit; } button { touch-action: manipulation; cursor: pointer; }

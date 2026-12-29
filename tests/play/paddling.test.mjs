@@ -1,6 +1,11 @@
 // The arms of one who paddles, as drawn (src/play/body.js, paddles()).
-import test from 'node:test'; import assert from 'node:assert/strict'; import { aim, solve } from '../../src/play/body.js'; import { RIG } from '../../src/play/doug.js';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { aim, solve } from '../../src/play/body.js'; import { RIG } from '../../src/play/doug.js'; import { createReplay } from '../../src/play/replay.js';
 const len = a => Math.hypot(...a), dist = (a, b) => len(a.map((v, i) => v - b[i])), I = [0, 0, 0, 1], run = p => solve(RIG, aim(RIG, p, 1));
 test('paddling: the hand goes in ahead of the shoulder, hardly moves in the water while it pulls, and comes forward above it with the elbow highest; nothing jumps', () => {
   const at = p => run({ mode: 'prone', hips: [0, 0.13, 0], q: I, effort: 0.5, t: 3, rows: [p, 1, 0.24] }), n = 240, T = 1.2, U = 1.8; let was = null, far = 0; for (let i = 0; i <= n; i++) { const p = i / n, s = at(p), w = s.joints.R.wrist, e = s.joints.R.elbow; if (was) { const v = w.map((x, k) => (x - was[k]) * n / T); far = Math.max(far, len(v)); if (p > 0.16 && p < 0.6) { assert.ok(Math.abs(v[0] + U) < 1.1, `${p}: ${v[0] + U} m/s along in the water`); } } if (p > 0.2 && p < 0.55) assert.ok(w[1] < -0.02, `${p}: ${w[1]}`); if (p > 0.75 && p < 0.95) assert.ok(w[1] > 0.12 && e[1] > w[1] + 0.1, `${p}: wrist ${w[1]}, elbow ${e[1]}`); if (p < 0.05) assert.ok(w[0] > s.joints.R.shoulder[0] + 0.25); was = w; } assert.ok(far < 5, far + ' m/s'); assert.ok(dist(at(0.999999).joints.R.wrist, at(0).joints.R.wrist) < 1e-3); assert.ok(Math.abs(at(0.3).joints.L.wrist[2] + at(0.8).joints.R.wrist[2]) < 0.02);
+});
+test('the replay keeps the stroke, and still finds the wing where it was', () => {
+  const V = createReplay(4), pose = i => ({ mode: 'prone', board: { p: [i, 1, 2], q: [0, 0, 0, 1], deck: [0, 1, 0] }, rider: { com: [i, 1.2, 2], lean: 0, crouch: 0.4, twist: 0, arms: [7.9 + i / 60, 0.8, 0.24], feet: [[0, 0, 0], [0, 0, 0]] }, wing: { p: [i + 0.5, 3, 4], q: [0, 0, 0, 1], sheet: 0.3 } });
+  for (let i = 0; i < 60; i++) V.push(10 + i / 30, pose(i)); const at = V.frame(10 + 20.5 / 30), a = at.rider.arms; assert.ok(Math.abs(a[0] - (7.9 + 20.5 / 60)) < 1e-4 && Math.abs(a[1] - 0.8) < 1e-6 && Math.abs(a[2] - 0.24) < 1e-6, a.join());
+  const { D } = V.save(), row = D.length / (4 * 30 + 2), k = [...D.subarray(0, 26)]; assert.equal(row, Math.round(row)); assert.deepEqual(k.slice(19, 22), [0.5, 3, 4]); // replay.js reads the wing at 19 to 25
 });

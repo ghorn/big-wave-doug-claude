@@ -16,6 +16,7 @@ const RAILS = { at: 0.35, ahead: 0.78, arm: 0.42, over: 0.15 }; // m, going unde
 const SITS = 1.4, ease2 = v => { const k = clamp(v, 0, 1); return k * k * (3 - 2 * k); }; // s: up on the lounger again, she turns round and sits down ahead of its arms first, brings her legs in, and then slides back to lean on it
 const LIMP = m => m === 'swim' || m === 'fallen', GRIP = [0.3, -0.32], HANG = 0.2, REACH = 0.83; // the hand wing's grips along it and under it; the most his legs span, ankle to hip
 const COMES_UP = 2.8, BESIDE = 0.75; // s after he hit the water that the fall is still told, unless the player does something first; m from his hips to the board at least, so that he does not lie in it
+const GHOST = {};
 export class Gear {
   constructor({ kind = 'surf', gear = 'short', stance = 1 } = {}) {
     this.kind = kind; this.gear = gear; this.stance = stance; this.tow = { on: 0, x: 0, y: 0, z: 0, h: 0, throttle: 0, steer: 0 }; this.ski = this.rope = null; this.pulls = false; this.pose = null; this.man = null; this.boards = {}; this.visible = true; this.fit();
@@ -141,6 +142,7 @@ export class Gear {
     this.prepare(gl); set(at.p, D[0], D[1], D[2]); at.q = pose.board.q; at.rider = man; if (!none) this.boards[kind].draw(vb, at); if (wing) this.boards.wing.draw(v, wing);
     to.hips[1] += held; const cord = pose.cord === null ? null : this.leash[kind], long = pose.cord?.long ?? cord?.long; if (cord && man) { const a = man.ankle(); if (Math.hypot(a.p[0] - D[0], a.p[1] - D[1], a.p[2] - D[2]) < long * STRETCH + 1) cord.draw(vb, { ankle: a, board: B, spec: this.spec || undefined, long }); }
     if (this.tow.on > 0 && this.ski) { const s = near(craft); this.ski.draw(s, this.towed); if (this.pulls) this.rope.draw(s, this.line); }
+    if (man) { if (dry && this.to.limbs && !engine.cuts?.has('ghost')) { const h = to.hips, w = engine.field.water(h[0], h[1], h[2], t, GHOST), level = h[1] + (w.depth || 0); if (level > h[1] - 0.6) man.ghost?.(v, { level, wild: Math.min(1, w.turbulence || 0), t }); } else if (!this.ghosts) this.ghosts = man.ghost?.(null, {}); } // his shape where the water hides him
     if (dry && !engine.cuts?.has('splash')) splash.draw({ ...sea, air: body.air }); // last: it lies over everything and writes no depth
   }
   dispose() { this.man?.dispose(); this.ski?.dispose(); this.rope?.dispose(); this.ski = this.rope = null; this.air?.dispose(); this.marks?.dispose(); this.splash?.dispose?.(); this.props?.dispose(); this.props = null; this.air = this.marks = this.splash = null; for (const l of Object.values(this.leash)) l?.dispose(); this.leash = {}; for (const b of Object.values(this.boards)) b.dispose(); this.boards = {}; }

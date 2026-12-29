@@ -1,0 +1,15 @@
+/* The lessons (classroom.js): the box of the hints, which keeps its place, with an arrow, a tick, the line, Skip and Stop */
+.lesson, .learning #hint > p, .learning #anew { display: none; }
+.learning #hint { opacity: 1; max-width: min(460px, calc(100vw - 24px)); padding: 6px 6px 6px 14px; }
+.learning .lesson { display: flex; align-items: center; gap: 10px; }
+.lesson p { flex: 1; min-width: 0; text-align: left; }
+.lesson .btn { flex: none; min-width: 44px; min-height: 44px; pointer-events: auto; }
+.lesson [hidden] { display: none; }
+.lesson i, .line .tick { flex: none; width: 26px; height: 26px; }
+.lesson svg, .line .tick svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.lesson .way { transform: scaleX(var(--way, 1)); }
+.lesson .tick, .line .tick { color: #7be08a; }
+body:not(.did) .lesson .tick { display: none; }
+.learning.pictures .lesson i { width: 64px; height: 64px; }
+.learning .hint-first { display: none; }
+.learning #tries { visibility: hidden; }

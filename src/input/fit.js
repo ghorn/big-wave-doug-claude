@@ -45,6 +45,7 @@ function winged(o, c, m, dt, help, thumb, way = help) {
   if (!down && c.mode !== undefined && Number.isFinite(c.water)) o.fore = clamp(o.fore + help * W.float * line(c.water, W.floats[0], W.floats[1], 1, 0));
   const carried = Number.isFinite(c.water) ? line(c.water, W.wade[0], W.wade[1], 0, 1) : 1, roll = o.roll * W.roll * carried; let left = W.turn * Math.abs(thumb) - side * (wrap(h - m.from) + W.d * m.rate);
   if (Number.isFinite(c.down) && !c.flagged) { const off = wrap(h - c.down); if (side * off < 0) left = Math.min(left, Math.abs(off) - W.deep - side * W.d * m.rate); }
+  if (o.assist.B >= 0.5 && c.mode === 'stand' && !c.flagged) { o.line = side ? thumb * carried : 0; o.roll = 0; round(o, c, m, dt, side, thumb, h, way); if (o.look !== null) o.line = 0; return; } // with help the thumb asks for a turn, as on a surfboard: it goes on for as long as it is held, and the ride leans for it (HANDS in src/ride/rider.js)
   o.roll = mix(o.roll, side ? side * clamp(W.k * left, -W.back, Math.abs(roll)) : roll, way); round(o, c, m, dt, side, thumb, h, way);
 }
 export function onCourse(roll, c, m, dt, help) {

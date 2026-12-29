@@ -26,6 +26,7 @@ export const TOYS = {
   squeak: { loud: 0.2, most: 1, make: squeeze(1050, 0.17, 0.24) },
   duck: { loud: 0.22, most: 1, make: squeeze(720, 0.2, 0.26) },
   chop: { loud: 0.35, most: 1, make: (rand, o) => { const x = blank(1.7); for (let i = 0; i < 5; i++) { const y = o.plop[i % 3], at = Math.round((0.24 * i + 0.09 * rand()) * RATE), k = 0.5 + 0.5 * rand(); for (let j = 0; j < y.length && at + j < x.length; j++) x[at + j] += k * y[j]; } return x; } }, // wave after wave slaps
+  knock: { loud: 0.5, most: 2, make: rand => { const x = blank(0.6), f = 118 + 24 * rand(); for (const [q, k] of [[1, 1], [1.7, 0.7], [2.6, 0.5], [3.9, 0.3], [5.7, 0.16]]) note(x, f * q * (0.94 + 0.12 * rand()), 1.7, 0.8 * k, 0.001 * rand(), 0.9); burst(x, rand, 60, 420, 0.003, 0.04, 1.3); burst(x, rand, 700, 3800, 0.0008, 0.007, 0.7, 0, 1600); burst(x, rand, 500, 3200, 0.03, 0.12, 0.35, 0.03, 1300); return x; } }, // a hull of a quarter ton against him: hollow, dull, and water with it
   gust: { loud: 0.4, most: 1, *make(rand) { const x = blank(2.6); let l = 0, m = 0, h = 0, s = 0, e = 0, c = 0; for (let i = 0; i < x.length; i++) { s += 0.0004 * (2 * rand() - 1 - s); if (!(i & 16383)) yield; if (!(i & 31)) { e = Math.sin(Math.PI * (i / x.length) ** 0.7) ** 2 * Math.max(0.2, 1 + 22 * s); c = 1 - Math.exp(-TAU * (180 + 900 * e) / RATE); } l += c * (2 * rand() - 1 - l); m += c * (l - m); h += 0.014 * (m - h); x[i] = e * (m - h); } return x; } }, // the wind itself: brighter as it grows
 };
 export const KINDS = 3; // of each

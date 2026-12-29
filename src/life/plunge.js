@@ -62,8 +62,9 @@ export class Plunge {
     p[1] = Math.max(p[1], this.top(f, p[0], h[1], p[2], t) + 1.6, this.land(f, e, p[0], p[2]) + 1.6); c.eye[0] = p[0]; c.eye[1] = p[1]; c.eye[2] = p[2]; c.target[0] = m[0]; c.target[1] = 0.3 * this.tall; c.target[2] = m[2]; c.fov = FRONT.fov; c.roll = 0; c.dry = true; return c; }
   // Whether white water lies over him: how much of the water round him has broken, and not long ago. Beside the break there is only smooth water to be seen from above, and that looks safe. Asked a few times a second, no more.
   white(f, x, z, t, dt) { if ((this.asked = (this.asked ?? 1) + dt) < 0.25) return this.pale; this.asked = 0; if (!f.layers) return this.pale = true; let n = 0; for (const [a, b] of [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7], [5, 5], [5, -5], [-5, 5], [-5, -5]]) { const h = f.layers(x + a, z + b, t)[0]; if (h && h.tau > 0 && h.tau < WASH.old) n++; } return this.pale = n > 6; }
+  // struck: how hard, 0 to 1, for the sound; who plays it sets it back to 0.
   // Counts since broken water came down on him: the water on top of him has broken, is rough still, and he is under it.
-  lands(dt, t, f, h) { if (this.buried > 0) { this.buried += dt; return; } if ((this.look = (this.look ?? 1) + dt) < 0.08) return; this.look = 0; const l = f.layers?.(h[0], h[2], t)?.[0]; if (l && l.tau > 0 && l.tau < WASH.old && l.turbulence > LAND.rough && l.y > h[1] + 0.3) this.buried = 1e-6; }
+  lands(dt, t, f, h) { if (this.buried > 0) { this.buried += dt; return; } if ((this.look = (this.look ?? 1) + dt) < 0.08) return; this.look = 0; const l = f.layers?.(h[0], h[2], t)?.[0]; if (l && l.tau > 0 && l.tau < WASH.old && l.turbulence > LAND.rough && l.y > h[1] + 0.3) { this.buried = 1e-6; this.struck = Math.min(1, Math.max(0, 0.3 + 0.7 * (this.tall - 3) / 11)); } }
   // The whole of the fall itself is over: he is up and breathes
   done(dt, air) { this.since += dt; this.out = air && (this.buried > 0.5 || this.since > LAND.late) ? this.out + dt : 0; return this.out > LAND.up; }
   land(f, e, x, z) { return Math.max(f.bottom(x, z), e.ground?.height ? e.ground.height(x, z) : -1e9); }

@@ -3,6 +3,8 @@ import { neutral, bound, KEYS, mix, wrap } from './intent.js'; import { SCHEMES,
 // Over the top of the wave and out: the corner of the pad between the whole turn and the weight on the tail, as surfers kick out. 0 to 1. However hard he only turns, that is a turn. Measured round the pad, so a thumb on its outline, a key and a stick get there: far: how far out, of the way to the rim; from, to: degrees down from the side, between which it is whole and at the outer two nothing. Read here, before the help makes less of the weight
 export const CORNER = { far: [0.7, 0.9], from: [26, 38], to: [58, 70] }; const part = (r, x) => ease((x - r[0]) / (r[1] - r[0]));
 export function overOf(roll, fore) { const x = Math.abs(plain(roll)), y = -plain(fore), a = Math.atan2(y, x) * 180 / Math.PI; return part(CORNER.far, Math.hypot(x, y)) * part(CORNER.from, a) * (1 - part(CORNER.to, a)); }
+// Where that corner is on the rim, for the pad to show: degrees from the top, on either side
+export const RIM = [90 + CORNER.from[1], 90 + CORNER.to[0]];
 export const BLEND = 0.25; // seconds from one scheme to another
 export class Controls {
   constructor({ scheme = 'one', assist = 'learn', swap = false, stance = 1, rise = false, gas = true, moves = false, real = false } = {}) { this.real = real; this.grip = {}; this.intent = neutral(); this.prev = neutral(); this.memory = {}; this.t = 1; this.swap = swap; this.stance = stance; this.rise = rise; this.gas = gas; this.moves = moves; this.preset = assist; this.scheme = scheme; this.assist = new Assist(this.dials()); }

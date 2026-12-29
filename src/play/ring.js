@@ -10,6 +10,7 @@ const LIFT = 10, base = (W, H, edge, words) => H - edge.b - (W < H && words ? wo
 const main_ = ({ W, H, at, edge, foot, C }, a, L, R) => { const up = W < H, near = L + (C?.w ?? -L - 2) + 10, d = up ? Math.min(at.d, Math.max(90, W - R + 6 - near)) : at.d, most = W - R - d / 2 + 6; return { x: clamp(a, up ? Math.min(near + d / 2, most) : d / 2 + 8, most), y: clamp(at.y, d / 2, foot - d / 2 + 6), d }; };
 export function skip({ W, H, at, edge, words = 0, column: C = null }) {
   const left = at.x < W / 2, B = main_({ W, H, at, edge, foot: base(W, H, edge, words), C }, left ? W - at.x : at.x, left ? edge.r : edge.l, left ? edge.l : edge.r), D = B.d,  slab = Math.min(W, H) > 599, foot = base(W, H, edge, words), x = left ? W - B.x : B.x, low = B.y + D / 2, end = H - edge.b, free = end - low, most = slab ? 104 : W < H && H < 620 ? 76 : 88, d = Math.min(most, free - CLEAR);
+  if (lite(W, H)) return { x: left ? x + D / 2 + CLEAR : x - D / 2 - CLEAR - most, y: end - 64 - most, w: most, h: most }; // over the row of small buttons that comes there: one tap too many finds only water
   if (d < 64) return { x: left ? x + D / 2 + CLEAR : x - D / 2 - CLEAR - most, y: end - most, w: most, h: most };
   return { x: x - d / 2, y: low + Math.max(CLEAR, (free - d) / 2), w: d, h: d };
 }
@@ -33,6 +34,15 @@ export function ring({ W, H, at, edge, words = 0, map = true, column: C = { w: 1
   const high = N ? N.y + N.h : edge.t, low = Math.min(big.y, M ? M.y : foot), over = Math.min(low, col.y) - high, next = col.x + C.w; // on an upright page he has the full width above the small buttons, or the strip beside them: whichever is larger the short way, for that is what the camera fits him by (free in plunge.js)
   const room = side ? [col.x + C.w, high, Math.min(big.x, M ? M.x : W), T.y - 8] : Math.min(W, over) >= Math.min(W - next, low - high) ? [0, high, W, high + over] : [next, high, W, low], turn = r => r && left ? { ...r, x: W - r.x - r.w } : r;
   return { left, flat, mini, big: turn(big), map: turn(M), column: turn(col), words: turn(T), title: turn(N), room: left ? [W - room[2], room[1], W - room[0], room[3]] : room };
+}
+
+// A phone on its side has no room for a ring: the picture comes first. The word and one line at the top left, three numbers at the top right with the chips below them, one row of small buttons, bar high, along the bottom beside the big one; everything between is his. line: height of the one line
+// Returns the same as ring() where it applies, and head: where the line begins below the word.
+export const LITE = 3, lite = (W, H) => W > H && H < 561; // how many numbers there
+export function strip({ W, H, at, edge, bar = 52, line = 22, slam = null }) {
+  const left = at.x < W / 2, B = main_({ W, H, at, edge, foot: H - edge.b, C: null }, left ? W - at.x : at.x, left ? edge.r : edge.l, left ? edge.l : edge.r), d = B.d, x = (left ? W - B.x : B.x) - d / 2;
+  const k = slam ? Math.min(0.62, 0.15 * H / slam.h, 0.4 * W / slam.w) : 0, title = slam && { x: edge.l, y: edge.t, w: slam.w * k, h: slam.h * k, k }, head = title ? title.h + 4 : 0, high = edge.t + head + line, foot = H - edge.b - bar;
+  return { left, big: { x, y: B.y - d / 2, w: d, h: d }, column: left ? { x: x + d + 16, w: W - edge.r - x - d - 16, y: foot } : { x: edge.l, w: x - 16 - edge.l, y: foot }, words: { x: edge.l, y: edge.t, w: W - edge.l - edge.r }, title, head, room: left ? [x + d, high, W, foot - 8] : [0, high, x, foot - 8] };
 }
 
 // The few numbers of a ride, FEW at most: those worth telling of this one, a record before everything. [{ value, name, best: a record of all days, or his longest or farthest here, fresh: the best of today, worth: how much it is worth telling }]

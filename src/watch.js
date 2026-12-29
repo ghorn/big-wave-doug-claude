@@ -4,7 +4,7 @@
 //   in the loop: speed.tick(now) at every animation frame; speed.begin(now) and speed.end() around one that is drawn; speed.rest() where the loop leaves without drawing, so the next gap says nothing
 //   speed.panel                                a page for sheet.panel
 // play.html?watch=0 leaves it all out. A late frame shows only in the next gap, so all that happened from one begin() to the next belongs together. The names of programs and the text are found later, when the page is idle.
-import { doing, work, start as opening } from './loading.js';
+import { device } from './device.js'; import { doing, work, start as opening } from './loading.js';
 export const PARTS = ['page', 'ride', 'rider', 'spray', 'camera', 'search', 'drawing']; // the ride's questions to the ocean are in 'ride': there are far too many to time each
 const LATE = 1.5, SLOW = 1.25, STRETCH = 2000, SHARE = 0.3, BACK = 500, RING = 256, BINS = 500, GATHER = 2000, ALERT = 5000, ROOM = 1.5e6, NOTE = 60000, r = Math.round;
 const SIZE = { LINKS: 0, TEX: 1, TEXB: 2, UP: 3, STORE: 4, WAIT: 5, FIRST: 6, READ: 7 }, N = 8; // what the graphics calls of one frame add up to
@@ -119,7 +119,6 @@ export function createWatch({ page = 'game', gl, state = () => String(), about =
     mark(what) { change = what; changed = now(); },
     flush: () => flush(), panel: null };
 
-  const device = () => { const u = navigator.userAgent, os = /iPhone OS ([\d_]+)|CPU OS ([\d_]+)|Android ([\d.]+)|Mac OS X ([\d_.]+)|Windows NT ([\d.]+)/.exec(u), kind = /iPhone|iPad|Android|Macintosh|Windows|Linux/.exec(u)?.[0] || 'device'; return `${kind === 'Macintosh' && navigator.maxTouchPoints > 1 ? 'iPad' : kind} ${(os?.slice(1).find(Boolean) || '').replace(/_/g, '.')} ${/CriOS|Chrome|FxiOS|Firefox|EdgiOS|Version/.exec(u)?.[0].replace('Version', 'Safari').replace('CriOS', 'Chrome').replace('FxiOS', 'Firefox').replace('EdgiOS', 'Edge') || ''}${/Version\/([\d.]+)/.exec(u)?.[1] || ''}${navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches ? ' from the home screen' : ''}`.trim(); };
   const tally = () => `= ${r(judge.time / 1000)} s measured, ${judge.frames} frames, ${judge.lates} late, ${rideCount} ride${rideCount === 1 ? '' : 's'}, display ${r(1000 / judge.beat)} Hz`;
   function flush(end) {
     const lines = [], at = about(), t = now(); if (!headed) { headed = true; lines.push(`# ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC, ${page}, ${window.RELEASE || ''} ${version || 'version not known'}, ${device()}, ${innerWidth}x${innerHeight} of ${globalThis.screen?.width}x${globalThis.screen?.height} at ${devicePixelRatio}`, ...stalls()); } if (at !== said) { said = at; lines.push('@ ' + at); }

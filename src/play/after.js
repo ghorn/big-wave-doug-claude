@@ -57,7 +57,7 @@ export function createAfter(root, { score, replay, share, onAgain, onSame, onHer
   const stand = () => { if (slight()) { fixed = { n: LITE, W: box.clientWidth, H: box.clientHeight }; return; } const n = few.children.length, [most, wide] = holds(); fixed = { n: n > wide ? most : n, W: box.clientWidth, H: box.clientHeight }; /* two rows that are there may be filled */ few.style.minHeight = few.offsetHeight + 'px'; words.style.minHeight = told + 'px'; }, loose = () => { fixed = null; words.style.minHeight = few.style.minHeight = ''; };
   const after = {
     get room() { return watching ? wide() : state === 'fall' || state === 'card' ? room : ALL; },
-    // Each frame: does the picture still show what the water does to him? On an upright phone there is then only Next wave and one line of numbers, and the rest comes when it is over, or at once with a tap anywhere
+    // Each frame: does the picture still show what the water does to him? On an upright phone there is then only Next wave, Share and one line of numbers, and the rest comes when it is over, or at once with a tap anywhere
     watch(on, dt = 0, soon = false) { /* soon: that picture has not begun yet, but may: the page can come first, it goes by the clock on the wall and the fall by its own */ since = soon ? since + Math.min(dt, 0.1) : 0; runs = on || soon && since < SOON; if (watching && (!runs || (seen_ += Math.min(dt, 0.1)) > SHOW)) reveal(); }, get watching() { return watching; },
     skip() { return skip({ ...where(innerWidth, innerHeight), words: told, column: { w: column.offsetWidth } }); }, get till() { return state === 'fall' ? Math.min(1, (performance.now() - fell) / span) : 1; },
     get state() { return state; }, get lite() { return state === 'card' && slight(); }, // the page of a phone on its side stands: the picture may be bright
@@ -83,7 +83,7 @@ export function createAfter(root, { score, replay, share, onAgain, onSame, onHer
   };
   const upright = () => box.clientHeight > box.clientWidth && box.clientWidth < 600, wide = () => [0, room[1], 1, (parseFloat(again.style.top) || box.clientHeight) / Math.max(1, box.clientHeight)];
   const reveal = () => { if (!watching) return; watching = false; box.classList.remove('watch'); box.classList.add('fresh'); clearTimeout(settled); settled = setTimeout(() => box.classList.remove('fresh'), 450); }; // fresh: the tap that brought them presses none of them
-  for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, v => { if (watching && !again.contains(v.target)) reveal(); }, true);
+  for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, v => { if (watching && !again.contains(v.target) && !shareB.contains(v.target)) reveal(); }, true); // these two are there already: one tap is enough
   let laid = true; const lay = () => { if (laid) return; laid = true; place(); };
   const act = fn => { if (!state || state === 'replay' || state === 'fall' || fn === onAgain && (waiting || performance.now() - came < (came - tapped < TAPS ? TAPS : CALM))) return; waiting = true; fn?.(); if (fn !== onAgain) after.hide(); }; // a second tap finds nothing. Again: the card stays until the next wave is found, the game hides it then
   const chart = () => { if (drawn) return; lay(); drawn = true; map.hidden = !meta.map(sheet); place(); };
@@ -97,8 +97,8 @@ export function createAfter(root, { score, replay, share, onAgain, onSame, onHer
   // The press that brought the ring ends on Next wave, which was not there when it began: only one that also began here counts.
   for (const n of ['pointerdown', 'touchstart']) again.addEventListener(n, () => { pressed = true; }, { passive: true });
   // The same for the small ones and the map: they come up where a thumb may still hold the button to bail, and lifting it there chose one of them. A click without a press (detail 0) is a key or a screen reader.
-  let began = null; for (const n of ['pointerdown', 'touchstart']) card.addEventListener(n, e => { began = e.target.closest('button'); }, { capture: true, passive: true });
-  card.addEventListener('click', e => { const b = e.target.closest('button'), meant = !e.detail || b === began && (b === again || !slight() || performance.now() - shown > TAPS); /* the row comes up where Skip was */ began = null; if (!meant) { e.stopPropagation(); e.preventDefault(); } }, true);
+  const onSkip = e => { const r = after.skip(), m = 12; return e.clientX > r.x - m && e.clientX < r.x + r.w + m && e.clientY > r.y - m && e.clientY < r.y + r.h + m; }; let began = null; for (const n of ['pointerdown', 'touchstart']) card.addEventListener(n, e => { began = e.target.closest('button'); }, { capture: true, passive: true });
+  card.addEventListener('click', e => { const b = e.target.closest('button'), meant = !e.detail || b === began && (b === again || !slight() || performance.now() - shown > (b === shareB && !onSkip(e) ? CALM : TAPS)); /* the row comes up where Skip was. Share does no harm, so it waits as long only just there */ began = null; if (!meant) { e.stopPropagation(); e.preventDefault(); } }, true);
   again.addEventListener('touchend', e => { const t = [...e.changedTouches].find(t => t.target === again), r = again.getBoundingClientRect(); if (!t || t.clientX < r.left - 12 || t.clientX > r.right + 12 || t.clientY < r.top - 12 || t.clientY > r.bottom + 12) return; e.preventDefault(); act(onAgain); }, { passive: false });
   box.addEventListener('keydown', e => { if (e.repeat && (e.key === ' ' || e.key === 'Enter')) e.preventDefault(); else if (e.key === 'Escape' && state === 'replay') { e.stopPropagation(); halt(); } }); // a key still held from the ride is no answer
   addEventListener('pointerdown', () => { if (state === 'fall') tapped = performance.now(); }, true);

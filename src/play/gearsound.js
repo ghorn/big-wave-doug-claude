@@ -30,11 +30,22 @@ export const KNOCKS = {
   sip: { secs: 0.8, most: 1, loud: 0.16, *make(x, r) { burst(x, r, 700, 3600, 0.12, 0.13, 1, 0, 2600); yield; for (let i = 0; i < 12; i++) burst(x, r, 900, 2600 + 2000 * r(), 0.008, 0.012 + 0.02 * r(), 0.2 + 0.4 * r(), 0.05 + 0.4 * r()); yield; spray(x, r, 60, 0.05, 0.4, 0.03); } },
   slurp: { secs: 1.2, most: 1, loud: 0.2, *make(x, r) { for (let t = 0, i = 0; t < 0.85; t += 0.022 + 0.06 * r() ** 1.4, i++) { const u = t / 0.85, k = Math.sin(Math.PI * Math.min(1, 0.12 + u)) ** 0.5 * (0.35 + 0.8 * r()); burst(x, r, 260 + 300 * u, 1500 + 1700 * r() + 900 * u, 0.004 + 0.006 * r(), 0.008 + 0.016 * r(), k, t); fizz(x, r, 9, 0.0007, 0.0032, 0.09 * k, 0.04, t); if (i % 5 === 4) yield; } burst(x, r, 400, 2400, 0.25, 0.25, 0.3, 0.1, 3400); yield; } },
   push: { secs: 1.2, most: 1, loud: 0.5, *make(x, r) { burst(x, r, 300, 1700, 0.28, 0.24, 1, 0, 2900); yield; burst(x, r, 90, 380, 0.2, 0.2, 0.7); yield; for (let i = 0; i < 2; i++) { spray(x, r, 90, 0.18, 0.8, 0.05); yield; } } }, // the board gets going
+  // Half a ton of ski falls flat on the water: the blow, the hollow hull that answers it, and what it throws out to the sides. Last in this list, so that no other sound changes
+  hull: { secs: 1.5, most: 2, loud: 0.95, *make(x, r) { burst(x, r, 34, 150, 0.004, 0.15, 3.4, 0, 70); yield; burst(x, r, 190, 2300, 0.002, 0.05, 1.5, 0, 650); yield; note(x, 62 + 14 * r(), 1, 0.7, 0.002, 0.8); burst(x, r, 120, 420, 0.004, 0.07, 1.2, 0.01, 210); yield; burst(x, r, 600, 4600, 0.07, 0.26, 0.7, 0.03, 1900); yield; for (let i = 0; i < 3; i++) { spray(x, r, 80, 0.12, 1.2, 0.05); yield; } } },
+  // The hand-over at the ski. Two wet hands close on each other: skin on skin, short, with no ring; and his palm flat on the sled, wet foam rubber under it
+  clasp: { secs: 0.35, most: 2, loud: 0.4, *make(x, r) { burst(x, r, 190, 900, 0.002, 0.018, 1.6, 0, 380); burst(x, r, 700, 3200, 0.001, 0.008 + 0.004 * r(), 0.9, 0.001, 1500); yield; burst(x, r, 260, 1500, 0.008, 0.035, 0.45, 0.014, 600); spray(x, r, 14, 0.03, 0.2, 0.03); } },
+  pat: { secs: 0.4, most: 2, loud: 0.5, *make(x, r) { burst(x, r, 85, 420, 0.002, 0.03, 2, 0, 170); burst(x, r, 420, 3000, 0.001, 0.012 + 0.006 * r(), 1.1, 0, 1200); yield; spray(x, r, 30, 0.02, 0.25, 0.035); } },
 };
 // How a tube answers: walls of water a few metres off, open to one side, so it is short, close and thick, not a hall. One for each ear.
 // rate: that of the player: a convolver takes no other.
 export function answer(rate, secs = 0.32, seed = 77) { const n = Math.round(secs * rate); return [0, 1].map(e => { const r = dice(seed + 3001 * e), x = new Float32Array(n); let l = 0, s = 0; for (let i = Math.round((0.007 + 0.003 * e) * rate); i < n; i++) { const t = i / rate; l += (0.55 - 0.35 * t / secs) * ((2 * r() - 1) * Math.exp(-t / 0.055) - l); x[i] = l * Math.min(1, (n - i) / (0.02 * rate)); s += x[i] * x[i]; } const k = 1 / Math.sqrt(s); for (let i = 0; i < n; i++) x[i] *= k; return x; }); }
 // The blasts out of the tube, from what the ocean draws anyway (src/spit.js): list as in field.mists. Tells each once, as it comes out: how loud, 0 to 1, or 0.
+// What the hands do at the ski, told once each: F as fetch.js has it, at: when they do it, s, as handover.js has it. => [name, strength] or null
+export class Hands {
+  constructor(at) { this.at = at; this.clear(); }
+  clear() { this.u = this.s = NaN; }
+  step(F) { const u = F?.phase === 'grab' ? F.at : NaN, s = F ? F.slip : NaN, was = this.u, slid = this.s, { meet, slap, slip } = this.at, met = (now, old, at) => now >= at && !(old >= at) && now - at < 0.2; this.u = u; this.s = s; return met(u, was, meet) ? ['clasp', 1] : met(u, was, slap) ? ['pat', 1] : met(s, slid, slip) ? ['clasp', 0.6] : null; }
+}
 export class Spits {
   constructor() { this.told = new Map(); this.t = NaN; }
   step(list, t, p) { if (!(Math.abs(t - this.t) < 1)) this.told.clear(); this.t = t; let k = 0; for (const c of list || []) { if (!c.whole || c.age < 0.05 || c.age > 0.25) continue; /* it swells from nothing in the first twentieth of its life: only then is it known how strong it is */ const id = c.w.i + '/' + c.blast; if (this.told.has(id)) continue; this.told.set(id, t); k = Math.max(k, c.k * (0.35 + 0.65 * c.hot) * Math.min(1, (14 / Math.max(1, Math.hypot(c.x - p[0], c.y - p[1], c.z - p[2]))) ** 0.7)); } if (this.told.size > 60) for (const [id, at] of this.told) if (t - at > 5) this.told.delete(id); return Math.min(1, k); }

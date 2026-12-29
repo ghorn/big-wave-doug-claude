@@ -17,13 +17,13 @@ export const MOTOR = {
 };
 const even = x => { let s = 0; for (const v of x) s += v * v; const k = 0.2 / Math.sqrt(s / x.length || 1); for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * k); return x; };
 export function* motors() { const o = {}; for (const k in MOTOR) { o[k] = [yield* MOTOR[k]()]; yield; } return o; }
-// One ski from moment to moment. d: m to the ear, side: -1 left to 1, speed: m/s, gas: 0 to 1. The engine has weight: it takes a moment to turn faster, and longer to calm down.
+// One ski from moment to moment. d: m to the ear, side: -1 left to 1, speed: m/s, gas: 0 to 1, air: s since it left the water, 0 on it. In the air the pump has nothing to hold: the engine races, its outlet is free, the jet is gone; back in the water it is caught at once. The engine has weight: it takes a moment to turn faster, and longer to calm down.
 export class Ski {
-  constructor() { this.rpm = 0; this.d = NaN; this.v = 0; this.t = 0; this.out = { engine: 0, jet: 0, rate: 1, engineHz: 600, jetHz: 2000, pan: 0 }; }
-  step(dt, { d = 20, side = 0, speed = 0, gas = 0 }) {
-    const o = this.out; this.t += dt; const want = 1500 + 3900 * clamp(gas, 0, 1) ** 0.7 + 60 * clamp(speed, 0, 25); this.rpm = this.rpm ? this.rpm + (want - this.rpm) * (1 - Math.exp(-dt / (want > this.rpm ? 0.3 : 0.6))) : want;
+  constructor() { this.rpm = 0; this.d = NaN; this.v = 0; this.t = 0; this.dry = 0; this.bite = 9; this.out = { engine: 0, jet: 0, rate: 1, engineHz: 600, jetHz: 2000, pan: 0 }; }
+  step(dt, { d = 20, side = 0, speed = 0, gas = 0, air: up = 0 }) {
+    const o = this.out; this.t += dt; const flies = up > 0.1; if (flies) this.bite = 0; else this.bite += dt; this.dry += (flies - this.dry) * (1 - Math.exp(-dt / 0.07)); const want = 1500 + 3900 * clamp(gas, 0, 1) ** 0.7 + (flies ? 2400 * clamp(gas, 0, 1) : 60 * clamp(speed, 0, 25)); this.rpm = this.rpm ? this.rpm + (want - this.rpm) * (1 - Math.exp(-dt / (want > this.rpm ? flies ? 0.15 : 0.3 : this.bite < 0.5 ? 0.15 : 0.6))) : want;
     if (this.d === this.d && dt > 0) this.v += (clamp((d - this.d) / dt, -30, 30) - this.v) * (1 - Math.exp(-dt / 0.2)); this.d = d; // coming nearer it sounds a little higher, going away lower
     const load = 1 + 0.02 * Math.sin(this.t * 5.1) + 0.03 * Math.sin(this.t * 1.7 + 1) + 0.015 * Math.sin(this.t * 11.3), near = 4 / (4 + d), air = Math.exp(-d / 90); // the pump bites, slips and bites again
-    o.rate = clamp(this.rpm * load / 30 / FIRES * (1 - this.v / 340), 0.4, 2.2); o.engine = 0.8 * near * (0.3 + 0.7 * clamp(gas, 0, 1)); o.jet = 1.25 * near * clamp(speed / 14, 0, 1.3) * (0.45 + 0.55 * clamp(gas, 0, 1)); o.engineHz = 250 + 1100 * air * (0.35 + 0.65 * clamp(gas, 0, 1)); o.jetHz = 500 + 4500 * air; o.pan = 0.8 * clamp(side, -1, 1) * Math.min(1, d / 3); return o;
+    o.rate = clamp(this.rpm * load / 30 / FIRES * (1 - this.v / 340), 0.4, 2.2); o.engine = 0.8 * near * (0.3 + 0.7 * clamp(gas, 0, 1)) * (1 + 0.4 * this.dry); o.jet = 1.25 * near * clamp(speed / 14, 0, 1.3) * (0.45 + 0.55 * clamp(gas, 0, 1)) * (1 - 0.92 * this.dry); o.engineHz = 250 + 1100 * air * (0.35 + 0.65 * clamp(gas, 0, 1)) * (1 + 0.6 * this.dry); o.jetHz = 500 + 4500 * air; o.pan = 0.8 * clamp(side, -1, 1) * Math.min(1, d / 3); return o;
   }
 }

@@ -8,9 +8,9 @@ export class Lip {
   // peak: { x, y, z }, metres from his board to the crest beside him, a little down the line: the wall he rides under.
   // on: something breaks. behind: metres along the shore from it to the rider, positive while he is ahead of it. fell: it has just begun to break.
   start(P) { this.P = P; this.peak = null; this.on = this.fell = false; this.behind = NaN; this.tall = P.height || 0; this.z = P.peak || 0; this.c = NaN; this.turn = this.owed = this.back = 0; this.dir = P.dir || 1; }
-  update(dt, t, p) {
+  update(dt, t, p, looks = dt) { // looks: s worth of looks, less than dt while time runs on quickly with him under water
     const P = this.P; if (P.open || !(P.crest > 0)) return this; const first = this.c !== this.c; if (first) this.c = p[0] - 0.4 * this.eye.size; else if (!(dt > 0)) return this; else this.c += P.crest * dt;
-    this.owed = Math.min(4, this.owed + dt / BEAT); for (let n = first ? 1 : Math.round(this.owed); n > 0; n--) { this.owed--; this.look(t, p); } return this; // fewer pictures, more looks in each: it follows the wave as fast at 30 a second as at 60
+    this.owed = Math.min(4, this.owed + looks / BEAT); for (let n = first ? 1 : Math.round(this.owed); n > 0; n--) { this.owed--; this.look(t, p); } return this; // fewer pictures, more looks in each: it follows the wave as fast at 30 a second as at 60
   }
   look(t, p) {
     const P = this.P, E = this.eye, H = E.size, step = Math.max(0.35, 0.05 * H); this.turn = (this.turn + 1) % 3;

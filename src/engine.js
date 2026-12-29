@@ -294,7 +294,7 @@ export class WaveEngine {
     const whole = !plain && this.cuts.has('rim'); if (whole && this.samples > 1) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     if (!only.noWater) { const u = use(P); this.drawn.forEach((d, k) => { const torn = !plain && !whole && d.runs.some(r => r.rim); if (torn) rims.push([d, k]); strip(u, d, k, torn ? r => !r.rim : () => true); }); }
     if (rims.length) { const u = use(this.programs.rim); if (this.samples > 1) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); for (const [d, k] of rims) strip(u, d, k, r => r.rim); }
-    gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); if (afloat) land(); // sky behind everything
+    gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); if (afloat) land(); if (rims.length) { const u = use(this.programs.rim), r = b.fringe; gl.uniform4f(u.uFr, ...r, 3); for (const [d, k] of rims) strip(u, d, k, r => r.rim); } // the inside of the wave where a tear shows it: PLUG in src/fringe.js; then the sky behind everything
     const K = this.programs.sky; if (this.under) { const M = this.programs.murk, u = this.sea(M, t, cam, null, deep); this.bind(M, [['uFoam', this.tex.foam]]); gl.uniformMatrix4fv(u.uInv, false, inv); gl.bindVertexArray(this.tri); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     else if (!only.noSky) { gl.useProgram(K.p); this.bind(K, [['uEnv', this.env.t], ['uClouds', this.skyMap.now.t], ['uCloudsOld', (this.skyMap.next || this.skyMap.now).t]]); this.skyMap.use(K.u); this.sky(K.u, t, true); this.farSea(K.u, cam); gl.uniform1f(K.u.uExp, this.exposure); gl.uniformMatrix4fv(K.u.uInv, false, inv); gl.bindVertexArray(this.tri); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     let parts = 0; this.lap('submit');

@@ -4,7 +4,7 @@
 import { createCinema, CINEMA, placeOf } from './cinema.js';
 const RATE = 30, MODES = ['stand', 'prone', 'kneel', 'tow', 'swim', 'fallen'], HUGS = [null, 'turtle', 'duck', 'up'], clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, f) => a + (b - a) * f;
 // [path, how many numbers, q for a rotation]
-const CORE = [['board.p', 3], ['board.q', 4, 'q'], ['rider.com', 3], ['rider.lean', 1], ['rider.crouch', 1], ['rider.twist', 1], ['rider.feet.0', 3], ['rider.feet.1', 3], ['wing.p', 3], ['wing.q', 4, 'q'], ['wing.sheet', 1]];
+const CORE = [['board.p', 3], ['board.q', 4, 'q'], ['rider.com', 3], ['rider.lean', 1], ['rider.crouch', 1], ['rider.twist', 1], ['rider.arms', 3], ['rider.feet.0', 3], ['rider.feet.1', 3], ['wing.p', 3], ['wing.q', 4, 'q'], ['wing.sheet', 1]];
 export const REPLAY_CAMERAS = { director: 'Film', heli: 'Helicopter', channel: 'Boat', cliff: 'Cliff', water: 'In the water', barrel: 'Inside the barrel', nose: 'Nose of the board' }; // camera() also knows drone and close
 
 // The wave under a pose at time t: which way it breaks, its size, and the lowest place for an eye there. Works with WaveField.
@@ -14,7 +14,7 @@ export function waveOf(field, t, pose) { const p = pose.board.p, { w } = field.o
 // extra: more of the pose to keep, as [path, how many numbers], for example [['rider.head', 3]]
 export function createReplay(seconds = 12, { extra = [] } = {}) {
   const F = [...CORE, ...extra].map(([path, n, q]) => ({ keys: path.split('.'), n, q })); let size = 0; for (const f of F) { f.at = size; size += f.n; }
-  const room = Math.ceil(clamp(seconds, 1, 120) * RATE) + 2, D = new Float32Array(room * size), T = new Float64Array(room), M = new Uint8Array(room), W = new Uint8Array(room), B = new Float32Array(2 * room); let head = 0, n = 0, now = 0, view = null, any = null, /* a wing somewhere in it; null: not looked yet */ about = NaN, cord; /* the leash of this ride: its length, as drawn */ const out = { board: { p: [0, 0, 0], q: [0, 0, 0, 1] }, rider: { feet: [[0, 0, 0], [0, 0, 0]] }, wing: null, mode: 'stand' }, wing = {};
+  const room = Math.ceil(clamp(seconds, 1, 120) * RATE) + 2, D = new Float32Array(room * size), T = new Float64Array(room), M = new Uint8Array(room), W = new Uint8Array(room), B = new Float32Array(2 * room); let head = 0, n = 0, now = 0, view = null, any = null, /* a wing somewhere in it; null: not looked yet */ about = NaN, cord; /* the leash of this ride: its length, as drawn */ const out = { board: { p: [0, 0, 0], q: [0, 0, 0, 1] }, rider: { feet: [[0, 0, 0], [0, 0, 0]], arms: [0, 0, 0] }, wing: null, mode: 'stand' }, wing = {};
   const slot = i => (head - n + i + 2 * room) % room, get = (o, keys) => { for (const k of keys) { if (o === null || o === undefined) return o; o = o[k]; } return o; };
   const put = (o, keys, v) => { for (let i = 0; i < keys.length - 1; i++) o = o[keys[i]] ??= {}; o[keys[keys.length - 1]] = v; };
   const find = t => { let a = 0, b = n - 1; while (b - a > 1) { const m = (a + b) >> 1; if (T[slot(m)] <= t) a = m; else b = m; } return a; };

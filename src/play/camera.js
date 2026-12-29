@@ -3,9 +3,9 @@
 import { CONTACT } from '../field.js'; import { Views, MORE } from './views.js'; import { Shots, SHOTS } from './shots.js'; import { FoilViews, FOILED } from './views-foil.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, ease = (dt, tc) => 1 - Math.exp(-dt / tc), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a, b, f) => a + (b - a) * f, S = CONTACT.stride;
 export const VIEWS = { front: 'Front', wide: 'Wide', shoulder: 'Over the shoulder', close: 'Close', with: 'With the swell', against: 'Against the swell' }; // all there are while he rides, in the order of the button
-const ONCE = { chase: 'shoulder', side: 'front', above: 'wide', eyes: 'shoulder', ski: 'front', channel: 'wide', free: 'front' }, BOARD = ['front', 'wide', 'shoulder', 'close'], WINGS = Object.keys(FOILED), BACK = new Set(['front', 'wide', 'close', 'against', 'side', 'ski', 'channel']);
-export const viewsFor = ({ kind = 'surf' } = {}) => kind === 'surf' ? BOARD : WINGS; // those that this gear has
-export const viewOf = (name, now) => { const L = viewsFor(now), k = L.includes(name) ? name : ONCE[name]; return L.includes(k) ? k : L === WINGS ? 'shoulder' : L[0]; }; // from what was chosen once, also under a name that is gone; if nothing was: the front, and with a wing from behind him, for it hides him from many sides
+const ONCE = { chase: 'shoulder', side: 'front', above: 'wide', eyes: 'shoulder', ski: 'front', channel: 'wide', free: 'front' }, BOARD = ['front', 'wide', 'shoulder', 'close'], WINGS = Object.keys(FOILED), FLAT = WINGS.filter(k => k !== 'with' && k !== 'against'), BACK = new Set(['front', 'wide', 'close', 'against', 'side', 'ski', 'channel']);
+export const viewsFor = ({ kind = 'surf', calm = false } = {}) => kind === 'surf' ? BOARD : calm ? FLAT : WINGS; // those that this gear has; on flat water there is no swell to look along
+export const viewOf = (name, now) => { const L = viewsFor(now), k = L.includes(name) ? name : ONCE[name]; return L.includes(k) ? k : L !== BOARD ? 'shoulder' : L[0]; }; // from what was chosen once, also under a name that is gone; if nothing was: the front, and with a wing from behind him, for it hides him from many sides
 export const backward = name => BACK.has(name); // it looks back at him: his left is on the right
 const FAR = { wide: { back: 2, out: 0.9, up: 1.6, rise: 0.35 }, above: { back: 0.6, out: 0.35, up: 1, rise: 0.9, lift: 5.5 }, shoulder: { back: 0.52, out: 0, up: 0.75, rise: 0, low: 0.2 } }; // of the usual distance and height; out and rise: more of them, in heights of the wave; lift: metres; low: upright, how far he stands above the usual height in the picture, by half its height, clear of the thumbs
 const MAN = { least: 0.13, high: 1.45 }; // he takes at least this share of the height of the picture, whatever the distance, except in the wide view: the lens grows longer for it. high: metres from his board to his head as he crouches; from above it is his whole outline, board and all, that counts
@@ -22,6 +22,7 @@ const OVER = { off: 6.7, up: 4 }; // after a fall: metres off and up, 7 to 9 m a
 const SLIDE = 0.35; // a leap of more than so many metres in a frame is no movement of his; from more than 7 m off, more
 const CLEAR = 0.55, ROOF = 0.4; // metres kept to the water below and to a roof above
 // Moves this[k] to where it should be without a kink, and remembers how fast it goes (this.go): the first step of a plain easing is its fastest, and in a view that is a jerk. T: about how long it takes, s; fast: at most so much a second.
+const JOIN = 1.5; // seconds from one view into the next
 const glide = (o, k, to, dt, T, fast = 1e9) => { const go = o.go; if (o.fresh || !(dt > 0)) { if (o.fresh) { o[k] = to; go[k] = 0; } return; } const w = 2 / T, d = o[k] - to, v = go[k] || 0, e = Math.exp(-w * dt), q = v + w * d; o[k] = to + (d + q * dt) * e; go[k] = clamp((v - w * q * dt) * e, -fast, fast); };
 const HEAD = (e, a) => { e[0] = a[0]; e[1] = a[1] + 0.55; e[2] = a[2]; return e; };
 export class PlayCamera {
@@ -51,7 +52,17 @@ export class PlayCamera {
   ahead(head, dir, t, com) { const x = head[0] + 5.5, z = head[2] + 3.5 * dir, y = Math.max(this.top(x, z, t) + 1.2, head[1] + 0.6); if (!this.clear(x, y, z, t) || !this.sees(x, y, z, com, t)) return false; this.outside = 1; return true; }
   cut() { this.fresh = true; }
   // s: { peak: { x, y, z }, the crest beside and ahead of him, metres from his board, or null, lip: metres from the breaking part to the rider, not a number while nothing breaks, lipX: metres its crest lies farther in than he, tall: height of the wave there, at: where he is drawn, if not where the pose says, card: 1 while a card covers the lower half, tube: 0..1 inside it, pose, crest: speed of the wave under the rider along +x (0 on open water), dir: 1 or -1, over: true after a fall, lean, speed }
-  update(dt, t, s, aspect) {
+  update(dt, t, s, aspect) { const from = this.shown, cut = this.fresh; return this.join(this.frame(dt, t, s, aspect), dt, t, cut, this.shown !== from); }
+  // From one view into another in the same ride, as when he falls or the water closes over him: no leap. The eye goes round him on an arc, and its way out from him, its height, his size in the picture and his place in it go over together. Half round him or more it cuts: the way there would lead through the wave.
+  join(c, dt, t, cut, other) {
+    const J = this.J ||= { at: [0, 0, 0, 0, 0, 0], off: [0, 0, 0, 0, 0, 0], T: 9, on: false, cam: { eye: [0, 0, 0], target: [0, 0, 0], fov: 60, roll: 0, near: 0.12, dry: true } }, { at, off } = J, a = this.a, e = c.eye, g = c.target, X = e[0] - a[0], Y = e[1] - a[1], Z = e[2] - a[2], d = Math.max(0.5, Math.hypot(X, Z)), full = Math.hypot(d, Y), k = Math.tan(c.fov * Math.PI / 360), yaw = Math.atan2(-Z, -X), fx = g[0] - e[0], fz = g[2] - e[2];
+    const now = [Math.atan2(Z, X), Math.log(d), Y, Math.log(full * k), wrap(Math.atan2(fz, fx) - yaw) / k, (Math.atan2(g[1] - e[1], Math.hypot(fx, fz)) - Math.atan2(-Y, d)) / k];
+    if (cut) J.T = 9; else if (other && J.on) { for (let i = 0; i < 6; i++) off[i] = at[i] - now[i]; off[0] = wrap(off[0]); J.T = Math.abs(off[0]) > 2.4 ? 9 : 0; J.roll = J.was - c.roll; }
+    J.on = true; J.T += dt; const u = Math.min(1, J.T / JOIN), w = 1 - u * u * u * (10 - 15 * u + 6 * u * u); for (let i = 0; i < 6; i++) at[i] = now[i] + (w > 0 ? off[i] * w : 0); J.was = c.roll; if (!(w > 0)) return c;
+    const o = J.cam, D = Math.exp(at[1]), x = a[0] + Math.cos(at[0]) * D, z = a[2] + Math.sin(at[0]) * D, y = Math.max(a[1] + at[2], Math.max(this.top(x, z, t), this.field.bottom(x, z)) + 1.2), n = Math.hypot(D, a[1] - y), K = Math.exp(at[3]) / n, q = Math.atan2(a[2] - z, a[0] - x) + at[4] * K, v = Math.atan2(a[1] - y, D) + at[5] * K;
+    o.eye[0] = x; o.eye[1] = y; o.eye[2] = z; o.target[0] = x + Math.cos(q) * n; o.target[1] = y + Math.tan(v) * n; o.target[2] = z + Math.sin(q) * n; o.fov = Math.atan(K) * 360 / Math.PI; o.roll = J.was = c.roll + (J.roll || 0) * w; o.near = c.near; o.dry = c.dry; return o;
+  }
+  frame(dt, t, s, aspect) {
     this.tubed = s.tube > 0.3; const c = this.cam, com = s.at || s.pose.rider.com, a = this.a, v = this.v, L = this.last, pv = this.pv, tall = clamp((1.15 - aspect) / 0.65, 0, 1), h = Math.max(dt, 1e-4);
     if (this.fresh) { for (let i = 0; i < 3; i++) { a[i] = L[i] = com[i]; pv[i] = v[i] = s.vel ? s.vel[i] : 0; } this.k = 1; this.lift = 0; this.away = 0; this.bank = 0; this.swing = this.goal = 0; this.dist = 0; this.side = s.dir; this.big = this.near = 0; this.pace = 1; this.gone = 8; this.dipNo = this.turnNo = this.nigh = this.over = this.blind = this.outside = 0; this.zoom = 1; }
     // Where the rider is and goes. Sideways it follows closely; up and down it lets chop pass and follows a drop.

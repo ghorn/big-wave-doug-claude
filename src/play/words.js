@@ -50,3 +50,11 @@ export const OUTSIDE = { long: 'He rides outside, away from the breaking wave, a
 // How to play, told from the lines of the controls: on the wing each thumb with what it holds and what a move does; any other way to steer keeps its own lines. A pair is a heading and its text.
 export function hands(lines) { const w = /^Hold the (left|right) thumb (down|up): the wing pulls/.exec(lines[0]), y = /^(Left|Right) thumb sideways: wing forward or back steers/.exec(lines[1] || ''), b = /^(Left|Right) thumb: sideways leans, (down|up): nose up/.exec(lines[2] || ''); if (!w || !y || !b) return lines; const other = v => v === 'down' ? 'up' : 'down', big = v => v[0].toUpperCase() + v.slice(1);
   return [[`${big(w[1])} thumb holds the wing`, `${big(w[2])} pulls, ${other(w[2])} eases. Sideways: the wing goes forward or back, and that turns him. Lift it: no pull.`], [`${b[1]} thumb steers the board`, `Left and right to lean. ${big(b[2])}: nose up, he flies higher. ${big(other(b[2]))}: nose down, lower.`], ...lines.slice(3)]; }
+// After a fall where a ski comes: what became of him, true to what happened. F: from createFetch(); wait: s since the fall. '' while there is nothing to tell.
+const TIMES = n => ['', 'once', 'twice', 'three times'][n] || `${NUMBER(n).toLowerCase()} times`, NUMBER = n => ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'][n] || String(n);
+export function rescued(F, wait = 0) {
+  const ran = F.runs ? `The ski had to run${F.runs > 1 ? ', ' + TIMES(F.runs) : ''}.` : '', slipped = F.lost ? 'A wave washed him off the sled again.' : F.missed ? `His hands slipped off the sled${F.missed > 1 ? ' ' + TIMES(F.missed) : ''}.` : '', first = ran || slipped, n = F.waves;
+  if (F.took > 0) return [first, n > 1 ? `Picked up between waves ${n} and ${n + 1}.` : n ? 'One more wave on the head, then the ski had him.' : ran ? 'Then it had him, just before the next wave.' : F.took < 20 ? 'The ski had him before the next wave.' : 'He was down for a while. Then the ski had him.'].filter(Boolean).join(' ');
+  if (n > 2 && wait > 45) return `${ran}${ran && ' '}${NUMBER(n)} waves on the head, and no ski could get in yet.`;
+  return first || (n ? 'The wave was there before the ski.' : '');
+}

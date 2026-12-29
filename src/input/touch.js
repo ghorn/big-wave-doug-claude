@@ -4,6 +4,7 @@ export const TRAVEL = 72, DEAD = 0.04, LIFT = 0.15, PALM = 160, REACH = 44, RIM 
 export const curve = d => { const a = Math.abs(d); if (!(a > DEAD)) return 0; const u = Math.min(1, (a - DEAD) / (1 - DEAD)); return Math.sign(d) * (0.35 * u + 0.65 * u * u * u); };
 export const uncurve = p => { const a = Math.min(1, Math.abs(p)); if (!a) return 0; let u = a; for (let i = 0; i < 30; i++) u -= (0.35 * u + 0.65 * u ** 3 - a) / (0.35 + 1.95 * u * u); return Math.sign(p) * (DEAD + u * (1 - DEAD)); }; // the drag that gives p
 export const plain = p => { const a = Math.abs(p); return a ? Math.sign(p) * Math.max(0, (Math.abs(uncurve(p)) - DEAD) / (1 - DEAD)) : 0; }; // the same thumb without the curve: half way out is half
+export const bend = p => { const u = plain(p); return 0.6 * u + 0.4 * u * u * u; }; // the same thumb where it asks for a turn on a surfboard: half way out is a third, not a quarter. More near the middle turned him sooner, by about 0.3 s for the first 10 degrees, and still more threw many more off (docs/CONTROLS.md)
 
 // A tablet is held at its sides, about a third up, not at its lower corners: there the pads lie for thumbs that come in from the edge, a little larger, 23 mm in and 40 to 60 mm up. Half a tablet, beside another app, counts as a phone.
 export const TABLET = 600, big = (w, h) => Math.min(w, h) >= TABLET, IN = 118; // px

@@ -2,7 +2,7 @@
 //   const speed = createWatch({ page: 'game', gl, state: () => 'ride', about: () => 'Nazare, Ella, wing', limit: () => 60, names: p => 'water' })
 //   speed.tap(object, ['update'], 'rider')     the time of these functions goes to that part
 //   in the loop: speed.tick(now) at every animation frame; speed.begin(now) and speed.end() around one that is drawn; speed.rest() where the loop leaves without drawing, so the next gap says nothing
-//   speed.panel                                a page for sheet.panel (src/play/pause.js)
+//   speed.panel                                a page for sheet.panel
 // play.html?watch=0 leaves it all out. A late frame shows only in the next gap, so all that happened from one begin() to the next belongs together. The names of programs and the text are found later, when the page is idle.
 import { doing, work, start as opening } from './loading.js';
 export const PARTS = ['page', 'ride', 'rider', 'spray', 'camera', 'search', 'drawing']; // the ride's questions to the ocean are in 'ride': there are far too many to time each

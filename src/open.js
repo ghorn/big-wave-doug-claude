@@ -1,7 +1,7 @@
 // Draws a place with no breaking wave: one mesh round the eye, finer near it, over the waves of an OpenSea (src/sea.js). Made on the first visit; WaveEngine.render() hands over to frame().
 import { OPEN_LIT_VS, OPEN_LIT_FS, RIPPLE_SEA_FS, LACE_FS } from './open.glsl.js'; import { SKY_VS } from './shaders.js'; import { TILE, NW, DRIFT } from './sea.js'; import { viewOf } from './skin.js'; import { HEX } from './hex.js';
 // How each picture lies on the water: turn from x (from: 'wind' or 0), repeats per metre along and across, and how fast it moves: with the foam, or metres a second downwind.
-const LOOKS = [['wind', 0.31, 0.21, 0.24, 'foam'], ['wind', -0.23, 0.53, -0.53, 'foam'], ['wind', 0.03, 0.03, 0.43, 'foam'], ['wind', 0, 0.83, 0.83, 0.5], ['wind', -0.63, 2.3, 2.3, 0.36]];
+const LOOKS = [['wind', 0.31, 0.21, 0.24, 'foam'], ['wind', -0.23, 0.53, -0.53, 'foam'], ['wind', 0.03, 0.03, 0.43, 'foam'], ['wind', 0, 0.415, 0.415, 0.5], ['wind', -0.63, 1.15, 1.15, 0.36]];
 const MESH = { high: [152, 360], medium: [120, 288], low: [88, 208] }, HIGH = 60, TAU = 2 * Math.PI, wrap = (v, n = 1) => v - n * Math.floor(v / n);
 export { HIGH }; export const farOf = h => 14000 * Math.min(8, Math.max(1, h / 300)); // m, where the mesh ends for an eye h m up. From higher one sees further, with the same triangles
 export class OpenView {

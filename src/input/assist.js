@@ -9,7 +9,7 @@ export const PRESETS = {
   raw: { name: 'Raw (hard)', line: 'Nearly every bump, and little help to steer', G: 0.125, B: 0, H: 0.2, S: 0, T: 0.3, foil: { G: 0.35, B: 0.3 } },
   expert: { name: 'Expert', line: 'Every bump, no help to steer: he only keeps his feet', G: 0, B: 0, H: 0, S: 0, T: 0 }
 };
-export const presetsFor = kind => Object.keys(PRESETS).filter(id => kind === 'surf' || id !== 'expert').map(id => ({ id, ...PRESETS[id] })); // those worth offering on a board
+export const presetsFor = kind => Object.keys(PRESETS).filter(id => kind === 'surf' || id !== 'expert').map(id => ({ id, ...PRESETS[id], ...(kind === 'surf' && id === 'learn' ? { line: 'He balances by himself and helps you stay below the crest' } : {}) })); // those worth offering on a board
 export const DIALS = ['G', 'B', 'H', 'S'];
 export const gainOf = G => 0.4 + 1.6 * G; // the reflex gain of the balance law: Learn 2, Ride 1.4, Raw 0.6, Expert 0.4. Above 1 he stands by himself
 export const FADE = 1; // seconds from one setting to another

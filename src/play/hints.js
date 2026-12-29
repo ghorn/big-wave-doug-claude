@@ -61,7 +61,7 @@ export function createHints(parent, { store, tell = t => t } = {}) {
     if (says !== 'go' && m2.go < REST.learned && m2.held > REST.held && Math.abs(x) > REST.asks && far > REST.round) { say('go'); return true; }
     if (!says && phase === 'tick' && since > TICK) look(at < 0 ? '' : 'wait');
     m2.time += dt; if (!says && m2.may && phase !== 'tick' && m2.time > REST.from && rests && s.lip > REST.lip && !s.slows && far0 > 0) { m2.may = false; keep.rides.try = [(keep.rides.try?.[0] || 0) + 1]; save(); say('try'); return true; }
-    if (says === 'try') { if (x * s.dir > REST.rests && m2.held > REST.tap) { keep.done.try = [true]; save(); says = ''; idle = false; look('tick'); } else if (m2.age > LAST || s.lip < REST.lip - 2) say(''); return true; }
+    if (says === 'try') { if (x * s.dir > REST.rests && m2.held > REST.tap) { keep.done.try = [true]; save(); says = ''; idle = false; look('tick'); text.replaceChildren(tell('Good. Now lift')); /* the old words would hold his thumb down for 0.6 s more, and a second of it throws him off at Steamer Lane */ } else if (m2.age > LAST || s.lip < REST.lip - 2) say(''); return true; }
     if (!says && m2.wrong > REST.held) { say('way'); return true; }
     if (says === 'go' ? rests && m2.age > READ : says === 'way' ? s.heading * s.dir > REST.back : says && m2.age > REST.stay) { if (says === 'go') { keep.done.go = [++m2.go]; save(); } say(''); } else if (says && m2.age > LAST) { m2.held = m2.wrong = 0; say(''); }
     return !!says;

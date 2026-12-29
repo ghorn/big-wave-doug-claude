@@ -35,6 +35,10 @@ export function createShare({ win = globalThis, most = 1600 } = {}) {
       if (!share.can) return paste(text); const data = { text }; try { if (file && nav.canShare?.({ files: [file], text })) data.files = [file]; } catch { /* text only */ }
       let going; try { going = Promise.resolve(nav.share(data)); } catch (e) { going = Promise.reject(e); } return going.then(() => 'shared', e => e?.name === 'AbortError' ? 'cancelled' : paste(text));
     },
+    // A film is ready some time after the tap that asked for it, so it is sent with a tap of its own. Alone, without words: with both some phones refuse.
+    canFile(f) { try { return share.can && !!nav.canShare?.({ files: [f] }); } catch { return false; } },
+    sendFile(f) { let going; try { going = Promise.resolve(nav.share({ files: [f] })); } catch (e) { going = Promise.reject(e); } return going.then(() => 'shared', e => e?.name === 'AbortError' ? 'cancelled' : 'failed'); },
+    saveFile(f) { const url = win.URL.createObjectURL(f), a = doc.createElement('a'); a.href = url; a.download = f.name; doc.body.append(a); a.click(); a.remove(); win.setTimeout(() => win.URL.revokeObjectURL(url), 60000); return true; },
     save() { if (!file) return false; const url = win.URL.createObjectURL(file), a = doc.createElement('a'); a.href = url; a.download = file.name; doc.body.append(a); a.click(); a.remove(); win.setTimeout(() => win.URL.revokeObjectURL(url), 10000); return true; } // for computers, where there is no sheet
   };
   return share;

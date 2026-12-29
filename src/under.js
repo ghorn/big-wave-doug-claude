@@ -25,7 +25,7 @@ ${SEA}${TONE}${HEX_GLSL}
 const vec4 HALF=${MEAN.half};
 vec3 env(vec3 d,float lod){return textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),lod).rgb;}
 void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec2 uv=vUV.xy;float lk=1./sqrt(uSea.w/10.),t=uSea.z;
- vec2 s=(hex(uDet,uv*.047*lk+vec2(.013,.007)*t*lk,HALF).xy-.5)*.9+(hex(uDet,uv.yx*.171*lk-vec2(.021,.015)*t,HALF).xy-.5)*.7;s*=.42*exp(-dist/60.);
+ vec2 s=(hex(uDet,uv*.0235*lk+vec2(.0065,.0035)*t*lk,HALF).xy-.5)*.9+(hex(uDet,uv.yx*.0855*lk-vec2(.0105,.0075)*t,HALF).xy-.5)*.7;s*=.42*exp(-dist/60.);
  vec3 Nn=normalize(vN),n=normalize(Nn-s.x*vT-s.y*normalize(vec3(0,0,1)-Nn*Nn.z));if(dot(Nn,V)<0.)n=-n;float ci=max(dot(n,V),.03);n=normalize(n+V*(ci-dot(n,V)));
  float k=1.-1.7769*(1.-ci*ci);vec3 c=murk(reflect(-V,n)); // past the edge of the window the surface is a mirror
  if(k>0.){float ct=sqrt(k);vec3 T=normalize(-1.333*V+(1.333*ci-ct)*n);float F=.02+.98*pow(1.-ct,5.);vec3 q=T.y>0.?env(T,1.)+uSunCol*7.*smoothstep(.996,.9995,dot(T,uSun)):vec3(0);c=mix(mix(murk(-V)*1.6,q,smoothstep(-.12,.1,T.y)),c,F);}
@@ -48,7 +48,7 @@ void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec2 m=floorMap(vPos.x
  vec3 n=normalize(vN),c=floorAlbedo(vG,vPos.xz,lod);float sand=smoothstep(.35,.75,vG.z),near=1.-smoothstep(12.,34.,dist),shade=1.;
  if(near>0.){vec2 g;float f=0.;if(sand<1.){float h=knobs(vPos.xz,f);vec2 px=dFdx(vPos.xz),py=dFdy(vPos.xz);float k=1./(px.x*py.y-px.y*py.x+1e-9),hx=dFdx(h),hy=dFdy(h);g=clamp(vec2(hx*py.y-hy*px.y,hy*px.x-hx*py.x)*k*.42,-1.6,1.6);float w=near*(1.-sand);n=normalize(n-vec3(g.x,0.,g.y)*w);shade=mix(1.,smoothstep(.22,.72,h),.72*w);c*=mix(vec3(1.),mix(vec3(.62,.66,.60),vec3(1.65,1.45,1.18),smoothstep(.42,.86,h+.25*(f-.5))),w);} // hollows dark, heads pale
   if(sand>0.){float q=dot(vPos.xz,vec2(6.1,1.7))+5.*(floorFine.x+floorFine.y)+1.3*sin(vPos.z*.9),r=sin(q)*.5+.5;n=normalize(n-vec3(1.,0.,.28)*cos(q)*.30*near*sand);c*=1.+(.32*r-.16)*near*sand;}}
- vec2 q=vPos.xz+sunIn().xz/max(sunIn().y,.3)*D;float w1=hex(uDet,q*.11+vec2(.031,.017)*t,HALF).b,w2=hex(uDet,q.yx*.137-vec2(.023,.037)*t,HALF).b,w=abs(w1-w2),net=1.+(1.9*exp(-26.*w)-.42)*exp(-.11*D)*max(n.y,0.)*(1.-smoothstep(20.,60.,dist)); // light gathered by the ripples above into a net of bright lines
+ vec2 q=vPos.xz+sunIn().xz/max(sunIn().y,.3)*D;float w1=hex(uDet,q*.055+vec2(.0155,.0085)*t,HALF).b,w2=hex(uDet,q.yx*.0685-vec2(.0115,.0185)*t,HALF).b,w=abs(w1-w2),net=1.+(1.9*exp(-26.*w)-.42)*exp(-.11*D)*max(n.y,0.)*(1.-smoothstep(20.,60.,dist)); // light gathered by the ripples above into a net of bright lines
  o=vec4(tone(through(c*down(D)*(.22+.78*max(dot(n,sunIn()),0.)*1.15)*shade*net,-V,dist))+grain(),1);}`;
 // Air driven down where the lip lands and carried along under the roller. Stateless, like the spray: every puff leaves at its own moment of the break clock.
 // Seen from below it is not a heap of balls but one white cloud that boils: every puff is a window on the same pattern in the water, so where they overlap they join, and their edges are eaten by it.

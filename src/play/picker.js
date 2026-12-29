@@ -4,8 +4,8 @@ import * as cameras from './camera.js'; import { createViewList } from './viewli
 const START = 10; // how far a finger goes before it turns the view, px
 // What is offered: camera.js says it for a craft and a water; one that does not offers all it has.
 export const offers = o => cameras.viewsFor?.(o) || Object.keys(cameras.VIEWS);
-export function createPicker(root, { camera, stage, said, button, tell = s => s, places = () => ({}), keys = () => offers({}), choose, hold, may, keep }) {
-  const name = k => tell(cameras.VIEWS[k] || k), list = createViewList(root, { id: 'views', button, keys, name, now: () => camera.name, choose: k => { choose(k); said.textContent = name(k); }, hold, may, keep, bar: button.parentNode });
+export function createPicker(root, { camera, stage, said, button, tell = s => s, places = () => ({}), drawn, keys = () => offers({}), choose, hold, may, keep }) {
+  const name = k => tell(cameras.VIEWS[k] || k), list = createViewList(root, { id: 'views', button, keys, name, now: () => camera.name, choose: k => { choose(k); said.textContent = name(k); }, hold, may, keep, drawn, tip: 'Hold View to choose', bar: button.parentNode });
   // ---- the free view ----
   const F = new Map(), pad = (x, y) => Object.values(places() || {}).some(p => p?.r && Math.hypot(x - p.x, y - p.y) < p.r * 1.25), spread = () => { const [a, b] = [...F.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
   stage.addEventListener('pointerdown', e => { if (camera.name !== 'free' || e.target !== stage && e.target.closest?.('button') || F.size > 1) return; const r = stage.getBoundingClientRect(); if (pad(e.clientX - r.left, e.clientY - r.top)) return; F.set(e.pointerId, { x: e.clientX, y: e.clientY, on: false }); });

@@ -1,13 +1,14 @@
-// The last seconds of a ride, kept as drawn poses, and two cameras to see them again. The sea needs no recording: it is a function of time, so draw it at the replay's time.
+// The last seconds of a ride, kept as drawn poses, and the cameras to see them again; those that make a film of it are in cinema.js. The sea needs no recording: it is a function of time, so draw it at the replay's time.
 //   give camera() the screen's width / height as a fourth value: upright, the lens is then as much wider as in src/app.js, or the breaking lip is off the screen
 //   while riding, each frame: replay.push(t, pose, { c, z });   afterwards, for t from replay.start to replay.end: pose = replay.frame(t), cam = replay.camera('channel', pose, waveOf(field, t, pose)) => { eye, target, fov }
+import { createCinema, CINEMA } from './cinema.js';
 const RATE = 30, MODES = ['stand', 'prone', 'kneel', 'tow', 'swim', 'fallen'], HUGS = [null, 'turtle', 'duck', 'up'], clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, f) => a + (b - a) * f;
 // [path, how many numbers, q for a rotation]
 const CORE = [['board.p', 3], ['board.q', 4, 'q'], ['rider.com', 3], ['rider.lean', 1], ['rider.crouch', 1], ['rider.twist', 1], ['rider.feet.0', 3], ['rider.feet.1', 3], ['wing.p', 3], ['wing.q', 4, 'q'], ['wing.sheet', 1]];
-export const REPLAY_CAMERAS = { channel: 'Boat', drone: 'Drone', close: 'Close' };
+export const REPLAY_CAMERAS = { director: 'Film', heli: 'Helicopter', channel: 'Boat', cliff: 'Cliff', water: 'In the water', barrel: 'Inside the barrel', nose: 'Nose of the board' }; // camera() also knows drone and close
 
 // The wave under a pose at time t: which way it breaks, its size, and the lowest place for an eye there. Works with WaveField.
-export function waveOf(field, t, pose) { const p = pose.board.p, { w } = field.owner(p[0], p[2], t); return { dir: w.dir, L: w.L, clear: (x, z) => Math.max(field.layers(x, z, t)[0].y + 0.09 * w.L, field.bottom(x, z) + 1.7) }; }
+export function waveOf(field, t, pose) { const p = pose.board.p, { w } = field.owner(p[0], p[2], t); const at = {}; return { dir: w.dir, L: w.L, top: (x, z, t) => field.layers(x, z, t)[0].y, /* air, and so much room above and below */ free: (x, y, z, t, room = 0.3) => field.water(x, y, z, t, at).air && field.water(x, y - room, z, t, at).air && field.water(x, y + room, z, t, at).air, clear: (x, z) => Math.max(field.layers(x, z, t)[0].y + 0.09 * w.L, field.bottom(x, z) + 1.7) }; }
 
 // { c, z }: where the wave breaks then, x and z, or null: Boat and Drone keep it in the picture with him.
 // extra: more of the pose to keep, as [path, how many numbers], for example [['rider.head', 3]]
@@ -29,15 +30,18 @@ export function createReplay(seconds = 12, { extra = [] } = {}) {
   };
   // Where the boat lies is seen from where he will be: at the end, or, for a long ride, at the end of a part of it, no more than PART later; then it lies elsewhere. A moment he asked for is never cut in two.
   const PART = 12, berth = () => { const e = replay.end; if (now <= about + 4 && now >= about - PART && about + 4 < e) return about + 4; return e - PART * Math.floor(Math.max(0, e - now) / PART); };
+  // What the film looks at
+  const near = t => { const i = find(t); return slot(t - T[slot(i)] < T[slot(Math.min(i + 1, n - 1))] - t ? i : Math.min(i + 1, n - 1)); }, cine = createCinema({ get start() { return replay.start; }, get end() { return replay.end; }, get fell() { return fell(); }, get lips() { for (let i = 0; i < n; i++) if (B[2 * slot(i)] === B[2 * slot(i)]) return true; return false; }, calm: (t, wide) => calm(clamp(t, replay.start, replay.end), wide), both, berth,
+    lip: t => { const s = near(t); return B[2 * s] === B[2 * s] ? { c: B[2 * s], z: B[2 * s + 1] } : null; }, standing: t => M[near(t)] === 0, nose: t => { const o = near(t) * size + 3, x = D[o], y = D[o + 1], z = D[o + 2], w = D[o + 3]; return [1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y)]; } });
   const replay = {
     // The moment that is looked for, on the clock of the sea; NaN for none
-    set about(t) { about = t; view = null; },
+    set about(t) { about = t; view = null; cine.clear(); },
     get start() { return n ? T[slot(0)] : 0; }, get end() { return n ? T[slot(n - 1)] : 0; }, get length() { return n; }, bytes: D.byteLength + T.byteLength + M.byteLength + W.byteLength + B.byteLength,
-    clear() { n = head = 0; view = null; about = NaN; cord = undefined; return replay; },
+    clear() { n = head = 0; view = null; cine.clear(); about = NaN; cord = undefined; return replay; },
     // Call it for every drawn frame: it keeps 30 a second. A clock that runs backwards, or a jump by more than a second, starts a new recording.
     push(t, pose, lip = null) {
       if (!Number.isFinite(t) || !pose?.board) return false; if (n) { const d = t - replay.end; if (d < 0 || d > 1) replay.clear(); else if (d < 1 / RATE - 0.004) return false; }
-      const o = head * size; for (const f of F) { const v = get(pose, f.keys); for (let j = 0; j < f.n; j++) { const x = f.n === 1 ? v : v?.[j]; D[o + f.at + j] = Number.isFinite(x) ? x : f.q && j === 3 ? 1 : 0; } } B[2 * head] = lip ? lip.c : NaN; B[2 * head + 1] = lip ? lip.z : NaN; T[head] = t; M[head] = Math.max(0, MODES.indexOf(pose.mode)); W[head] = (pose.wing ? 1 : 0) + (pose.cord === null ? 2 : 0) + 4 * Math.max(0, HUGS.indexOf(pose.hug || null)); if (pose.cord) cord = { long: pose.cord.long }; head = (head + 1) % room; n = Math.min(n + 1, room); view = null; return true;
+      const o = head * size; for (const f of F) { const v = get(pose, f.keys); for (let j = 0; j < f.n; j++) { const x = f.n === 1 ? v : v?.[j]; D[o + f.at + j] = Number.isFinite(x) ? x : f.q && j === 3 ? 1 : 0; } } B[2 * head] = lip ? lip.c : NaN; B[2 * head + 1] = lip ? lip.z : NaN; T[head] = t; M[head] = Math.max(0, MODES.indexOf(pose.mode)); W[head] = (pose.wing ? 1 : 0) + (pose.cord === null ? 2 : 0) + 4 * Math.max(0, HUGS.indexOf(pose.hug || null)); if (pose.cord) cord = { long: pose.cord.long }; head = (head + 1) % room; n = Math.min(n + 1, room); view = null; cine.clear(); return true;
     },
     // The pose at time t, the same object each time. Null when nothing was kept.
     frame(t) {
@@ -50,9 +54,10 @@ export function createReplay(seconds = 12, { extra = [] } = {}) {
     },
     // close: from the same boat through a longer lens, for what he does on the board. As he falls it opens to the lens of the boat: the white water takes him, and so near there is nothing else to see.
     // channel: a boat that stays where it is, past the place where the ride ended, with a long lens. drone: flies along, in front of the face and above it.
-    camera(name, pose, wave = {}, aspect = 1.25) {
+    camera(name, pose, wave = {}, aspect = 1.25, shot = null) {
+      if (CINEMA.includes(name) && n) return cine.look(name, now, pose, wave, aspect, s => replay.camera('channel', pose, wave, aspect, s));
       const dir = wave.dir || 1, L = clamp(wave.L || 8, 3, 40), c = n ? calm(now, name === 'drone' ? 0.8 : 0.35) : [...pose.rider.com]; let eye;
-      if (name !== 'drone') { const at = n ? berth() : 0; if (!view || view.dir !== dir || Math.abs(view.at - at) > 1e-3) { const e = n ? calm(at, 0) : c; view = { dir, at, fell: n ? fell() : NaN, eye: [e[0] + Math.max(1.6 * L, 12), Math.max(0.22 * L, 2.5), e[2] + dir * Math.max(3 * L, 25)] }; } eye = [...view.eye]; } else eye = [c[0] + Math.max(2 * L, 14), c[1] + Math.max(1.5 * L, 10), c[2] + dir * Math.max(0.9 * L, 7)];
+      if (name !== 'drone') { const at = shot ? shot.b : n ? berth() : 0; if (!view || view.dir !== dir || Math.abs(view.at - at) > 1e-3) { const e = n ? calm(at, 0) : c; view = { dir, at, fell: n ? fell() : NaN, eye: [e[0] + Math.max(1.6 * L, 12), Math.max(0.22 * L, 2.5), e[2] + dir * Math.max(3 * L, 25)] }; } eye = [...view.eye]; } else eye = [c[0] + Math.max(2 * L, 14), c[1] + Math.max(1.5 * L, 10), c[2] + dir * Math.max(0.9 * L, 7)];
       const least = wave.clear?.(eye[0], eye[2]); if (Number.isFinite(least)) eye[1] = Math.max(eye[1], least); const far = Math.hypot(eye[0] - c[0], eye[1] - c[1], eye[2] - c[2]);
       const fov = name !== 'drone' ? clamp(2 * Math.atan((0.55 * L + 1.5) / far) * 180 / Math.PI, 6, 60) : 44;
       const lens = aspect >= 1.25 || !(aspect > 0) ? fov : Math.max(fov, Math.min(78, 2 * Math.atan(Math.tan(fov * Math.PI / 360) * 1.25 / aspect) * 180 / Math.PI)); if (name !== 'close') return { eye, ...both(eye, c, Math.tan(lens * Math.PI / 360), far, L, aspect, !!pose.wing, pose.rider.com) };

@@ -37,7 +37,7 @@ export const SLAB_FACE = `
    sl=mix(sl,sl*.5+vec2(uRr.x*a.x-uRr.y*a.y,uRr.y*a.x+uRr.x*a.y)/max(length(uRr.xy),1e-6)*far*calm*air.x,flat1);}
   sl/=sqrt(1.+dot(sl,sl)*2.);/* steeper ones hide behind the next, and mirror the water at their foot: hard green spots */streak=uSl.z*far*calm*((d2.b-.5)*.9+(d1.b-.5)*.7)*.3;
   if(vS.x>CREST-8.&&vS.x<190.&&vS.z>-4.){float a=uSl.z*(1.-.7*flat1)*ss(-4.,-1.,vS.z)*ss(CREST-8.,CREST+4.,vS.x)*(1.-ss(150.,180.,vS.x));vec2 w=vec2(d2.x-.5,d1.b-.5),q=vec2(uv.y*.052+uv.x*.007+.10*w.x,uv.x*.0165+.05*w.y);float slow=.65*vQ.w+.35*vUV.w-.45;
-  vec4 A=textureGrad(uDet,q,ux.yx*vec2(.052,.0165)+ux.xy*vec2(.007,0),uy.yx*vec2(.052,.0165)+uy.xy*vec2(.007,0));float m=ss(.40,.66,A.b+.45*slow);sl.y+=a*((A.x-.5)*1.2);sl.x+=a*(A.y-.5)*.5;streak+=a*((.35-m)*1.05+slow*.8);}}
+  vec4 A=textureGrad(uDet,.5*q,ux.yx*vec2(.026,.00825)+ux.xy*vec2(.0035,0),uy.yx*vec2(.026,.00825)+uy.xy*vec2(.0035,0));float m=ss(.40,.66,A.b+.45*slow);sl.y+=a*((A.x-.5)*1.2);sl.x+=a*(A.y-.5)*.5;streak+=a*((.35-m)*1.05+slow*.8);}}
  float roof=min(.9,2.*uSl.w)*ss(TIP-1.,TIP+4.,vS.x)*(1.-ss(CAVE-4.,CAVE+16.,vS.x))*ss(-.3,.4,vS.z),shade=uSl.w*ss(.0,.42,vS.w)*ss(-3.,-.4,vS.z)*ss(CREST-2.,CREST+10.,vS.x);
 `;
 // In WATER_FS, once the foam of the lip is known: a solid soft white with lumps, and an outline that fades into the mist. lb: slope and height of those lumps.

@@ -1,0 +1,44 @@
+// The sheet of the menus (kit.css, docs/MENUS.md): tabs that never move, one Back, and folds that open in their place. "Surfer & spot" and "Settings" are both made of it.
+//   const tabs = createTabs(root, { spot: ['place', 'Spot'], ... }, { onTab })     root holds a .tabs and [data-tab] sections, or [data-step] ones. Each entry: picture, word
+//   tabs.go(key)   tabs.on   tabs.say({ spot: 'Pipeline' })     what is chosen there, shown where there is room
+//   fold(host, { label, build(element), done() })     one line that opens below itself; build is called each time it opens, done when it closes. Returns { open(), close(), button }
+//   closeFolds(root)     when the page is left
+//   whoButton(fn), sayWho({ face, rider, place }), showFaces()     the button "Surfer & spot": the same on the title, in a pause and after a ride
+import { icon } from './icons.js';
+const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; }, PICS = new URL('./pics/', import.meta.url).href;
+export const pill = (name, pic, fn, cls = '') => { const b = el('button', { type: 'button', className: `pill ${cls}`.trim(), onclick: fn || null }); b.innerHTML = icon(pic); b.append(el('span', { className: 'say' }, name)); return b; };
+
+export function createTabs(root, tabs, { onTab = () => {} } = {}) {
+  const bar = root.querySelector('.tabs'), box = root.querySelector('.in'), all = {}, parts = [...root.querySelectorAll('[data-tab], [data-step]')], keyOf = e => e.dataset.tab || e.dataset.step; let on = '';
+  for (const [k, [pic, name]] of Object.entries(tabs)) { const b = all[k] = el('button', { type: 'button', onclick: () => T.go(k) }); b.dataset.k = k; b.innerHTML = `${icon(pic)}<span><b>${name}</b><small></small></span>`; bar.append(b); }
+  const T = {
+    get on() { return on; }, say(o) { for (const k in o) if (all[k]) all[k].querySelector('small').textContent = o[k]; },
+    go(k) { if (!all[k]) k = Object.keys(all)[0]; const was = on; on = k; if (was !== k) for (const s of parts) if (keyOf(s) === was) closeFolds(s); for (const s of parts) s.hidden = keyOf(s) !== k; for (const [n, b] of Object.entries(all)) b.setAttribute('aria-current', n === k ? 'step' : 'false'); if (was !== k) { box.scrollTop = 0; onTab(k, was); } }
+  };
+  return T;
+}
+
+const open = new Map(); // the folds that are open: their element, and how to close them
+export function fold(host, page, tell = s => s) {
+  const inside = el('div'), button = el('button', { type: 'button', className: 'line', onclick: () => F.toggle() }, el('span', {}, tell(page.label))), box = el('div', { className: 'fold' }, button, inside); button.setAttribute('aria-expanded', 'false'); (typeof host === 'string' ? document.getElementById(host) : host).append(box);
+  const F = { button, box, get isOpen() { return open.has(box); },
+    open() { if (F.isOpen) return; open.set(box, F.close); button.setAttribute('aria-expanded', 'true'); page.build(inside); requestAnimationFrame(() => { if (F.isOpen) button.scrollIntoView({ block: 'nearest' }); }); },
+    close() { if (!open.delete(box)) return; button.setAttribute('aria-expanded', 'false'); page.done?.(); inside.replaceChildren(); }, toggle() { if (F.isOpen) F.close(); else F.open(); } };
+  return F;
+}
+export const closeFolds = (root = document) => { for (const [box, close] of [...open]) if (root.contains(box)) close(); };
+
+// ---- the button that leads to who rides, where and on what ----
+const whos = []; let face = '', may = false;
+const faces = () => { if (may && face) for (const w of whos) if (w.pic.dataset.of !== face) { w.pic.dataset.of = face; w.pic.onerror = () => { w.pic.removeAttribute('src'); delete w.pic.dataset.of; }; w.pic.src = `${PICS}rider-${face}.webp`; } };
+export function whoButton(fn, id = '') { const pic = el('img', { alt: '', draggable: false }), rider = el('small'), place = el('small'), b = el('button', { type: 'button', className: 'pill who', onclick: fn }, pic, el('span', {}, el('b', {}, 'Surfer & spot'), rider, place)); if (id) b.id = id; whos.push({ pic, rider, place }); return b; }
+export function sayWho(o) { for (const w of whos) { w.rider.textContent = o.rider; w.place.textContent = o.place; if (!o.face) { w.pic.removeAttribute('src'); delete w.pic.dataset.of; } } face = o.face || ''; faces(); }
+export const showFaces = () => { may = true; faces(); }; // only when the game runs, so that the pictures hold nothing up
+
+// ---- what each thumb does, drawn: it answers "how do I play" and "what does this switch do" at once ----
+// lines: [who, what] or a plain line, already in the words of the rider. one: a single thumb. left: the thumb that steers the board is the left one
+export function drawThumbs(host, { one, left, lines }) {
+  const steer = left ? 92 : 238, other = left ? 238 : 92, arrow = (x, d) => d === 'x' ? `M${x - 12} 84h24M${x - 8} 80l-4 4 4 4M${x + 8} 80l4 4-4 4` : `M${x} 72v24M${x - 4} 76l4-4 4 4M${x - 4} 92l4 4 4-4`;
+  host.innerHTML = `<svg viewBox="0 0 330 128" fill="none" stroke="#f6eedf" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="55" y="6" width="220" height="116" rx="18" stroke-opacity=".5" fill="rgba(0,0,0,.25)"/><path d="M57 58c40-26 74-30 104-10s70 16 112-8" stroke-opacity=".28"/>${one ? '' : `<circle cx="${other}" cy="84" r="21" stroke-opacity=".75"/><path d="${arrow(other, 'y')}"/>`}<circle cx="${steer}" cy="84" r="21" fill="#ffd06b" stroke="none"/><path d="${arrow(steer, 'x')}" stroke="#10222b" stroke-width="2"/><g fill="#f6eedf" stroke="none" font-size="12.5" font-weight="650" text-anchor="middle"><text x="${steer}" y="54">${one ? 'Steer' : 'Board'}</text>${one ? '' : `<text x="${other}" y="54">Wing</text>`}</g></svg>`;
+  host.append(el('ul', {}, ...lines.map(l => Array.isArray(l) ? el('li', {}, el('b', {}, l[0] + ' '), l[1]) : el('li', {}, l))));
+}

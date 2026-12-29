@@ -11,12 +11,13 @@ export class Held {
   constructor() { this.events = []; this.w = {}; this.reset(); }
   // secs: how long he has been without air; last: how long it was, once he has it again; waves: how many went over him since the one that took him; churn: how rough the water round him is, 0 to 1; near: white water over him or close by, 0 to 1
   reset() { this.secs = this.last = this.waves = this.deep = this.churn = this.near = this.out = this.clear = this.beat = this.air = this.hits = this.tick = this.goal = 0; this.rand = 7; this.events.length = 0; }
+  get under() { return this.secs - this.out; } // the same without the moment his face is out and it is not known yet whether that is a breath
   dice() { return (this.rand = this.rand * 16807 % 2147483647) / 2147483647; }
   over(F, x, y, z, t) { const w = F.water(x, y, z, t, this.w); let most = w.turbulence || 0; if (w.air) return 0; const top = y + w.depth; for (const k of [0.5, 0.9]) most = Math.max(most, F.water(x, y + (top - y) * k, z, t, this.w).turbulence || 0); return most; } // the roughest water between here and the surface
   step(dt, { over, hips, q, field, t }) {
     this.events.length = 0; if (!over || !hips || field.open) { if (!over) this.reset(); return this; } if (!(dt > 0)) return this;
     const [a, b, c1, d] = q || [0, 0, 0, 1], H = [hips[0] + 0.62 * 2 * (a * b - c1 * d), hips[1] + 0.62 * (1 - 2 * (a * a + c1 * c1)), hips[2] + 0.62 * 2 * (b * c1 + a * d)], c = hips, w = field.water(H[0], H[1], H[2], t, this.w), wet = w.air ? field.roofAt(H[0], H[1], H[2], t) < 1e9 : w.depth > 0.06, f = 1 - Math.exp(-dt / 0.25); // H: his face. A hollow inside the roller is no air to breathe
-    if (wet) { if (!this.secs) this.last = this.waves = this.hits = this.clear = 0; this.secs += dt; this.out = 0; } else if (this.secs) { this.out += dt; if (this.out < HELD.gulp) this.secs += dt; else { if (this.secs > HELD.least) { this.last = this.secs - this.out; this.events.push({ name: 'gasp', strength: clamp(this.secs / 12, 0.35, 1) }); } this.secs = 0; } }
+    if (wet) { if (!this.secs) this.last = this.waves = this.hits = this.clear = 0; this.secs += dt; this.out = 0; } else if (this.secs) { this.out += dt; if (this.out < HELD.gulp) this.secs += dt; else { if (this.under > HELD.least) { this.last = this.under; this.events.push({ name: 'gasp', strength: clamp(this.secs / 12, 0.35, 1) }); } this.secs = 0; } }
     if (!this.secs) { this.deep = this.churn = this.near = 0; return this; }
     this.deep += ((wet ? w.depth : 0) - this.deep) * f; this.churn += (ss(0, 1.8, wet ? w.turbulence || 0 : 0) - this.churn) * f; this.near += (this.goal - this.near) * f;
     if ((this.tick -= dt) <= 0) { const gone = 0.2 - this.tick; this.tick = 0.2; /* five looks a second: each costs as much as a few of the ride's steps */ const here = this.over(field, c[0], c[1], c[2], t), by = Math.max(this.over(field, c[0] + HELD.ahead, c[1], c[2], t), this.over(field, c[0] - HELD.ahead, c[1], c[2], t));
@@ -27,5 +28,5 @@ export class Held {
     return this;
   }
   // The quiet line: the seconds under, and when he has air again, how long it was. It stays until he goes on
-  get text() { const s = this.secs >= HELD.least ? this.secs : 0, n = this.waves; return s ? `Under ${Math.floor(s)} s` : this.last && !this.secs ? `Under for ${Math.round(this.last)} s${n ? n === 1 ? ', a second wave went over' : `, ${n} more waves went over` : ''}` : ''; }
+  get text() { const s = this.under >= HELD.least ? this.under : 0, n = this.waves; return s ? `Under ${Math.floor(s)} s` : this.last && !this.secs ? `Under for ${Math.round(this.last)} s${n ? n === 1 ? ', a second wave went over' : `, ${n} more waves went over` : ''}` : ''; }
 }

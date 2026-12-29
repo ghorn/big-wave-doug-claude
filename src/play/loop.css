@@ -1,0 +1,6 @@
+/* The tries of a loop, src/play/loop.js: a small table in the ride, beside the speed. Nothing in it is touched. */
+#tries { position: absolute; left: var(--l); top: calc(var(--t) + 70px); border-spacing: 0; padding: 6px 10px; border-radius: 14px; background: rgba(9, 24, 32, .62); font-size: 13px; line-height: 1.45; font-variant-numeric: tabular-nums; pointer-events: none; } #tries[hidden] { display: none; }
+#tries th { font-weight: 500; font-size: 12px; color: var(--dim); } #tries th, #tries td { padding: 0 0 0 11px; text-align: right; white-space: nowrap; } #tries tr > :first-child { padding-left: 0; } #tries tr:last-child td { font-weight: 650; } #tries .top { color: var(--on); }
+body.looping .ins-left { visibility: hidden; } /* the same place */
+@media (orientation: landscape) and (max-height: 560px) { #tries { left: calc(var(--l) + 132px); top: var(--t); padding: 4px 10px; font-size: 12px; line-height: 1.35; } body.looping .ins-left { visibility: visible; } }
+@media (min-width: 600px) and (min-height: 600px) { #tries { top: calc(var(--t) + 112px); padding: 10px 16px; font-size: 17px; border-radius: 18px; } #tries th { font-size: 15px; } }

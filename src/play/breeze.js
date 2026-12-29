@@ -15,9 +15,9 @@ void main(){int i=gl_InstanceID;float side=float(gl_VertexID&1)*2.-1.,u=float(gl
  vec3 way=vec3(0);float g=s-dot(uWay,dir);p+=-dir*back+vec3(0,1,0)*e*(.16*sin(g*.9+f)+.06*sin(g*2.3+f*3.))+off*.18*sin(g*.7+f*2.);
  vec3 T=normalize(dir+vec3(0,1,0)*e*(.144*cos(g*.9+f)+.138*cos(g*2.3+f*3.))+off*.126*cos(g*.7+f*2.));
  vec4 C=uVP*vec4(p,1.),D=uVP*vec4(p+T*.1,1.);gl_Position=vec4(2,2,2,1);vQ=vec2(0);vC=vec4(0);vS=vec3(0);if(C.w<.4||D.w<.4||on<=0.)return;
- vec2 d=(D.xy/D.w-C.xy/C.w)*uPx.xy;float l=length(d);d=l>1e-4?d/l:vec2(1,0);vec3 V=p-uEye;float far=length(V);V/=far;float wisp=step(.72,h(i,n+6)),size=mix(.011,.03+.035*h(i,n+7),wisp),px=size*uPx.w/C.w,w=max(px,.62*uPx.z),thin=min(1.,px/w); // one in four is a wisp: broad, faint and torn, as smoke is drawn out; the rest are threads
+ vec2 d=(D.xy/D.w-C.xy/C.w)*uPx.xy;float l=length(d);d=l>1e-4?d/l:vec2(1,0);vec3 V=p-uEye;float far=length(V);V/=far;float wisp=step(.25,h(i,n+6)),size=mix(.014,.05+.09*h(i,n+7)*h(i,n+7),wisp),px=size*uPx.w/C.w,w=max(px,1.1*uPx.z),thin=min(1.,px/w); // three in four are wisps: broad, faint and torn, as smoke is drawn out; the rest are threads, no finer than two pixels: hair-thin and hard they looked like scratches in the picture
  vec3 col=mix(uHor,uZen,.25)*1.0+uSunCol*(.20+1.2*pow(max(dot(V,uSun),0.),6.));
- float A=on*rim.x*rim.y*smoothstep(0.,.18,a)*smoothstep(1.,.72,a)*smoothstep(1.5,4.5,far)*exp(-far/70.)*mix(.5,1.,thin)*(.35+.65*h(i,n+5))*mix(.85,.46,wisp);vS=vec3(g*.11+f,h(i,n+8),wisp);
+ float A=on*rim.x*rim.y*smoothstep(0.,.18,a)*smoothstep(1.,.72,a)*smoothstep(1.5,4.5,far)*exp(-far/70.)*mix(.5,1.,thin)*(.35+.65*h(i,n+5))*mix(.55,.80,wisp);vS=vec3(g*.11+f,h(i,n+8),wisp);
  vC=vec4(col,A);vQ=vec2(side,u);gl_Position=vec4(C.xy+vec2(-d.y,d.x)*side*(w+.5*uPx.z)/uPx.xy*C.w,C.zw);}`;
 const FS = `#version 300 es
 precision highp float;in vec2 vQ;in vec4 vC;in vec3 vS;out vec4 o;uniform float uExp;uniform sampler2D uFoam;

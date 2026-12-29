@@ -31,3 +31,4 @@ test('the foil and the wing can be started there too', () => { for (const [kind,
 test('the help with small bumps leaves him the wave: he feels its slope, and stays on Helped too', () => {
   const { G: g, B, H, S, R = 1 } = PRESETS.ride; for (const side of [1, -1]) { const G = game({ side }); G.set({ aid: 'ride' }); G.ready(); G.start(); assert.ok(G.ride.ocean.size < 2, `${G.ride.ocean.size}`); ride(G, 25, { go: 4, assist: { G: g, B, H, S, R } }); assert.equal(G.state, 'ride', `side ${side}: ${G.reason} after ${G.length}`); }
 });
+test('the fish and the longboard keep him up there too', () => { for (const board of ['fish', 'longboard']) { const G = game(); G.set({ board }); assert.equal(G.choice.gear, board); G.ready(); G.start(); ride(G, 25, { go: 4 }); assert.equal(G.state, 'ride', `${board}: ${G.reason} after ${G.length}`); } });

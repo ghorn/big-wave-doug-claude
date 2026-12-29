@@ -42,7 +42,7 @@ Foam: born where the crest is squeezed most and behind the transom, carried stra
 
 Every force on him is one the ride has everywhere (`src/ride`). Nothing pulls him to a place. With the help of Learn or Helped, `pocket.js` steers as a rider does, by leaning and by weight forward or back: toward a line along the crest, and against drifting to or from the boat. The thumb moves that line. What it asks goes into the log of the ride like a thumb. Without that help the thumb is the lean, and he keeps his place himself.
 
-Its numbers are [F]: for load 1.2, wind 1.2 m/s, the 5'0" board. He settles 3.4 m behind the transom and 1.9 m out, at the foot of the face, his nose 15 degrees outward, and there he starts on the rope too (`START`).
+Its numbers are [F]: for load 1.2, wind 1.2 m/s, the 5'0" board; the fish does as well with them. He settles 3.4 m behind the transom and 1.9 m out, at the foot of the face, his nose 15 degrees outward, and there he starts on the rope too (`START`).
 
 Starts on the rope at places, times and lengths of hold drawn by chance, none of them used to find the numbers; let go; how many of 24 are still up after 30 s, starboard and port:
 
@@ -57,7 +57,15 @@ Starts on the rope at places, times and lengths of hold drawn by chance, none of
 | still, load 0.85 and load 1 | 24, 24 | 24, 24 |
 | still, load 1.4 | 24, 24 | 20, 22 |
 | still, load 0.7 | 12, 14 | 19, 18 |
-| still, longboard | 0, 0 | 0, 0 |
+
+The 9'2" longboard has numbers of its own (`LONG`), for with those above none of 48 stayed. Two more sets of starts, of 48 each:
+
+| thumb, longboard | Learn | Helped |
+| --- | --- | --- |
+| still | 44, 47 | 43, 47 |
+| light | 42, 46 | 43, 48 |
+| carves | 43, 47 | 41, 47 |
+| hard from side to side without looking | 19, 20 | 6, 15 |
 
 Raw and Expert get no such steering. With the thumb at rest he is down after 6 to 9 s, 2 to 5 s after he lets go. It can be done: with this steering in place of the player's hand he stays (Raw 21 and 23 of 24, Expert 21 and 22), but not when that hand is 0.1 s late (5 to 10 s). Whether a person can hold it is not known.
 
@@ -71,4 +79,4 @@ Nothing: the lagoon, the open sea, Mavericks and Pipeline drawn before and after
 
 ## Not done
 
-Small, medium and big. The choice of side in the menu. The longboard, which needs numbers of its own. The surf foil. Big turns, slashes, hits on the lip: not tried on the wave at its true size. Sound. A frame time on a real phone.
+Small, medium and big. The choice of side in the menu. The surf foil. Big turns, slashes, hits on the lip: not tried on the wave at its true size. Sound. A frame time on a real phone.

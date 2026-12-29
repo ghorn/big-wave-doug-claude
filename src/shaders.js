@@ -428,7 +428,7 @@ ${SLAB_LIP}${CURTAIN_LIP}
   foam=max(foam,exp(-e*e)*gap*ss(-1.8,-.7,vS.z)*(1.-ss(-.3,.1,vS.z))*mix(.10,.55*(1.-ss(.008,.03,abs(d2.b-.5))),far));}
  if(vE>.0)foam=max(foam,mix(.80,.98,f2.a)*ss(.0,.3,vE+.9*(f2.a-.5))*ss(-.02,.12,vS.z)); // what is torn off is white
  foam=max(foam,ss(.25,.8,wfoam*(.5+f2.r)));if(air.y+air.z>.03){float th=1.-.72*air.y,far=ss(120.,600.,dist);foam=max(foam,max(mix(ss(th-.14,th+.26,lace)*ss(0.,.12,air.y)*mix(.34,.80,air.y*air.y),air.y*.55,far),mix(ss(.35,.80,air.z*1.1+.9*(lace-.55)),air.z*.8,far)));}if(tear>.03){float th=1.05-1.15*tear;foam=max(foam,.97*ss(th-.1,th+.22,.45*f1.r+.4*f2.r+.3*f3.r));}foam=max(foam,air.w);
- float win=1.;if(uT.w>.5&&vH>.01){win=ss(.31,.72,.50*vQ.w+.22*vUV.w+.28*f1.b);win=mix(win,1.,.8*face);foam*=mix(1.,.18+.82*win,1.-ss(.45,.85,vF.x));} // Nazare: the old foam lies in long ridges with dark open water between them, not as one even net of flakes
+ float win=1.;if(uT.w>.5&&vH>.01){win=ss(.31,.72,.50*vQ.w+.22*vUV.w+.28*f1.b);win=mix(win,1.,.8*face);foam*=mix(1.,.18+.82*win,(1.-ss(.45,.85,vF.x))*ss(.01,.35,vH)*(1.-ss(.3,.9,vF.y)));} // Nazare: the old foam lies in long ridges with dark open water between them, not as one even net of flakes
  float grey=0.;if(vH>.01){grey=ss(.42-.6*vH,1.05-.6*vH,.40*f1.b+.35*pn+.25*f2.b)*ss(0.,.3,vH)*(1.-.7*face);foam=max(foam,grey*mix(.10,1.,win)*(.24+.50*ss(.15,.80,f2.r*.7+f1.r*.5)+.20*f3.r));} // the grey skin of old foam, with dark windows in it
  // old foam on the face, carried by the water
  vec2 sc=vec2(uv.x*fk*.22+.1*d2.x,uv.y*fk*.83+.12*d2.b),sx=dFdx(sc),sy=dFdy(sc);

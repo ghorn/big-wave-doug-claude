@@ -43,6 +43,7 @@ export function createScore({ storage } = {}) {
         if (h > 0.05) { S.flying += dt; S.air += dt; S.quiet = used > 1e-6 ? 0 : S.quiet + dt; if (S.quiet < 1) { S.pumped += dt; S.spent += Math.max(0, used); } else if (S.pumped) closePump(); } else closeAir(); } // pumping: the legs do work again and again, with less than a second between strokes
       return score;
     },
+    get now() { return S.seconds; }, // s so far
     end(reason = '', unit = 'm') { // unit: 'm' or 'ft', for the lines only; what is kept is in metres
       if (done) return done; closeTurn(); closeAir(); const N = { seconds: S.seconds, metres: S.metres, along: meta.dir && S.from !== null ? Math.max(0, meta.dir * (S.at2 - S.from)) : null, speed: S.speed, drop: S.drop, tube: S.tube, lip: Number.isFinite(S.lip) ? S.lip : null, turn: S.turn, flight: S.flight, pump: S.pump, turns: S.turns, firm: S.firm, hard: S.hard, flying: S.flying, wave: S.seconds >= WAVED && meta.height > 0 ? meta.height : null };
       const why = plain(reason) ? `, then ${plain(reason)}` : ''; if (N.seconds < 1) return done = { lines: [`Less than a second ${where()}${why}.`], isBest: [false], bests: known(load()[key()]), numbers: N };

@@ -44,7 +44,7 @@ export function createAfter(root, { score, replay, share, onAgain, onSame, onHer
     room = [R.room[0] / W, R.room[1] / H, R.room[2] / W, R.room[3] / H]; };
   const after = {
     get room() { return state === 'fall' || state === 'card' ? room : ALL; },
-    skip() { return skip({ ...where(innerWidth, innerHeight), words: told }); }, get till() { return state === 'fall' ? Math.min(1, (performance.now() - fell) / span) : 1; },
+    skip() { return skip({ ...where(innerWidth, innerHeight), words: told, column: { w: column.offsetWidth } }); }, get till() { return state === 'fall' ? Math.min(1, (performance.now() - fell) / span) : 1; },
     get state() { return state; }, get held() { return held || drag; }, get pace() { return speed; },
     seen(t, a, b) { if (t >= b && !held && !drag) still(true); const end = held && t >= b - 0.05; if (end !== hold.classList.contains('atend')) { hold.classList.toggle('atend', end); hold.setAttribute('aria-label', end ? 'From the start' : held ? 'Go on' : 'Hold'); } if (slide.min !== String(a)) slide.min = a; if (slide.max !== String(b)) slide.max = b; const s = Math.min(t, b); if (!drag && Math.abs(+slide.value - s) > 0.015) slide.value = s; const text = (s - a).toFixed(1) + ' s'; if (clock.value !== text) { clock.value = text; slide.setAttribute('aria-valuetext', text + ' of ' + (b - a).toFixed(1)); } },
     see(text) { if (state !== 'card') return false; open(camera); says.textContent = text; says.hidden = !text; return true; },

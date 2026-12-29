@@ -9,7 +9,7 @@ export const SWITCHES = {
   hex: { name: 'Hide repeats', note: 'Off, ripples and foam repeat like tiles', shader: true }, bed: { name: 'Sea bed through the water', note: 'Reef and the net of light on it', shader: true }, caps: { name: 'Whitecaps', shader: true }, mist: { name: 'Mist off the lip' }, spit: { name: 'Spit from the tube' }, burst: { name: 'Bursting white water', note: 'The heads of foam where the lip lands' },
   surfers: { name: 'Other surfers' }, craft: { name: 'Jet skis and boats' }, swimmer: { name: 'Photographer in the water' }, helicopter: { name: 'Helicopter now and then' }, birds: { name: 'Birds and a sea lion', note: 'Those that live at the place' }, drift: { name: 'Specks and bubbles under water' }, plunge: { name: 'Under water after a fall', game: true }, verdict: { name: 'Slow, grey moment at a fall', note: 'Off, the word still comes', game: true },
   hills: { name: 'Hills behind the beach' }, shadows: { name: 'Shadows on the water', game: true }, splash: { name: 'His spray and wake', game: true }, breeze: { name: 'Streaks of wind', note: 'When riding with the hand wing', game: true }, rider: { name: 'Rider in full detail', game: true },
-  rows: { name: 'Quick way: rows', note: 'Same picture. Each row of water is worked out once a frame' }, rim: { name: 'Quick way: torn lip', note: 'Same picture. The torn edge is drawn apart from the rest' },
+  rows: { name: 'Quick way: rows', note: 'Same picture. Each row of water is worked out once a frame' }, rim: { name: 'Quick way: torn lip', note: 'Same picture. The torn edge is drawn apart from the rest' }, place: { name: 'Quick way: own water', note: 'Same picture. The water is built for the wave on show, without what only other waves need' },
 };
 const NAMES = Object.keys(SWITCHES), ALL = ['res', 'mesh', 'light', 'spray', 'aa', 'fps', ...NAMES], store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch { /* private browsing */ } return null; };
 // A preset is nothing but a named set of the same options. w, h: the picture in points, ratio: the screen's pixels a point. In a big window the sharpness starts lower, at the finest step that keeps to the preset's number of pixels.
@@ -31,13 +31,13 @@ export function createGraphics({ canvas, usual = 'high', low = false, game = fal
     // What the engine is made with, and later told whenever something changes. Only what did change is made anew.
     start() { return { quality: { name: s.mesh, ...QUALITY[s.mesh], lean: QUALITY[s.light].lean, aniso: QUALITY[s.light].aniso }, antialias: s.aa, cuts: G.cuts }; },
     attach(engine) { e = engine; G.apply(); made.add(look()); return G; },
-    apply() { if (!e) return; const was = e.q, m = QUALITY[s.mesh], want = { name: s.mesh, rows: m.rows, near: m.near, spray: SPRAY[s.spray], dpr: s.res, pixels: 1e9, lean: QUALITY[s.light].lean, aniso: QUALITY[s.light].aniso }; if (was.name === want.name && was.rows === want.rows) e.q = want; else e.setQuality(want); e.sprayOn = want.spray > 0 || s.mist || s.spit; e.cut(G.cuts); },
+    apply() { if (!e) return; const was = e.q, m = QUALITY[s.mesh], want = { name: s.mesh, rows: m.rows, near: m.near, spray: SPRAY[s.spray], dpr: s.res, pixels: 1e9, lean: QUALITY[s.light].lean, aniso: QUALITY[s.light].aniso }; if (was.name === want.name && was.rows === want.rows) e.q = want; else e.setQuality(want); e.sprayOn = want.spray > 0 || s.mist || s.spit; e.cut(G.cuts); drawn = plain(); own = s.place; },
     // For a while other settings, for a measurement: nothing is kept. use() without anything brings his own back.
     use(o) { if (o) { G.own ||= { s, base, ref }; s = clean(o, s); } else if (G.own) { s = G.own.s; base = G.own.base; ref = G.own.ref; G.own = null; } G.apply(); },
     choose(name) { base = name; s = ref = preset(name, size()); G.keep(); },
     set(k, v) { s = clean({ [k]: v }, s); G.keep(); },
     keep() {
-      if (!asked) store(KEY, { base, own: G.name === 'custom' ? s : null }); show(); const now = () => { G.apply(); changed(); show(); }; if (!e || made.has(look())) return now();
+      if (!asked) store(KEY, { base, own: G.name === 'custom' ? s : null }); show(); if (e && drawn) made.add(drawn + (own ? e.waterId : '')); /* what is on show, at whatever place */ const now = () => { G.apply(); changed(); show(); }; if (!e || made.has(look())) return now();
       // Never drawn like this before: the driver makes its programs with the first picture, which can take seconds. So it is said, and that picture is drawn and waited for at once.
       held('graphics', [['Changing the graphics', now], ['Drawing with the new graphics', () => { made.add(look()); if (G.redraw && !e.gl.isContextLost()) { G.redraw(); e.gl.readPixels(0, 0, 1, 1, e.gl.RGBA, e.gl.UNSIGNED_BYTE, new Uint8Array(4)); } }]], { still: G.still });
     },
@@ -56,7 +56,7 @@ export function createGraphics({ canvas, usual = 'high', low = false, game = fal
     // The panel. more: another element for all but the preset, for a page that folds it away.
     panel(host, onChange = () => {}, more = null) { changed = onChange; open = more ? { querySelector: s => host.querySelector(s) || more.querySelector(s), querySelectorAll: s => [...host.querySelectorAll(s), ...more.querySelectorAll(s)] } : host; host.classList.add('gfx'); more?.classList.add('gfx'); build(host, more); show(); return G; }, show: () => show(),
   };
-  const made = new Set(), look = () => JSON.stringify([s.mesh, s.light, NAMES.filter(k => !s[k] && (SWITCHES[k].shader || k === 'rows' || k === 'rim'))]); // what the programs of the water depend on, and which of these were drawn with already
+  let drawn = '', own = true; const made = new Set(), look = () => plain() + (e && s.place ? e.waterId : ''), plain = () => JSON.stringify([s.mesh, s.light, NAMES.filter(k => !s[k] && (SWITCHES[k].shader || ['rows', 'rim', 'place'].includes(k)))]); // what the programs of the water depend on, and which of these were drawn with already
   const el = (tag, o = {}, ...kids) => { const n = Object.assign(document.createElement(tag), o); n.append(...kids); return n; }, say = v => String(v)[0].toUpperCase() + String(v).slice(1);
   function build(host, more) {
     host.replaceChildren(); more?.replaceChildren(); const row = (k, name, vals, set) => { const g = el('div', { className: 'gfx-seg' }); g.setAttribute('role', 'group'); g.setAttribute('aria-label', name); g.dataset.row = k; for (const v of vals) { const b = el('button', { type: 'button', textContent: say(v) }); b.dataset.v = v; b.onclick = () => set(v); g.append(b); } host.append(el('div', { className: 'gfx-row' }, el('span', { textContent: name }), g)); };

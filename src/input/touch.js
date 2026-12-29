@@ -3,6 +3,7 @@ import { clamp } from './intent.js';
 export const TRAVEL = 72, DEAD = 0.04, LIFT = 0.15, PALM = 160, REACH = 44, RIM = 10, GAP = 12, STROKE = 0.17, HALF = 0.5, FAR = 0.7, LAST = 0.25; // px from the middle of a pad for full (12 mm on an iPhone), dead zone, seconds to ease in and out, px across that is no thumb, px beside a pad that still count, px kept free at the screen's edge and between two pads, seconds a key's thumb takes from the middle to the outline, how far it goes with Shift; how far a key goes at that pace where the thumb asks for a turn, about half of all he can ask, and the seconds for the rest
 export const curve = d => { const a = Math.abs(d); if (!(a > DEAD)) return 0; const u = Math.min(1, (a - DEAD) / (1 - DEAD)); return Math.sign(d) * (0.35 * u + 0.65 * u * u * u); };
 export const uncurve = p => { const a = Math.min(1, Math.abs(p)); if (!a) return 0; let u = a; for (let i = 0; i < 30; i++) u -= (0.35 * u + 0.65 * u ** 3 - a) / (0.35 + 1.95 * u * u); return Math.sign(p) * (DEAD + u * (1 - DEAD)); }; // the drag that gives p
+export const plain = p => { const a = Math.abs(p); return a ? Math.sign(p) * Math.max(0, (Math.abs(uncurve(p)) - DEAD) / (1 - DEAD)) : 0; }; // the same thumb without the curve: half way out is half
 
 // A tablet is held at its sides, about a third up, not at its lower corners: there the pads lie for thumbs that come in from the edge, a little larger, 23 mm in and 40 to 60 mm up. Half a tablet, beside another app, counts as a phone.
 export const TABLET = 600, big = (w, h) => Math.min(w, h) >= TABLET, IN = 118; // px
@@ -13,18 +14,20 @@ export function places({ w, h, left = 0, right = 0, top = 0, bottom = 0 }, one =
   const side = tall && !slab ? Math.max(low, wide * 0.32) : in_; return one ? [{ x: west ? left + side : w - right - side, y, r }, null] : [{ x: left + in_, y, r }, { x: w - right - in_, y, r }];
 }
 
+// How far out on one axis, -1..1, for a thumb at p (1: the outline). Inside the outline it is the place itself. A thumb that has slid out beyond it need not come all the way back to the outline before anything happens: the way back from where it turned is spread over what it had, so it eases at once, the middle stays the middle and the outline is still the whole. m: { p, v } where it was and what it had
+export const reach = (m, p) => { const s = Math.sign(p), a = Math.abs(p), was = s === Math.sign(m.p) ? Math.abs(m.p) : 0, v = was ? Math.abs(m.v) : 0; let o; if (a < was) o = v * a / was; else if (a >= 1 && was < 1) o = 1; else o = was < 1 ? v + (1 - v) * (a - was) / (1 - was) : Math.min(1, v + a - was); m.p = p; m.v = s * Math.min(1, o); return m.v; };
 // One thumb on a pad that stays where it is: its value is the thumb's place against the middle of the pad. All times in milliseconds.
 class Thumb {
-  constructor() { this.id = null; this.on = false; this.x = this.y = 0; this.left = [0, 0]; this.leftAt = -1e9; this.raw = [0, 0]; this.o = [0, 0]; this.r = TRAVEL; this.p = [0, 0]; }
-  down(id, x, y, t, place) { this.now(t); this.left = [this.x, this.y]; this.leftAt = t; this.id = id; this.on = true; this.o = [place.x, place.y]; this.r = place.r; this.at = t; this.from = [x, y]; this.moved = 0; this.move(x, y); this.now(t); }
-  move(x, y) { this.p = [x, y]; this.moved = Math.max(this.moved, Math.abs(x - this.from[0]), Math.abs(y - this.from[1])); this.raw = [curve((x - this.o[0]) / this.r), curve(-(y - this.o[1]) / this.r)]; } // beyond the outline it stays full
+  constructor() { this.id = null; this.on = false; this.x = this.y = 0; this.left = [0, 0]; this.leftAt = -1e9; this.raw = [0, 0]; this.o = [0, 0]; this.r = TRAVEL; this.p = [0, 0]; this.m = [{ p: 0, v: 0 }, { p: 0, v: 0 }]; }
+  down(id, x, y, t, place) { this.now(t); this.left = [this.x, this.y]; this.leftAt = t; this.id = id; this.on = true; this.o = [place.x, place.y]; this.r = place.r; this.at = t; this.from = [x, y]; this.moved = 0; for (const m of this.m) m.p = m.v = 0; this.move(x, y); this.now(t); }
+  move(x, y) { this.p = [x, y]; this.moved = Math.max(this.moved, Math.abs(x - this.from[0]), Math.abs(y - this.from[1])); this.raw = [curve(reach(this.m[0], (x - this.o[0]) / this.r)), curve(reach(this.m[1], -(y - this.o[1]) / this.r))]; }
   up(t) { this.now(t); this.left = [this.x, this.y]; this.leftAt = t; this.id = null; this.on = false; this.raw = [0, 0]; }
   now(t) { const f = clamp(1 - (t - this.leftAt) / (LIFT * 1000), 0, 1); this.x = clamp(this.raw[0] + (this.left[0] - this.raw[0]) * f); this.y = clamp(this.raw[1] + (this.left[1] - this.raw[1]) * f); } // from what it was when the thumb landed or left to where the thumb is now, so nothing jumps. A thumb that has been there longer is followed at once
 }
 
 export class Thumbs {
   // size() -> { w, h, left, right, top, bottom } the screen and its safe areas; one: there is a single pad
-  constructor(size) { this.size = size; this.a = [new Thumb(), new Thumb()]; this.queue = []; this.down = new Set(); this.travel = TRAVEL; this.one = false; this.west = false; this.soft = false; /* a key held for a turn comes to the whole of it more slowly */ this.held = false; this.bail = false; this.lastTap = -1e9; this.t = 0; this.keys = new Set(); this.by = ''; /* what he plays with: 'keys' or 'touch' */ this.button = false; this.key = [[0, 0], [0, 0]]; this.pad = [[0, 0], [0, 0]]; this.out = [{ on: false, x: 0, y: 0 }, { on: false, x: 0, y: 0 }]; this.missed = -1e9; this.log = { touches: 0, beside: 0, cancelled: 0, palms: 0, extra: 0, samples: 0 }; }
+  constructor(size) { this.size = size; this.a = [new Thumb(), new Thumb()]; this.queue = []; this.down = new Set(); this.travel = TRAVEL; this.one = false; this.west = false; this.soft = false; /* a key held for a turn comes to the whole of it more slowly */ this.held = false; this.bail = false; this.lastTap = -1e9; this.t = 0; this.keys = new Set(); this.by = ''; /* what he plays with: 'keys' or 'touch' */ this.button = false; this.key = [[0, 0], [0, 0]]; this.pad = [[0, 0], [0, 0]]; this.out = [{ on: false, x: 0, y: 0 }, { on: false, x: 0, y: 0 }]; this.missed = -1e9; this.spare = null; /* a second finger on the only pad, before the first has left */ this.log = { touches: 0, beside: 0, cancelled: 0, palms: 0, extra: 0, samples: 0 }; }
   get half() { return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'); }
   places() { return places(this.size(), this.one, this.travel, this.west); }
   // type: down, move, up, cancel. Samples wait here until the ride's clock reaches them, so two samples in one frame reach two different steps.
@@ -38,16 +41,16 @@ export class Thumbs {
     this.log.samples++; const A = this.a;
     if (type === 'down') {
       if (A.some(a => a.id === id)) return; const L = this.places(), near = L.map(p => p ? Math.max(Math.abs(x - p.x), Math.abs(y - p.y)) - p.r : Infinity), i = near[0] <= near[1] ? 0 : 1; // the nearer pad, as its outline is a square
-      if (near[i] > REACH) { this.log.beside++; this.missed = t; return; } if (A[i].id !== null) { this.log.extra++; return; } this.log.touches++;
+      if (near[i] > REACH) { this.log.beside++; this.missed = t; return; } if (A[i].id !== null) { this.log.extra++; if (this.one) this.spare = { id, x, y }; return; } this.log.touches++;
       A[i].tap = t - this.lastTap < 320; this.lastTap = -1e9; A[i].down(id, x, y, t, L[i]); return;
     }
-    const a = A.find(q => q.id === id); if (!a) { if (type === 'move' && this.one && A[0].id === null) { this.lastTap = -1e9; const n = this.missed; this.apply({ type: 'down', id, x, y, t }); this.missed = n; } return; } // with one thumb the finger that is still there takes over, once it is on the pad
+    const a = A.find(q => q.id === id), S = this.spare; if (S?.id === id) { if (type === 'move') { S.x = x; S.y = y; } else this.spare = null; } if (!a) { if (type === 'move' && this.one && A[0].id === null) { this.lastTap = -1e9; const n = this.missed; this.apply({ type: 'down', id, x, y, t }); this.missed = n; } return; } // with one thumb the finger that is still there takes over, once it is on the pad
     if (type === 'move') { a.now(t); a.move(x, y); return; }
     if (type === 'cancel') this.log.cancelled++; else if (t - a.at < 180 && a.moved < 10) this.lastTap = t; // a tap, then a touch that stays: the action, for as long as it stays
-    a.tap = false; a.up(t);
+    a.tap = false; a.up(t); if (S && S.id !== id && type === 'up') { this.spare = null; this.lastTap = -1e9; this.apply({ type: 'down', id: S.id, x: S.x, y: S.y, t }); } // it takes over at once, also when it lies still
   }
   // Every finger is gone: another app, a call, a turned screen.
-  drop(t = this.t) { for (const q of this.queue) if (q.t <= t) this.apply(q); this.queue.length = 0; this.down.clear(); for (const a of this.a) if (a.id !== null) { a.tap = false; a.up(t); this.log.cancelled++; } this.keys.clear(); this.dropped = true; this.bail = false; }
+  drop(t = this.t) { for (const q of this.queue) if (q.t <= t) this.apply(q); this.queue.length = 0; this.down.clear(); for (const a of this.a) if (a.id !== null) { a.tap = false; a.up(t); this.log.cancelled++; } this.keys.clear(); this.spare = null; this.dropped = true; this.bail = false; }
   // The two ends of the screen, left first, as they are at time t (ms).
   read(t, dt = 0) {
     this.t = Math.max(this.t, t); while (this.queue.length && this.queue[0].t <= t) this.apply(this.queue.shift());

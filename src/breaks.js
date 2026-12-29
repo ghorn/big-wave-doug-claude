@@ -49,7 +49,7 @@ export const BREAKS = {
     // About 18 m crest to trough at 100%, 26 m at the top of the size slider: the largest wave ever measured there.
     // Usually ridden left, away from the cliff and lighthouse (+z here). The right is there too, but it closes out sooner.
     dir: -1, angle: 47, back: 0.7, peakWidth: 40, reach: 250, channel: 58, wrap: 0.0009, seaward: 90, wedge: 0.33, wedgeWidth: 150, feathers: true, // feathers: the crest smokes for seconds, the lip comes down torn, and old foam covers all behind it
-    plume: { size: 1 }, crowd: [1.3, 0.6, 0.5, 0, 0.9], billows: { size: 0.2, cell: 0.36, life: 0.6, run: 0.45, keep: 1, burst: 0.3, foot: 0.06 }, scale: 29.5, period: 17, setSize: 3, setDepth: 0.25, jitter: 0.10, hollow: 0.35, wind: 10,
+    plume: { size: 1 }, crowd: [1.3, 0.6, 0.5, 0, 0.9], billows: { size: 0.2, cell: 0.36, life: 0.6, run: 0.45, keep: 1, burst: 0.3, foot: 0.06 }, scale: 29.5, period: 17, setSize: 3, setDepth: 0.25, jitter: 0.10, hollow: 0.35, wind: 7,
     surge: { hold: 8, speed: 10, last: 58, edge: 1e4 },
     chop: { knots: [2, 10], light: [0.5, 0.33, 0.15, 0.10], windy: [0.6, 0.62, 0.35, 0.16], face: 1, calm: 0.75, fine: 3 },
     shelf: { mark: 0.6, share: 0.5, windy: 1, height: [1, 2.5], width: [10, 25], skew: 0.8 }, fine: [150, 166] /* the foot of the broken wall: with only every second column of the mesh its lumps were panes with straight edges */, foamLife: 22, bed: 15, swash: 1, fringe: [0.12, 1, 0.7], leak: 0.15, // the lip falls in pieces and shuts little in: docs/SPIT.md
@@ -71,14 +71,14 @@ export const BREAKS = {
     dir: 1, angle: 32, back: 0.8, peakWidth: 16, reach: 125, channel: 40, wrap: 0.0006, seaward: 90, // reach: the reef ends 125 m from the peak, and beside it lie 15 m of water over sand
     crowd: [1.35, 0.8, 0.5, 0, 0.95], billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9 }, scale: 21, period: 16, setSize: 4, setDepth: 0.25, jitter: 0.12, hollow: 0.3, wind: 8, veil: 0.8, plume: { size: 0.5, dense: 1 },
     surge: { hold: 8, speed: 9, last: 45, edge: 110 },
-    chop: { knots: [8, 20], light: [0, 0.32, 0.16, 0.10], windy: [0, 0.58, 0.34, 0.16], face: 0.95 }, foamLife: 7, bed: 11, swash: 1, beach: [500, 2.5, -2.5], onward: 48, leak: 0.02, fringe: [0.15, 0.7, 0.5],
+    chop: { knots: [8, 20], light: [0, 0.32, 0.16, 0.10], windy: [0, 0.58, 0.34, 0.16], face: 0.95 }, foamLife: 7, bed: 11, swash: 1, beach: [493, 2.8, -2.85], onward: 48, leak: 0.02, fringe: [0.15, 0.7, 0.5],
     water: { deep: [0.002, 0.020, 0.037], scatter: [0.010, 0.110, 0.140], absorb: [0.44, 0.080, 0.067], murk: 0.05 },
     sky: { sunAz: 11, sunEl: 34, zenith: [0.050, 0.155, 0.42], horizon: [0.22, 0.36, 0.58], sun: [1.0, 0.92, 0.78], haze: 0.17, cloud: 0.36, land: 'oahu' }, // half past nine in the morning, solar time, in the middle of January: over the valley, on the face
   },
   wedge: { // The Wedge: a peak where the swell meets its own echo from the jetty, short and close to the sand. The ground: docs/WEDGE.md. The lip is its own, solved over its own slope with the backwash in front: docs/WEDGE-WAVE.md. Lengths are chosen
-    name: 'The Wedge', place: 'California \u00b7 left \u00b7 beside the jetty', hidden: true, sec: ['wedge-a', 'wedge-b'],
+    name: 'The Wedge', place: 'California \u00b7 left \u00b7 beside the jetty', early: true, sec: ['wedge-a', 'wedge-b'],
     dir: -1, angle: 36, back: 0.2, peakWidth: 8, reach: 110, channel: 18, wrap: 0.0006, seaward: 70, ledge: [0.38, -3.8, -0.3], wedge: 0.27, wedgeWidth: 25, jetty: [142, -0.458, 0.3], arm: { height: 0.12, from: 31, speed: 6.9, wide: 16, grow: 30, fade: [80, 135], sea: [-45, -10], sand: [45, 64], deep: 4 }, // ledge: the tall corner. It runs left 1.36 m for every metre the wave comes in, so it is where the wave breaks, and the crest left of it is 0.4 as high. wedge: right of the peak 0.73. arm: the side wave. All read off our runs: docs/WEDGE-WAVE.md
-    crowd: [1.1, 0.8, 0.5, 0, 0.6], billows: { size: 0.15, cell: 0.3, roll: 1 }, scale: 10.3, period: 16, setSize: 4, setDepth: 0.28, jitter: 0.14, hollow: 0.5, wind: 4,
+    crowd: [1.1, 0.8, 0.5, 0, 0.6], billows: { size: 0.15, cell: 0.3, roll: 1 }, curtain: 0.8 /* thick with sand and air: without it the lip was clear glass with white ribbons */, scale: 10.3, period: 16, setSize: 4, setDepth: 0.28, jitter: 0.14, hollow: 0.5, wind: 4,
     chop: { knots: [6, 18], light: [0, 0.18, 0.11, 0.07], windy: [0, 0.4, 0.26, 0.13], face: 0.6 }, foamLife: 9, lies: 1, bed: 4.5, swash: 1, beach: [64, 0, 0], fringe: [0.12, 1.2, 0.7],
     water: { deep: [0.010, 0.036, 0.040], scatter: [0.022, 0.100, 0.088], absorb: [0.48, 0.11, 0.13], murk: 0.16 },
     sky: { sunAz: 101, sunEl: 51, zenith: [0.055, 0.155, 0.38], horizon: [0.24, 0.36, 0.54], sun: [1.0, 0.95, 0.86], haze: 0.28, cloud: 0.25, land: 'pillar' }, // half past nine in the morning, solar time, in the middle of August: over the jetty

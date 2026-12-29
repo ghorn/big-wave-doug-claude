@@ -27,7 +27,7 @@
   <div id="hint"><p role="status"></p><button id="anew" class="btn" type="button" hidden>Start again</button></div>
 </div>
 <main id="home" class="sheet">
-  <header class="head"><button id="toTitle" class="round" type="button" aria-label="Back" data-ico="back"></button><h2 id="stepName"></h2><button id="optHome" class="round" type="button" aria-label="Options" data-ico="options"></button></header>
+  <header class="head"><button id="toTitle" class="round" type="button" aria-label="Back" data-ico="back"></button><h2 id="stepName"></h2><button id="optHome" class="round" type="button" aria-label="Settings" data-ico="options"></button></header>
   <div class="steps">
     <p id="moved" role="status" hidden><span></span><button type="button"></button></p>
     <section class="step" data-step="place"><div id="waters" class="seg" role="group" aria-label="Water"></div><div id="places" class="cards" role="group" aria-label="Place"></div><p id="needs" class="quiet"></p><label class="row" id="sizeRow"><span id="sizeName">Wave size</span> <output id="sizeOut"></output><input id="size" type="range"></label></section>
@@ -44,33 +44,59 @@
   <p id="light" class="note" hidden>The wind is too light to fly on a wing. Take more <span class="long">wind under Change ride, or start on the Flat lagoon.</span><span class="short">under Change ride.</span></p>
   <ul id="controls"></ul>
   <div class="foot two"><button id="back" class="btn" type="button">Change ride</button><button id="begin" class="btn go" type="button">Go</button></div>
-  <button id="optReady" class="link" type="button">Options</button>
+  <button id="optReady" class="link" type="button">Settings</button>
 </section>
 <button id="redo" type="button" hidden aria-label="Skip to the menu"></button>
-<section id="paused" class="sheet" role="dialog" aria-label="Paused">
+<section id="paused" class="halt" role="dialog" aria-label="Paused">
   <h2>Paused</h2>
-  <div class="first"><div class="tiles"><button id="again" type="button" data-ico="again"><span id="againSay">Restart</span></button><button id="toHome" type="button" data-ico="change"><span>Change ride</span></button><button id="pauseFilm" type="button" data-ico="film"><span>Replay</span></button><button id="howTo" type="button" data-ico="help"><span>How to play</span></button></div>
-  <div class="pace"><span>Speed</span><div class="seg small" role="group" aria-label="Speed of the game"></div></div></div>
-  <div class="second"><div id="ins-row" role="group" aria-label="Instruments"></div><div class="slots"><div id="slot-arrows"></div></div></div>
-  <div class="dock"><button id="quit" type="button" data-ico="quit"><span>Quit</span></button><button id="optPause" type="button" data-ico="options"><span>Options</span></button><button class="sound" type="button"><span class="say"></span></button><button id="pauseLab" type="button" data-ico="lab"><span>Wave Lab</span></button></div>
-  <button id="resume" class="btn go" type="button">Resume</button>
+  <div class="quiet"><button id="pauseFilm" type="button" data-ico="film"><span>Replay</span></button><button id="ago" type="button" data-ico="ago"><span>Back 5 s</span></button><button id="toHome" type="button" data-ico="change"><span>Surfer &amp; spot</span></button><button id="optPause" type="button" data-ico="options"><span>Settings</span></button><button id="again" type="button" data-ico="again"><span id="againSay">Restart</span></button><button id="howTo" type="button" data-ico="help"><span>How to play</span></button><button class="sound" type="button"><span class="say"></span></button><button id="pauseLab" type="button" data-ico="lab"><span>Wave Lab</span></button><button id="insPause" type="button" data-ico="gauge"><span>Instruments</span></button></div>
+  <div class="rail"><div class="pace"><div class="seg small" role="group" aria-label="Speed of the game"></div></div><div id="slot-arrows"></div><div id="ins-row" role="group" aria-label="Instruments"></div></div>
+  <button id="quit" class="leave" type="button" aria-label="Quit to the main menu" data-ico="quit"><span>Quit</span></button>
+  <button id="resume" class="go" type="button">Resume</button>
 </section>
-<section id="options" class="sheet" role="dialog" aria-label="Options">
-  <div class="over"><h2>Options</h2><div id="slot-report"></div></div>
+<section id="options" class="sheet" role="dialog" aria-label="Settings">
+  <div class="over"><h2>Settings</h2><div id="slot-report"></div></div>
   <div class="groups"><div class="cols">
-    <section class="group"><h3>Steering</h3><div id="schemes" role="group" aria-label="Way to steer"></div><ul id="teach"></ul><button id="swap" class="tog" type="button"><span></span></button><button id="rise" class="tog" type="button"><span>Thumb up climbs<small>Off: thumb down climbs, like a plane</small></span></button><button id="gas" class="tog" type="button"><span>Thumb up pulls more<small>Off: thumb up eases the wing</small></span></button><div id="slot-controls"></div></section>
+    <section class="group"><h3>Steering</h3><div id="schemes" role="group" aria-label="Way to steer"></div><ul id="teach"></ul><button id="swap" class="tog" type="button"><span></span></button><button id="rise" class="tog" type="button"><span>Thumb up climbs<small>Off: thumb down climbs, like a plane</small></span></button><button id="gas" class="tog" type="button"><span>Thumb up pulls more<small>Off: thumb up eases the wing</small></span></button><button id="asks" class="tog" type="button"><span>Thumb asks for a lean<small>Off: thumb asks for a turn</small></span></button><div id="slot-controls"></div></section>
     <section class="group"><h3>Help with balance</h3><div id="assists" class="seg small" role="group" aria-label="How much he balances by himself"></div><p id="assistLine"></p><button id="hints" class="tog" type="button"><span>Hints during the ride</span></button></section>
     <section class="group" id="bodyGroup"><h3>Rider on a surfboard</h3><div id="bodies" class="seg small" role="group" aria-label="How the rider is modelled"></div><p class="quiet" id="bodyLine"></p></section>
     <section class="group"><h3>Speed and sound</h3><div class="pace"><div class="seg small" role="group" aria-label="Speed of the game"></div></div><button class="tog sound" type="button"><span class="say"></span></button><p class="quiet">Nothing to hear? Silent mode on the phone turns the game off too.</p></section>
     <section class="group" id="gearGroup"><h3>Gear</h3><button id="gearOpt" class="line more" type="button"><span>Change the gear</span></button></section>
     <section class="group"><h3>Picture</h3><button id="gfx" class="line more" type="button"><span>Graphics</span></button><button id="insOpt" class="line more" type="button"><span>Instruments and units</span></button></section>
     <section class="group"><h3>This device</h3><button id="measure" class="line more" type="button"><span>Measure how fast it runs</span></button></section>
-    <section class="group"><h3>About</h3><details id="credits"><summary>Credits for maps and land</summary><div></div></details></section>
+    <section class="group"><h3>About</h3><details id="credits"><summary>Credits for maps and land</summary><div></div></details><p class="quiet" id="release"></p></section>
   </div></div>
   <div class="foot"><button id="done" class="btn go" type="button">Done</button></div>
 </section>
 <div id="loading" class="loading" data-page="play.html" data-steps="code:20 wave:40 build:12 rider:8 gear:15 bed:3 land:5 extras:8 find:6 ride:14 first:2"><div class="title mark"><h1><img class="logo" src="src/play/logo.svg" alt="Big Wave Doug"></h1></div><div class="in"><p class="big"><b>Loading<i>.</i><i>.</i><i>.</i></b></p><p class="what">Fetching the game</p><div class="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div class="foot"><span></span><b aria-hidden="true">0%</b></div></div></div>
 <div id="fail" role="alert" hidden><p id="failText"></p><button id="reload" class="btn go" type="button">Reload</button></div>
+<script id="stuck">window.RELEASE = 'release 20, dd85b84';
+{
+  const box = document.getElementById('loading'), sw = navigator.serviceWorker, KEY = 'doug-stalls', AGAIN = 'doug-again', SEEN = 8, CODE = 12, ASK = 25;
+  const get = (s, k, or) => { try { return JSON.parse(s().getItem(k)) || or; } catch { return or; } }, set = (s, k, v) => { try { s().setItem(k, JSON.stringify(v)); } catch { /* private browsing, or full */ } }, local = () => localStorage;
+  const limit = (p, ms, or) => Promise.race([Promise.resolve(p).catch(e => 'failed: ' + (e && e.message)), new Promise(r => setTimeout(r, ms, or))]);
+  const born = Date.now(), tries = () => get(local, AGAIN, []).filter(t => Date.now() - t < 6e5 && t <= Date.now()), before = tries().length; let was = '', quiet = 0, last = performance.now(), away = 0, one = null, button = null, going = false, renewed = false;
+  const q = s => box.querySelector(s)?.textContent || '', up = () => box && !box.hidden && !box.classList.contains('ready'), state = () => q('.what') + '|' + q('.foot > b');
+  const keep = () => { if (one) { const L = get(local, KEY, []).filter(x => x.id !== one.id); L.push(one); set(local, KEY, L.slice(-20)); } };
+  const ask = async o => { const t = performance.now(), took = async (p, ms) => { const r = await limit(p, ms, 'no answer'); return r === 'no answer' || /^failed/.test(r) ? r : Math.round(performance.now() - t) + ' ms'; };
+    const [reg, store, ping] = await Promise.all([sw ? limit(sw.getRegistration(), 3000, 'no answer') : null, window.caches ? took(caches.keys(), 3000) : 'none', took(fetch('manifest.webmanifest').then(r => r.arrayBuffer()), 4000)]);
+    const s = w => w ? w.state : 'none'; o.worker = !sw ? 'not possible' : typeof reg === 'string' ? reg : !reg ? 'none' : `active ${s(reg.active)}, waiting ${s(reg.waiting)}, installing ${s(reg.installing)}`; o.charge = sw ? sw.controller ? 'in charge' : 'not in charge' : ''; o.store = store; o.ping = ping;
+    if (window.caches && !/no answer/.test(store)) { const k = await limit(caches.keys(), 2000, []); o.release = Array.isArray(k) ? k.filter(n => /^wave-lab-/.test(n)).join(' ') : ''; } keep(); return o; };
+  const ended = how => { if (one && !one.end) { one.secs = Math.round(quiet); one.end = how; keep(); } };
+  const again = async (hard, how) => { if (going) return; going = true; ended(how); set(local, AGAIN, [...tries(), Date.now()].slice(-9)); if (button) { button.disabled = true; button.textContent = 'Starting again'; }
+    let fresh = false; if (hard && navigator.onLine && sw) { const r = await limit(sw.getRegistration(), 2000, null); if (r && r.unregister) await limit(r.unregister(), 2000, null); fresh = true; try { sessionStorage.setItem('wave-lab:afresh', '1'); } catch { /* then without */ } } // the files stay until the new copy is there
+    const u = new URL(location.href); if (fresh) { u.searchParams.set('again', Date.now()); location.replace(u.href); } else location.reload(); setTimeout(() => { going = false; location.replace(u.href); }, 6000); };
+  const offer = () => { const host = box.querySelector('.in'); if (!host) return; if (!button) { button = document.createElement('button'); button.type = 'button'; button.className = 'stuck'; button.textContent = 'Start again'; button.onclick = () => again(before > 0 || /no answer|failed/.test(one?.ping + one?.store + one?.worker), 'started again by hand'); } if (button.parentNode !== host) host.append(button); };
+  const tick = () => { const now = performance.now(), dt = Math.min(1.5, (now - last) / 1000); last = now; /* a page that was held up, or away, has not been waiting */ if (document.hidden || going) return; if (!up()) { ended('went on'); one = null; quiet = 0; button?.remove(); return; }
+    const s = state(); if (s !== was) { was = s; ended('went on by itself'); one = null; quiet = 0; button?.remove(); return; } quiet += dt; const code = /^Fetching the (game|new version)/.test(q('.what')), first = !document.body.classList.contains('rehearsing');
+    if (quiet > SEEN && !one) { one = { id: born + '/' + Math.round(now), at: new Date().toISOString().slice(0, 19), text: q('.what'), part: q('.foot > b'), since: Math.round(now / 1000), online: navigator.onLine, away, tries: before, page: box.dataset.page, name: window.RELEASE }; keep(); ask(one); }
+    if (one) one.secs = Math.round(quiet); if (one && quiet > SEEN + 1 && Math.round(quiet) % 5 === 0) keep();
+    if (code && first && quiet > CODE && navigator.onLine && !before && !box.classList.contains('bad')) again(false, 'opened again by itself'); else if (quiet > (before && code ? CODE : ASK)) offer(); };
+  if (box) setInterval(tick, 1000); document.addEventListener('visibilitychange', () => { last = performance.now(); if (document.hidden) { away++; keep(); } }); addEventListener('pagehide', () => ended('page left'));
+  const renew = () => { if (renewed || going) return; renewed = true; if (up() && !window.play?.loaded) { going = true; ended('new release'); location.reload(); setTimeout(() => { going = false; }, 6000); } };
+  const had = !!sw?.controller; if (sw) { sw.addEventListener('controllerchange', () => { if (had) renew(); }); sw.addEventListener('message', e => { if (e.data === 'renew?') { e.ports[0]?.postMessage('yes'); renew(); } }); sw.startMessages?.(); }
+  window.stuck = { again, get quiet() { return quiet; }, get list() { return get(local, KEY, []); } };
+}</script>
 <script type="module" src="src/loading.js"></script>
 <script type="module" src="src/play/opening.js"></script>
 <script type="module" src="src/whole.js" data-start="./play/main.js"></script>

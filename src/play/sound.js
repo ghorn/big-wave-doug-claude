@@ -4,7 +4,7 @@
 // levels() is the whole mapping from the state of the ride to loudness and pitch, as one pure function.
 import { CALLS, call } from '../life/voices.js';
 const num = (x, a, b, or = a) => Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : or, mix = (a, b, f) => a + (b - a) * f, ease = (a, b, x) => { x = num((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, amp = dB => 10 ** (dB / 20);
-export const EVENTS = ['slap', 'takeoff', 'land', 'lip', 'spit', 'fall', 'surface', 'whitecap', 'word', 'good'], MUTED = 'wave-sound-muted';
+export const EVENTS = ['slap', 'takeoff', 'land', 'lip', 'spit', 'fall', 'surface', 'whitecap', 'word', 'good', 'heart', 'gasp'], MUTED = 'wave-sound-muted';
 const BIG = 15; // metres of face at which the wave is as loud as it gets: Nazare and Mavericks on a big day
 
 // State in, targets out: linear gains and Hz. Finite and bounded whatever comes in.
@@ -23,9 +23,11 @@ export function levels(s = {}, out = {}) {
   out.wind = air * (1 - 0.65 * tube) * 0.42 * (Math.min(V, 26) / 20) ** 2.3; out.windHz = 170 + 17 * V;
   out.tube = 0.75 * tube * air; out.closeHz = mix(15000, 1300, tube ** 0.7); // inside: the open highs go, a short hollow echo comes
   out.topHz = 16000 * (260 / 16000) ** ease(0, 1, under); out.deep = 0.2 * under; out.wave = mix(1, 0.7, under); // under water only the lows are left
+  // Held down, s.held: { deep m, churn, near }: the deeper, the duller; the water that tears at him close to his ears; the next wave comes as a rumble through the water, from all sides
+  const h = under > 0.5 && s.held, m = h ? num(h.deep, 0, 12) : 0, churn = h ? num(h.churn, 0, 1) : 0, near = h ? num(h.near, 0, 1) : 0; if (h) { out.topHz *= mix(1.25, 0.6, ease(0.5, 6, m)); out.wave *= mix(1, 0.45, ease(0.5, 6, m)); out.deep += 0.5 * near; out.pan *= 0.2; } out.churn = 0.55 * churn; out.churnHz = 160 + 240 * churn;
   return out;
 }
-export const GAINS = ['rumble', 'body', 'wash', 'hiss', 'hum', 'wind', 'tube', 'deep', 'wave'], PITCHES = ['rumbleHz', 'bodyHz', 'washHz', 'hissHz', 'humHz', 'windHz', 'closeHz', 'topHz'];
+export const GAINS = ['rumble', 'body', 'wash', 'hiss', 'hum', 'wind', 'tube', 'deep', 'wave', 'churn'], PITCHES = ['rumbleHz', 'bodyHz', 'washHz', 'hissHz', 'humHz', 'windHz', 'closeHz', 'topHz', 'churnHz'];
 
 // One-off sounds: layers of [noise, filter, Hz from, Hz to, Q, rise s, fall s, peak]
 const SHOTS = {
@@ -37,6 +39,8 @@ const SHOTS = {
   fall: [['red', 'lowpass', 260, 70, 0.7, 0.01, 0.6, 1.6], ['white', 'bandpass', 900, 280, 0.5, 0.012, 0.9, 2.1]],
   surface: [['white', 'bandpass', 600, 2400, 0.6, 0.03, 0.5, 0.7]],
   whitecap: [['white', 'bandpass', 1500, 800, 0.5, 0.09, 0.8, 0.45]],
+  heart: [['red', 'lowpass', 130, 62, 1.2, 0.012, 0.13, 2.4]], // from within: a dull knock, high enough for a phone
+  gasp: [['white', 'bandpass', 700, 1900, 0.9, 0.32, 0.22, 1.1], ['white', 'highpass', 2600, 3400, 0.5, 0.3, 0.18, 0.25]], // the first air
   // the word after a fall: a deep soft blow, then the air going out of the picture; after a good end only a breath
   word: [['red', 'lowpass', 150, 42, 1.1, 0.014, 1.5, 2.0], ['red', 'bandpass', 330, 120, 0.8, 0.01, 0.7, 1.1], ['white', 'bandpass', 520, 170, 0.6, 0.12, 1.3, 0.5]],
   good: [['white', 'bandpass', 420, 1500, 0.8, 0.16, 0.8, 1.35], ['red', 'lowpass', 120, 190, 0.9, 0.05, 0.6, 1.2]]
@@ -58,9 +62,11 @@ function build(ctx) {
   const waves = gain(1); P.wave = waves.gain; for (const g of [voice('rumble', r, 'lowpass', 120, 0.9), voice('body', r, 'bandpass', 400, 0.6), voice('wash', w, 'bandpass', 1800, 0.45)]) g.connect(waves);
   const close = filter('lowpass', 15000, 0.5), pan = ctx.createStereoPanner ? ctx.createStereoPanner() : gain(1); P.closeHz = close.frequency; P.pan = pan.pan; chain(waves, close, pan, bus);
   const send = gain(), hollow = filter('bandpass', 300, 0.8), a = ctx.createDelay(0.1), back = gain(0.55); a.delayTime.value = 0.019; P.tube = send.gain; chain(waves, send, hollow, a, bus); chain(a, back, a); // a pipe some metres wide
-  voice('hiss', w, 'highpass', 1200, 0.5).connect(bus); voice('wind', r2, 'bandpass', 300, 0.5).connect(bus); voice('deep', r2, 'lowpass', 110, 0.8).connect(bus);
+  voice('hiss', w, 'highpass', 1200, 0.5).connect(bus); voice('wind', r2, 'bandpass', 300, 0.5).connect(bus); voice('deep', r2, 'lowpass', 110, 0.8).connect(bus); voice('churn', r, 'bandpass', 250, 0.6).connect(half);
   const hum = gain(), h1 = sine(200), h2 = sine(302), soft = gain(0.35); chain(h1, hum, bus); chain(h2, soft, hum); P.hum = hum.gain; P.humHz = { setTargetAtTime(v, t, k) { h1.frequency.setTargetAtTime(v, t, k); h2.frequency.setTargetAtTime(v * 1.51, t, k); } };
-  N.voices = 0; N.shot = (name, strength) => { const now = ctx.currentTime, d = bus.gain; if (name !== 'slap') { d.cancelScheduledValues(now); d.setTargetAtTime(1 - 0.5 * strength, now, 0.025); d.setTargetAtTime(1, now + 0.3, 0.2); } /* the steady sounds make room for a moment */ for (const [src, type, f0, f1, Q, up, down, peak] of SHOTS[name]) { if (N.voices >= 8) return; const s = ctx.createBufferSource(), x = filter(type, f0, Q), g = gain(), t = ctx.currentTime, end = t + up + down; s.buffer = src === 'red' ? red : white; s.loop = true; x.frequency.setValueAtTime(f0, t); x.frequency.exponentialRampToValueAtTime(f1, end); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak * strength, t + up); g.gain.setTargetAtTime(0, t + up, down / 7); chain(s, x, g, hits); N.voices++; s.onended = () => { N.voices--; g.disconnect(); }; s.start(t, (t * 1.7) % 3); s.stop(end); } };
+  N.voices = 0; N.shot = (name, strength) => { const now = ctx.currentTime, d = bus.gain; if (name !== 'slap' && name !== 'heart') { d.cancelScheduledValues(now); d.setTargetAtTime(1 - 0.5 * strength, now, 0.025); d.setTargetAtTime(1, now + 0.3, 0.2); } /* the steady sounds make room for a moment */ for (const [src, type, f0, f1, Q, up, down, peak] of SHOTS[name]) { if (N.voices >= 8) return; const s = ctx.createBufferSource(), x = filter(type, f0, Q), g = gain(), t = ctx.currentTime, end = t + up + down; s.buffer = src === 'red' ? red : white; s.loop = true; x.frequency.setValueAtTime(f0, t); x.frequency.exponentialRampToValueAtTime(f1, end); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak * strength, t + up); g.gain.setTargetAtTime(0, t + up, down / 7); chain(s, x, g, hits); N.voices++; s.onended = () => { N.voices--; g.disconnect(); }; s.start(t, (t * 1.7) % 3); s.stop(end); } };
+  // One bubble: it rings at its own note, a little higher as it lets go, and is quiet at once. Close to his ears, so nothing dulls it.
+  N.bubble = (hz, k) => { if (N.voices >= 7) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = gain(0), T = 0.05 + 14 / hz; o.frequency.setValueAtTime(hz, t); o.frequency.exponentialRampToValueAtTime(hz * 1.25, t + T); g.gain.linearRampToValueAtTime(0.16 * k, t + 0.004); g.gain.setTargetAtTime(0, t + 0.004, T / 5); chain(o, g, half); N.voices++; o.onended = () => { N.voices--; g.disconnect(); }; o.start(t); o.stop(t + T); };
   N.call = (name, o) => { if (N.voices >= 7) return false; N.voices++; call(ctx, hits, white, name, o, () => { N.voices--; }); return true; };
   N.stop = () => { for (const s of started) try { s.stop(); } catch { /* already stopped */ } bus.disconnect(); hits.disconnect(); out.disconnect(); }; return N;
 }
@@ -88,6 +94,7 @@ export function createSound({ win = globalThis, doc = win.document, storage, con
       for (const k of GAINS) send(k, goal[k], 0.06, 0.01 * goal[k] + 1e-6); for (const k of PITCHES) send(k, goal[k], 0.08, 0.01 * goal[k]); send('pan', goal.pan, 0.1, 0.01);
     },
     event(name, strength = 1) { if (!N || silent() || !SHOTS[name] || (!context && ctx.state !== 'running')) return false; const t = ctx.currentTime, k = num(strength, 0, 1, 1); if (k < 0.01 || t - (last[name] ?? -1) < 0.08) return false; last[name] = t; N.shot(name, k); return true; },
+    bubble(hz, strength = 1) { if (!N || silent() || (!context && ctx.state !== 'running')) return false; N.bubble(num(hz, 80, 4000, 500), num(strength, 0, 1, 1)); return true; },
     // Somebody on the water calls: see src/life/voices.js.
     call(name, o) { return !!N && !silent() && !!CALLS[name] && (!!context || ctx.state === 'running') && N.call(name, o); },
     mute(on = !muted) { muted = !!on; try { store()?.setItem(MUTED, muted ? '1' : '0'); } catch { /* not remembered */ } if (!muted) sound.unlock(); fade(); return muted; }, // turning it on is a touch too

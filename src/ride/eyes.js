@@ -17,5 +17,5 @@ export function expect(k, t) {
   const o = k.ocean, S = k.sight; if (!o.height || k.mode !== 'stand' || !S?.seen) { k.brace = 0; k.due = null; return; }
   const q = k.due ??= [0, 0, 0, 0]; // looks, 0.1 s apart: the oldest is due now
   if (k.n % EVERY === 0) { const v = S.crest ? S.gain * Math.sqrt(9.81 * (o.size || 10)) : k.Vr[0] /* how fast he moves over the wave, which moves too */, y = s => o.height(k.X[0] + v * s, k.X[2] + k.Vr[2] * s, t), a = y(DUE - HALF), b = y(DUE), c = y(DUE + HALF); q.shift(); q.push(Number.isFinite(a + b + c) ? clamp((a - 2 * b + c) / (HALF * HALF), ...MOST) : 0); }
-  k.brace += (q[0] * k.gain(k.help ?? 1) - k.brace) * (1 - Math.exp(-k.h / BUILD));
+  k.brace += (q[0] * k.skill - k.brace) * (1 - Math.exp(-k.h / BUILD));
 }

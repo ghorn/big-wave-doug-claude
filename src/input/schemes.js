@@ -96,6 +96,7 @@ export const SCHEMES = {
     // This scheme is the balance: it keeps the reflex gain under 1 whatever the preset (0.8, 0.7, 0.6, 0.4).
     assist: a => ({ G: a.G >= 1 ? 0.25 : a.G >= 0.625 ? 0.1875 : a.G >= 0.125 ? 0.125 : 0, B: 0, H: 0.6 * a.H, S: a.S }),
     tuned: a => ({ G: 0.3 * a.G, B: 0.8 * a.B, H: 0.6 * a.H, S: a.S }), // the same on the ride of src/ride/: at Learn he falls after some seconds, not at once
+    skill: a => 0.2 + 0.8 * a.G, // there the reflexes are whole in every other scheme: here he uses so much of them
     map(b, o, m, c, dt, out) {
       out.roll = b.x; out.fore = b.y; const v = low(m, 'v', slope(m, 'x', o.on ? o.x : 0, dt), dt, 0.02);
       m.hip = Math.abs(v) > 7 && o.on ? Math.sign(v) : (m.hip ?? 0) * Math.exp(-dt / 0.08); out.hip = clamp(m.hip);

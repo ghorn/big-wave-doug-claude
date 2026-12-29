@@ -2,7 +2,7 @@
 // A few sheets per wave, nested. Across: places along the crest. Upwards: water by the time since it left the crest. Each point is where such water would be now, thrown up with the crest and slowed by the air, and
 // the pattern belongs to place and moment of launch, so it streams off the crest as the spray does. No state: a pure function of time. Settings per break (src/breaks.js, plume): size, a multiplier for height and thickness.
 import { SURFACE, NOISE, TONE } from './shaders.js'; import { LM } from './layout.js'; import { offshore } from './veil.glsl.js';
-export const PLUME = { NZ: 150, NA: 9, SHEETS: { high: 4, medium: 3, low: 3 }, END: 0.9, FROM: -2.6, TO: 2.6, TAIL: 8, USUAL: 5, MOST: 2.2 }; // FROM the lip's start and TO the landing, in units of the wave's clock, spray leaves the crest; until TAIL after the landing a low thin drift still blows off the top of the roll. USUAL: m/s of offshore wind the thickness was set at. MOST: no thicker than this times that
+export const PLUME = { NZ: 150, NA: 9, SHEETS: { high: 4, medium: 3, low: 3 }, END: 0.9, FROM: -2.6, TO: 2.6, TAIL: 5.5, USUAL: 5, MOST: 2.2 }; // FROM the lip's start and TO the landing, in units of the wave's clock, spray leaves the crest; until TAIL after the landing a low thin drift still blows off the top of the roll; the dust at the foot has taken over by then (src/veil.glsl.js). USUAL: m/s of offshore wind the thickness was set at. MOST: no thicker than this times that
 export const PLUME_VS = `#version 300 es
 ${SURFACE}
 ${NOISE}
@@ -25,7 +25,7 @@ precision highp float;in vec4 vA;in vec3 vD,vN;out vec4 o;uniform sampler2D uBil
 ${TONE}
 void main(){if(vA.w<.004)discard;float q=vA.z,m=texture(uBil,vec2(vA.x*.23+q*.03,vA.y*.07+.2)).a,n=texture(uBil,vec2(vA.x*.72+.35*m,vA.y*.10-q*.09+.6)).a; // banks, and wisps drawn out along the way the water flies
  float d=.45*m+.55*n,turn=abs(dot(normalize(vN),normalize(vD))),low=smoothstep(-.06,.12,vD.y/length(vD)),th=mix(.24,.55,q)+.16*smoothstep(.35,.9,q)+.05*low,thick=vA.w*smoothstep(.04,.75,turn)*(1.+1.6*low)*smoothstep(th,th+.20,d)*mix(1.9,.42,sqrt(q))*smoothstep(0.,.05,q)*pow(max(0.,1.-q*q*${f1(1 / PLUME.END ** 2)}),1.5); // it thins and tears with age: how much spray lies in the line of sight, so sheets add up as fog does. turn: a sheet seen on its edge fades, so none draws an outline; low: from below the crest it stands against the sky and is torn further
- float a=1.-exp(-thick);if(a<.004)discard;
+ float a=1.02*(1.-exp(-thick))-.02;if(a<=0.)discard; // what is too thin to see is not drawn: the dust at the foot is paid from that (src/veil.glsl.js)
  float back=pow(max(dot(normalize(vD),uSun),0.),4.);vec3 c=mix(uHor,uZen,.35)*.78+uSunCol*(.10+.16*q+.40*back+1.1*(d-.5));o=vec4(tone(max(c,.05))*a,a);}`;
 // The bank of a break with plume.dense (Mavericks): lower and closer than Nazare's, torn into streaks by the wind. A sheet seen on its edge fades there, so against the grey sky it has no rim. Near the eye, and looked down upon, it thins out: seen from inside or from behind it would be a grey pane.
 export const BANK_VS = `#version 300 es

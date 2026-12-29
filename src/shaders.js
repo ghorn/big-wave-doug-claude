@@ -398,7 +398,7 @@ ${SLAB_FACE} vec2 wk=vec2(0);float wfoam=0.;
  // ---- the bottom: light goes down to it and back up, and is lost exponentially along both ways. What the water itself sends back grows with the same path.
  vec3 bt=vec3(0),deep=vec3(1);float over=ss(CREST-4.,TIP,vS.x)*(1.-ss(CAVE,CAVE+5.,vS.x))*ss(-1.2,0.,vS.z)*(1.-ss(1.5,3.,vS.y)),see=(1.-over)*(1.-.75*up)*(1.-ss(.05,.32,vPos.y/uM.z))*(1.-ss(0.,400.,floorPast(floorMap(vPos.xz)))),depth=vPos.x<uDeepX&&vPos.y>-4.?1e3:vPos.y-floorBroad(floorMap(vPos.xz)).x; // seaward of uDeepX nothing of the bottom is seen (src/engine.js), so its map is not read. over: the lip has air under it. A face that stands above still water is dark glass: nobody sees the bottom through it
  if(IF_BED&&see>.02){vec3 K=uAbs+uM.x;float mv=sqrt(1.-(1.-V.y*V.y)*.5625),way=1./mv+1./sqrt(1.-(1.-uSun.y*uSun.y)*.5625);
-  if(K.g*depth*way<5.5){float lod=log2(max(length(gx.xz),length(gy.xz))+1e-4);vec2 q=vPos.xz-(V.xz*.75/mv-n.xz*.3)*max(depth,0.);vec4 g=floorRead(q,lod); // where the bent line of sight meets the bottom
+  if(K.g*depth*way<4.5){/* a hundredth of the light comes back up from there: less is no step of the screen */float lod=log2(max(length(gx.xz),length(gy.xz))+1e-4);vec2 q=vPos.xz-(V.xz*.75/mv-n.xz*.3)*max(depth,0.);vec4 g=floorRead(q,lod); // where the bent line of sight meets the bottom
    depth=max(vPos.y-g.x,.02);vec3 path=exp(-K*depth*way);float bow=(d2.b-.5)*2.+(d1.b-.5)*1.5+(d3.b-.5)*near3*2.8,play=1.+(.9*exp(-4.*bow*bow)+.5*exp(-20.*bow*bow)-.6)*.30*sunv*ss(0.,1.2,depth)*exp(-.22*depth-1.6*max(lod+3.,0.)); // a net of light where the ripples gather it, softer with depth
    bt=floorAlbedo(g,q,lod)*path*light*play*see;deep=1.-path*see;}}
  vec3 body=(uDeep*(.35+light)+uScat*light*(.07+.40*up*(1.-n.y*.6)))*deep;

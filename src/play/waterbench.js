@@ -38,6 +38,7 @@ export const PARTS = [
 const TILES = ['detail', 'foam', 'billow', 'ripple', 'relief'];
 export async function water(play, { signal, seconds = 26, onUpdate = () => {} } = {}) {
   const found = await ready(play.engine, places().filter(p => p.key === 'mavericks' || p.key === play.pick.place && !p.open), signal, onUpdate), B = await bench(play, signal), { e, gl, tick } = B, own = found.find(p => p.key === play.pick.place), list = [own, found.find(p => p !== own)].filter(Boolean), out = []; // his own wave, and Mavericks, the dearest
+  if (!list.length) { B.close(); throw new Error('No wave could be fetched. Is there a network?'); }
   const P = e.programs, tiny = {}, tiles = {}, made = {}, aniso = gl.getExtension('EXT_texture_filter_anisotropic'), par = gl.getExtension('KHR_parallel_shader_compile'); let kept = null;
   const slants = n => { if (!aniso) return; for (const k of TILES) if (e.tex[k]) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, e.tex[k]); gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, n); } };
   const back = () => { if (kept) { P.water = kept.water; P.rim = kept.rim; } Object.assign(e.tex, tiles); e.only = null; };

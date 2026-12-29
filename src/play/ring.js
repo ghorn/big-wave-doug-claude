@@ -2,8 +2,6 @@
 // No page in here, so all of it is tried alone: tests/play/ring.test.mjs. Drawn by after.js.
 import { speedText, lengthText, SPEEDS } from './meters.js'; import { degrees } from './turns.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export const APART = 22; // px between the red button that leaves and the small ones; to the big one it is the width of the screen
-const QUIT = (W, H) => Math.min(W, H) > 599 ? 84 : Math.min(W, H) < 340 ? 58 : 66;
 
 // Skip, the round button of the first seconds after a fall, before the ring is there: on the side of the same thumb, right above the place where Next wave will be, and never on it, not even with its edge. A thumb on its way to one does not find the other
 export const CLEAR = 24; // px between the two
@@ -13,11 +11,11 @@ export function skip({ W, H, at, edge, words = 0 }) {
   return { x: x - d / 2, y: top - CLEAR - d, w: d, h: d };
 }
 
-// at: { x, y, d } the thumb's place and its width, edge: { t, r, b, l } what stays free at the edges, words: height of what is told at the bottom, map: is there one, n: how many small buttons, slam: { w, h, y } the big word of the fall as it stood alone, or null, quit: is there a red button that leaves. All in px.
-// Returns { left: the thumb is on the left, flat: a phone on its side, big, map (or null), column: { x, y, w, h, step, cols }, quit (or null): the corner across from the big button, words: { x, y, w, h, tail: how much further the numbers under the text may reach, to the red button and to the big one }, title (or null): { x, y, w, h, k } where the big word goes when the rest comes, k times as large, room: the free middle [left, top, right, bottom] }
-export function ring({ W, H, at, edge, words = 0, map = true, n = 4, quit = false, slam = null }) {
-  const left = at.x < W / 2, a = left ? W - at.x : at.x, L = left ? edge.r : edge.l, R = left ? edge.l : edge.r, flat = W > H && H < 561, foot = base(W, H, edge, words), d = at.d, slab = Math.min(W, H) > 599, wide = slab ? 100 : 86; // worked out for a right thumb, mirrored at the end
-  const big = { x: clamp(a, d / 2 + 8, W - R - d / 2 + 6) - d / 2, y: clamp(at.y, d / 2, foot - d / 2 + 6) - d / 2, w: d, h: d }, side = W > H, q = QUIT(W, H), Q = quit ? { x: L, y: foot - q, w: q, h: q } : null; let M = null, low = foot - (quit ? q + APART : 0);
+// at: { x, y, d } the thumb's place and its width, edge: { t, r, b, l } what stays free at the edges, words: height of what is told at the bottom, map: is there one, column: { w, h } of the small buttons as they are (kit.css), slam: { w, h, y } the big word of the fall as it stood alone, or null. All in px.
+// Returns { left: the thumb is on the left, flat: a phone on its side, big, map (or null), column: { x, y, w, h } across from the big button, mini: the smallest phone on its side, words: { x, y, w, h }, title (or null): { x, y, w, h, k } where the big word goes when the rest comes, k times as large, room: the free middle [left, top, right, bottom] }
+export function ring({ W, H, at, edge, words = 0, map = true, column: C = { w: 170, h: 320 }, slam = null }) {
+  const left = at.x < W / 2, a = left ? W - at.x : at.x, L = left ? edge.r : edge.l, R = left ? edge.l : edge.r, flat = W > H && H < 561, foot = base(W, H, edge, words), d = at.d, slab = Math.min(W, H) > 599, mini = flat && W < 700; // worked out for a right thumb, mirrored at the end
+  const big = { x: clamp(a, d / 2 + 8, W - R - d / 2 + 6) - d / 2, y: clamp(at.y, d / 2, foot - d / 2 + 6) - d / 2, w: d, h: d }, side = W > H, col = { x: L, y: foot - C.h, w: C.w, h: C.h }; let M = null;
   const small = slam ? Math.min(0.62, (slab ? 0.11 : flat ? 0.17 : 0.09) * H / slam.h) : 0, top = edge.t + (slam && !side ? slam.h * small + 8 : 0); // on its side a phone has the word beside the small buttons, not above them
   // The map is a card about as wide as high, on the side of the thumb: right above the button, on an upright tablet below it. Where he is stays free: on an upright phone that is the picture above the middle.
   if (map) {
@@ -25,28 +23,12 @@ export function ring({ W, H, at, edge, words = 0, map = true, n = 4, quit = fals
     if (!side && under >= 150) { const k = Math.min(under, 260); M = card(W - R - 1.3 * k, foot - k, 1.3 * k, k); }
     else if (h >= 96) M = card(W - R - 1.3 * h, big.y - 12 - h, 1.3 * h, h);
     else if (flat) { const k = clamp(0.34 * H, 88, 130); M = card(big.x - 14 - 1.2 * k, foot - k, 1.2 * k, k); } // too low for it above: beside the button
-    else { const w = Math.min(big.x - 14 - L, 180), k = clamp(0.75 * w, 88, 136); M = card(L, low - k + (quit ? 6 : 0), w, k); low = M.y - 14; } // too narrow: in the corner across, below the small buttons
+    if (M && (M.x < col.x + C.w + 6 && M.y + M.h > col.y || mini && M.x - 8 - (col.x + C.w + 14) < 150)) M = null; // no room beside the small buttons and the words: no map
   }
-  const pair = Math.ceil(n / 2), two = () => !side && L + 2 * wide > big.x - 8 ? Math.min(low, big.y - 8) : low; // two columns reach over to the big button of a small upright phone: they end above it
-  if (M && low < foot - (quit ? q + APART : 0) && two() - top - 10 < 48 * pair) { M = null; low = foot - (quit ? q + APART : 0); } // the smallest: no room for map and buttons
-  const cols = (low - top - 10) / n < 48 ? 2 : 1, rows = Math.ceil(n / cols); if (cols === 2) low = two(); const free = low - top - 10, step = clamp(free / rows, 48, H > 700 ? 74 : side || H > 600 ? 66 : 52), column = { x: L > 20 ? L : L - 12, y: low - rows * step, w: cols * wide, h: rows * step, step, cols };
-  const beside = M && M.y > big.y, mini = flat && W < 700, from = Math.max(column.x + column.w, quit ? L + q : 0) + 14, to = Math.min(big.x, M && (beside || mini) ? M.x : W) - (mini ? 8 : 14), half = Math.min(W / 2 - from, to - W / 2, 380), T = !side ? { x: L, w: W - L - R } : half >= 230 ? { x: W / 2 - half, w: 2 * half } : { x: from, w: Math.min(to - from, 760) }; T.h = words; T.y = H - edge.b - words; T.tail = mini && quit ? [Math.max(0, from - L - q - 12), Math.max(0, big.x - 10 - to)] : [0, 0]; // in the middle of the picture if that leaves enough, else in the middle of what is free
-  let N = null; if (slam) { const l = side ? column.x + column.w + 10 : L, r = side ? Math.min(W - R, M && !beside ? M.x - 10 : W) : W - R, k = Math.min(small, (r - l) / slam.w), w = slam.w * k; N = { x: clamp(W / 2 - w / 2, l, r - w), y: edge.t, w, h: slam.h * k, k }; }
-  const high = N ? N.y + N.h : edge.t, room = side ? [column.x + column.w, high, Math.min(big.x, M ? M.x : W), T.y - 8] : [0, high, W, Math.min(big.y, M ? M.y : foot)], turn = r => r && left ? { ...r, x: W - r.x - r.w } : r;
-  return { left, flat, big: turn(big), map: turn(M), column: turn(column), quit: turn(Q), words: turn(T), title: turn(N), room: left ? [W - room[2], room[1], W - room[0], room[3]] : room };
-}
-
-// The same round a ride that stands still. Its instruments stay where they are, at the top, so everything here is below them: the big button under the thumb, the red one that leaves in the lower corner across, the small ones above that, speed and switches as a bar at the lower edge. No pads then: their corners are free.
-// tops: how far down the instruments reach on the left and on the right, bar: how high the bar turned out (0: not known yet, then only its place and width count), n: how many small buttons
-// Returns { left, big, quit, bar: { x, y, w }, column: { x, y, w, h, step, cols }, word: where Paused stands }
-export function halted({ W, H, at, edge, tops = [0, 0], bar = 0, n = 8 }) {
-  const left = at.x < W / 2, a = left ? W - at.x : at.x, L = left ? edge.r : edge.l, R = left ? edge.l : edge.r, slab = Math.min(W, H) > 599, up = W < H && !slab, q = QUIT(W, H), foot = H - edge.b, d = up && H < 620 ? Math.min(at.d, 104) : at.d, top = left ? tops[1] : tops[0], put = (x, y, w, h) => ({ x, y, w, h });
-  const base = up ? foot - bar - 10 : foot, big = put(clamp(a, d / 2 + 8, W - R - d / 2 + 6) - d / 2, clamp(at.y, d / 2, (up ? base : foot + 6) - d / 2) - d / 2, d, d), Q = put(L, base - q, q, q); // on an upright phone the bar takes the whole edge and both stand above it
-  const from = up ? L : L + q + APART, to = up || slab ? W - R : big.x - 12, B = put(from, foot - bar, to - from, bar); let C;
-  if (up) { const w = Math.min(96, (W - L - R) / 4), step = clamp((big.y - 8 - top - 8) / 2, 48, 64); C = { ...put(L, big.y - 8 - 2 * step, 4 * w, 2 * step), step, cols: 4 }; } // two rows right across, above both
-  else { const low = Q.y - (slab ? 34 : H < 340 ? 6 : 12), free = low - top - 10, cols = slab ? free / n >= 62 ? 1 : 2 : 4, rows = Math.ceil(n / cols), step = clamp(free / rows, slab ? 58 : 44, slab ? 78 : 64), w = slab ? 88 : 76; C = { ...put(slab ? L - 2 : L - 6, low - rows * step, cols * w, rows * step), step, cols }; }
-  const word = up ? put(Q.x + q, Q.y, big.x - Q.x - q, q) : put(big.x, big.y - 30, d, 24), turn = r => left ? { ...r, x: W - r.x - r.w } : r;
-  return { left, big: turn(big), quit: turn(Q), bar: turn(B), column: turn(C), word: turn(word) };
+  const beside = M && M.y > big.y, from = col.x + C.w + 14, to = Math.min(big.x, M && (beside || mini) ? M.x : W) - (mini ? 8 : 14), half = Math.min(W / 2 - from, to - W / 2, 380), T = !side ? { x: L, w: W - L - R } : half >= 230 ? { x: W / 2 - half, w: 2 * half } : { x: from, w: Math.min(to - from, 760) }; T.h = words; T.y = H - edge.b - words; // in the middle of the picture if that leaves enough, else in the middle of what is free
+  let N = null; if (slam) { const l = side ? col.x + C.w + 10 : L, r = side ? Math.min(W - R, M && !beside ? M.x - 10 : W) : W - R, k = Math.min(small, (r - l) / slam.w), w = slam.w * k; N = { x: clamp(W / 2 - w / 2, l, r - w), y: edge.t, w, h: slam.h * k, k }; }
+  const high = N ? N.y + N.h : edge.t, room = side ? [col.x + C.w, high, Math.min(big.x, M ? M.x : W), T.y - 8] : [0, high, W, Math.min(big.y, M ? M.y : foot)], turn = r => r && left ? { ...r, x: W - r.x - r.w } : r;
+  return { left, flat, mini, big: turn(big), map: turn(M), column: turn(col), words: turn(T), title: turn(N), room: left ? [W - room[2], room[1], W - room[0], room[3]] : room };
 }
 
 // The few numbers of a ride, FEW at most: those worth telling of this one, a record before everything. [{ value, name, best: a record of all days, or his longest or farthest here, fresh: the best of today }]

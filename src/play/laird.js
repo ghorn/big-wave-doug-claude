@@ -4,7 +4,7 @@ import { MOODS, Shape, skin, thin, clip, lines, gradient, pack, clamp, ss, qaxis
 import { RIG, J, HC, h, EYE, EYE_R, PAINT, MAT, limbs, smin, shortsField, inShorts, faceOf, merge, hem, tube, box, tips, seeded, curl, watch, HCG, EYEG } from './doug.js';
 const M = { ...MAT, band: 10, rubber: 11 };
 // He stands like a man on his own quarterdeck: chest out, head high, arms wide, slow. Calm is proud and amused.
-export const way = { tall: 0.45, back: 0.13, out: 0.075, high: 0.03, fwd: 0.03, knees: 0.38, low: 0.025, lie: 0.095, pace: 0.6, chin: 0.09 };
+export const way = { deep: 0.85, quick: 0.6, tall: 0.45, back: 0.13, out: 0.075, high: 0.03, fwd: 0.03, knees: 0.38, low: 0.025, lie: 0.095, pace: 0.6, chin: 0.09 };
 export const moods = { calm: { ...MOODS.calm, in: 0.30, out: 0.15, smile: 0.62, lid: 0.34 } };
 // ---------- body: barrel chest, a belly that goes before him, heavy shoulders
 const trunk = (s, k = 0) => s.group([0, 1.2, 0.05], 0.56).ball([-0.016, 1.300, 0], [0.142 + k, 0.215, 0.192 + k], 0.05).cone([-0.03, 1.400, 0], [-0.016, 1.412, 0.158], 0.092 + k, 0.074 + k, 0.06)

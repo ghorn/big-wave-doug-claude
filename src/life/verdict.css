@@ -9,4 +9,7 @@
 .verdict.on .word { animation: verdict-slam .16s cubic-bezier(.2, .8, .3, 1) both; } .verdict.on::before { animation: verdict-line .3s both; } .verdict.on p { animation: verdict-line .2s .35s both; } @keyframes verdict-line { from { opacity: 0; } } @keyframes verdict-slam { from { opacity: 0; transform: scale(1.35); } }
 @media (orientation: landscape) and (max-height: 560px) { .verdict { padding-top: calc(env(safe-area-inset-top) + 12vh); } .verdict .word { --high: calc(24vh + (var(--rows, 1) - 1) * 14vh); max-width: 56vw; } .verdict .one { display: block; } .verdict .two { display: none; } }
 @media (min-width: 700px) { .verdict .one { display: block; } .verdict .two { display: none; } }
+/* A small phone held upright: once the ring stands, the word gives way to the column of buttons and stays on the free side of it. */
+@media (orientation: portrait) { .verdict .word { transition: width .25s ease-out, margin .25s ease-out; } body:has(.after.tight[data-state=card]) .verdict .word { width: min(calc(100vw - 98px), calc(var(--high) * var(--shape, 4))); margin-inline: 88px 10px; } body:has(.after.tight.west[data-state=card]) .verdict .word { margin-inline: 10px 88px; } }
+@media (prefers-reduced-motion: reduce) { .verdict .word { transition: none !important; } }
 @media (prefers-reduced-motion: reduce) { .verdict.on :is(.word, p), .verdict.on::before { animation: none; } }

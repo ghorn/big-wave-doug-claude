@@ -52,7 +52,7 @@
   <div class="first"><div class="tiles"><button id="again" type="button" data-ico="again"><span id="againSay">Restart</span></button><button id="toHome" type="button" data-ico="change"><span>Change ride</span></button><button id="pauseFilm" type="button" data-ico="film"><span>Replay</span></button><button id="howTo" type="button" data-ico="help"><span>How to play</span></button></div>
   <div class="pace"><span>Speed</span><div class="seg small" role="group" aria-label="Speed of the game"></div></div></div>
   <div class="second"><div id="ins-row" role="group" aria-label="Instruments"></div><div class="slots"><div id="slot-arrows"></div></div></div>
-  <div class="dock"><button id="optPause" type="button" data-ico="options"><span>Options</span></button><button class="sound" type="button"><span class="say"></span></button><button id="pauseLab" type="button" data-ico="lab"><span>Wave Lab</span></button><button id="quit" type="button" data-ico="quit"><span>Quit</span></button></div>
+  <div class="dock"><button id="quit" type="button" data-ico="quit"><span>Quit</span></button><button id="optPause" type="button" data-ico="options"><span>Options</span></button><button class="sound" type="button"><span class="say"></span></button><button id="pauseLab" type="button" data-ico="lab"><span>Wave Lab</span></button></div>
   <button id="resume" class="btn go" type="button">Resume</button>
 </section>
 <section id="options" class="sheet" role="dialog" aria-label="Options">
@@ -60,6 +60,7 @@
   <div class="groups"><div class="cols">
     <section class="group"><h3>Steering</h3><div id="schemes" role="group" aria-label="Way to steer"></div><ul id="teach"></ul><button id="swap" class="tog" type="button"><span></span></button><button id="rise" class="tog" type="button"><span>Thumb up climbs<small>Off: thumb down climbs, like a plane</small></span></button><button id="gas" class="tog" type="button"><span>Thumb up pulls more<small>Off: thumb up eases the wing</small></span></button><div id="slot-controls"></div></section>
     <section class="group"><h3>Help with balance</h3><div id="assists" class="seg small" role="group" aria-label="How much he balances by himself"></div><p id="assistLine"></p><button id="hints" class="tog" type="button"><span>Hints during the ride</span></button></section>
+    <section class="group" id="bodyGroup"><h3>Rider on a surfboard</h3><div id="bodies" class="seg small" role="group" aria-label="How the rider is modelled"></div><p class="quiet" id="bodyLine"></p></section>
     <section class="group"><h3>Speed and sound</h3><div class="pace"><div class="seg small" role="group" aria-label="Speed of the game"></div></div><button class="tog sound" type="button"><span class="say"></span></button><p class="quiet">Nothing to hear? Silent mode on the phone turns the game off too.</p></section>
     <section class="group" id="gearGroup"><h3>Gear</h3><button id="gearOpt" class="line more" type="button"><span>Change the gear</span></button></section>
     <section class="group"><h3>Picture</h3><button id="gfx" class="line more" type="button"><span>Graphics</span></button><button id="insOpt" class="line more" type="button"><span>Instruments and units</span></button></section>

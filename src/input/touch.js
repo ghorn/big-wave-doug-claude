@@ -1,6 +1,6 @@
 // Fingers, keys and sticks to two thumbs: { on, x, y } each, x right, y up, -1..1. Nothing here is smoothed while a finger is down.
 import { clamp } from './intent.js';
-export const TRAVEL = 72, DEAD = 0.04, LIFT = 0.15, PALM = 160, REACH = 44, RIM = 10, GAP = 12, STROKE = 0.17, HALF = 0.5; // px from the middle of a pad for full (12 mm on an iPhone), dead zone, seconds to ease in and out, px across that is no thumb, px beside a pad that still count, px kept free at the screen's edge and between two pads, seconds a key's thumb takes from the middle to the outline, how far it goes with Shift
+export const TRAVEL = 72, DEAD = 0.04, LIFT = 0.15, PALM = 160, REACH = 44, RIM = 10, GAP = 12, STROKE = 0.17, HALF = 0.5, FAR = 0.7, LAST = 0.25; // px from the middle of a pad for full (12 mm on an iPhone), dead zone, seconds to ease in and out, px across that is no thumb, px beside a pad that still count, px kept free at the screen's edge and between two pads, seconds a key's thumb takes from the middle to the outline, how far it goes with Shift; how far a key goes at that pace where the thumb asks for a turn, about half of all he can ask, and the seconds for the rest
 export const curve = d => { const a = Math.abs(d); if (!(a > DEAD)) return 0; const u = Math.min(1, (a - DEAD) / (1 - DEAD)); return Math.sign(d) * (0.35 * u + 0.65 * u * u * u); };
 export const uncurve = p => { const a = Math.min(1, Math.abs(p)); if (!a) return 0; let u = a; for (let i = 0; i < 30; i++) u -= (0.35 * u + 0.65 * u ** 3 - a) / (0.35 + 1.95 * u * u); return Math.sign(p) * (DEAD + u * (1 - DEAD)); }; // the drag that gives p
 
@@ -9,7 +9,7 @@ export const TABLET = 600, big = (w, h) => Math.min(w, h) >= TABLET, IN = 118; /
 
 // Where the pads are: { x, y, r } each, left first, null for one that is not there. Fixed: they depend on the screen and on how many thumbs there are, on nothing else. r is both the reach of the thumb and half the outline's width.
 export function places({ w, h, left = 0, right = 0, top = 0, bottom = 0 }, one = false, travel = TRAVEL, west = false) { const slab = big(w, h); if (slab) travel *= 1.12; // west: a single pad lies at the left, for the left thumb
-  const wide = w - left - right, high = h - top - bottom, tall = h > w, r = Math.max(24, Math.min(travel, (wide - 2 * RIM - GAP) / 4, (high - 2 * RIM) / 2)), low = r + RIM, y = h - bottom - (slab ? Math.min(330, Math.max(230, high * 0.3)) : tall ? Math.max(low, Math.min(150, high * 0.25 - 60)) : Math.max(low, Math.min(110, high * 0.28))), in_ = slab ? Math.max(low, IN) : tall ? Math.max(low, wide * 0.25) : Math.max(low, Math.min(130, wide * 0.17));
+  const wide = w - left - right, high = h - top - bottom, tall = h > w, r = Math.max(24, Math.min(travel, (wide - 2 * RIM - GAP) / 4, (high - 2 * RIM) / 2)), low = r + RIM, y = h - bottom - (slab ? Math.min(330, Math.max(230, high * 0.3)) : tall ? Math.max(low, Math.min(150, high * 0.25 - 60)) : one ? low : Math.max(low, Math.min(110, high * 0.28))), in_ = slab ? Math.max(low, IN) : tall ? Math.max(low, wide * 0.25) : one ? Math.max(low, 112 - (west ? left : right)) : Math.max(low, Math.min(130, wide * 0.17)); // a phone on its side with one pad: right in the corner, 112 px (18 mm) from the edge of the glass where the thumb bends, so that it lies over as little of the wave as can be
   const side = tall && !slab ? Math.max(low, wide * 0.32) : in_; return one ? [{ x: west ? left + side : w - right - side, y, r }, null] : [{ x: left + in_, y, r }, { x: w - right - in_, y, r }];
 }
 
@@ -24,7 +24,7 @@ class Thumb {
 
 export class Thumbs {
   // size() -> { w, h, left, right, top, bottom } the screen and its safe areas; one: there is a single pad
-  constructor(size) { this.size = size; this.a = [new Thumb(), new Thumb()]; this.queue = []; this.down = new Set(); this.travel = TRAVEL; this.one = false; this.west = false; this.held = false; this.bail = false; this.lastTap = -1e9; this.t = 0; this.keys = new Set(); this.by = ''; /* what he plays with: 'keys' or 'touch' */ this.button = false; this.key = [[0, 0], [0, 0]]; this.pad = [[0, 0], [0, 0]]; this.out = [{ on: false, x: 0, y: 0 }, { on: false, x: 0, y: 0 }]; this.missed = -1e9; this.log = { touches: 0, beside: 0, cancelled: 0, palms: 0, extra: 0, samples: 0 }; }
+  constructor(size) { this.size = size; this.a = [new Thumb(), new Thumb()]; this.queue = []; this.down = new Set(); this.travel = TRAVEL; this.one = false; this.west = false; this.soft = false; /* a key held for a turn comes to the whole of it more slowly */ this.held = false; this.bail = false; this.lastTap = -1e9; this.t = 0; this.keys = new Set(); this.by = ''; /* what he plays with: 'keys' or 'touch' */ this.button = false; this.key = [[0, 0], [0, 0]]; this.pad = [[0, 0], [0, 0]]; this.out = [{ on: false, x: 0, y: 0 }, { on: false, x: 0, y: 0 }]; this.missed = -1e9; this.log = { touches: 0, beside: 0, cancelled: 0, palms: 0, extra: 0, samples: 0 }; }
   get half() { return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'); }
   places() { return places(this.size(), this.one, this.travel, this.west); }
   // type: down, move, up, cancel. Samples wait here until the ride's clock reaches them, so two samples in one frame reach two different steps.
@@ -54,7 +54,7 @@ export class Thumbs {
     for (let i = 0; i < 2; i++) { const a = this.a[i], o = this.out[i], k = this.key[i], K = this.keys, P = this.pad[i]; a.now(t);
       const on = i || this.one ? KEYS[1] : [], more = i ? [] : KEYS[0], hit = n => (K.has(on[n]) || K.has(more[n])) ? 1 : 0, to = [hit(1) - hit(0), hit(2) - hit(3)];
       // Keys move a thumb of their own over the pad, at the pace of a real one, inside the circle; its place goes through the same curve as a finger's. So a short tap gives less than a long one.
-      if (a.on) to[0] = to[1] = 0; const far = Math.hypot(...to), full = (this.half ? HALF : 1) / Math.max(1, far), dx = to[0] * full - k[0], dy = to[1] * full - k[1], d = Math.hypot(dx, dy), go = d ? Math.min(1, dt / STROKE / d) : 0; k[0] += dx * go; k[1] += dy * go;
+      if (a.on) to[0] = to[1] = 0; const far = Math.hypot(...to), full = (this.half ? HALF : 1) / Math.max(1, far), dx = to[0] * full - k[0], dy = to[1] * full - k[1], d = Math.hypot(dx, dy), go = d ? Math.min(1, dt / STROKE / d) : 0, x0 = k[0]; k[0] += dx * go; if (this.soft && to[0] && k[0] * to[0] > FAR && k[0] * to[0] > x0 * to[0]) k[0] = to[0] * Math.min(Math.abs(to[0] * full), Math.max(FAR, x0 * to[0]) + dt * (1 - FAR) / LAST); k[1] += dy * go;
       if (this.one && i) { o.on = false; o.x = o.y = 0; k[0] = k[1] = 0; continue; }
       o.x = clamp(a.x + curve(k[0]) + P[0]); o.y = clamp(a.y + curve(k[1]) + P[1]); o.on = a.on || !!(to[0] || to[1] || P[0] || P[1]); }
     this.tapped = this.a.some(a => a.on && a.tap); this.pressed = this.keys.has('Space') || this.keys.has('Enter') || this.button; this.held = this.tapped || this.pressed; return this.out;

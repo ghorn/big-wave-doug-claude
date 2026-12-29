@@ -1,0 +1,58 @@
+// Rider C: a body with weight in it. Trunk with head and thighs is one rigid body, the arms are a second one that he can swing against it, and two feet press on the deck.
+// Everything passes between him and the board as a force at one point under his feet and a twist of his soles, with the opposite on the board; the books of momentum close (tools/limbs.mjs book). Nothing sets lean, heading or speed.
+// He moves by muscles alone: where his feet press (ux, uz: pressure point, m), how the push passes his centre of mass (Hr, Hp: moments on him, N m), the twist of his feet (Hy), and his arms (Ar, Ay).
+// What to do with them: src/ride/mind.js. Sources and limits: docs/LIMBS.md.
+import { G, clamp, mix, smooth, dot, len, cross, set, copy, add, unit, matrix, toWorld, toBody, turn, solve } from './math.js';
+export const NX = 31, NU = 7, UX = 24; // sizes of what he feels and does; from UX on the feelings are his own muscles, which lag behind what he wants
+//               0 height 1 its rate 2 pitch 3 its rate 4 lean forward 5 rate 6 leg 7 rate 8 trunk forward 9 rate | 10 lean right 11 rate 12 roll 13 rate 14 slip 15 turning 16 trunk right 17 rate 18 trunk turned right 19 rate 20 arms right 21 rate 22 arms turned 23 rate | 24 ux 25 uz 26 Hr 27 Hp 28 Hy 29 Ar 30 Ay
+export const ODD = Uint8Array.from({ length: NX }, (_, i) => +(i >= 10 && i < 24 || i === 25 || i === 26 || i >= 28)), ODDU = Uint8Array.from([0, 1, 1, 0, 1, 1, 1]); // what changes sign in the mirror
+// Masses from de Leva 1996 (men): 80 kg, 1.8 m, knees bent, feet 0.76 m apart. Moments of inertia of trunk, head and thighs with the arms' mass at the shoulders, about his centre of mass: board axes, along, up, across; and of both arms about the shoulders, half stretched out [A for the pose].
+export const BODY = { trunk: [7.2, 1.3, 8.5], arms: [0.7, 1.5, 1.5], swing: [1.0, 1.0, 1.0] /* rad his arms can go */, shoulder: [80, 100, 100] /* N m, both */ };
+export const MUSCLE = { lag: 0.04 /* s from nerve to force [R] */, moment: [160, 160] /* N m his hips give across and along [R: 200 and more a leg] */, twist: 90 /* N m between two feet, before friction says less */, ankle: [400, 12, 700, 40] /* N m per rad and per rad/s, across the board (ankles: about two thirds of m g l, Casadio 2005, Loram & Lakie 2002) and along it (one leg against the other: spring of the legs times half his stance squared): tendons and tensed muscles answer without any delay, so the board follows his legs */, grip: 0.9 /* friction, waxed deck */, apart: 0.38 /* m, half his stance */ };
+const STRAP = { pull: 200 /* N one foot can lift a strap with [A] */, wide: 0.1 /* m from strap to the edge of the sole */ };
+const STIFF = 1, DAMP = 0.3, HOLD = 0.5; // legs: springs of 1 Hz; damping against the board and against the mean sea
+const strength = l => 1.1 * (l < 0.69 ? mix(2, 2.26, clamp((l - 0.54) / 0.15, 0, 1)) : mix(2.26, 2.9, (l - 0.69) / 0.13)); // most push of both legs in weights, as in rider.js
+const tilt = (v, a) => Math.atan2(dot(v, a), v[1]), v3 = () => [0, 0, 0];
+export class Limbs {
+  constructor(k) { this.k = k; const s = k.r.mass / 80 * (k.r.height / 1.8) ** 2; this.I = BODY.trunk.map(v => v * s); this.J = BODY.arms.map(v => v * s); this.q = [0, 0, 0, 1]; this.R = new Array(9).fill(0); this.L = v3(); this.La = v3(); this.w = v3(); this.wa = v3(); this.a = v3(); this.x = new Float64Array(NX); this.u = new Float64Array(NU); this.act = new Float64Array(NU); this.on = false; this.heave = 1; this.t = { e: v3(), P: v3(), F: v3(), M: v3(), a: v3(), b: v3(), c: v3(), d: v3(), g: new Float64Array(6), row: new Float64Array(6) }; this.book = null; this.rest = [0, 0]; this.bent = [0, 0, 0, 0]; }
+  // On his feet: trunk over the board, turning with it, arms at rest
+  begin(lean = 0, fore = 0) { const { k, q } = this, f = k.T.f, h = Math.atan2(k.R[6], k.R[0]); q[0] = q[1] = q[2] = 0; q[3] = 1; turn(q, [0, -h, 0]); turn(q, [0, 0, -fore]); turn(q, [lean, 0, 0]); matrix(q, this.R); toWorld(k.R, k.W, this.w); this.w[0] = this.w[2] = 0; copy(this.wa, this.w); this.a.fill(0); this.act.fill(0); this.u.fill(0); this.act[0] = this.u[0] = k.u[0]; this.act[1] = this.u[1] = k.u[1]; this.spin(); this.on = true; this.heave = 1; const o = this.bend(); this.rest[0] = o[0]; this.rest[1] = o[2]; }
+  spin() { const b = this.t.a; toBody(this.R, this.w, b); for (let i = 0; i < 3; i++) b[i] *= this.I[i]; toWorld(this.R, b, this.L); toBody(this.R, this.wa, b); for (let i = 0; i < 3; i++) b[i] *= this.J[i]; toWorld(this.R, b, this.La); } // momentum from spin
+  rates() { const b = this.t.a; toBody(this.R, this.L, b); for (let i = 0; i < 3; i++) b[i] /= this.I[i]; toWorld(this.R, b, this.w); toBody(this.R, this.La, b); for (let i = 0; i < 3; i++) b[i] /= this.J[i]; toWorld(this.R, b, this.wa); } // and back
+  // What he feels, after feel() of rider.js: all against the pose that would carry the present outside forces standing still
+  sense() {
+    const { k, x, R, a, w, wa, act } = this, { long, lat, T } = k, f = T.f, l = T.l, u = this.t.b; for (let i = 0; i < 8; i++) x[i] = long[i]; for (let i = 0; i < 6; i++) x[10 + i] = lat[i]; set(u, R[1], R[4], R[7]); const F = k.feltF, fore = Math.atan2(-F[0] * f[0] - F[2] * f[2], k.mr * G - F[1]); x[8] = tilt(u, f) - fore; x[9] = -dot(w, l); x[16] = tilt(u, l) - k.lean0; x[17] = dot(w, f);
+    x[18] = this.turned(); x[19] = -w[1]; x[20] = a[0]; x[21] = dot(wa, f) - dot(w, f); x[22] = a[1]; x[23] = w[1] - wa[1]; for (let i = 0; i < NU; i++) x[UX + i] = act[i]; return x;
+  }
+  // How far the board is turned against his legs, across and along, and how fast
+  bend() { const { k, bent: o } = this, { R, T, long, lat } = k, n = this.t.a; set(n, R[1], R[4], R[7]); o[0] = tilt(n, T.l) - k.lean0 - lat[0]; o[1] = k.wb[0] - lat[1]; o[2] = -tilt(n, T.f) + long[4] + Math.atan2(-k.feltF[0] * T.f[0] - k.feltF[2] * T.f[2], k.mr * G - k.feltF[1]); o[3] = R[4] * k.wb[2] - R[5] * k.wb[1] + long[5]; return o; }
+  // Straps let a foot pull as well as push: the same as pressing beyond the foot, the further the less weight is on it
+  room(N) { const s = this.k.gear.straps, o = this.t.r ??= [0, 0]; o[0] = s ? STRAP.pull * Math.abs(s[0] - s[1]) / Math.max(150, N) : 0; o[1] = s ? STRAP.pull * STRAP.wide / Math.max(150, N) : 0; return o; }
+  turned() { const { R } = this, h = Math.atan2(R[6], R[0]) - this.k.headingNow(); return Math.atan2(Math.sin(h), Math.cos(h)); } // trunk against board, right
+  // One sub-step: muscles follow, force and twist on him and the opposite on the board, solved with the damping of his legs. The board's matrix is factored in k.A, its right side is in k.b. Returns the push of the legs.
+  press() {
+    const { k, act, u, I, J, L, La, a } = this, { T, R, X, Xr, V, Vr, mr, h, r, A, b } = k, { e, P, F, M, g, row } = this.t, lag = 1 - Math.exp(-h / MUSCLE.lag), side = k.side, feet = k.footX() + k.shift; for (let i = 0; i < NU; i++) act[i] += (u[i] - act[i]) * lag;
+    // The pressure point: where he wants it, moved by the stiffness of his ankles as the board turns under him, and never off his soles
+    const f = T.f, l = T.l, N0 = Math.max(150, k.lastN), [Kr, Cr, Kp, Cp] = MUSCLE.ankle, rest = this.rest, bend = this.bend(), [fx, fz] = this.room(N0);
+    const uz = clamp(act[1] - (Kr * (bend[0] - rest[0]) + Cr * bend[1]) / N0, -side - fz, side + fz), ux = clamp(act[0] - k.shift + (Kp * (bend[2] - rest[1]) + Cp * bend[3]) / N0, -k.reach - fx, k.reach + fx) + k.shift; k.u[0] = ux; k.u[1] = uz;
+    set(P, k.footX() + ux, k.deck, uz); const Pw = toWorld(R, P, this.t.a); add(Pw, X, 1); for (let i = 0; i < 3; i++) e[i] = Xr[i] - Pw[i]; const lp = len(e); for (let i = 0; i < 3; i++) e[i] /= lp;
+    const Q = toWorld(R, [feet, k.deck, 0], this.t.b); for (let i = 0; i < 3; i++) Q[i] += X[i]; const leg = Math.hypot(Xr[0] - Q[0], Xr[1] - Q[1], Xr[2] - Q[2]);
+    // Moments he makes about his own centre of mass; the part square to the push needs a push sideways, the part along it is a twist of his soles
+    const H = this.t.c; for (let i = 0; i < 3; i++) H[i] = f[i] * act[2] - l[i] * act[3]; H[1] -= clamp(act[4], -MUSCLE.twist, MUSCLE.twist); let tw = dot(H, e); const side1 = cross(e, H, this.t.d); for (let i = 0; i < 3; i++) side1[i] /= lp;
+    // Push along the legs: spring, brace against the turn, damping against the board (after this step) and against the mean sea
+    const wn = 2 * Math.PI * STIFF, C = 2 * DAMP * mr * wn, Cb = 2 * HOLD * mr * wn, load = Math.max(0, k.lastN), fresh = smooth(0, 0.15, k.reserve / r.reserve), top = Math.min(r.push, strength(leg / r.height * 1.8)) * mix(0.5, 1, fresh) * mr * G;
+    const eb = toBody(R, e, this.t.b), sb = toBody(R, side1, M); row[0] = eb[0]; row[1] = eb[1]; row[2] = eb[2]; row[3] = P[1] * eb[2] - P[2] * eb[1]; row[4] = P[2] * eb[0] - P[0] * eb[2]; row[5] = P[0] * eb[1] - P[1] * eb[0]; g.set(row); solve(A, 6, g);
+    const o = T.feet; o.fill(0); k.feetForce(P, sb, -1); for (let i = 0; i < 3; i++) o[3 + i] -= tw * eb[i]; const y = this.t.f6 ??= new Float64Array(6); for (let i = 0; i < 6; i++) y[i] = b[i] + h * o[i]; solve(A, 6, y);
+    let vb = 0, give = 1 / mr; for (let i = 0; i < 6; i++) { vb += row[i] * ((i < 3 ? k.vb[i] : k.wb[i - 3]) + y[i]); give += row[i] * g[i]; } const vr = dot(Vr, e) + h * (dot(T.Fo, e) / mr - G * e[1]), part = vr - vb, sea = vr - V[0] * e[0] - V[2] * e[2] - k.sea.v * e[1] - (k.ellRate || 0);
+    this.heave += ((k.holdG || 1) - this.heave) * (1 - Math.exp(-h / 0.1)); let N = (mr * (k.brace || 0) + mr * wn * wn * (k.ell - leg) + mr * G * Math.max(0, e[1]) * this.heave - C * part - Cb * sea) / (1 + h * C * give + h * Cb / mr); N = clamp(N, 0, top); if (leg > r.most + 0.05) N = 0;
+    for (let i = 0; i < 3; i++) F[i] = N * e[i] + (N > 0 ? side1[i] : 0); if (!(N > 0)) tw = 0;
+    { const fb = toBody(R, F, M), down = Math.max(0, fb[1]), want = Math.hypot(fb[0], fb[2]) + Math.abs(tw) / MUSCLE.apart, have = MUSCLE.grip * down + (k.gear.straps ? STRAP.pull : 0), z = k.slide; if (fb[1] < 0 && !k.gear.straps) { F.fill(0); tw = 0; N = 0; } else if (want > have) { const c = have / want; z[0] += (want - have) / mr * h; z[1] += z[0] * h; fb[0] *= c; fb[2] *= c; tw *= c; toWorld(R, fb, F); } else { z[0] = 0; z[1] *= 1 - 2 * h; } k.shear = down > 1 ? want / down : 0; }
+    // The board's side: the same force and twist, turned round
+    const fb = toBody(R, F, this.t.d); o.fill(0); k.feetForce(P, fb, -1); for (let i = 0; i < 3; i++) o[3 + i] -= tw * eb[i]; for (let i = 0; i < 6; i++) b[i] += h * o[i]; solve(A, 6, b); copy(T.R, F);
+    // His side: moment of the force about his centre of mass, and the twist; the arms take their turn from the trunk
+    cross(e, F, M); for (let i = 0; i < 3; i++) M[i] = -lp * M[i] + tw * e[i] + T.Mo[i]; const Tb = this.t.c; Tb[0] = act[5]; Tb[1] = -act[6]; Tb[2] = 0; const D = this.t.b; toBody(this.R, this.w, D); { const W = toBody(this.R, this.wa, this.t.a); for (let i = 0; i < 3; i++) { const v = W[i] - D[i], q = i === 1 ? -a[1] : a[i], lim = BODY.shoulder[i], S = BODY.swing[i]; if (i === 2) Tb[2] = -40 * a[2] - 14 * v; if (Math.abs(q) > S) Tb[i] -= 250 * (q - Math.sign(q) * S) + 10 * v; Tb[i] = clamp(Tb[i], -lim, lim); } }
+    const Tw = toWorld(this.R, Tb, this.t.b); add(L, M, h); add(L, Tw, -h); add(La, Tw, h); this.rates(); if (this.book) this.book(F, tw, e, P);
+    { const W = toBody(this.R, this.w, this.t.a), Wa = toBody(this.R, this.wa, this.t.d); a[0] += (Wa[0] - W[0]) * h; a[1] -= (Wa[1] - W[1]) * h; a[2] += (Wa[2] - W[2]) * h; for (let i = 0; i < 3; i++) W[i] *= h; turn(this.q, W); matrix(this.q, this.R); }
+    k.lastN = N; k.legLen = leg; k.spin.a[1] = this.x[18]; k.load9 = top > 0 ? N / top : 0; return N;
+  }
+}

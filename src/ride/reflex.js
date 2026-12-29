@@ -6,7 +6,7 @@ export const EASE = REFS + PUSHES * GAIN, PULL = EASE + FEEL, WASH = PULL + FEEL
 const odd = i => i >= LONG && i < FEEL || i === FEEL + 1; // which of these change sign in the mirror
 export const BANKS = [0, 0.2, 0.4, 0.6, 0.8, 1];
 const mul = (A, B) => A.map(r => { const o = new Array(B[0].length).fill(0); for (let k = 0; k < r.length; k++) { const a = r[k], b = B[k]; if (a) for (let j = 0; j < o.length; j++) o[j] += a * b[j]; } return o; }), flip = A => A[0].map((_, j) => A.map(r => r[j]));
-function over(A, B) { // A^-1 B, by elimination with pivoting
+export function over(A, B) { // A^-1 B, by elimination with pivoting
   const n = A.length, M = A.map((r, i) => [...r, ...B[i]]), w = M[0].length;
   for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r; [M[c], M[p]] = [M[p], M[c]]; const R = M[c], d = 1 / R[c]; for (let k = c; k < w; k++) R[k] *= d; for (let r = 0; r < n; r++) { const f = M[r][c]; if (r !== c && f) { const q = M[r]; for (let k = c; k < w; k++) q[k] -= f * R[k]; } } }
   return M.map(r => r.slice(n));

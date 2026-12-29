@@ -4,12 +4,12 @@
 // levels() is the whole mapping from the state of the ride to loudness and pitch, as one pure function.
 import { CALLS, call } from '../life/voices.js';
 const num = (x, a, b, or = a) => Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : or, mix = (a, b, f) => a + (b - a) * f, ease = (a, b, x) => { x = num((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, amp = dB => 10 ** (dB / 20);
-export const EVENTS = ['takeoff', 'land', 'lip', 'spit', 'fall', 'surface', 'whitecap', 'word', 'good'], MUTED = 'wave-sound-muted';
+export const EVENTS = ['slap', 'takeoff', 'land', 'lip', 'spit', 'fall', 'surface', 'whitecap', 'word', 'good'], MUTED = 'wave-sound-muted';
 const BIG = 15; // metres of face at which the wave is as loud as it gets: Nazare and Mavericks on a big day
 
 // State in, targets out: linear gains and Hz. Finite and bounded whatever comes in.
 export function levels(s = {}, out = {}) {
-  const w = s.wave || {}, H = num(w.height, 0, 30), d = num(w.dist, 0, 3000, 400), b = num(w.breaking, 0, 1), U = num(s.speed, 0, 30), V = num(s.wind, 0, 40), y = num(s.height, -2, 3), tube = num(s.inTube, 0, 1), under = num(s.under, 0, 1), spray = num(s.spray, 0, 1), foil = s.kind === 'surffoil' || s.kind === 'wing';
+  const w = s.wave || {}, H = num(w.height, 0, 30), d = num(w.dist, 0, 3000, 400), b = num(w.breaking, 0, 1), U = num(s.speed, 0, 30), V = num(s.wind, 0, 40), y = num(s.height, -2, 3), tube = num(s.inTube, 0, 1), under = num(s.under, 0, 1), spray = num(s.spray, 0, 1), carve = num(s.carve, 0, 1), foil = s.kind === 'surffoil' || s.kind === 'wing';
   // The wave. 20 dB from 1 m to 15 m (a choice for small speakers, not a measurement), 13 dB for ten times the distance. Unbroken it is all but silent.
   const size = num(Math.log(Math.max(H, 0.3)) / Math.log(BIG), 0, 1), loud = H > 0.05 ? amp(17 * Math.log10(Math.min(H, 20) / BIG) - 13 * Math.log10(Math.hypot(d, 10) / 22)) * (0.03 + 0.97 * b ** 1.3) : 0, far = Math.exp(-d / 300);
   out.rumble = loud * mix(0.3, 0.75, size); out.rumbleHz = mix(190, 78, size); // the bigger, the deeper
@@ -17,7 +17,7 @@ export function levels(s = {}, out = {}) {
   out.wash = loud * mix(0.5, 0.3, size) * (0.15 + 0.85 * far); out.washHz = mix(900, 2300, far); // distance takes the highs first
   out.pan = num(w.side, -1, 1, 0) * 0.7 * (1 - 0.6 * tube);
   // The board. On the water it hisses; a foil that lifts off falls quiet and hums.
-  const wet = foil ? 1 - ease(0.02, 0.12, y) : y > 0.25 ? 0 : 1, air = 1 - under, fast = (U / 12) ** 1.5; out.hiss = air * (0.16 * Math.min(fast, 2.2) * wet + (foil ? 0.004 * Math.min(fast, 2) * (1 - wet) : 0) + 0.2 * spray); out.hissHz = 700 + 70 * U;
+  const wet = foil ? 1 - ease(0.02, 0.12, y) : y > 0.25 ? 0 : 1, air = 1 - under, fast = (U / 12) ** 1.5; out.hiss = air * (0.16 * Math.min(fast, 2.2) * wet + (foil ? 0.004 * Math.min(fast, 2) * (1 - wet) : 0) + 0.12 * spray + 0.42 * carve * wet * Math.min(1, U / 9)); out.hissHz = 700 + 70 * U - 260 * carve; // a rail that throws water tears at it: louder with the flow of water, and fuller
   out.hum = air * (foil ? 0.007 * (1 - wet) * ease(2.5, 7, U) * num(U / 8, 0.6, 1.8) ** 0.8 * mix(1, 0.5, num(s.steady, 0, 1)) : 0); out.humHz = 170 + 21 * U; // louder and higher with speed, 6 dB softer once he has flown steadily for a while; its two tones lie high enough for a phone's speaker
   // Wind in the ears: 46 dB for ten times the wind (measured at ears: 45 to 50)
   out.wind = air * (1 - 0.65 * tube) * 0.42 * (Math.min(V, 26) / 20) ** 2.3; out.windHz = 170 + 17 * V;
@@ -29,6 +29,7 @@ export const GAINS = ['rumble', 'body', 'wash', 'hiss', 'hum', 'wind', 'tube', '
 
 // One-off sounds: layers of [noise, filter, Hz from, Hz to, Q, rise s, fall s, peak]
 const SHOTS = {
+  slap: [['white', 'bandpass', 1100, 520, 0.8, 0.002, 0.07, 1.5], ['red', 'lowpass', 300, 130, 0.8, 0.003, 0.09, 0.8]], // the bottom on a bump
   takeoff: [['white', 'bandpass', 350, 1300, 0.7, 0.22, 0.6, 1.7]],
   land: [['red', 'lowpass', 190, 60, 0.8, 0.006, 0.3, 1.5], ['white', 'bandpass', 1500, 700, 0.6, 0.004, 0.3, 3.8]],
   lip: [['red', 'lowpass', 340, 70, 0.7, 0.012, 1.3, 2.2], ['white', 'bandpass', 1200, 450, 0.5, 0.02, 1.2, 3]],
@@ -59,7 +60,7 @@ function build(ctx) {
   const send = gain(), hollow = filter('bandpass', 300, 0.8), a = ctx.createDelay(0.1), back = gain(0.55); a.delayTime.value = 0.019; P.tube = send.gain; chain(waves, send, hollow, a, bus); chain(a, back, a); // a pipe some metres wide
   voice('hiss', w, 'highpass', 1200, 0.5).connect(bus); voice('wind', r2, 'bandpass', 300, 0.5).connect(bus); voice('deep', r2, 'lowpass', 110, 0.8).connect(bus);
   const hum = gain(), h1 = sine(200), h2 = sine(302), soft = gain(0.35); chain(h1, hum, bus); chain(h2, soft, hum); P.hum = hum.gain; P.humHz = { setTargetAtTime(v, t, k) { h1.frequency.setTargetAtTime(v, t, k); h2.frequency.setTargetAtTime(v * 1.51, t, k); } };
-  N.voices = 0; N.shot = (name, strength) => { const now = ctx.currentTime, d = bus.gain; d.cancelScheduledValues(now); d.setTargetAtTime(1 - 0.5 * strength, now, 0.025); d.setTargetAtTime(1, now + 0.3, 0.2); /* the steady sounds make room for a moment */ for (const [src, type, f0, f1, Q, up, down, peak] of SHOTS[name]) { if (N.voices >= 8) return; const s = ctx.createBufferSource(), x = filter(type, f0, Q), g = gain(), t = ctx.currentTime, end = t + up + down; s.buffer = src === 'red' ? red : white; s.loop = true; x.frequency.setValueAtTime(f0, t); x.frequency.exponentialRampToValueAtTime(f1, end); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak * strength, t + up); g.gain.setTargetAtTime(0, t + up, down / 7); chain(s, x, g, hits); N.voices++; s.onended = () => { N.voices--; g.disconnect(); }; s.start(t, (t * 1.7) % 3); s.stop(end); } };
+  N.voices = 0; N.shot = (name, strength) => { const now = ctx.currentTime, d = bus.gain; if (name !== 'slap') { d.cancelScheduledValues(now); d.setTargetAtTime(1 - 0.5 * strength, now, 0.025); d.setTargetAtTime(1, now + 0.3, 0.2); } /* the steady sounds make room for a moment */ for (const [src, type, f0, f1, Q, up, down, peak] of SHOTS[name]) { if (N.voices >= 8) return; const s = ctx.createBufferSource(), x = filter(type, f0, Q), g = gain(), t = ctx.currentTime, end = t + up + down; s.buffer = src === 'red' ? red : white; s.loop = true; x.frequency.setValueAtTime(f0, t); x.frequency.exponentialRampToValueAtTime(f1, end); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak * strength, t + up); g.gain.setTargetAtTime(0, t + up, down / 7); chain(s, x, g, hits); N.voices++; s.onended = () => { N.voices--; g.disconnect(); }; s.start(t, (t * 1.7) % 3); s.stop(end); } };
   N.call = (name, o) => { if (N.voices >= 7) return false; N.voices++; call(ctx, hits, white, name, o, () => { N.voices--; }); return true; };
   N.stop = () => { for (const s of started) try { s.stop(); } catch { /* already stopped */ } bus.disconnect(); hits.disconnect(); out.disconnect(); }; return N;
 }

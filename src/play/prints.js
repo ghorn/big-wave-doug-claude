@@ -55,7 +55,7 @@ function place(g, S, x, y, a, draw) { for (let i = -1; i < 2; i++) for (let j = 
 const made = new Map();
 export function printCanvas(name, S = 1024) {
   const P = PRINTS[name]; if (!P) throw new Error('no such shirt: ' + name); const key = name + S; if (made.has(key)) return made.get(key); const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round'; g.fillStyle = P.ground; g.fillRect(0, 0, S, S); P.art(g, S, rand(3));
-  g.globalCompositeOperation = 'soft-light'; const r = rand(9); for (let i = 0; i < 260; i++) { g.globalAlpha = 0.05; g.fillStyle = r() < 0.5 ? '#fff' : '#000'; g.beginPath(); g.arc(r() * S, r() * S, S * (0.02 + 0.05 * r()), 0, TAU); g.fill(); } g.globalAlpha = 1; made.set(key, c); return c; // worn cloth is never one even colour
+  g.globalCompositeOperation = 'soft-light'; const r = rand(9); for (let i = 0; i < 260; i++) { g.globalAlpha = 0.05; g.fillStyle = r() < 0.5 ? '#fff' : '#000'; g.beginPath(); g.arc(r() * S, r() * S, S * (0.02 + 0.05 * r()), 0, TAU); g.fill(); } g.globalAlpha = 1; c.ground = P.ground; made.set(key, c); return c; // worn cloth is never one even colour
 }
 // A shuffled bag that begins with the shirt he is known by: every shirt once before any comes back, and never the same one twice running. Kept between visits where the page may store things.
 export function shirtBag(store, random = Math.random) {

@@ -93,6 +93,8 @@ function blockReach(atlas, s) {
   for (let r = 0; r < ROWS; r++) for (let b = 0; b < NB; b++) { const c0 = b * BLOCK, m = at(r, Math.min(COLS - 1, c0 + 2)), h = Math.abs(c0 - LM.tip) < 40 && r > ROW_V - 9 ? wide : 1; for (let q = Math.max(0, r - h); q <= Math.min(ROWS - 1, r + h); q++) for (let c = c0; c <= Math.min(COLS - 1, c0 + BLOCK); c++) { const p = at(q, c), k = (r * NB + b) * 2; R[k] = Math.max(R[k], Math.abs(D[p] - D[m])); R[k + 1] = Math.max(R[k + 1], Math.abs(D[p + 1] - D[m + 1])); } }
   return R;
 }
+let foot = 0; // how far from a point a piece of the outline is, and how far along it the nearest place
+const piece = (ax, ay, bx, by, x, y) => { const ex = bx - ax, ey = by - ay, l2 = ex * ex + ey * ey, k = foot = l2 ? clamp(((x - ax) * ex + (y - ay) * ey) / l2, 0, 1) : 0; return Math.hypot(ax + k * ex - x, ay + k * ey - y); };
 const lift = new Float64Array(NC), ground = new Float64Array(3), blow = new Float64Array(2); // scratch, always written before it is read
 function sample(tab, row, x, s, out, share) { // adds share * table at (row, x, s)
   const r = clamp(row / STEP, 0, NR - 1.001), r0 = Math.floor(r), rf = (row - r0 * STEP) / (rowAt(r0 + 1) - r0 * STEP), xi = clamp((x - X0) / DX, 0, NX - 1.001), i = Math.floor(xi), f = xi - i; let k = 0; while (k < NS - 2 && s > LEVEL[k + 1]) k++; const sf = clamp((s - LEVEL[k]) / (LEVEL[k + 1] - LEVEL[k]), 0, 1), T = tab.T;
@@ -110,7 +112,7 @@ export function makeWind(settings = {}, field = null) {
   const s = { speed: 0, dir: 180, seed: 1, slow: 0, waves: true, ...settings }; s.gust = settings.gust ?? defaultGust(s.dir);
   for (const k of ['speed', 'dir', 'gust', 'slow', 'seed']) if (!Number.isFinite(s[k]) || (k === 'speed' && s[k] < 0)) throw new RangeError(`wind: ${k} is ${s[k]}`); // or every answer would be NaN
   const a = s.dir * Math.PI / 180, ca = snap(Math.cos(a)), sa = snap(Math.sin(a)), made = field && field.s, U10 = s.speed, { ustar, z0 } = seaProfile(U10), sigma = s.gust * seaIntensity(U10) * U10, { m, v, f } = gustModes(s.seed), lull = s.slow * s.gust * U10, slow = slowModes(s.seed, U10);
-  const mean = y => y > 0 ? ustar / KAPPA * Math.log1p(y / z0) : 0, g = new Float64Array(3), Jz = {}, Jt = {}, A = {}, B = {}, low = new Float64Array(NB), seg = new Float64Array(COLS * 9), gain = {}, rel = { w: 0, r: 0, lip: 0, hl: 0, hz: 0, ht: 0 }; let Za = {}, Zb = {}, Ta = {}, Tb = {}, swell = 0; // scratch, and the highest chop
+  const mean = y => y > 0 ? ustar / KAPPA * Math.log1p(y / z0) : 0, g = new Float64Array(3), Jz = {}, Jt = {}, A = {}, B = {}, low = new Float64Array(NB), seg = new Float64Array(COLS * 7), gain = {}, rel = { w: 0, r: 0, lip: 0, hl: 0, hz: 0, ht: 0 }; let line = new Int32Array(64); const one = [0, 0, 0]; let Za = {}, Zb = {}, Ta = {}, Tb = {}, swell = 0; // scratch, and the highest chop
   const open = !!field?.open, follow = s.waves, seen = {}; // open water (src/sea.js) has waves but no breaking one
   const air = field && s.waves && !open ? { a: airTable(field.atlas, field.ia), b: airTable(field.atlas, field.ib) } : null;
   const chop = field ? (x, z, t) => field.chop(x, z, t) : () => 0, rough = field && !open ? Math.max(0.5, 5 * field.R.hs[1]) : 1;
@@ -138,22 +140,22 @@ export function makeWind(settings = {}, field = null) {
       const c = Math.min(COLS - 1, q * BLOCK + 2) * CH, u = (r0 * NB + q) * 2, v = u + NB * 2, dx = base - x + L * (w0 * D[a + c] + w1 * D[a + row + c] + w2 * D[b + c] + w3 * D[b + row + c]), up = H * (w0 * D[a + c + 1] + w1 * D[a + row + c + 1] + w2 * D[b + c + 1] + w3 * D[b + row + c + 1]), dy = ry + up, bx = L * (w0 * Ra[u] + w1 * Ra[v] + w2 * Rb[u] + w3 * Rb[v]), by = H * (w0 * Ra[u + 1] + w1 * Ra[v + 1] + w2 * Rb[u + 1] + w3 * Rb[v + 1]);
       const d = Math.sqrt(dx * dx + dy * dy), sunk = x + dx - bx < j.rear + 0.9 * L || x + dx + bx > j.front - 0.9 * L ? Math.abs(up) + by : 0, own = (q * BLOCK < 45 || (q + 1) * BLOCK > 156 ? slack : 0) + (lumps && ((q + 1) * BLOCK >= BILLOW_FROM && q * BLOCK <= LM.tip || (q + 1) * BLOCK >= 142 && x + dx - bx < far) ? lumps : 0), r = Math.sqrt(bx * bx + by * by) + sunk + own, at = rag && Math.abs(q * BLOCK - LM.tip) < 40 ? d + r : d + sunk + own; if (at < near) near = at; low[q] = d - r - 2 * high; // the ragged lip, and water flattened near a joint, are not where d says, but no further off than r
     }
-    const limit = Math.min(reach, 1.15 * (near + 2 * high) + 0.004 * L); let n = 0, dmin = reach, last = -1;
+    // First where the columns are without the relief, which can lift each by no more than its highest, then with it for the pieces that may be near enough. How their water moves is asked further down, of the few that have a say.
+    const limit = Math.min(reach, 1.15 * (near + 2 * high) + 0.004 * L), sl = F.slice(w, j, z, t, rag), { X, Y } = sl, wide = limit + F.R.relief.top; let n = 0, dmin = reach;
     for (let b = 0; b < NB; b++) if (low[b] < limit) for (let c = b * BLOCK, e = Math.min(COLS - 1, c + BLOCK); c < e; c++) {
-      const p = last === c ? B : F.point(w, j, c, z, t, A, rag), ax = p.x, ay = p.y, au = p.u, av = p.v; F.point(w, j, c + 1, z, t, B, rag); last = c + 1;
-      const ex = B.x - ax, ey = B.y - ay, l2 = ex * ex + ey * ey, k = l2 ? clamp(((x - ax) * ex + (y - ay) * ey) / l2, 0, 1) : 0, d = Math.hypot(ax + k * ex - x, ay + k * ey - y); if (d >= limit) continue; dmin = Math.min(dmin, d);
-      const o = n++ * 9; seg[o] = c; seg[o + 1] = d; seg[o + 2] = k; seg[o + 3] = ax; seg[o + 4] = ay; seg[o + 5] = ex; seg[o + 6] = ey; seg[o + 7] = au + k * (B.u - au); seg[o + 8] = av + k * (B.v - av);
+      F.bumpy(sl, c, true); F.bumpy(sl, c + 1, true); if (piece(X[c], Y[c], X[c + 1], Y[c + 1], x, y) >= wide) continue; F.bumpy(sl, c); F.bumpy(sl, c + 1); const d = piece(X[c], Y[c], X[c + 1], Y[c + 1], x, y); if (d >= limit) continue; dmin = Math.min(dmin, d);
+      const o = n++ * 7; seg[o] = c; seg[o + 1] = d; seg[o + 2] = foot; seg[o + 3] = X[c]; seg[o + 4] = Y[c]; seg[o + 5] = X[c + 1] - X[c]; seg[o + 6] = Y[c + 1] - Y[c];
     }
-    if (dmin >= reach) return; const band = 0.15 * dmin + 0.004 * L, e = 0.01 * L, et = 0.01 * w.tu, film = 0.3 * reach, lf = Math.log1p(film / z0); let all = 0, du = 0, dv = 0, dw = 0, zc = -1; F.joints(w, z + e, t, Jz); F.joints(w, z, t + et, Jt); const Q = F.R.relief, mid = c => { const s = F.slice(w, j, z, t, rag); F.bumpy(s, c); return s; }; // asked for anew each time: the field keeps only a few slices and may have given this one's place to another
+    if (dmin >= reach) return; const band = 0.15 * dmin + 0.004 * L, e = 0.01 * L, et = 0.01 * w.tu, film = 0.3 * reach, lf = Math.log1p(film / z0); let all = 0, du = 0, dv = 0, dw = 0, zc = -1, wc = -1; F.joints(w, z + e, t, Jz); F.joints(w, z, t + et, Jt); const Q = F.R.relief, mid = c => { const s = F.slice(w, j, z, t, rag); F.bumpy(s, c); return s; }; // asked for anew each time: the field keeps only a few slices and may have given this one's place to another
     const rz = F.ragged(w, Jz, z + e), rt = F.ragged(w, Jt, z);
     // How the relief at column c moves along z and in time, put on the two points beside it. It is too sharp for differences over e and et, so its own slopes are used.
     const put = (T, J, c) => rises(Q, c, J.te, w.td, mix(1, T.q[c], T.f[c]), T.tx[c], T.f[c], rel), ridge = (c, Zb, Tb) => { if (!Q.H) return; const S0 = mid(c); if (put(S0, j, c).w + rel.r <= 0) return; const l = S0.l[c], h = relief(Q, l, z, t, rel, rel), { hl, hz, ht } = rel; put(F.slice(w, Jz, z + e, t, rz), Jz, c); Zb.y += e * hz + hl * (Zb.label - l) + beside(Q, l, z, t, rel) - h; put(F.slice(w, Jt, z, t + et, rt), Jt, c); Tb.y += et * ht + hl * (Tb.label - l) + beside(Q, l, z, t, rel) - h; };
     for (let i = 0; i < n; i++) {
-      const o = i * 9, c = seg[o], d = seg[o + 1], k = seg[o + 2], tx = seg[o + 5], ty = seg[o + 6]; if (d >= dmin + band || d >= reach) continue;
+      const o = i * 7, c = seg[o], d = seg[o + 1], k = seg[o + 2], tx = seg[o + 5], ty = seg[o + 6]; if (d >= dmin + band || d >= reach) continue; if (wc !== c) F.point(w, j, c, z, t, B, rag); const au = B.u, av = B.v; F.point(w, j, wc = c + 1, z, t, B, rag);
       if (zc === c) { const a = Za; Za = Zb; Zb = a; const b = Ta; Ta = Tb; Tb = b; } else { F.point(w, Jz, c, z + e, t, Za, rz, true); F.point(w, Jt, c, z, t + et, Ta, rt, true); ridge(c, Za, Ta); } F.point(w, Jz, c + 1, z + e, t, Zb, rz, true); F.point(w, Jt, c + 1, z, t + et, Tb, rt, true); ridge(c + 1, Zb, Tb); zc = c + 1;
       const px = seg[o + 3] + k * tx, py = mix(mid(c).B[c], mid(c + 1).B[c + 1], k), zx = (mix(Za.x, Zb.x, k) - px) / e, zy = (mix(Za.y, Zb.y, k) - py) / e, mx = (mix(Ta.x, Tb.x, k) - px) / et, my = (mix(Ta.y, Tb.y, k) - py) / et;
       let nx = -ty, ny = tx, nz = ty * zx - tx * zy; const l = Math.hypot(nx, ny, nz); if (!(l > 1e-9)) continue; nx /= l; ny /= l; nz /= l;
-      const fade = 1 - smooth(0, reach, d), keep = edge * smooth(0, 0.5 * L, px - j.rear) * smooth(0, 0.5 * L, j.front - px), wn = keep * fade, wt = d < film ? keep * (1 - Math.log1p(d / z0) / lf) : 0, gap = mx * nx + my * ny - (V[0] * nx + V[1] * ny + V[2] * nz), ru = seg[o + 7] - V[0], rv = seg[o + 8] - V[1], rw = -V[2], rn = ru * nx + rv * ny + rw * nz;
+      const fade = 1 - smooth(0, reach, d), keep = edge * smooth(0, 0.5 * L, px - j.rear) * smooth(0, 0.5 * L, j.front - px), wn = keep * fade, wt = d < film ? keep * (1 - Math.log1p(d / z0) / lf) : 0, gap = mx * nx + my * ny - (V[0] * nx + V[1] * ny + V[2] * nz), ru = au + k * (B.u - au) - V[0], rv = av + k * (B.v - av) - V[1], rw = -V[2], rn = ru * nx + rv * ny + rw * nz;
       const share = (1 - smooth(0, band, d - dmin)) * fade * Math.hypot(tx, ty) / (d * d + 1e-7 * L * L) ** 2; all += share;
       du += share * (wn * gap * nx + wt * (ru - rn * nx)); dv += share * (wn * gap * ny + wt * (rv - rn * ny)); dw += share * (wn * gap * nz + wt * (rw - rn * nz));
     }
@@ -186,6 +188,11 @@ export function makeWind(settings = {}, field = null) {
     if (follow) jet(F, x, y, z, t, out); // the blast in front of the opening
     skin(x, y, z, t, out, w, j); return out;
   }
+  // Many places at one moment: x y z one after another in P, the answers in out the same way. The same numbers as one by one, and sooner where places share a z, for they are taken line by line.
+  wind.many = (P, t, out, n = P.length / 3) => {
+    if (line.length < n) line = new Int32Array(2 * n); let rows = 0; const o = line.subarray(0, n); for (let i = 0; i < n; i++) { o[i] = i; if (i && P[i * 3 + 2] !== P[i * 3 - 1]) rows++; }
+    if (rows && field && !open) o.sort((a, b) => P[a * 3 + 2] - P[b * 3 + 2] || a - b); for (let i = 0; i < n; i++) { const k = o[i] * 3; wind(P[k], P[k + 1], P[k + 2], t, one); out[k] = one[0]; out[k + 1] = one[1]; out[k + 2] = one[2]; } return out;
+  };
   wind.settings = s; wind.mean = mean; wind.z0 = z0; wind.ustar = ustar; wind.sigma = sigma; wind.surface = surfaceWind(s); wind.gustAt = (x, y, z, t, o = new Float64Array(3)) => { gusts(x, y, z, t, 0); o.set(g); return o; };
   return wind;
 }

@@ -4,7 +4,7 @@
 import { CONTACT, FLOW } from '../field.js';
 const S = CONTACT.stride, g = 9.81, clamp = (x, a, b) => x < a ? a : x > b ? b : x, ok = (v, d) => Number.isFinite(v) ? v : d;
 const N = 40, points = new Float64Array(3 * N), out = new Float64Array(S * N), flow = new Float64Array(FLOW.stride * N);
-export const LEAD = { most: 3.3, tow: 1.5, prone: 0.35, short: 0.3 }, HURRY = ['wedge']; // how long before the lip comes he may start at most, in units of the time a drop from the height of the wave takes; and seconds on the rope or lying down before that. tow: long enough to choose when to let go; the rides after it are as long as after 0.3 s (4 waves at each of 8 breaks, thumb at rest), but for those in HURRY, where many waves then have no start: short. Lying down 1 s and more cost seconds of the ride at Mavericks, Teahupo'o and the Wedge
+export const LEAD = { most: 3.3, tow: 1.5, prone: 0.35, short: 0.3, own: { mavericks: 1.05 } }, HURRY = ['wedge']; // how long before the lip comes he may start at most, in units of the time a drop from the height of the wave takes; and seconds on the rope or lying down before that. tow: long enough to choose when to let go; the rides after it are as long as after 0.3 s (4 waves at each of 8 breaks, thumb at rest), but for those in HURRY, where many waves then have no start: short. own: at Mavericks the wave under him at the end of the rope is 7.2 m with 1.0 s, 6.9 with 1.5 (means of 12 waves each); with 1 s or less there is no time for the line that says he may let go (ROPE in main.js). Lying down 1 s and more cost seconds of the ride at Mavericks, Teahupo'o and the Wedge
 export const START = { slope: 0.3, share: 0.45, heading: 0.6, along: 0.5, fast: 1.05, foil: 17, tall: 0.4, edge: 0.3 }; // slope of the face that carries a board; how far down it he starts; rad off straight in; his speed along the reef over that of the crest; his speed over what keeps him level with the crest; s that the lip may come near. From trials with a simulated thumb on the ride (tests/input/lip.pilots.mjs)
 // Before a start is taken the game rides it once with no thumb (trial): secs he must stand, share of his speed he must keep, tries for one wave at most. Then the ways to start at one place: rad off straight in, how far down the face, how long before the lip at most (in times of a drop)
 // Into a wave with a wing: he starts beside a wave that is still coming, far enough ahead that it reaches him where a surf foiler would let go of the rope. before: s until then; heading: rad off the way the wave runs, to the open side; speed: m/s he starts with, and pace: what he makes on the way.
@@ -24,6 +24,10 @@ export const TOW = { more: 1.2, most: 16, upTo: 17.5, turn: 0.7, down: 0.45 };
 export const EASY = { least: 0.9 /* share of the size asked for: he lets the smaller ones pass, as they soon leave him behind */, most: 6, along: 0.75, board: [[0.9, 0.25, 3], [0.75, 0.4, 6], [0.6, 0.45, 6]], lying: [[0.9, 0.35, 4.5], [0.7, 0.35, 6], [0.5, 0.45, 5]] };
 // Where a wave is hollow the player may ask to start deep: so many metres nearer to where it breaks first than the place from which the lip leaves him the longest run. By the key of the place; a place that is not here has no such choice. Pipeline has none on purpose: whoever watches the lip there gets into the tube twice as often from the usual start (docs/CONTROLS.md)
 export const DEEP = { teahupoo: 12 };
+// Paddling into a wave for real: he lies in front of a wave that is still coming, goes no faster than arms go, strokes, and the wave takes him along or passes under him. Nothing helps him.
+// speed: m/s he starts with, about what those strokes hold on flat water. caught: he has the wave when he goes at this share of its speed over the ground, and at more than glide m/s through the water. Without the second he only goes up and down with it: near a high crest the water itself moves fast.
+// ways: [rad off straight in, s before the lip, where he lies: 0 the crest is on him at once, 1 it reaches him just as it breaks]. hold: he has to stay up also if he stands this many s later. After trials without a thumb: at the other places he is lifted and left behind, or taken only where it is too steep to stand up.
+export const PADDLE = { at: [], speed: 1.5, caught: 0.85, glide: 3, hold: 0.5, ways: [[0, 6, 0.6], [0, 5, 0.7], [0, 6, 0.75], [0, 7, 0.65]] };
 export const PRONE = { speed: 0.88 }; // lying down he starts a little slower than the wave
 export const PACE = { limit: 2.05, least: 2.5, tall: 0.6 }; // fastest pace along the shore that a rider can follow, as speed over that of the crest; seconds of wall that make a wave worth going for; how high the crest must still be where it breaks, as a share of the peak's
 
@@ -91,10 +95,11 @@ export class Scout {
     return all.sort((a, b) => b.worth - a.worth || Math.abs(a.z - r.peak) - Math.abs(b.z - r.peak)); }
   // The next ride at or after time t. kind: surf | surffoil | wing. start: prone | tow | kneel | stand. After last (a wave number) if given. wish: 1 or -1 for a side, if he wants one: then he waits for a wave that runs to it, and takes the other side only if none of them does.
   // room: seconds this wave gives someone who goes along it as fast as he can. So long, and no longer, the lip stays behind him.
-  *plan(t, kind, start, last, { wish = 0, trial = null, deep = 0, secs = TRY.secs, short = false } = {}) {
+  *plan(t, kind, start, last, { wish = 0, trial = null, deep = 0, secs = TRY.secs, short = false, strokes = false } = {}) {
+    if (strokes && trial && !this.open && this.f.wave && PADDLE.at.includes(this.f.key)) { const P = yield* this.paddle(t, kind, start, last, { wish, trial, secs }); if (P) return P; }
     if (kind === 'wing' && start === 'wave' && !this.open && this.f.wave) return yield* this.into(t, last);
     if (this.open || kind === 'wing' || !this.f.wave) return yield* this.flat(t, kind, start);
-    const seen = this.seen = { waves: 0, tries: 0, wave: false }; /* how far this search is: waves read, starts ridden, and whether the wave is chosen */ let i = Math.floor(t / this.period) - 1, best = null, small = null, n = 0; const extra = (start === 'tow' && (short || HURRY.includes(this.f.key)) ? LEAD.short : LEAD[start]) || 0; while (this.f.wave(i).T < t + (this.most + 1) * this.tu + extra + 0.5 || i <= last) i++;
+    const seen = this.seen = { waves: 0, tries: 0, wave: false }; /* how far this search is: waves read, starts ridden, and whether the wave is chosen */ let i = Math.floor(t / this.period) - 1, best = null, small = null, n = 0; const extra = (start === 'tow' && (short || HURRY.includes(this.f.key)) ? LEAD.short : (start === 'tow' && LEAD.own[this.f.key]) || LEAD[start]) || 0; while (this.f.wave(i).T < t + (this.most + 1) * this.tu + extra + 0.5 || i <= last) i++;
     for (; n < MOST + (wish ? WAIT : 0); n++, i++) { seen.waves = n; const r = yield* this.read(i); if (!r) continue; r.places = yield* this.best(r, wish); if (!r.places.length) continue; r.room = r.places[0].room; if (r.height < (this.easy ? 0.1 : SMALL) * this.size || this.easy && this.f.wave(i).L < EASY.least * this.size) { small ||= r; continue; } // the small ones between the sets only if there is nothing else; on a gentle break that is more of them: they leave him behind within seconds, and he lets them pass
       if (!best || r.room > best.room) best = r; if (r.room > Math.max(PACE.least, 5 * this.tu)) { best = r; break; } }
     if (!best && wish) return yield* this.plan(t, kind, start, last, { trial, deep, secs, short }); best ||= small; if (!best) return yield* this.flat(t, kind, start);
@@ -112,6 +117,16 @@ export class Scout {
     }
     if (P) P.tested = tested;
     if (!P && start === 'tow' && !short && !HURRY.includes(this.f.key)) return yield* this.plan(t, kind, start, last, { wish, trial, deep, secs, short: true }); /* a small wave has no face yet so early: then the short rope */ return P || (yield* this.flat(t, kind, start));
+  }
+  // The wave is chosen as for every start; then he is laid down in front of it, and what his strokes make of it decides. null: he gets into none of the ways tried.
+  *paddle(t, kind, start, last, { wish, trial, secs }) {
+    const far = Math.max(...PADDLE.ways.map(w => w[1])), q = yield* this.plan(t + far, kind, start, last, { wish }); if (q.open) return null; const r = yield* this.read(q.wave), H = this.size, z = q.start.z, tb = q.breaks, seen = this.seen; if (!r) return null; seen.wave = true; seen.tries = 0; let P = null;
+    for (const [turn, before, back] of PADDLE.ways) {
+      const t0 = tb - before; if (t0 < t) continue; const x = this.crest(r.crestAt(z) - before * r.C, z, t0, 0.7 * H, 0.05 * H) + back * before * (r.C - PADDLE.speed); yield; this.row(x, 0, 1, z, t0, false); if (out[CONTACT.roof] < 1e9 || flow[1] > 0.5 || out[CONTACT.depth] < 0.5 + 0.1 * H) continue;
+      const plan = { ...q, paddle: true, t: t0, release: tb, lead: before, crest: r.C, start: { x, y: out[CONTACT.y], z, heading: q.dir * turn, speed: PADDLE.speed, start }, good: false, secs }, a = yield* trial(plan); seen.tries++; if (!(a.stood >= secs - 0.01)) continue; plan.stood = a.stood; plan.kept = a.kept;
+      const b = yield* trial({ ...plan, release: plan.release + PADDLE.hold }, true); plan.good = b.stood >= secs - 0.01; if (!P || plan.good) P = plan; if (plan.good) break;
+    }
+    if (P) P.tested = seen.tries; return P;
   }
   *into(t, last) {
     const q = yield* this.plan(t + INTO.before, 'surffoil', 'tow', last, { short: true }); if (q.open) return yield* this.flat(t, 'wing', 'stand'); const s = q.start, e = q.release - q.t, a = q.dir * INTO.heading, r = INTO.pace * INTO.before;

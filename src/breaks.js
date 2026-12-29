@@ -10,7 +10,8 @@
 // fringe: the torn edge of the lip, see src/fringe.js.
 // surge: whitewater that runs on over a shallow bottom. hold: clock at which the broken shape stops changing and only shrinks. speed: m/s it settles to, about sqrt(g depth) for 7 to 10 m of water.
 // last: seconds until it is gone. edge: from this z on, over 70 m, the bottom is too deep to keep it alive (Mavericks' sand channel). Sizes and times are assumed, speeds and edge read off the map.
-// billows: the swelling lumps of a broken wave, see src/billows.js. size: how far the largest stand out, cell: how far apart they are, in wave units. roll: how high the water ahead of the landed lip is thrown up at once, as a share of the crest (assumed; at Pipeline white water stands at crest height within a second). life, run, keep, burst, foot, late: how lively they are, see lively() there. Nazare's cell is read off film (docs/NAZARE.md), the others assumed, also size and the lively ones, chosen so that the roll keeps changing.
+// billows: the swelling lumps of a broken wave, see src/billows.js. size: how far the largest stand out, cell: how far apart they are, in wave units. roll: how high the water ahead of the landed lip is thrown up at once, as a share of the crest (assumed; at Pipeline white water stands at crest height within a second). life, run, keep, burst, foot, late, wide: how lively they are, see lively() there. Nazare's cell is read off film (docs/NAZARE.md), the others assumed, also size and the lively ones, chosen so that the roll keeps changing.
+// crowdNear: how far from the eye the heads of the splash (src/crowd.js) are gone and how far whole, in wave units, where that is closer than usual: at Pipeline the eye is 7 m from the landing, and without them the bare mesh of the splash stood there with sharp points and straight sides. Assumed.
 // plume: the bank of spray over a feathering crest, see src/plume.js. size: a multiplier for its height and thickness. dense: the closer, wind-torn bank of Mavericks.
 // beach: the waterline as x = beach[0] + beach[1] z, its slope changing by beach[2] past z = 30, read off the map (at Pipeline its shape is within 2 m rms, and it lies 6 to 7 m up the sand from still water), where it lies within reach of the broken wave. Broken waves shrink over the last 45 m before it, others over the last 18 m, so none stands on dry sand.
 // back: how the reef runs on the far side of the peak, against the riding side. 1: the lip runs that way too, as fast as the other. Above 1 slower, between 0 and 1 faster. Below 0 (a point): there the reef lies further out, so the wave has broken there before it reaches the peak, and white water runs one way only.
@@ -29,19 +30,19 @@ export const BREAKS = {
     name: 'Pipeline', place: "O'ahu · left and right · limestone reef", sec: ['pipeline-a', 'pipeline-b'],
     dir: -1, angle: 38, back: 0.9, peakWidth: 10, reach: 165, channel: 20, wrap: 0.0004, seaward: 45,
     billows: { size: 0.15, cell: 0.3, roll: 0.85, late: 0.8 }, scale: 10.5, period: 14, setSize: 5, setDepth: 0.28, jitter: 0.14, hollow: 0.5, wind: 9,
-    chop: { knots: [9, 20], light: [0, 0.28, 0.155, 0.09], windy: [0, 0.5, 0.32, 0.15], face: 0.55 }, boils: [[5, -10, 2.6, 0.16], [-1, -16, 2, 0.12]], foamLife: 14, lies: 1, bed: 4.3, swash: 0.8, beach: [140, -0.6, 0.37], curtain: 1, veil: 1, spikes: 1, crowd: [1.12, 1.6, 0.65, 0, 0.75, 1], fringe: [0.12, 1.5, 0.7], // see docs/SPIT.md
+    chop: { knots: [9, 20], light: [0, 0.28, 0.155, 0.09], windy: [0, 0.5, 0.32, 0.15], face: 0.55 }, boils: [[5, -10, 2.6, 0.16], [-1, -16, 2, 0.12]], foamLife: 14, lies: 1, bed: 4.3, swash: 0.8, beach: [140, -0.6, 0.37], curtain: 1, veil: 1, spikes: 1, crowd: [1.12, 1.6, 0.65, 0, 0.75, 1], crowdNear: [0.3, 0.75], fringe: [0.12, 1.5, 0.7], // see docs/SPIT.md
     water: { deep: [0.003, 0.022, 0.040], scatter: [0.014, 0.145, 0.185], absorb: [0.46, 0.09, 0.07], murk: 0.06 },
     sky: { sunAz: 106, sunEl: 17, zenith: [0.050, 0.155, 0.42], horizon: [0.235, 0.375, 0.58], sun: [1.0, 0.86, 0.65], haze: 0.16, cloud: 0.34, dim: [0.72, 0.75, 0.80], land: 'oahu' }, // ten to four, solar time, in late December: the sun stands in the south-west, along the beach, 17 degrees high. In winter it never stands out at sea here
   },
   mavericks: {
     name: 'Mavericks', place: 'California · right · deep reef', sec: ['mavericks-a', 'mavericks-b'],
     dir: 1, angle: 44, back: 0.8, peakWidth: 16, reach: 200, channel: 45, wrap: 0.0009, seaward: 60,
-    crowd: [1.35, 0.55, 0.5, 0, 0.8, 0, 0.35], billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9, late: 0.8 }, scale: 24, period: 18, setSize: 3, setDepth: 0.25, jitter: 0.12, hollow: 0.4, wind: 6, veil: 0.85, plume: { size: 0.6, dense: 1 },
+    crowd: [1.35, 0.55, 0.5, 0, 0.8, 0, 0.35], billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9, late: 0.8, wide: 1 }, scale: 24, period: 18, setSize: 3, setDepth: 0.25, jitter: 0.12, hollow: 0.4, wind: 6, veil: 0.85, plume: { size: 0.6, dense: 1 },
     surge: { hold: 8, speed: 8.5, last: 56, edge: 100 },
     ledge: [0.38, -3.8, 0.6], slab: { foam: 0.05, torn: 0.4, streaks: 0.42, dark: 0.3 }, // see src/slab.js; fitted to film, see docs/KINDS.md
     chop: { knots: [6, 20], light: [0, 0.33, 0.15, 0.10], windy: [0, 0.62, 0.35, 0.16], face: 1.05 },
     shelf: { mark: 1.11, share: 0.25, windy: 2, height: [0.6, 1.8], width: [10, 15], skew: 0.3 }, boils: [[22, 7, 3.2, 0.25], [36, -14, 2.6, 0.2]], foamLife: 16 /* inferred: the same share of the 18 s between two waves as at Jaws, where it is measured */, bed: 9, swash: 1, leak: 0.06, fringe: [0.15, 0.7, 0.5],
-    water: { deep: [0.040, 0.051, 0.059], scatter: [0.026, 0.060, 0.053], absorb: [0.55, 0.20, 0.22], murk: 0.22 },
+    water: { deep: [0.039, 0.056, 0.044], scatter: [0.040, 0.095, 0.048], absorb: [0.55, 0.20, 0.22], murk: 0.22 },
     sky: { sunAz: 215, sunEl: 21, zenith: [0.195, 0.235, 0.30], horizon: [0.225, 0.27, 0.345], sun: [0.92, 0.92, 0.92], haze: 0.8, cloud: 0.72, dim: [0.52,0.56,0.61], land: 'pillar' },
   },
   nazare: {

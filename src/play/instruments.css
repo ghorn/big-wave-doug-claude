@@ -18,6 +18,8 @@
 .ins-card { position: relative; height: 130px; border-radius: 10px; overflow: hidden; } .ins-card[hidden] { display: none; } @media (max-height: 560px) { .ins-card { height: 96px; } }
 /* A tap on the speed goes from bare to numbers to everything: more room for the finger, the number stays where it was */
 #speed { pointer-events: auto; cursor: pointer; touch-action: manipulation; margin: -12px -14px; padding: 12px 14px 4px; -webkit-tap-highlight-color: transparent; }
+/* Each of these is a small sheet of its own over the picture. Without it Safari paints them all into one or two sheets as large as the screen, #hud and #stage, and lays those over the wave in every frame. opacity, not transform: that would hold what is position: fixed inside. */
+#west, .ins-right, .ins-scale, #tools, #hint, .hint-first, #tuner, #tuned, .act, #hers button, .pad { will-change: opacity; }
 /* Pictures in the bar of the pause */
 #ins-row { display: grid; gap: 6px; } .ins-head { display: flex; align-items: center; gap: 5px; font-size: 15px; } .ins-head p { flex: 1; margin: 0; line-height: 1.2; } .ins-note { display: block; color: var(--dim); } .ins-pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 5px; } .ins-pics button, .ins-head button { min-width: 50px; min-height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 11px; background: none; font-size: 14px; display: grid; place-items: center; } .ins-pics button { min-width: 0; } .ins-pics svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 /* ---- the ride in the look of the menus: night-blue glass, cream words, yellow for what is live. Everything one touches is round. ---- */

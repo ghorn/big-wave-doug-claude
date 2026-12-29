@@ -18,7 +18,7 @@ export function turned(S, kind, { rise = false, gas = true } = {}) { const foil 
 export const SCHEMES = {
   one: {
     name: 'One thumb', idea: 'Point your weight', kinds: ['surf', 'surffoil', 'lie'], thumbs: 1,
-    teach: { surf: ['Slide left or right: he turns that way', 'Up: weight forward. Down: weight back'], surffoil: ['Slide left or right: he turns that way', 'Slide {N}: nose up, he climbs'], lie: ['Slide left or right: he turns that way', 'Slide down to brake with the legs'] },
+    teach: { surf: ['Slide left or right: he turns that way', 'Up: weight forward. Down: weight back'], surffoil: ['Slide left or right: he turns that way', 'Thumb {N}: he flies higher. Other way: lower'], lie: ['Slide left or right: he turns that way', 'Slide down to brake with the legs'] },
     learn: { lie: ['lean', 'brake'], surf: ['lean', 'fore'], surffoil: ['lean', 'height'] }, ends: { lie: [pad('Body', ['Nose', 'Brake'])], surf: [pad('Turn', K)], surffoil: [pad('Board', N)] },
     map(b, o, m, c, dt, out) {
       if (c.kind === 'lie') { const down = Math.max(0, -b.y); out.roll = b.x; out.fore = b.y > 0 ? b.y : -0.4 * down; out.crouch = 0.35 + 0.65 * down; out.twist = 0.5 * b.x * (1 - down); return; } // braking: both legs down and his weight back. The inner leg helps him turn

@@ -23,11 +23,12 @@ export function ring({ W, H, at, edge, words = 0, map = true, column: C = { w: 1
   const small = slam ? Math.min(0.62, (slab ? 0.11 : flat ? 0.17 : 0.09) * H / slam.h) : 0, top = edge.t + (slam && !side ? slam.h * small + 8 : 0); // on its side a phone has the word beside the small buttons, not above them
   // The map is a card about as wide as high, on the side of the thumb: right above the button, on an upright tablet below it. Where he is stays free: on an upright phone that is the picture above the middle.
   if (map) {
-    const under = foot - big.y - d - 14, most = big.y - 12 - (side ? edge.t : 0.5 * H), h = Math.min(most, side ? Math.min(0.42 * H, 260) : 0.34 * W), card = (x, y, w, h) => ({ x, y, w, h });
+    const under = foot - big.y - d - 14, most = big.y - 12 - (side ? edge.t : 0.5 * H), h = Math.min(most, side ? Math.min(0.42 * H, 260) : Math.min(0.34 * W, (W - R - col.x - C.w - 7) / 1.3)), /* no wider than the small buttons leave it */ card = (x, y, w, h) => ({ x, y, w, h });
     if (!side && under >= 150) { const k = Math.min(under, 260); M = card(W - R - 1.3 * k, foot - k, 1.3 * k, k); }
-    else if (h >= 96) M = card(W - R - 1.3 * h, big.y - 12 - h, 1.3 * h, h);
+    else if (h >= (side ? 96 : 84)) M = card(W - R - 1.3 * h, big.y - 12 - h, 1.3 * h, h);
     else if (flat) { const k = clamp(0.34 * H, 88, 130); M = card(big.x - 14 - 1.2 * k, foot - k, 1.2 * k, k); } // too low for it above: beside the button
     if (M && (M.x < col.x + C.w + 6 && M.y + M.h > col.y || mini && M.x - 8 - (col.x + C.w + 14) < 150)) M = null; // no room beside the small buttons and the words: no map
+    if (!M && !side && W - R - 92 > col.x + C.w + 6) M = { ...card(W - R - 92, big.y - 12 - 44, 92, 44), pin: true }; // the smallest upright phones: a button that opens the large one
   }
   const beside = M && M.y > big.y, from = col.x + C.w + 14, to = Math.min(big.x, M && (beside || mini) ? M.x : W) - (mini ? 8 : 14), half = Math.min(W / 2 - from, to - W / 2, 380), T = !side ? { x: L, w: W - L - R } : half >= 230 ? { x: W / 2 - half, w: 2 * half } : { x: from, w: Math.min(to - from, 760) }; T.h = words; T.y = H - edge.b - words; // in the middle of the picture if that leaves enough, else in the middle of what is free
   let N = null; if (slam) { const l = side ? col.x + C.w + 10 : L, r = side ? Math.min(W - R, M && !beside ? M.x - 10 : W) : W - R, k = Math.min(small, (r - l) / slam.w), w = slam.w * k; N = { x: clamp(W / 2 - w / 2, l, r - w), y: edge.t, w, h: slam.h * k, k }; }

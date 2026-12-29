@@ -22,8 +22,8 @@ export function dropped(m, x, heading, up, s, dt) { const h = heading * s; m.mos
 // From where the lesson begins the thumb must go as far down as to the side: that took him out in 10 of 10 tries on the page, and a bit down only, as the line once said, in none of 12
 export const OUT = { side: 0.3, down: 0.15, push: 0.3, past: 0.2 }; // how far the thumb at least; s in all; s behind the crest
 export function kicked(m, x, y, past, s, dt) { if (x * s > OUT.side && y < -OUT.down) m.push = (m.push || 0) + dt; return m.push >= OUT.push && past >= OUT.past; }
-// Into the tube: a tap back toward the lip, which costs him speed, and then the lip comes over him. Tried on this wave: still, or to the open side, it never does; 54 of 54 pushes back, inside for about 1 to 3 s. The wave then takes him: getting out again is not what this one teaches
-export const TUBE = { on: 0.3, push: 0.25, in: 0.6 }; // how far; s of it, for he lets go when the line changes and a shorter tap does too little; s inside
+// Into the tube: a push back toward the lip, which costs him speed, and then the lip comes over him. Tried on this wave with thumbs that let go when the line changes: 53 of 54; still, or to the open side, it never does. The wave then takes him: getting out again is not what this one teaches
+export const TUBE = { on: 0.3, push: 0.45, in: 0.6 }; // how far; s of it, for he lets go when the line changes, and after 0.25 s he passed a metre or two beside the lip; s inside
 // Weight back and forward, on a surf foil: there it is what sets the height. Tried from this start: thumb still 0.41 to 0.45 m, all the way back about 0.60, all the way forward about 0.28. On a surfboard, with full help, the same moves him by no more than 0.2 m/s and 0.1 m, so no lesson asks for it there
 export const RISE = { on: 0.3, push: 0.3, high: 0.5, low: 0.36 }; // how far the thumb; s of it; m above the water that count as high and as low
 export function weighed(m, fore, height, way, dt) { if (fore * way > RISE.on) m.push = (m.push || 0) + dt; return m.push >= RISE.push && (way < 0 ? height >= RISE.high : height <= RISE.low); }
@@ -33,8 +33,9 @@ const keeps = (m, ok, secs, dt) => (m.t = ok ? (m.t || 0) + dt : 0) >= secs;
 // The wing back or forward: he comes round. way: +1 to the wind, -1 away from it. The rider and the gusts wander some degrees by themselves, so his own thumb must have asked for it
 export const YAW = { on: 0.3, push: 0.5, round: 12 * Math.PI / 180 }; // from which on the thumb counts; s in all; rad from where he was farthest the other way since it began
 export function steered(m, yaw, heading, way, dt) { if (m.last === undefined) m.last = heading, m.h = m.least = 0; m.h += wrap(heading - m.last) * way; m.last = heading; if (yaw * way > YAW.on) m.push = (m.push || 0) + dt; else if (!m.push) m.least = m.h; m.least = Math.min(m.least, m.h); return m.push >= YAW.push && m.h - m.least >= YAW.round; }
-// Up on the foil by quick strokes, and then held there by the pull. Strokes are not counted: from this start a wing that is only pulled does not lift him
-export const FLY = { up: 0.2, for: 0.5, low: 0.1, hold: 2 }; // m; s it lasts, so that one hop is none; m he must keep while he holds the wing, for so many s
+// Up on the foil by quick strokes, and then held there by the pull. A wing held full in and enough patience can lift him too, so the thumb must have gone to and fro as well
+export const FLY = { up: 0.2, for: 0.5, low: 0.1, hold: 2, stroke: 0.2, turns: 4 }; // m; s it lasts, so that one hop is none; m he must keep while he holds the wing, for so many s; how far back the thumb must come to have turned round, and how often
+export function pumped(m, sheet) { if (m.end === undefined) { m.end = sheet; m.way = 1; m.turns = 0; } if ((sheet - m.end) * m.way > 0) m.end = sheet; else if ((m.end - sheet) * m.way >= FLY.stroke) { m.end = sheet; m.way = -m.way; m.turns++; } return m.turns >= FLY.turns; }
 // Turning round with the wind behind him: a full push toward downwind, let go, and again (ROUND in src/input/fit.js), and the wing keeps pulling all the way, or he sinks. Then he changes his feet by himself (src/ride/feet.js), and the thumbs change over once both are up
 export const ROUND = { near: 0.4, side: 0.45, low: 0.1, flies: 1 }; // rad from straight downwind: so near he is going through; so far past it he is on the other side; m; s he flies on there
 export const WAVED = 3; // s he flies on the wave with the wing hanging behind him (deed 'flag', src/input/deed.js)
@@ -46,8 +47,8 @@ export const LESSONS = [{ key: 'thumb', group: 'Surfing', kind: 'surf', name: 'A
     { arrow: 1, say: w => `Hold ${w.side(w.dir)}: up the wave`, plain: w => `Hold ${w.side(w.dir)} until he is high`, done: (m, s, dt) => climbed(m, s.asked.roll, s.up, s.dir, dt) },
     { arrow: -1, say: w => `Now hold ${w.side(-w.dir)}: down again`, plain: w => `Hold ${w.side(-w.dir)} until he is low`, done: (m, s, dt) => dropped(m, s.asked.roll, s.heading, s.up, s.dir, dt) }] },
   { key: 'out', group: 'Surfing', kind: 'surf', name: 'Out over the back', gist: 'End a ride on your feet', scene: 'out', secs: 7, times: 2, steps: [{ arrow: 1, low: true, say: w => `Hold ${w.side(w.dir)} and down: over the back`, plain: w => w.keys ? `Hold ${w.side(w.dir)} and down till he is out` : `Hold the lower ${w.side(w.dir)} corner of the pad`, done: (m, s, dt) => kicked(m, s.asked.roll, s.asked.fore, s.past, s.dir, dt) }] },
-  { key: 'tube', group: 'Surfing', kind: 'surf', name: 'Into the tube', gist: 'Tap back toward the lip, then hold still', scene: 'tube', secs: 8, times: 2, steps: [
-    { arrow: -1, say: w => `Tap ${w.side(-w.dir)}, back toward the lip`, plain: w => `Tap ${w.side(-w.dir)}, then let go`, done: (m, s, dt) => keeps(m, s.asked.roll * s.dir < -TUBE.on, TUBE.push, dt) },
+  { key: 'tube', group: 'Surfing', kind: 'surf', name: 'Into the tube', gist: 'Push back toward the lip, then hold still', scene: 'tube', secs: 8, times: 2, steps: [
+    { arrow: -1, say: w => `Push ${w.side(-w.dir)}, back toward the lip`, plain: w => `Push ${w.side(-w.dir)} a moment, then let go`, done: (m, s, dt) => keeps(m, s.asked.roll * s.dir < -TUBE.on, TUBE.push, dt) },
     { say: () => 'Now still: let the lip come over him', plain: () => 'Let go, and wait for the lip', done: (m, s, dt) => keeps(m, !!s.inside, TUBE.in, dt) }] },
   { key: 'rise', group: 'Surf foil', kind: 'surffoil', name: 'Higher and lower', gist: 'Weight back lifts him, forward sinks him', scene: 'rise', secs: 7, times: 2, steps: [
     { say: () => 'Hold {N}: weight back, he flies higher', plain: () => 'Thumb all the way {N}, and keep it there', done: (m, s, dt) => weighed(m, s.asked.fore, s.height, -1, dt) },
@@ -58,8 +59,8 @@ export const LESSONS = [{ key: 'thumb', group: 'Surfing', kind: 'surf', name: 'A
   { key: 'turn', group: 'Wing', kind: 'wing', name: 'Turn with the wing', gist: 'Into the wind and away from it', scene: 'pull', secs: 9, times: 2, steps: [
     { say: () => '{O} thumb {P} and {W}: into the wind', plain: () => '{O} thumb {P} and {W}, and wait', done: (m, s, dt) => steered(m, s.asked.wingYaw, s.heading, s.tack, dt) },
     { say: () => 'Now {P} and {A}: away from it', plain: () => '{O} thumb {P} and {A}, and wait', done: (m, s, dt) => steered(m, s.asked.wingYaw, s.heading, -s.tack, dt) }] },
-  { key: 'fly', group: 'Wing', kind: 'wing', name: 'Up on the foil', gist: 'Pump until the board lifts out', scene: 'fly', secs: 14, times: 2, steps: [
-    { say: () => '{O} thumb up and down, quickly: pump', plain: () => '{O} thumb up, down, up, down, up, down', done: (m, s, dt) => keeps(m, s.height >= FLY.up, FLY.for, dt) },
+  { key: 'fly', group: 'Wing', kind: 'wing', name: 'Up on the foil', gist: 'Pump until the board lifts out', scene: 'fly', secs: 15, times: 2, steps: [
+    { say: () => '{O} thumb up and down, quickly: pump', plain: () => '{O} thumb up, down, up, down, up, down', done: (m, s, dt) => { const did = pumped(m, s.asked.sheet); return keeps(m, s.height >= FLY.up, FLY.for, dt) && did; } },
     { say: () => 'He flies! Now hold it {P}', plain: () => '{O} thumb {P}, and keep it there', done: (m, s, dt) => keeps(m, s.height >= FLY.low && s.asked.sheet >= PULL.on, FLY.hold, dt) }] },
   { key: 'gybe', group: 'Wing', kind: 'wing', name: 'Turn round', gist: 'Through the wind behind him, wing pulling', scene: 'gybe', secs: 15, times: 2, steps: [
     { arrow: -1, say: w => `{B} thumb all the way ${w.side(-w.dir)}, twice`, plain: w => `{B} thumb: full ${w.side(-w.dir)}, off, full ${w.side(-w.dir)}`, done: (m, s) => { m.from ??= Math.sign(s.off); return s.off * m.from < ROUND.near; } },

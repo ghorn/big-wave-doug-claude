@@ -2,7 +2,7 @@
 // tests/parity checks that the two agree. Nothing here keeps state, so any instant can be
 // evaluated directly: seek, replay, rollback and network sync need no history.
 import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, C0, T_PRE, T_POST, POST_K, SETTLE, rowOf, tauOf, WRAP } from './layout.js';
-import { BREAKS, farSide } from './breaks.js'; import { atlasOf } from './atlas.js'; import { KINDS, shares } from './kinds.js'; import { between, lack, pace } from './pace.js'; import { FLAT, rise, foamOn } from './slab.js'; import { armsOf } from './arm.js'; import { flowOf, outline, flowAt, bedAt, steep } from './flow.js'; import { makeRough, sea, span, spread, gains, ends, shelfOf, shelf, lower, boil, riding, TILE } from './rough.js'; import { shoreWind } from './shore.js'; import { rises, relief, beside, levelOf } from './relief.js'; import { BLEND, makeLineup, lumpsOf, lumps, wall, ragged } from './lineup.js'; import { billow, billowMost, billowing, BILLOW_MOST, BILLOW_FROM, ROLL_TOP } from './billows.js';
+import { BREAKS, farSide } from './breaks.js'; import { atlasOf } from './atlas.js'; import { KINDS, shares } from './kinds.js'; import { between, lack, pace } from './pace.js'; import { FLAT, rise, foamOn } from './slab.js'; import { armsOf } from './arm.js'; import { flowOf, outline, flowAt, bedAt, steep } from './flow.js'; import { makeRough, sea, span, spread, gains, ends, shelfOf, shelf, lower, boil, riding, weight, TILE } from './rough.js'; import { shoreWind } from './shore.js'; import { rises, relief, beside, levelOf } from './relief.js'; import { BLEND, makeLineup, lumpsOf, lumps, wall, ragged } from './lineup.js'; import { billow, billowCap, billowRange, rollAt, range, billowing, BILLOW_MOST, BILLOW_FROM, ROLL_TOP } from './billows.js';
 import { KELP } from './kelp.js';
 export const G = 9.81, CH = 8, SHORE = 30; const THIN = 22, LEAST = 30; // metres
 // The last lips off the end of the reef fall late (passing() below), so they have run further in by then, 30 to 90 m past the reef line at Pipeline. They shrink EARLY metres sooner before a beach than other waves, or they would be thrown onto the sand. Chosen, by measuring where they land.
@@ -38,7 +38,7 @@ export function plan(atlas) {
   }
   const rate = Math.max(ROW_V / T_PRE, (ROW_T - ROW_V) / Math.min(...atlas.sections.map(s => s.td)), (ROWS - 1 - ROW_T) * POST_K / (T_POST * Math.log(1 + POST_K))); // fastest rows per unit of section time
   let r0 = COLS, r1 = -1; for (let c = 0; c < COLS; c++) if (RAG_MAX * RAG[c] * rate * step[c] > TINY) { r0 = Math.min(r0, c); r1 = c; }
-  plans.set(atlas, P = { r0, r1, runs: new Map() }); return P;
+  plans.set(atlas, P = { r0, r1, slip: step.map((d, c) => RAG[c] * rate * d) /* how far a column can move for one unit of rag at the most, in L */, runs: new Map() }); return P;
 }
 // For each row the first run [0, a] and the last [b, last] that rise at both ends of BLEND: x is linear in the blend, so they rise at any blend between. A rise must be more than rounding can undo, or none at all in both sections.
 function risingRuns(atlas, ia, ib) {
@@ -288,16 +288,23 @@ export class WaveField {
     cut.F = null; const n = this.crossings(x, z, t, some); cut.F = this; cut.R = this.R; cut.x = x; cut.z = z; cut.t = t; return cut.n = n;
   }
   crossings(x, z, t, some) {
-    const { w, j } = this.strip(x, z, t), D = this.atlas.data, S = this.atlas.stride, { r0, r1 } = this.plan, runs = this.runs, k = Math.floor(j.row), f = j.row - k, m = j.m, L = w.L, base = j.xr + j.shift, xm = this.fetch(META, j.row, j, 0), A = this.ia * S, B = this.ib * S, a = A + k * WIDTH * CH, b = B + k * WIDTH * CH, last = COLS - 1;
+    const { w, j } = this.strip(x, z, t), D = this.atlas.data, S = this.atlas.stride, { r0, r1, slip } = this.plan, runs = this.runs, k = Math.floor(j.row), f = j.row - k, m = j.m, L = w.L, base = j.xr + j.shift, xm = this.fetch(META, j.row, j, 0), A = this.ia * S, B = this.ib * S, a = A + k * WIDTH * CH, b = B + k * WIDTH * CH, last = COLS - 1;
     const at = (c, off, i) => { const r = rowOf2(j.te + off, w.td), g = Math.floor(r), o = (g * WIDTH + c) * CH + i; return blend(D, A + o, B + o, r - g, m); }, far = c => base + FAR[c] * j.away + L * (xm + at(c, FAR[c] * j.lag, 0)); // one column on its own clock
     const x0 = Math.max(far(0), j.rear); if (x < x0) { this.flat(x, z, t, L * j.sway * at(0, j.lag, 4), hits[0], this.fade(j, x)); hits[0].part = false; return 1; }
-    const rag = this.ragged(w, j, z); let sl = null, lo = Math.min(runs[k * 2], runs[k * 2 + 2]), hi = Math.max(runs[k * 2 + 1], runs[k * 2 + 3]), n = 0;
+    const rag = this.ragged(w, j, z); let roll = NaN, sl = null, lo = Math.min(runs[k * 2], runs[k * 2 + 2]), hi = Math.max(runs[k * 2 + 1], runs[k * 2 + 3]), n = 0;
     if (rag) { lo = Math.min(lo, r0); hi = Math.max(hi, r1); } const side = this.R.side + (w.shelf ? w.shelf.A : 0), heap = j.billow * BILLOW_MOST * L + side, near = j.billow ? heap + j.roll * Math.max(0, ROLL_TOP * j.yc + 0.1 * L) : 0; if (near) { sl = this.slice(w, j, z, t, rag); lo = Math.min(lo, BILLOW_FROM - 1); hi = last; } if (x >= j.front) { lo = 0; hi = last; } hi = Math.max(lo, hi); // near: how far lumps and chop can move a column; closer to x than that, its place with them on it decides. At or past the front joint the clamped columns count too
     for (let c = 0, to, p = x >= x0; c < last; c = to) { // p: column c is at or seaward of x
       let e = to = c < lo ? lo : c < hi ? c + 1 : last, q; // a whole rising run at once, single columns through the overturning part
       if (near && e >= BILLOW_FROM) { const near1 = e >= 142 ? near : e > LM.tip ? side : heap; // no lumps from the lip to the foot, and a roller only ahead of it, see billow(). the bumps go square to the section, so a column moves in x by no more than its share ty f of them; the relief goes straight up
-        let X = FAR[e] || rag && RAG[e] ? NaN : base + L * (xm + blend(D, a + e * CH, b + e * CH, f, m)); if (e > LM.cave && X > j.front) X = j.front; if (Math.abs(X - x) > near1) q = X <= x;
-        else { this.smooth(sl, e); X = sl.x[e]; let d = Math.abs(X - x); if (d <= near1 && (near1 === side || d <= side + billowMost(this, w, j, e, X, sl.y[e]) + 1e-9)) { this.lie(sl, e); if (d <= near1 * Math.abs(sl.ty[e]) * sl.f[e] + 1e-9) { this.bumpy(sl, e, true); X = sl.X[e]; } } q = X <= x; } }
+        let X = FAR[e] ? far(e) : base + L * (xm + blend(D, a + e * CH, b + e * CH, f, m)); if (e > LM.cave && X > j.front) X = j.front; const off = Math.abs(X - x), play = (rag ? L * Math.abs(rag) * slip[e] : 0) + 1e-9; /* its place without the rag of the lip, and how far that can be wrong */ if (off > near1 + play) q = X <= x;
+        else {
+          const heave = near1 === side ? 0 : billowCap(j, L, e, X, play); // what the lumps can do there, and under it what the chop can: it is nothing on the inside of the lip once that throws
+          if (off > side + heave + play || off > heave + play && off > heave + play + side * weight(e, j.te, w.td, 1, Math.min(this.fade(j, X - play), this.fade(j, X + play)))) q = X <= x;
+          else {
+            this.smooth(sl, e); X = sl.x[e]; const d = Math.abs(X - x); if (d <= side + heave + 1e-9) {
+              this.lie(sl, e); const k = sl.ty[e] * sl.f[e], chop = side * weight(e, j.te, w.td, sl.tx[e], sl.f[e]); if (d <= (chop + heave) * Math.abs(k) + 1e-9) { // else it cannot get past x
+                let u = 1, v = 0; if (e < last) { if (roll !== roll) roll = rollAt(w, j, z, t); billowRange(this, w, j, e, X, sl.y[e], roll); const p = X - k * (sl.f[e] * range[0] - chop), n = X - k * (sl.f[e] * range[1] + chop); u = Math.min(p, n) - 1e-9; v = Math.max(p, n) + 1e-9; } // it ends up between u and v
+                if (x < u && u < v) X = u; else if (x > v && u < v) X = v; else { this.bumpy(sl, e, true); X = sl.X[e]; } } } q = X <= x; } } }
       else if (e > LM.cave && x >= j.front) q = true;
       else if (FAR[e]) q = far(e) <= x;
       else if (rag && e >= r0 && e <= r1) q = base + L * (xm + at(e, RAG[e] * rag, 0)) <= x;

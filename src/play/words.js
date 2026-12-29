@@ -32,7 +32,7 @@ export const LIES = { name: 'Kick in', about: 'Until the wave takes over', easy:
 export const STARTS = { prone: { name: 'Paddle in', about: 'By hand. Experimental' }, tow: { name: 'Tow in', about: 'Behind the ski' }, kneel: { name: 'From the knees', about: 'Gets up by himself. Experimental' }, stand: { name: 'Standing', about: 'Wing up, under way' }, wave: { name: 'Into a wave', about: 'Wind from behind, 15 knots' } };
 // What the button does now, and one line until it is done. The three lines after that come from the controls themselves.
 // With full help he does it by himself in time, and the line says so.
-export const EASY = { prone: 'He stands up when the wave lifts him', tow: 'Tap Let go, or wait: he does it himself' };
+export const EASY = { prone: 'He stands up when the wave lifts him', paddle: 'He paddles, and stands up by himself once the wave carries him', tow: 'Tap Let go, or wait: he does it himself' };
 export const FLAT = { slow: 'Lean less, and keep some speed for the next turn.', sinks: 'On flat water nothing pushes him once the rope is gone. Stay on it to practise turns.', wait: 'Keep pulling: he has to get faster before he flies', stuck: 'Too slow to fly', light: 'Too little wind to fly here. More wind: Pause, Surfer & spot, Sea & sky' };
 // Where on a hollow wave he starts behind the ski: spots.js, DEEP
 export const WHERE = { shoulder: { name: 'On the shoulder', about: 'A long run ahead of the lip' }, deep: { name: 'Deep, for the tube', about: 'The lip is close from the start' } };
@@ -47,7 +47,7 @@ export const LEANS = { nose: (foil, rise) => `Thumb ${foil && rise ? 'up' : 'dow
 export const FLIES = 14, calm = (kind, wind) => kind === 'wing' && Math.abs(wind) < FLIES ? { now: 'Too little wind', back: `${Math.floor(Math.abs(wind))} knots. Use 18` } : null;
 export const SEA = { long: 'Dark water: a gust is coming. Whitecaps: a longer, stronger spell.', short: 'Dark water: a gust.' }; // short: where the card is small, menu.css
 // The white comes after the dark patch, never before it
-export const HELP = { prone: 'Press Stand up when the wave lifts you', tow: 'Press Let go when the wave gets steep', kneel: 'Let the wing pull you, then press Stand up', flat: 'Turn left and right on the rope. Without it the board soon stops here' };
+export const HELP = { prone: 'Press Stand up when the wave lifts you', paddle: 'He paddles. Press Stand up once the wave carries him, not before', tow: 'Press Let go when the wave gets steep', kneel: 'Let the wing pull you, then press Stand up', flat: 'Turn left and right on the rope. Without it the board soon stops here' };
 export const FLATS = { wing: 'Flat. Start here if you are new' }, FLATTEN = 'Flat. Turn left and right behind the ski'; // what practice water is good for, by board
 export const OUTSIDE = { long: 'He rides outside, away from the breaking wave, and the swell throws him about. ', short: 'He rides outside, in the swell. ' };
 // How to play, told from the lines of the controls: on the wing each thumb with what it holds and what a move does; any other way to steer keeps its own lines. A pair is a heading and its text.

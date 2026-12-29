@@ -2,6 +2,7 @@
 const EVERY = 0.1, ROOM = 6000, INK = '#07202b', clamp = (x, a, b) => x < a ? a : x > b ? b : x; // ten minutes; after that the oldest go
 export const HEAT = ['#fff6d6', '#ffd479', '#ff9340', '#e8404a', '#8f1550']; // slow to fast. Warm, because the sea on the map is blue
 const RGB = HEAT.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+const FINE = 0.5; // pixels: points of the line nearer together than this are one on the map, so that ten minutes cost no more to draw than one
 export const BINS = 16, heat = Array.from({ length: BINS }, (_, i) => { const x = i / (BINS - 1) * (RGB.length - 1), k = Math.min(RGB.length - 2, Math.floor(x)); return `rgb(${RGB[k].map((v, c) => Math.round(v + (RGB[k + 1][c] - v) * (x - k))).join(' ')})`; });
 export class Track {
   constructor(room = ROOM) { this.room = room; this.d = new Float32Array(room * 4); this.clear(); }
@@ -20,7 +21,7 @@ export class Track {
 export function roomy([x0, x1, z0, z1], room, least) { const a = Math.max(0, least - (x1 - x0) - 2 * room) / 2 + room, b = Math.max(0, least - (z1 - z0) - 2 * room) / 2 + room; return [x0 - a, x1 + a, z0 - b, z1 + b]; }
 // top: speed at the end of the colours, m/s. One path for each run of the same colour, dark edge first.
 export function drawTrack(g, V, T, top, size = 1) {
-  if (T.n < 2) return; const p = {}, X = i => V.px(T.at(i, p).x, p.z), run = (from, to) => { g.beginPath(); for (let i = from; i <= to; i++) { const x = X(i), y = V.py(p.x, p.z); if (i === from) g.moveTo(x, y); else g.lineTo(x, y); } }; g.save(); g.lineJoin = g.lineCap = 'round'; const s = T.start, first = s < 0 ? T.n - 1 : s;
+  if (T.n < 2) return; const p = {}, X = i => V.px(T.at(i, p).x, p.z), run = (from, to) => { g.beginPath(); let a = 0, b = 0; for (let i = from; i <= to; i++) { const x = X(i), y = V.py(p.x, p.z); if (i === from) g.moveTo(x, y); else if (i === to || Math.abs(x - a) + Math.abs(y - b) > FINE) g.lineTo(x, y); else continue; a = x; b = y; } }; g.save(); g.lineJoin = g.lineCap = 'round'; const s = T.start, first = s < 0 ? T.n - 1 : s;
   if (first > 0) { run(0, first); g.strokeStyle = 'rgb(255 255 255 / .75)'; g.lineWidth = 1.2 * size; g.setLineDash([2 * size, 3 * size]); g.stroke(); g.setLineDash([]); } if (s < 0) return g.restore();
   run(s, T.n - 1); g.strokeStyle = INK; g.globalAlpha = 0.7; g.lineWidth = 4.6 * size; g.stroke(); g.globalAlpha = 1; g.lineWidth = 2.8 * size; const bin = i => clamp(Math.floor(T.at(i, p).v / top * BINS), 0, BINS - 1); let from = s, k = bin(Math.min(s + 1, T.n - 1));
   for (let i = s + 1; i < T.n; i++) { const q = bin(i); if (q !== k) { run(from, i - 1 > from ? i - 1 : i); g.strokeStyle = heat[k]; g.stroke(); from = Math.max(from, i - 1); k = q; } } run(from, T.n - 1); g.strokeStyle = heat[k]; g.stroke(); g.restore();

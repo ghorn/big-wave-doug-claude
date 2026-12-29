@@ -19,8 +19,8 @@ export class Views {
   settle(x, y, z, t, dt, s, room, fresh) {
     const C = this.cam, com = s.at || s.pose.rider.com, ground = C.field.bottom(x, z) + 1.2; let floor = Math.max(C.top(x, z, t) + room, ground), roof = 1e9;
     // The lip comes over the eye: what lies highest there is no longer the water under it. It stays below while there is room, or it would be on top of the lip from one picture to the next.
-    if (!fresh && floor - 0.5 * room > this.stood + 0.5 && C.field.layers) { const L = C.field.layers(x, z, t); if (L.length > 2 && L[1].y > this.stood + 0.3) { roof = L[1].y - 0.3; floor = Math.max(L[2].y + room, ground); } } let need = Math.max(y, floor); if (!(s.tube > 0.5)) { const far = Math.hypot(x - com[0], z - com[2]), up = Math.max(0.6, 0.12 * far); for (let i = 0; i < 6 && !C.sees(x, need, z, com, t); i++) need += up; }
-    const more = need - y; this.lift = fresh ? more : this.lift + (more - this.lift) * ease(dt, more > this.lift ? 0.18 : 1.2); return this.stood = Math.max(Math.min(y + this.lift, roof), floor - 0.5 * room);
+    if (!fresh && floor - 0.5 * room > this.stood + 0.5 && C.field.layers) { const L = C.field.layers(x, z, t); if (L.length > 2 && L[1].y > this.stood + 0.3) { roof = L[1].y - 0.3; floor = Math.max(L[2].y + room, ground); } } let need = Math.max(y, floor); const far = Math.hypot(x - com[0], z - com[2]); if (!(s.tube > 0.5)) { const up = Math.max(0.6, 0.06 * far), low = need; let i = 0; for (; i < 6 && !C.sees(x, need, z, com, t, i || fresh || this.hidden ? 2 : C.half); i++) need += up; this.hidden = i > 0; if (i > 5) need = low; /* not from up there either: then it stays, and does not fly up for nothing */ }
+    const more = need - y; this.lift = fresh ? more : this.lift + Math.min((more - this.lift) * ease(dt, more > this.lift ? 0.18 : 1.2), Math.max(4, 0.12 * far) * dt); /* and never up faster than the eye can follow */ return this.stood = Math.max(Math.min(y + this.lift, roof), floor - 0.5 * room);
   }
   // See WIDE.
   wide(dt, t, s, aspect, fresh, tall, H) {
@@ -42,7 +42,7 @@ export class Views {
     if (name === 'eyes') {
       if (s.over) return null; const m = s.pose.rider.com, o = this.off, h = s.head; for (let i = 0; i < 3; i++) { const v = h ? h[i] : i === 1 ? 0.62 : 0; o[i] = fresh ? v : o[i] + (v - o[i]) * ease(dt, 0.12); e[i] = m[i] + o[i]; } e[0] += 0.05 * X; e[2] += 0.05 * Z;
       const inside = s.tube > 0.5, climb = clamp(pv[1] / Math.max(4, rl), -0.5, 0.5), p = -0.13 - 0.1 * tall + 0.35 * climb + (inside ? 0.08 : 0); this.pitch = fresh ? p : this.pitch + (p - this.pitch) * ease(dt, 0.3); const lean = clamp(-0.22 * (s.lean || 0), -0.16, 0.16); this.roll = fresh ? lean : this.roll + (lean - this.roll) * ease(dt, 0.25);
-      const ok = (x, y, z) => C.field.water(x, y - 0.1, z, t, C.W).air && C.field.water(x, y + 0.08, z, t, C.W).air; 
+      const ok = (x, y, z) => C.field.water(x, y - 0.1, z, t, C.W).air && C.field.water(x, y, z, t, C.W).air && C.field.water(x, y + 0.08, z, t, C.W).air; /* there too: the lip is a thin sheet, with air just over the eye and just under it */ 
       // The lip comes down on his head: the eye ducks, forward and down, before it touches, and comes up again after it. As far as his chest there is always a way without a jump.
       const low = (d, up, k) => { const x = e[0] + k * d * X, y = e[1] - d, z = e[2] + k * d * Z; return ok(x, y, z) && (!up || C.field.water(x, y + up, z, t, C.W).air); }, find = (up, k) => { for (let d = 0; d < 0.75; d += 0.04) if (low(d, up, k)) return d; return -1; };
       let k = 0.5, need = find(0.35, k), must = need === 0 ? 0 : find(0, k); if (must < 0) { must = find(0, k = 0); need = find(0.35, k); } const want = Math.max(need, must, 0);

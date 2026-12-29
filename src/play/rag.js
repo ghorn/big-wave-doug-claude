@@ -53,6 +53,8 @@ export class Rag {
   }
   // The surface that is nearest to a point: d, metres to it, below 0 in the water. It was asked for a moment ago and has moved on since, a lip by as much as half a metre.
   near(A, X, Y, Z) { let far = Infinity, o = this.o2 ||= { d: 0, h: null }; const p = A.p, ago = this.now - A.t; for (const h of A.S) { const d = (X - p[0]) * h.nx + (Y - h.y) * h.ny + (Z - p[2]) * h.nz - ago * (h.u * h.nx + h.v * h.ny + h.w * h.nz), e = Math.abs(d); if (e < far) { far = e; o.d = d; o.h = h; } } return o; }
+  // Is there water over his head, though his face is in the air? Then he is under the lip and not out of it.
+  roofed() { const y = this.x[3 * HEAD + 1] + 0.5, A = this.at[1]; for (const h of A.S || []) if (h.y > y && A.p[1] + 0.5 < h.y) return this.depth(HEAD) < 0.05; return false; }
   // Small steps are for blows: he strikes the water, foam throws him about, or the board is close. Falling free and drifting need half as many.
   rough() { const b = this.board, u = this.at[0].u, v = this.vel; if (b && Math.hypot(b.p[0] - this.com[0], b.p[1] - this.com[1], b.p[2] - this.com[2]) < b.half + 1.2) return true; const s = Math.hypot(v[0] - u[0], v[1] - u[1], v[2] - u[2]); return s > 2.5 && this.under > -1.2 - 0.05 * s; }
   // One step of dt (s) at time t.

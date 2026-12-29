@@ -5,10 +5,10 @@ import { BOARDS_OF, gearFor } from './parts.js'; import { foilShape, planform } 
 // What each is good for, in one line.
 export const LINES = {
   surffoil: { easy: 'Flies slowly and steadily. For small, soft waves', freeride: 'Faster than the big one and turns more', fast: 'Quick and lively. Wants speed before it flies', swift: 'Small, with a larger tail farther back. Steadier when it is fast and steep' },
-  wing: { school: 'The larger board forgives the most. To learn on', easy: 'The same foil and wing on a smaller board. Flies a little sooner', freeride: 'Faster and turns more. Falls sooner too', freeride4: 'The same foil with less pull, for strong wind', fast: 'The quickest. For strong wind and sure feet' },
+  wing: { school: 'The larger board forgives the most. To learn on', easy: 'The same foil and wing on a smaller board. Flies a little sooner', light: 'A bigger wing on a bigger foil, for light wind. Pump to get up', freeride: 'Faster and turns more. Falls sooner too', freeride4: 'The same foil with less pull, for strong wind', fast: 'The quickest. For strong wind and sure feet' },
 };
 // One word for each, under its picture: without it the numbers mean nothing to somebody new.
-export const WORDS = { surffoil: { easy: 'Big', freeride: 'Middle', fast: 'Small', swift: 'Steady' }, wing: { school: 'Learn', easy: 'Big', freeride: 'Middle', freeride4: 'Windy', fast: 'Small' } };
+export const WORDS = { surffoil: { easy: 'Big', freeride: 'Middle', fast: 'Small', swift: 'Steady' }, wing: { school: 'Learn', light: 'Breeze', easy: 'Easy', freeride: 'Middle', freeride4: 'Windy', fast: 'Small' } };
 const cm2 = m2 => Math.round(m2 * 1e4 / 10) * 10, one = v => String(Math.round(v * 10) / 10);
 export const sizeOf = (kind, p) => kind === 'wing' ? `${one(p.wing.area)} m²` : `${cm2(p.foil.area)} cm²`; // what is written under it
 export const under = (kind, p) => kind === 'wing' ? p.board.length > 1.9 ? 'big board' : `foil ${cm2(p.foil.area)}` : `tail ${cm2(p.foil.stab)}`;

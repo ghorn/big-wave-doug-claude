@@ -2,7 +2,7 @@
 // Numbers and laws only, no drawing: tests/knock.test.mjs.
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], G = 9.81, RHO = 1.2;
 // kg. ball: 1.24 m across, its skin and the air in it; the small one is 0.84 m. duck: a bath duck of 2.3 m (1.5 m): skin, air, and the water it has to take along. splash: the water a dolphin throws up that meets a grown man. saucer: does not touch him.
-export const MASS = { gull: 1.1, peel: 0.15, beak: 0.12, ball: [1.7, 0.55], duck: [25, 8], splash: 12, drip: 3, spray: 6, saucer: 0, ski: 380 /* with its driver */ };
+export const MASS = { gull: 1.1, peel: 0.15, beak: 0.12, ball: [1.7, 0.55], polo: 0.42 /* a water polo ball, 22 cm */, duck: [25, 8], splash: 12, drip: 3, spray: 6, saucer: 0, ski: 380 /* with its driver */ };
 // m/s against him. gull: how fast it comes down on his head and how fast it leaves; the ball brings its own.
 export const SPEED = { land: 3, peck: 3, leave: 2.5, duck: 3.2, splash: 4, drip: 2, spray: 4, nudge: 0.5 };
 export const BOUNCE = { ball: 0.6, duck: 0.4 }, RUB = { ball: 0.3, duck: 0.3 };

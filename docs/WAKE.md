@@ -67,6 +67,8 @@ The 9'2" longboard has numbers of its own (`LONG`), for with those above none of
 | carves | 43, 47 | 41, 47 |
 | hard from side to side without looking | 19, 20 | 6, 15 |
 
+**Three sizes** (`sizes` in `src/places.js`): small, medium and big are load 0.85, 1 and 1.2. 5 m behind the boat the crest stands 0.77, 0.89 and 1.04 m over the trough beside it [C]. Only the load changes, not the speed. On the two smaller ones the wake board and the fish stay as on the big one: 24 of 24 every time with a still or a carving thumb, 19 to 24 with the hard one. The longboard runs slower there, so he keeps his weight in the middle and stays nearer to the crest (`LONG_SMALL`): 22 to 24 of 24 with a still thumb, 20 to 24 carving on the small one.
+
 Raw and Expert get no such steering. With the thumb at rest he is down after 6 to 9 s, 2 to 5 s after he lets go. It can be done: with this steering in place of the player's hand he stays (Raw 21 and 23 of 24, Expert 21 and 22), but not when that hand is 0.1 s late (5 to 10 s). Whether a person can hold it is not known.
 
 **The help must know how small this wave is.** Learn and Helped take small bumps out of the water he feels, by a smooth patch laid around him (`smooth()` in `src/ride/index.js`). It is as wide as the wave allows, and a place that does not tell its size counts as a wave of 10 m. With that the patch took the boat's whole wave for a bump: at 5 m behind, 1.6 m out, the slope is 0.48 along and 0.78 across, that of the patch 0.08 and 0.02. He rode a much flatter wave than the one in the picture, and steering found on it failed wherever there was less help. `stands` in `src/wake.js` gives the size now: the patch keeps 0.42 and 0.59.
@@ -83,4 +85,4 @@ Nothing: the lagoon, the open sea, Mavericks and Pipeline drawn before and after
 
 ## Not done
 
-Small, medium and big. The choice of side in the menu. The surf foil. Big turns, slashes, hits on the lip: not tried on the wave at its true size. Sound. A frame time on a real phone.
+The surf foil. Big turns, slashes, hits on the lip: not tried on the wave at its true size. Sound. A frame time on a real phone.

@@ -1,6 +1,6 @@
 // The place behind the boat: its wave (data/wake.bin.gz, src/wake.js), the ride on it without a rope, and that it goes over the same way twice. docs/WAKE.md. About a minute.
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib';
-import { unpack, setWake } from '../src/waketable.js'; import { WakeSea, seaOf } from '../src/wake.js'; import { OpenSea } from '../src/sea.js'; import { windFor } from '../src/wind.js'; import { Game } from '../src/play/game.js'; import { places } from '../src/play/places.js'; import { suggest } from '../src/ride/quiver.js'; import { PRESETS } from '../src/input/assist.js';
+import { unpack, setWake } from '../src/waketable.js'; import { WakeSea, seaOf } from '../src/wake.js'; import { OpenSea } from '../src/sea.js'; import { windFor } from '../src/wind.js'; import { Game } from '../src/play/game.js'; import { OPEN } from '../src/places.js'; import { places } from '../src/play/places.js'; import { suggest } from '../src/ride/quiver.js'; import { PRESETS } from '../src/input/assist.js';
 setWake(unpack(new Uint8Array(gunzipSync(readFileSync(new URL('../data/wake.bin.gz', import.meta.url))))));
 const sea = s => new WakeSea('boat', s || {}), calm = { ms: 0.5 };
 const thumb = (line, act, B = 1) => ({ roll: 0, fore: 0, twist: 0, hip: 0, wingYaw: 0, wingTilt: 0, hand: 0, over: 0, hers: 0, crouch: 0.35, sheet: 0.15, look: null, line, asks: 'turn', action: act ? 1 : 0, assist: { G: 1, B, H: 1, S: 0.6, R: 1 } });
@@ -31,4 +31,6 @@ test('the foil and the wing can be started there too', () => { for (const [kind,
 test('the help with small bumps leaves him the wave: he feels its slope, and stays on Helped too', () => {
   const { G: g, B, H, S, R = 1 } = PRESETS.ride; for (const side of [1, -1]) { const G = game({ side }); G.set({ aid: 'ride' }); G.ready(); G.start(); assert.ok(G.ride.ocean.size < 2, `${G.ride.ocean.size}`); ride(G, 25, { go: 4, assist: { G: g, B, H, S, R } }); assert.equal(G.state, 'ride', `side ${side}: ${G.reason} after ${G.length}`); }
 });
-test('the fish and the longboard keep him up there too', () => { for (const board of ['fish', 'longboard']) { const G = game(); G.set({ board }); assert.equal(G.choice.gear, board); G.ready(); G.start(); ride(G, 25, { go: 4 }); assert.equal(G.state, 'ride', `${board}: ${G.reason} after ${G.length}`); } });
+test('every board that is offered there keeps him up on every size of the wave', () => {
+  for (const { name, load } of OPEN.boat.wake.sizes) for (const board of ['wake', 'fish', 'longboard']) { const G = game({ load }); G.set({ board }); assert.equal(G.choice.gear, board); G.ready(); G.start(); ride(G, 20, { go: 4 }); assert.equal(G.state, 'ride', `${name}, ${board}: ${G.reason} after ${G.length}`); }
+});

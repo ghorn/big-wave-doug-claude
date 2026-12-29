@@ -10,7 +10,7 @@ export const BOARDS = {
   stepup: ['Step-up', 'A shortboard with more length to hold on to when it gets hollow'], tow7: ['Long tow board', 'With straps. Calmer at the highest speeds'], funboard: ['Funboard', 'Floats well, planes early, forgives a lot'], semigun: ['Semi-gun', 'Gets in early and holds a line on big faces'],
   gun9: ['Nine-foot gun', 'For the big days: long, narrow, steady when it is fast'], longboard: ['Longboard', 'Glides on the smallest push. Turns when it feels like it'], gun: ['Ten-foot gun', 'The longest. For giants you paddle into'], wake: ['Wakesurf board', 'Short, thick and flat. Made for the wave behind a boat']
 };
-export const sizeOf = k => feet(L(k)), nameOf = k => BOARDS[k]?.[0] || k;
+export const lengthOf = m => feet(m), sizeOf = k => feet(L(k)), nameOf = k => BOARDS[k]?.[0] || k;
 // root: an empty element. onPick(key): '' stands for the one that suits the wave, whatever wave comes.
 export function createRack(root, onPick) {
   const rail = document.createElement('div'), note = document.createElement('p'), all = {}, S = { suits: '', on: '', art: '' }; rail.className = 'rack'; rail.setAttribute('role', 'group'); rail.setAttribute('aria-label', 'Board size'); note.className = 'quiet'; const best = document.createElement('button'); best.type = 'button'; best.className = 'best'; best.innerHTML = '<span>Suggested for this wave</span><b></b>'; best.onclick = () => onPick(''); root.append(best, rail, note);

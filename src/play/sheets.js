@@ -12,7 +12,8 @@ export function createTabs(root, tabs, { onTab = () => {} } = {}) {
   const bar = root.querySelector('.tabs'), box = root.querySelector('.in'), all = {}, parts = [...root.querySelectorAll('[data-tab], [data-step]')], keyOf = e => e.dataset.tab || e.dataset.step; let on = '';
   for (const [k, [pic, name]] of Object.entries(tabs)) { const b = all[k] = el('button', { type: 'button', onclick: () => T.go(k) }); b.dataset.k = k; b.innerHTML = `${icon(pic)}<span><b>${name}</b><small></small></span>`; bar.append(b); }
   const T = {
-    get on() { return on; }, say(o) { for (const k in o) if (all[k]) all[k].querySelector('small').textContent = o[k]; },
+    get on() { return on; }, // a word, or { name, size, best }: that is told on a phone too, and in gold if it is the suggested one
+    say(o) { for (const k in o) { const b = all[k], v = o[k]; if (!b) continue; const s = b.querySelector('small'); if (typeof v === 'string') { s.textContent = v; continue; } s.replaceChildren(el('i', { textContent: v.name }), ...v.size ? [el('i', { className: 'size' }, v.size.replace(/ wing$/, ''), ...v.size.endsWith(' wing') ? [el('span', { textContent: ' wing' /* left out where it is too narrow */ })] : [])] : []); b.classList.add('told'); b.classList.toggle('suits', !!v.best); b.querySelector('b').textContent = tabs[k][1] + (v.best ? ', suggested' : ''); b.setAttribute('aria-label', [`${tabs[k][1]}: ${v.name}`, v.size, v.best && 'suggested'].filter(Boolean).join(', ')); } },
     go(k) { if (!all[k]) k = Object.keys(all)[0]; const was = on; on = k; if (was !== k) for (const s of parts) if (keyOf(s) === was) closeFolds(s); for (const s of parts) s.hidden = keyOf(s) !== k; for (const [n, b] of Object.entries(all)) b.setAttribute('aria-current', n === k ? 'step' : 'false'); if (was !== k) { box.scrollTop = 0; onTab(k, was); } }
   };
   return T;

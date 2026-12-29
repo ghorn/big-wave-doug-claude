@@ -24,6 +24,8 @@ export function drawn(kind, p) {
 }
 const NS = 'http://www.w3.org/2000/svg', svg = (tag, o, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(o)) e.setAttribute(k, v); e.append(...kids); return e; };
 const bar = (cls, [a, b]) => svg('path', { class: cls, d: `M0 ${a.toFixed(3)}V${b.toFixed(3)}` });
+// The same in two short words, for the button that leads to them: ['Middle foil', '5 m² wing']. mine: its parts in his own sizes, if it has any
+export const wordsOf = (kind, k, mine) => { const p = { ...gearFor(kind, k), ...mine }, name = BOARDS_OF(kind).find(b => b.key === k)?.name || k; return kind === 'wing' ? [name.split(',')[0], `${sizeOf(kind, p)} wing`] : [`${WORDS[kind][k]} foil`, sizeOf(kind, p)]; };
 export function createFoilRack(root, onPick) {
   const el = (tag, o = {}) => Object.assign(document.createElement(tag), o), best = el('button', { type: 'button', className: 'best' }), rail = el('div', { className: 'foils' }), note = el('p', { className: 'quiet' }), S = {}; let was = '';
   rail.setAttribute('role', 'group'); best.append(el('span'), el('b')); best.onclick = () => onPick(S.kind, ''); root.append(best, rail, note);

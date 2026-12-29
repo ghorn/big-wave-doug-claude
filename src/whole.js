@@ -2,7 +2,7 @@
 // the old copy: old code, new data. So the old copy is put out of charge, every file is asked for afresh past the browser's own cache, and the page opens again; once it runs it installs the new version as on a first visit.
 const page = new URL(location.pathname, location.href).href, sw = navigator.serviceWorker, start = document.querySelector('script[data-start]').dataset.start, KEY = 'wave-lab:afresh', note = v => { try { return v === undefined ? sessionStorage.getItem(KEY) : v ? sessionStorage.setItem(KEY, v) : sessionStorage.removeItem(KEY); } catch { /* private browsing */ } };
 const limit = (p, ms, or) => Promise.race([p, new Promise(r => setTimeout(r, ms, or))]); // a store that never answers must not hold the page: then it is taken as known
-const knows = async () => { for (const n of await caches.keys()) if (n.startsWith('wave-lab-') && !await (await caches.open(n)).match(page)) return false; return true; };
+const knows = async () => { const all = (await caches.keys()).filter(n => n.startsWith('wave-lab-')); for (const n of all) if (await (await caches.open(n)).match(page)) return true; return !all.length; }; // one of them is enough: another may be half written
 let again = false; const bar = (await import('./loading.js').catch(() => null))?.start;
 try {
   if (sw?.controller && !await limit(knows(), 4000, true)) { note('1'); await limit(sw.getRegistration().then(r => r?.unregister()), 4000); again = true; } // the old files stay for other pages still open with them; the new version clears them away

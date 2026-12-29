@@ -42,7 +42,7 @@ select { min-height: 44px; background: #17323d; border: 1px solid var(--line); b
 #section { width: 100%; height: 190px; border-radius: 8px; background: #d9e7ea; display: block; } @media (max-height: 600px) { #section { height: 142px; } } /* so that the slider below it shows */
 table { width: 100%; border-collapse: collapse; font-size: 13px; } th { text-align: right; font-weight: 500; color: var(--dim); } td { text-align: right; padding: 2px 0; } th:first-child, td:first-child { text-align: left; }
 .note { color: var(--dim); font-size: 13px; margin: 8px 0; } .note a { color: inherit; } dl { display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; margin: 6px 0 12px; } dd { margin: 0; text-align: right; }
-#fail { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; padding: 30px; background: #0b1d26; z-index: 3; } #fail[hidden] { display: none; }
+#fail { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; padding: 30px; background: #0b1d26; z-index: 60; } #fail[hidden] { display: none; }
 @media (max-width: 1080px) { header { flex-direction: column; gap: 10px; } }
 @media (max-width: 1080px) and (min-height: 461px) { #toMenu { left: auto; right: max(16px, env(safe-area-inset-right)); } #toMenu + header .title { margin-left: 0; max-width: calc(100% - 122px); } } /* the title has the left to itself */
 @media (max-width: 940px) and (min-height: 461px) { /* a tablet held upright: the cameras get a row of their own */

@@ -65,13 +65,14 @@
     <section class="group" id="gearGroup"><h3>Gear</h3><button id="gearOpt" class="line more" type="button"><span>Change the gear</span></button></section>
     <section class="group"><h3>Picture</h3><button id="gfx" class="line more" type="button"><span>Graphics</span></button><button id="insOpt" class="line more" type="button"><span>Instruments and units</span></button></section>
     <section class="group"><h3>This device</h3><button id="measure" class="line more" type="button"><span>Measure how fast it runs</span></button></section>
-    <section class="group"><h3>About</h3><details id="credits"><summary>Credits for maps and land</summary><div></div></details></section>
+    <section class="group"><h3>About</h3><details id="credits"><summary>Credits for maps and land</summary><div></div></details><p class="quiet" id="release"></p></section>
   </div></div>
   <div class="foot"><button id="done" class="btn go" type="button">Done</button></div>
 </section>
 <div id="loading" class="loading" data-page="play.html" data-steps="code:20 wave:40 build:12 rider:8 gear:15 bed:3 land:5 extras:8 find:6 ride:14 first:2"><div class="title mark"><h1><img class="logo" src="src/play/logo.svg" alt="Big Wave Doug"></h1></div><div class="in"><p class="big"><b>Loading<i>.</i><i>.</i><i>.</i></b></p><p class="what">Fetching the game</p><div class="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div class="foot"><span></span><b aria-hidden="true">0%</b></div></div></div>
 <div id="fail" role="alert" hidden><p id="failText"></p><button id="reload" class="btn go" type="button">Reload</button></div>
-<script id="stuck">{
+<script id="stuck">window.RELEASE = 'release 20, b38333a';
+{
   const box = document.getElementById('loading'), sw = navigator.serviceWorker, KEY = 'doug-stalls', AGAIN = 'doug-again', SEEN = 8, CODE = 12, ASK = 25;
   const get = (s, k, or) => { try { return JSON.parse(s().getItem(k)) || or; } catch { return or; } }, set = (s, k, v) => { try { s().setItem(k, JSON.stringify(v)); } catch { /* private browsing, or full */ } }, local = () => localStorage;
   const limit = (p, ms, or) => Promise.race([Promise.resolve(p).catch(e => 'failed: ' + (e && e.message)), new Promise(r => setTimeout(r, ms, or))]);
@@ -89,7 +90,7 @@
   const offer = () => { const host = box.querySelector('.in'); if (!host) return; if (!button) { button = document.createElement('button'); button.type = 'button'; button.className = 'stuck'; button.textContent = 'Start again'; button.onclick = () => again(before > 0 || /no answer|failed/.test(one?.ping + one?.store + one?.worker), 'started again by hand'); } if (button.parentNode !== host) host.append(button); };
   const tick = () => { const now = performance.now(), dt = Math.min(1.5, (now - last) / 1000); last = now; /* a page that was held up, or away, has not been waiting */ if (document.hidden || going) return; if (!up()) { ended('went on'); one = null; quiet = 0; button?.remove(); return; }
     const s = state(); if (s !== was) { was = s; ended('went on by itself'); one = null; quiet = 0; button?.remove(); return; } quiet += dt; const code = /^Fetching the (game|new version)/.test(q('.what')), first = !document.body.classList.contains('rehearsing');
-    if (quiet > SEEN && !one) { one = { id: born + '/' + Math.round(now), at: new Date().toISOString().slice(0, 19), text: q('.what'), part: q('.foot > b'), since: Math.round(now / 1000), online: navigator.onLine, away, tries: before, page: box.dataset.page }; keep(); ask(one); }
+    if (quiet > SEEN && !one) { one = { id: born + '/' + Math.round(now), at: new Date().toISOString().slice(0, 19), text: q('.what'), part: q('.foot > b'), since: Math.round(now / 1000), online: navigator.onLine, away, tries: before, page: box.dataset.page, name: window.RELEASE }; keep(); ask(one); }
     if (one) one.secs = Math.round(quiet); if (one && quiet > SEEN + 1 && Math.round(quiet) % 5 === 0) keep();
     if (code && first && quiet > CODE && navigator.onLine && !before && !box.classList.contains('bad')) again(false, 'opened again by itself'); else if (quiet > (before && code ? CODE : ASK)) offer(); };
   if (box) setInterval(tick, 1000); document.addEventListener('visibilitychange', () => { last = performance.now(); if (document.hidden) { away++; keep(); } }); addEventListener('pagehide', () => ended('page left'));

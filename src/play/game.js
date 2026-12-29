@@ -1,6 +1,7 @@
 // The game without a screen: which wave, when to start, the fixed clock of the ride, what ends it, and what comes next. Runs in Node (tests/play/). It reads the ocean and never writes to it.
 import { DEEDS, can, lies, flagged } from '../input/deed.js'; const LIE = { under: 7, secs: 1.5 }; import { Scout, TRY, MOST, DEEP, LONGER, reach } from './spots.js'; import { EVERY, Moments, keep, put } from './moments.js'; import { createBail, knows, measure, stateOf, seaOf } from './bail.js'; import { createFetch } from './fetch.js'; import { createLineup } from './lineup.js'; import { createRide, createOcean, fallen, heading, neutral, suggest, takes, FACE, practise } from './parts.js';
-const FLIES = { height: 0.2, secs: 9 }; // on flat water, with full help: he lets go of the rope by himself only when the foil has carried him this high (m) for this long (s, all told). A surfboard sinks there within 3 s of letting go, so on one he holds on until the player lets go
+const STILL = 'flat'; // src/places.js: no swell
+const FLIES = { height: 0.2, secs: 9 }; // on flat water, with full help: he lets go of the rope by himself only when the foil has carried him this high (m) for this long (s, all told). A surfboard sinks there within 3 s of letting go, so on one he holds on until the player lets go. So he does with every board on the flat lagoon: no swell carries him there, a foil is down 7 s after the rope, and turns are practised on it
 const CALM = { wind: 12, under: 2.5, secs: 30 }; // knots, as the menu's warning; m/s over the ground; s. Below that wind nobody who had been that slow for 8 s flew again, pumping or not (docs/CONTROLS.md)
 const SWIMS = { under: 2.5, secs: 2 }; // m/s over the ground, s
 export const STEP = 1 / 120, LONGEST = 0.1; // seconds. A frame that took longer than LONGEST slows the game down instead of skipping: the ride itself always sees the same small steps
@@ -78,7 +79,7 @@ export class Game {
     blendPose(this.pose, this.a, this.b, Math.min(1, Math.max(0, this.left / STEP))); this.holdWing(); this.shown = Math.max(from, this.t - STEP + this.left); return this.shown - from;
   }
   // On a wave the rope and the paddling must end some time. With full help he lets go or stands up by himself at the moment the plan names; without it the ski leaves a little later, and the rope with it.
-  nudge(help) { const P = this.plan, m = this.mode; if (!P || this.state !== 'ride' || m !== 'tow' && (m !== 'prone' || this.ride?.gear?.lies)) return false; if (P.open) return help >= 1 && m === 'tow' && this.aloft > FLIES.secs && letGo(P, this.t); return letGo(P, this.t, help >= 1 ? 0 : m === 'tow' ? P.breaks + 2 - P.release : Infinity); }
+  nudge(help) { const P = this.plan, m = this.mode; if (!P || this.state !== 'ride' || m !== 'tow' && (m !== 'prone' || this.ride?.gear?.lies)) return false; if (P.open) return help >= 1 && m === 'tow' && this.field.key !== STILL && this.aloft > FLIES.secs && letGo(P, this.t); return letGo(P, this.t, help >= 1 ? 0 : m === 'tow' ? P.breaks + 2 - P.release : Infinity); }
   // What the controls may know of the wave: which way it runs, how fast, and which side is still unbroken.
   run(P) { const w = this.wave ??= { dir: 0, speed: 0, open: 0 }; w.speed = P.crest; w.open = P.dir; return w; }
   tick(input, at) {

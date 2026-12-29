@@ -1,0 +1,10 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { moor, createRound, buoy, LINE, NEAR } from '../src/life/buoys.js';
+test('buoys: a line the way he starts, the boat clear of it', () => { for (const heading of [0, 1.5, -2]) { const M = moor({ x: 5, z: -3, heading }); M.buoys.forEach(([x, z], i) => { const a = (x - 5) * Math.cos(heading) + (z + 3) * Math.sin(heading); assert.ok(Math.abs(a - LINE.first - i * LINE.gap) < 1e-9); }); const b = M.all.find(q => q.kind === 'boat'); for (const p of M.buoys) assert.ok(Math.hypot(b.x - p[0], b.z - p[1]) > 25); assert.equal(M.all.length, 4); } });
+test('round: each buoy once, in any order, and all three', () => {
+  const r = createRound(), M = moor({ x: 0, z: 0, heading: 0 }), said = []; r.start(M.buoys); for (let t = 0; t < 60; t += 0.1) { const w = r.step(t, 6 * t, 0); if (w) said.push(w); } assert.equal(said.length, 3); assert.match(said[0], /^First buoy, (19|20) s$/); assert.match(said[1], /^Second/); assert.match(said[2], /^All three buoys/); for (let t = 60; t < 90; t += 0.1) assert.equal(r.step(t, 360 - 6 * (t - 60), 0), '');
+  r.start(M.buoys); for (let t = 0; t < 60; t += 0.1) assert.equal(r.step(t, 6 * t, -NEAR - 20), ''); assert.equal(r.left, 3);
+  r.start(M.buoys); for (let t = 0; t < 30; t += 0.1) assert.equal(r.step(t, 6 * t, 0, false), ''); r.start(null); assert.equal(r.step(1, 0, 0), '');
+});
+test('buoy: a closed little mesh over and under the water', () => { const m = buoy(), y = m.v.filter((_, i) => i % 6 === 1); assert.ok(Math.min(...y) < -0.3 && Math.max(...y) < 2.6 && m.tris < 400 && m.v.every(Number.isFinite)); });
+test('buoys: with a wing the line turns to leeward and lies a little to leeward of his way, on both tacks', () => { for (const tack of [1, -1]) { const M = moor({ x: 0, z: 0, heading: 0, down: tack }), way = tack * LINE.falls; for (const [x, z] of M.buoys) { const side = -x * Math.sin(way) + z * Math.cos(way); assert.ok(Math.abs(side - tack * LINE.aside) < 1e-9); } } });

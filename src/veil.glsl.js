@@ -22,7 +22,7 @@ void main(){vec4 w=uW[1],v=uV[1];float L=w.y,sp=sqrt(9.81*L),i=floor(aQ.x),side=
  te=clamp(te,-3.,v.z+3.);float row=rowOf(te,v.z);vec4 a=mix(atlas0(CRESTV,row,j.m),atlas0(TIPV,row,j.m),.8*ss(-.6,.5,te)*(1.-ss(.35,.8,te/v.z))*(1.-.6*uVl.z));float xm=blendXY(META,row,j.m).x;
  vec3 p=vec3(j.xr+L*(xm+a.x),L*j.amp*a.y,z),v0=vec3(.28*sp,(.42+.46*n)*sp*mix(.8,1.2,uVl.y),0.),vt=vec3(-uVl.x*.85,-.5,uVl.w*.85);
  float k=1.6/sqrt(L/10.),e=(1.-exp(-k*age))/k;p+=vt*age+(v0-vt)*e;vec3 d=p-uEye;float far=length(d),end=min(at,1.-at)*(uZ.y-uZ.x)/L; // slowed by the air until it moves with the wind
- vec3 way=normalize(vt+(v0-vt)*exp(-k*age)),c=cross(way,d/far);float flat_=length(c);p+=c/max(flat_,.05)*side*L*mix(.028,.075,h.z)*(.8+1.1*aQ.y+2.4*aQ.y*aQ.y)*step(.001,on); // across the way it flies, as the eye sees it
+ vec3 way=normalize(vt+(v0-vt)*exp(-k*age)),c=cross(way,d/far);float flat_=length(c);p+=c/max(flat_,.05)*side*L*mix(.06,.13,h.z)*(.7+1.5*aQ.y+2.2*aQ.y*aQ.y)*step(.001,on); // across the way it flies, as the eye sees it
  vS=vec3(side,h.w*9.,0.);vA=vec4(aQ.y,raw,q,on*uVl.y*mix(.5,1.,n)*ss(.1,.5,flat_)*ss(.1*L,1.2*L,far)*(1.-.85*ss(.12,.6,-d.y/far))*ss(.1+n,1.+2.*n,end));vD=d;gl_Position=uVP*vec4(p,1);}`.replace('CRESTV', LM.crest).replace('TIPV', LM.tip - 10);
 export const VEIL_FS = `#version 300 es
 precision highp float;in vec4 vA;in vec3 vD;in vec3 vS;out vec4 o;uniform sampler2D uFoam;uniform vec3 uSun,uSunCol,uZen,uHor;uniform float uExp;
@@ -30,8 +30,8 @@ ${TONE}
 void main(){if(vA.w<.004)discard;
  if(vS.z>.5){vec2 g=vec2(vS.x,vA.x);float r2=dot(g,g);if(r2>1.)discard;vec2 b=g*.055*(1.+vA.z)+vec2(vS.y,vS.y*2.7+vA.z*.03);vec4 m=texture(uFoam,b),n=texture(uFoam,b*2.7+.3);float d=m.b*.75+n.b*.35+n.a*.2-.5,a=vA.w*(1.-r2)*smoothstep(-.12-.1*(1.-r2),.38,d-.22*vA.z)*1.2-.02;if(a<=0.)discard;a=min(a,.6); // dust: lumps that dissolve from the rim
   vec3 c=mix(uHor,uZen,.3)*(.92+.12*g.y)+uSunCol*(.34+.16*g.y+.35*(d-.1)+.4*pow(max(dot(normalize(vD),uSun),0.),4.));o=vec4(tone(max(c,.05))*a,a);return;}
- vec4 n=texture(uFoam,vec2(vS.y+vS.x*.09,vA.y*.34-vA.z*.06)),m=texture(uFoam,vec2(vS.y*1.7+vS.x*.10,vA.y*.62+.2)); // wisps, drawn out along the way up. What left the crest together stays together, in handfuls: nearly even along its way, one strand by itself was a thin clear arc in the sky
- float d=n.a*.95+m.b*.55+m.a*.25-.55-.62*vA.x*(1.4-m.b),a=vA.w*smoothstep(.05,.7,d)*smoothstep(0.,.12,vA.x)*(1.-vA.x)*pow(1.-vS.x*vS.x,1.5)*1.6-.015;if(a<=0.)discard;a=min(a,.6); // thin at its sides, torn at its end
+ vec4 n=texture(uFoam,vec2(vS.y+vS.x*.17,vA.y*.34-vA.z*.12)),m=texture(uFoam,vec2(vS.y*1.7+vS.x*.21,vA.y*.62-vA.z*.55+.2)); // wisps, drawn out along the way up. What left the crest together stays together, in handfuls: nearly even along its way, one strand by itself was a thin clear arc in the sky
+ float d=n.a*.70+m.b*.75+m.a*.30-.55-.62*vA.x*(1.4-m.b),a=.62*vA.w*smoothstep(.05,.75,d)*smoothstep(0.,.12,vA.x)*(1.-vA.x)*pow(1.-vS.x*vS.x,1.5)*1.6-.015;if(a<=0.)discard;a=min(a,.6); // thin at its sides, torn at its end
  float back=pow(max(dot(normalize(vD),uSun),0.),4.);vec3 c=mix(uHor,uZen,.35)*.86+uSunCol*(.42+.5*back+.2*n.a);o=vec4(tone(c)*a,a);}`;
 // dust: only that at the foot, which lies over the heads and so is drawn after them.
 export function drawVeil(e, waves, t, vp, cam, dust = false) {

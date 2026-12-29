@@ -1,6 +1,7 @@
 // A small MP4 file of one H.264 track, with or without sound beside it, and a box of our own in it that holds the ride log. No page in here: tests/play/film.test.mjs.
 //   const m = new Mp4({ w, h, fps });  m.add(bytes, { at, key })     each coded picture in the order the coder gives them; at: which picture of the film it is, from 0
 //   m.sound(packets)                    AAC-LC, 48 kHz, two channels, 1024 samples each, from heard.js; before finish(). packets.late: samples of quiet the coder put before the first of ours
+//   m.after(first) => Mp4               the same film with the pictures of another one before it, both by the same coder settings: for a first page that is written last. The coded pictures are shared, not copied
 //   m.finish(avcC, log) => Blob         avcC: the coder's own description; log: bytes for our box, or null
 //   withLog(blob, log) => Blob          the same box behind an MP4 somebody else has written;   logIn(bytes) => the bytes of our box, or null
 const OURS = [0x57, 0x41, 0x56, 0x45, 0x2d, 0x52, 0x49, 0x44, 0x45, 0x2d, 0x4c, 0x4f, 0x47, 0x2d, 0x30, 0x31]; // WAVE-RIDE-LOG-01: how our box is known among others of its kind
@@ -13,6 +14,7 @@ export class Mp4 {
   sound(packets) { this.aac = packets?.length ? packets : null; this.late = Math.max(0, Math.round(packets?.late || 0)); }
   get length() { return this.sizes.length; }
   add(b, { at, key }) { this.sizes.push(b.length); this.at.push(at); if (key) this.keys.push(this.sizes.length); this.held.push(b); this.weight += b.length; this.bytes += b.length; if (this.weight > KEEP) this.flush(); }
+  after(F) { const m = new Mp4(this), n = F.length; F.flush(); this.flush(); m.sizes = [...F.sizes, ...this.sizes]; m.at = [...F.at, ...this.at.map(a => a + n)]; m.keys = [...F.keys, ...this.keys.map(k => k + n)]; m.parts = [...F.parts, ...this.parts]; m.bytes = F.bytes + this.bytes; return m; }
   flush() { if (this.held.length) this.parts.push(new Blob(this.held)); this.held = []; this.weight = 0; }
   // The sound lies before the pictures: about 1 MB a minute. Its description is made here and not taken from the coder: Safari's was wrong for a time (WebKit bug 302253).
   ear(base, scale) {

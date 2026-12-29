@@ -3,6 +3,7 @@
 //     => { blob, name, exact }, or null when live() turned false. exact: coded picture by picture; else recorded as it played, for browsers without VideoEncoder, and that takes as long as the ride
 //     hold: s of the card, cardFor(note); onStep(n, of, lead): lead, how many pictures the card has
 //     sound(lead, secs): gives the packets of heard.js, or null; plain: record it, code nothing; careful: the last one took the whole page with it, so begin small. { sound, size } say what it became. What fails throws { plain }, a sentence for the player; draw may throw { last: true } when no other way can help
+//     bare: without the first page and the log, so that it can begin before the note is written: then it gives { exact, size, secs, sound, dress }, and  dress({ card, hold, log, live }) => { blob, name, secs }  puts them before it, as often as the note changes. Only where a coder is at hand (coderFor); sound is asked for LEAD pictures of quiet then
 //   sizeFor(w, h) => [w, h] of the film for a screen of that shape;   paintCard(canvas, info, back)     the first picture: who, where, how it went, readable as a still
 import { Mp4, withLog } from './mp4.js';
 export const FPS = 30, CARD = 1.2, SHORT = 960, LONG = 1600; // pictures a second; s of the first card without a note; pixels of the short side, and at most of the long one
@@ -16,6 +17,9 @@ export async function coderFor(w, h, Encoder = globalThis.VideoEncoder) {
   return null;
 }
 export const cardFor = note => Math.min(7, CARD + (note ? 0.8 + String(note).length / 17 : 0)); // s: long enough to read the note, some 17 letters a second
+export const LEAD = 48, leadFor = hold => LEAD + 16 * Math.max(0, Math.ceil((hold * FPS - LEAD) / 16)); // pictures of a first page that is put before a film: 16 pictures are 25 packets of sound to the sample
+// The quiet before the sound made longer to that: the packets 10 to 34 are nothing but quiet, and are said again
+export const longer = (A, lead) => A && Object.assign([...A.slice(0, 35), ...Array.from({ length: (lead - LEAD) / 16 }, () => A.slice(10, 35)).flat(), ...A.slice(35)], { late: A.late });
 export const canRecord = () => typeof globalThis.MediaRecorder === 'function' && typeof globalThis.HTMLCanvasElement?.prototype.captureStream === 'function';
 
 // Whether the last film took the whole page with it, for want of memory: a mark set at its beginning is still there when the page starts anew. Then films are small, until WEEK after the first that went well, or until a new release. Who reloads or closes the page meanwhile leaves no mark: pagehide calls end()
@@ -29,34 +33,49 @@ export function createCare({ release = () => '', storage = () => localStorage, n
 const plainly = (plain, message = plain) => Object.assign(new Error(message), { plain }), smaller = ([w, h], short) => { const k = Math.min(1, short / Math.min(w, h)); return [even(w * k), even(h * k)]; };
 const TRY = [6, 36]; // the pictures of the ride by which it is judged whether a large film would take longer than it plays
 const STUCK = 12000; // ms of a page in sight in which the coder gives nothing back: it hangs
-export async function makeFilm({ w, h, frames, draw, card = null, log = null, live = () => true, onStep = () => {}, onSay = () => {}, plain = false, sound = null, careful = false, hold = CARD }) {
+// What a promise gives, or null as soon as nobody wants it any more: a mix of a minute cannot be stopped, but the game need not wait for it
+const wanted = (p, live) => { let id; return Promise.race([p, new Promise(ok => { id = setInterval(() => { if (!live()) ok(null); }, 30); })]).finally(() => clearInterval(id)); };
+export async function makeFilm({ w, h, frames, draw, card = null, log = null, live = () => true, onStep = () => {}, onSay = () => {}, plain = false, sound = null, careful = false, hold = CARD, bare = false }) {
   const lead = card ? Math.round(hold * FPS) : 0, all = lead + frames, big = [w, h], large = Math.min(w, h) > 860, mid = smaller(big, 540), least = smaller(big, 480), ways = []; let why = null, packets = null;
-  if (!plain) for (const size of careful ? [mid, least] : [big, ...(large ? [smaller(big, 720)] : []), mid, least]) { const coder = await coderFor(...size); if (coder && ways.length < 2 && !ways.some(q => q.size[0] === size[0])) ways.push({ coder, size }); } if (canRecord()) ways.push({ coder: null, size: careful ? least : mid }); if (!live()) return null; if (!ways.length) throw plainly('This browser cannot make a video.');
-  if (sound && ways[0].coder) { onSay('Mixing the sound'); try { packets = await sound(lead / FPS, frames / FPS); } catch (e) { console.warn('a film without sound', e); } if (!live()) return null; }
+  if (!plain) for (const size of careful ? [mid, least] : [big, ...(large ? [smaller(big, 720)] : []), mid, least]) { const coder = await coderFor(...size); if (coder && ways.length < 2 && !ways.some(q => q.size[0] === size[0])) ways.push({ coder, size }); } if (canRecord() && !bare) ways.push({ coder: null, size: careful ? least : mid }); if (!live()) return null; if (!ways.length) throw plainly('This browser cannot make a video.');
+  if (sound && ways[0].coder) { onSay('Mixing the sound'); try { packets = await wanted(sound((bare ? LEAD : lead) / FPS, frames / FPS), live); } catch (e) { console.warn('a film without sound', e); } if (!live()) return null; }
   // The best way first. One that breaks in the middle, for want of memory or because the page was away, is followed by one that asks less of the device
   for (const { coder, size } of ways) { if (coder && why?.hung) continue; const quick = !!coder && large && size === big && ways[1]?.coder; const [W, H] = size, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { alpha: false }), paint = i => { if (i < lead) g.drawImage(card, 0, 0, W, H); else draw(i - lead, g, W, H); };
-    try { if (why) onSay(why.slow ? 'Drawing it a little smaller, that is quicker' : 'That did not work. Trying a simpler way'); if (!g) throw new Error('no canvas'); const f = await (coder ? coded({ coder, c, w: W, h: H, all, paint, log, live, onStep, packets, lead, quick }) : played({ c, all, lead, paint, log, live, onStep })); return f && { ...f, sound: !!(coder && packets), size }; } catch (e) { if (!live()) return null; why = e; if (e.last) throw e; if (e.slow) console.info(e.message); else console.warn('a film did not come about', coder?.codec || 'recorder', size.join('x'), e); } finally { c.width = c.height = 0; } }
+    try { if (why) onSay(why.slow ? 'Drawing it a little smaller, that is quicker' : 'That did not work. Trying a simpler way'); if (!g) throw new Error('no canvas'); const f = await (coder ? coded({ coder, c, w: W, h: H, all, paint, log, live, onStep, packets, lead, quick, bare }) : played({ c, all, lead, paint, log, live, onStep })); return f && { ...f, sound: !!(coder && packets), size, exact: !!coder }; } catch (e) { if (!live()) return null; why = e; if (e.last) throw e; if (e.slow) console.info(e.message); else console.warn('a film did not come about', coder?.codec || 'recorder', size.join('x'), e); } finally { c.width = c.height = 0; } }
   throw plainly('This device could not finish the video.', why?.message);
 }
-async function coded({ coder, c, w, h, all, paint, log, live, onStep, packets, lead, quick = false }) {
-  const out = new Mp4({ w, h, fps: FPS }); let avcC = null, bad = null; const E = new VideoEncoder({ error: e => { bad = e; }, output: (chunk, meta) => { try { const d = meta?.decoderConfig?.description; if (d) avcC = d.buffer ? new Uint8Array(d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength)) : new Uint8Array(d.slice(0)); const b = new Uint8Array(chunk.byteLength); chunk.copyTo(b); out.add(b, { at: Math.round(chunk.timestamp * FPS / 1e6), key: chunk.type === 'key' }); } catch (e) { bad = e; } } });
+// One run of the coder: picture(i, key) codes what stands on the canvas, end() waits for the last of it. Both give false when nobody wants it any more
+function coding({ coder, c, live, into }) {
+  const O = { avcC: null }; let bad = null; const E = new VideoEncoder({ error: e => { bad = e; }, output: (chunk, meta) => { try { const d = meta?.decoderConfig?.description; if (d) O.avcC = d.buffer ? new Uint8Array(d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength)) : new Uint8Array(d.slice(0)); const b = new Uint8Array(chunk.byteLength); chunk.copyTo(b); into.add(b, { at: Math.round(chunk.timestamp * FPS / 1e6), key: chunk.type === 'key' }); } catch (e) { bad = e; } } });
   // Waits until it is done, as long as something comes: a coder that hangs says nothing
-  const until = async done => { let n = out.length, idle = 0, last = performance.now(); while (!done()) { await breath(); const now = performance.now(); if (!live()) return false; if (bad) throw bad; if (out.length > n) { n = out.length; idle = 0; } else if (!document.hidden) idle += Math.min(200, now - last); last = now; if (idle > STUCK) throw Object.assign(new Error('the coder hangs'), { hung: true }); } return true; };
-  let from = 0, away = false; const hides = () => { away ||= document.hidden; };
+  const until = async done => { let n = into.length, idle = 0, last = performance.now(); while (!done()) { await breath(); const now = performance.now(); if (!live()) return false; if (bad) throw bad; if (into.length > n) { n = into.length; idle = 0; } else if (!document.hidden) idle += Math.min(200, now - last); last = now; if (idle > STUCK) throw Object.assign(new Error('the coder hangs'), { hung: true }); } return true; };
+  let since = performance.now(); O.close = () => { if (E.state !== 'closed') E.close(); };
+  O.picture = i => { const f = new VideoFrame(c, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); try { E.encode(f, { keyFrame: i % (2 * FPS) === 0 }); } finally { f.close(); } };
+  O.rest = async () => { if (performance.now() - since > 14 || E.encodeQueueSize > 3) { await breath(); if (!live()) return false; if (bad) throw bad; if (!await until(() => E.encodeQueueSize <= 3)) return false; since = performance.now(); } return true; }; // no more than a few pictures wait at a time: each is some MB
+  O.end = async () => { let done = false; E.flush().then(() => { done = true; }, e => { bad ||= e; }); if (!await until(() => done)) return false; if (!O.avcC) throw new Error('The film has no description'); return true; };
+  try { E.configure(coder); } catch (e) { O.close(); throw e; } return O;
+}
+async function coded({ coder, c, w, h, all, paint, log, live, onStep, packets, lead, quick = false, bare = false }) {
+  const out = new Mp4({ w, h, fps: FPS }), E = coding({ coder, c, live, into: out }); let from = 0, away = false; const hides = () => { away ||= document.hidden; };
   try {
-    E.configure(coder); let since = performance.now(); if (quick) document.addEventListener('visibilitychange', hides);
+    if (quick) document.addEventListener('visibilitychange', hides);
     for (let i = 0; i < all; i++) {
-      paint(i); const f = new VideoFrame(c, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); try { E.encode(f, { keyFrame: i % (2 * FPS) === 0 }); } finally { f.close(); } onStep(i + 1, all, lead);
+      paint(i); E.picture(i); onStep(i + 1, all, lead);
       if (quick && i === lead + TRY[0]) from = performance.now(); else if (quick && i === lead + TRY[1] && !away && all > lead + 2 * TRY[1]) { const each = (performance.now() - from) / (TRY[1] - TRY[0]); if (each > 1000 / FPS) throw Object.assign(new Error(`${Math.round(each)} ms for a picture of ${w}x${h}: smaller`), { slow: true }); }
-      if (performance.now() - since > 14 || E.encodeQueueSize > 3) { await breath(); if (!live()) return null; if (bad) throw bad; if (!await until(() => E.encodeQueueSize <= 3)) return null; since = performance.now(); } // no more than a few pictures wait at a time: each is some MB
+      if (!await E.rest()) return null;
     }
-    let done = false; E.flush().then(() => { done = true; }, e => { bad ||= e; }); if (!await until(() => done)) return null; if (!avcC) throw new Error('The film has no description'); out.sound(packets); return { blob: out.finish(avcC, log), name: 'ride.mp4', exact: true, secs: all / FPS };
-  } finally { document.removeEventListener('visibilitychange', hides); if (E.state !== 'closed') E.close(); }
+    if (!await E.end()) return null; if (bare) return { secs: all / FPS, dress: o => dressed({ ...o, coder, w, h, out, avcC: E.avcC, packets }) }; out.sound(packets); return { blob: out.finish(E.avcC, log), name: 'ride.mp4', secs: all / FPS };
+  } finally { document.removeEventListener('visibilitychange', hides); E.close(); }
+}
+// The first page before a film that is coded already. A coder run of its own with the same settings; should it describe itself otherwise, a player could not read both, and the film has to be made anew: { anew: true }
+async function dressed({ card, hold = CARD, log = null, live = () => true, coder, w, h, out, avcC, packets }) {
+  const lead = leadFor(hold), first = new Mp4({ w, h, fps: FPS }), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d', { alpha: false }).drawImage(card, 0, 0, w, h); const E = coding({ coder, c, live, into: first });
+  try { for (let i = 0; i < lead; i++) { E.picture(i); if (!await E.rest()) return null; } if (!await E.end()) return null; if (E.avcC.length !== avcC.length || E.avcC.some((x, i) => x !== avcC[i])) throw Object.assign(new Error('the first page is coded otherwise'), { anew: true }); const m = out.after(first); m.sound(longer(packets, lead)); return { blob: m.finish(avcC, log), name: 'ride.mp4', secs: m.length / FPS }; } finally { E.close(); c.width = c.height = 0; }
 }
 async function played({ c, all, lead, paint, log, live, onStep }) {
   const type = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)), parts = []; paint(0); const stream = c.captureStream(FPS), R = new MediaRecorder(stream, { ...(type && { mimeType: type }), videoBitsPerSecond: Math.round(c.width * c.height * FPS * 0.17) }), over = new Promise((ok, no) => { R.onstop = ok; R.onerror = e => no(e.error || new Error('The film was not recorded')); }); over.catch(() => {}); R.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
   try { R.start(1000); const t0 = performance.now(); let late = 0; for (let i = 0; i < all; i++) { paint(i); onStep(i + 1, all, lead); if (!live()) return null; const due = t0 + late + (i + 1) * 1000 / FPS, left = due - performance.now(); if (left < -200) late -= left; await new Promise(ok => setTimeout(ok, Math.max(0, left))); } R.stop(); await over; } finally { if (R.state !== 'inactive') R.stop(); for (const t of stream.getTracks()) t.stop(); }
-  if (!parts.length) throw new Error('The film is empty'); const mp4 = /mp4/.test(R.mimeType || type || ''), blob = new Blob(parts, { type: mp4 ? 'video/mp4' : 'video/webm' }); return { blob: mp4 && log ? withLog(blob, log) : blob, name: mp4 ? 'ride.mp4' : 'ride.webm', exact: false, secs: all / FPS };
+  if (!parts.length) throw new Error('The film is empty'); const mp4 = /mp4/.test(R.mimeType || type || ''), blob = new Blob(parts, { type: mp4 ? 'video/mp4' : 'video/webm' }); return { blob: mp4 && log ? withLog(blob, log) : blob, name: mp4 ? 'ride.mp4' : 'ride.webm', secs: all / FPS };
 }
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif', wrap = (g, text, wide) => { const L = []; for (const line of String(text).split('\n')) { let s = ''; for (const w of line.split(/\s+/)) { const n = s ? s + ' ' + w : w; if (s && g.measureText(n).width > wide) { L.push(s); s = w; } else s = n; } L.push(s); } return L; };

@@ -38,7 +38,7 @@ export function choose(s) {
 
 // ---- what he can see ----
 // sea: { sheets(x, y, z, t), water(x, y, z, t, o), bed(x, z) }. From a wave field, or from any other ocean of the ride.
-export const seaOf = (ocean, field) => ({ sheets: field?.layers ? (x, y, z, t) => field.layers(x, z, t) : (x, y, z, t) => { const s = ocean.surface(x, y, z, t, null, { brief: true }); return [{ y: y - (s.d / Math.max(0.05, s.ny)), nx: s.nx, ny: s.ny, nz: s.nz, u: s.u, v: s.v, w: s.w }]; }, water: (x, y, z, t, o) => ocean.water(x, y, z, t, o), bed: (x, z) => ocean.bed(x, z) });
+export const seaOf = (ocean, field) => ({ sheets: field?.layers ? (x, y, z, t) => field.layers(x, z, t) : (x, y, z, t) => { const s = ocean.surface(x, y, z, t, null, { brief: true }); return [{ y: y - (s.d / Math.max(0.05, s.ny)), nx: s.nx, ny: s.ny, nz: s.nz, u: s.u, v: s.v, w: s.w }]; }, water: (x, y, z, t, o) => ocean.water(x, y, z, t, o), bed: (x, z) => ocean.bed(x, z), torn: ocean.torn || null });
 const nearest = (S, p) => { let b = S[0], e = Infinity; for (const h of S) { const d = Math.abs((p[1] - h.y) * h.ny); if (d < e) { e = d; b = h; } } return b; };
 // The state of ride and rider in plain numbers. was: what measure() said one step before, when he was still on it.
 export const knows = R => !!(R.lat && R.long && R.bad && R.gear); // a ride of another build falls in its own way

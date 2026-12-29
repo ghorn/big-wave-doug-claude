@@ -41,6 +41,7 @@ const AFAR = 300; // m: how far off the rest of the break is taken to be. A choi
 export const GAINS = ['rumble', 'body', 'wash', 'hiss', 'wind', 'tube', 'deep', 'wave', 'churn', 'chop', 'cloth', 'walls'], PITCHES = ['chopHz', 'clothHz', 'hissRate', 'chopRate', 'clothRate', 'rumbleHz', 'bodyHz', 'washHz', 'hissHz', 'windHz', 'closeHz', 'topHz', 'churnHz'];
 
 // One-off sounds: layers of [noise, filter, Hz from, Hz to, Q, rise s, fall s, peak]
+const CLOSE = new Set(['sip', 'page', 'bud']); /* so close to her that they are heard beside a big sea too: up to twice as loud there */
 const QUIET = new Set(['heart', 'page', 'bud']), SHOTS = {
   lip: [['red', 'lowpass', 340, 70, 0.7, 0.012, 1.3, 2.2], ['white', 'bandpass', 1200, 450, 0.5, 0.02, 1.2, 3]],
   // A page; a bud finding its place. Her straw is in gearsound.js
@@ -100,6 +101,8 @@ export function createSound({ win = globalThis, doc = win.document, storage, con
     if (ran && now - askedAt > 1000) { askedAt = now; woke ||= now; wake(); } return false; };
   const skis = {}; let motor = null, rider = null;
   const drop = () => { ran = stuck = false; heardAt = -1; N?.stop(); motor = rider = null; for (const k in skis) skis[k] = null; N = null; const c = ctx; ctx = null; if (c && !context) Promise.resolve(c.close?.()).catch(() => {}); for (const k in sent) delete sent[k]; age = 1; };
+  // The steady sounds stay as they were told last. When nobody tells them any more (another page, a replay, a picture that failed) they must not hang in the air: after a moment they go quiet by themselves, and the next update brings them back.
+  const hush = () => { if (!N || context || !(lookedAt > 0) || Date.now() - lookedAt < 1500) return; lookedAt = 0; const t = ctx.currentTime; for (const k of GAINS) { sent[k] = 0; N.params[k]?.setTargetAtTime(0, t, 0.15); } foam = thick = grown = sea = 0; motor = rider = null; N.motor(null); N.tune.step(false); }; const guard = win.setInterval?.(hush, 700);
   const seen = () => { wake(); fade(); }; doc?.addEventListener?.('visibilitychange', seen); win.addEventListener?.('pagehide', rest);
   const sound = {
     get muted() { return muted; }, get running() { return !!ctx && (!!context || ctx.state === 'running') && !silent(); }, get context() { return ctx; },
@@ -130,7 +133,7 @@ export function createSound({ win = globalThis, doc = win.document, storage, con
       N.turn(t); const send = (k, v, tau, near) => { if (sent[k] !== undefined && Math.abs(v - sent[k]) <= near) return; sent[k] = v; N.params[k]?.setTargetAtTime(v, t, tau); };
       for (const k of GAINS) send(k, goal[k], 0.06, 0.01 * goal[k] + 1e-6); for (const k of PITCHES) send(k, goal[k], 0.08, 0.01 * goal[k]); send('pan', goal.pan, 0.1, 0.01); N.tune.step(s?.buds > 0 && !(s?.under > 0.5));
     },
-    event(name, strength = 1, side = 0) { if (!N || silent() || !(SHOTS[name] || HAND[name] || name === 'bury') || (!context && ctx.state !== 'running')) return false; const t = ctx.currentTime, k = name === 'heart' ? 0.8 * (num(strength, 0, 1, 1) - 0.2) : num(strength, 0, 1, 1); if (k < 0.01 || t - (last[name] ?? -1) < 0.08) return false; last[name] = t; if (name === 'lip' && wave?.H > 0.05) { next = 0.6 * wave.B.every; N.crash(wave.B.crash, 1.9 * wave.B.hit * strike(wave.H, wave.D), wave.H, wave.D, true); return true; } if (name === 'bury') { const B = wave?.B || breakOf(''), H = Math.max(wave?.H || 0, 1.5 + 8.5 * k); next = 1.5; N.room(0.8 * k); N.crash(B.crash, 2.2 * (0.35 + 0.65 * k), H, 30, true); N.knock('burst', k, 0.12); return true; } /* the wave lands on him, seen and heard from some 30 m in front */
+    event(name, strength = 1, side = 0) { if (!N || silent() || !(SHOTS[name] || HAND[name] || name === 'bury') || (!context && ctx.state !== 'running')) return false; const t = ctx.currentTime, k = name === 'heart' ? 0.8 * (num(strength, 0, 1, 1) - 0.2) : num(strength, 0, 1, 1) * (CLOSE.has(name) && sent.topHz > 2000 ? 1 + ease(0.06, 0.2, (sent.wash || 0) + (sent.hiss || 0)) : 1); if (k < 0.01 || t - (last[name] ?? -1) < 0.08) return false; last[name] = t; if (name === 'lip' && wave?.H > 0.05) { next = 0.6 * wave.B.every; N.crash(wave.B.crash, 1.9 * wave.B.hit * strike(wave.H, wave.D), wave.H, wave.D, true); return true; } if (name === 'bury') { const B = wave?.B || breakOf(''), H = Math.max(wave?.H || 0, 1.5 + 8.5 * k); next = 1.5; N.room(0.8 * k); N.crash(B.crash, 2.2 * (0.35 + 0.65 * k), H, 30, true); N.knock('burst', k, 0.12); return true; } /* the wave lands on him, seen and heard from some 30 m in front */
       if (name === 'word' || name === 'good') N.room(k); if (HAND[name]) return N.knock(HAND[name], k, 0, 0.7 * num(side, -1, 1, 0)); N.shot(name, k); return true; },
     bubble(hz, strength = 1) { if (!N || silent() || (!context && ctx.state !== 'running')) return false; N.bubble(num(hz, 80, 4000, 500), num(strength, 0, 1, 1)); return true; },
     // A toy of src/play/mischief.js: kind, strength 0 to 1, side -1 (left) to 1, far: metres from him. A kind that has no sound is silent.
@@ -140,7 +143,7 @@ export function createSound({ win = globalThis, doc = win.document, storage, con
     // Somebody on the water calls: see src/life/voices.js.
     call(name, o) { return PLAYED.calls && !!N && !silent() && !!CALLS[name] && (!!context || ctx.state === 'running') && N.call(name, o); },
     mute(on = !muted) { muted = !!on; try { store()?.setItem(MUTED, muted ? '1' : '0'); } catch { /* not remembered */ } if (!muted) sound.unlock(); fade(); return muted; }, // turning it on is a touch too
-    dispose() { gone = true; win.clearTimeout?.(asleep); doc?.removeEventListener?.('visibilitychange', seen); win.removeEventListener?.('pagehide', rest); drop(); }
+    dispose() { gone = true; win.clearInterval?.(guard); win.clearTimeout?.(asleep); doc?.removeEventListener?.('visibilitychange', seen); win.removeEventListener?.('pagehide', rest); drop(); }
   };
   return sound;
 }

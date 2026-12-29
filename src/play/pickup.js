@@ -23,7 +23,7 @@ export class Pickup {
     // Between the two, and a little over them, where the wave comes from
     if (this.cut) { this.f = 1; this.cut = false; } this.f = clamp(this.f + dt / K.secs, 0, 1); const f = ss(0, 1, this.f), W = this.from, l0 = Math.hypot(W[0], W[2]) || 1, h0 = Math.atan2(W[2], W[0]), az = h0 + wrap(q - h0) * f, l = mix(l0, far, f); // round him, not through him
     e[0] = a[0] + l * Math.cos(az); e[2] = a[2] + l * Math.sin(az); e[1] = f < 1 ? Math.max(mix(a[1] + W[1], y, f), C.top(e[0], e[2], t) + 0.9) : y;
-    const mx = this.glide(6, 0.5 * too * (ski[0] - p[0]), dt, 0.9), mz = this.glide(7, 0.5 * too * (ski[2] - p[2]), dt, 0.9); T[0] = a[0] + mix(W[3], mx, f); T[1] = a[1] + mix(W[4], 1.5, f); T[2] = a[2] + mix(W[5], mz, f); // the ski may be past him: then it is on this side of the picture
+    const mx = this.glide(6, 0.5 * too * (ski[0] - p[0]), dt, 0.9), mz = this.glide(7, 0.5 * too * (ski[2] - p[2]), dt, 0.9); const held = this.glide(8, +on, dt, 0.8), ax = mix(a[0], p[0], held), az_ = mix(a[2], p[2], held); /* on the sled it looks at where they are: when the ski speeds up the smoothed place is 2 m behind, and upright half the picture is no wider than 4 */ T[0] = ax + mix(W[3], mx, f); T[1] = a[1] + mix(W[4], 1.5, f); T[2] = az_ + mix(W[5], mz, f); // the ski may be past him: then it is on this side of the picture
     o.fov = mix(cam.fov, mix(...K.fov, tall), f); o.roll = (cam.roll || 0) * (1 - f); o.near = 0.12; o.dry = cam.dry; this.fresh = false; this.keep(p, aspect, dt, f); return o;
   }
   // The look is turned until the middle of the free part is where the middle of the picture was, and he well inside it

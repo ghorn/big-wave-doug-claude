@@ -145,7 +145,7 @@ export class Game {
   end(reason, cause) { this.reason = reason; this.stop = this.count; this.cause = cause || this.causeOf(reason); this.wait = 0; if (fallen(this.b.mode)) this.leave(reason === 'bail'); if (this.skis && this.choice.start === 'tow' && fallen(this.b.mode) && this.plan && !this.plan.open) this.fetch = createFetch(this.field, this.plan.dir || 1); this.go('over'); }
   // Lying on his board again he paddles back out to where he started (lineup.js), again and again.
   paddle(R, I) {
-    const P = this.plan, m = this.mode; if (!P || P.open || this.fetch || this.choice.kind === 'wing' || R.gear.lies?.body || this.reason === 'shore' || this.body && !this.body.done && !this.body.taken) return;
+    R.rests = 0; const P = this.plan, m = this.mode; if (!P || P.open || this.fetch || this.choice.kind === 'wing' || R.gear.lies?.body || this.reason === 'shore' || this.body && !this.body.done && !this.body.taken) return;
     if (m !== 'prone') { if (this.lineup) R.extBoard.fill(0); if (m !== 'swim') return; } /* his arms are off it */ const L = this.lineup ||= createLineup(this.field, { x: P.start.x - 0.5 * this.scout.size - 8, z: P.start.z }, { reach: this.scout.reach });
     if (m === 'prone') L.step(this.span, this.t, R, this.b.board, I); else if (I.action && !L.swim(this.span, this.t, R, this.b.board)) I.action = 0;
   }

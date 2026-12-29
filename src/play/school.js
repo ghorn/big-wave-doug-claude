@@ -1,5 +1,5 @@
 // Very short lessons: a few seconds of a ride again and again, one line of words, and how the game knows that he did it. No page in here and nothing that touches the ride: it only reads (tests/play/school.test.mjs).
-//   LESSONS                              each { key, group, kind, name, scene, secs, times, steps }. scene: the key of its start in school.data.js. pictures: big arrows do, nothing has to be read. secs: how long a try is. times: so many tries in which it worked, and it is learned: once can be luck
+//   LESSONS                              each { key, group, kind, name, gist, scene, secs, times, steps }. gist: in a few words what he learns, under the name on the sheet. scene: the key of its start in school.data.js. pictures: big arrows do, nothing has to be read. secs: how long a try is. times: so many tries in which it worked, and it is learned: once can be luck
 //                                        steps, in order, each { say(w), plain(w), arrow, done(m, s, dt) }: the line; a simpler one after MISSES tries in vain; which way an arrow points, +1 the open side; and whether he has done it. m: its own memory, new in each try
 //   const c = new Class(lesson, words)   words: { side(s) }: the name of a side as it stands on the pad, s = +1 for his right. {o}, {O} and {P} are left for the page to fill in, as in the lines of schemes.js
 //   c.begin(dir)                         a try begins. dir: the open side, +1 his right, 0 on open water
@@ -34,24 +34,24 @@ export const WAVED = 3; // s he flies on the wave with the wing hanging behind h
 // A push to the side s for PUSH s in all, however hard and with whatever between: for a small child, who neither reads nor knows how long a tap is
 const PUSH = 0.6, push = way => ({ arrow: way, say: w => `Push ${w.side(way * w.dir)}`, plain: w => `Push ${w.side(way * w.dir)}`, done: (m, s, dt) => (m.t = (m.t || 0) + (s.asked.roll * way * s.dir > THUMB.on ? dt : 0)) >= PUSH });
 const tap = (way, first) => ({ arrow: way, say: w => `${first ? 'Tap' : 'Now tap'} ${w.side(way * w.dir)}, then let go`, plain: w => `One short tap ${w.side(way * w.dir)}. Then let go`, done: (m, s, dt) => tapped(m, s.asked.roll, s.heading, way * s.dir, dt) });
-export const LESSONS = [{ key: 'thumb', group: 'Surfing', kind: 'surf', name: 'A gentle thumb', scene: 'thumb', secs: 8, times: 2, steps: [tap(1, true), tap(-1, false)] },
-  { key: 'join', group: 'Surfing', kind: 'surf', name: 'Up and down the wave', scene: 'join', secs: 9, times: 2, steps: [
+export const LESSONS = [{ key: 'thumb', group: 'Surfing', kind: 'surf', name: 'A gentle thumb', gist: 'Tap to turn, let go to hold the line', scene: 'thumb', secs: 8, times: 2, steps: [tap(1, true), tap(-1, false)] },
+  { key: 'join', group: 'Surfing', kind: 'surf', name: 'Up and down the wave', gist: 'A turn at the bottom, a turn at the top', scene: 'join', secs: 9, times: 2, steps: [
     { arrow: 1, say: w => `Hold ${w.side(w.dir)}: up the wave`, plain: w => `Hold ${w.side(w.dir)} until he is high`, done: (m, s, dt) => climbed(m, s.asked.roll, s.up, s.dir, dt) },
     { arrow: -1, say: w => `Now hold ${w.side(-w.dir)}: down again`, plain: w => `Hold ${w.side(-w.dir)} until he is low`, done: (m, s, dt) => dropped(m, s.asked.roll, s.heading, s.up, s.dir, dt) }] },
-  { key: 'out', group: 'Surfing', kind: 'surf', name: 'Out over the back', scene: 'out', secs: 7, times: 2, steps: [{ arrow: 1, say: w => `Hold ${w.side(w.dir)}, a bit down: over the back`, plain: w => `Hold ${w.side(w.dir)}, a bit down, till he is out`, done: (m, s, dt) => kicked(m, s.asked.roll, s.asked.fore, s.past, s.dir, dt) }] },
-  { key: 'pull', group: 'Wing', kind: 'wing', name: 'Pull and let go', scene: 'pull', secs: 9, times: 2, steps: [
+  { key: 'out', group: 'Surfing', kind: 'surf', name: 'Out over the back', gist: 'End a ride on your feet', scene: 'out', secs: 7, times: 2, steps: [{ arrow: 1, say: w => `Hold ${w.side(w.dir)}, a bit down: over the back`, plain: w => `Hold ${w.side(w.dir)}, a bit down, till he is out`, done: (m, s, dt) => kicked(m, s.asked.roll, s.asked.fore, s.past, s.dir, dt) }] },
+  { key: 'pull', group: 'Wing', kind: 'wing', name: 'Pull and let go', gist: 'The wing gives the speed', scene: 'pull', secs: 9, times: 2, steps: [
     { say: () => '{O} thumb {P}: the wing pulls', plain: () => '{O} thumb {P}, and keep it there', done: (m, s, dt) => keeps(m, s.asked.sheet >= PULL.on, PULL.secs, dt) },
     { say: () => 'Now let go: he slows and sinks', plain: () => 'Lift the {o} thumb off', done: (m, s, dt) => keeps(m, s.asked.sheet < PULL.off, PULL.rest, dt) }] },
-  { key: 'turn', group: 'Wing', kind: 'wing', name: 'Turn with the wing', scene: 'pull', secs: 9, times: 2, steps: [
+  { key: 'turn', group: 'Wing', kind: 'wing', name: 'Turn with the wing', gist: 'Into the wind and away from it', scene: 'pull', secs: 9, times: 2, steps: [
     { say: () => '{O} thumb {P} and {W}: into the wind', plain: () => '{O} thumb {P} and {W}, and wait', done: (m, s, dt) => steered(m, s.asked.wingYaw, s.heading, s.tack, dt) },
     { say: () => 'Now {P} and {A}: away from it', plain: () => '{O} thumb {P} and {A}, and wait', done: (m, s, dt) => steered(m, s.asked.wingYaw, s.heading, -s.tack, dt) }] },
-  { key: 'fly', group: 'Wing', kind: 'wing', name: 'Up on the foil', scene: 'fly', secs: 14, times: 2, steps: [
+  { key: 'fly', group: 'Wing', kind: 'wing', name: 'Up on the foil', gist: 'Pump until the board lifts out', scene: 'fly', secs: 14, times: 2, steps: [
     { say: () => '{O} thumb up and down, quickly: pump', plain: () => '{O} thumb up, down, up, down, up, down', done: (m, s, dt) => keeps(m, s.height >= FLY.up, FLY.for, dt) },
     { say: () => 'He flies! Now hold it {P}', plain: () => '{O} thumb {P}, and keep it there', done: (m, s, dt) => keeps(m, s.height >= FLY.low && s.asked.sheet >= PULL.on, FLY.hold, dt) }] },
-  { key: 'flag', group: 'Wing', kind: 'wing', name: 'Let the wave carry you', scene: 'flag', secs: 10, times: 2, steps: [
+  { key: 'flag', group: 'Wing', kind: 'wing', name: 'Let the wave carry you', gist: 'Hang the wing behind you and glide', scene: 'flag', secs: 10, times: 2, steps: [
     { say: () => 'The wave has him. Tap Flag wing', plain: () => 'Tap the button: Flag wing', done: (m, s) => !!s.flagged },
     { say: () => 'The wave alone carries him now', plain: () => 'Thumbs still: he flies on the wave', done: (m, s, dt) => keeps(m, !!s.flagged && s.height >= FLY.low, WAVED, dt) }] },
-  { key: 'boogie', group: 'Boogie board', kind: 'surf', name: 'Push the arrow', scene: 'boogie', secs: 6, times: 1, pictures: true, steps: [push(1), push(-1)] }];
+  { key: 'boogie', group: 'Boogie board', kind: 'surf', name: 'Push the arrow', gist: 'For small children: nothing to read', scene: 'boogie', secs: 6, times: 1, pictures: true, steps: [push(1), push(-1)] }];
 export class Class {
   constructor(lesson, words = { side: s => s > 0 ? 'right' : 'left' }) { this.lesson = lesson; this.words = { ...words }; this.wins = this.misses = this.at = 0; this.on = this.won = false; this.m = {}; this.dir = 1; }
   begin(dir = 1) { this.dir = dir || 1; this.words.dir = this.dir; this.at = 0; this.m = {}; this.on = true; this.won = false; return this; }

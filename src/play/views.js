@@ -19,7 +19,7 @@ export class Views {
   settle(x, y, z, t, dt, s, room, fresh) {
     const C = this.cam, com = s.at || s.pose.rider.com, ground = C.field.bottom(x, z) + 1.2; let floor = Math.max(C.top(x, z, t) + room, ground), roof = 1e9;
     // The lip comes over the eye: what lies highest there is no longer the water under it. It stays below while there is room, or it would be on top of the lip from one picture to the next.
-    if (!fresh && floor - 0.5 * room > this.stood + 0.5 && C.field.layers) { const L = C.field.layers(x, z, t); if (L.length > 2 && L[1].y > this.stood + 0.3) { roof = L[1].y - 0.3; floor = Math.max(L[2].y + room, ground); } } let need = Math.max(y, floor); if (!(s.tube > 0.5)) { const far = Math.hypot(x - com[0], z - com[2]), up = Math.max(0.6, 0.12 * far); for (let i = 0; i < 6 && !C.sees(x, need, z, com, t); i++) need += up; }
+    if (!fresh && floor - 0.5 * room > this.stood + 0.5 && C.field.layers) { const L = C.field.layers(x, z, t); if (L.length > 2 && L[1].y > this.stood + 0.3) { roof = L[1].y - 0.3; floor = Math.max(L[2].y + room, ground); } } let need = Math.max(y, floor); if (!(s.tube > 0.5)) { const far = Math.hypot(x - com[0], z - com[2]), up = Math.max(0.6, 0.12 * far); let i = 0; for (; i < 6 && !C.sees(x, need, z, com, t, i || fresh || this.hidden ? 2 : C.half); i++) need += up; this.hidden = i > 0; }
     const more = need - y; this.lift = fresh ? more : this.lift + (more - this.lift) * ease(dt, more > this.lift ? 0.18 : 1.2); return this.stood = Math.max(Math.min(y + this.lift, roof), floor - 0.5 * room);
   }
   // See WIDE.

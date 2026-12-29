@@ -44,6 +44,9 @@ export function billowCap(j, L, c, x, play) {
   const R = j.roll && c > 142 && g > FROM[0] && d < TO[1] ? j.roll * ROLLS[c] * ss(FROM[0], FROM[1], g) * (1 - ss(TO[0], TO[1], d)) : 0; return j.billow * Math.max(A, R) * L * BILLOW_MOST + R * Math.max(0, j.yc * ROLL_TOP + 0.1 * L);
 }
 const GROWN = Float64Array.from({ length: 512 }, (_, c) => ss(BILLOW_FROM, LM.crest + 6, c) * (c <= LM.tip ? 1 : ss(142, 147, c))), JOINT = Float64Array.from({ length: 512 }, (_, c) => ss(LM.crest - 4, LM.crest + 6, c)), ROLLS = Float64Array.from({ length: 512 }, (_, c) => ss(142, 146, c));
+// Between what they lift it there, in metres: range[0] to range[1]. The roller is known at once, only the lump on it is not. top: rollAt().
+export const range = [0, 0], rollAt = (w, j, z, t) => j.yc * topAt(z / w.L, (t - w.T) / w.tu, w.i + 7);
+export function billowRange(field, w, j, c, x, y, top) { if (!strength(field, w, j, c, x, y)) { range[0] = range[1] = 0; return; } const m = j.billow * Math.max(part.A, part.R) * w.L, r = part.R * Math.max(0, top - y); range[0] = r - m * LEVEL; range[1] = r + m * BILLOW_MOST; }
 // Their share of the full strength (A) and that of the roller (R) at column c. False: neither.
 const part = { A: 0, R: 0 };
 function strength(field, w, j, c, x, y) {

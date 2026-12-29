@@ -80,6 +80,8 @@ export const span = c => { const d = 20 - Math.abs(c - 56); return d > 0 ? 1 + M
 export const spread = (l, fade) => ss(0.01, 0.06, l) * ss(0.015, 0.1, fade);
 // The water beyond the first and last column has no section to be squeezed by, so the squeeze starts from nothing there: whoever works out q takes ends(c) times it. Otherwise the chop would have a step.
 export const ends = c => c < 10 ? ss(0, 10, c) : c > 189 ? ss(0, 10, 199 - c) : 1;
+// The share W of gains() alone: tx = 1 for the most it can be whatever the direction. fade as there, or less.
+export function weight(c, te, td, tx, fade) { let W = tx < 1 ? ss(0.05, 0.5 + .5 * ss(-1.6, -0.6, te), tx) : 1; const own = ss(0, 0.015, fade), th = ss(-0.5, -0.1, te); if (th && own) { const s = 20 * ss(td - 0.3, td + 0.2, te) - 5 + 13 * ss(-0.4, 0.3, te); W *= 1 - own * th * ss(46, 60, c) * (1 - ss(131 + s, 145 + s, c)); } return W; }
 // How strong the bumps are at one place. q: metres of label per metre along the section (water squeezed together makes them shorter and steeper), tx: how level the surface is, fade: 1 on the wave, 0 at its joints.
 // o.g chop, o.b ripples, o.k steps. All vanish where the face is close to vertical, and from the lip through the tube once it throws, so no bump can fold the surface.
 export function gains(R, x, z, c, te, td, q, tx, fade, o) {

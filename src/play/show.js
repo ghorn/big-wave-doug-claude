@@ -54,13 +54,16 @@ export function keeper(may) {
     done(P, from, to, fell) { to = Math.min(tape.end, to - (fell ? CUT : 0)); from = Math.max(from, Math.min(P.breaks - 0.8, to - BROKEN - 0.8)); return { tape, from, to, long: to - from }; } }; };
 }
 export function createShow({ field, air, makeRide, way } = {}) { // way(): the side he rides to, +1 or -1, so that all rides of one title go the same way: the buttons stand on the other side
-  const game = new Game({ field, air, ...(makeRide ? { makeRide } : {}) }), buffer = () => createReplay(MOST + 1, { extra: [['board.deck', 3]] }); let tape = buffer(), best = null, tries = 0, hand = null, from = 0, over = false;
+  const game = new Game({ field, air, ...(makeRide ? { makeRide } : {}) }), buffer = () => createReplay(MOST + 1, { extra: [['board.deck', 3]] }); let tape = buffer(), best = null, tries = 0, hand = null, from = 0, over = false, old = null, same = null; /* old: the ride from before the last change, on the same sea: it runs on until there is a new one */
   const next = () => { game.state = 'home'; tape = buffer(); hand = null; }, done = () => { over = true; game.ride = game.tester = null; };
   const begin = (P, from, to) => P.open ? from : Math.max(from, Math.min(P.breaks - 1, to - 4)); // it opens on a wave that is about to break behind him, not on the back of the sea
   const show = {
     keeper,
-    get best() { return best; }, get tape() { return best?.tape ?? null; }, get from() { return best?.from ?? 0; }, get to() { return best?.to ?? 0; }, get plan() { return best?.plan ?? null; },
-    use(f, a, choice) { field = f; game.use(f, a); game.set(choice); best = null; tries = 0; over = false; next(); },
+    get best() { return best || old; }, get done() { return over; }, get tape() { return best?.tape ?? null; }, get from() { return best?.from ?? 0; }, get to() { return best?.to ?? 0; }, get plan() { return best?.plan ?? null; },
+    // on: a text that is the same as long as the ride from before still fits the sea and what he rides: it is shown on until there is a new one. Returns whether it is.
+    use(f, a, choice, on = null) { old = on !== null && on === same ? best || old : null; if (old) old = { ...old, old: true, grows: false }; same = on; field = f; game.use(f, a); game.set(choice); best = null; tries = 0; over = false; next(); return !!old; },
+    // A ride that was ridden in another thread, by finder.js. done: it has tried enough, and there is nothing left to do here.
+    give({ tape: data, done: enough, ...r }) { if (enough) done(); if (data && (!best || r.long > best.long)) best = { ...r, grows: false, tape: createReplay(data.seconds, { extra: [['board.deck', 3]] }).load(data) }; },
     get grows() { return !!best?.grows; }, // it is shown already and still being ridden: to moves on
     // The crest of the wave he rides, at z: { x, y }. Null on open water.
     crest(P, z, t, top) { if (!P || P.open) return null; const w = field.wave(P.wave), x = field.crestX(w, z, t); return { x, y: top(x, z, t) }; },

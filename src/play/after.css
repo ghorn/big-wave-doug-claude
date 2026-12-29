@@ -96,3 +96,4 @@ body .verdict { z-index: 1; }
 body:has(.after.lite[data-state=card]) .under { display: none; } /* its number stands in the row */
 .after.lite:not([data-state=card]) .chips { visibility: hidden; } body:has(.after.lite):not(.xrayed) .xray.beside { display: none; } body.xrayed .after.lite :is(.words, .words *) { visibility: hidden; }
 .after.lite .words .news { min-height: 0; } .after.lite .words .news:empty { display: none; }
+/* what was told of the ride goes with it: it is written only while a ride is drawn, and would stay on the title page and over the menus */ body[data-state=home] .under, body:is(.options, .picking) .under { display: none; }

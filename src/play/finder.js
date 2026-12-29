@@ -27,7 +27,7 @@ if (typeof document === 'undefined' && typeof postMessage === 'function' && 'imp
 // ---- the page
 // worker(): makes the thread. sea(): { atlas, floor } as they are now.
 export function createFinder({ worker, sea, now = () => performance.now() }) {
-  let hand = null, dead = false, id = '', job = 0, silent = 0, was = 0, spoke = true, plan = null, ride = null, at = null, over = false, rides = false, ended = false, base = null, bed = null; const own = new Set(), end = () => { hand?.terminate?.(); hand = null; dead = true; };
+  let hand = null, dead = false, id = '', job = 0, silent = 0, was = 0, spoke = true, plan = null, ride = null, at = null, over = false, rides = false, ended = false, given = false, base = null, bed = null; const own = new Set(), end = () => { hand?.terminate?.(); hand = null; dead = true; };
   const start = () => { if (dead || hand) return !dead; try { hand = worker(); } catch { end(); return false; } hand.onerror = end; hand.onmessage = ({ data: d }) => { if (d.job !== job) return; silent = 0; spoke = true; if (d.failed) { console.warn('the thread found no start:', d.failed); end(); return; } if (d.at) at = d.at; if (d.plan) { plan = d; over = !rides; } if (d.ride) ride = d.ride; if (d.done) over = ended = true; }; return true; };
   const know = () => { const { atlas, floor } = sea(), more = {}; let any = false; if (atlas !== base) { const { info, data, stride, index, sections, flow } = atlas; more.atlas = { info, data, stride, index, sections, flow }; base = atlas; own.clear(); any = true; } for (const k in atlas.own || {}) if (!own.has(k)) { (more.own ||= {})[k] = atlas.own[k]; own.add(k); any = true; } if (floor && floor !== bed) { more.floor = floor; bed = floor; any = true; } if (any) hand.postMessage({ sea: more }); };
   return {
@@ -35,10 +35,11 @@ export function createFinder({ worker, sea, now = () => performance.now() }) {
     warm() { try { if (start()) know(); } catch (e) { console.warn('no thread for the starts', e); end(); } },
     // Call it in every picture as long as something is wanted: only pictures that are drawn count as waiting, and none for more than 100 ms, so an app that comes back from the background does not take its thread for dead.
     // what: a text that is another one whenever another start is wanted; make(): the job itself
-    want(what, make) { if (dead) return; const n = now(); silent += Math.min(100, Math.max(0, n - was)); was = n; if (what === id) { if (over || silent < PATIENCE) return; if (!spoke) return end(); /* the second one said nothing either */ spoke = false; hand.terminate?.(); hand = base = bed = null; } try { if (!start()) return; id = what; plan = ride = at = null; over = ended = false; know(); silent = 0; const q = make(); rides = !!q.ride; hand.postMessage({ ...q, job: ++job }); } catch (e) { console.warn('no thread for the starts', e); end(); } },
+    // lost: the page has no start now. If it had been given one for this very question (it was thrown away with the rehearsal of the first ride), it is looked for again, or he would wait for it for ever
+    want(what, make, lost = false) { if (dead) return; if (lost && given) id = ''; const n = now(); silent += Math.min(100, Math.max(0, n - was)); was = n; if (what === id) { if (over || silent < PATIENCE) return; if (!spoke) return end(); /* the second one said nothing either */ spoke = false; hand.terminate?.(); hand = base = bed = null; } try { if (!start()) return; id = what; plan = ride = at = null; over = ended = given = false; know(); silent = 0; const q = make(); rides = !!q.ride; hand.postMessage({ ...q, job: ++job }); } catch (e) { console.warn('no thread for the starts', e); end(); } },
     get able() { return !dead; }, get late() { return dead || !over && silent >= PATIENCE; }, // late: the page had better look for itself
     get at() { return dead || plan ? null : at; }, // how far it is, { part, text }
     get found() { return plan; }, // the start is there, and stays until plan() takes it
-    plan() { const p = plan; plan = null; return p; }, ride() { const r = ride, e = ended; ride = null; ended = false; return r || e ? { ...r, done: over } : null; } // each is given once; { done: true } alone: it has tried enough, and the last ride was the best
+    plan() { const p = plan; plan = null; given ||= !!p; return p; }, ride() { const r = ride, e = ended; ride = null; ended = false; return r || e ? { ...r, done: over } : null; } // each is given once; { done: true } alone: it has tried enough, and the last ride was the best
   };
 }

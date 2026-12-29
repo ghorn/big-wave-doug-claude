@@ -54,6 +54,8 @@ export function createInstruments(hud, { engine, wind, tell = s => s, times = ()
     },
     card(host, t) { host.hidden = true; host.replaceChildren(); if (!on.card || !map) return false; host.hidden = false; const p = map.still(host, engine, track, t, on); host.hidden = !p; return !!p; },
     ready: () => Promise.all([fetchMap(), fetchFlows()]), all(yes) { if (yes) { all.kept ||= all.filter(k => on[k]); wear(all); } else if (all.kept) { wear(all.kept); all.kept = null; } apply(); }, // for the rehearsal behind the loading screen: every one of them once, and then his own again. Nothing is saved
+    // for the measurement (measure.js): these and no others, his own choice is not saved over. can: those that show anything on this ride
+    only(list) { wear(list); apply(); }, get can() { return all.filter(k => k === 'foil' ? fits.foil() : k === 'drift' ? fits.drift() : k === 'forces' ? !!last?.info.forces : k === 'rate' ? !!times() : true); },
     hide() { flows?.clear(); map?.grow(false); },
     // ---- quick ways: a tap on the speed, and the pictures in the pause sheet ----
     cycle() { const set = now(), known = [BARE, SOME, SHOWN].map(sorted); if (!known.includes(set) && set) on.own = set; const list = [known[0], known[1], ...(on.own ? [on.own] : []), known[2]], next = list[(list.indexOf(set) + 1) % list.length]; wear(next.split(',')); apply(); save(); return next; },

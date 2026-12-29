@@ -7,7 +7,7 @@ const L = k => FAMILY[k]?.length ?? 1.86, feet = m => { const n = Math.round(m /
 export const BOARDS = {
   fish: ['Fish', 'Short, wide and flat. Quick in small, soft waves'], tow: ['Tow board', 'Narrow and heavy, with straps. For faces too fast to paddle into'], short: ['Shortboard', 'Turns the quickest. Wants a steep wave'],
   stepup: ['Step-up', 'A shortboard with more length to hold on to when it gets hollow'], tow7: ['Long tow board', 'With straps. Calmer at the highest speeds'], funboard: ['Funboard', 'Floats well, planes early, forgives a lot'], semigun: ['Semi-gun', 'Gets in early and holds a line on big faces'],
-  gun9: ['Nine-foot gun', 'For the big days: long, narrow, steady when it is fast'], longboard: ['Longboard', 'Glides on the smallest push. Turns when it feels like it'], gun: ['Ten-foot gun', 'The longest. For giants you paddle into']
+  gun9: ['Nine-foot gun', 'For the big days: long, narrow, steady when it is fast'], longboard: ['Longboard', 'Glides on the smallest push. Turns when it feels like it'], gun: ['Ten-foot gun', 'The longest. For giants you paddle into'], wake: ['Wakesurf board', 'Short, thick and flat. Made for the wave behind a boat']
 };
 export const sizeOf = k => feet(L(k)), nameOf = k => BOARDS[k]?.[0] || k;
 // root: an empty element. onPick(key): '' stands for the one that suits the wave, whatever wave comes.

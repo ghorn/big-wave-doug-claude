@@ -3,9 +3,15 @@
 // The bare address and the home-screen icon open the game: index.html passes on to play.html unless it is asked for the lab (#lab, or ?break= and the like).
 // From the game to the lab is a step forward, so that Back leads to the main menu. The button there goes the same step back, and adds none; from a link straight into the lab it takes the lab's place.
 export const go = to => { if (to === 'lab') location.assign('./#lab'); else if (history.length > 1 && /\/play\.html$/.test(document.referrer.split(/[?#]/)[0]) && document.referrer.startsWith(location.origin)) history.back(); else location.replace('play.html'); };
+// The same, but without a network only if the other page is kept on the device: otherwise he would stand on the browser's own error page, and an app on the home screen has no way back from there.
+// wait: the one of loading.js; it says so, and tries again as soon as the line is back. may(): is he still where he asked for it?
+export async function cross(to, wait, may = () => true) {
+  if (!navigator.onLine) { const what = to === 'play' ? 'the game' : 'the Wave Lab', w = wait(`Opening ${what}`); try { await w.trying('it', what, async ({ signal }) => { const r = await fetch(to === 'play' ? 'play.html' : 'index.html', { signal }); if (!r.ok) throw new Error('HTTP ' + r.status); }, { text: `Opening ${what}` }); } catch { return; } finally { w.finish(); } if (!may()) return; }
+  go(to);
+}
 
 // In the lab: the way to the game's main menu, a plain link until this runs
-export const toGame = link => { link.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); go('play'); }; };
+export const toGame = (link, wait) => { link.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); cross('play', wait); }; };
 
 // Save when the page is left, and give its graphics memory back: the browser may keep a page it has left, and two of these are too much for a phone. Coming back to such a page starts it afresh.
 export function parting(save, gl) {

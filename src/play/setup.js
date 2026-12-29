@@ -14,7 +14,7 @@ export function createSetup(root, { onStep = () => {} } = {}) {
     say(o) { for (const k in o) if (tabs[k]) tabs[k].querySelector('small').textContent = o[k]; },
     go(k) { if (!STEPS[k]) k = 'place'; const moved = k !== on; on = document.body.dataset.step = k; for (const s of root.querySelectorAll('.step')) s.hidden = s.dataset.step !== k; for (const [n, b] of Object.entries(tabs)) b.setAttribute('aria-current', n === k ? 'step' : 'false'); root.querySelector('#stepName').textContent = ASK[k]; if (moved) { root.querySelector('.steps').scrollTop = 0; onStep(k); } setup.pictures(); },
     // on: from now on they may be loaded. A picture that does not come leaves a plain card.
-    pictures(now) { ready ||= !!now; if (ready && document.body.dataset.page === 'setup') for (const i of root.querySelectorAll('.step:not([hidden]) img:not([src])')) { i.onerror = () => i.classList.add('none'); i.onload = () => sharper(i); i.src = HERE + i.dataset.pic + '.webp'; } }
+    pictures(now) { ready ||= !!now; if (ready && document.body.dataset.page === 'setup') for (const i of root.querySelectorAll('.step:not([hidden]) img:not([src])')) { i.onerror = () => { i.classList.add('none'); i.removeAttribute('src'); }; /* asked for again the next time the page is seen */ i.onload = () => { i.classList.remove('none'); sharper(i); }; i.src = HERE + i.dataset.pic + '.webp'; } }
   };
   setup.go('place'); return setup;
 }

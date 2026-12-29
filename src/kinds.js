@@ -51,8 +51,8 @@ export const KINDS = {
     { key: 'small', name: 'Smaller, on the inside', share: [0.30, 0.25, 0.12], set: -1, size: [0.55, 0.8], angle: [32, 40], at: [-15, 20], out: [30, 60], hollow: [-0.35, 0] },
   ] },
   wedge: { swell: [170, 187, 205], kinds: [ // the swells of summer, from the south; limits, shares and sizes are chosen
-    { key: 'peak', name: 'Peak off the jetty', angle: [33, 39], out: [-38, -28], at: [-10, 15] },
-    { key: 'small', name: 'Small one between sets', share: [0.2, 0.2, 0.2], set: -1, size: [0.5, 0.75], angle: [33, 41], out: [-38, -28], at: [-10, 15], hollow: [-0.3, 0] },
+    { key: 'peak', name: 'Peak off the jetty', angle: [33, 39], out: [-13, -3], at: [24, 49] },
+    { key: 'small', name: 'Small one between sets', share: [0.2, 0.2, 0.2], set: -1, size: [0.5, 0.75], angle: [33, 41], out: [-13, -3], at: [24, 49], hollow: [-0.3, 0] },
   ] },
   steamer: { swell: [300, 280, 225], kinds: [ // north-west swell bends in round the point, west comes straight, south-west is the summer's. No closeouts. Shares, sizes and lengths are chosen
     { key: 'point', name: 'Point wall', angle: [52, 56], out: [18, 30], fast: [165, 195], after: 0.45 },

@@ -25,7 +25,7 @@ export function createBigMap({ engine, track, on, earlier, root = document.body 
   }
   function tell() {
     const u = SPEEDS[on.speed]?.[0] || 'km/h'; if (!now) { said.replaceChildren(el('span', {}, 'Slide a finger along his line')); slide.setAttribute('aria-valuetext', 'the end'); return; }
-    const f = face(now), T = ride.tubes.some(b => now.s >= ride.points[b.from].s && now.s <= ride.points[b.to].s), bits = [[`${now.s.toFixed(1)} s`, ''], [`${speedText(now.v, on.speed)} ${u}`, ''], ...(f ? [[lengthText(f.up, on.len), `up a ${lengthText(f.of, on.len)} face`]] : []), ...(T ? [['In the tube', '']] : [])];
+    const f = face(now), T = ride.tubes.some(b => now.s >= ride.points[b.from].s && now.s <= ride.points[b.to].s), bits = [[`${now.s.toFixed(1)} s`, ''], [`${speedText(Math.min(now.v, track.top || now.v), on.speed)} ${u}`, ''], ...(f ? [[lengthText(f.up, on.len), `up a ${lengthText(f.of, on.len)} face`]] : []), ...(T ? [['In the tube', '']] : [])];
     said.replaceChildren(...bits.map(([b, s]) => el('span', {}, el('b', {}, b), s && ' ' + s))); slide.setAttribute('aria-valuetext', bits.map(b => b.join(' ')).join(', '));
   }
   const go = s => { now = rideAt(ride, s, now || {}); if (+slide.value !== now.s) slide.value = now.s; tell(); again(); };

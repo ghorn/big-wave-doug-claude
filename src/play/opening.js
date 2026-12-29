@@ -1,4 +1,4 @@
-// The film behind the first loading screen: Nazare with its helicopter, drawn beforehand by our own engine (docs/FILM.md). play.html begins it by itself, before any code is here: first the still, then the film, and only then the game.
+// The film behind the first loading screen: Nazare with its helicopter, drawn beforehand by our own engine (docs/FILM.md). play.html shows the still by itself, before any code is here, and begins the film when the game says that the wave has come. The game never waits for it.
 // This puts the name over it, where the first page has it, so that it stays where it is while the film fades away over the living sea.
 //   leave()   the game is ready: the film goes, and with it the memory it took
 import { logo } from './logo.js';

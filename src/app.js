@@ -21,7 +21,7 @@ const state = { key: pick(PLACES, q.get('break'), saved.key) || 'pipeline', cam:
 if (!camsOf(state.key)[state.cam]) state.cam = Object.keys(camsOf(state.key))[0];
 const wave = window.wave = { frames: 0, state, view: (F, cam, t, focus, orbit) => { const m = cam === 'look' ? wave.map.viewFrom(F, t, orbit, focus) : cameraAt(F, cam, t, orbit, focus), C = $('gl'); m.fov = fitFov(m.fov, C.clientWidth / C.clientHeight); wave.engine.focusZ = m.focus; return m; } };
 const fail = e => { console.error(e); $('fail').hidden = false; $('failText').textContent = `The wave stopped. ${e.message}`; opening?.finish(); };
-$('reload').onclick = () => location.reload(); toGame($('toMenu')); parting(() => { if (wave.engine) save(); }, () => wave.engine?.gl);
+$('reload').onclick = () => location.reload(); toGame($('toMenu'), wait); parting(() => { if (wave.engine) save(); }, () => wave.engine?.gl);
 try { await start(); } catch (e) { fail(e); }
 
 fresh($('update'), save, () => wait('Opening the new version'));
@@ -47,7 +47,7 @@ async function start() {
   // The land behind the break: one file per break, fetched when that break is first shown and the seafloor is in.
   const LAND = [['it', 80], ['laid', 20]], haze = q.has('hold') ? { until: p => p } : new Horizon(engine), lands = {}, files = {}; let landJob = null; // the strip of a land's file stays until that land stands
   const coastOf = k => { if (landJob && landJob.key !== k) landJob.stop(); if (files[k]) return files[k]; const w = landJob = wait('Fetching the land', LAND); w.key = k; files[k] = window.WAVE_COAST ? window.WAVE_COAST(k) : w.trying('it', 'the land', o => loadCoast(k, undefined, undefined, o), { then: 'Laying out the land' }); files[k].catch(() => { files[k] = null; w.finish(); }); return files[k]; };
-  const land = async k => { if (landJob && landJob.key !== k) { landJob.stop(); landJob = null; } if (lands[k] || !engine.floorData || !BREAKS[k]) return; lands[k] = true; try { const c = await coastOf(k), w = landJob?.key === k ? landJob : landJob = Object.assign(wait('Fetching the land', LAND), { key: k }); await layOut(engine, k, w); await ready(engine, engine.floorData, c); engine.addCoast(c); } catch (e) { lands[k] = false; console.warn('no coast', e); } if (landJob?.key === k) landJob.finish(); };
+  const land = async k => { if (landJob && landJob.key !== k) { landJob.stop(); landJob = null; } if (lands[k] || !engine.floorData || !BREAKS[k]) return; lands[k] = true; try { const c = await coastOf(k), w = landJob?.key === k ? landJob : (landJob?.stop(), landJob = Object.assign(wait('Fetching the land', LAND), { key: k })); /* one strip at a time: who goes to a second place and back at once has two lands on the way, and the strip that gave way would stay for good */ await layOut(engine, k, w); await ready(engine, engine.floorData, c); engine.addCoast(c); } catch (e) { lands[k] = false; console.warn('no coast', e); } if (landJob?.key === k) landJob.finish(); };
   const apply = () => { engine.setBreak(state.key, state.set); F = engine.field; haze.until(land(state.key)); if (q.has('sun') && engine.skyOver?.key !== state.key) engine.setSky({ sunEl: num('sun'), key: state.key }); };
   const labels = () => {
     $('name').textContent = F.def.name; $('place').textContent = F.def.place;

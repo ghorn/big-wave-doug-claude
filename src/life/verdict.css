@@ -1,9 +1,12 @@
-/* The word on the picture when he falls, src/life/verdict.js. It cuts in and stands still. */
-.verdict { position: fixed; inset: 0; z-index: 3; pointer-events: none; visibility: hidden; opacity: 0; display: grid; align-content: start; justify-items: center; padding-top: calc(env(safe-area-inset-top) + 13vh); transition: opacity .22s, visibility 0s .22s; color: #f1ede2; }
-.verdict.on { visibility: visible; opacity: 1; transition: none; }
-.verdict .word { --size: min(calc(84vw / var(--wide, 5)), 17vh, 190px); font-family: "HelveticaNeue-CondensedBlack", "Helvetica Neue Condensed Black", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", system-ui, sans-serif; font-weight: 900; font-stretch: condensed; font-size: var(--size); line-height: .98; letter-spacing: .09em; text-align: center; white-space: nowrap; text-shadow: 0 0 .3em rgba(6, 16, 22, .5); }
-.verdict .word span { display: block; margin-right: -.09em; }
-.verdict p { margin: 12px 6vw 0; font: 500 clamp(15px, 2.2vmin, 20px)/1.35 system-ui, -apple-system, sans-serif; letter-spacing: .02em; text-align: center; padding: 1px 10px 2px; background: rgba(8, 20, 27, .46); }
-.verdict.on p { animation: verdict-line .2s .35s both; } @keyframes verdict-line { from { opacity: 0; } }
-@media (orientation: landscape) and (max-height: 560px) { .verdict { padding-top: calc(env(safe-area-inset-top) + 12vh); } .verdict .word { --size: min(calc(60vw / var(--wide, 5)), 25vh); } }
-@media (prefers-reduced-motion: reduce) { .verdict.on p { animation: none; } }
+/* The word on the picture when he falls, src/life/verdict.js. It slams in, stands still, and stays until he goes on. */
+.verdict { position: fixed; inset: 0; z-index: 3; pointer-events: none; visibility: hidden; opacity: 0; display: grid; align-content: start; justify-items: center; padding-top: calc(env(safe-area-inset-top) + 13vh); transition: opacity .22s, visibility 0s .22s; --ink: #c41e1b; color: #f1ede2; }
+.verdict[data-tone=light] { --ink: #4d9fd8; } .verdict[data-tone=play] { --ink: #35b3a4; } .verdict[data-tone=good] { --ink: #d8a52c; }
+.verdict.on { visibility: visible; opacity: 1; transition: none; } body:has(.after[data-state=replay]) .verdict, body.film .verdict { display: none; }
+.verdict .word { position: relative; display: block; box-sizing: border-box; --high: min(calc(var(--rows, 1) * 17vh), calc(var(--rows, 1) * 170px)); width: min(92vw, calc(var(--high) * var(--shape, 4))); aspect-ratio: var(--shape, 4); height: auto; overflow: visible; } .verdict .one { display: none; }
+.verdict .word path { fill: var(--ink); fill-rule: evenodd; } .verdict .edge path { fill: none; stroke: #050505; stroke-width: 13; stroke-linejoin: round; }
+.verdict::before { content: ''; grid-area: 1 / 1; align-self: stretch; justify-self: stretch; margin-block: -10px; background: linear-gradient(90deg, transparent, rgba(0, 0, 0, .62) 22% 78%, transparent); -webkit-mask: linear-gradient(transparent, #000 16% 84%, transparent); mask: linear-gradient(transparent, #000 16% 84%, transparent); } .verdict .word { grid-area: 1 / 1; } .verdict p { grid-row: 2; }
+.verdict p { margin: 14px 6vw 0; font: 500 clamp(15px, 2.2vmin, 20px)/1.35 system-ui, -apple-system, sans-serif; letter-spacing: .02em; text-align: center; padding: 1px 10px 2px; background: rgba(8, 20, 27, .46); }
+.verdict.on .word { animation: verdict-slam .16s cubic-bezier(.2, .8, .3, 1) both; } .verdict.on::before { animation: verdict-line .3s both; } .verdict.on p { animation: verdict-line .2s .35s both; } @keyframes verdict-line { from { opacity: 0; } } @keyframes verdict-slam { from { opacity: 0; transform: scale(1.35); } }
+@media (orientation: landscape) and (max-height: 560px) { .verdict { padding-top: calc(env(safe-area-inset-top) + 12vh); } .verdict .word { --high: calc(24vh + (var(--rows, 1) - 1) * 14vh); max-width: 56vw; } .verdict .one { display: block; } .verdict .two { display: none; } }
+@media (min-width: 700px) { .verdict .one { display: block; } .verdict .two { display: none; } }
+@media (prefers-reduced-motion: reduce) { .verdict.on :is(.word, p), .verdict.on::before { animation: none; } }

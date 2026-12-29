@@ -60,14 +60,23 @@ export function lying(o, c) {
   const L = LYING, U = Math.max(0, Number.isFinite(c.speed) ? c.speed : 0), fast = line(U, 4, 7, 0, 1), down = clamp((o.crouch - 0.35) / 0.65, 0, 1), lean = Math.abs(o.roll); o.fore = clamp(o.fore, -1, mix(L.fore[0], L.fore[1], fast)); o.roll *= mix(mix(L.slow, L.roll, fast), L.brake, down);
   o.twist *= L.leg * mix(1 - lean, 1 - 0.5 * lean, fast); return o;
 }
+// Pumping the surf foil: quick strokes, both ways within a second or two, are his legs and nothing else. They go to the ride whole, however much help he has, and his weight then follows only the mean of the thumb: a thumb that moves both threw his weight fore and aft with every stroke, which took more than the legs gave. from, full: half a stroke of the crouch from which it is one, and all of one; most: half a stroke of the legs; far: half a stroke of the thumb that gives it; slow: s of the mean; fast: m/s through the water above which the strokes get smaller, by the square: the faster he goes, the more one stroke changes what the wing carries, and at 11 m/s whole ones threw him in every ride
+export const LEGS = { from: 0.05, full: 0.09, most: 0.5, far: 0.18, slow: 0.35, fast: 6 };
+export function legs(o, c, m, dt) {
+  const L = LEGS, Q = PUMPED, P = m.leg ??= {}, f = Math.exp(-dt / Q.keep), a = 1 - Math.exp(-dt / L.slow), s = o.crouch - (P.mid = (P.mid ?? o.crouch) + (o.crouch - (P.mid ?? o.crouch)) * (1 - Math.exp(-dt / Q.slow)));
+  P.ins = Math.max(s, (P.ins || 0) * f); P.outs = Math.max(-s, (P.outs || 0) * f); P.fore1 = (P.fore1 ?? o.fore) + (o.fore - (P.fore1 ?? o.fore)) * a; P.fore = (P.fore ?? o.fore) + (P.fore1 - (P.fore ?? o.fore)) * a;
+  const size = Math.min(P.ins, P.outs), u = line(size, L.from, L.full, 0, 1), on = u * u * (3 - 2 * u); P.to = 0.5 + L.most * Math.min(1, (L.fast / Math.max(L.fast, c.water ?? c.speed ?? 0)) ** 2) * clamp(s / Math.max(size, L.far)); o.fore = mix(o.fore, P.fore, on); return on;
+}
 // o: a scheme's intent, changed in place. own: the twist is an axis of its own in this scheme, not shoulders that follow the lean. m: memory. c.tack: +1 with the wind from the right, -1 from the left.
 export function fit(o, c, m, dt, own = false) {
   if (c.kind === 'lie') return lying(o, c);
   const U = Math.max(0, Number.isFinite(c.speed) ? c.speed : 0), foil = c.kind !== 'surf', held = Math.min(1, o.assist.G / 0.3); // with few reflexes the thumb is his balance and needs all its reach
+  const beat = c.kind === 'surffoil' && c.mode !== 'prone' && c.mode !== 'popup' && c.mode !== 'tow' ? legs(o, c, m, dt) : 0;
   o.hand = c.kind === 'surf' && c.wave && c.mode === 'stand' ? line(-o.fore, HAND[0], HAND[1], 0, 1) : 0; const thumb = o.roll; o.roll *= mix(1, mostRoll(c.kind, U, o.assist.B), held); o.fore *= c.kind === 'surf' && c.wave ? mix(1, shiftOf(U, o.fore, o.assist.B), held) : mostFore(c.kind, U, o.fore);
   if (c.wave) { const help = held * by(o.assist.B, AIDED), hand = Math.min(1, Math.abs(thumb) / 0.15); // no thumb, no steering: then he rides exactly as the game has tried it before
     if (foil) { o.roll *= mix(1, FLYING.roll, help); { const w = c.kind === 'surffoil' ? HEIGHT[o.fore > 0 ? 'down' : 'up'] : null; o.fore *= mix(1, w ? line(o.assist.B, 0.6, 1, w[1], w[0]) : FLYING.fore, help); } o.crouch = mix(o.crouch, mix(0.4, o.crouch, FLYING.legs), help); } if (c.mode === 'prone') m.lay = true; else if (c.mode === 'tow') m.lay = false; m.up = c.mode === 'prone' || c.mode === 'popup' || c.mode === 'tow' ? 0 : Math.min(1, (m.up ?? 0) + dt / (m.lay ? COURSE.lain : COURSE.soon)); const share = mix(1, mix(COURSE.calm, 1, m.up), help); o.fore *= share; o.twist *= share; if (!foil) { o.crouch = mix(o.crouch, mix(0.4, o.crouch, COURSE.legs * share), help); } o.roll = share * onCourse(o.roll, c, m, dt, help * hand); }
   if (c.kind === 'surffoil' && !c.wave) { const help = held * by(o.assist.B, AIDED); const fast = Number.isFinite(c.water) ? line(c.water, GLIDE.wade[0], GLIDE.wade[1], 0, 1) : 1; o.roll *= mix(1, GLIDE.roll * fast, help); o.fore *= mix(1, GLIDE.fore * fast, help); o.crouch = mix(o.crouch, mix(0.4, o.crouch, GLIDE.legs), help); }
+  if (beat > 0) o.crouch = mix(o.crouch, m.leg.to, beat);
   if (c.kind === 'wing') m.beat = c.wave || c.mode === 'kneel' || c.mode === 'popup' ? 0 : strokes(m, o.sheet, dt) * line(U, PUMPED.flying[0], PUMPED.flying[1], 1, 0);
   if (c.kind === 'wing' && !c.wave) winged(o, c, m, dt, held * by(o.assist.B, FULL), thumb, held * by(o.assist.B, AIDED));
   o.twist *= own ? (foil ? 0.3 : 0.6) : foil ? 0 : 0.25; // on a foil, shoulders that turn with every lean throw him

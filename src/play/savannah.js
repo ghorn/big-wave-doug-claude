@@ -30,7 +30,7 @@ const LENS = [-0.0050, 0.1035, 0.0880], glassAt = (s, r, f, out = 0) => { const 
 // The glass stands in the left hand: everything from the place where the fingers close on the stem. Built on the right and turned over.
 const HD = norm(sub(J.knuckle, J.wrist)), HF = norm(sub([1, 0, 0], scale(HD, HD[0]))), HN = norm(cross(HF, HD)), GRIP = add(J.wrist, add(scale(HD, 0.080), scale(HN, 0.031))), inHand = (a, b, c) => { const p = add(GRIP, add(scale(HD, a), add(scale(HF, b), scale(HN, c)))); return [p[0], p[1], -p[2]]; };
 // Where the straw ends.
-const TIP = inHand(-0.104, 0.150, 0.083);
+const TIP = inHand(-0.104, 0.150, 0.083); way.pour = { mat: 18, wide: 0.0615, at: [GRIP[0], GRIP[1], -GRIP[2]], up: [HF[0], HF[1], -HF[2]] }; // what the figure needs to let the drink sink and swing in the glass (hers.js)
 const bowl = (rows, k) => { const m = { pos: [], tri: [] }; rows.forEach(([y, r]) => { for (let j = 0; j < k; j++) { const a = j / k * 6.28318; m.pos.push(...inHand(r * Math.cos(a), y, r * Math.sin(a))); } }); for (let i = 1; i < rows.length; i++) for (let j = 0; j < k; j++) { const a = (i - 1) * k + j, b = (i - 1) * k + (j + 1) % k; m.tri.push(a, a + k, b, b, a + k, b + k); } return m; };
 const more = (put, { fine, tiny }) => { const H = { tag: () => 'head' }, G = { tag: () => 'handL' }, L = { ...H, lit: 0.85 }, n = fine ? 22 : tiny ? 6 : 10, S = [];
   if (!tiny) { for (const s of [1, -1]) { for (const [d, r, len, ph] of [[0, 0.0030, 1, 0], [0.0045, 0.0020, 0.72, 0.9], [-0.0045, 0.0017, 0.86, 2.0]]) S.push(strand([0, 0.12, 0.25, 0.38, 0.5, 0.63, 0.76, 0.88, 1].map(u => onHead(HEAD)(0.036 + d + 0.007 * Math.sin(u * 5.2 + ph + 0.4 * s) * (0.3 + u), 0.044 - (s > 0 ? 0.122 : 0.106) * u * len, s * (0.060 - 0.021 * u * u), 0.0012 + 0.010 * ss(0.15, 0.9, u))), r, fine ? 10 : 3, p => [0.45, 0, Math.sign(p[2])], 0.5)); }
@@ -64,7 +64,7 @@ void look(int m,vec3 p,vec3 n,float px,bool front,inout Surf s){vec3 q=p-${HCG},
  else if(m==11){s.col=${U.pink}*(.86+.14*sin(atan(p.z,p.x+.03)*36.)*mid);s.rough=.7;s.f0=.03;}
  else if(m==13){float v=(q.y+.022)/.055;s.col=mix(#2a2d5c,#0b0f22,ss(-.1,.9,v));s.rough=.09;s.f0=.05;s.ao=1.1;}
  else if(m==14){s.col=#f1ead9;s.rough=.24;s.f0=.045;s.soft=1.1;}
- else if(m==17){vec3 r=vec3(p.xy,-p.z)-${vec(GRIP)};float y=dot(r,${vec(HF)});s.col=mix(#a9d9da,#c4d94a,ss(.030,.040,y)*ss(.084,.080,y));s.rough=.06;s.f0=.09;s.ao=1.25;s.soft=1.5;}
+ else if(m==17){vec3 r=vec3(p.xy,-p.z)-${vec(GRIP)};float y=dot(r,${vec(HF)});float full=uPour.w>0.?uPour.z+.001:.082;s.col=mix(#a9d9da,#c4d94a,ss(.030,.034,y)*ss(full+.002,full-.002,y));s.rough=.06;s.f0=.09;s.ao=1.25;s.soft=1.5;}
  else if(m==18){s.col=#cfe04e;s.rough=.12;s.f0=.05;s.ao=1.2;s.soft=1.3;}
  else if(m==19){s.col=#f7f3e8*(.88+.12*noise(p*1500.));s.rough=.8;}
  else if(m==20){vec3 r=vec3(p.xy,-p.z)-${vec(add(GRIP, add(scale(HD, 0.030), add(scale(HF, 0.104), scale(HN, 0.058)))))};float R=length(r)/.031,f=atan(dot(r,${vec(HF)}),dot(r,${vec(HD)})),sg=abs(fract(f*8./6.28318)-.5);s.col=mix(#2c962a,#eef2cf,ss(.93,.89,R));s.col=mix(s.col,#a6d628,ss(.83,.79,R)*ss(.47,.43,sg)*ss(.06,.12,R));s.rough=.35;s.soft=1.3;}

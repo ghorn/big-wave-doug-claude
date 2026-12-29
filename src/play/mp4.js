@@ -1,6 +1,6 @@
 // A small MP4 file of one H.264 track, with or without sound beside it, and a box of our own in it that holds the ride log. No page in here: tests/play/film.test.mjs.
 //   const m = new Mp4({ w, h, fps });  m.add(bytes, { at, key })     each coded picture in the order the coder gives them; at: which picture of the film it is, from 0
-//   m.sound(packets)                    AAC-LC, 48 kHz, two channels, 1024 samples each, from heard.js; before finish()
+//   m.sound(packets)                    AAC-LC, 48 kHz, two channels, 1024 samples each, from heard.js; before finish(). packets.late: samples of quiet the coder put before the first of ours
 //   m.finish(avcC, log) => Blob         avcC: the coder's own description; log: bytes for our box, or null
 //   withLog(blob, log) => Blob          the same box behind an MP4 somebody else has written;   logIn(bytes) => the bytes of our box, or null
 const OURS = [0x57, 0x41, 0x56, 0x45, 0x2d, 0x52, 0x49, 0x44, 0x45, 0x2d, 0x4c, 0x4f, 0x47, 0x2d, 0x30, 0x31]; // WAVE-RIDE-LOG-01: how our box is known among others of its kind
@@ -10,16 +10,16 @@ const MATRIX = [1, 0, 0, 0, 1, 0, 0, 0, 0x4000].flatMap((x, i) => u32(i === 8 ? 
 
 export class Mp4 {
   constructor({ w, h, fps = 30 }) { this.w = w; this.h = h; this.fps = fps; this.sizes = []; this.at = []; this.keys = []; this.parts = []; this.held = []; this.weight = 0; this.bytes = 0; this.aac = null; }
-  sound(packets) { this.aac = packets?.length ? packets : null; }
+  sound(packets) { this.aac = packets?.length ? packets : null; this.late = Math.max(0, Math.round(packets?.late || 0)); }
   get length() { return this.sizes.length; }
   add(b, { at, key }) { this.sizes.push(b.length); this.at.push(at); if (key) this.keys.push(this.sizes.length); this.held.push(b); this.weight += b.length; this.bytes += b.length; if (this.weight > KEEP) this.flush(); }
   flush() { if (this.held.length) this.parts.push(new Blob(this.held)); this.held = []; this.weight = 0; }
   // The sound lies before the pictures: about 1 MB a minute. Its description is made here and not taken from the coder: Safari's was wrong for a time (WebKit bug 302253).
   ear(base, scale) {
-    const A = this.aac, n = A.length, size = A.map(p => p.length), most = Math.max(...size), rate = Math.round(size.reduce((a, b) => a + b, 0) * 8 * 48000 / (n * 1024)), long = Math.round(n * 1024 * scale / 48000), tag = (t, ...b) => { const c = b.flat(); return [t, c.length, ...c]; };
+    const A = this.aac, n = A.length, size = A.map(p => p.length), most = Math.max(...size), rate = Math.round(size.reduce((a, b) => a + b, 0) * 8 * 48000 / (n * 1024)), long = Math.min(this.sizes.length * TICK, Math.round((n * 1024 - this.late) * scale / 48000)), tag = (t, ...b) => { const c = b.flat(); return [t, c.length, ...c]; };
     const esds = full('esds', 0, 0, tag(3, u16(2), [0], tag(4, [0x40, 0x15, 0], u16(most), u32(rate), u32(rate), tag(5, [0x11, 0x90])), tag(6, [2]))), mp4a = box('mp4a', zeros(6), u16(1), zeros(8), u16(2), u16(16), zeros(4), u32(48000 * 65536), esds);
     const stbl = box('stbl', full('stsd', 0, 0, u32(1), mp4a), full('stts', 0, 0, list([1, n, 1024])), full('stsc', 0, 0, list([1, 1, n, 1])), full('stsz', 0, 0, list([0, n, ...size])), full('stco', 0, 0, list([1, base]))), minf = box('minf', full('smhd', 0, 0, zeros(4)), box('dinf', full('dref', 0, 0, u32(1), full('url ', 0, 1))), stbl);
-    const mdia = box('mdia', full('mdhd', 0, 0, zeros(8), u32(48000), u32(n * 1024), u16(0x55c4), u16(0)), full('hdlr', 0, 0, zeros(4), ascii('soun'), zeros(12), ascii('Ride\0')), minf); return box('trak', full('tkhd', 0, 3, zeros(8), u32(2), zeros(4), u32(long), zeros(8), zeros(4), u16(0x100), u16(0), MATRIX, zeros(8)), mdia);
+    const mdia = box('mdia', full('mdhd', 0, 0, zeros(8), u32(48000), u32(n * 1024), u16(0x55c4), u16(0)), full('hdlr', 0, 0, zeros(4), ascii('soun'), zeros(12), ascii('Ride\0')), minf); return box('trak', full('tkhd', 0, 3, zeros(8), u32(2), zeros(4), u32(long), zeros(8), zeros(4), u16(0x100), u16(0), MATRIX, zeros(8)), box('edts', full('elst', 0, 0, list([1, long, this.late, 0x10000]))), mdia); // the edit skips what a coder puts before the first sound: without it all would be heard late
   }
   moov(avcC, base) { // base: where the first of it lies in the file: the sound if there is one, then the first picture
     const { w, h, fps, sizes, at } = this, N = sizes.length, scale = fps * TICK, long = N * TICK, shift = Math.max(0, ...at.map((a, i) => i - a)), moved = at.some((a, i) => a !== i), offs = [], first = base; let o = base + (this.aac ? this.aac.reduce((a, p) => a + p.length, 0) : 0); for (let i = 0; i < N; i++) { if (i % fps === 0) offs.push(o); o += sizes[i]; }

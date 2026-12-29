@@ -47,8 +47,6 @@ body:has(.after[data-state=card]) .verdict .word { animation: none; translate: v
 button#redo::before { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: conic-gradient(#ffd479 calc(var(--till, 0) * 1turn), rgba(244, 236, 220, .3) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); }
 button#redo { display: grid; place-items: center; background: rgba(6, 26, 36, .5); border: 0; color: #ffd479; box-shadow: 0 2px 14px rgba(3, 17, 25, .3); } button#redo[hidden] { display: none; } button#redo .ico { width: 42px; height: 42px; } button#redo:active { background: var(--gold); color: #14232a; }
 
-/* a phone on its side: what happened on the left, the numbers on the right, he above them; one below the other where that is too narrow */
-.after.flat:not(.slim) .words { grid-template-columns: minmax(0, 1fr) auto; justify-items: start; align-items: end; text-align: left; gap: 16px; } .after.flat .words ul:first-child li:first-child { font-size: 18px; } .after.flat .words ul:first-child li { font-size: 14px; } .after.flat .few li:last-child { padding-right: 0; } .after.flat .few b { font-size: 18px; }
 /* five or six numbers: two rows of three, on a tablet one row */
 .after .few.many { display: grid; grid-template-columns: repeat(3, auto); gap: 7px 0; } .after .few.many li:nth-child(4) { border-left: 0; } @media (min-width: 700px) and (min-height: 561px) { .after .few.many { display: flex; } .after .few.many li:nth-child(4) { border-left: 1px solid rgba(255, 255, 255, .3); } .after .few.many li { padding: 0 14px; } .after .few.many b { font-size: 24px; } }
 /* what the ski does while the ring stands: two lines of room from the start on an upright phone, one elsewhere */ .after .words .news { min-height: 1.28em; } @media (orientation: portrait) and (max-width: 459px) { .after .words .news { min-height: 2.56em; } }
@@ -72,16 +70,29 @@ button#redo { display: grid; place-items: center; background: rgba(6, 26, 36, .5
 
 @media (min-width: 600px) and (min-height: 600px) { .after .leave { font-size: 15px; } .after .leave .ico { width: 27px; height: 27px; } .after .leave i { height: 27px; } }
 body:is(.options, .picking) :is(.after, .verdict, .under) { visibility: hidden; } body:is(.options, .picking) .after .card > * { visibility: hidden; }
-/* the smallest phone on its side: the numbers reach from the red button to the big one, below the small buttons; the text stands above them, without its comparison */
-.after.mini .words { gap: 5px; } .after.mini .words ul:first-child li { font-size: 13px; line-height: 1.2; } .after.mini .words ul:first-child li:first-child { font-size: 15px; } .after.mini .words ul:first-child li:nth-child(3) { display: none; }
-.after.mini .few { justify-self: stretch; justify-content: center; gap: 3px 0; } .after.mini .few li { padding: 0 6px; } .after.mini .few b { font-size: 16px; } .after.mini .few span { font-size: 11.5px; }
 body:has(.after:is([data-state=card], [data-state=replay])) #redo { display: none; } /* gone with the frame in which the ring comes */
 .after .few .live b { min-width: 3.4em; text-align: center; color: #9fe0f2; } /* still running: the width of 12.3 s, so that nothing shifts */
 
 /* the band behind the word lies under the buttons */
 body .verdict { z-index: 1; }
-.after.mini .few.many { display: grid; grid-template-columns: repeat(2, auto); gap: 5px 0; } .after.mini .few.many li:nth-child(odd) { border-left: 0; } .after.mini .few.many li:nth-child(4) { border-left: 1px solid rgba(255, 255, 255, .3); } /* the best four: after.js */
 /* a tablet: the same edges as every other menu, and nothing in the strip of the home bar */
 @media (min-width: 600px) and (min-height: 600px) { .after { --al: var(--l); --ar: var(--r); --ab: var(--low); } }
 /* a tablet on which the numbers do not fit between the small buttons and the edge: two rows of three there as well */
 @media (min-width: 700px) and (min-height: 561px) { .after .few.many.two { display: grid; } .after .few.many.two li:nth-child(4) { border-left: 0; } }
+/* ---- a phone on its side: the picture comes first (strip in ring.js) ---- */
+.after:not(.lite) .chips { display: contents; } .after:not(.lite) :is(.chip, .more) { display: none; }
+.after.lite .card::before { background: linear-gradient(rgba(3, 17, 25, .3), transparent 100px); }
+.after.lite .words { display: block; text-align: left; } .after.lite .words ul:first-child { position: absolute; left: 0; top: var(--head, 0); } .after.lite .words ul:first-child li { font-size: 15px; } .after.lite .words ul:first-child li:first-child { font-size: 16px; line-height: 22px; font-weight: 650; } .after.lite .words:not(.open) ul:first-child li:nth-child(n + 2) { display: none; }
+.after.lite .words .few { position: absolute; right: 0; top: 0; padding-right: 26px; } .after.lite .few:has(~ .more[hidden]) { padding-right: 0; } .after.lite .few li { padding: 0 11px; } .after.lite .few b { font-size: 19px; } .after.lite .few span { font-size: 12.5px; } .after.lite .few.many { display: grid; grid-template-columns: repeat(3, auto); gap: 9px 0; }
+.after.lite .words ul:first-child { max-width: calc(100% - var(--few, 260px) - 14px); }
+.after.lite .more { position: absolute; right: -6px; top: -6px; width: calc(var(--few, 260px) + 12px); height: 50px; padding: 0; border: 0; border-radius: 14px; background: none; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; } .after.lite .more[hidden] { display: none; } .after.lite .more::after { content: ''; position: absolute; right: 11px; top: 17px; width: 8px; height: 8px; border: solid #fff; border-width: 0 2.4px 2.4px 0; rotate: 45deg; filter: drop-shadow(0 0 3px rgba(3, 17, 25, .9)); } .after.lite .more:active { background: rgba(255, 255, 255, .12); } .after.lite .more:focus-visible { outline: 2px solid #fff; }
+.after.lite .words.open::before { content: ''; position: absolute; right: -6px; top: -6px; width: calc(var(--few, 280px) + 18px); height: 102px; border-radius: 16px; background: rgba(6, 26, 36, .62); } .after.lite .words.open .more { height: 102px; } .after.lite .words.open .more::after { top: 22px; rotate: 225deg; } .after.lite .words.open .few { position: absolute; } .after.lite .words.open ul:first-child { padding: 2px 10px 6px; margin-left: -10px; border-radius: 12px; background: rgba(6, 26, 36, .62); max-width: calc(100% - var(--few, 290px) - 34px); }
+.after.lite .chips { position: absolute; right: var(--ar); top: calc(max(12px, env(safe-area-inset-top)) + 50px); display: flex; gap: 8px; opacity: 0; } .after.lite[data-state=card] .chips { opacity: 1; animation: ring-in .32s .06s ease-out both; --from: translateX(12px); } .after.lite:has(.words.open) .chips { visibility: hidden; }
+.after.lite .chip.pill { min-height: 44px; padding: 0 14px 0 10px; gap: 6px; font-size: 15px; } .after.lite .chip .ico { width: 21px; height: 21px; }
+.after.lite[data-state=card] .more { pointer-events: auto; } .after.lite .map { position: relative; min-height: 44px; border: 0; border-radius: 22px; background: none; animation: none !important; box-shadow: none; opacity: 1; overflow: visible; } .after.lite .map .ins-card { position: absolute; right: 0; top: 0; width: 220px; height: 165px; visibility: hidden; } /* its small map is drawn, for the big one to begin with, but not seen */
+.after.lite [data-chip=bones]::after { content: attr(data-n); min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #ff6b3d; color: #1b0b05; font-size: 13px; font-weight: 800; line-height: 20px; text-align: center; } .after.lite [data-chip=bones][aria-expanded=true] { background: var(--cream); color: var(--night); }
+.after.lite .again { font-size: 22px; }
+@media (max-width: 640px) { .after.lite .few li { padding: 0 7px; } }
+body:has(.after.lite[data-state=card]) .under { display: none; } /* its number stands in the row */
+.after.lite:not([data-state=card]) .chips { visibility: hidden; } body:has(.after.lite):not(.xrayed) .xray.beside { display: none; } body.xrayed .after.lite :is(.words, .words *) { visibility: hidden; }
+.after.lite .words .news { min-height: 0; } .after.lite .words .news:empty { display: none; }

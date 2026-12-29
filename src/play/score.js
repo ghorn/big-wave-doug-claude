@@ -44,14 +44,14 @@ export function createScore({ storage } = {}) {
       return score;
     },
     get now() { return S.seconds; }, // s so far
-    end(reason = '', unit = 'm', { pull = null, felt = null } = {}) { // unit: 'm' or 'ft', for the lines only; what is kept is in metres
+    end(reason = '', unit = 'm', { pull = null, felt = null, count = true } = {}) { // count: false for a tuned ride (tune.js), which is no best and is not kept. unit: 'm' or 'ft', for the lines only; what is kept is in metres
       if (done) return done; closeTurn(); closeAir(); const N = { seconds: S.seconds, metres: S.metres, along: meta.dir && S.from !== null ? Math.max(0, meta.dir * (S.at2 - S.from)) : null, speed: S.speed, drop: S.drop, tube: S.tube, lip: Number.isFinite(S.lip) ? S.lip : null, turn: S.turn, pull, felt, flight: S.flight, pump: S.pump, turns: S.turns, firm: S.firm, hard: S.hard, flying: S.flying, wave: S.seconds >= WAVED && meta.height > 0 ? meta.height : null };
       const why = plain(reason) ? `, then ${plain(reason)}` : ''; if (N.seconds < 1) return done = { lines: [`Less than a second ${where()}${why}.`], isBest: [false], bests: known(load()[key()]), numbers: N };
       const all = load(), old = known(all[key()]), bests = { ...old }, beat = {};
-      for (const [k, [fine, least, less]] of Object.entries(NUMBERS)) { const v = N[k]; if (v === null || v < least || (less && N.seconds < 3)) continue; const told = x => Math.round(x / fine), had = k in old; if (!had || (less ? v < old[k] : v > old[k])) bests[k] = v; beat[k] = had && (less ? told(v) < told(old[k]) : told(v) > told(old[k])); } // a best that reads the same as the old one is kept but not announced
+      for (const [k, [fine, least, less]] of Object.entries(NUMBERS)) { const v = N[k]; if (v === null || v < least || (less && N.seconds < 3) || !count) continue; const told = x => Math.round(x / fine), had = k in old; if (!had || (less ? v < old[k] : v > old[k])) bests[k] = v; beat[k] = had && (less ? told(v) < told(old[k]) : told(v) > told(old[k])); } // a best that reads the same as the old one is kept but not announced
       const worth = k => N[k] !== null && N[k] >= NUMBERS[k][1], far = (m, fine = n0) => unit === 'ft' ? `${fine(m * 3.28084)} ft` : `${fine(m)} m`, L = [], say = (k, text) => { if (L.length < 3) L.push([beat[k] ? text + '. Your best here.' : text + '.', !!beat[k]]); }; // three at most, the rarest first
       if (worth('tube')) say('tube', `${n1(N.tube)} s in the tube`); if (N.lip !== null && N.lip < 5) say('lip', `Closest to the lip ${far(N.lip, n1)}`); if (N.along !== null) { if (worth('along')) say('along', `${far(N.along)} along the wave`); } else if (worth('metres')) say('metres', unit === 'ft' ? `${n0(N.metres * 3.28084)} feet` : `${n0(N.metres)} metres`); if (worth('flight')) say('flight', `${n0(N.flight)} seconds in the air`);
-      all[key()] = { ...all[key()], ...bests }; try { shop()?.setItem(KEEP, JSON.stringify(all)); } catch { /* not remembered */ }
+      all[key()] = { ...all[key()], ...bests }; if (count) try { shop()?.setItem(KEEP, JSON.stringify(all)); } catch { /* not remembered */ }
       return done = { lines: L.map(x => x[0]), isBest: L.map(x => x[1]), beat, small: `${some(n0(N.seconds), 'second')} ${where()}${why}.`, bests, numbers: N };
     }
   };

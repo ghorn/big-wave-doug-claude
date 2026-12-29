@@ -10,20 +10,21 @@ export const pulse = secs => 130 - 45 * ss(2, 14, secs); // beats a minute
 export class Held {
   constructor() { this.events = []; this.w = {}; this.reset(); }
   // secs: how long he has been without air; last: how long it was, once he has it again; waves: how many went over him since the one that took him; churn: how rough the water round him is, 0 to 1; near: white water over him or close by, 0 to 1
-  reset() { this.secs = this.last = this.waves = this.deep = this.churn = this.near = this.out = this.clear = this.beat = this.air = this.hits = this.tick = this.goal = 0; this.rand = 7; this.events.length = 0; }
+  reset() { this.secs = this.last = this.waves = this.deep = this.churn = this.near = this.out = this.clear = this.beat = this.air = this.hits = this.tick = this.goal = this.blow = 0; this.rand = 7; this.events.length = 0; }
   get under() { return this.secs - this.out; } // the same without the moment his face is out and it is not known yet whether that is a breath
   dice() { return (this.rand = this.rand * 16807 % 2147483647) / 2147483647; }
   over(F, x, y, z, t) { const w = F.water(x, y, z, t, this.w); let most = w.turbulence || 0; if (w.air) return 0; const top = y + w.depth; for (const k of [0.5, 0.9]) most = Math.max(most, F.water(x, y + (top - y) * k, z, t, this.w).turbulence || 0); return most; } // the roughest water between here and the surface
-  step(dt, { over, hips, q, field, t }) {
+  step(dt, { over, hips, q, field, t, rough = 0 }) { // rough: how the water tears at him, rms m/s, if his body knows
     this.events.length = 0; if (!over || !hips || field.open) { if (!over) this.reset(); return this; } if (!(dt > 0)) return this;
     const [a, b, c1, d] = q || [0, 0, 0, 1], H = [hips[0] + 0.62 * 2 * (a * b - c1 * d), hips[1] + 0.62 * (1 - 2 * (a * a + c1 * c1)), hips[2] + 0.62 * 2 * (b * c1 + a * d)], c = hips, w = field.water(H[0], H[1], H[2], t, this.w), wet = w.air ? field.roofAt(H[0], H[1], H[2], t) < 1e9 : w.depth > 0.06, f = 1 - Math.exp(-dt / 0.25); // H: his face. A hollow inside the roller is no air to breathe
     if (wet) { if (!this.secs) this.last = this.waves = this.hits = this.clear = 0; this.secs += dt; this.out = 0; } else if (this.secs) { this.out += dt; if (this.out < HELD.gulp) this.secs += dt; else { if (this.under > HELD.least) { this.last = this.under; this.events.push({ name: 'gasp', strength: clamp(this.secs / 12, 0.35, 1) }); } this.secs = 0; } }
     if (!this.secs) { this.deep = this.churn = this.near = 0; return this; }
-    this.deep += ((wet ? w.depth : 0) - this.deep) * f; this.churn += (ss(0, 1.8, wet ? w.turbulence || 0 : 0) - this.churn) * f; this.near += (this.goal - this.near) * f;
+    this.deep += ((wet ? w.depth : 0) - this.deep) * f; this.churn += (Math.max(ss(0, 1.8, wet ? w.turbulence || 0 : 0), wet ? ss(0.4, 2.2, rough) : 0) - this.churn) * f; this.near += (this.goal - this.near) * f;
     if ((this.tick -= dt) <= 0) { const gone = 0.2 - this.tick; this.tick = 0.2; /* five looks a second: each costs as much as a few of the ride's steps */ const here = this.over(field, c[0], c[1], c[2], t), by = Math.max(this.over(field, c[0] + HELD.ahead, c[1], c[2], t), this.over(field, c[0] - HELD.ahead, c[1], c[2], t));
       this.goal = Math.max(ss(0, 1.8, here), 0.55 * ss(0, 1.8, by)); if (here > HELD.wave) { if (!this.hits || this.clear > HELD.still) this.waves = this.hits++; this.clear = 0; } else if (here < HELD.calm) this.clear += gone; }
     // Two beats of the heart, heard from within, louder the longer he is without air
     const b0 = this.beat; this.beat += dt * pulse(this.secs) / 60; const loud = 0.12 + 0.5 * ss(2, 10, this.secs); if (Math.floor(this.beat) > Math.floor(b0)) this.events.push({ name: 'heart', strength: loud }); if (Math.floor(this.beat - 0.3) > Math.floor(b0 - 0.3)) this.events.push({ name: 'heart', strength: 0.6 * loud });
+    if ((this.blow -= dt * this.churn) < 0) { this.blow = 0.35 + 0.9 * this.dice(); this.events.push({ name: 'thud', strength: this.churn * (0.35 + 0.65 * this.dice()) }); } // an eddy hits him
     this.air -= dt * (1.5 + 16 * this.churn + 14 * Math.exp(-this.secs / 1.2)); if (this.air < 0) { this.air = 0.4 + 1.2 * this.dice(); const r = 0.0025 + 0.011 * this.dice() ** 2; this.events.push({ name: 'bubble', strength: 0.25 + 0.75 * this.dice(), hz: ring(r, this.deep) }); }
     return this;
   }

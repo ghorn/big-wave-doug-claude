@@ -19,7 +19,7 @@ export function lqr(A0, B, Q, price) {
 }
 export const WAY0 = new Array(2 * SWAY).fill(0); // for a state that has none
 export const LEVEL = { surface(x, y, z, t, hint, o) { o.d = y; o.x = x; o.y = 0; o.z = z; o.nx = o.nz = 0; o.ny = 1; o.u = o.v = o.w = o.ax = o.ay = o.az = o.air = o.rough = 0; return o; }, water(x, y, z, t, o) { o.d = y; o.wet = y < 0; o.u = o.v = o.w = o.air = 0; return o; }, bed: () => -1e4 };
-const known = new Map(), typ = a => a.map(v => 1 / (v * v)), NEUTRAL = { roll: 0, fore: 0, crouch: 0.35, twist: 0, hip: 0, look: null, sheet: 0, wingYaw: 0, wingTilt: 0, hand: 0, action: 0, assist: { G: 1, B: 1, H: 1, S: 1 } };
+export const learned = new Map(); /* by gear: what was worked out in another thread may be put in here (src/play/learn.js) */ const known = learned, typ = a => a.map(v => 1 / (v * v)), NEUTRAL = { roll: 0, fore: 0, crouch: 0.35, twist: 0, hip: 0, look: null, sheet: 0, wingYaw: 0, wingTilt: 0, hand: 0, action: 0, assist: { G: 1, B: 1, H: 1, S: 1 } };
 export const WANT = { // the change of each feeling that is worth one unit of effort, and the foot pressure (m) that costs one
   feel: typ([0.15, 0.5, 0.08, 0.5, 0.12, 0.5, 0.2, 2, 1, 0.35, 2.5, 0.15, 0.6, 0.3, 1.5, 1, 1, 1, 0.35, 2.5]), push: typ([0.25, 0.10, 1.5, 0.6]), sum: [30, 8], // sum: price of height and of lean missed for long, per (m s)^2 and (rad s)^2
 };

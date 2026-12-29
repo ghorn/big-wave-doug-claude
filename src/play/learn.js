@@ -1,0 +1,4 @@
+// Learning to ride a board, in a thread beside the page: for tune.js. It gets { id, kind, gear } and tells { id, at, of } on the way, then { id, learned: [[key, table]] }, or { id, failed }. A newer one goes before an older one.
+import { practise, learned } from './parts.js';
+let job = null; const next = new MessageChannel(); next.port1.onmessage = () => { if (!job) return; const { id, run, had } = job; try { const r = run.next(); if (r.done) { job = null; postMessage({ id, learned: [...learned].filter(([k]) => !had.has(k) || had.size === learned.size) }); return; } postMessage({ id, at: Math.floor(r.value.at), of: r.value.of }); } catch { job = null; postMessage({ id, failed: true }); return; } next.port2.postMessage(0); };
+onmessage = ({ data: { id, kind, gear } }) => { const idle = !job; job = { id, run: practise({ kind, gear }), had: new Set(learned.keys()) }; if (idle) next.port2.postMessage(0); };

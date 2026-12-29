@@ -1,6 +1,9 @@
-/* The tries of a loop, src/play/loop.js: a small table in the ride, beside the speed. Nothing in it is touched. */
-#tries { position: absolute; left: var(--l); top: calc(var(--t) + 70px); border-spacing: 0; padding: 6px 10px; border-radius: 14px; background: rgba(9, 24, 32, .62); font-size: 13px; line-height: 1.45; font-variant-numeric: tabular-nums; pointer-events: none; } #tries[hidden] { display: none; }
-#tries th { font-weight: 500; font-size: 12px; color: var(--dim); } #tries th, #tries td { padding: 0 0 0 11px; text-align: right; white-space: nowrap; } #tries tr > :first-child { padding-left: 0; } #tries tr:last-child td { font-weight: 650; } #tries .top { color: var(--on); }
-body.looping .ins-left { visibility: hidden; } /* the same place */
-@media (orientation: landscape) and (max-height: 560px) { #tries { left: calc(var(--l) + 132px); top: var(--t); padding: 4px 10px; font-size: 12px; line-height: 1.35; } body.looping .ins-left { visibility: visible; } }
-@media (min-width: 600px) and (min-height: 600px) { #tries { top: calc(var(--t) + 112px); padding: 10px 16px; font-size: 17px; border-radius: 18px; } #tries th { font-size: 15px; } }
+/* The tries of a loop, src/play/loop.js: a small table in the ride, in the stack with the speed (#west, instruments.css) where the numbers are otherwise. Nothing in it is touched, and like them it goes while he is told something. */
+#tries { border-spacing: 0; padding: 6px 10px; border-radius: 14px; background: rgba(9, 24, 32, .62); font-size: 13px; line-height: 1.45; font-variant-numeric: tabular-nums; pointer-events: none; transition: opacity .2s; } body:not(.tuning) #hud:has(#hint.on) #tries, body:has(.hint-first.on) #tries { opacity: 0; } #tries[hidden] { display: none; }
+#tries th { font-weight: 500; font-size: 12px; color: var(--dim); } #tries th, #tries td { padding: 0 0 0 11px; text-align: right; white-space: nowrap; } #tries tr > :first-child { padding-left: 0; } #tries tr:last-child td, #tries .goal td { font-weight: 650; } #tries .goal td { text-align: left; } #tries .top { color: var(--on); }
+body.looping #west > .ins-left { display: none; } /* the same place */
+@media (orientation: landscape) and (max-height: 560px) { #west > #tries { grid-area: 1 / 2 / span 2; } #tries { padding: 4px 10px; font-size: 12px; line-height: 1.35; } }
+@media (min-width: 600px) and (min-height: 600px) { #tries { padding: 10px 16px; font-size: 17px; border-radius: 18px; } #tries th { font-size: 15px; } }
+@media (min-width: 600px) and (min-height: 600px) and (orientation: landscape) { #west > #tries { grid-area: 1 / 2 / span 3; } }
+/* The sheet "Practice": it takes the place of Settings, and Back leads there again */
+body.options.practising #options { display: none; } body.options.practising #practice { display: grid; } #practice, #practice:not(:has(> .foot)) { grid-template: 'head' auto 'in' minmax(0, 1fr) / minmax(0, 1fr); } #practice .both { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 0 10px; border-top: 0 !important; } #practice .both input { min-width: 0; } #practice .line:disabled { opacity: .6; }

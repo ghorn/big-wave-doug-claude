@@ -9,7 +9,7 @@ const SKILL = {
   power: (m, i, r, dt) => { if (held(m, i.sheet > 0.6, dt, 0.8)) m.full = true; return !!m.full && i.sheet < 0.3; }, pull: (m, i, r, dt) => held(m, i.sheet > 0.6, dt, 1.5), yaw: (m, i, r, dt) => held(m, Math.abs(i.wingYaw) > 0.3, dt, 0.4), tilt: (m, i, r, dt) => held(m, Math.abs(i.wingTilt) > 0.3, dt, 0.4),
   brake: (m, i, r, dt) => held(m, i.crouch > 0.7, dt, 0.4), nose: (m, i) => i.fore > 0.3, drag: (m, i, r, dt) => held(m, Math.abs(i.twist) > 0.3, dt, 0.4),
   crouch: (m, i) => { if (i.crouch > 0.65) m.d = true; if (i.crouch < 0.12) m.u = true; return !!(m.d && m.u); }, look: (m, i, r) => { if (i.look === null) return false; const d = Math.abs(Math.atan2(Math.sin(i.look - r.heading), Math.cos(i.look - r.heading))); if (d > 0.3) m.far = true; return !!m.far && d < 0.12; },
-  saves: (m, i, r) => r.measures.saves - (m.from ??= r.measures.saves) >= 3, hip: (m, i) => Math.abs(i.hip) > 0.9
+  over: (m, i, r, dt) => held(m, i.over > 0.5 || Math.abs(i.roll) > 0.4 && i.fore < -0.4, dt, 0.3), saves: (m, i, r) => r.measures.saves - (m.from ??= r.measures.saves) >= 3, hip: (m, i) => Math.abs(i.hip) > 0.9
 };
 SKILL.stroke2 = SKILL.stroke;
 // The lines of a scheme in words for this board, these hands and this foil height setting; and the names of the left and right thumb.

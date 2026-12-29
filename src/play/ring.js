@@ -10,6 +10,7 @@ const LIFT = 10, base = (W, H, edge, words) => H - edge.b - (W < H && words ? wo
 const main_ = ({ W, H, at, edge, foot, C }, a, L, R) => { const up = W < H, near = L + (C?.w ?? -L - 2) + 10, d = up ? Math.min(at.d, Math.max(90, W - R + 6 - near)) : at.d, most = W - R - d / 2 + 6; return { x: clamp(a, up ? Math.min(near + d / 2, most) : d / 2 + 8, most), y: clamp(at.y, d / 2, foot - d / 2 + 6), d }; };
 export function skip({ W, H, at, edge, words = 0, column: C = null }) {
   const left = at.x < W / 2, B = main_({ W, H, at, edge, foot: base(W, H, edge, words), C }, left ? W - at.x : at.x, left ? edge.r : edge.l, left ? edge.l : edge.r), D = B.d,  slab = Math.min(W, H) > 599, foot = base(W, H, edge, words), x = left ? W - B.x : B.x, low = B.y + D / 2, end = H - edge.b, free = end - low, most = slab ? 104 : W < H && H < 620 ? 76 : 88, d = Math.min(most, free - CLEAR);
+  if (lite(W, H)) return { x: left ? x + D / 2 + CLEAR : x - D / 2 - CLEAR - most, y: end - 64 - most, w: most, h: most }; // over the row of small buttons that comes there: one tap too many finds only water
   if (d < 64) return { x: left ? x + D / 2 + CLEAR : x - D / 2 - CLEAR - most, y: end - most, w: most, h: most };
   return { x: x - d / 2, y: low + Math.max(CLEAR, (free - d) / 2), w: d, h: d };
 }
@@ -35,11 +36,20 @@ export function ring({ W, H, at, edge, words = 0, map = true, column: C = { w: 1
   return { left, flat, mini, big: turn(big), map: turn(M), column: turn(col), words: turn(T), title: turn(N), room: left ? [W - room[2], room[1], W - room[0], room[3]] : room };
 }
 
+// A phone on its side has no room for a ring: the picture comes first. The word and one line at the top left, three numbers at the top right with the chips below them, one row of small buttons, bar high, along the bottom beside the big one; everything between is his. line: height of the one line
+// Returns the same as ring() where it applies, and head: where the line begins below the word.
+export const LITE = 3, lite = (W, H) => W > H && H < 561; // how many numbers there
+export function strip({ W, H, at, edge, bar = 52, line = 22, slam = null }) {
+  const left = at.x < W / 2, B = main_({ W, H, at, edge, foot: H - edge.b, C: null }, left ? W - at.x : at.x, left ? edge.r : edge.l, left ? edge.l : edge.r), d = B.d, x = (left ? W - B.x : B.x) - d / 2;
+  const k = slam ? Math.min(0.62, 0.15 * H / slam.h, 0.4 * W / slam.w) : 0, title = slam && { x: edge.l, y: edge.t, w: slam.w * k, h: slam.h * k, k }, head = title ? title.h + 4 : 0, high = edge.t + head + line, foot = H - edge.b - bar;
+  return { left, big: { x, y: B.y - d / 2, w: d, h: d }, column: left ? { x: x + d + 16, w: W - edge.r - x - d - 16, y: foot } : { x: edge.l, w: x - 16 - edge.l, y: foot }, words: { x: edge.l, y: edge.t, w: W - edge.l - edge.r }, title, head, room: left ? [x + d, high, W, foot - 8] : [0, high, x, foot - 8] };
+}
+
 // The few numbers of a ride, FEW at most: those worth telling of this one, a record before everything. [{ value, name, best: a record of all days, or his longest or farthest here, fresh: the best of today, worth: how much it is worth telling }]
-// N: numbers of the ride and beat: which of them are bests here, from score.js; day: from day.js; did: what he did, from turns.js; end and won: how the wave ended for him and which records he set, held: s without a breath so far, from bests.js, null while it is not known, 0 if he was not under (live: it is still running, after.live() counts it on); most: how many there is room for; height: of the wave, m
+// N: numbers of the ride and beat: which of them are bests here, from score.js; day: from day.js; did: what he did, from turns.js; end and won: how the wave ended for him and which records he set, held: s without a breath so far, from bests.js, null while it is not known, 0 if he was not under (live: it is still running, after.live() counts it on); most: how many there is room for; height: of the wave, m; fell: how fast he was when he fell, m/s, 0 if he did not
 // His speed is told only when it is a best: it says more about the place than about him. How hard each turn was stands on the big map.
-export const FEW = 6; const WIDE = 2 * Math.PI / 3;
-export function few(N, { beat = {}, day = [], units = {}, open = false, did = null, end = '', won = {}, held = 0, live = false, height = 0, most = FEW } = {}) {
+export const FEW = 6; const WIDE = 2 * Math.PI / 3, FAST = 50 / 3.6; // rad: a turn worth telling; m/s: a fall at this speed is worth more than how long he rode
+export function few(N, { beat = {}, day = [], units = {}, open = false, did = null, end = '', won = {}, held = 0, live = false, height = 0, fell = 0, most = FEW } = {}) {
   if (!N || !(N.seconds >= 1) && !end) return []; const L = [], low = s => s[0].toLowerCase() + s.slice(1), today = k => !!day.find(d => d.name === k)?.fresh;
   const add = (worth, value, name, best, record, of) => { const fresh = !best && today(of); L.push({ worth: worth + (best ? 100 : fresh ? 20 : 0), i: L.length, value, name: best ? record : fresh ? 'best today' : name, best: !!best, fresh }); };
   const far = N.along ?? N.metres ?? 0, waves = day.find(d => /today/.test(d.name)), H = did?.felt, F = did?.moves.reduce((m, q) => q.secs > (m?.secs || 0) ? q : m, null), W = did?.widest;
@@ -48,6 +58,7 @@ export function few(N, { beat = {}, day = [], units = {}, open = false, did = nu
   if (N.tube >= 0.3) add(58, `${N.tube.toFixed(1)} s`, 'in the tube', won.tube || beat.tube, won.tube ? 'longest tube' : 'best here');
   if (held === null || held > 0) add(70, held === null ? '\u2026' : live ? held.toFixed(1) + ' s' : `${Math.max(1, Math.round(held))} s`, 'without air', won.held, 'longest under'), L.at(-1).live = live; // it keeps its place while it is not known yet, so that nothing on the page moves when it is
   if (H) add(30, `${H.g.toFixed(1)} g`, H.land ? 'hardest landing' : 'most felt', won.felt || beat.felt, won.felt ? 'most ever felt' : 'most here');
+  if (fell > 3 && !(beat.speed && Math.abs(N.speed - fell) < 1)) add(fell >= FAST ? 55 : 28, `${speedText(fell, units.speed)} ${SPEEDS[units.speed || 'kmh'][0]}`, 'exit speed');
   if (F) add(36, `${F.secs.toFixed(1)} s`, 'floater'); else if (W && Math.abs(W.by) >= WIDE) add(34, degrees(W.by) + '\u00b0', low(W.name));
   if (far >= 3) add(25, lengthText(Math.round(far), units.len), 'ridden', beat.along || beat.metres, 'farthest here', 'farthest');
   if (N.speed > 2 && beat.speed) add(-50, `${speedText(N.speed, units.speed)} ${SPEEDS[units.speed || 'kmh'][0]}`, '', true, 'fastest here'); if (waves) add(10, waves.value, open ? 'rides today' : waves.name);

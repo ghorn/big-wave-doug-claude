@@ -1,0 +1,18 @@
+// What plays in Savannah's ears: a slow bossa that nobody else wrote, made note by note while she listens. Soft electric piano, a round bass, a shaker, and a tune that wanders over five notes and never quite repeats. No page in here.
+//   const tune = createTune(ctx, to, noise);  tune.step(1)  on every update of the sound while the buds are in, tune.step(0) else
+export const BEAT = 60 / 84, BARS = 8; // s; bars until the chords come round
+const N = m => 440 * 2 ** ((m - 69) / 12), CHORDS = [[38, [57, 61, 64, 66]], [38, [57, 61, 64, 66]], [43, [59, 62, 66, 69]], [42, [57, 60, 64, 67]], [40, [55, 59, 62, 66]], [45, [55, 61, 64, 66]], [38, [57, 61, 64, 66]], [45, [55, 59, 61, 66]]]; // bass, and what lies over it: D, D, G, F sharp minor, E minor, A, D, A
+const COMP = [0, 1.5, 3, 5, 6.5], BASS = [[0, 0], [3, 7], [4, 0], [7, 7]], SCALE = [74, 76, 78, 81, 83, 86]; // eighths of a bar: where the piano comes in, where the bass, and how far above its root; the notes of the tune
+// What sounds in one eighth: [kind, MIDI note, length in eighths, loudness]. A pure function, so it can be tested.
+export function notes(i) {
+  const bar = Math.floor(i / 8), e = i % 8, [root, over] = CHORDS[bar % BARS], L = [], r = k => { const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+  for (const c of COMP) if (Math.floor(c) === e) over.forEach((m, k) => L.push(['keys', m, 2.2, 0.075 - 0.008 * k, (c % 1) + 0.03 * k])); for (const [at, up] of BASS) if (at === e) L.push(['bass', root + up, 2, 0.20, 0]); L.push(['shake', 0, 0.3, e % 2 ? 0.030 : 0.016, 0]);
+  if (bar % 4 !== 3 && r(1) < (e % 2 ? 0.30 : 0.50)) L.push(['tune', SCALE[Math.min(5, Math.floor(6 * (0.5 + 0.42 * Math.sin(i * 0.21) + 0.16 * (r(2) - 0.5))))], 1 + 2 * Math.floor(2 * r(3)), 0.085, 0]); return L;
+}
+export function createTune(ctx, to, noise) {
+  const out = ctx.createGain(), soft = ctx.createBiquadFilter(); out.gain.value = 0; soft.type = 'lowpass'; soft.frequency.value = 3400; soft.connect(out); out.connect(to); let i = 0, at = 0, on = 0; const E = BEAT / 2;
+  const play = ([kind, m, long, k, late], t) => { t += late * E; const g = ctx.createGain(), end = t + long * E; g.connect(soft); if (kind === 'shake') { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); s.buffer = noise; f.type = 'highpass'; f.frequency.value = 5200; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k, t + 0.012); g.gain.setTargetAtTime(0, t + 0.012, 0.022); s.connect(f); f.connect(g); s.onended = () => g.disconnect(); s.start(t, (t * 1.3) % 2); s.stop(t + 0.16); return; }
+    const o = ctx.createOscillator(), h = N(m); o.type = kind === 'bass' ? 'triangle' : 'sine'; o.frequency.value = h; o.connect(g); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k, t + (kind === 'tune' ? 0.03 : 0.008)); g.gain.setTargetAtTime(kind === 'tune' ? 0.4 * k : 0, t + 0.03, kind === 'bass' ? 0.28 : 0.45); g.gain.setTargetAtTime(0, end, 0.07); o.onended = () => g.disconnect(); o.start(t); o.stop(end + 0.4);
+    if (kind === 'keys') { const p = ctx.createOscillator(), q = ctx.createGain(); p.frequency.value = 2 * h; q.gain.setValueAtTime(k * 0.35, t); q.gain.setTargetAtTime(0, t, 0.09); p.connect(q); q.connect(soft); p.onended = () => q.disconnect(); p.start(t); p.stop(t + 0.6); } };
+  return { get on() { return on; }, step(want) { const t = ctx.currentTime; want = want ? 1 : 0; if (want !== on) { on = want; out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(on ? 1.5 : 0, t, on ? 0.25 : 0.06); if (on) { at = t + 0.15; i -= i % 8; } } if (!on) return; if (at < t) at = t + 0.02; /* the page stood still */ while (at < t + 0.35) { for (const n of notes(i)) play(n, at); at += E; i++; } }, stop() { out.disconnect(); } };
+}

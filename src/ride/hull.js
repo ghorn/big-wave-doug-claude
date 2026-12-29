@@ -18,7 +18,7 @@ export class Hull {
       for (let j = 0; j < LANES; j++) { this.X.push(at[0] + s - L / 2); this.Y.push(at[1] + rockerAt(board, s)); this.Z.push(at[2] + (j - 1) * w / LANES); this.dz.push(w / LANES); this.B.push(w); this.A.push(dx * w / LANES); this.NX.push(-sl / l); this.NY.push(1 / l); this.T.push(board.thick * (1 - 0.55 * Math.abs(2 * s / L - 1) ** 2)); } }
     this.area = this.A.reduce((a, b) => a + b, 0); this.volume = this.A.reduce((v, a, i) => v + a * this.T[i], 0);
     this.wet = new Float64Array(this.n); this.last = new Float64Array(this.n); this.vn = new Float64Array(this.n); this.dep = new Float64Array(this.n); this.low = new Float64Array(this.n); this.bot = new Float64Array(this.n); this.top = new Float64Array(this.n); this.over = new Uint8Array(this.n); // depth of the bottom and of the side that is lower, how far bottom and deck are in the water 0..1, overturned
-    this.half = board.beam / 2 * 0.8; this.fx = at[0] - L / 2 + 0.24; this.fy = at[1] + rockerAt(board, 0.24) - FIN.depth; this.S = [0, 0, 0, 0, 0, 0]; this.reset();
+    this.half = board.beam / 2 * 0.8; this.finArea = board.fin ?? FIN.area; /* m2, all of them together */ this.fx = at[0] - L / 2 + 0.24; this.fy = at[1] + rockerAt(board, 0.24) - FIN.depth; this.S = [0, 0, 0, 0, 0, 0]; this.reset();
   }
   reset() { this.last.fill(-1); this.lift = 0; this.wetted = 0; this.float = 0; this.finLoad = 0; }
   clear() { this.last.fill(0); this.lift = this.wetted = this.float = this.finLoad = 0; }
@@ -61,7 +61,7 @@ export class Hull {
   }
   fin(k, S) {
     const V = k.vb, W = k.wb, x = this.fx, y = this.fy, L = this.b.length; k.plane(clamp((x - this.at[0]) / L + 0.5, 0, 1) * (GRID - 1), 0.5, S); const d = S[3] - (S[0] * x + S[1] * y), wet = clamp(0.5 + d / (2 * FIN.depth), 0, 1); if (wet <= 0) return;
-    const pu = k.pu, a = V[0] + 0 - W[2] * y - pu[0], w = V[2] + W[0] * y - W[1] * x - pu[2], U = Math.sqrt(a * a + w * w) + 1e-9, beta = Math.atan2(Math.abs(w), Math.abs(a)), [cl, cd] = finForce(beta), q = Math.min(0.5 * RHO * (1 - pu[3]) * U * U, 1e5) * FIN.area * wet;
+    const pu = k.pu, a = V[0] + 0 - W[2] * y - pu[0], w = V[2] + W[0] * y - W[1] * x - pu[2], U = Math.sqrt(a * a + w * w) + 1e-9, beta = Math.atan2(Math.abs(w), Math.abs(a)), [cl, cd] = finForce(beta), q = Math.min(0.5 * RHO * (1 - pu[3]) * U * U, 1e5) * this.finArea * wet;
     const Lf = -Math.sign(w) * q * cl, lz = Math.abs(a) / U; // lift stands square to the flow, toward the side the fin is pushed from
     k.push(x, y, 0, q * cl * Math.abs(w) / U * Math.sign(a) - q * cd * a / U, 0, 0); k.press(x, y, 0, 0, 0, 1, Lf * lz - q * cd * w / U, q / U * FIN.slope, 0, 0, w, 0); this.finLoad = Lf;
   }

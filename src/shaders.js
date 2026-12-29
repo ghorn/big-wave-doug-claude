@@ -551,10 +551,11 @@ ${GRAIN}void main(){vec2 q=floor(gl_FragCoord.xy)-vec2(uAt);grain(uK.x+q.y*uK.z+
 export const SPRAY_GRAINS = `#version 300 es
 precision highp float;in vec2 aQ;uniform mat4 uVP;uniform vec3 uRight,uUp;uniform highp sampler2D uG0,uG1,uG2;uniform ivec4 uAt;uniform float uL;out vec4 vQ;out vec4 vC;out vec2 vI;vec4 gP,gA;float gL; // uAt: corner of this kind of this wave, first cell, ids per cell; uL: height unit of the wave
 ${CORNER}void main(){gL=uL;ivec2 q=uAt.xy+ivec2(gl_InstanceID%uAt.w,uAt.z+gl_InstanceID/uAt.w);gP=texelFetch(uG0,q,0);if(gP.w>0.){gA=texelFetch(uG1,q,0);vC=texelFetch(uG2,q,0);}corner();}`;
+// n: a puff close to the eye showed the smallest cells of the foam picture one by one, as pale round dots in rows. Where such a cell is wider than a few pixels the picture is read coarser
 export const SPRAY_FS = `#version 300 es
 precision highp float;in vec4 vQ;in vec4 vC;in vec2 vI;out vec4 o;uniform sampler2D uFoam;uniform vec3 uSunCol,uZen,uHor;uniform float uExp;
 ${TONE}
-void main(){float r=dot(vQ.xy,vQ.xy);if(r>1.)discard;vec4 n=texture(uFoam,vQ.xy*mix(.085,.12,vQ.z)+vC.yz*7.);
+void main(){float r=dot(vQ.xy,vQ.xy);if(r>1.)discard;vec2 w=vQ.xy*mix(.085,.12,vQ.z);float px=max(length(dFdx(w)),length(dFdy(w)))*float(textureSize(uFoam,0).x);vec4 n=texture(uFoam,w+vC.yz*7.,smoothstep(6.,2.5,px)*(3.6-log2(max(px,.1))));
  float m=(1.-r)*(.15+1.25*n.a*n.a+.5*n.r)-.12,a=vC.x*mix(smoothstep(0.,.85,m),(1.-r)*sqrt(1.-r)*mix(.22,1.25,smoothstep(.35,.80,n.g*.65+n.a*.45-.25*r))*smoothstep(.08,.55,n.a*.8+n.r*.4),vQ.z)*smoothstep(-.1,.7,vQ.w); // the last factor hides the straight cut at the waterline
  if(a<.003&&vC.w>=0.)discard;vec3 c=onFoam(mix(uHor,uZen,.35))*(.72+.34*n.a)+uSunCol*.62*(.50+.5*n.a+.2*vQ.y);if(vC.w<0.){c=mix(dot(c,vec3(.3,.5,.2))*vec3(.80,1.05,1.18),c,clamp(-1.5*vC.w,0.,1.));vec4 q=texture(uFoam,vQ.xy*vec2(.05,.10)+vC.zy*5.,-.7);float T=.60+.45*(1.-min(vC.x,1.)*(1.-r));a=.88*smoothstep(T,T+.18,q.g*.75+q.a*.45+.5*(n.a-.5));a*=mix(.16,1.,clamp(-1.7*vC.w-.2,0.,1.));if(a<.004)discard;}c*=mix(1.,mix(.20,.05,smoothstep(.02,.26,vI.y)),(1.-smoothstep(-.04,.10,vI.x))*(1.-smoothstep(.22,.36,vI.y)));o=vec4(tone(c*abs(vC.w))*a,a);}`; // the part of a heavy lip's splash that reaches back under the lip lies in the dark, most of all below the roof, until the tube has fallen in
 export const WAKE_FS = `#version 300 es

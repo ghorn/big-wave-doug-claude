@@ -1,10 +1,20 @@
 // Fetches files and tells how much of them is here. No imports but the sizes of the files (src/sizes.js, written by tools/pages.mjs).
 import { BYTES } from './sizes.js';
 // One file, with what has come of it told as it comes: tick(bytes so far, bytes of the whole). signal: to give up. The size is known beforehand; what the server says can be the size it was packed to for the way.
+// A line can go dead without a word: a phone cuts what was open while the page was away, a worker falls asleep with the answer in its hands. So a file that brings nothing for a while is asked for again, by itself, each time with more patience; time during which the page is away or held up does not count.
+const PATIENCE = [8, 12, 20, 30], BACK = 4; // s; BACK: after the page was away, for what was asked for before
+const watched = (work, secs, signal) => new Promise((ok, no) => {
+  const own = new AbortController(), page = typeof document === 'undefined' ? null : document; let quiet = 0, last = performance.now(), left = false; const over = () => { clearInterval(clock); signal?.removeEventListener('abort', stop); }, end = e => { over(); own.abort(); no(e); }, stop = () => end(new DOMException('Stopped', 'AbortError'));
+  const clock = setInterval(() => { const now = performance.now(); if (page?.hidden) left = true; else quiet += Math.min(1.5, (now - last) / 1000); last = now; if (quiet > (left ? Math.min(BACK, secs) : secs)) end(Object.assign(new Error('nothing came'), { quiet: true })); }, 500);
+  if (signal?.aborted) return stop(); signal?.addEventListener('abort', stop); work(own.signal, () => { quiet = 0; left = false; }).then(r => { over(); ok(r); }, e => { over(); no(e); });
+});
 export async function pull(url, { tick, signal } = {}) {
-  const name = new URL(url).pathname.split('/').pop(), all = BYTES['data/' + name] || 0; tick?.(0, all); const r = await fetch(url, { signal }); if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`); if (!tick || !r.body?.getReader) return r.arrayBuffer();
-  const parts = [], from = r.body.getReader(); let n = 0; for (;;) { const { done, value } = await from.read(); if (done) break; parts.push(value); n += value.length; tick(n, all); }
-  const out = new Uint8Array(n); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out.buffer;
+  const name = new URL(url).pathname.split('/').pop(), all = BYTES['data/' + name] || 0; tick?.(0, all);
+  const once = async (signal, came) => { const r = await fetch(url, { signal }); if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`); came(); if (!r.body?.getReader) return r.arrayBuffer();
+    const parts = [], from = r.body.getReader(); let n = 0; for (;;) { const { done, value } = await from.read(); if (done) break; parts.push(value); n += value.length; came(); tick?.(n, all); }
+    const out = new Uint8Array(n); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out.buffer; };
+  for (let n = 0, broke = 0;;) try { return await watched(once, PATIENCE[n], signal); } catch (e) { // a line that broke is tried again too, twice, but not what the server refused
+    if (signal?.aborted || /HTTP/.test(e.message) || !(e.quiet ? ++n < PATIENCE.length : ++broke < 3 && globalThis.navigator?.onLine)) throw e; console.info(`${name}: ${e.message}, asked for again`); if (!e.quiet) await new Promise(r => setTimeout(r, 700 * broke)); }
 }
 // Several files as one: tick for each of them, told together. names: files of data/, whose sizes are known before the first byte.
 export const together = (names, tick) => { const got = {}, all = names.reduce((n, f) => n + (BYTES['data/' + f] || 0), 0); return name => n => { got[name] = n; tick(Object.values(got).reduce((a, b) => a + b, 0), all); }; };

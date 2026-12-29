@@ -72,6 +72,32 @@ if (location.hash !== '#lab' && ![...new URLSearchParams(location.search).keys()
 <button id="update" class="btn" hidden>New version ready. Tap to update</button>
 <div id="fail" role="alert" hidden><p id="failText"></p><button id="reload" class="btn go">Reload</button></div>
 <div id="loading" class="loading" data-page="index.html" data-steps="code:15 wave:60 build:20 first:5"><div class="mark"><img class="logo" src="src/play/logo.svg" alt="Big Wave Doug"></div><div class="in"><p class="big"><b>Loading<i>.</i><i>.</i><i>.</i></b></p><p class="what">Fetching the game</p><div class="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div class="foot"><span></span><b aria-hidden="true">0%</b></div></div></div>
+<script id="stuck">{
+  const box = document.getElementById('loading'), sw = navigator.serviceWorker, KEY = 'doug-stalls', AGAIN = 'doug-again', SEEN = 8, CODE = 12, ASK = 25;
+  const get = (s, k, or) => { try { return JSON.parse(s().getItem(k)) || or; } catch { return or; } }, set = (s, k, v) => { try { s().setItem(k, JSON.stringify(v)); } catch { /* private browsing, or full */ } }, local = () => localStorage;
+  const limit = (p, ms, or) => Promise.race([Promise.resolve(p).catch(e => 'failed: ' + (e && e.message)), new Promise(r => setTimeout(r, ms, or))]);
+  const born = Date.now(), tries = () => get(local, AGAIN, []).filter(t => Date.now() - t < 6e5 && t <= Date.now()), before = tries().length; let was = '', quiet = 0, last = performance.now(), away = 0, one = null, button = null, going = false, renewed = false;
+  const q = s => box.querySelector(s)?.textContent || '', up = () => box && !box.hidden && !box.classList.contains('ready'), state = () => q('.what') + '|' + q('.foot > b');
+  const keep = () => { if (one) { const L = get(local, KEY, []).filter(x => x.id !== one.id); L.push(one); set(local, KEY, L.slice(-20)); } };
+  const ask = async o => { const t = performance.now(), took = async (p, ms) => { const r = await limit(p, ms, 'no answer'); return r === 'no answer' || /^failed/.test(r) ? r : Math.round(performance.now() - t) + ' ms'; };
+    const [reg, store, ping] = await Promise.all([sw ? limit(sw.getRegistration(), 3000, 'no answer') : null, window.caches ? took(caches.keys(), 3000) : 'none', took(fetch('manifest.webmanifest').then(r => r.arrayBuffer()), 4000)]);
+    const s = w => w ? w.state : 'none'; o.worker = !sw ? 'not possible' : typeof reg === 'string' ? reg : !reg ? 'none' : `active ${s(reg.active)}, waiting ${s(reg.waiting)}, installing ${s(reg.installing)}`; o.charge = sw ? sw.controller ? 'in charge' : 'not in charge' : ''; o.store = store; o.ping = ping;
+    if (window.caches && !/no answer/.test(store)) { const k = await limit(caches.keys(), 2000, []); o.release = Array.isArray(k) ? k.filter(n => /^wave-lab-/.test(n)).join(' ') : ''; } keep(); return o; };
+  const ended = how => { if (one && !one.end) { one.secs = Math.round(quiet); one.end = how; keep(); } };
+  const again = async (hard, how) => { if (going) return; going = true; ended(how); set(local, AGAIN, [...tries(), Date.now()].slice(-9)); if (button) { button.disabled = true; button.textContent = 'Starting again'; }
+    let fresh = false; if (hard && navigator.onLine && sw) { const r = await limit(sw.getRegistration(), 2000, null); if (r && r.unregister) await limit(r.unregister(), 2000, null); fresh = true; try { sessionStorage.setItem('wave-lab:afresh', '1'); } catch { /* then without */ } } // the files stay until the new copy is there
+    const u = new URL(location.href); if (fresh) { u.searchParams.set('again', Date.now()); location.replace(u.href); } else location.reload(); setTimeout(() => { going = false; location.replace(u.href); }, 6000); };
+  const offer = () => { const host = box.querySelector('.in'); if (!host) return; if (!button) { button = document.createElement('button'); button.type = 'button'; button.className = 'stuck'; button.textContent = 'Start again'; button.onclick = () => again(before > 0 || /no answer|failed/.test(one?.ping + one?.store + one?.worker), 'started again by hand'); } if (button.parentNode !== host) host.append(button); };
+  const tick = () => { const now = performance.now(), dt = Math.min(1.5, (now - last) / 1000); last = now; /* a page that was held up, or away, has not been waiting */ if (document.hidden || going) return; if (!up()) { ended('went on'); one = null; quiet = 0; button?.remove(); return; }
+    const s = state(); if (s !== was) { was = s; ended('went on by itself'); one = null; quiet = 0; button?.remove(); return; } quiet += dt; const code = /^Fetching the (game|new version)/.test(q('.what')), first = !document.body.classList.contains('rehearsing');
+    if (quiet > SEEN && !one) { one = { id: born + '/' + Math.round(now), at: new Date().toISOString().slice(0, 19), text: q('.what'), part: q('.foot > b'), since: Math.round(now / 1000), online: navigator.onLine, away, tries: before, page: box.dataset.page }; keep(); ask(one); }
+    if (one) one.secs = Math.round(quiet); if (one && quiet > SEEN + 1 && Math.round(quiet) % 5 === 0) keep();
+    if (code && first && quiet > CODE && navigator.onLine && !before && !box.classList.contains('bad')) again(false, 'opened again by itself'); else if (quiet > (before && code ? CODE : ASK)) offer(); };
+  if (box) setInterval(tick, 1000); document.addEventListener('visibilitychange', () => { last = performance.now(); if (document.hidden) { away++; keep(); } }); addEventListener('pagehide', () => ended('page left'));
+  const renew = () => { if (renewed || going) return; renewed = true; if (up() && !window.play?.loaded) { going = true; ended('new release'); location.reload(); setTimeout(() => { going = false; }, 6000); } };
+  const had = !!sw?.controller; if (sw) { sw.addEventListener('controllerchange', () => { if (had) renew(); }); sw.addEventListener('message', e => { if (e.data === 'renew?') { e.ports[0]?.postMessage('yes'); renew(); } }); sw.startMessages?.(); }
+  window.stuck = { again, get quiet() { return quiet; }, get list() { return get(local, KEY, []); } };
+}</script>
 <script type="module" src="src/loading.js"></script>
 <script type="module" src="src/app.js"></script>
 </body>

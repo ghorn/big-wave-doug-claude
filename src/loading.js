@@ -41,7 +41,7 @@ class Wait {
   // The end of the first screen: the bar full and "Ready" for a moment, long enough to be read, over what was there; then done(), and the screen is gone. The page itself goes on meanwhile.
   ready(done = () => {}) { if (!this.open) return; this.text = 'Everything is here'; const b = this.box, word = b?.querySelector('.big b'); if (!b) { this.finish(); return done(); } if (word) word.textContent = 'Ready'; b.classList.add('ready'); this.plan.finish(); this.again = null; this.bad = false; this.note = ''; this.show(); this.open = false; setTimeout(() => { b.classList.add('gone'); /* the word and the bar first, or they would stand over the menu */ setTimeout(done, 160); setTimeout(() => { if (full === this) { close(this); b.classList.remove('ready', 'gone'); if (word) word.innerHTML = BIG.slice(3, -4); } }, GONE); }, READY); }
   // Nothing has come for a while: said, with a way to ask again. The bar stays where it is.
-  look(now) { if (!this.fetching || !this.open || this.bad) return; const s = now - this.last; if (s > QUIET) { this.note = navigator.onLine ? `Nothing has come for ${Math.round(s / 1000)} s` : 'You are offline'; this.show(); } }
+  look(now) { if (!this.fetching || !this.open || this.bad) return; const s = now - this.last; if (s > QUIET) { this.note = navigator.onLine ? `Nothing has come for ${Math.round(s / 1000)} s, trying again` : 'You are offline'; this.show(); } }
   show() { if (this.box) draw(this.box, this); else strip.show(); }
 }
 let waits = 0;

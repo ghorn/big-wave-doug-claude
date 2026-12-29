@@ -73,6 +73,10 @@ Raw and Expert get no such steering. With the thumb at rest he is down after 6 t
 
 The board (`wake` in `src/ride/gear.js`) is [A].
 
+## The view
+
+The first view looks from the stern back at him, so the boat is behind the eye. For the first 2 s of a ride it stands beside him instead, with boat, rope and wave in it, and by 4 s it has swung round to the stern (`FIRST` in `src/play/wakeboat.js`). It follows from the time of the ride alone.
+
 ## What the other places see of it
 
 Nothing: the lagoon, the open sea, Mavericks and Pipeline drawn before and after are the same picture bit for bit, and questions to the sea take as long as before.

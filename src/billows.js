@@ -28,9 +28,9 @@ export const lively = b => [b?.life ?? 1, b?.run ?? RUN, b?.keep ?? 0.55, b?.bur
 // How strong they are. The first part belongs to the slice (billowing(), kept on the joints object j), the second to the place in it.
 // None before the lip lands, none where lip and foot meet, or a slit would open there, none on the falling sheet while there is air under it (shut), and none ahead of the whitewater. lead: how far the whitewater reaches ahead of the foot of the lip, in L, from the atlas (META, 5).
 export function billowing(field, w, j) {
-  j.billow = j.yc = j.fx = j.fy = j.lead = j.shut = j.roll = 0; const p = j.te - w.td; if (!field.billows || !(p > 0.05)) return;
+  j.billow = j.yc = j.fx = j.fy = j.lead = j.shut = j.roll = j.foot = 0; const p = j.te - w.td; if (!field.billows || !(p > 0.05)) return;
   const m = c => field.fetch(META, j.row, j, c); j.billow = field.billows.size * (1 + lively(field.billows)[3] * (1 - ss(2, 4, p))) * ss(0.05, 0.6 - 0.6 * lively(field.billows)[3], p) * (1 - (1 - lively(field.billows)[2]) * ss(3, 9, p)) * j.push * (1 - ss(0.25, 0.75, j.open));
-  j.yc = w.L * j.amp * m(1); j.fx = j.crest + w.L * m(2); j.fy = w.L * j.amp * m(3); j.lead = m(5); j.shut = ss(0.6, 1.4, p); j.roll = (field.billows.roll || 0) * ss(UP[0], UP[1] + lively(field.billows)[5], p) * (1 - ss(DOWN[0], DOWN[1], p)) * j.push * (1 - ss(0.25, 0.75, j.open));
+  j.yc = w.L * j.amp * m(1); j.fx = j.crest + w.L * m(2); j.fy = w.L * j.amp * m(3); j.lead = m(5); j.foot = lively(field.billows)[4]; j.shut = ss(0.6, 1.4, p); j.roll = (field.billows.roll || 0) * ss(UP[0], UP[1] + lively(field.billows)[5], p) * (1 - ss(DOWN[0], DOWN[1], p)) * j.push * (1 - ss(0.25, 0.75, j.open));
 }
 // How far the lumps move the surface at column c of a slice, along its normal, in metres. x, y: the smooth section there. On the fallen lip they only stand out: pressed in, it went deeper than it is thick, and the roof of the tube came up through it as a dark slab, like a rock.
 export function billow(field, w, j, c, x, y, z, t) {
@@ -38,10 +38,19 @@ export function billow(field, w, j, c, x, y, z, t) {
 }
 // The most they can move it there, whatever lump is on it.
 export function billowMost(field, w, j, c, x, y) { return strength(field, w, j, c, x, y) ? j.billow * Math.max(part.A, part.R) * w.L * BILLOW_MOST + part.R * Math.max(0, j.yc * ROLL_TOP - y) : 0; }
+// The same without knowing how high the section is there, only that it is no more than 0.1 L under water, and its x only to within play: never less than billowMost(), and much cheaper. A question about one place throws most columns out with it, before their section is worked out.
+export function billowCap(j, L, c, x, play) {
+  if (c > LM.tip && c < 142 || c < BILLOW_FROM) return 0; const d = (x - play - j.fx) / L, g = (x + play - j.fx) / L, A = GROWN[c] * (c <= LM.tip ? 1 - JOINT[c] * (1 - j.shut) : 1 - ss(j.lead - 0.3 + j.foot, j.lead + 0.12 + j.foot, d));
+  const R = j.roll && c > 142 && g > FROM[0] && d < TO[1] ? j.roll * ROLLS[c] * ss(FROM[0], FROM[1], g) * (1 - ss(TO[0], TO[1], d)) : 0; return j.billow * Math.max(A, R) * L * BILLOW_MOST + R * Math.max(0, j.yc * ROLL_TOP + 0.1 * L);
+}
+const GROWN = Float64Array.from({ length: 512 }, (_, c) => ss(BILLOW_FROM, LM.crest + 6, c) * (c <= LM.tip ? 1 : ss(142, 147, c))), JOINT = Float64Array.from({ length: 512 }, (_, c) => ss(LM.crest - 4, LM.crest + 6, c)), ROLLS = Float64Array.from({ length: 512 }, (_, c) => ss(142, 146, c));
+// Between what they lift it there, in metres: range[0] to range[1]. The roller is known at once, only the lump on it is not. top: rollAt().
+export const range = [0, 0], rollAt = (w, j, z, t) => j.yc * topAt(z / w.L, (t - w.T) / w.tu, w.i + 7);
+export function billowRange(field, w, j, c, x, y, top) { if (!strength(field, w, j, c, x, y)) { range[0] = range[1] = 0; return; } const m = j.billow * Math.max(part.A, part.R) * w.L, r = part.R * Math.max(0, top - y); range[0] = r - m * LEVEL; range[1] = r + m * BILLOW_MOST; }
 // Their share of the full strength (A) and that of the roller (R) at column c. False: neither.
 const part = { A: 0, R: 0 };
 function strength(field, w, j, c, x, y) {
-  if (!j.billow || c > LM.tip && c < 142 || c < BILLOW_FROM) return false; const L = w.L, ft = lively(field.billows)[4], d = (x - j.fx) / L, e = (y - j.fy) / L, A = ss(BILLOW_FROM, LM.crest + 6, c) * ss(0.01, 0.3, Math.sqrt(d * d + e * e)) * (c <= LM.tip ? 1 - ss(LM.crest - 4, LM.crest + 6, c) * (1 - j.shut) : ss(142, 147, c) * (1 - ss(j.lead - 0.3 + ft, j.lead + 0.12 + ft, d)) * ss(-0.12 - 0.5 * ft, 0.08 - 0.5 * ft, y / L));
+  if (!j.billow || c > LM.tip && c < 142 || c < BILLOW_FROM) return false; const L = w.L, ft = j.foot, d = (x - j.fx) / L, e = (y - j.fy) / L, A = ss(BILLOW_FROM, LM.crest + 6, c) * ss(0.01, 0.3, Math.sqrt(d * d + e * e)) * (c <= LM.tip ? 1 - ss(LM.crest - 4, LM.crest + 6, c) * (1 - j.shut) : ss(142, 147, c) * (1 - ss(j.lead - 0.3 + ft, j.lead + 0.12 + ft, d)) * ss(-0.12 - 0.5 * ft, 0.08 - 0.5 * ft, y / L));
   const R = j.roll && c > 142 ? j.roll * ss(142, 146, c) * ss(FROM[0], FROM[1], d) * (1 - ss(TO[0], TO[1], d)) : 0; part.A = A; part.R = R; return A > 0 || R > 0;
 }
 const f = x => Number.isInteger(x) ? x + '.0' : String(x);

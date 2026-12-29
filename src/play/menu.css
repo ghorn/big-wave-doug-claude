@@ -78,3 +78,5 @@ body .title #prank { display: flex; align-items: center; gap: .65em; width: auto
 @media (max-width: 359px), (orientation: landscape) and (max-height: 350px) { .pick .head { gap: 7px; } } .pill.who b { line-height: 1.08; }
 /* the bar of the replay on a tablet: as large as everything else there */
 @media (min-width: 700px) and (min-height: 561px) { body .after .bar { width: min(780px, 100% - var(--al) - var(--ar)); padding: 9px; gap: 7px 11px; border-radius: 24px; } body .after .bar button { min-height: 58px; font-size: var(--t1); border-radius: 16px; } body .after .bar .hold { min-width: 58px; border-radius: 29px; } body .after .bar .paces button { min-width: 66px; font-size: var(--t1); } body .after .bar .here { min-width: 170px; } body .after .time output, body .after .bar .says { font-size: var(--t1); } body .after .time input { height: 58px; } }
+#wingGroup:not(:has(> button:not([hidden]))) { display: none; } @media (max-width: 460px) { #byfoot span { letter-spacing: -.012em; } }
+@media (max-width: 359px) and (orientation: portrait) { .tabs button { min-width: 44px; padding-inline: 3px; } }

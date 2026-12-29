@@ -32,7 +32,7 @@ export const STARTS = { prone: { name: 'Paddle in', about: 'By hand. Experimenta
 // What the button does now, and one line until it is done. The three lines after that come from the controls themselves.
 // With full help he does it by himself in time, and the line says so.
 export const EASY = { prone: 'He stands up when the wave lifts him. Press Stand up to go sooner', tow: 'He lets go by himself when the wave gets steep' };
-export const FLAT = { slow: 'Lean less, and keep some speed for the next turn.', sinks: 'On flat water nothing pushes him once the rope is gone. Stay on it to practise turns.', wait: 'Keep pulling: he has to get faster before he flies', stuck: 'Too slow to fly', light: 'Too little wind to fly here. More wind: Pause, then Change ride' };
+export const FLAT = { slow: 'Lean less, and keep some speed for the next turn.', sinks: 'On flat water nothing pushes him once the rope is gone. Stay on it to practise turns.', wait: 'Keep pulling: he has to get faster before he flies', stuck: 'Too slow to fly', light: 'Too little wind to fly here. More wind: Pause, Surfer & spot, Sea & sky' };
 // Where on a hollow wave he starts behind the ski: spots.js, DEEP
 export const WHERE = { shoulder: { name: 'On the shoulder', about: 'A long run ahead of the lip' }, deep: { name: 'Deep, for the tube', about: 'The lip is close from the start' } };
 // To which side he rides, where a break has both: spots.js, BOTH
@@ -54,7 +54,7 @@ export function hands(lines) { const w = /^Hold the (left|right) thumb (down|up)
 const TIMES = n => ['', 'once', 'twice', 'three times'][n] || `${NUMBER(n).toLowerCase()} times`, NUMBER = n => ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'][n] || String(n);
 export function rescued(F, wait = 0) {
   const ran = F.runs ? `The ski had to run${F.runs > 1 ? ', ' + TIMES(F.runs) : ''}.` : '', slipped = F.lost ? 'A wave washed him off the sled again.' : F.missed ? `His hands slipped off the sled${F.missed > 1 ? ' ' + TIMES(F.missed) : ''}.` : '', first = ran || slipped, n = F.waves;
-  if (F.took > 0) return [first, n > 1 ? `Picked up between waves ${n} and ${n + 1}.` : n ? 'One more wave on the head, then the ski had him.' : ran ? 'Then it had him, just before the next wave.' : F.took < 20 ? 'The ski had him before the next wave.' : 'He was down for a while. Then the ski had him.'].filter(Boolean).join(' ');
+  if (F.took > 0) return [first, n > 1 ? `Picked up between waves ${n} and ${n + 1}.` : n ? 'One more wave on the head, then the ski had him.' : ran ? 'Then it had him, just before the next wave.' : slipped ? 'On the next try it had him.' : F.first > 10 ? 'He was down for a while. Then the ski had him.' : 'The ski had him before the next wave.'].filter(Boolean).join(' ');
   if (n > 2 && wait > 45) return `${ran}${ran && ' '}${NUMBER(n)} waves on the head, and no ski could get in yet.`;
   return first || (n ? 'The wave was there before the ski.' : '');
 }

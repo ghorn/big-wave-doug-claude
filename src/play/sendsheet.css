@@ -15,3 +15,6 @@
 @media (orientation: landscape) and (max-height: 560px) { .send-page { width: min(720px, 100%); padding: 6px 16px 12px; } .send .choose { grid-template-columns: 1fr 1fr; gap: 8px 14px; margin-top: 2px; } .send .about { grid-column: 1 / -1; font-size: 13px; } .send .choose .go { min-height: 48px; } .send .shut { min-height: 44px; width: 44px; } }
 @media (max-width: 340px) { .send .views { grid-template-columns: 1fr 1fr; } .send .pair button { padding-inline: 6px; font-size: 15px; } }
 body.sending .after .card { visibility: hidden; } body.sending .after .card > * { visibility: hidden !important; }
+/* in the measures of kit.css: cream for what is chosen, yellow only for what one does next */
+body .send .views [aria-pressed=true] { background: var(--cream, #f6eedf) !important; color: var(--night, #10222b) !important; border-color: transparent; }
+@media (min-width: 700px) and (min-height: 561px) { .send-page { width: min(600px, 100%); padding: 20px 26px 26px; } .send h2 { font-size: var(--t3, 28px); } .send button { min-height: var(--tap, 62px); font-size: 18px; } .send .shut { width: var(--tap, 62px); } .send .go { min-height: 66px; font-size: 22px; } .send .views button, .send .how, .send textarea { font-size: 18px; } .send label, .send .as, .send p { font-size: 16.5px; } .send .choose, .send .work, .send .done { gap: 15px; } }

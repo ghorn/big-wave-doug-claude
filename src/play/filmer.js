@@ -1,6 +1,7 @@
 // Makes a film of a ride after it: every picture is drawn again, off the clock, and coded on this device. Nothing is recorded while he rides and nothing leaves the device here.
 //   const film = await makeFilm({ w, h, frames, draw, card, log, live, onStep });     draw(i) => the canvas that shows picture i, drawn in the same breath; card: a canvas for the first second; log: the bytes of ridecode.js, or null
 //     => { blob, name, exact }, or null when live() turned false. exact: coded picture by picture; else recorded as it played, for browsers without VideoEncoder, and that takes as long as the ride
+//     sound(lead, secs): gives the packets of heard.js, or null; plain: record it, code nothing; careful: the last one took the whole page with it, so begin small. { sound, size } say what it became. What fails throws { plain }, a sentence for the player; draw may throw { last: true } when no other way can help
 //   sizeFor(w, h) => [w, h] of the film for a screen of that shape;   paintCard(canvas, info, back)     the first picture: who, where, how it went, readable as a still
 import { Mp4, withLog } from './mp4.js';
 export const FPS = 30, CARD = 1.2, SHORT = 720, LONG = 1600; // pictures a second; s of the first card; pixels of the short side, and at most of the long one
@@ -15,20 +16,36 @@ export async function coderFor(w, h, Encoder = globalThis.VideoEncoder) {
 }
 export const canRecord = () => typeof globalThis.MediaRecorder === 'function' && typeof globalThis.HTMLCanvasElement?.prototype.captureStream === 'function';
 
-export async function makeFilm({ w, h, frames, draw, card = null, log = null, live = () => true, onStep = () => {}, plain = false }) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { alpha: false }), lead = card ? Math.round(CARD * FPS) : 0, all = lead + frames, coder = plain ? null : await coderFor(w, h); if (!live()) return null;
-  const paint = i => { if (i < lead) g.drawImage(card, 0, 0, w, h); else draw(i - lead, g); };
-  try { return coder ? await coded({ coder, c, w, h, all, paint, log, live, onStep }) : canRecord() ? await played({ c, all, paint, log, live, onStep }) : (() => { throw new Error('This browser cannot write a film'); })(); } finally { c.width = c.height = 0; }
+// Whether the last film took the whole page with it, for want of memory: a mark set at its beginning is still there when the page starts anew. Then films are small, until WEEK after the first that went well, or until a new release. Who reloads or closes the page meanwhile leaves no mark: pagehide calls end()
+const MARK = 'wave-lab:film', WEEK = 7 * 864e5;
+export function createCare({ release = () => '', storage = () => localStorage, now = Date.now } = {}) {
+  const get = () => { try { return JSON.parse(storage().getItem(MARK)) || null; } catch { return null; } }, put = m => { try { m ? storage().setItem(MARK, JSON.stringify(m)) : storage().removeItem(MARK); } catch { /* not remembered */ } }; let left = get(), busy = false;
+  const holds = () => !!left && left.release === release() && !(left.well && Math.abs(now() - left.well) > WEEK);
+  return { get small() { return holds(); }, begin() { if (!holds()) left = null; busy = true; put({ release: release() }); }, end(well = false) { if (!busy) return; busy = false; if (left && well) left.well ||= now(); put(left); } };
 }
-async function coded({ coder, c, w, h, all, paint, log, live, onStep }) {
+// Says in plain words what went wrong, for the player; e.message is for us.
+const plainly = (plain, message = plain) => Object.assign(new Error(message), { plain }), smaller = ([w, h], short) => { const k = Math.min(1, short / Math.min(w, h)); return [even(w * k), even(h * k)]; };
+const STUCK = 12000; // ms of a page in sight in which the coder gives nothing back: it hangs
+export async function makeFilm({ w, h, frames, draw, card = null, log = null, live = () => true, onStep = () => {}, onSay = () => {}, plain = false, sound = null, careful = false }) {
+  const lead = card ? Math.round(CARD * FPS) : 0, all = lead + frames, big = [w, h], mid = smaller(big, 540), least = smaller(big, 480), ways = []; let why = null, packets = null;
+  if (!plain) for (const size of careful ? [mid, least] : [big, mid, least]) { const coder = await coderFor(...size); if (coder && ways.length < 2 && !ways.some(q => q.size[0] === size[0])) ways.push({ coder, size }); } if (canRecord()) ways.push({ coder: null, size: careful ? least : mid }); if (!live()) return null; if (!ways.length) throw plainly('This browser cannot make a video.');
+  if (sound && ways[0].coder) { onSay('Mixing the sound'); try { packets = await sound(lead / FPS, frames / FPS); } catch (e) { console.warn('a film without sound', e); } if (!live()) return null; }
+  // The best way first. One that breaks in the middle, for want of memory or because the page was away, is followed by one that asks less of the device
+  for (const { coder, size } of ways) { if (coder && why?.hung) continue; const [W, H] = size, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { alpha: false }), paint = i => { if (i < lead) g.drawImage(card, 0, 0, W, H); else draw(i - lead, g, W, H); };
+    try { if (why) onSay('That did not work. Trying a simpler way'); if (!g) throw new Error('no canvas'); const f = await (coder ? coded({ coder, c, w: W, h: H, all, paint, log, live, onStep, packets }) : played({ c, all, paint, log, live, onStep })); return f && { ...f, sound: !!(coder && packets), size }; } catch (e) { if (!live()) return null; why = e; if (e.last) throw e; console.warn('a film did not come about', coder?.codec || 'recorder', size.join('x'), e); } finally { c.width = c.height = 0; } }
+  throw plainly('This device could not finish the video.', why?.message);
+}
+async function coded({ coder, c, w, h, all, paint, log, live, onStep, packets }) {
   const out = new Mp4({ w, h, fps: FPS }); let avcC = null, bad = null; const E = new VideoEncoder({ error: e => { bad = e; }, output: (chunk, meta) => { try { const d = meta?.decoderConfig?.description; if (d) avcC = d.buffer ? new Uint8Array(d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength)) : new Uint8Array(d.slice(0)); const b = new Uint8Array(chunk.byteLength); chunk.copyTo(b); out.add(b, { at: Math.round(chunk.timestamp * FPS / 1e6), key: chunk.type === 'key' }); } catch (e) { bad = e; } } });
+  // Waits until it is done, as long as something comes: a coder that hangs says nothing
+  const until = async done => { let n = out.length, idle = 0, last = performance.now(); while (!done()) { await breath(); const now = performance.now(); if (!live()) return false; if (bad) throw bad; if (out.length > n) { n = out.length; idle = 0; } else if (!document.hidden) idle += Math.min(200, now - last); last = now; if (idle > STUCK) throw Object.assign(new Error('the coder hangs'), { hung: true }); } return true; };
   try {
     E.configure(coder); let since = performance.now();
     for (let i = 0; i < all; i++) {
       paint(i); const f = new VideoFrame(c, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); try { E.encode(f, { keyFrame: i % (2 * FPS) === 0 }); } finally { f.close(); } onStep(i + 1, all);
-      if (performance.now() - since > 14 || E.encodeQueueSize > 3) do { await breath(); since = performance.now(); if (!live()) return null; if (bad) throw bad; } while (E.encodeQueueSize > 3); // no more than a few pictures wait at a time: each is some MB
+      if (performance.now() - since > 14 || E.encodeQueueSize > 3) { await breath(); if (!live()) return null; if (bad) throw bad; if (!await until(() => E.encodeQueueSize <= 3)) return null; since = performance.now(); } // no more than a few pictures wait at a time: each is some MB
     }
-    await E.flush(); if (bad) throw bad; if (!live()) return null; if (!avcC) throw new Error('The film has no description'); return { blob: out.finish(avcC, log), name: 'ride.mp4', exact: true, secs: all / FPS };
+    let done = false; E.flush().then(() => { done = true; }, e => { bad ||= e; }); if (!await until(() => done)) return null; if (!avcC) throw new Error('The film has no description'); out.sound(packets); return { blob: out.finish(avcC, log), name: 'ride.mp4', exact: true, secs: all / FPS };
   } finally { if (E.state !== 'closed') E.close(); }
 }
 async function played({ c, all, paint, log, live, onStep }) {

@@ -1,0 +1,26 @@
+// The sound of a ride for its film: what sound.js was told while he rode is written down, and told again to the same sound.js on a clock of its own, far faster than it plays. No microphone, nothing recorded.
+//   const H = new Heard();  H.push(t, state)           beside the pictures the replay keeps;  sound = H.over(createSound())     writes down the one-off sounds too, and hands everything on
+//   const { left, right, rate } = await H.mix({ from, secs, lead }, createSound)      lead: s of quiet before it, for the first card
+//   const bytes = await aac(mix)  => [Uint8Array], packets of 1024 samples, or null when this browser cannot code them
+const ROOM = 60 * 30 + 2, KEYS = ['speed', 'wind', 'height', 'inTube', 'under', 'spray', 'carve'], WAVE = ['height', 'dist', 'breaking', 'side'], HELD = ['deep', 'churn', 'near']; export const RATE = 48000, FRAME = 1024;
+export class Heard {
+  constructor() { this.clear(); }
+  clear() { this.states = []; this.shots = []; this.first = 0; this.t = NaN; }
+  push(t, s) { if (this.t >= t) return; this.t = t; const o = { t, kind: s.kind, wave: {}, held: null }; for (const k of KEYS) o[k] = s[k]; for (const k of WAVE) o.wave[k] = s.wave?.[k]; if (s.held) { o.held = {}; for (const k of HELD) o.held[k] = s.held[k]; } this.states.push(o); if (this.states.length > 2 * ROOM) { this.states.splice(0, ROOM); this.shots = this.shots.filter(q => q.t >= this.states[0].t); } }
+  over(sound) { for (const k of ['event', 'bubble', 'call']) { const f = sound[k]; sound[k] = (...a) => { if (this.t === this.t && this.shots.length < 4000) this.shots.push({ t: this.t, k, a: a.map(x => x && typeof x === 'object' ? { ...x } : x) }); return f.apply(sound, a); }; } return sound; }
+  async mix({ from, secs, lead = 0 }, createSound, Offline = globalThis.OfflineAudioContext) {
+    const n = Math.ceil((lead + secs) * RATE), off = new Offline(2, n, RATE), end = lead + secs, out = off.createGain(), clock = { t: 0 }, ends = [], free = g => { g.disconnect = () => {}; return g; }; out.gain.setValueAtTime(1, Math.max(0, end - 0.4)); out.gain.linearRampToValueAtTime(0, end); out.connect(off.destination);
+    const timed = s => { const stop = s.stop.bind(s); s.stop = t => { if (t !== undefined) ends.push([t, s]); stop(t); }; return free(s); }; // what lets go of a sound once it is over is told by our clock, and nothing is taken apart before it was heard
+    const ctx = { get currentTime() { return clock.t; }, state: 'running', destination: out, createGain: () => free(off.createGain()), createBiquadFilter: () => free(off.createBiquadFilter()), createWaveShaper: () => free(off.createWaveShaper()), createDelay: s => free(off.createDelay(s)), createBuffer: (...a) => off.createBuffer(...a), createBufferSource: () => timed(off.createBufferSource()), createOscillator: () => timed(off.createOscillator()), createStereoPanner: off.createStereoPanner && (() => free(off.createStereoPanner())) };
+    const at = t => { clock.t = Math.max(clock.t, t); for (let i = ends.length - 1; i >= 0; i--) if (ends[i][0] <= clock.t) { const s = ends.splice(i, 1)[0][1], f = s.onended; s.onended = null; f?.(); } }, S = createSound({ win: {}, doc: {}, storage: { getItem: () => null, setItem() {} }, context: ctx }); at(lead); S.unlock();
+    const todo = [...this.states.map(s => ({ t: s.t, s })), ...this.shots].filter(q => q.t >= from && q.t <= from + secs).sort((a, b) => a.t - b.t); let last = from; for (const q of todo) { at(lead + q.t - from); if (q.s) { S.update(q.t - last, q.s); last = q.t; } else S[q.k](...q.a); }
+    const b = await off.startRendering(); return { left: b.getChannelData(0), right: b.getChannelData(1), rate: RATE };
+  }
+}
+const CODER = { codec: 'mp4a.40.2', sampleRate: RATE, numberOfChannels: 2, bitrate: 128000 };
+export async function canCode(Encoder = globalThis.AudioEncoder) { try { return typeof Encoder === 'function' && typeof globalThis.AudioData === 'function' && !!globalThis.OfflineAudioContext && !!(await Encoder.isConfigSupported(CODER)).supported; } catch { return false; } }
+export async function aac({ left, right }, Encoder = globalThis.AudioEncoder, live = () => true) {
+  if (!await canCode(Encoder)) return null; const out = []; let bad = null; const E = new Encoder({ error: e => { bad = e; }, output: c => { let b = new Uint8Array(c.byteLength); c.copyTo(b); if (b.length > 7 && b[0] === 0xff && (b[1] & 0xf6) === 0xf0) b = b.subarray(b[1] & 1 ? 7 : 9); /* some put a head of their own before each */ out.push(b); } });
+  try { E.configure(CODER); const N = 8 * FRAME; for (let o = 0; o < left.length; o += N) { const n = Math.min(N, left.length - o), d = new Float32Array(2 * n); d.set(left.subarray(o, o + n)); d.set(right.subarray(o, o + n), n); const a = new AudioData({ format: 'f32-planar', sampleRate: RATE, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(o * 1e6 / RATE), data: d }); E.encode(a); a.close(); for (let i = 0; E.encodeQueueSize > 30; i++) { if (i > 1000 || bad || !live()) throw bad || new Error('the sound was not coded'); await new Promise(r => setTimeout(r, 5)); } }
+    await Promise.race([E.flush(), new Promise((_, no) => setTimeout(() => no(new Error('the sound took too long')), 15000))]); if (bad) throw bad; return out.length ? out : null; } finally { if (E.state !== 'closed') E.close(); }
+}

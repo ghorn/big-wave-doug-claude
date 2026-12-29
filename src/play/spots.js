@@ -13,7 +13,7 @@ export const INTO = { at: ['steamer'], wind: 15, dir: -10, before: 3.5, heading:
 export const into = (place, kind, start) => kind === 'wing' && start === 'wave' && INTO.at.includes(place);
 export const TRY = { secs: 2.2, kept: 0.75, most: 6, spare: 2 /* of them, kept for the usual places when he starts deep */, board: [[0.6, 0.45, 3.3], [0.35, 0.65, 3.3]], foil: [[0.5, 0.45, 3.3], [0.25, 0.65, 3.3]], lying: [[0.2, 0.7, 3.3], [0.4, 0.5, 3.3], [0.1, 0.55, 2.4]] };
 // On a surfboard, by the key of the place and the start: tried so many seconds instead of TRY.secs. With 2.2 s one start in ten behind the ski, and up to one in two paddled into, threw him within 4 s there, whatever the thumb did (docs/CONTROLS.md)
-export const LONGER = { teahupoo: { tow: 4.2, prone: 4.2 }, mavericks: { tow: 4.2, prone: 4.2 }, nazare: { tow: 4.2 } };
+export const LONGER = { teahupoo: { tow: 4.2, prone: 4.2 }, mavericks: { tow: 4.2, prone: 4.2 }, nazare: { tow: 4.2 }, child: 5 }; // child: the small one waits for a kind wave, whichever the place
 // Behind the ski, on a surfboard: with the thumb still he drops down the face first and has the wall and the tube over him; along at once takes him past them. There the words say so.
 export const STILL = ['teahupoo', 'mavericks'];
 // The ski on waves it can outrun: how much faster than the wave needs it lets a surfboard go, at most, m/s; the tow speed from which on it is as before (Mavericks and Nazare: faster still and he falls); and how far round it points him instead of START.heading; down: the same where he is to drop first (STILL).

@@ -20,6 +20,7 @@ export function choose(s) {
   if (s.kind === 'bodysurf') return s.depth < 1 ? say('flat', 'Stayed flat, it is shallow') : say('tuck', 'Tucked a shoulder, out the back');
   const skid = Math.abs(s.slip || 0), across = skid > C.side && skid < C.back; // the board goes sideways under him
   if (s.rests) return say('tip', 'Tipped off the lounger');
+  if (s.kind === 'bodyboard' && s.gentle) return say('ball', 'Cannonball');
   if (s.kind === 'bodyboard') return across ? say('roll', 'Rolled off the side, leash in hand') : say('slide', 'Slid off the back, leash in hand');
   if (s.kind === 'wing') return say('away', 'Let the wing go, jumped clear');
   if (s.kind === 'surffoil') return say('away', 'Jumped clear of the foil');

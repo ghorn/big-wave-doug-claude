@@ -32,3 +32,15 @@ export function limbsHold(k, I, lie) {
 }
 // Kicking: thrust falls evenly from standing still to the speed at which the feet no longer outrun the water. wet: share of the hull in the water.
 export const kick = (r, U, stroke, wet) => wet * r.kick[0] * (1 + 0.5 * Math.sin(2 * Math.PI * 2 * stroke)) * clamp(1 - Math.max(0, U) / r.kick[1], 0, 1);
+
+// For a small child to play: help for her, not physics (docs/RIDE.md, "Bodyboard: for a small child"). She holds on with both hands, a hand rights her board, and the thumb says where to go, not how hard to lean; the water that carries her is everybody's.
+// right, turn: N m per rad and per (rad/s) with which board and course are brought back; along, rest, back: rad off straight in that she steers for with the thumb along the wave, with none, and against it; lean: rad with a full thumb; brake: most of her legs that goes in, so that a thumb held down slows her but does not take the wave from her; slow: m/s over the water between which she turns down to find her speed again; fist: so much firmer than her own grip; vest: N that hold her up at the surface, more for every m that she is under, and at most, half on her and half on the board that she holds: she pops up like a cork; under, over, slips: s that she may be deep under, upside down, or torn at, before she lets go
+export const CHILD = { right: [250, 25], turn: [600, 50], along: 1.0, rest: 0.6, back: -0.6, lean: 0.2, brake: 0.5, slow: [2.5, 5], fist: 4, vest: [80, 900, 3000], under: 3, over: 1.2, slips: 1 };
+export function guide(k, I, A, b) {
+  const { R, sheet: S, wb, h } = k, C = CHILD, s = k.side0 || Math.sign(I.roll + 0.5 * I.twist), x = clamp(I.roll + 0.5 * I.twist, -1, 1) * s, fast = clamp(((k.U ?? 9) - C.slow[0]) / (C.slow[1] - C.slow[0]), 0, 1); let to = x > 0 ? mix(C.rest, C.along, x) : mix(C.rest, C.back, -x); if (!k.side0) to = C.along * x; /* set off straight: as the thumb says, from the middle */ to = s * mix(clamp(to, -0.3, 0.3), to, fast);
+  const now = Math.atan2(R[6], R[0]), off = Math.atan2(Math.sin(to - now), Math.cos(to - now)), w = clamp((k.pa[k.SHEET].n[1] - 0.2) / 0.3, 0, 1) * 0.7; let n0 = w * S[0] + (1 - w) * R[3], n1 = w * S[1] + (1 - w) * R[4], n2 = w * S[2] + (1 - w) * R[5]; const l = Math.hypot(n0, n1, n2) || 1; n0 /= l; n1 /= l; n2 /= l;
+  const flat = Math.hypot(n0, n2) || 1e-9, turn = Math.atan2(flat, n1) / flat, e = [turn * n2 + C.lean * I.roll * fast, clamp(-off, -1, 1), -turn * n0 + 0.07]; // e: how far to turn about each of the board's axes; +y turns the nose to the left
+  for (let i = 0; i < 3; i++) { const [K, D] = i === 1 ? C.turn : C.right; b[3 + i] += h * (K * (e[i] - h * wb[i]) - D * wb[i]); A[21 + 7 * i] += h * (D + h * K); }
+  const up = h * cork(k) / 2; for (let i = 0; i < 3; i++) b[i] += up * R[3 + i];
+}
+export const cork = k => { const w = k.wbs[3], [a, m, most] = CHILD.vest; return w.ok && k.wa[3].ok ? Math.min(most, a * clamp(0.5 - w.d / 0.4, 0, 1) + m * Math.max(0, -w.d - 0.2)) : 0; };

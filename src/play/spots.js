@@ -127,4 +127,6 @@ export class Scout {
 }
 export const finish = g => { for (;;) { const r = g.next(); if (r.done) return r.value; } };
 // Heading for a wing: wind from the side and a little from behind, so that he starts running with the small waves instead of being rolled by them, to whichever side leads away from a direction [x, z]: the land, or on open water the sun, whose glare hides the sea. wind: [u, v, w].
+// The front foot for a wing at a start, 1 left, -1 right: his back is to the wind, as a wing foiler begins. From the start alone, so that a replay and a film have the same.
+export const footOf = (wind, heading) => Math.cos(heading) * wind[2] - Math.sin(heading) * wind[0] >= 0 ? 1 : -1;
 export const reach = (wind, from) => { const [x, z] = from || [1, 0], a = Math.atan2(wind[2], wind[0]), p = a + Math.PI / 3, q = a - Math.PI / 3; return Math.hypot(wind[0], wind[2]) < 0.2 ? Math.PI / 2 : Math.cos(p) * x + Math.sin(p) * z <= Math.cos(q) * x + Math.sin(q) * z ? p : q; };

@@ -24,7 +24,8 @@ export class Gear {
     this.grip = [[0, 0, 0], [0, 0, 0]]; this.bar = [1, 0, 0]; this.to = { hips: [0, 0, 0], q: [0, 0, 0, 1], feet: null, hands: null, bar: null, head: [0, 0, 0], crouch: 0.3, twist: 0, mode: 'stand', effort: 0, mood: 'calm', wind: [0, 0, 0], wet: 0, t: 0 }; this.at = { p: [0, 0, 0], q: null, rider: null }; this.sail = { p: [0, 0, 0], q: null, rider: null }; this.arm = V(); this.off2 = V(); this.slack = 0; this.off = V(); this.last = V(); this.fresh = true;
     this.towed = { p: [0, 0, 0], q: [0, 0, 0, 1], throttle: 0, steer: 0, t: 0 }; this.line = { a: [0, 0, 0], b: [0, 0, 0], slack: 0.12 }; this.fall = this.climb = null; this.hit = false; // hit: he has just struck the water
   }
-  as({ kind, gear, stance, parts = null }) { this.kind = kind; this.gear = gear; this.fit(parts); /* parts: { board, foil, wing } if not the usual ones */ this.stance = stance; this.carry.stance = stance; if (this.man) this.man.stance = stance; this.fresh = true; this.dress(); }
+  stand(stance) { this.stance = this.carry.stance = stance; if (this.man) this.man.stance = stance; } // 1 left foot forward, -1 right
+  as({ kind, gear, stance, parts = null }) { this.kind = kind; this.gear = gear; this.fit(parts); /* parts: { board, foil, wing } if not the usual ones */ this.stand(stance); this.fresh = true; this.dress(); }
   // Whoever has the wing wears an impact vest, and nobody else.
   dress() { const man = this.man, hues = this.kind === 'wing' && VESTS[man?.rider] || null; if (!man || man === this.suited && hues === this.suits) return; man.suit?.(hues); this.suited = man; this.suits = hues; }
   // The sizes that are ridden: wing in m2, and the foil board with its foil as they are drawn.

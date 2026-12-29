@@ -91,3 +91,5 @@ body .title #prank { display: flex; align-items: center; gap: .65em; width: auto
 @media (orientation: portrait) and (max-width: 699px) { .rack { --tall: 96px; } .best { flex-wrap: nowrap; justify-content: space-between; min-height: 44px; padding: 4px 12px; font-size: 13px; line-height: 1.2; } .best b { font-size: 15px; white-space: nowrap; } #kinds:has(+ #sizes:not([hidden])) button { min-height: 84px; } }
 #finer > div + div { border-top: 1px solid var(--hair); } #finest { padding-bottom: 10px; } .ins-chips button > span { min-width: 0; padding-right: 14px; }
 #thanks > div { padding-bottom: 12px; }
+/* on a phone on its side Ride is as narrow as the tabs above it: three small words in it while he waits, and it stays as wide as it was */
+@media (orientation: landscape) and (max-height: 560px) { #home #go.waits { font-size: 14px; line-height: 1.12; letter-spacing: 0; padding: 0 6px; width: 100%; min-width: 0; } }

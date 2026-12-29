@@ -47,7 +47,7 @@ export const LEANS = { nose: (foil, rise) => `Thumb ${foil && rise ? 'up' : 'dow
 export const FLIES = 14, calm = (kind, wind) => kind === 'wing' && Math.abs(wind) < FLIES ? { now: 'Too little wind', back: `${Math.floor(Math.abs(wind))} knots. Use 18` } : null;
 export const SEA = { long: 'Dark water: a gust is coming. Whitecaps: a longer, stronger spell.', short: 'Dark water: a gust.' }; // short: where the card is small, menu.css
 // The white comes after the dark patch, never before it
-export const HELP = { prone: 'Press Stand up when the wave lifts you', paddle: 'He paddles. Press Stand up once the wave carries him, not before', tow: 'Press Let go when the wave gets steep', kneel: 'Let the wing pull you, then press Stand up', flat: 'Turn left and right on the rope. Without it the board soon stops here' };
+export const HELP = { prone: 'Press Stand up when the wave lifts you', paddle: 'He paddles. Press Stand up once the wave carries him, not before', tow: 'Press Let go when the wave gets steep', kneel: 'Let the wing pull you, then press Stand up', boat: 'Tap Let go when you like. The wave carries him', flat: 'Turn left and right on the rope. Without it the board soon stops here' };
 export const FLATS = { wing: 'Flat. Start here if you are new' }, FLATTEN = 'Flat. Turn left and right behind the ski'; // what practice water is good for, by board
 export const OUTSIDE = { long: 'He rides outside, away from the breaking wave, and the swell throws him about. ', short: 'He rides outside, in the swell. ' };
 // How to play, told from the lines of the controls: on the wing each thumb with what it holds and what a move does; any other way to steer keeps its own lines. A pair is a heading and its text.

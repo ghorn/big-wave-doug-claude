@@ -4,7 +4,7 @@ import { lively } from './billows.js'; import { WaveField, CH } from './field.js
 import { COLS, WIDTH, ROWS, rowOf } from './layout.js';
 import * as S from './shaders.js'; import { FLAT } from './slab.js';
 import { mul, invert, perspective, lookAt } from './math.js'; import { phases, pulse, ripples, TILE } from './rough.js'; import { armUniforms } from './arm.js'; import { SeaFloor } from './floor.js'; import { floorTextures, bindFloor, levelFloor } from './floor.glsl.js'; import * as D from './ground.js'; import * as U from './under.js'; import { Draw } from './draw.js'; import { CoastView } from './coast.glsl.js'; import { lineupUniforms, lineupWave } from './lineup.js'; import { spanOf } from './edge.js';
-import { slides, seat, seek, spillUniforms } from './relief.js'; import { OpenSea } from './sea.js'; import { OPEN } from './places.js'; import { OpenView, HIGH, farOf } from './open.js'; import { SeaSkin, gustOf } from './skin.js'; import { shoreCaps } from './caps.js'; import { finish } from './steps.js'; import { bakeSteps } from './boot.js'; // open water, gusts and whitecaps: docs/SEA.md
+import { slides, seat, seek, spillUniforms } from './relief.js'; import { seaOf } from './wake.js'; import { OPEN } from './places.js'; import { OpenView, HIGH, farOf } from './open.js'; import { SeaSkin, gustOf } from './skin.js'; import { shoreCaps } from './caps.js'; import { finish } from './steps.js'; import { bakeSteps } from './boot.js'; // open water, gusts and whitecaps: docs/SEA.md
 import { drawMist, MIST_VS, MIST_FS } from './spit.glsl.js'; import { drawVeil, veilOf, VEIL_VS, VEIL_FS } from './veil.glsl.js'; import { fillDrift, drawDrift } from './spindrift.js'; import { drawPlume } from './plume.js';
 const AGO = 0.035, WAVES = 20, GROUPS = 25, BAND = 6, REAR = 21, FRONT = 13; export const CUTS = [-REAR, 0, 30, 70, 90, 150, 180, COLS - 1 + FRONT], RIM = CUTS.indexOf(70); // RIM: the part with the torn lip (src/fringe.js), LM.tip - 5 to + 5. CUTS: columns at which a block is cut into parts, culled one by one: from the rear skirt to the front one
 export const QUALITY = {
@@ -180,7 +180,7 @@ export class WaveEngine {
     return runs;
   }
   // A key of src/places.js shows open water: field is then an OpenSea, which answers contact(), contactMany(), water() and the rest as a WaveField does.
-  setBreak(key, settings) { if (OPEN[key]) { this.openField ||= new OpenSea(key, settings); this.field = this.openField.set(key, settings); if (key !== this.envKey) { this.envKey = key; this.envDirty = true; this.useFloor(); } return; } this.field = this.waves; this.field.set(key, settings); if (this.q.near > 1 && this.fineNow !== (this.field.def.fine || 0)) this.setQuality(this.q); // a break with columns of its own in the near mesh: `fine` in breaks.js
+  setBreak(key, settings) { if (OPEN[key]) { this.field = this.openField = seaOf(key, settings, this.openField); if (key !== this.envKey) { this.envKey = key; this.envDirty = true; this.useFloor(); } return; } this.field = this.waves; this.field.set(key, settings); if (this.q.near > 1 && this.fineNow !== (this.field.def.fine || 0)) this.setQuality(this.q); // a break with columns of its own in the near mesh: `fine` in breaks.js
     if (key !== this.envKey) { this.envKey = key; this.envDirty = true; this.useFloor(); } }
   setSky(o) { this.skyOver = { ...(this.skyOver || {}), ...o }; this.envDirty = true; }
   lighting() {

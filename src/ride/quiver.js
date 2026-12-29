@@ -6,6 +6,7 @@ import { partsOf } from './gear.js';
 const PADDLE = ['paddle', 'tow'], TOW = ['tow'];
 const LIST = {
   surf: [
+    ['wake', "Wakesurf 5'0\"", 'Short and thick, behind a boat', [0.5, 1.5], TOW],
     ['fish', "Fish 5'8\"", 'Short and wide, small waves', [0.5, 2], PADDLE],
     ['short', "Shortboard 6'1\"", 'Turns quickest', [1, 4], PADDLE],
     ['stepup', "Step-up 6'8\"", 'A shortboard for bigger days', [3, 7], PADDLE],
@@ -45,5 +46,6 @@ export function suggest({ kind = 'surf', place = '', height = 0, start = 'tow', 
   // In light wind the bigger wing on the bigger foil (docs/QUIVER.md). wind: knots at 10 m; 0: not known
   if (kind === 'wing' && wind > 0 && wind < LIGHT) return 'light';
   if (kind === 'wing') return learn ? 'school' : 'easy'; // otherwise in any wind: on open water, 12 to 25 knots, two sets of seas, normal help, he stayed up 24 to 55 s on it and 12 to 28 s on the middle ones (docs/QUIVER.md)
+  if (kind === 'surf' && place === 'boat') return 'wake'; // docs/WAKE.md
   const [from, to, key] = STOOD[`${place} ${by(start)} ${learn ? 'learn' : 'own'}`] || []; return height >= from && height <= to ? key : under(BY[by(start)], height);
 }

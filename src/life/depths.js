@@ -48,7 +48,7 @@ export class Depths {
   dispose(e) { if (this.P) e.gl.deleteProgram(this.P.p); if (this.vao) e.gl.deleteVertexArray(this.vao); this.P = this.vao = null; this.asked = false; }
 }
 // How far the eye opens in the dark down there, as in sea() of the engine: or what hangs in the water is darker than the water it is in
-const openTo = e => { const w = e.field.def.water; return Math.exp(0.6 * (w.absorb[1] + w.murk) * 7.2 * (1 - Math.exp(-(e.dived?.y || 0) / 6))); };
+const openTo = e => { const w = e.field.def.water; return (e.dived?.used || 1) * Math.exp(0.6 * (w.absorb[1] + w.murk) * 7.2 * (1 - Math.exp(-(e.dived?.y || 0) / 6))); };
 // The light in the water: what is left of the day at a depth (down), the colour of the water in the direction of sight (sea), the depth of the eye (D). The same sums as SEA in under.js.
 function murky(e, cam, t) {
   const L = e.lit, w = e.field.def.water, D = e.dived && e.dived.t === e.dived.t ? e.dived.y : Math.max(0, e.field.water(cam.eye[0], cam.eye[1], cam.eye[2], t, SUNK).depth || 0), G = [0.75, 1, 1.2], air = e.wild || 0, loss = w.absorb.map((a, i) => a * 0.8 + w.murk * G[i] * 0.7 + 0.18 * air), day = i => (e.dived?.pass ?? 1) * (0.8 * (L.hor[i] * 0.55 + L.zen[i] * 0.45) + 0.8 * L.sunCol[i] * L.sun[1]), down = (i, d) => day(i) * Math.exp(-(w.absorb[i] + w.murk * G[i]) * 7.2 * (1 - Math.exp(-d / 6))), f = [0, 1, 2].map(i => cam.target[i] - cam.eye[i]), up = f[1] / (Math.hypot(...f) || 1), M = [0.3, 0.24, 0.17], sea = [0, 1, 2].map(i => (w.scatter[i] * 1.15 + w.deep[i] * 1.5 + w.murk * M[i] + air * (i ? 0.25 : 0.2)) * down(i, D * (1 - 0.6 * Math.max(0, up))) * (0.74 + 0.26 * up + air * (0.21 - 0.04 * up)));

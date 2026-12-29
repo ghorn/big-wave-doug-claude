@@ -30,8 +30,9 @@ void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec2 uv=vUV.xy;float l
  float k=1.-1.7769*(1.-ci*ci);vec3 c=murk(reflect(-V,n)); // past the edge of the window the surface is a mirror
  if(k>0.){float ct=sqrt(k);vec3 T=normalize(-1.333*V+(1.333*ci-ct)*n);float F=.02+.98*pow(1.-ct,5.);vec3 q=T.y>0.?env(T,1.)+uSunCol*7.*smoothstep(.996,.9995,dot(T,uSun)):vec3(0);c=mix(mix(murk(-V)*1.6,q,smoothstep(-.12,.1,T.y)),c,F);}
  float f=clamp(max(vK.w*1.25,vF.x*.75),0.,1.);
- if(f>.01){vec4 a=texture(uFoam,uv*.045*lk+.02*s),b=texture(uFoam,uv.yx*.15*lk+.4);float h=a.r*.55+a.a*.5+b.r*.35,m=smoothstep(1.05-f,1.45-f,h+.1);vec4 P=texture(uFoam,vPos.zy*.16+vec2(.01*t,0.)),Q=texture(uFoam,vec2(vPos.x+.6*vPos.y,vPos.z-.3*vPos.y)*.31+vec2(.4,.013*t));float puffs=mix(1.,.62+1.05*(P.a*.6+Q.a*.4-.28),exp(-dist*.07)); // near by, thick foam is a ceiling of white bellies, not a sheet
-  c=mix(c,down(0.)*vec3(.62,.74,.76)*(.30+.65*b.a*a.b+.35*a.a)*puffs,m*.96);}
+ if(f>.01){vec4 a=texture(uFoam,uv*.045*lk+.02*s),b=texture(uFoam,uv.yx*.15*lk+.4);float h=a.r*.55+a.a*.5+b.r*.35,m=smoothstep(1.05-f,1.45-f,h+.1);float near=exp(-dist*.09)*smoothstep(.35,.85,f);vec4 P=texture(uFoam,vPos.zy*.16+vec2(.01*t,0.)),Q=texture(uFoam,vec2(vPos.x+.6*vPos.y,vPos.z-.3*vPos.y)*.31+vec2(.4,.013*t));float puffs=mix(1.,.62+1.05*(P.a*.6+Q.a*.4-.28),exp(-dist*.07)); // near by, thick foam is a ceiling of white bellies, not a sheet
+  c=mix(c,down(0.)*vec3(.62,.74,.76)*(.30+.65*b.a*a.b+.35*a.a)*puffs,m*.96);if(near>.01){vec3 q=uEye-V*2.6,e=V*V*V*V;e/=e.x+e.y+e.z;vec2 g=vec2(.013*t,.4);vec4 W=e.x*texture(uFoam,q.zy*.19+g)+e.y*texture(uFoam,q.xz*.19+g.yx)+e.z*texture(uFoam,q.xy*.19+.7-g);float cl=W.a*.75+W.b*.25+.35*(P.a-.45),lit=smoothstep(.22,.74,cl);
+   vec3 w=down(0.)*vec3(.66,.77,.78);c=mix(c,mix(murk(-V)*1.25,w*(.60+.30*W.r),.22+.78*lit),near);dist=mix(dist,1.8,near);}} // thick foam close to the eye is a cloud of bubbles: what one sees is told by the direction, not by the sheet it lies on, so sheets one before the other join. With a colour to each they were flat panes with sharp edges, streaked along the lip
  o=vec4(tone(through(c,-V,dist)),1);}`;
 export const BED_VS = `#version 300 es
 precision highp float;precision highp int;

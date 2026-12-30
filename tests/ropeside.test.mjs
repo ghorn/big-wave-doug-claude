@@ -57,3 +57,15 @@ test('on a fast wave a board picked by hand keeps the short rope, and the sugges
   for (const [board, long] of [[null, true], ['fish', false], ['tow7', false]]) { const G = make('nazare'); G.set({ board }); G.ready(); assert.equal(!!G.plan.start.rides, long, `${board}`); }
 });
 test('Raw and Expert keep the short rope', () => { for (const aid of ['raw', 'expert', 'ride']) { const G = make('mavericks', aid); G.ready(); assert.equal(!!G.plan.start.rides, aid === 'ride', aid); } });
+test('without a thumb he is let go as from the short rope: height, speed and nose', () => {
+  const raw = f => { const b = gunzipSync(readFileSync(new URL('../data/' + f, import.meta.url))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
+  (atlas.own ||= {}).steamer ||= decodeAtlas(atlas.info.own.steamer, raw('sections-steamer.bin.gz'), raw('flow-steamer.bin.gz'));
+  for (const place of ['steamer', 'mavericks']) { const G = make(place), sum = [0, 0, 0]; for (let i = 0; i < 6; i++) { while (!G.think(1e9)); const P = G.next, at = []; for (const on of [false, true]) { RUN.on = on; G.next = P; G.plan = null; G.ready(); let last = null; const C = new Controls({ scheme: 'one', assist: 'learn', kind: 'surf', real: true }), E = [{ on: false, x: 0, y: 0 }, { on: false, x: 0, y: 0 }], I = { intent: C.intent, update: (dt, c) => C.step(dt, E, { ...c, kind: 'surf', wave: { dir: P.dir, speed: P.crest, open: P.dir }, asks: 'turn' }) }; G.start(); while (G.state === 'ride' && G.ride.tow) { last = [G.b.board.p[1], Math.hypot(G.vel[0], G.vel[2]), G.ride.headingNow() * deg * P.dir]; G.advance(1 / 60, I, 0); } at.push(last); } RUN.on = true; at[0].forEach((v, k) => sum[k] += (at[1][k] - v) / 6); G.t = P.release + 14; G.next = null; }
+    assert.ok(Math.abs(sum[0]) < 0.35 && Math.abs(sum[1]) < 0.8 && Math.abs(sum[2]) < 7, `${place}: ${sum.map(v => v.toFixed(2))} m, m/s, degrees off`); }
+});
+test('the word for letting go comes from the water: not at once, before the usual moment, and the dot never goes to the other side', () => {
+  const G = make('nazare'), P = G.ready(), C = new Controls({ scheme: 'one', assist: 'learn', kind: 'surf', real: true }), E = [{ on: true, x: P.dir, y: 0 }, { on: false, x: 0, y: 0 }]; let at = NaN, t = 0, least = 0; assert.equal(G.lifted(), false); G.start();
+  const I = { intent: C.intent, update(dt, c) { t += dt; return C.step(dt, E, { ...c, kind: 'surf', wave: { dir: P.dir, speed: P.crest, open: P.dir }, asks: 'turn', steers: !!G.ride.tow?.rides }); } };
+  while (G.state === 'ride' && G.ride.tow) { G.advance(1 / 60, I, 0); if (!(at >= 0) && G.lifted()) at = P.release - G.t; if (t > 0.2 && G.ride.tow && G.gauge) least = Math.min(least, G.gauge.ask * P.dir); }
+  assert.ok(at > 0.2 && at < 5, `lifted ${at} s before the usual moment`); assert.ok(least > -1e-6, `the dot went to ${least}`); assert.equal(G.lifted(), false);
+});

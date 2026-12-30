@@ -12,6 +12,6 @@ export function* rehearsal({ game, plunge, engine, views, spot, step, view, paus
   if (brief) { step(H, true); yield to(0.2); let n = 0; for (const name of views) { view(name); step(H, true); yield to(0.2 + 0.6 * ++n / views.length); } view(); if (under()) yield to(0.9); end(); yield to(1); return; }
   yield* run(TOW, () => game.begun || game.state !== 'ride', 90, 0.08, 0.35); let k = 0; yield* run(UP, () => game.state !== 'ride', 14, 0.35, 0.42);
   for (const name of views) { view(name); spray(); step(H, true); yield to(0.42 + 0.2 * ++k / views.length); } view(); if (game.state === 'ride') { pause(true); step(0, true); yield to(0.63); pause(false); step(H, true); yield to(0.64); }
-  bail(); step(H, true); yield to(0.66); let wet = false; yield* run(SINK, () => plunge.under && (wet = true), 10, 0.66, 0.8); yield* run(1.2, () => false, 18, 0.8, 0.86);
+  bail(); step(H, true); yield to(0.66); let wet = false; yield* run(SINK, () => plunge.under && (wet = true), 30, 0.66, 0.8); yield* run(1.2, () => false, 36, 0.8, 0.86);
   if (!wet || !engine.under) { if (under()) yield to(0.9); } card(); step(H, true); yield to(0.93); film(true); step(H, true); yield to(0.95); step(H, true); yield to(0.97); film(false); step(H, true); yield to(0.98); end(); yield to(1);
 }

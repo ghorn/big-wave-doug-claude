@@ -19,19 +19,19 @@ const TURNED = ['nose', 'tail', 'rail', 'flip', 'balance', 'slip', 'slow', 'stal
 export function why(key, { leaned = 1, speed = 9, turned = null, kept = false, flat = false } = {}) { if (kept) return ['He rode it to the end', '']; if (flat) return REASONS.flat; const [a, b] = cause(key); if (turned !== null && TURNED.includes(key)) return [a, 'He came out of the turn slowly. ' + (turned > 0.7 ? 'Get up speed before the next one.' : 'Keep pulling right through it.')]; return LEAN.includes(key) && leaned < 0.3 ? [a, speed < 3 ? 'He had no speed left. Keep some, and he stays up.' : key === 'balance' ? 'It was not a turn that did it.' : 'He lost his balance. It was not a turn that did it.'] : [a, b]; }
 function cause(key) { if (!key) return REASONS.water; if (Object.hasOwn(REASONS, key)) return REASONS[key]; const s = String(key).trim(); if (/\s/.test(s)) return [s[0].toUpperCase() + s.slice(1), '']; const d = DETAIL.find(([r]) => r.test(s)); if (d) return REASONS[d[1]]; const plain = s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ').toLowerCase(); return [plain[0].toUpperCase() + plain.slice(1), '']; }
 export const VEHICLES = {
-  surf: { name: 'Surfboard', about: 'Held by the rail and the fins', starts: ['tow', 'prone'] },
-  surffoil: { name: 'Surf foil', about: 'Flies above the water', starts: ['tow'] },
-  wing: { name: 'Wing foil', about: 'The wind pulls, no wave needed', starts: ['stand', 'kneel'] },
+  surf: { name: 'Surfboard', about: '', starts: ['tow', 'prone'] },
+  surffoil: { name: 'Surf foil', about: '', starts: ['tow'] },
+  wing: { name: 'Wing foil', about: '', starts: ['stand', 'kneel'] },
 };
 // Lying down for the whole ride. Only those who bring it have it (riders.js). own: said once under the card, instead of the boards the others can take.
 export const CRAFTS = {
-  boogie: { name: 'Boogie board', about: 'On the belly, all the way', own: 'brings a boogie board and will not hear of another.' },
-  body: { name: 'Body surfing', about: 'Swim fins, nothing else', own: 'brings two swim fins. No board needed.' },
-  lounger: { name: 'Pool lounger', about: 'Lying back, glass in hand', own: 'rides a pool lounger, and nothing else.' },
+  boogie: { name: 'Boogie board', about: '', own: 'brings a boogie board and will not hear of another.' },
+  body: { name: 'Body surfing', about: '', own: 'brings two swim fins. No board needed.' },
+  lounger: { name: 'Pool lounger', about: '', own: 'rides a pool lounger, and nothing else.' },
 };
-export const LIES = { name: 'Kick in', about: 'Until the wave takes over', easy: 'He kicks, and the wave takes him. Then lean the way you want to go' };
+export const LIES = { name: 'Kick in', about: '', easy: 'He kicks, and the wave takes him. Then lean the way you want to go' };
 export const TOO_FAST = 'Tow only: this wave outruns his arms'; // on the card of a start that is shut, TOWED in spots.js
-export const STARTS = { prone: { name: 'Paddle in', about: 'By hand. Experimental' }, tow: { name: 'Tow in', about: 'Behind the ski' }, kneel: { name: 'From the knees', about: 'Gets up by himself. Experimental' }, stand: { name: 'Standing', about: 'Wing up, under way' }, wave: { name: 'Into a wave', about: 'Wind from behind, 15 knots' } };
+export const STARTS = { prone: { name: 'Paddle in', about: 'Experimental' }, tow: { name: 'Tow in', about: '' }, kneel: { name: 'From the knees', about: 'Experimental' }, stand: { name: 'Standing', about: '' }, wave: { name: 'Into a wave', about: 'Wind from behind, 15 knots' } };
 // What the button does now, and one line until it is done. The three lines after that come from the controls themselves.
 // With full help he does it by himself in time, and the line says so.
 export const EASY = { prone: 'He stands up when the wave lifts him', paddle: 'He paddles, and stands up by himself once the wave carries him', tow: 'Hold on till the wave lifts him. He lets go by himself' };
@@ -51,8 +51,9 @@ export const SEA = { long: 'Dark water: a gust is coming. Whitecaps: a longer, s
 // The white comes after the dark patch, never before it
 // On the rope: now, and not "when it gets steep". Behind the ski he has 1.1 to 1.5 s until his moment. Earlier costs nothing, waiting costs the ride. Surf foil at Helped, off within 4 s: Steamer Lane, Pipeline and Teahupo'o, 17 waves: up to 1.2 s early 0, on time 0, .5 to 2 s late 1, never 8; Mavericks, Waimea and Jaws, 15 waves: 2, 2, 7 to 12, 15 (there the game gives him Learn, with which he lets go by himself in time).
 export const HELP = { prone: 'Press Stand up when the wave lifts you', paddle: 'Tap to stand as soon as the wave has you', now: 'Now: tap to stand' /* the wave has him, carried() in spots.js. Steamer Lane, longboard and funboard, 14 waves at Helped, a tap so long after that: 0 to 0.35 s 14 stay up 8 s, 0.5 s 13, 0.7 s 11, 1 s 8, 1.5 s 2; 0.6 s before it 2 */, tow: 'Press Let go when the wave lifts you', kneel: 'Let the wing pull you, then press Stand up', boat: 'Tap Let go when you like. The wave carries him', flat: 'Turn left and right on the rope. Without it the board soon stops here' };
-export const FLATS = { wing: 'Flat. Start here if you are new' }, FLATTEN = 'Flat. Turn left and right behind the ski'; // what practice water is good for, by board
+export const FLATS = { wing: 'Start here if you are new' }, FLATTEN = 'Turn left and right behind the ski'; // what practice water is good for, by board
 export const OUTSIDE = { long: 'He rides outside, away from the breaking wave, and the swell throws him about. ', short: 'He rides outside, in the swell. ' };
+export const notOnPad = l => !/^(Slide left or right: he turns that way|Up: weight forward\. Down: weight back|Slide down to brake with the legs)$/.test(l); // the pad itself says those
 // How to play, told from the lines of the controls: on the wing each thumb with what it holds and what a move does; any other way to steer keeps its own lines. A pair is a heading and its text.
 export function hands(lines) { const w = /^Keep the (left|right) thumb (down|up): the wing pulls/.exec(lines[0]), y = /sideways: he turns$|back turns him upwind$/.exec(lines[1] || ''), b = /^(Left|Right) thumb: sideways leans, (down|up): nose up/.exec(lines[2] || ''); if (!w || !y || !b) return lines; const other = v => v === 'down' ? 'up' : 'down', big = v => v[0].toUpperCase() + v.slice(1);
   return [[`${big(w[1])} thumb holds the wing`, `${big(w[2])} pulls, ${other(w[2])} eases. ${/back/.test(lines[1]) ? 'Sideways moves the wing: back and he turns into the wind, forward and he turns away from it' : 'Sideways: he turns that way, on every course'}. Lift it: no pull.`], [`${b[1]} thumb steers the board`, `Left and right to lean. ${big(b[2])}: nose up, he flies higher. ${big(other(b[2]))}: nose down, lower.`], ...lines.slice(3)]; }

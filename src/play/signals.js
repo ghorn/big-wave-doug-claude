@@ -26,7 +26,7 @@ export function fromFeet(R, bank, press, roll, fore) { const h = R.Xr[1] - R.X[1
 export function toFeet(M) { const k = M.k, own = Object.create(M), o = new Float64Array(M.now.length), load = clamp(k.gload, 0.4, 2), U = Math.max(1.5, k.U) / Math.sqrt(load); own.n1 = new Float64Array(M.n1.length); own.n2 = new Float64Array(M.n2.length); own.s = 0; return b => { own.steady(U, b, k.lieF, load, o); return fromFeet(k, o[10] + k.lean0, o[UX + 1], o[12] + k.lean0, o[UX]); }; }
 // Rider C (mind.js) thinks in shares of the most he can hold. The wish after each of his steps, as a lean; a step he did not take now gives nothing
 export function helpsOfC(m, M) {
-  const to = toFeet(M), lean = x => to((x < 0 ? -1 : 1) * Math.atan(Math.abs(x) * Math.tan(x < 0 ? M.mostL : M.mostR))), end = to(M.lean(m.want)), line = m.line, over = m.over ?? line, high = m.high ?? over, nigh = m.nigh ?? high, a = [m.thumb, line, over, high, nigh, m.want].map(lean); if (!m.thumb) a[0] = 0; /* on water that slopes even his level stand is a degree or two: that is not the thumb's */ return { thumb: a[0], 'c.line': a[1] - a[0], 'c.over': a[2] - a[1], 'c.high': a[3] - a[2], 'c.nigh': a[4] - a[3], 'c.steady': a[5] - a[4], 'c.climb': end - a[5], ask: end, aim: to(M.b), lo: to(-M.mostL), hi: to(M.mostR) };
+  const to = toFeet(M), lean = x => to((x < 0 ? -1 : 1) * Math.atan(Math.abs(x) * Math.tan(x < 0 ? M.mostL : M.mostR))), end = to(M.lean(m.want)), line = m.line, over = m.over ?? line, high = m.high ?? over, nigh = m.nigh ?? high, a = [m.thumb, line, over, high, nigh, m.want].map(lean); if (!m.thumb) a[0] = 0; /* on water that slopes even his level stand is a degree or two: that is not the thumb's */ return { thumb: a[0], 'c.flat': m.thumb && !M.k.tow ? a[1] - a[0] : 0, 'c.line': m.thumb && !M.k.tow ? 0 : a[1] - a[0] /* with the thumb down what the line of a small thumb adds or takes is c.steady */, 'c.over': a[2] - a[1], 'c.high': a[3] - a[2], 'c.nigh': a[4] - a[3], 'c.steady': a[5] - a[4], 'c.climb': end - a[5], ask: end, aim: to(M.b), lo: to(-M.mostL), hi: to(M.mostR) };
 }
 // "Let go and the board runs free" (ride.free): another law, for both riders. None of the helpers above has a say. No thumb: he stands square to the water, the board lies flat on it. The thumb adds an edge to that, a share of the most he can hold. So here the sum has two parts, and a third with rider C, who feels that he comes to stand short of what he meant and leans on by it
 export const runsFree = (R, I) => !!R.free && R.kind === 'surf' && !R.foil && R.mode === 'stand' && !R.tow && I.look === null && I.line !== null; // as in rider.js
@@ -49,11 +49,12 @@ export const HELPS = [
 ];
 
 export const HELPSC = [
+  { id: 'c.flat', name: 'From square to the water', why: () => 'the thumb counts from there, not from upright' },
   { id: 'c.line', name: 'Keeps his line', why: v => Math.abs(v('thumb.in')) > 0.05 ? 'a small thumb moves the line' : `no thumb is down; the line is ${n0(v('nose.ask'))}°` },
   { id: 'c.over', name: 'Thumb in the corner', why: () => 'there the helpers let go' },
   { id: 'c.high', name: 'Room below the crest', why: v => `big wave or long board: nose ${n0(v('nose.got'))}°, he is led to ${n0(v('nose.ask'))}°` },
   { id: 'c.nigh', name: 'Minds the crest', why: v => `the crest is ${n1(v('crest.got'))} m behind him` },
-  { id: 'c.steady', name: 'Keeps the answer steady', why: () => 'the helpers may take only so much, and not all at once' },
+  { id: 'c.steady', name: 'Line of a small thumb', why: () => 'a small thumb also moves the line he keeps' },
   { id: 'c.climb', name: 'No steeper climb', why: v => `nose ${n0(Math.abs(v('nose.got')))}° along` }
 ];
 export const HELPSF = [
@@ -98,6 +99,7 @@ export const PLOTS = [
 ];
 // Single numbers for the words beside a helper, and for the arrows in the scene; kept with the rest, so that they are there in a replay too
 const MORE = {
+  line: c => c.w && !c.w.on && !c.h?.free && !c.w.foil && c.R.mode === 'stand' && has(c.R.aim) ? DEG * wrap(c.R.aim) : NaN, // the heading that rider A steers to with no thumb down; while one is held it is nose.ask
   eased: stands(c => DEG * (C(c) ? c.h?.aim ?? NaN : c.R.bankRef)), who: c => C(c) ? 1 : 0, free: c => c.h?.free ? 1 : 0, held: c => c.R.sided || 0, slope: mind(w => DEG * w.fall), 'most.chop': mind(w => DEG * Math.min(9, w.far)), 'most.round': mind(w => DEG * Math.min(9, w.round)), 'most.stays': mind(w => DEG * Math.min(9, w.stays)), 'most.climb': mind(w => DEG * Math.min(9, w.steep)),
   vx: c => c.R.Vr[0], vy: c => c.R.Vr[1], vz: c => c.R.Vr[2], swing: c => c.swing, rise: c => c.rise, tilt: c => c.tilt, 'edge.down': stands(c => -down(c)), footX: c => c.R.footX(), deck: c => c.R.deck - c.R.org[1], orgX: c => c.R.org[0]
 };

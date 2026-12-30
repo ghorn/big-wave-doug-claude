@@ -4,7 +4,7 @@ import { BREAKS } from './breaks.js'; import { KELP } from './kelp.js';
 const kept = {}, f = v => Math.fround(v || 0);
 // null: not known here, as it changes with the size of the waves, the light or the time. The engine hands the same numbers to the shaders that are built for all places.
 export const numbers = key => kept[key] ||= (b => { const s = b.slab; return {
-  uCurtain: f(b.curtain), uSl: [s?.foam, s?.torn, s?.streaks, s?.dark].map(f), uB2: [f(b.wedge), f((b.wedgeWidth || 1) * (b.feathers ? -1 : 1)), f(b.spill), f(b.trail)],
+  uCurtain: f(b.curtain), uSl: [s?.foam, s?.torn, s?.streaks, s?.dark].map(f), uGap: f(b.gaps), uB2: [f(b.wedge), f((b.wedgeWidth || 1) * (b.feathers ? -1 : 1)), f(b.spill), f(b.trail)],
   uFr: [...(b.fringe || [0, 1, 0]).slice(0, 3).map(f), null], uThru: [null, null, null, f(b.glass)], uM: [f(b.water.murk), f(b.swash), null, null], uT: [null, null, 0, b.plume && !s ? 1 : 0] }; })(BREAKS[key]);
 const MAIN = 'void main(){', num = x => { const s = Number.isInteger(x) ? x + '.' : String(x); return x < 0 ? `(${s})` : s; };
 // Only from main() on: the functions before it keep the names, which some of them share with the shader of the corners.

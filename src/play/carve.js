@@ -4,7 +4,7 @@
 //   It leaves along the bottom of the board, so it rises by as much as the board is banked.
 //   Estimated, there are no measurements for surfboards: SHARE of the side force that goes into the sheet (the rest is left to the fins and to the water under the surface), the angle a (24 degrees with hardly any push, 68 at 1 g) and how long the sheet holds together.
 // With a foil (s.foil) the push comes from the foil under the water: no rail, no sheet, also when the board touches.
-// Left out: the pull of the rope counts as if the water gave it; it is some tens of newtons.
+// On a rope the rope gives a part of it (s.rope, m/s2), and that is taken off: beside the ski it pulls him in with some 170 N, and it is the water at his rail that holds him out there. So he throws it toward the ski for as long as he stands there, though his way is straight.
 const G = 9.81, clamp = (x, a, b) => x < a ? a : x > b ? b : x, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export const MASS = 85, SHARE = 0.35, TAU = 0.11, TURNED = [24, 68], RISE = [0.14, 1.05]; // kg; -; s over which the acceleration is averaged; degrees; radians, least and most
 export class Carve {
@@ -16,7 +16,7 @@ export class Carve {
   step(dt, s) {
     this.slap = 0; if (!(dt > 0)) return this; const c = s.com, W = s.water, N = this.n, e = this.dir, o = this.out, A = this.a, V = this.v; if (!s.riding || !c || dt > 0.12) { const g = this.gap; this.reset(); this.gap = g; return this; }
     let far = 0; for (let i = 0; i < 3; i++) far = Math.max(far, Math.abs(c[i] - this.c[i])); if (this.known && far > 1 + 40 * dt) this.reset(); // he was put somewhere else
-    const f = 1 - Math.exp(-dt / TAU); for (let i = 0; i < 3; i++) { if (this.known) { const v = (c[i] - this.c[i]) / dt; if (this.known > 1) A[i] += (clamp((v - V[i]) * 2 / (dt + this.dt), -200, 200) - A[i]) * f; V[i] = v; } this.c[i] = c[i]; } this.dt = dt; this.known++;
+    const f = 1 - Math.exp(-dt / TAU); for (let i = 0; i < 3; i++) { if (this.known) { const v = (c[i] - this.c[i]) / dt; if (this.known > 1) A[i] += (clamp((v - V[i]) * 2 / (dt + this.dt), -200, 200) - (s.rope?.[i] || 0) - A[i]) * f; V[i] = v; } this.c[i] = c[i]; } this.dt = dt; this.known++;
     { const g = this.known > 1 ? f : 1; N[0] += ((W.nx ?? 0) - N[0]) * g; N[1] += ((W.ny ?? 1) - N[1]) * g; N[2] += ((W.nz ?? 0) - N[2]) * g; const l = Math.hypot(...N) || 1; for (let i = 0; i < 3; i++) N[i] /= l; } /* a board lies across the small chop and feels the mean of it */ const x = s.v[0] - W.u, y = s.v[1] - (W.v || 0), z = s.v[2] - W.w, n = x * N[0] + y * N[1] + z * N[2], tx = x - n * N[0], ty = y - n * N[1], tz = z - n * N[2], U = this.U = Math.hypot(tx, ty, tz); if (U < 0.5) { this.flow = this.hard = this.thick = 0; return this; }
     e[0] = tx / U; e[1] = ty / U; e[2] = tz / U; o[0] = e[1] * N[2] - e[2] * N[1]; o[1] = e[2] * N[0] - e[0] * N[2]; o[2] = e[0] * N[1] - e[1] * N[0]; // to his right, in the surface
     this.side = A[0] * o[0] + (A[1] + G) * o[1] + A[2] * o[2]; this.side /= G; this.load = (A[0] * N[0] + (A[1] + G) * N[1] + A[2] * N[2]) / G; const R = s.right; { const b = Math.asin(clamp(-(R[0] * N[0] + R[1] * N[1] + R[2] * N[2]), -1, 1)); this.bank += (b - this.bank) * (this.known > 1 ? 1 - Math.exp(-dt / 0.05) : 1); }

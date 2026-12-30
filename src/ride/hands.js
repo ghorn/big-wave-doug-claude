@@ -61,7 +61,7 @@ export function brake(k, I) {
 // Rope to a towing craft that keeps its own way: it can only pull.
 export function pull(k, I) {
   const { tow: w, T, Xr, Vr } = k, a = T.a; if (I.action & 8) { k.tow = null; return; } for (let i = 0; i < 3; i++) a[i] = w.at[i] - Xr[i]; const l = len(a); for (let i = 0; i < 3; i++) a[i] /= l; const r = (w.v[0] - Vr[0]) * a[0] + (w.v[1] - Vr[1]) * a[1] + (w.v[2] - Vr[2]) * a[2], F = clamp(600 * (l - w.rope) + 250 * r, 0, 900); w.pull = l > w.rope ? F : 0;
-  for (let i = 0; i < 3; i++) a[i] *= w.pull; add(T.Fo, a, 1); for (let i = 0; i < 3; i++) T.b[i] = HAND * 0.25 * (i === 1 ? 1 : 0); cross(T.b, a, T.a); add(T.Mo, T.a, 1);
+  for (let i = 0; i < 3; i++) a[i] *= w.pull; copy(w.gives ||= [0, 0, 0], a); /* N, for the picture of the spray only */ add(T.Fo, a, 1); for (let i = 0; i < 3; i++) T.b[i] = HAND * 0.25 * (i === 1 ? 1 : 0); cross(T.b, a, T.a); add(T.Mo, T.a, 1);
 }
 // A lip or a wave top through which the body passes: water at his centre of mass pushes and lifts him.
 export function hoist(k, f) {

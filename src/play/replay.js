@@ -36,7 +36,7 @@ export function createReplay(seconds = 12, { extra = [] } = {}) {
   const replay = {
     // The moment that is looked for, on the clock of the sea; NaN for none
     set about(t) { about = t; view = null; cine.clear(); },
-    get start() { return n ? T[slot(0)] : 0; }, get end() { return n ? T[slot(n - 1)] : 0; }, get length() { return n; }, bytes: D.byteLength + T.byteLength + M.byteLength + W.byteLength + B.byteLength,
+    get wave() { return told.lips; } /* did a wave break anywhere in it */, get start() { return n ? T[slot(0)] : 0; }, get end() { return n ? T[slot(n - 1)] : 0; }, get length() { return n; }, bytes: D.byteLength + T.byteLength + M.byteLength + W.byteLength + B.byteLength,
     // All of it as plain numbers, to be sent from one thread to another; load() only into one made with the same length and the same extra.
     save() { return { seconds, D: D.slice(), T: T.slice(), M: M.slice(), W: W.slice(), B: B.slice(), head, n, cord }; }, load(o) { if (o.D.length !== D.length) throw new Error('a recording of another shape'); replay.clear(); D.set(o.D); T.set(o.T); M.set(o.M); W.set(o.W); B.set(o.B); head = o.head; n = o.n; cord = o.cord; return replay; },
     clear() { n = head = 0; view = any = null; cine.clear(); about = NaN; cord = undefined; return replay; },

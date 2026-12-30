@@ -117,3 +117,10 @@ body .title #prank { display: flex; align-items: center; gap: .65em; width: auto
 .rack button:has(small.kind:not(:empty)) { flex-basis: 66px; } @media (min-width: 700px) and (min-height: 561px) { .rack button:has(small.kind:not(:empty)) { flex-basis: 76px; } }
 /* a phone upright, while "other" is open: what is still loading stands under the line with the release, not on it */
 @media (orientation: portrait) and (max-width: 699px) { body.mischief.mischief[data-state=home][data-page=title]:not(.options) .loading.strip { top: calc(var(--t) + 186px); } }
+
+/* The speed report: its two buttons side by side and alike, with room around them */
+#options .fold > div:has(> .btn.go + .btn) { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px 8px; } #options .fold > div > p, #options .fold > div:has(> .btn.go + .btn) > textarea { grid-column: 1 / -1; } #options .fold > div:has(> .btn.go + .btn) > p { margin: 0; } #options .fold > div > p:empty { display: none; } #options .fold > div > .btn.go { min-height: var(--tap); padding: 0 12px; border-radius: calc(var(--tap) / 2); font-size: var(--t1); font-weight: 700; }
+/* Tablets: the changelog and the shape of a board in words as large as everywhere else */
+@media (min-width: 700px) and (min-height: 561px) { #news h4 { font-size: 17px; } #news ul { font-size: 16px; } #news time, #news div > p, #news b { font-size: 15px; } .pick .told span, .pick .told small, .pick .sliders small, #finer small, #finer .gfx-size { font-size: 15px; } }
+/* his board above, the sliders below it in the full width, not two narrow columns */
+@media (min-width: 700px) and (min-height: 561px) { .pick .shop { grid-template-columns: minmax(0, 1fr); } .pick .shop .seen { position: static; } .pick .shop .plan { max-height: 96px; } .pick .sliders { grid-template-columns: minmax(0, 1fr); } .pick .sliders input { height: 36px; } }

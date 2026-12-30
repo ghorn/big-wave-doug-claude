@@ -32,6 +32,8 @@ export function pocket(I, who, side, P = POCKET) {
   const line = side * (abs(lean) < P.least ? 0 : lean), fore = clamp(P.front + (thumb < 0 ? P.back : P.gas) * thumb + P.near * (P.at - who.a) - P.brake * who.va + P.leansOn * far - P.stalls * near, -1, 1);
   I.asks = 'lean'; I.line = line; I.roll = 0; I.look = null; I.fore = clamp((I.fore || 0) + (1 - min(1, abs(I.fore || 0) * 2)) * fore, -1, 1); return I;
 }
+// Backwards, for whoever looks on (scope.js): the place he makes for, m to the surf side, from the lean that was asked for. The thumb itself is not told by it; the little that it adds to the lean beside its place is left out (some cm). NaN when it was all the lean he may ask for
+export const meantBy = (who, line, side, P = POCKET) => abs(line) >= 1 ? NaN : (9.81 * Math.tan(side * line * P.lean + P.eases * who.bank) + P.drift * who.ve + P.nose * 5 * sin(who.heading)) / P.place + who.e;
 export const START = { lead: 20, back: 3.4, out: 1.9, heading: 0.26 }; // s the boat has run when a ride begins: by then its wave reaches 40 m back; m behind the transom and to the surf side; rad, his nose to the surf side. So he stands when he has settled; begun straight ahead and further back he shot up to the boat first
 export const GONE = { back: -13, front: 1, out: 9, secs: 0.8 }; // m: past these the wave has left him, after so many s
 export const HULL = { back: -1.05, front: 6.6, half: 1.1 }; // m ahead of the transom, and to each side: the platform and the hull, as boat.js draws them

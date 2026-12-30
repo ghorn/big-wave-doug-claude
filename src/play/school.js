@@ -7,12 +7,15 @@
 //   c.end()                              the try is over, by a fall or by the clock
 //   c.line, c.arrow, c.low, c.part       what to say now; -1, 0 or 1, the side it points to; whether it points down as well; how much of the lesson is done, 0 to 1
 //   c.learned
-export const MISSES = 3, THUMB = { on: 0.15, long: 3, turn: 5 * Math.PI / 180, look: 1.5, rest: 1 }; // tries; share of its way from which on a thumb is no longer at rest, as in hints.js; s: a thumb held longer has not let go. rad he must come round, within so many s from the touch on; and s he rides on with the thumb at rest
+export const FEW = { some: 0.03, below: 0.3, for: 4, tap: 0.3 }; // tap: a tap that turned him too little and asked for less than this has to go further out, any other to last longer. The rest: a thumb that asks for this little to the right side, for so many s: a third of the pad out asks for 0.19, half of it for 0.33
+export const MISSES = 3, THUMB = { on: 0.15, touch: 0.05 /* for a tap: whether it was enough is seen by his turning */, long: 3, turn: 3.5 * Math.PI / 180, look: 1.5, rest: 1 }; // tries; share of its way from which on a thumb is no longer at rest, as in hints.js; s: a thumb held longer has not let go. rad he must come round, within so many s from the touch on; and s he rides on with the thumb at rest
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // A tap to the side s and a thumb that then rests: he turns a little and goes on
 export function tapped(m, x, heading, s, dt) {
-  const on = Math.abs(x) > THUMB.on, right = x * s > THUMB.on; if (on && !m.was) { m.at = right ? 0 : NaN; m.from = heading; m.held = m.came = m.rest = 0; } m.was = on; if (!(m.at >= 0)) return false; m.at += dt;
-  if (on) { m.held += dt; m.rest = 0; if (!right || m.held > THUMB.long) m.at = NaN; } else m.rest += dt; if (m.at < THUMB.look) m.came = Math.max(m.came, wrap(heading - m.from) * s); return m.came >= THUMB.turn && m.rest >= THUMB.rest;
+  const on = Math.abs(x) > THUMB.touch, right = x * s > THUMB.touch; if (on && !m.was) { m.at = right ? 0 : NaN; m.from = heading; m.held = m.came = m.rest = m.top = 0; } m.was = on; if (!(m.at >= 0)) return false; m.at += dt;
+  if (on) { m.held += dt; m.rest = 0; m.top = Math.max(m.top, x * s); if (!right || m.held > THUMB.long) m.at = NaN; } else m.rest += dt; if (m.at < THUMB.look) m.came = Math.max(m.came, wrap(heading - m.from) * s);
+  if (!on && m.rest >= THUMB.rest) m.few = m.top < FEW.tap ? 'Again, and further out' : 'Again, and longer'; // stays while he does it again
+  return m.came >= THUMB.turn && m.top > THUMB.on /* he swings a little by himself too */ && m.rest >= THUMB.rest;
 }
 // The same with a board that runs free (Edge): he climbs while the thumb holds, and lets the board run down by itself. rise: fall: shares of the face he must gain, and then lose; push, rest: s on his side, and s with the thumb off, before it counts; turn: rad his nose must fall away; long: s after which he is told to let go; wait: s for which he is then told that it was right, while the board runs down
 export const SWING = { rise: 0.1, fall: 0.03, push: 0.3, rest: 0.5, turn: 20 * Math.PI / 180, long: 1.2, wait: 3 };
@@ -53,20 +56,21 @@ export const WAVED = 3; // s he flies on the wave with the wing hanging behind h
 // A push to the side s for PUSH s in all, however hard and with whatever between: for a small child, who neither reads nor knows how long a tap is
 const PUSH = 0.6, push = way => ({ arrow: way, say: w => `Push ${w.side(way * w.dir)}`, plain: w => `Push ${w.side(way * w.dir)}`, done: (m, s, dt) => (m.t = (m.t || 0) + (s.asked.roll * way * s.dir > THUMB.on ? dt : 0)) >= PUSH });
 // A long wall (Rincon): up and down twice in one ride, and at the end the wave still breaks behind him
-export const LIFT = { rise: 0.1, push: 0.3 }; // up: share of the face he gains, wherever he was, for on a long wall he stays in the middle of it; s of his own thumb
-export function lifted(m, x, up, s, dt) { if (up < (m.low ?? 1)) m.low = up; if (x * s > THUMB.on) m.push = (m.push || 0) + dt; return m.push >= LIFT.push && up >= m.low + LIFT.rise; }
-// Down for a moment only: who goes on until he is low is caught by the white water. turn: rad his nose falls; fall: share of the face he has lost; push, rest: s
-export const TIP = { turn: 15 * Math.PI / 180, enough: 20 * Math.PI / 180, push: 0.15, rest: 0.25, short: 0.7 }; // enough: rad from where on he is told to let go; short: s without a thumb after which too little is called too little
+export const LIFT = { rise: 0.1, again: 0.07, push: 0.3 }; // up: share of the face he gains, wherever he was, for on a long wall he stays in the middle of it; s of his own thumb
+export function lifted(m, x, up, s, dt, rise = LIFT.rise) { if (up < (m.low ?? 1)) m.low = up; if (x * s > THUMB.on) m.push = (m.push || 0) + dt; return m.push >= LIFT.push && up >= m.low + rise; }
+// Down for a moment only: who goes on until he is low is caught by the white water. turn: rad his nose falls; push: s of his own thumb
+export const TIP = { turn: 12 * Math.PI / 180, push: 0.15, short: 0.7 }; // short: s without a thumb after which too little is called too little. Then up again at once: with "let go" as a line of its own between the two, who needs 0.8 s to each line was too low when he turned up
 export function tipped(m, x, heading, s, dt) {
   const h = heading * s, on = x * s < -THUMB.on; m.most = Math.max(m.most ?? h, h); m.fell = m.most - h; m.rest = Math.abs(x) > THUMB.on ? 0 : (m.rest || 0) + dt; if (on) { m.push = (m.push || 0) + dt; } if (m.fell >= TIP.turn) m.short = false; else if (m.push && m.rest >= TIP.short) m.short = true;
-  return m.push >= TIP.push && m.fell >= TIP.turn && m.rest >= TIP.rest;
+  return m.push >= TIP.push && m.fell >= TIP.turn;
 }
 // ahead: m from where it breaks to him, along the wave; NaN while nothing breaks
-export const clear = s => !(s.ahead < 0), GONE = { by: 3, for: 0.4 }; // by: m he is behind it, for so many s: from there nobody came back into the lesson
+export const ROOM = 4; // m he must be ahead at the end: with less the white water had him 2 to 4 s after "Yes!"
+export const clear = s => !(s.ahead < ROOM), GONE = { by: 3, for: 0.4 }; // by: m he is behind it, for so many s: from there nobody came back into the lesson
 export const gone = (m, s, dt) => (m.gone = s.ahead < -GONE.by ? (m.gone || 0) + dt : 0) >= GONE.for ? 'The white water has him. Sooner' : '';
-const again = { arrow: 1, gone, say: w => `Hold ${w.side(w.dir)} again: stay ahead`, plain: w => `Hold ${w.side(w.dir)} again, at once`, done: (m, s, dt) => lifted(m, s.asked.roll, s.up, s.dir, dt) && clear(s) };
+const again = { arrow: 1, gone, say: w => `Hold ${w.side(w.dir)} again: stay ahead`, plain: w => `Hold ${w.side(w.dir)} again, at once`, done: (m, s, dt) => lifted(m, s.asked.roll, s.up, s.dir, dt, LIFT.again) && clear(s) };
 const swing = say => ({ arrow: 1, gone, late: m => m.is && m.held > SWING.long ? 'Let go: he runs down by himself' : m.push >= SWING.push && (m.top >= m.low + SWING.rise || m.held > SWING.long) && m.rest > 0 && m.rest < SWING.wait ? 'Good. Thumb off: he runs down' : '', say, plain: w => `Half a thumb ${w.side(w.dir)}, one second, then off`, done: (m, s, dt) => swung(m, s.asked.roll, s.heading, s.up, s.dir, dt) });
-const tap = (way, first) => ({ arrow: way, late: m => m.was && m.held > THUMB.look ? 'Let go: he keeps his line' : '', say: w => first ? `Hold ${w.side(way * w.dir)}${w.keys ? '' : ' on the pad'}, then let go` : `Now hold ${w.side(way * w.dir)}, then let go`, plain: w => `Hold ${w.side(way * w.dir)} a moment, then lift off`, done: (m, s, dt) => tapped(m, s.asked.roll, s.heading, way * s.dir, dt) });
+const tap = (way, first) => ({ arrow: way, late: m => m.was && m.held > THUMB.look ? 'Let go: he keeps his line' : m.few || '', say: w => first ? `Hold ${w.side(way * w.dir)}${w.keys ? '' : ' on the pad'}, then let go` : `Now hold ${w.side(way * w.dir)}, then let go`, plain: w => `Hold ${w.side(way * w.dir)} a moment, then lift off`, done: (m, s, dt) => tapped(m, s.asked.roll, s.heading, way * s.dir, dt) });
 export const LESSONS = [{ key: 'thumb', group: 'Surfing', kind: 'surf', name: 'A gentle thumb', gist: 'Hold to turn, let go: he keeps his line', scene: 'thumb', secs: 10, times: 2, edge: { scene: 'down' /* a board that runs free: 45 of 48 thumbs do it from there, 33 from the other */ }, steps: [tap(1, true), tap(-1, false)] },
   { key: 'join', group: 'Surfing', kind: 'surf', name: 'Up and down the wave', gist: 'A turn at the bottom, a turn at the top', scene: 'join', secs: 9, times: 2,
     edge: { gist: 'Hold and he climbs, let go: he runs down', scene: 'down' /* of five starts the one from which most thumbs do it: 52 of 60 */, steps: [swing(w => `Hold ${w.side(w.dir)} one second, then let go`)] }, steps: [
@@ -75,11 +79,11 @@ export const LESSONS = [{ key: 'thumb', group: 'Surfing', kind: 'surf', name: 'A
   { key: 'wall', group: 'Surfing', kind: 'surf', name: 'The long wall', gist: 'Up, down, up: ahead of the white water', scene: 'wall', secs: 15, times: 2,
     edge: { gist: 'Hold, let go, hold: ahead of the white', steps: [swing(w => `Hold ${w.side(w.dir)} one second, then let go`), again] }, steps: [
     { arrow: 1, gone, say: w => `Hold ${w.side(w.dir)}: up the wave`, plain: w => `Hold ${w.side(w.dir)} until he is high`, done: (m, s, dt) => lifted(m, s.asked.roll, s.up, s.dir, dt) },
-    { arrow: -1, gone, late: m => m.short ? 'Longer, until his nose comes down' : m.push >= TIP.push && m.fell >= (m.rest ? TIP.turn : TIP.enough) ? 'Good. Let go' : '', say: w => `Hold ${w.side(-w.dir)} till his nose drops`, plain: w => `Hold ${w.side(-w.dir)} till he points down`, done: (m, s, dt) => tipped(m, s.asked.roll, s.heading, s.dir, dt) },
+    { arrow: -1, gone, late: m => m.short ? 'Longer, until his nose comes down' : '', say: w => `Hold ${w.side(-w.dir)} till his nose drops`, plain: w => `Hold ${w.side(-w.dir)} till he points down`, done: (m, s, dt) => tipped(m, s.asked.roll, s.heading, s.dir, dt) },
     again] },
   { key: 'down', group: 'Surfing', kind: 'surf', name: 'Down the face', gist: 'Straight in, and turn before the flat', scene: 'down', secs: 10, times: 2, steps: [
     { arrow: -1, say: w => `Hold ${w.side(-w.dir)}, half way: to the beach`, plain: w => `Half a thumb ${w.side(-w.dir)}, and be ready`, done: (m, s, dt) => pointed(m, s.asked.roll, s.heading, s.dir, dt) },
-    { arrow: 1, late: m => m.flat ? 'Too late: the flat takes his speed' : '', say: w => `Hold ${w.side(w.dir)} all the way, before the flat`, plain: w => `At once: ${w.side(w.dir)}, all the way`, done: (m, s, dt) => begun(m, s.asked.roll, s.up, s.dir, dt) },
+    { arrow: 1, gone: m => m.flat ? 'Too late: the flat takes his speed' : '' /* nothing counts any more in this try */, say: w => `Hold ${w.side(w.dir)} all the way, before the flat`, plain: w => `At once: ${w.side(w.dir)}, all the way`, done: (m, s, dt) => begun(m, s.asked.roll, s.up, s.dir, dt) },
     { arrow: 1, say: () => 'Keep holding: up the face again', plain: w => `Hold ${w.side(w.dir)} until he comes up again`, done: (m, s, dt) => bottomed(m, s.asked.roll, s.heading, s.up, s.dir, dt) }] },
   { key: 'out', group: 'Surfing', kind: 'surf', name: 'Out over the back', gist: 'End a ride on your feet', scene: 'out', secs: 7, times: 2, steps: [{ arrow: 1, low: true, late: m => m.high >= OUT.wait ? 'Further down as well' : '', say: w => `Hold ${w.side(w.dir)} and down: over the back`, plain: w => w.keys ? `Hold ${w.side(w.dir)} and down till he is out` : `Hold the lower ${w.side(w.dir)} corner of the pad`, done: (m, s, dt) => kicked(m, s.asked.roll, s.asked.fore, s.past, s.dir, dt) }] },
   { key: 'tube', group: 'Surfing', kind: 'surf', name: 'Into the tube', gist: 'Turn back toward the lip, then hold still', scene: 'tube', secs: 8, times: 2, steps: [
@@ -115,12 +119,12 @@ export class Wait {
 // The lesson as it is while the thumb is set to `way`: 'turn' or 'edge'
 export const asked = (l, way) => way === 'edge' && l.edge ? { ...l, ...l.edge } : l;
 export class Class {
-  constructor(lesson, words = { side: s => s > 0 ? 'right' : 'left' }) { this.lesson = lesson; this.words = { ...words }; this.wins = this.misses = this.at = 0; this.on = this.won = false; this.m = {}; this.dir = 1; }
-  begin(dir = 1) { this.dir = dir || 1; this.words.dir = this.dir; this.at = 0; this.m = {}; this.on = true; this.won = false; this.lost = ''; return this; }
-  step(dt, s) { if (!this.on || this.won) return ''; const S = this.lesson.steps; s.dir = this.dir; if (this.lost) return ''; if (!S[this.at].done(this.m, s, dt)) { this.lost = S[this.at].gone?.(this.m, s, dt) || ''; return this.lost ? 'lost' : ''; } this.m = {}; if (++this.at < S.length) return 'step'; this.won = true; this.wins++; this.misses = 0; return 'done'; }
+  constructor(lesson, words = { side: s => s > 0 ? 'right' : 'left' }) { this.lesson = lesson; this.words = { ...words }; this.wins = this.misses = this.at = this.few = 0; this.on = this.won = false; this.m = {}; this.dir = 1; }
+  begin(dir = 1) { this.dir = dir || 1; this.words.dir = this.dir; this.at = this.few = 0; this.m = {}; this.on = true; this.won = false; this.lost = ''; return this; }
+  step(dt, s) { if (!this.on || this.won) return ''; const S = this.lesson.steps; s.dir = this.dir; if (this.lost) return ''; if (!S[this.at].done(this.m, s, dt)) { this.lost = S[this.at].gone?.(this.m, s, dt) || ''; const x = s.asked.roll * this.arrow; this.few = x > FEW.some && x < FEW.below ? this.few + dt : 0; return this.lost ? 'lost' : ''; } this.m = {}; this.few = 0; if (++this.at < S.length) return 'step'; this.won = true; this.wins++; this.misses = 0; return 'done'; }
   end() { if (!this.on) return; this.on = false; if (!this.won) this.misses++; }
   get now() { return this.lesson.steps[Math.min(this.at, this.lesson.steps.length - 1)]; }
-  get line() { return this.lost || this.now.late?.(this.m) || this.now[this.misses >= MISSES && this.now.plain ? 'plain' : 'say'](this.words); }
+  get line() { return this.lost || this.now.late?.(this.m) || (this.few >= FEW.for ? 'Further out' : '') || this.now[this.misses >= MISSES && this.now.plain ? 'plain' : 'say'](this.words); }
   get arrow() { return this.lost ? 0 : (this.now.arrow || 0) * this.dir; }
   get low() { return !!this.now.low; }
   get part() { const n = this.lesson.steps.length; return Math.min(1, (this.wins + (this.won ? 0 : this.at / n)) / this.lesson.times); }

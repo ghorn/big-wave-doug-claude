@@ -1,7 +1,7 @@
 // Uncle Doug: his shape, clothes, ukulele, seven shirts and longboard. The body machinery is in body.js.
 import { sub, add, scale, dot, cross, norm, mixv } from '../math.js';
 import { Shape, Figure, pack, unbake, figureProgram, figureCode, ahead, makeRig, skin, thin, clip, rim, lines, gradient, settle, clamp, ss, qaxis, qmul, qrot, facing, GLASS } from './body.js';
-import { gunzip } from '../atlas.js'; import { pull } from '../pull.js'; import { PRINTS, printCanvas, nextShirt } from './prints.js';
+import { createChord } from './chord.js'; import { gunzip } from '../atlas.js'; import { pull } from '../pull.js'; import { PRINTS, printCanvas, nextShirt } from './prints.js';
 export const MAT = { skin: 0, shirt: 1, shorts: 2, hair: 3, eye: 4, wood: 5, leather: 6, metal: 7, string: 8, mouth: 9, frame: 10, throat: 11, lens: GLASS };
 export const RIG = makeRig(), J = RIG.J, HC = [0.016, 1.632, 0]; // HC: between the ears
 const h = (x, y, z) => [HC[0] + x, HC[1] + y, HC[2] + z];
@@ -197,7 +197,7 @@ export function watch(BODY, fine) {
 }
 export const LEVELS = async (wait = pause) => { const o = []; for (const [fine, tiny] of [[true], [false], [false, true]]) { const parts = await buildDoug(fine, wait, tiny), solid = (x, y, z) => Math.min(y > 1.46 ? HEAD.d(x, y, z) : 1, BODY.d(x, y, z)); o.push(pack(RIG, parts, faceOf, solid)); await wait(); } return o; };
 export { h, PAINT, smin, inShorts, faceOf, merge, hem, tube, box, tips, seeded, curl, HCG, EYEG };
-const RIDERS = { doug: async () => ({ LEVELS, paint: PAINT }), laird: () => import('./laird.js'), ryan: () => import('./ryan.js'), eleanor: () => import('./eleanor.js'), fabriel: () => import('./fabriel.js'), brent: () => import('./brent.js'), ella: () => import('./ella.js'), savannah: () => import('./savannah.js'), thomas: () => import('./thomas.js') };
+const RIDERS = { doug: async () => ({ LEVELS, paint: PAINT, keep: gl => createChord(gl, { UKE, strap: strapPlane }) }), laird: () => import('./laird.js'), ryan: () => import('./ryan.js'), eleanor: () => import('./eleanor.js'), fabriel: () => import('./fabriel.js'), brent: () => import('./brent.js'), ella: () => import('./ella.js'), savannah: () => import('./savannah.js'), thomas: () => import('./thomas.js') };
 const code = rider => { let t; const first = RIDERS[rider](); return Promise.race([first, new Promise((ok, no) => { t = setTimeout(() => import(`./${rider}.js?again`).then(ok, no), 9000); })]).finally(() => clearTimeout(t)); }; // his code does not come: asked for a second time, under another address, or the browser would wait for the first
 // The finished mesh comes from data/<rider>.bin.gz (tools/figure.mjs writes them). Without that file it is built here, which takes seconds.
 const ready = async (rider, build, say) => { for (;;) { const signal = say.signal?.(); try { return Object.assign(unbake(await gunzip(await pull(new URL(`../../data/${rider}.bin.gz`, import.meta.url), { tick: say.bytes, signal }))), { file: true }); } catch (e) { if (signal?.aborted) continue; /* asked for again */ console.warn(rider + ' is built on the spot: ' + e.message); let n = 0; say.made?.(0, stopsOf(rider)); return build(async () => { say.made?.(++n, stopsOf(rider)); await pause(); }); } } };

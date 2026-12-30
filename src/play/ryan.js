@@ -4,7 +4,7 @@ import { norm } from '../math.js';
 import { M, maker, rash, lids, ears, neck, bodyWith, browOf, local, h, HC, smin, PLACES, TOOLS, skinPaint, eyePaint, teethPaint, strands, lycra } from './person.js';
 import { createStrip } from './theirs.js';
 // Light on his feet, leaning in, elbows a little out, quicker than Doug.
-export const way = { deep: 1.3, quick: 1.5, tall: 0.10, back: -0.02, out: 0.03, high: 0.02, fwd: 0.05, knees: 0.06, low: 0.02, pace: 1.12, chin: 0.02 };
+export const way = { deep: 1.3, quick: 1.5, tall: 0.10, back: -0.02, out: 0.03, high: 0.02, fwd: 0.05, knees: 0.06, low: 0.02, pace: 1.12, chin: 0.02, easy: { front: [0.38, 0.12, 0.44], rear: [-0.14, 0.10, 0.52], turn: 0.10, bow: 0.16 } }; // bent forward and keen, the front hand where he wants to go
 export const moods = { calm: { ...MOODS.calm, in: 0.62, smile: 0.42, lid: 0.30, out: 0.08 } };
 const trunk = s => s.group([0, 1.2, 0.05], 0.52).ball([-0.012, 1.295, 0], [0.114, 0.205, 0.166], 0.05).cone([-0.03, 1.400, 0], [-0.016, 1.412, 0.156], 0.080, 0.066, 0.06)
   .ball([0.062, 1.335, 0.074], [0.052, 0.056, 0.084], 0.045).ball([0.014, 1.100, 0], [0.098, 0.150, 0.138], 0.09).cone([-0.062, 1.34, 0.100], [-0.045, 1.14, 0.082], 0.062, 0.056, 0.06).cone([-0.02, 1.33, 0.135], [-0.01, 1.17, 0.112], 0.055, 0.045, 0.06).ball([-0.010, 0.962, 0], [0.106, 0.110, 0.158], 0.07);
@@ -34,7 +34,7 @@ void look(int m,vec3 p,vec3 n,float px,bool front,inout Surf s){vec3 q=p-${HCG},
  if(m==0)body(p,n,px,s);
  else if(m==1){float ang=abs(atan(z,p.x+.01)),al=dot(a-${SHG},${AXG}),torso=1.-ss(.0,.006,al-.012+.0*z)*step(.17,z);vec3 blue=#17489a,bone=#efe5cc,navy=#0f2340,c=blue;
   float under=ss(1.24,1.24+e*8.,ang)*(1.-ss(1.98,1.98+e*8.,ang))*ss(1.372,1.366,p.y+.0*z)*step(z,.262-.35*max(0.,p.y-1.30));c=mix(c,bone,under);c=mix(c,navy,max(band(1.23,.014,ang,e*7.),band(1.99,.014,ang,e*7.))*ss(1.372,1.366,p.y)*step(z,.262));
-  vec2 u=vec2(p.z+.080,p.y-1.330)/.036;float k=e/.036,r=length(u),wv=u.y+.09*sin(u.x*3.4),on=step(0.,p.x);c=mix(c,bone,on*step(z,.16)*max(ss(1.+k,1.-k,r)*ss(-k,k,wv),max(band(-.24,.065,wv,k)*step(abs(u.x),1.16),max(band(-.48,.06,wv,k)*step(abs(u.x),.98),band(-.71,.055,wv,k)*step(abs(u.x),.78)))));
+  /* one flat shape, big enough to read as a print from afar: half a sun with broad rays, coming up */vec2 u=vec2(p.z+.004,p.y-1.292)/.074;float k=e/.074,r=length(u),an=atan(u.x,max(u.y,1e-4)),ray=ss(.10,-.10,abs(fract(an*1.5915+.5)-.5)*2.-.50),wv=u.y+.05*sin(u.x*3.4);c=mix(c,bone,step(0.,p.x)*ss(-k,k,wv)*max(ss(.64+k,.64-k,r),ray*ss(.72-k,.72+k,r)*ss(1.+k,1.-k,r)));
   float cuff=step(.40,z)*ss(-.030-e,-.030+e,dot(a-${WRG},vec3(.155,-.722,.674))),low=ss(.949+e,.949-e,p.y)*step(z,.25);c=mix(c,navy,max(cuff,low));
   float seam=band(.004,.0010,al,e)*step(.17,z)*step(z,.30);c*=1.-.35*seam;s.h-=.0006*seam;${lycra.replace('if(!front)', 's.col=c*cl;if(!front)')}}
  else if(m==2){float side=p.x+.004,y=p.y-.72;vec3 c=#1a1f2b;float ln=ss(.12,.15,z),w=side+.014*sin(p.y*16.);c=mix(c,#17489a,band(.0,.020,w,e)*ln);c=mix(c,#efe5cc,band(.026,.0024,w,e)*ln);c=mix(c,#10141d,ss(.604+e,.604-e,p.y));s.col=c*(.92+.12*noise(p*70.));s.rough=.80;s.f0=.026;s.h+=.00004*sin((p.y+p.z)*4200.)*(1.-ss(.0002,.0007,px))+.0009*noise(p*vec3(40,24,40))*mid;if(!front)s.col*=.6;}

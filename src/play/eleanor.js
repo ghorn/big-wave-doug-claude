@@ -3,7 +3,7 @@ import { Shape, ss, MOODS, small } from './body.js';
 import { add, sub, scale, cross, norm } from '../math.js';
 import { tube, merge } from './doug.js';
 import { M, maker, rash, slim, bodyWith, onHead, local, h, HC, smin, RIG, PLACES, TOOLS, skinPaint, lycra, shortsField, inShorts } from './person.js';
-import { faceFrom, irisPaint } from './face.js';
+import { faceFrom, irisPaint } from './face.js'; import { createBucket } from './bucket.js';
 // One metre tall: a big head on a short neck, narrow shoulders, short shins.
 export const way = { small: small(RIG, { size: 0.57, head: 1.44, neck: 1.20, nape: 1.00, trunk: 0.95, wide: 0.94, hips: 0.92, thigh: 0.92, shin: 0.92, up: 0.98, fore: 0.98, hand: 1.02, foot: 1.05 }), tall: 0.10, back: 0.0, out: 0.06, high: 0.10, fwd: 0.0, knees: 0.10, low: 0.03, lie: 0.02, pace: 1.35, chin: 0.10, grin: [-0.0045, 0.0064, 0.0050, 1], kicks: 1, seat: 0.25, gentle: true, hold: [0.70, -0.07, 0.37] };
 // Her face is the joke: while she waits and as the wave picks her up, a scowl from under the fringe; as soon as she is under way, a grin. Nothing frightens her: whatever the others pull a face at, she finds funny. fast: seconds under way.
@@ -60,3 +60,4 @@ void look(int m,vec3 p,vec3 n,float px,bool front,inout Surf s){vec3 q=p-${HCG},
  else if(m==4){${irisPaint(FACE.F.eye, { inner: '#7fa3b6', outer: '#46697b', rim: '#1c2c36', r: 0.53 })}s.soft=1.25;}
  else {s.col=vec3(.88,.83,.74)*(1.-.12*ss(.40,.5,abs(fract(p.z/.0064)-.5)));s.rough=.25;s.ao=1.15*ss(.0205,.0110,z);s.soft=1.2;}
 }`;
+export const keep = gl => createBucket(gl, { back: { b: 'waist', p: [-0.150, 1.12, 0], up: [-1, 0, 0], x: [0, 1, 0] } });

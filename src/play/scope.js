@@ -5,7 +5,7 @@
 //   const job = S.fill(game, make)                 when it was switched on late, or for a ride that is over: rides it again from its log, in another game made by make(), one step for each next(). Rides are deterministic, so that gives the same numbers
 //   S.csv(a, b)                                    the rows as a table
 // The rows go by the count of steps, not by the clock: whoever goes back in the ride and rides on writes over what is not true any more.
-import { SIGNALS, INDEX, helpsOf, helpsOfC, runsFree, freeOf, freeOfC } from './signals.js'; import { FIELDS, STEP } from './game.js'; import { meantBy } from './ropeline.js';
+import { SIGNALS, INDEX, helpsOf, helpsOfC, runsFree, freeOf, freeOfC } from './signals.js'; import { FIELDS, STEP } from './game.js'; import { meantBy } from './ropeline.js'; import { meantBy as meantBehind, pocketOf } from './pocket.js';
 export const EACH = 2, HZ = 1 / (EACH * STEP); const N = SIGNALS.length, PART = 512; // steps to a row; rows a second; rows in one piece of the store, made when it is needed
 export class Scope {
   constructor() {
@@ -24,14 +24,16 @@ export class Scope {
     this.t0 = game.t - n * STEP; const before = i > this.from ? i - 1 : -1, vx = this.v(before, 'vx'), vz = this.v(before, 'vz'), old = this.v(before, 'swing'), x = R.Vr[0], z = R.Vr[2], v = Math.hypot(x, z), a = vx === vx && v > 0.5 ? ((z - vz) * x - (x - vx) * z) / v * HZ : 0; C.swing = (old || 0) + (a - (old || 0)) * Math.min(1, 1 / HZ / 0.1); // m/s2 across his path, from above, + to the right. From the row before, not from a number kept here: so it is right after going back, too
     const w = R.pb?.[R.SHEET], ny = w?.ok ? w.n[1] : 0, part = Math.min(1, 1 / HZ / 0.1), soft = (id, now, first) => { const was = this.v(before, id); return was === was ? was + (now - was) * part : first; }, vy = this.v(before, 'vy'); C.rise = soft('rise', vy === vy ? (R.Vr[1] - vy) * HZ : 0, 0); // m/s2 up
     C.tilt = v > 0.5 && ny > 0.15 ? soft('tilt', (w.n[0] * z - w.n[2] * x) / v / ny, (w.n[0] * z - w.n[2] * x) / v / ny) : NaN; // how the face climbs to the right of his path, m a m: over 0.1 s, a metre or so of his way
-    C.rope = this.roped(R, C.I, before);
+    C.rope = this.placed(game, R, C.I, before);
     C.h = C.w ? runsFree(R, C.I) ? freeOf(R) : { ...helpsOf(C.w, C.I, C.rope), ask: C.w.asked } : C.m && R.mind && R.mode === 'stand' ? R.mind.edge !== null ? freeOfC(R.mind) : helpsOfC(C.m, R.mind) : null; const p = this.parts[Math.floor(i / PART)] ||= new Float32Array(PART * N), o = i % PART * N; for (let k = 0; k < N; k++) p[o + k] = SIGNALS[k].of(C); this.n = i; C.w = C.m = C.f = C.h = C.R = C.I = C.rope = null; // what he had in his head is of this step only
   }
-  // Behind the ski, helped, the pad's number for the thumb is no thumb: game.js (aside) has put the lean there that takes him to the place beside the ski which the thumb means. In a replay too, so that place is found again from it. on: 1; 0.5 in the row in which he lets go, where the lean is still that one. to, off: rad off the way of the ski, + to his right: the place he makes for, and where he is
-  roped(R, I, before) {
-    const w = R.tow, was = this.v(before, 'rope'); if (!w?.rides || R.kind !== 'surf' || !(I.assist.B >= 0.5) || I.line === null || I.look !== null) return was === 1 ? { on: 0.5, to: NaN, off: NaN, turns: 0 } : null;
-    const h = Math.atan2(w.v[2], w.v[0]), c = Math.cos(h), s = Math.sin(h), x = R.Xr[0] - w.at[0], z = R.Xr[2] - w.at[2], a = R.headingNow() - h, off = Math.atan2(c * z - s * x, -(c * x + s * z)), now = (c * (R.Vr[2] - w.v[2]) - s * (R.Vr[0] - w.v[0])) / (Math.hypot(x, z) || 1), old = this.v(before, 'rope.turns'), turns = was === 1 ? now - (now - old) / EACH : now; // he was asked before this step, and that is where he was then
-    const to = meantBy({ off: off - now * STEP, turns, heading: a }, I.line); return { on: 1, to: to === to ? to : this.v(before, 'place.in') * Math.PI / 180, off, turns: now };
+  // Behind the ski or a boat, helped, the pad's number for the thumb is no thumb: game.js (aside, keeps) has put the lean there that takes him to the place which the thumb means. In a replay too, so that place is found again from it. on: 1 on the rope, 0.5 in the row in which he lets go, where the lean is still that one, 2 behind the boat. to, off: the place he makes for, and where he is: rad off the way of the ski, + to his right, or m from the line of the boat, + to the side of its wave
+  placed(game, R, I, before) {
+    const w = R.tow, F = game.field, was = this.v(before, 'rope'), kept = to => to === to ? to : this.v(before, 'place.in') /* he asks for all he may: what was before */; if (R.kind !== 'surf' || !(I.assist.B >= 0.5) || I.line === null || I.look !== null || !w?.rides && !(F.table && (R.mode === 'stand' || w))) return was === 1 ? { on: 0.5, to: NaN, off: NaN, turns: 0 } : null;
+    const h = w?.rides ? Math.atan2(w.v[2], w.v[0]) : F.run.heading, c = Math.cos(h), s = Math.sin(h), a = R.headingNow() - h;
+    if (!w?.rides) { const q = F.side, e = F.inBoat(R.X[0], R.X[2], game.t, [0, 0])[1], ve = q * (c * R.V[2] - s * R.V[0]); return { on: 2, to: kept(meantBehind({ e, ve, heading: q * Math.atan2(Math.sin(a), Math.cos(a)), bank: q * (R.info.bank || 0) }, I.line, q, pocketOf(R.gear.board, F.load))), off: e, turns: 0 }; }
+    const x = R.Xr[0] - w.at[0], z = R.Xr[2] - w.at[2], off = Math.atan2(c * z - s * x, -(c * x + s * z)), now = (c * (R.Vr[2] - w.v[2]) - s * (R.Vr[0] - w.v[0])) / (Math.hypot(x, z) || 1), old = this.v(before, 'rope.turns'), turns = was === 1 ? now - (now - old) / EACH : now, D = 180 / Math.PI; // he was asked before this step, and that is where he was then
+    return { on: 1, to: kept(D * meantBy({ off: off - now * STEP, turns, heading: a }, I.line)), off: D * off, turns: now };
   }
   *fill(game, make) {
     const n = this.last(game); if (this.whole(game) || !(n > 1) || !game.plan) return; const S = new Scope(), g = make(), log = game.log.slice(0, n * FIELDS.length), plan = game.plan; g.set({ ...game.choice }); g.watch = S; yield* g.lead(plan, log, n);

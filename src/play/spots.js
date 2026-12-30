@@ -41,6 +41,15 @@ export const PADDLE = { aids: ['learn', 'ride'], tries: 2, speed: 1.5, caught: 0
 // Let go from then on he rides on as long as from the usual moment; docs/TOW.md has the numbers
 export const LIFT = { pace: 1, slope: 0.08, rise: 0.5, secs: 0.5, holds: 0.6 };
 export const lifts = (speed, crest, slope, rise) => speed > LIFT.pace * crest && slope > LIFT.slope && rise > LIFT.rise;
+// Which waves come first in a visit; after them they come as they come. By place, start and board, then by the size slider in hundredths. He only lets the ones between them pass: the waves, the start and the ride are the same as ever. docs/LADDER.md
+export const FIRST = {
+  'steamer tow longboard': { 70: [6, 10, 11], 100: [6, 7, 8], 120: [6, 7, 8] },
+  'steamer prone longboard': { 100: [7, 16, 23] },
+  'rincon tow funboard': { 70: [8, 11, 16], 100: [3, 8, 11] },
+  'sunset tow semigun': { 85: [5, 8, 14], 100: [8, 10, 18], 120: [12, 14, 15] },
+};
+// The next of them after wave last. Only in the sea they were chosen in: another period, swell or seed has other waves.
+export const firstOf = ({ key, s, def }, { kind, start, gear, side, deep }, last = -1) => kind === 'surf' && !side && !deep && s && s.seed === 1 && s.sets === 1 && !s.swell && s.period === def.period && s.angle === def.angle && s.hollow === def.hollow ? FIRST[`${key} ${start} ${gear}`]?.[Math.round(100 * s.size)]?.find(w => w > last) : undefined;
 export const carried = (ride, plan) => ride.U > PADDLE.glide && (ride.info.speed || 0) > PADDLE.caught * plan.crest; // the wave has him: from now on he can stand up
 export const PRONE = { speed: 0.88 }; // lying down he starts a little slower than the wave
 export const PACE = { limit: 2.05, least: 2.5, tall: 0.6 }; // fastest pace along the shore that a rider can follow, as speed over that of the crest; seconds of wall that make a wave worth going for; how high the crest must still be where it breaks, as a share of the peak's

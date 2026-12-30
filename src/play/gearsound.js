@@ -2,6 +2,12 @@
 //   By judgement, not from measurements: every length, edge and share here. What the game really knows, and what steers them: speed through the water, how much the load on the hull shakes, how far the wing is from pulling, how hard it pulls, the wind he feels.
 import { dice, water, sides, gusts, RATE } from './surf.js'; import { burst, note, fizz } from './toysound.js';
 const ease = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+// A nylon string plucked with the flesh of a finger: what runs to and fro on it, a little duller at every turn (Karplus and Strong, 1983). hz exactly, long: s until it is 60 dB down
+const string = (x, r, hz, at, k, long) => { const N = RATE / hz, soft = 0.42, M = Math.floor(N - soft - 0.2), part = N - soft - M, c = (1 - part) / (1 + part), g = 10 ** (-3 / (hz * long)), line = new Float32Array(M), P = Math.round(M * 0.24); let a = 0, b = 0;
+  for (let i = 0; i < M; i++) { a += 0.3 * (2 * r() - 1 - a); b += 0.3 * (a - b); line[i] = b; } const raw = line.slice(); let m = 0; for (let i = 0; i < M; i++) { line[i] = raw[i] - raw[(i + P) % M]; m += line[i] / M; } let e = 0; for (let i = 0; i < M; i++) { line[i] -= m; e += line[i] ** 2; } e = k / Math.sqrt(e / M || 1);
+  let was = 0, in_ = 0, out = 0; for (let i = 0, j = 0, o = Math.round(at * RATE); o + i < x.length; i++) { const v = line[j], d = (1 - soft) * v + soft * was; was = v; out = c * d + in_ - c * out; in_ = d; line[j] = g * out; if (++j === M) j = 0; x[o + i] += e * v * Math.min(1, i / (0.004 * RATE)); } };
+// The small box under the strings: its air and its top swell a little, and lows it cannot give. By judgement
+const wood = x => { for (const [f, q, k] of [[290, 3, 0.5], [510, 4, 0.35]]) { const w = 2 * Math.sin(Math.PI * f / RATE); let l = 0, b = 0; for (let i = 0; i < x.length; i++) { l += w * b; const h = x[i] - l - b / q; b += w * h; x[i] += k * b / q; } } };
 // Puts a short sound into a loop: what rings past the end goes on at the beginning
 const into = (x, y, at, k) => { const n = x.length; let i = Math.floor(at * RATE) % n; for (let j = 0; j < y.length; j++) { x[i] += k * y[j]; if (++i === n) i = 0; } };
 const even = (x, loud) => { let s = 0; for (const v of x) s += v * v; const k = loud / Math.sqrt(s / x.length || 1); for (let i = 0; i < x.length; i++) x[i] = 5 * loud * Math.tanh(x[i] * k / (5 * loud)); return x; }; // the same loudness for every loop, and no single beat far above the others
@@ -46,6 +52,8 @@ export const KNOCKS = {
   sigh: { secs: 1.7, most: 1, loud: 0.03, *make(x, r) { burst(x, r, 350, 2400, 0.22 + 0.08 * r(), 0.33, 1, 0, 1000); yield; burst(x, r, 1500, 4200, 0.3, 0.25, 0.3, 0.02, 2200); yield; } },
   // A hand goes into a paper cone: stiff paper gives in small creases, a few together, and rubs
   cone: { secs: 0.6, most: 2, loud: 0.045, *make(x, r) { burst(x, r, 900, 3800, 0.09, 0.09, 0.35, 0, 2400); yield; for (let i = 0, t = 0.02; i < 5; i++, t += 0.03 + 0.08 * r()) { const f = 1100 + 1500 * r(); for (let j = 0; j < 5; j++) burst(x, r, f, f * 2.6, 0.002 + 0.003 * r(), 0.003 + 0.007 * r(), 0.35 + 0.65 * r(), t + 0.03 * r()); yield; } } },
+  // His ukulele: C major, G4 C4 E4 C5 as the hand comes to them, one stroke down. The only sound here that is meant to have notes, so it is in tune and always the same
+  chord: { secs: 2.2, most: 1, loud: 0.05, steady: true, *make(x, r) { const at = [0, 0.045, 0.095, 0.15], hz = [392, 261.63, 329.63, 523.25], k = [0.8, 1, 0.9, 0.75]; for (let i = 0; i < 4; i++) { string(x, r, hz[i], at[i] + 0.006 * r(), k[i], 3.4 - 0.0022 * hz[i]); yield; } wood(x); yield; const n = x.length; for (let i = 0; i < n; i++) x[i] *= Math.min(1, (n - i) / (0.9 * RATE)) ** 1.5; } },
 };
 // How a tube answers: walls of water a few metres off, open to one side, so it is short, close and thick, not a hall. One for each ear.
 // rate: that of the player: a convolver takes no other.

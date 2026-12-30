@@ -3,12 +3,12 @@ import { Shape, ss, MOODS, small, qaxis } from './body.js';
 import { add, sub, scale, cross, norm } from '../math.js';
 import { tube, merge, EYE } from './doug.js';
 import { M, maker, rash, tights, slim, bodyWith, onHead, strand, local, h, HC, smin, RIG, PLACES, TOOLS, skinPaint, lycra } from './person.js';
-import { faceFrom, irisPaint } from './face.js';
+import { faceFrom, irisPaint } from './face.js'; import { createCup } from './snack.js';
 // All her colours in one table.
 export const HUES = { navy: '#131a56', blue: '#0c84ad', purple: '#af4bcc', ice: '#c2ffff', hairLo: '#8f7142', hairHi: '#eadcba' };
 // Upright and calm, long smooth lines, arms low and soft.
 const TIE = [-0.086, 0.074], BEND = [-0.112, 0.034], ROUND = Math.hypot(TIE[0] - BEND[0], TIE[1] - BEND[1]), A0 = Math.atan2(TIE[1] - BEND[1], TIE[0] - BEND[0]), OVER = (Math.PI - A0) * ROUND, LONG = 0.355; // the ponytail: from its band it goes over in a bow and then down; all along its middle line, in metres
-export const way = { tail: { at: h(TIE[0], TIE[1], 0), end: h(BEND[0] - ROUND, BEND[1] - (LONG - OVER), 0) }, small: small(RIG, { size: 0.965, head: 0.985, neck: 0.94, nape: 1.18, wide: 0.80, hips: 1.02, up: 0.98, fore: 0.98, hand: 0.90, foot: 0.93 }), deep: 1.0, quick: 1.15, tall: 0.22, back: 0.03, out: -0.02, high: -0.02, fwd: 0.0, knees: -0.04, low: 0.01, pace: 0.86, chin: 0.05, grin: [-0.0045, 0.0064, 0.0050, 1] };
+export const way = { tail: { at: h(TIE[0], TIE[1], 0), end: h(BEND[0] - ROUND, BEND[1] - (LONG - OVER), 0) }, small: small(RIG, { size: 0.965, head: 0.985, neck: 0.94, nape: 1.18, wide: 0.80, hips: 1.02, up: 0.98, fore: 0.98, hand: 0.90, foot: 0.93 }), deep: 1.0, quick: 1.15, tall: 0.22, back: 0.03, out: -0.02, high: -0.02, fwd: 0.0, knees: -0.04, low: 0.01, pace: 0.86, chin: 0.05, grin: [-0.0045, 0.0064, 0.0050, 1], easy: { front: [0.14, -0.07, 0.31], rear: [0.00, -0.10, 0.29], turn: -0.08, bow: -0.05 } }; // tall and still, the hands low
 export const moods = { calm: { ...MOODS.calm, jaw: 0, in: 0, smile: 0.16, lid: 0.06, out: 0 }, effort: { ...MOODS.effort, jaw: 0.010, in: 0.18, out: -0.16, smile: 0.24, lid: 0.06 }, joy: { ...MOODS.joy, jaw: 0.026, in: 0.06, out: 0.12, smile: 0.52, lid: 0.10 }, panic: { ...MOODS.panic, jaw: 0.24, in: 0.9, smile: -0.25, lid: -0.15 } };
 const trunk = s => s.group([0, 1.2, 0.05], 0.5).ball([-0.014, 1.300, 0], [0.090, 0.185, 0.121], 0.05).cone([-0.03, 1.402, 0], [-0.016, 1.402, 0.150], 0.060, 0.040, 0.06)
   .ball([0.062, 1.292, 0.055], [0.045, 0.048, 0.050], 0.045).ball([0.004, 1.110, 0], [0.074, 0.140, 0.098], 0.09).cone([-0.054, 1.33, 0.075], [-0.040, 1.14, 0.058], 0.046, 0.042, 0.06).ball([-0.012, 0.945, 0], [0.106, 0.112, 0.174], 0.08);
@@ -66,3 +66,4 @@ void look(int m,vec3 p,vec3 n,float px,bool front,inout Surf s){vec3 q=p-${HCG},
  else if(m==4){${irisPaint()}s.soft=1.25;}
  else {s.col=vec3(.86,.80,.70)*(1.-.10*ss(.42,.5,abs(fract(p.z/.0078)-.5)));s.rough=.22;s.ao=1.25*ss(.0245,.0130,z);s.soft=1.2;}
 }`;
+export const keep = gl => createCup(gl, { hues: HUES, mouth: h(0.094, -0.054, 0), belt: { b: 'pelvis', p: [-0.020, 0.950, -0.212], up: [0, 1, 0], x: [0, 0, 1] } });

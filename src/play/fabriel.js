@@ -3,12 +3,12 @@ import { Shape, ss, MOODS } from './body.js';
 import { add, sub, scale, norm } from '../math.js';
 import { tube, merge } from './doug.js';
 import { M, maker, rash, tights, slim, bodyWith, onHead, strand, local, h, HC, smin, PLACES, TOOLS, skinPaint, lycra } from './person.js';
-import { faceFrom, irisPaint } from './face.js';
+import { faceFrom, irisPaint } from './face.js'; import { createOrange } from './snack.js';
 const HAIR = { lo: '#1a0e08', hi: '#573521' };
 // The tail: from its band at the nape it comes out a little and then hangs down to the shoulders; all along its middle line, in metres from the middle of the head. BACK: how far it stands off for the shoulders.
 const TIE = [-0.0900, -0.0400], BEND = [-0.1010, -0.0640], ROUND = Math.hypot(TIE[0] - BEND[0], TIE[1] - BEND[1]), A0 = Math.atan2(TIE[1] - BEND[1], TIE[0] - BEND[0]), OVER = (Math.PI - A0) * ROUND, LONG = 0.262, BACK = 0.044;
 // Upright and unhurried: long arms held low, the chin up.
-export const way = { tail: { at: h(TIE[0], TIE[1], 0), end: h(BEND[0] - ROUND - BACK, BEND[1] - (LONG - OVER), 0), rests: [-0.030, 1.395, 0.130, 0.118] }, deep: 1.05, quick: 1.1, tall: 0.14, back: -0.01, out: -0.01, high: -0.03, fwd: 0.02, knees: 0.02, low: 0.0, pace: 0.94, chin: 0.04, grin: [-0.0045, 0.0062, 0.0064, 1] };
+export const way = { tail: { at: h(TIE[0], TIE[1], 0), end: h(BEND[0] - ROUND - BACK, BEND[1] - (LONG - OVER), 0), rests: [-0.030, 1.395, 0.130, 0.118] }, deep: 1.05, quick: 1.1, tall: 0.14, back: -0.01, out: -0.01, high: -0.03, fwd: 0.02, knees: 0.02, low: 0.0, pace: 0.94, chin: 0.04, grin: [-0.0045, 0.0062, 0.0064, 1], easy: { front: [0.22, 0.24, 0.56], rear: [-0.08, -0.08, 0.37], turn: 0.05 } }; // one long arm ahead, the other left behind
 export const moods = { calm: { ...MOODS.calm, jaw: 0, in: 0.10, out: 0.02, smile: 0.68, lid: 0.14 }, effort: { ...MOODS.effort, jaw: 0.010, in: 0.26, out: -0.05, smile: 0.34, lid: 0.14 }, joy: { ...MOODS.joy, jaw: 0.036, in: 0.06, out: 0.14, smile: 0.86, lid: 0.14 }, panic: { ...MOODS.panic, jaw: 0.24, in: 0.9, smile: -0.25, lid: -0.15 } };
 const trunk = s => s.group([0, 1.2, 0.05], 0.52).ball([-0.012, 1.300, 0], [0.108, 0.205, 0.160], 0.05).cone([-0.03, 1.402, 0], [-0.016, 1.412, 0.154], 0.076, 0.062, 0.06)
   .ball([0.056, 1.335, 0.070], [0.050, 0.056, 0.082], 0.045).ball([0.010, 1.100, 0], [0.095, 0.152, 0.130], 0.09).cone([-0.062, 1.34, 0.096], [-0.045, 1.14, 0.076], 0.058, 0.052, 0.06).ball([-0.010, 0.962, 0], [0.104, 0.110, 0.154], 0.07);
@@ -73,3 +73,4 @@ void look(int m,vec3 p,vec3 n,float px,bool front,inout Surf s){vec3 q=p-${HCG},
  else if(m==4){${irisPaint(FACE.F.eye, { inner: '#6e4120', outer: '#452510', rim: '#170b05' })}s.soft=1.1;}
  else {s.col=vec3(.84,.78,.68)*(1.-.10*ss(.42,.5,abs(fract(p.z/.0082)-.5)));s.rough=.22;s.ao=1.25*ss(.0275,.0150,z);s.soft=1.2;}
 }`;
+export const keep = gl => createOrange(gl, { mouth: h(0.094, -0.054, 0), collar: { b: 'chest', p: [0.088, 1.440, 0], up: [0.35, 0.94, 0] } });

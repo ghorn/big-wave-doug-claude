@@ -2,13 +2,13 @@
 //   export const keep = gl => createPan(gl);   in a rider's file; the figure then calls K.ask() before his limbs are worked out, K.set() after it and K.draw() with him (body.js), the gear K.out() once a picture (gear.js): for what he feels, and for what he let go of
 import { add, sub, scale, dot, cross, norm } from '../math.js'; import { Mesh } from '../life/figures.js'; import { BI, qrot, qmul, qaxis, slerp, facing, ss, clamp, compileLater, paintCode } from './body.js'; import { AIR, setAir } from './air.js'; import { free, moves, place } from './keep.js'; import { under } from './spill.js';
 const len = v => Math.hypot(...v), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), UP = [0, 1, 0], level = v => { const l = Math.hypot(v[0], v[2]); return l > 1e-3 ? [v[0] / l, 0, v[2] / l] : [1, 0, 0]; }, flip = p => [p[0], p[1], -p[2]];
-const plain = { glow: 0, bite: [0, 0], heap: () => [0, 0, 0, 0] }; // what the figure asks of anybody who has something (keep.js)
+export const plain = { glow: 0, bite: [0, 0], heap: () => [0, 0, 0, 0] }; // what the figure asks of anybody who has something (keep.js)
 // ---------- the pan. Of it: x from the handle to the far rim, y up, 0 the middle of its floor.
 export const PAN = { floor: 0.108, wide: 0.138, deep: 0.042, grip: -0.235, high: 0.052, egg: 0.056 }; // m: radius of the floor and of the rim, height of the rim, where he holds the handle and how high that is, radius of the egg
 export const GREASE = { stick: 0.12, slide: 0.05, bowl: 36 }; // friction of an egg at rest and sliding on hot fat [A, by eye]; 1/s2: how the floor, a little hollow, brings it back to the middle
 const WORN = { b: 'waist', p: [-0.190, 1.13, 0], up: [-1, 0, 0], x: [0, 1, 0] }; // where he puts it when he needs his hands: flat on his back, the handle down behind his belt
 const FLOATS = 14, GONE = 2; // s an egg swims; s in which it goes under
-const ring = (r, y, n = 28, f = () => 1) => Array.from({ length: n }, (_, i) => { const a = i / n * 2 * Math.PI, q = r * f(a); return [q * Math.cos(a), y, q * Math.sin(a)]; });
+export const ring = (r, y, n = 28, f = () => 1) => Array.from({ length: n }, (_, i) => { const a = i / n * 2 * Math.PI, q = r * f(a); return [q * Math.cos(a), y, q * Math.sin(a)]; });
 const IRON = [46, 44, 45], WHITE = [250, 247, 238], YOLK = [246, 168, 26];
 const pan = () => { const m = new Mesh(), { floor: f, wide: w, deep: d } = PAN; m.loft([ring(f, -0.005), ring(f + 0.004, -0.004), ring(w, d - 0.003), ring(w + 0.001, d), ring(w - 0.005, d), ring(f + 0.001, 0.003), ring(f - 0.012, 0)], IRON); m.tube([[-w + 0.004, d - 0.010, 0], [-w - 0.030, d - 0.002, 0], [-0.205, PAN.high, 0], [-0.280, PAN.high + 0.004, 0], [-0.292, PAN.high + 0.004, 0]], [[0.006, 0.014], [0.006, 0.011], [0.008, 0.012], [0.009, 0.014], [0.006, 0.010]], IRON, 0, 0, 9); return m; };
 const egg = () => { const m = new Mesh(), f = a => 1 + 0.10 * Math.sin(2 * a + 0.6) + 0.07 * Math.sin(3 * a + 2) + 0.04 * Math.sin(5 * a), e = PAN.egg; m.loft([ring(e * 0.96, 0.001, 28, f), ring(e, 0.003, 28, f), ring(e * 0.93, 0.0065, 28, f), ring(e * 0.55, 0.0085, 28, f), ring(0.004, 0.010, 28, f)], WHITE); m.loft([0, 0.35, 0.7, 1, 1.3, 1.5].map(a => ring(0.0225 * Math.cos(a), 0.006 + 0.0155 * Math.sin(a), 16)).map(r => r.map(([x, y, z]) => [x + 0.006, y, z - 0.004])), YOLK); return m; };
@@ -49,9 +49,9 @@ export function slide(E, q, a, dt) {
   return E;
 }
 // Out of the pan: it flies, falls, and swims with the water it lies on until it goes under
-function swims(E, field, t, dt, wind) {
-  E.since += dt; if (E.wet < 0) { const f = Math.exp(-0.25 * dt); E.v = [E.v[0] * f, E.v[1] * f - 9.81 * dt, E.v[2] * f]; E.p = add(E.p, scale(E.v, dt)); } const w = under(field, E.p, t); if (!w) { if (E.since > 3) E.is = 'gone'; return; }
-  if (E.wet < 0) { if (E.p[1] < w.y) { E.wet = 0; E.is = 'wet'; } } else { E.wet += dt; if (E.wet > FLOATS + GONE || Math.abs(w.y - E.p[1]) > 1.5) { E.is = 'gone'; return; } const k = 1 - Math.exp(-4 * dt); E.v = [E.v[0] + (w.u - E.v[0]) * k, 0, E.v[2] + (w.w - E.v[2]) * k]; E.p = [E.p[0] + E.v[0] * dt, w.y + 0.004 - 0.25 * ss(FLOATS, FLOATS + GONE, E.wet), E.p[2] + E.v[2] * dt]; const N = norm([w.nx, w.ny, w.nz]); E.q = slerp(E.q, facing(qrot(E.q, [1, 0, 0]), N), 1 - Math.exp(-7 * dt)); return; }
+export function swims(E, field, t, dt, wind) {
+  E.since += dt; if (E.wet < 0) { const f = Math.exp(-0.25 * dt); E.v = [E.v[0] * f, E.v[1] * f - 9.81 * dt, E.v[2] * f]; E.p = add(E.p, scale(E.v, dt)); } const w = under(field, E.p, t); if (!w) { if (E.since > 3 && !E.stays) E.is = 'gone'; return; }
+  if (E.wet < 0) { if (E.p[1] < w.y) { E.wet = 0; E.is = 'wet'; } } else { E.wet += dt; if (!E.stays /* never lost: bucket.js */ && (E.wet > FLOATS + GONE || Math.abs(w.y - E.p[1]) > 1.5)) { E.is = 'gone'; return; } const k = 1 - Math.exp(-4 * dt); E.v = [E.v[0] + (w.u - E.v[0]) * k, 0, E.v[2] + (w.w - E.v[2]) * k]; E.p = [E.p[0] + E.v[0] * dt, w.y + 0.004 - (E.stays ? 0 : 0.25 * ss(FLOATS, FLOATS + GONE, E.wet)), E.p[2] + E.v[2] * dt]; const N = norm([w.nx, w.ny, w.nz]); E.q = slerp(E.q, facing(qrot(E.q, [1, 0, 0]), N), 1 - Math.exp(-7 * dt)); return; }
   const n = len(E.s); E.q = qmul(qaxis(scale(E.s, 1 / n), n * dt), E.q);
 }
 // ---------- the strip of cloth: it stands in the air that he feels, his own wind and the wind together, and hangs when there is none
@@ -108,6 +108,7 @@ vec3 turn(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 vec3 way(float u,float L,float s,vec3 W){float a=uHow.z*smoothstep(0.,.16,u)*.055,k=uHow.w*(1.+.13*s)-u*24.;return uAt+uDir*u*(1.-.10*uHow.z)+W*a*(sin(k)+.45*sin(2.*k+1.+s))+vec3(0.,-.05*(1.-uHow.z*.7)*u*u*4.*step(uDir.y,.2),0.);}
 void main(){int part=int(aC.a*255.+.5)/16;vec3 p=aP,n=aN;vC=pow(aC.rgb,vec3(2.2));
  if(part==2){vec3 W=normalize(cross(uDir,vec3(0,1,0))+vec3(1e-3,0,2e-3)),S=normalize(cross(W,uDir));vec3 c=way(p.x,.4,p.z,W),d=normalize(way(p.x+.004,.4,p.z,W)-c);float w=.25*sin(uHow.w*.7-p.x*9.+p.z*2.);vec3 E=normalize(S+W*w);vP=c+E*p.y;vN=normalize(cross(d,E));}
+ else if(part==3){float a=p.x*uHow.y*6.2832+uHow.w;vec3 d=normalize(uDir),W=normalize(cross(d,vec3(0,1,0))+vec3(1e-3,0,2e-3)),S=cross(W,d),r=W*cos(a)+S*sin(a);float sw=.022*uHow.z*p.x*sin(uHow.w*.6-p.x*7.);vP=uAt+uHow.x*(d*(p.x*length(uDir)+p.y)+r*p.z*(1.-.35*p.x)+W*sw);vN=r*n.z+d*.25*n.y;} // a spiral of peel: x how far along it, y across it, z from the middle; uDir: which way it hangs and how long it is; uHow.y: how often it goes round
  else{if(part==1){float H=${PAPER.high};p.y=H+(p.y-H)*uHow.y;n=normalize(vec3(n.x*uHow.y,n.y,n.z*uHow.y));}if(uHow.w<-.5){p.xz*=uHow.x;}else p*=uHow.x;vP=turn(uQ,p)+uAt;vN=turn(uQ,n);}
  gl_Position=uVP*vec4(vP,1.);}`;
 const FS = `#version 300 es
@@ -116,14 +117,14 @@ ${AIR}
 void main(){vec3 N=normalize(vN),V=normalize(uEye-vP);if(dot(N,V)<0.)N=-N;vec3 SC=uSunCol,SK=uSky,GR=uGround;light(vP,SC,SK,GR);float a=dot(N,uSun),nl=max(a,0.)+uSkin.y*max(-a,0.),nh=max(dot(N,normalize(uSun+V)),0.),f=pow(1.-max(dot(N,V),0.),5.);
  vec3 c=vC*(SC*nl+mix(GR,SK,.5+.5*N.y))+uSkin.x*(SC*max(a,0.)*pow(nh,70.)*.5+mix(GR,SK,.5+.5*reflect(-V,N).y)*(.04+.5*f));c=far(c,vP,uEye)*uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);o=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1.);}`;
 export const theirCode = () => [VS, paintCode(FS)];
-const SKIN = { pan: [0.45, 0], egg: [0.55, 0.15], strip: [0.04, 0.35], band: [0.04, 0], umbrella: [0.10, 0.45] }; // how it shines, and how much sun comes through it
+const SKIN = { pan: [0.45, 0], egg: [0.55, 0.15], strip: [0.04, 0.35], band: [0.04, 0], umbrella: [0.10, 0.45], cup: [0.30, 0], orange: [0.30, 0.10], piece: [0.35, 0.40], pieces: [0.35, 0.40], peel: [0.22, 0.25], bucket: [0.40, 0.05], crab: [0.30, 0.05], legs: [0.30, 0.10] }; // how it shines, and how much sun comes through it
 export const SHAPES = { pan, egg, strip, band, umbrella };
-function things(gl, shapes) {
+export function things(gl, shapes) {
   let P = null, M = null; const make = () => { M = {}; compileLater(gl, ...theirCode()).then(p => { P = p; }, () => {}); for (const k in shapes) { const m = shapes[k](), o = M[k] = { n: m.i.length, bufs: [], vao: gl.createVertexArray() }, buf = (d, to) => { const b = gl.createBuffer(); gl.bindBuffer(to, b); gl.bufferData(to, d, gl.STATIC_DRAW); o.bufs.push(b); }; gl.bindVertexArray(o.vao); buf(new Float32Array(m.v), gl.ARRAY_BUFFER); for (const i of [0, 1]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 24, 12 * i); } buf(new Uint8Array(m.c), gl.ARRAY_BUFFER); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 4, 0); buf(new Uint16Array(m.i), gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(null); } };
   return {
     draw(view, list) {
       if (!gl) return; if (!M) make(); if (!P) return; const { p, u } = P; gl.useProgram(p); gl.uniformMatrix4fv(u.uVP, false, view.vp); gl.uniform3fv(u.uEye, view.eye); gl.uniform3fv(u.uSun, view.sun); gl.uniform3fv(u.uSunCol, view.sunCol); gl.uniform3fv(u.uSky, view.sky); gl.uniform3fv(u.uGround, view.ground); gl.uniform1f(u.uExp, view.exposure ?? 0.92); setAir(gl, u, view); gl.disable(gl.CULL_FACE);
-      for (const t of list) { const m = M[t.kind]; gl.uniform3fv(u.uAt, t.p); gl.uniform4fv(u.uQ, t.q); gl.uniform3fv(u.uDir, t.dir || UP); gl.uniform2fv(u.uSkin, SKIN[t.kind]); gl.uniform4f(u.uHow, t.girth || t.size, t.fold ?? 1, t.wave || 0, t.girth ? -1 : t.ph || 0); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0); } gl.bindVertexArray(null);
+      for (const t of list) { const m = M[t.kind]; gl.uniform3fv(u.uAt, t.p); gl.uniform4fv(u.uQ, t.q); gl.uniform3fv(u.uDir, t.dir || UP); gl.uniform2fv(u.uSkin, SKIN[t.kind]); gl.uniform4f(u.uHow, t.girth || t.size, t.fold ?? 1, t.wave || 0, t.girth ? -1 : t.ph || 0); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, Math.round(m.n * (t.part ?? 1)), gl.UNSIGNED_SHORT, 0); } gl.bindVertexArray(null);
     },
     dispose() { if (M) for (const k in M) { gl.deleteVertexArray(M[k].vao); M[k].bufs.forEach(b => gl.deleteBuffer(b)); } if (P) gl.deleteProgram(P.p); M = P = null; }
   };

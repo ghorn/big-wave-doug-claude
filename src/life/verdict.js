@@ -47,9 +47,9 @@ export class Verdict {
   get active() { return this.s >= 0 || this.wait > 0; } // the game waits with what comes next; a word for a good end holds nothing up
   get above() { return this.wait > 0 || this.s >= 0 && this.s < VERDICT.dive * this.long; } // the view stays over the water so long
   // what: as below, and land: called when the word lands, a beat after the fall
-  show({ word, line = '', tone = 'hard', long = 1, done = null, land = null }) {
+  show({ word, line = '', tone = 'hard', long = 1, speed = 1 /* of the ride: in slow motion the blow takes longer to be seen */, done = null, land = null }) {
     this.stop(); this.tone = tone; this.long = long; this.secs = VERDICT.secs * long; const B = this.box; if (B) { B.dataset.tone = tone; const p = document.createElement('p'); p.textContent = line; B.replaceChildren(...lettering(word), ...(line ? [p] : [])); }
-    this.held = this.close = 0; /* or its first picture leans in as far as the last word's did */ this.land = land; if (tone === 'good') return this.lands(); this.done = done; this.wait = this.beat = (VERDICT.beat[tone] ?? VERDICT.beat.hard) * long; }
+    this.held = this.close = 0; /* or its first picture leans in as far as the last word's did */ this.land = land; if (tone === 'good') return this.lands(); this.done = done; this.wait = this.beat = (VERDICT.beat[tone] ?? VERDICT.beat.hard) * long / Math.max(0.1, Math.min(1, speed)); }
   lands() { this.wait = 0; this.up = true; /* the word stands, until it is cleared */ this.box?.classList.add('on'); const f = this.land; this.land = null; f?.(); if (this.tone !== 'good') this.s = 0; }
   clear() { this.up = false; this.box?.classList.remove('on'); }
   end() { if (this.wait > 0) this.lands(); if (this.s < 0) return; this.s = -1; const f = this.done; /* the word stays until stop(), when he goes on */ this.done = null; f?.(); }

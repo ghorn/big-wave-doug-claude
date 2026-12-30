@@ -36,7 +36,7 @@ export const DEEP = { teahupoo: 12 };
 // tries: so many waves of the list are ridden to check them, then he gets the usual start. Checked with Learn at every setting: paddling in is the same for all
 // Where nobody gets into a wave with his arms, from this size on: the wave runs at 38 to 69 km/h there, he paddles at 5, and none of the 14 ways in of paddles.js brought him to his feet (14 waves at size 1, 1 of them at Teahupo\u02bbo). Smaller ones keep the start they have.
 export const TOWED = { teahupoo: 1, jaws: 1, nazare: 1 }, towed = (place, size) => size > (TOWED[place] ?? Infinity) - 0.01;
-export const PADDLE = { roped: ['rincon', 'sunset'] /* he can paddle in there, but a hesitant player was off after 3 to 7 s, and behind the ski after 19 s at the soonest (docs/LADDER.md): so one begins on the rope */, tries: 2, speed: 1.5, caught: 0.85, glide: 3, line: 0.59, lean: 0.25, secs: 8 };
+export const PADDLE = { tries: 2, speed: 1.5, caught: 0.85, glide: 3, line: 0.59, lean: 0.25, secs: 8 };
 // Behind the ski the wave has him when he goes toward the shore as fast as it does (pace: share of its speed) and stands on its slope, in water that rises. slope: down the way he goes, over the last secs; rise: m/s. All of it for holds s: at the start he still has the speed the ski came with.
 // Let go from then on he rides on as long as from the usual moment; docs/TOW.md has the numbers
 export const LIFT = { pace: 1, slope: 0.08, rise: 0.5, secs: 0.5, holds: 0.6 };

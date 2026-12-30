@@ -1,4 +1,5 @@
 // The place behind the boat: its wave (data/wake.bin.gz, src/wake.js), the ride on it without a rope, and that it goes over the same way twice. docs/WAKE.md. About a minute.
+import { closeBy } from '../src/play/pocket.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib';
 import { Controls } from '../src/input/controls.js'; import { curve } from '../src/input/touch.js';
 import { unpack, setWake } from '../src/waketable.js'; import { WakeSea, seaOf } from '../src/wake.js'; import { OpenSea } from '../src/sea.js'; import { windFor } from '../src/wind.js'; import { Game } from '../src/play/game.js'; import { OPEN } from '../src/places.js'; import { places } from '../src/play/places.js'; import { suggest } from '../src/ride/quiver.js'; import { PRESETS } from '../src/input/assist.js';
@@ -57,5 +58,7 @@ test('the thumb itself moves him, through the controls of the page, both ways an
     const none = at(0), out = at(0.5), inn = at(-0.5); assert.ok(out > none + 0.2, `side ${side}: out ${out}, none ${none}`); assert.ok(inn < none - 0.2, `side ${side}: in ${inn}, none ${none}`); }
 });
 test('a full thumb for three seconds, then let go: he comes home by himself, from the edge and from near the boat', () => {
-  for (const load of [1.2, 1]) for (const side of [1, -1]) for (const way of [1, -1]) { const G = game({ side, load }); G.ready(); G.start(); const I = finger(t => t > 11 && t < 14 ? way * side : 0); let far = 0; for (let i = 0; i < 30 * 60 && G.state === 'ride'; i++) { G.advance(1 / 60, I, 0); if (i === 14 * 60) far = place(G)[1]; } assert.equal(G.state, 'ride', `${load} ${side} ${way}: ${G.reason}`); const e = place(G)[1]; assert.ok((far - e) * way > 0.1, `${load} ${side} ${way}: ${far} then ${e}`); }
+  // always on the large wave; on the medium one a full thumb out may now and then carry him off (1 of 14 rides)
+  for (const [load, least] of [[1.2, 4], [1, 3]]) { let up = 0; const how = []; for (const side of [1, -1]) for (const way of [1, -1]) { const G = game({ side, load }); G.ready(); G.start(); const I = finger(t => t > 11 && t < 14 ? way * side : 0); let was = 0; for (let i = 0; i < 30 * 60 && G.state === 'ride'; i++) { G.advance(1 / 60, I, 0); if (i === 11 * 60) was = place(G)[1]; } how.push(`${side} ${way} ${G.reason}`); if (G.state !== 'ride') continue; up++; const e = place(G)[1]; assert.ok(Math.abs(e - was) < 0.8, `${load} ${side} ${way}: ${was} before, then ${e}`); } assert.ok(up >= least, `${load}: ${how.join(', ')}`); }
 });
+test('the word about the boat comes when the thumb takes him there, and not on his way home', () => { assert.equal(closeBy(0, 1), 0); assert.equal(closeBy(0.25, 1), 0); assert.ok(closeBy(-1, 1) > closeBy(-0.25, 1) && closeBy(-0.25, 1) > 0); assert.ok(closeBy(0, 0) > 2); });

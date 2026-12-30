@@ -1,0 +1,9 @@
+// Who has the rope let go by hand may hold on past the usual moment: the ski then goes on along the wave, it does not turn round to the sea (DRIVE in src/ride/index.js)
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { field, atlas } from './helpers.mjs'; import { decodeAtlas } from '../src/atlas.js';
+import { Game } from '../src/play/game.js'; import { windFor } from '../src/wind.js'; import { Controls } from '../src/input/controls.js';
+const raw = f => { const b = gunzipSync(readFileSync(new URL('../data/' + f, import.meta.url))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
+for (const place of ['steamer', 'rincon']) test(`${place}: held on 4 s too long, the ski stays under 65 degrees from the way to the shore`, () => {
+  if (atlas.info.own?.[place]) (atlas.own ||= {})[place] = decodeAtlas(atlas.info.own[place], raw(`sections-${place}.bin.gz`), raw(`flow-${place}.bin.gz`)); const f = field(place), g = new Game({ field: f, air: windFor(f) }); g.set({ kind: 'surf', start: 'tow', gear: 'semigun', body: 'A', stance: 1, aid: 'ride' }); g.ready(); const q = g.plan; g.start(); let most = 0, late = 0;
+  const C = new Controls({ scheme: 'one', assist: 'ride', kind: 'surf', real: true }), off = { on: false, x: 0, y: 0 }, I = { intent: C.intent, update: (dt, c) => C.step(dt, [off, off], { ...c, kind: 'surf', wave: { dir: q.dir, speed: q.crest, open: q.dir }, asks: 'turn' }) };
+  while (g.state === 'ride' && g.ride.tow && g.t < q.release + 4) { g.advance(1 / 60, I, 0); if (g.ride.tow) { most = Math.max(most, Math.abs(g.ride.tow.dir)); late = g.t - q.release; } }
+  assert.ok(late > 2.5, `he let go ${late} s after the usual moment`); assert.ok(most > 0.8 && most < 65 * Math.PI / 180, `${most * 180 / Math.PI}`); });

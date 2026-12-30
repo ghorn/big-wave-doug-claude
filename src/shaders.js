@@ -210,7 +210,7 @@ void main(){
   if(c>CAVE){float run=uB2.z>0.?1.-ss(.45*post,.45*post+.14+.12*rg,dist/L):1.; // where the lip lands high on the face the white runs down from there, it is not at the foot at once
    body=max(body,run*ss(-.04,.16,mix(post,pb,.3))*(1.-ss(3.,5.5,post))*max(ss(.004,.03+.05*rg,pos.y/L),ss(.02,.06+.03*rg,(pos.y-cyy)/L)*(1.-ss(.3,.45+.3*rg,dist/L)))*ss(-.05*L,.03*L,dist)*.9);film=run*.78*max(ss(-.06,.6,pb),min(1.,uBw.z)*ss(-.05,.08,post)*(1.-ss(far-.12,far+.10*rg,dist/L)))*exp(-pow(max(0.,dist)/(L*(.55+.10*min(post,4.))*rg),2.))*reefOn*(1.-ss(5.,11.,post));} // thrown water is white, also down in the trough where the lip landed; a thin film runs out ahead of it
   if(c>TIP&&uB4.z<0.)body=max(body,ss(3.,6.,post)*ss(.04,.16+.22*rg,pos.y/max(top,.05))); // later on the whole front of what still stands, down to a ragged foot
-  if(c<=CREST)body=max(body,ss(.6-.55*uB2.z,2.0-1.1*uB2.z,pc)*exp(-pow(dC/(-.55),2.)*(1.+5.*uB2.z)));else if(c<=TIP)body=max(body,.92*ss(.9-.75*uB2.z,2.4-1.5*uB2.z,pc+.6*uB2.z*(R.rag-.9))); // uB2.z: how much sooner a wave that spills is white from the crest down
+  if(c<=CREST)body=max(body,ss(.6-.55*uB2.z,2.0-1.1*uB2.z,pc)*exp(-pow(dC/(-.55*(uB2.z>0.?mix(1.,mix(.5,2.7,ss(.15,.88,.62*vn2(vec2(z*1.7/L+v.y*7.,.12*tq))+.38*vn2(vec2(z*1.7*3.1/L-v.y*5.,.25*tq+9.)))),ss(.3,2.,pc)):1.)),2.)*(1.+5.*uB2.z)));else if(c<=TIP)body=max(body,.92*ss(.9-.75*uB2.z,2.4-1.5*uB2.z,pc+.6*uB2.z*(R.rag-.9))); // uB2.z: how much sooner a wave that spills is white from the crest down. Behind its crest that white ends now near, now far, in tongues that change over seconds: at one distance everywhere it was a bar with a ruled edge from above
   body*=reefOn*max(R.white,shore);
  }
  float piece=uPieces>0.?R.m:0.;

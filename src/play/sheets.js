@@ -23,7 +23,7 @@ const open = new Map(); // the folds that are open: their element, and how to cl
 export function fold(host, page, tell = s => s) {
   const inside = el('div'), button = el('button', { type: 'button', className: 'line', onclick: () => F.toggle() }, el('span', {}, tell(page.label))), box = el('div', { className: 'fold' }, button, inside); button.setAttribute('aria-expanded', 'false'); (typeof host === 'string' ? document.getElementById(host) : host).append(box);
   const F = { button, box, get isOpen() { return open.has(box); },
-    open() { if (F.isOpen) return; open.set(box, F.close); button.setAttribute('aria-expanded', 'true'); page.build(inside); requestAnimationFrame(() => { if (F.isOpen) button.scrollIntoView({ block: 'nearest' }); }); },
+    open() { if (F.isOpen) return; open.set(box, F.close); button.setAttribute('aria-expanded', 'true'); page.build(inside); requestAnimationFrame(() => { if (!F.isOpen) return; let s = box.parentElement; while (s && !/auto|scroll/.test(getComputedStyle(s).overflowY)) s = s.parentElement; box.scrollIntoView({ block: s && box.offsetHeight > s.clientHeight - 40 ? 'start' : 'nearest', behavior: 'smooth' }); }); /* all of it, or as much as there is room for */ },
     close() { if (!open.delete(box)) return; button.setAttribute('aria-expanded', 'false'); page.done?.(); inside.replaceChildren(); }, toggle() { if (F.isOpen) F.close(); else F.open(); } };
   return F;
 }

@@ -1,7 +1,7 @@
 // Fries that leave the cone: a few when it is thrown about, in a hard turn or a landing, and most of them when he comes off. They fly, slowed by the air, and float where the water carries them until it has them. One draw for all, at most MOST of them; nothing at all while none is loose or he is far away.
 //   const S = createSpill(gl);  S.step(t, { field, hips, rim, axis, wind, loose, eye })  once a picture;  S.draw(view);  S.dispose()
 // wind: the air past him; rim, axis: the middle of the cone's rim and the way it opens, in the world; loose: he is off his board; field: layers(x, z, t) tells the water. fill: how much is left in the cone, 1 to 0. S.out(p, axis, v): one more from there, v its speed in the world; S.gale: a gust on top of the wind, m/s; S.list: those that are out, any may be taken away. They look and do nothing else: nobody is pushed by a fry.
-import { add, sub, scale, dot, cross, norm } from '../math.js'; import { AIR, setAir } from './air.js'; import { clamp, ss, facing, compileLater, paintCode } from './body.js';
+import { add, sub, scale, dot, cross, norm } from '../math.js'; import { AIR, WATER, setAir } from './air.js'; import { clamp, ss, facing, compileLater, paintCode } from './body.js';
 export const MOST = 40, BURST = 28, FEW = 12; // at once; in a fall; at once while he rides
 const G = 9.81, FALLS = 8.5, FLOATS = 13, GOES = 1.6, SEEN = 120, SMALL = 1.2; // m/s2; m/s, how fast one falls in still air (5 g, 9 mm thick); s on the water; s in which the water takes it; m, farther off there are none; px, shorter ones are not drawn
 const HOLDS = { side: 8, up: 2.5, all: 24 }; // m/s2: what the cone can be thrown sideways, along itself, and in all, before the first one leaves
@@ -48,8 +48,10 @@ export function createSpill(gl) {
 // A stick from -1 to 1 along y, 1 thick to either side: place and normal of 36 corners
 const box = () => { const o = []; for (let k = 0; k < 3; k++) for (const s of [1, -1]) { const n = [0, 0, 0], u = [0, 0, 0], v = [0, 0, 0]; n[k] = s; u[(k + 1) % 3] = 1; v[(k + 2) % 3] = s; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) o.push(...[0, 1, 2].map(i => n[i] + a * u[i] + b * v[i]), ...n); } return new Float32Array(o); };
 const VS = `#version 300 es
-layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aAt;layout(location=3) in vec4 aQ;uniform mat4 uVP;out vec3 vP,vN,vR;vec3 rot(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
-void main(){float w=.0050;vec3 r=aP*vec3(w,aAt.w,w);vR=r*1000.+float(gl_InstanceID)*37.;vP=aAt.xyz+rot(aQ,r);vN=rot(aQ,aN);gl_Position=uVP*vec4(vP,1.);}`;
+precision highp float;layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aAt;layout(location=3) in vec4 aQ;uniform mat4 uVP;uniform vec3 uEye;out vec3 vP,vN,vR;
+${WATER}
+vec3 rot(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+void main(){float w=.0050;vec3 r=aP*vec3(w,aAt.w,w);vR=r*1000.+float(gl_InstanceID)*37.;vP=aAt.xyz+rot(aQ,r);vN=rot(aQ,aN);gl_Position=seen(uVP,vP,uEye,0.);}`;
 const FS = `#version 300 es
 precision highp float;in vec3 vP,vN,vR;uniform vec3 uEye,uSun,uSunCol,uSky,uGround;uniform float uExp;out vec4 o;
 float h3(vec3 p){return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.5);}

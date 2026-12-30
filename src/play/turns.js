@@ -3,7 +3,6 @@
 //   const line = new Line();  line.keep(t0, from);        a new start at t0. from: he goes on from the middle of the same ride, what was before it stays
 //   line.push(t, p, nose, { up, foam, gap });             each frame he rides. p: the board. nose: which way it points, [x, y, z], +x to the shore. up: how high on the face, 0 trough, 1 crest, NaN where there is none. foam: how broken the water under him, 0 to 1. gap: m from the board to the water
 //   line.points(from)                                     what was written down since from, all of it without
-//   new Just().step(t, line, { dir })                     each frame: the named turn he has just come out of, or null
 //   const felt = new Felt();  felt.push(t, v)          each frame he rides, v: how fast his middle goes, m/s. felt.g: the most since felt.take(), which gives it and begins anew. For the line: push(..., { felt })
 //   const ride = readMoves(line.points(), { dir, wind }); dir: 1 or -1, the way the wave runs along z, 0 on open water. wind: [x, z], the way the air goes, for a wing only
 //   ride = { moves, turns, high, climb, hardest, widest, felt } moves: in order, each { name, from, at, to, t, by, g, radius, speed, low, top, rise }, a floater { name: 'Floater', from, at, to, t, secs, far }. from, at, to: s since the line began; at: its hardest moment; t: the same on the clock of the sea
@@ -31,13 +30,6 @@ export class Line {
   due(t) { return this.n < this.room && !(this.n && t - this.t0 - this.d[(this.n - 1) * K] < this.every); } // is the next point wanted yet? What has to be asked of the sea for it need not be asked before
   push(t, p, nose, { up = NaN, foam = 0, gap = 0, felt = NaN } = {}) { const s = t - this.t0, d = this.d, o = this.n * K; if (!(s >= 0) || this.n === this.room || this.n && s - d[o - K] < this.every) return false; d[o] = s; d[o + 1] = p[0]; d[o + 2] = p[1]; d[o + 3] = p[2]; d[o + 4] = Math.atan2(nose[2], nose[0]); d[o + 5] = up; d[o + 6] = foam; d[o + 7] = gap; d[o + 8] = felt; this.n++; return true; }
   points(from = -Infinity) { const out = [], d = this.d, t0 = this.t0; let a = this.n; while (a && t0 + d[(a - 1) * K] >= from) a--; for (let i = a; i < this.n; i++) { const o = i * K; out.push({ t: t0 + d[o], s: d[o], x: d[o + 1], y: d[o + 2], z: d[o + 3], a: d[o + 4], up: d[o + 5], foam: d[o + 6], gap: d[o + 7], felt: d[o + 8] }); } return out; }
-}
-
-// The turn he has just come out of, by its name, while he still rides: { name, ... } once for each, or null. A plain 'Turn' has no name to tell. Looked for four times a second, in the last few seconds only
-export class Just {
-  constructor(over = 6, every = 0.25) { this.over = over; this.every = every; this.at = NaN; this.last = -Infinity; }
-  step(t, line, o) { if (t < this.at || !(this.last <= t)) this.last = -Infinity; else if (t - this.at < this.every) return null; this.at = t; const P = line.points(t - this.over), whole = P.length && P[0].s < 0.1; if (P.length < 5) return null;
-    const m = readMoves(P, o).moves.filter(m => m.name !== 'Turn' && (whole || m.from > 0.3) /* one that began before what is read may be only its end */ && P[0].t + m.from > this.last).pop(); if (!m) return null; this.last = P[0].t + m.to; return m; }
 }
 
 export function readMoves(P, { dir = 0, wind = null } = {}) {

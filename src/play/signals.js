@@ -50,7 +50,7 @@ export const HELPS = [
 // On the rope behind the ski, helped, the thumb asks for a place and for no lean (ropeline.js); the lean that takes him there goes through the same limits
 export const HELPSR = [{ id: 'r.place', name: 'To his place beside the ski', why: v => `the thumb wants him ${n0(v('place.in'))}° beside the ski, he is at ${n0(v('place.got'))}°` }, ...HELPS];
 // Behind the wakeboard boat too (pocket.js), and with no thumb he has a place there, at the foot of the face
-export const HELPSB = [{ id: 'r.place', name: 'To his place behind the boat', why: v => `he makes for ${n1(v('place.in'))} m out from the line of the boat, he is at ${n1(v('place.got'))} m` }, ...HELPS];
+export const HELPSB = [{ id: 'r.place', name: 'To his place behind the boat', why: v => `he makes for about ${n1(v('place.in'))} m out from the line of the boat, he is at ${n1(v('place.got'))} m` }, ...HELPS];
 export const HELPSC = [
   { id: 'c.flat', name: 'From square to the water', why: () => 'the thumb counts from there, not from upright' },
   { id: 'c.line', name: 'Keeps his line', why: v => Math.abs(v('thumb.in')) > 0.05 ? 'a small thumb moves the line' : `no thumb is down; the line is ${n0(v('nose.ask'))}°` },

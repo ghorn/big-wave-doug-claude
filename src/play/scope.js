@@ -31,7 +31,7 @@ export class Scope {
   placed(game, R, I, before) {
     const w = R.tow, F = game.field, was = this.v(before, 'rope'), kept = to => to === to ? to : this.v(before, 'place.in') /* he asks for all he may: what was before */; if (R.kind !== 'surf' || !(I.assist.B >= 0.5) || I.line === null || I.look !== null || !w?.rides && !(F.table && (R.mode === 'stand' || w))) return was === 1 ? { on: 0.5, to: NaN, off: NaN, turns: 0 } : null;
     const h = w?.rides ? Math.atan2(w.v[2], w.v[0]) : F.run.heading, c = Math.cos(h), s = Math.sin(h), a = R.headingNow() - h;
-    if (!w?.rides) { const q = F.side, e = F.inBoat(R.X[0], R.X[2], game.t, [0, 0])[1], ve = q * (c * R.V[2] - s * R.V[0]); return { on: 2, to: kept(meantBehind({ e, ve, heading: q * Math.atan2(Math.sin(a), Math.cos(a)), bank: q * (R.info.bank || 0) }, I.line, q, pocketOf(R.gear.board, F.load))), off: e, turns: 0 }; }
+    if (!w?.rides) { const q = F.side, e = F.inBoat(R.X[0], R.X[2], game.t, [0, 0])[1], ve = q * (c * R.V[2] - s * R.V[0]); return { on: 2, to: kept(meantBehind({ e, ve, heading: q * Math.atan2(Math.sin(a), Math.cos(a)), bank: q * (R.info.bank || 0) }, I.line, q, pocketOf(R.gear.board, F.load, game.choice?.body))), off: e, turns: 0 }; }
     const x = R.Xr[0] - w.at[0], z = R.Xr[2] - w.at[2], off = Math.atan2(c * z - s * x, -(c * x + s * z)), now = (c * (R.Vr[2] - w.v[2]) - s * (R.Vr[0] - w.v[0])) / (Math.hypot(x, z) || 1), old = this.v(before, 'rope.turns'), turns = was === 1 ? now - (now - old) / EACH : now, D = 180 / Math.PI; // he was asked before this step, and that is where he was then
     return { on: 1, to: kept(D * meantBy({ off: off - now * STEP, turns, heading: a }, I.line)), off: D * off, turns: now };
   }

@@ -59,7 +59,7 @@ export function oceanFor(field, { turbulence = true } = {}) {
       const h = Math.max(0.3, y + depth - field.bottom(x, z)), peak = LOUD * Math.sqrt(G * h), in_ = depth > 0.3 ? roller(depth, y + depth) * smooth(0.3, 0.7, q / peak) * smooth(0.3, 0.6, depth) : 0; if (in_ > 0) { o.u += (us - o.u) * in_; o.w += (ws - o.w) * in_; } o.air = foam(q, depth, h); if (tear && o.free && w.turbulence > 0.05) { const top = y + depth; let b = null; for (const s of field.layers(x, z, t)) if (s.up && (!b || Math.abs(s.y - top) < Math.abs(b.y - top))) b = s; if (b) o.air = Math.max(o.air, put(b, depth, x, z, o)); } if (past) { q = Math.max(q, past.q); o.air = Math.max(o.air, FOAM * past.air * Math.exp(-depth / (PLUME * Math.max(1, h)))); } o.rough = q; if (turbulence) stir(o, x, y, z, t, q, depth, h, us, ws, !!o.body && !o.mild /* the small one is never thrown about like that */); return o;
     },
     bed: (x, z) => field.bottom(x, z),
-    height(x, z, t) { let y = -Infinity; for (const s of field.layers(x, z, t)) y = Math.max(y, s.y); return y; }, get kept() { return !!field.table; }, get size() { return field.stands ?? (field.def?.scale || 10) * (field.s?.size || 1); }, // for the rider's eyes
+    height(x, z, t) { let y = -Infinity; for (const s of field.layers(x, z, t)) y = Math.max(y, s.y); return y; }, get kept() { return !!field.table; }, get steep() { return /^(Nazar|Waimea)/.test(field.def?.name || ''); } /* for Calm, mind.js */, get size() { return field.stands ?? (field.def?.scale || 10) * (field.s?.size || 1); }, // for the rider's eyes
   };
 }
 export const airFor = wind => (x, y, z, t, o) => wind(x, y, z, t, o);

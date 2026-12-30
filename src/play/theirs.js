@@ -1,43 +1,45 @@
 // What a rider has of his own and never goes without: an iron pan with a fried egg in it, a strip of cloth round the wrist, a paper umbrella in a glass. Made here from a few triangles each. It only looks: nothing here weighs anything or pushes anybody.
 //   export const keep = gl => createPan(gl);   in a rider's file; the figure then calls K.ask() before his limbs are worked out, K.set() after it and K.draw() with him (body.js), the gear K.out() once a picture (gear.js): for what he feels, and for what he let go of
-import { add, sub, scale, dot, cross, norm } from '../math.js'; import { Mesh } from '../life/figures.js'; import { BI, qrot, qmul, qaxis, slerp, facing, ss, clamp, compileLater, paintCode } from './body.js'; import { AIR, setAir } from './air.js'; import { free, moves, place } from './keep.js'; import { under } from './spill.js';
+import { add, sub, scale, dot, cross, norm } from '../math.js'; import { Mesh } from '../life/figures.js'; import { BI, qrot, qmul, qaxis, slerp, facing, ss, clamp, compileLater, paintCode } from './body.js'; import { AIR, WATER, setAir } from './air.js'; import { free, moves, place } from './keep.js'; import { under } from './spill.js';
 const len = v => Math.hypot(...v), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), UP = [0, 1, 0], level = v => { const l = Math.hypot(v[0], v[2]); return l > 1e-3 ? [v[0] / l, 0, v[2] / l] : [1, 0, 0]; }, flip = p => [p[0], p[1], -p[2]];
 export const plain = { glow: 0, bite: [0, 0], heap: () => [0, 0, 0, 0] }; // what the figure asks of anybody who has something (keep.js)
 // ---------- the pan. Of it: x from the handle to the far rim, y up, 0 the middle of its floor.
 export const PAN = { floor: 0.108, wide: 0.138, deep: 0.042, grip: -0.235, high: 0.052, egg: 0.056 }; // m: radius of the floor and of the rim, height of the rim, where he holds the handle and how high that is, radius of the egg
 export const GREASE = { stick: 0.12, slide: 0.05, bowl: 36 }; // friction of an egg at rest and sliding on hot fat [A, by eye]; 1/s2: how the floor, a little hollow, brings it back to the middle
-const WORN = { b: 'waist', p: [-0.190, 1.13, 0], up: [-1, 0, 0], x: [0, 1, 0] }; // where he puts it when he needs his hands: flat on his back, the handle down behind his belt
+const WORN = { b: 'waist', p: [-0.225, 1.13, 0], up: [-1, 0, 0], x: [0, 1, 0] }; // where he puts it to swim: flat on his back, on top of the vest, the handle down behind his belt. Lying and kneeling he keeps it in his hand: it is a good paddle
 const FLOATS = 14, GONE = 2; // s an egg swims; s in which it goes under
 export const ring = (r, y, n = 28, f = () => 1) => Array.from({ length: n }, (_, i) => { const a = i / n * 2 * Math.PI, q = r * f(a); return [q * Math.cos(a), y, q * Math.sin(a)]; });
 const IRON = [46, 44, 45], WHITE = [250, 247, 238], YOLK = [246, 168, 26];
 const pan = () => { const m = new Mesh(), { floor: f, wide: w, deep: d } = PAN; m.loft([ring(f, -0.005), ring(f + 0.004, -0.004), ring(w, d - 0.003), ring(w + 0.001, d), ring(w - 0.005, d), ring(f + 0.001, 0.003), ring(f - 0.012, 0)], IRON); m.tube([[-w + 0.004, d - 0.010, 0], [-w - 0.030, d - 0.002, 0], [-0.205, PAN.high, 0], [-0.280, PAN.high + 0.004, 0], [-0.292, PAN.high + 0.004, 0]], [[0.006, 0.014], [0.006, 0.011], [0.008, 0.012], [0.009, 0.014], [0.006, 0.010]], IRON, 0, 0, 9); return m; };
 const egg = () => { const m = new Mesh(), f = a => 1 + 0.10 * Math.sin(2 * a + 0.6) + 0.07 * Math.sin(3 * a + 2) + 0.04 * Math.sin(5 * a), e = PAN.egg; m.loft([ring(e * 0.96, 0.001, 28, f), ring(e, 0.003, 28, f), ring(e * 0.93, 0.0065, 28, f), ring(e * 0.55, 0.0085, 28, f), ring(0.004, 0.010, 28, f)], WHITE); m.loft([0, 0.35, 0.7, 1, 1.3, 1.5].map(a => ring(0.0225 * Math.cos(a), 0.006 + 0.0155 * Math.sin(a), 16)).map(r => r.map(([x, y, z]) => [x + 0.006, y, z - 0.004])), YOLK); return m; };
+const across = (v, x) => norm(sub(v, scale(x, dot(v, x)))); // v, made square to x
 export function createPan(gl) {
-  const O = { S: 'R' }, W = things(gl, { pan, egg }), E = { is: 'in', x: 0, z: 0, vx: 0, vz: 0, p: [0, 0, 0], v: [0, 0, 0], q: [0, 0, 0, 1], s: [0, 0, 0], wet: -1, since: 0 }; let mode0 = '', since = 9, U = null, t0 = NaN, was = null, v = [0, 0, 0], a = [0, 0, 0], off = true, first = true, size = 1;
+  const O = { S: 'R' }, W = things(gl, { pan, egg }), E = { is: 'in', x: 0, z: 0, vx: 0, vz: 0, p: [0, 0, 0], v: [0, 0, 0], q: [0, 0, 0, 1], s: [0, 0, 0], wet: -1, since: 0 }; let mode0 = '', since = 9, U = null, t0 = NaN, was = null, v = [0, 0, 0], a = [0, 0, 0], off = true, first = true, size = 1, lies = false, lost = null, grown = 1;
   const K = {
     ...plain, egg: E, p: null, q: null, wide: PAN.wide, // p, q: the middle of its floor and how it is turned, in the world; for whoever must not run into it
     ask(fig, pose, A, dt, on, far) {
-      const m = pose.mode || 'stand', limp = m === 'fallen' || m === 'swim', want = free(pose) ? 0 : 1, l = A.R, held = !!l.grip; since = on ? m === mode0 ? since + dt : 0 : 9; mode0 = m; if (!on) { U = null; E.is = limp ? 'gone' : 'in'; E.x = E.z = E.vx = E.vz = 0; }
+      const m = pose.mode || 'stand', limp = m === 'fallen' || m === 'swim', want = m === 'swim' || m === 'lounge' ? 1 : 0, l = A.R, held = !!l.grip; since = on ? m === mode0 ? since + dt : 0 : 9; lies = (m === 'prone' || m === 'kneel') && !pose.bar; if (!on || m === 'stand' && mode0 !== 'stand' && E.is !== 'in') { if (!on) { U = null; lost = null; } else if (E.is !== 'gone') lost = { ...E }; grown = on ? 0 : 1; E.is = limp ? 'gone' : 'in'; E.x = E.z = E.vx = E.vz = 0; } /* he stands: there is a new one, and nobody says a word */ grown = Math.min(1, grown + dt / 0.3); mode0 = m;
       moves(O, want, held, on, dt, since); const g = ss(0, 1, O.g), sh = fig.solved && l.hand && !held ? far(fig.solved.joints.R.shoulder) : null, C = v => qrot(A.chest, v);
       if (sh && m !== 'fallen' && !O.at) { const at = add(sh, C([0.36, -0.27, 0.10])), k = 0.62 * (1 - g) * (m === 'stand' || m === 'tow' ? 1 : 0); l.hand = mix(l.hand, at, k); l.palm = norm(mix(l.palm, C([0.1, 0.75, -0.66]), 0.85 * (1 - g))); l.elbow = norm(mix(l.elbow, C([-0.35, -0.85, 0.40]), k)); l.curl = Math.max(l.curl || 0, 0.9 * (1 - g)); }
+      if (sh && lies && !O.at) { l.curl = Math.max(l.curl || 0, 0.9 * (1 - g)); if (m === 'kneel') l.hand = add(l.hand, scale(qrot(pose.q || [0, 0, 0, 1], UP), 0.060 * size)); } // his fist round the handle; getting up he leans on it
       if (sh && g > 0) { const to = far(place(fig, fig.solved, WORN.b, add(WORN.p, [0, PAN.grip, 0]))), d = sub(to, sh); l.hand = mix(l.hand, add(sh, scale(d, Math.max(0.2, len(d) - 0.06) / len(d))), g); }
       if (limp && !pose.deep && E.since < 5 && (E.is === 'air' || E.is === 'wet') && fig.solved) { const d = sub(E.p, fig.solved.head), n = len(d); if (n > 0.2 && n < 14) { A.gaze = norm(mix(A.gaze, scale(d, 1 / n), 0.85)); A.look = null; } } // not after his board
     },
     set(fig, pose, s) {
       size = (fig.rig.by || [])[BI.handR] || 1; const q = s.q[BI.handR], G = s.joints.R.grip, bar = !!pose.bar || pose.mode === 'tow' && !!pose.hands, limp = pose.mode === 'fallen', F = add(scale(qrot(q, fig.rig.dir), 0.8), scale(qrot(q, fig.rig.stem), 0.6)), body = qrot(pose.q || [0, 0, 0, 1], UP);
-      const X = bar ? level(sub(G, s.joints.L.grip)) : limp ? norm(F) : level(F), u = limp ? norm(add(cross(cross(X, UP), X), scale(X, 0.01))) : norm(add(UP, scale(body, 0.18))); U = U && !limp ? norm(mix(U, u, 0.5)) : u; // held level, whatever the board under him does
+      const ahead = level(qrot(pose.q || [0, 0, 0, 1], [1, 0, 0])), up = pose.mode === 'kneel', deep = lies && !up ? ss(0.03, -0.12, dot(sub(G, s.hips), body) + 0.13) : 0; /* how far the hand is below the deck */ const X = bar ? level(sub(G, s.joints.L.grip)) : lies ? norm(add(up ? across(F, body) : mix(level(F), norm(F), deep), add(scale(UP, 0.16 * (1 - deep)), scale(cross(ahead, UP), (up ? 0.6 : 0.30) + 3.4 * deep * (1 - deep)))) /* and outward, round the rail */) : limp ? norm(F) : level(F), u = lies ? across(mix(body, add(scale(ahead, 0.9), scale(UP, 0.25)), deep), X) /* over the water its inside looks up, in it ahead, so that its bottom pushes */ : limp ? norm(add(cross(cross(X, UP), X), scale(X, 0.01))) : norm(add(UP, scale(body, 0.18))); U = U && !limp ? norm(mix(U, u, lies ? 0.3 : 0.5)) : u; // held level, whatever the board under him does
       let Q = facing(X, U), p = add(G, qrot(Q, [-PAN.grip * size, (bar ? 0.030 : 0) - PAN.high * size, 0])); const w = ss(0, 1, O.k); if (w > 0) { const B = s.q[BI[WORN.b]]; Q = slerp(Q, qmul(B, facing(WORN.x, WORN.up)), w); p = mix(p, place(fig, s, WORN.b, WORN.p), w); } K.p = p; K.q = Q;
     },
     // Once a picture: what the egg feels, and where it is when it is out
     out(t, { field, hips, wind = [0, 0, 0], loose, eye, dry, view }) {
-      const dt = t - t0; if (dt !== 0) { const cut = !(dt > 0 && dt < 0.25); t0 = t; if (cut) { was = null; if (E.is === 'air' || E.is === 'wet') E.is = 'gone'; }
+      const dt = t - t0; if (dt !== 0) { const cut = !(dt > 0 && dt < 0.25); t0 = t; if (cut) { was = null; lost = null; if (E.is === 'air' || E.is === 'wet') E.is = 'gone'; }
         if (was && !cut) { const u = scale(sub(hips, was), 1 / dt); if (first) { v = u; first = false; } if (len(sub(u, v)) > 14) { was = null; a = [0, 0, 0]; } else { const k = 1 - Math.exp(-dt / 0.07), n = mix(v, u, k); a = mix(a, scale(sub(n, v), 1 / dt), k); v = n; } } else { a = [0, 0, 0]; first = true; }
-        if (E.is === 'in' && K.q && was) { if (loose && !off) { E.is = 'air'; E.wet = -1; E.since = 0; E.w = null; E.p = K.egg3(); E.v = add(v, add(scale(level(qrot(K.q, [1, 0, 0])), 1.3), [0, 2.4, 0])); /* away from him */ E.q = [...K.q]; E.s = [4.2, 1.1, -3.4]; } else slide(E, K.q, a, dt); }
-        off = !!loose || !was; was = [...hips]; if (E.is === 'air' || E.is === 'wet') swims(E, field, t, dt, wind); }
-      if (E.is === 'air' || E.is === 'wet') if (dry && len(sub(eye, E.p)) < 90) W.draw(view, [{ kind: 'egg', p: E.p, q: E.q, size }]);
+        if (E.is === 'in' && K.q && was) { if (loose && !off) { E.is = 'air'; E.wet = -1; E.since = 0; E.w = null; E.p = K.egg3(); E.v = add(v, add(scale(level(qrot(K.q, [1, 0, 0])), 1.3), [0, 2.4, 0])); /* away from him */ E.q = [...K.q]; E.s = [4.2, 1.1, -3.4]; } else { slide(E, K.q, a, dt); if (lies) { const w = under(field, K.p, t), u = qrot(K.q, UP); if (w && K.p[1] < w.y + 0.02 || u[1] < 0.45) { E.is = 'air'; E.wet = -1; E.since = 0; E.w = null; E.p = K.egg3(); E.v = add(v, scale(u, 0.4)); E.q = [...K.q]; E.s = [0.6, 0.4, -0.5]; } } } } // off it slides, at the first stroke
+        off = !!loose || !was; was = [...hips]; if (E.is === 'air' || E.is === 'wet') swims(E, field, t, dt, wind); if (lost) { swims(lost, field, t, dt, wind); if (lost.is === 'gone') lost = null; } }
+      for (const e of lost ? [E, lost] : [E]) if ((e.is === 'air' || e.is === 'wet') && dry && len(sub(eye, e.p)) < 90) W.draw(view, [{ kind: 'egg', p: e.p, q: e.q, size }]);
     },
     egg3: () => add(K.p, qrot(K.q, [E.x * size, 0.001, E.z * size])),
-    draw(view) { if (!K.p || len(sub(view.eye, K.p)) > 90) return; const L = [{ kind: 'pan', p: K.p, q: K.q, size }]; if (E.is === 'in') L.push({ kind: 'egg', p: K.egg3(), q: K.q, size }); W.draw(view, L); },
+    draw(view) { if (!K.p || len(sub(view.eye, K.p)) > 90) return; const L = [{ kind: 'pan', p: K.p, q: K.q, size }]; if (E.is === 'in') L.push({ kind: 'egg', p: K.egg3(), q: K.q, size: size * (0.05 + 0.95 * ss(0, 1, grown)) }); W.draw(view, L); },
     dispose() { W.dispose(); }
   };
   return K;
@@ -102,7 +104,8 @@ export function createUmbrella(gl, { at, up }) { // at, up: where it stands in t
 }
 // ---------- one small program for all of them, made while he is already there
 const VS = `#version 300 es
-precision highp float;layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aC;uniform mat4 uVP;uniform vec3 uAt,uDir;uniform vec4 uQ,uHow;out vec3 vN,vP,vC;
+precision highp float;layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aC;uniform mat4 uVP;uniform vec3 uAt,uDir,uEye;uniform vec4 uQ,uHow;out vec3 vN,vP,vC;
+${WATER}
 vec3 turn(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 // uHow: size, and of the band its radius; how far the paper is folded, 1 to -.9; how much the strip waves; where its waves are
 vec3 way(float u,float L,float s,vec3 W){float a=uHow.z*smoothstep(0.,.16,u)*.055,k=uHow.w*(1.+.13*s)-u*24.;return uAt+uDir*u*(1.-.10*uHow.z)+W*a*(sin(k)+.45*sin(2.*k+1.+s))+vec3(0.,-.05*(1.-uHow.z*.7)*u*u*4.*step(uDir.y,.2),0.);}
@@ -110,7 +113,7 @@ void main(){int part=int(aC.a*255.+.5)/16;vec3 p=aP,n=aN;vC=pow(aC.rgb,vec3(2.2)
  if(part==2){vec3 W=normalize(cross(uDir,vec3(0,1,0))+vec3(1e-3,0,2e-3)),S=normalize(cross(W,uDir));vec3 c=way(p.x,.4,p.z,W),d=normalize(way(p.x+.004,.4,p.z,W)-c);float w=.25*sin(uHow.w*.7-p.x*9.+p.z*2.);vec3 E=normalize(S+W*w);vP=c+E*p.y;vN=normalize(cross(d,E));}
  else if(part==3){float a=p.x*uHow.y*6.2832+uHow.w;vec3 d=normalize(uDir),W=normalize(cross(d,vec3(0,1,0))+vec3(1e-3,0,2e-3)),S=cross(W,d),r=W*cos(a)+S*sin(a);float sw=.022*uHow.z*p.x*sin(uHow.w*.6-p.x*7.);vP=uAt+uHow.x*(d*(p.x*length(uDir)+p.y)+r*p.z*(1.-.35*p.x)+W*sw);vN=r*n.z+d*.25*n.y;} // a spiral of peel: x how far along it, y across it, z from the middle; uDir: which way it hangs and how long it is; uHow.y: how often it goes round
  else{if(part==1){float H=${PAPER.high};p.y=H+(p.y-H)*uHow.y;n=normalize(vec3(n.x*uHow.y,n.y,n.z*uHow.y));}if(uHow.w<-.5){p.xz*=uHow.x;}else p*=uHow.x;vP=turn(uQ,p)+uAt;vN=turn(uQ,n);}
- gl_Position=uVP*vec4(vP,1.);}`;
+ gl_Position=seen(uVP,vP,uEye,0.);}`; // as he and his board are drawn, else he hides what is close before him
 const FS = `#version 300 es
 precision highp float;in vec3 vN,vP,vC;out vec4 o;uniform vec3 uEye,uSun,uSunCol,uSky,uGround;uniform float uExp;uniform vec2 uSkin;
 ${AIR}

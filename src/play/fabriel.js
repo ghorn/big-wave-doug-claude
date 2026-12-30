@@ -73,4 +73,4 @@ void look(int m,vec3 p,vec3 n,float px,bool front,inout Surf s){vec3 q=p-${HCG},
  else if(m==4){${irisPaint(FACE.F.eye, { inner: '#6e4120', outer: '#452510', rim: '#170b05' })}s.soft=1.1;}
  else {s.col=vec3(.84,.78,.68)*(1.-.10*ss(.42,.5,abs(fract(p.z/.0082)-.5)));s.rough=.22;s.ao=1.25*ss(.0275,.0150,z);s.soft=1.2;}
 }`;
-export const keep = gl => createOrange(gl, { mouth: h(0.094, -0.054, 0), collar: { b: 'chest', p: [0.088, 1.440, 0], up: [0.35, 0.94, 0] } });
+export const keep = gl => createOrange(gl, { mouth: h(0.094, -0.054, 0), teeth: { b: 'head', p: h(0.118, -0.050, 0), up: [-0.92, 0.39, 0] } /* where it goes when he needs both hands: he bites into it and keeps it there */ });

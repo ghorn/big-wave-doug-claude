@@ -5,11 +5,12 @@
 //   HELPS: every helper on the way from the thumb to the lean he goes for, in the order in which it acts: { id, name, of: c => rad it adds, why: v => words }
 //     thumb alone + all of them = the lean asked for, exactly; a test holds it to that
 //   c: { R the ride, I what the thumbs say, w what the rider had in his head at this step (rider.js, k.tap), was: v => the value one row before, dt }
+import { bites } from '../input/asks.js';
 import { uncurve, DEAD } from '../input/touch.js'; import { share, CARVE } from '../ride/rider.js'; import { LONG } from '../ride/reflex.js'; import { UX } from '../ride/limbs.js';
 export const G = 9.81, DEG = 180 / Math.PI; const mix = (a, b, f) => a + (b - a) * f, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sgn = v => Math.sign(v) || 0, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), has = v => typeof v === 'number' && Number.isFinite(v);
 // Where the thumb is, from what the pad made of it (bend and plain in touch.js, backwards): so a ride run again from its log shows the same as the live one
 const inverse = (p, a, b) => { const y = Math.min(1, Math.abs(p)); let u = y; for (let i = 0; i < 20; i++) u -= (a * u + b * u ** 3 - y) / (a + 3 * b * u * u); return y ? Math.sign(p) * (DEAD + u * (1 - DEAD)) : 0; };
-export const thumbOf = I => I.line === null || I.line === undefined ? uncurve(clamp(I.roll, -1, 1)) : I.asks === 'edge' ? uncurve(I.line) : I.asks === 'lean' ? inverse(I.line, 1, 0) : inverse(I.line, 0.6, 0.4);
+export const thumbOf = I => I.line === null || I.line === undefined ? uncurve(clamp(I.roll, -1, 1)) : I.asks !== 'lean' && bites(I.asks) ? uncurve(I.line) : I.asks === 'lean' ? inverse(I.line, 1, 0) : inverse(I.line, 0.6, 0.4);
 
 // The thumb's share, cut by one limit after the other. In the ride they act at once, as the smallest of them; one after the other the cut goes to the one that takes it, and the last sum is the same number
 function chain(w, I) {

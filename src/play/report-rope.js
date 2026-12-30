@@ -7,9 +7,9 @@ export function ropeDraw() {
   const X = 112, Y = 40, k = 18.5, at = p => { const a = ROPE.out * plain(curve(p)) /* p: on the pad, as in controls.js */; return [X + k * LONG * Math.sin(a), Y + k * LONG * Math.cos(a)]; }, [x0, y0] = at(0), [xh, yh] = at(.5), [x, y] = at(1), f = .19, a = ROPE.out, s = Math.sin(a), c = Math.cos(a), P = PULL * f;
   let o = `<rect width="340" height="262" rx="8" fill="${INK.deep}"/><rect x="${X - 7}" y="10" width="14" height="30" rx="6" fill="${INK.ref}"/>${text(X - 14, 28, 'ski', { size: 12, anchor: 'end' })}`;
   o += line(`M${X} ${Y}L${x0} ${y0}M${X} ${Y}L${xh} ${yh}`, INK.ref, 1, 'stroke-dasharray="3 4" opacity=".6"') + line(`M${X} ${Y}L${x} ${y}`, INK.ref, 1.6) + board(x0, y0) + board(xh, yh) + board(x, y, true);
-  o += arc(X, Y, 78, 180, 180 - FULL, INK.ask) + text(X + 26, Y + 98, `${Math.round(FULL)}°`, { size: 13, ink: INK.ask, bold: true, anchor: 'middle' });
+  o += arc(X, Y, 78, 180, 180 - FULL, INK.ask) + text(X + 16, Y + 98, `${Math.round(FULL)}°`, { size: 13, ink: INK.ask, bold: true, anchor: 'middle' });
   o += arrow(x, y, x - P * s, y - P * c, INK.less, { w: 3 }) + arrow(x, y, x + P * s, y, INK.got, { w: 3 }) + arrow(x, y, x, y + P * c, INK.ref, { w: 3 });
   o += text(x - 6, y - 62, `rope, ${PULL} N`, { size: 12, ink: INK.less, bold: true }) + text(x + 38, y - 5, 'rail and fins,', { size: 12, ink: INK.got, bold: true }) + text(x + 38, y + 11, `${Math.round(SIDE / 10) * 10} N out`, { size: 12, ink: INK.got }) + text(x + 9, y + 46, 'drag of the water', { size: 12 });
-  o += text(x0, y0 + 32, 'no thumb', { size: 11.5, ink: INK.in, anchor: 'middle' }) + text(xh, yh + 30, 'half', { size: 11.5, ink: INK.in, anchor: 'middle' }) + text(x + 10, y + 28, 'full thumb', { size: 11.5, ink: INK.in });
+  o += text(x0 + 8, y0 + 32, 'no thumb', { size: 11.5, ink: INK.in, anchor: 'end' }) + text(xh, yh + 34, 'half', { size: 11.5, ink: INK.in, anchor: 'middle' }) + text(x + 10, y + 28, 'full thumb', { size: 11.5, ink: INK.in });
   return svg(340, 262, o, `From above: the rope holds him behind the ski. With a full thumb it stands ${Math.round(FULL)} degrees off; the rail and the fins push out, the rope pulls in and ahead, the water drags back`);
 }

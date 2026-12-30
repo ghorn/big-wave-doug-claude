@@ -2,7 +2,7 @@
 // A scene is plain data (JSON), the ones of the game (scenes.data.js) and the ones a player keeps alike:
 //   { v: 1, key, name, say,                          key: only those of the game have one. say: one line on what to try; the words are for whoever writes the lessons
 //     place, size, wind,                             the place by its key, and the size and the wind as in the menu, null for those of the place
-//     kind, start, gear, body, stance, parts,        as Game.choice
+//     kind, start, gear, stance, parts,        as Game.choice
 //     plan, n, hands, at: [x, y, z],                 the start as the scout found it; steps of the ride up to the moment; the thumbs; where the board is then
 //     lesson,                                        true: only a lesson begins there, it does not stand on the sheet
 //     secs, goal: { what, least } }                  how long it goes on; what counts: round (degrees), g, secs or kept (share), as in loop.js, or no goal
@@ -33,10 +33,10 @@ export function logOf(s, fields, n = s.n) {
 const floats = r => { const s = atob(r.log), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); return new Float32Array(b.buffer); };
 export function keepScene(r, { n = r.steps, at, name = '', tol, secs = SECS, size = null, wind = null, ...more } = {}) {
   const c = r.choice, { film, ...plan } = r.plan;
-  return JSON.parse(JSON.stringify({ v: VERSION, name, ...more, place: r.place?.key, size, wind, kind: c.kind, start: c.start, gear: c.gear, body: c.body, stance: c.stance, parts: c.parts || undefined, plan, n, hands: handsOf(floats(r), r.fields, n, tol), at: [...at].map(v => +v.toFixed(2)), secs }));
+  return JSON.parse(JSON.stringify({ v: VERSION, name, ...more, place: r.place?.key, size, wind, kind: c.kind, start: c.start, gear: c.gear, stance: c.stance, parts: c.parts || undefined, plan, n, hands: handsOf(floats(r), r.fields, n, tol), at: [...at].map(v => +v.toFixed(2)), secs }));
 }
 // Anything can stand in a link or be left in the storage
-export const isScene = s => !!s && s.v === VERSION && [s.place, s.kind, s.start, s.gear, s.body].every(v => typeof v === 'string' && v.length < 40) && [s.size, s.wind].every(v => v === null || num(v)) && Number.isInteger(s.n) && s.n > 1 && s.n < 28800 && Array.isArray(s.at) && s.at.length === 3 && s.at.every(num) && !!s.plan && num(s.plan.t) && num(s.plan.release) && !!s.plan.start && ['x', 'y', 'z', 'heading', 'speed'].every(k => num(s.plan.start[k])) && !!s.hands && Object.values(s.hands).every(p => Array.isArray(p) && p.length > 1 && p.length % 2 === 0 && p[0] === 0 && p.every((v, i) => i % 2 ? v === null || num(v) : Number.isInteger(v) && v < s.n && (!i || v > p[i - 2])));
+export const isScene = s => !!s && s.v === VERSION && [s.place, s.kind, s.start, s.gear].every(v => typeof v === 'string' && v.length < 40) && [s.size, s.wind].every(v => v === null || num(v)) && Number.isInteger(s.n) && s.n > 1 && s.n < 28800 && Array.isArray(s.at) && s.at.length === 3 && s.at.every(num) && !!s.plan && num(s.plan.t) && num(s.plan.release) && !!s.plan.start && ['x', 'y', 'z', 'heading', 'speed'].every(k => num(s.plan.start[k])) && !!s.hands && Object.values(s.hands).every(p => Array.isArray(p) && p.length > 1 && p.length % 2 === 0 && p[0] === 0 && p.every((v, i) => i % 2 ? v === null || num(v) : Number.isInteger(v) && v < s.n && (!i || v > p[i - 2])));
 export const arrives = (s, p) => Math.hypot(p[0] - s.at[0], p[1] - s.at[1], p[2] - s.at[2]) < NEAR;
 const pipe = async (b, S) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(S)).arrayBuffer()), MOST = 2e5;
 export async function linkText(s) {

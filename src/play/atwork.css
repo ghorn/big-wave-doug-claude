@@ -4,7 +4,7 @@
 body.atwork.paused:not(.options):not(.picking):not(.practising)::before { background: none; } body.atwork #paused { background: none; } body.atwork #paused h2 { display: none; } /* what stands still is there to be read */
 body:is([data-state=home], .options, .picking, .practising) :is(#atwork, #atworkbar, #atworkmore) { display: none; }
 body.atwork { --sat: env(safe-area-inset-top, 0px); --sar: env(safe-area-inset-right, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); } /* for place.js */
-#atworkmore { position: fixed; z-index: 3; width: 92px; height: 54px; border: 0; border-radius: 12px; background: rgba(9, 24, 32, .74); color: #ffd479; padding: 0 4px; font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.25; white-space: pre-line; pointer-events: auto; } #atworkmore[hidden] { display: none; }
+#atworkmore { position: fixed; z-index: 3; border: 0; border-radius: 12px; background: none; padding: 0; pointer-events: auto; } /* it lies on the column, unseen: a tap on the plots shows the next ones */ #atworkmore[hidden] { display: none; }
 @media (max-width: 640px) { #atworkbar { flex-wrap: wrap; justify-content: center; } } /* all of them in sight, Off too */
 @media (orientation: portrait) and (max-width: 599px) { body.atwork :is(#hint, .hint-first) { top: max(var(--under, 0px), calc(var(--t) + 70px)) !important; } } /* the plots stay in the sky, a hint comes and goes: below them */
 body.atwork #lip { display: none; } /* how far the break is stands in the plots */

@@ -25,7 +25,7 @@ export const SCHEMES = {
   one: {
     name: 'One thumb', idea: 'Point your weight', kinds: ['surf', 'surffoil', 'lie'], thumbs: 1,
     teach: { surf: ['Slide left or right: he turns that way', 'Up: weight forward. Down: weight back'], surffoil: ['Slide left or right: he turns that way', 'Thumb {N}: he flies higher. Other way: lower', 'Quick strokes up and down: pump'], lie: ['Slide left or right: he turns that way', 'Slide down to brake with the legs'] },
-    learn: { lie: ['lean', 'brake'], surf: ['lean', 'fore'], surffoil: ['lean', 'height', 'stroke'] }, ends: { lie: [pad('Body', ['Nose', 'Brake'])], surf: [pad('Turn', K)], surffoil: [pad('Board', N)] },
+    learn: { lie: ['lean', 'brake'], surf: ['lean', 'fore'], surffoil: ['lean', 'height', 'stroke'] }, ends: { lie: [pad('Body', ['Nose', 'Brake'])], surf: [pad('', K)], surffoil: [pad('Board', N)] },
     map(b, o, m, c, dt, out) {
       if (c.kind === 'lie') { const down = Math.max(0, -b.y); out.roll = b.x; out.fore = b.y > 0 ? b.y : -0.4 * down; out.crouch = 0.35 + 0.65 * down; out.twist = 0.5 * b.x * (1 - down); return; } // braking: both legs down and his weight back. The inner leg helps him turn
       const s = slope(m, 'x', b.x, dt); out.roll = b.x; out.fore = b.y; out.crouch = c.kind === 'surf' ? 0.4 - 0.4 * (b.y - low(m, 'y', b.y, dt, 0.5)) /* a held thumb is weight alone, his legs find their own height; a quick stroke still stretches and folds them, that is pumping */ : 0.45 + 0.6 * b.y; out.twist = 0.6 * b.x + 0.15 * low(m, 's', clamp(s, -4, 4), dt, 0.06);

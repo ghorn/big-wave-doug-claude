@@ -105,20 +105,20 @@ export class Effects {
   }
   dispose(e) { const G = this.gl, gl = e.gl; if (!G) return; gl.deleteVertexArray(G.vao); gl.deleteBuffer(G.b); gl.deleteVertexArray(G.sheet); gl.deleteBuffer(G.sb); gl.deleteBuffer(G.si); gl.deleteVertexArray(G.land); gl.deleteBuffer(G.lb); for (const P of [G.Q, G.S, G.L]) if (P) gl.deleteProgram(P.p); this.gl = null; }
 }
-const TONE = `uniform vec3 uSunCol,uZen,uHor;uniform float uExp;out vec4 o;vec3 tone(vec3 c){c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}`;
+export const TONE = `uniform vec3 uSunCol,uZen,uHor;uniform float uExp;out vec4 o;vec3 tone(vec3 c){c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}`;
 const NEAR = `vec3 near(vec3 p,vec3 eye){vec3 e=eye-p;float d=length(e);return p+e/d*min(d*.35,.20+.02*d);}`; // brought nearer along the line of sight as all that lies on the water (marks.js): the drawn water is a net of flat pieces and would cover its foot
-const DROP_VS = `#version 300 es
+export const DROP_VS = `#version 300 es
 precision highp float;layout(location=0)in vec4 aP;layout(location=1)in vec3 aV;layout(location=2)in vec2 aA;uniform mat4 uVP;uniform vec2 uPx;uniform vec3 uSun,uEye;${NEAR}out vec3 vQ;out float vA,vW,vB;
 void main(){vB=pow(max(dot(normalize(aP.xyz-uEye),uSun),0.),6.);vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;vec3 n=near(aP.xyz,uEye);n+=normalize(uEye-n)*min(.9*max(aP.w-.08,0.),.25*length(uEye-n));vec4 p=uVP*vec4(n,1),q=uVP*vec4(aV,0);vec2 v=(q.xy-p.xy/max(p.w,.1)*q.w)/(vec2(uPx.x,1.)*uPx.y);float l=length(v),r=max(aP.w,.0011*p.w),far=aP.w/r,k=min(aA.y,1.),s=aA.y==1.?1.+min(.05*l/r,1.6):1.+(aA.y>1.5?.8:1.-k)*min(.009*l/r,6.); // a wide swarm is brought nearer by its own width, or the water cuts it off along a straight line | clear drops are drawn as long as they fly in a shutter's time, seen from the board
  v=l>.01?v/l:vec2(0,1);vQ=vec3(c,k);vW=aA.y;vA=aA.x*far*mix(1.,1./sqrt(s),1.-k)*(aA.y>1.5?smoothstep(.6,3.,p.w):aA.y==1.?smoothstep(1.,4.,p.w):1.);c=vec2(c.x*v.y+c.y*v.x*s,-c.x*v.x+c.y*v.y*s);p.xy+=c*r*vec2(uPx.x,1.)*uPx.y;gl_Position=p;}`;
-const DROP_FS = `#version 300 es
+export const DROP_FS = `#version 300 es
 precision highp float;in vec3 vQ;in float vA,vW,vB;${TONE}
 float swarm(vec2 p,float z,float n){vec2 i=floor(p),f=p-i;vec3 h=fract(sin(vec3(dot(i,vec2(12.99,78.23))+z*91.7,dot(i,vec2(39.35,11.14))+z*57.3,dot(i,vec2(73.16,52.24))+z*33.1))*vec3(437.58,221.45,951.13));float r=(.06+.26*h.z*h.z*h.z)*step(h.x*.6+h.y*.4,n),w=max(fwidth(p.x)+fwidth(p.y),.05);return smoothstep(r+w,r-w,length(f-.5-(h.xy-.5)*.5))*min(1.,r*r*11./(w*w*.7+.06));}
 float lump(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(dot(i,vec2(12.99,78.23)),dot(i+vec2(1,0),vec2(12.99,78.23)),dot(i+vec2(0,1),vec2(12.99,78.23)),dot(i+1.,vec2(12.99,78.23))))*437.58);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
 void main(){float r=dot(vQ.xy,vQ.xy);if(r>1.)discard;float a=vA*(1.-r)*mix(1.,1.-r,vQ.z);if(vW==1.)a*=smoothstep(.0,.35,1.-r)*smoothstep(.15,.85,lump(vQ.xy*2.3+vB+17.)*.6+lump(vQ.xy*5.1)*.4)*1.5;if(vW>1.5){float z=vW-2.;float n=vA*(1.15-r*1.1);vec2 p=vQ.xy*vec2(1.5,.62);a=min(1.,3.*vA)*min(1.,.8*swarm(p*6.1+z*7.,z,n)+swarm(p*11.3+z*13.,z+.37,n)+.9*swarm(p*21.+z*5.,z+.71,n)+.24*vA*(1.-r)*(1.-r));} // the older, the fewer: the small ones stay behind
 vec3 c=mix(uHor,uZen,.35)*.8+uSunCol*(.42+.2*vQ.y+1.1*vB);o=vec4(tone(c)*a,a);}`; // vB: against the sun drops and mist shine
 // The sheet: clear water a few millimetres thick, white where it leaves the rail and where it tears. It tears along its flight first, into strands, then across.
-const SHEET_VS = `#version 300 es
+export const SHEET_VS = `#version 300 es
 precision highp float;layout(location=0)in vec4 aP;layout(location=1)in vec4 aS;uniform mat4 uVP;uniform vec3 uEye,uSun,uO,uN,uX,uZ,uK;uniform vec2 uH;uniform float uShade;out vec3 vP;out vec4 vS;out float vF,vD;${NEAR}
 float over(vec3 p){vec3 d=p-uO;float a=clamp(dot(d,uX),-uH.x,uH.x),b=clamp(dot(d,uZ),-uH.y,uH.y);return dot(d,uN)-uK.x*a*a-uK.y*a*b-uK.z*b*b;} // over the water about him (sheet() in air.js)
 void main(){vec3 p=aP.xyz;vS=aS;vF=aP.w;vD=0.;if(uShade>0.){float u=max(over(p),0.)/max(dot(uSun,uN),.2);p-=uSun*u;p-=uN*over(p);vD=uShade*(1.-smoothstep(1.5,3.5,u))*(1.-smoothstep(1.,1.6,length(vec2(dot(p-uO,uX)/uH.x,dot(p-uO,uZ)/uH.y))));vec3 e=uEye-p;float l=length(e);gl_Position=uVP*vec4(p+e/l*min(l*.35,.10+.012*l),1);}else gl_Position=uVP*vec4(near(p,uEye),1);vP=p;} // uShade: the same sheet once more, laid down along the sun: its shadow`;

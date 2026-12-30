@@ -64,6 +64,8 @@ export function rescued(F, wait = 0) {
   if (F.stands) return 'He can stand here. It is too shallow for the ski.';
   if (F.gives === 'lost') return 'The driver has lost sight of him. The ski waits in the channel.';
   if (F.gives === 'board') return 'He has his board again. The ski waits in the channel.';
+  if (F.says === 'in') return `${F.runs || F.missed || F.lost ? 'The ski comes in again' : 'The ski comes in'}.`;
+  if (F.says === 'waits') return `${ran ? ran + ' ' : ''}The driver sees him and waits: too close to the next wave.`;
   if (n > 2 && wait > 45) return `${ran}${ran && ' '}${NUMBER(n)} waves on the head, and no ski could get in yet.`;
   return first || (n ? 'The wave was there before the ski.' : '');
 }

@@ -12,8 +12,8 @@ export function createTabs(root, tabs, { onTab = () => {} } = {}) {
   const bar = root.querySelector('.tabs'), box = root.querySelector('.in'), all = {}, parts = [...root.querySelectorAll('[data-tab], [data-step]')], keyOf = e => e.dataset.tab || e.dataset.step; let on = '';
   for (const [k, [pic, name]] of Object.entries(tabs)) { const b = all[k] = el('button', { type: 'button', onclick: () => T.go(k) }); b.dataset.k = k; b.innerHTML = `${icon(pic)}<span><b>${name}</b><small></small></span>`; bar.append(b); }
   const T = {
-    get on() { return on; }, // a word, or { name, size, best }: that is told on a phone too, and in gold if it is the suggested one
-    say(o) { for (const k in o) { const b = all[k], v = o[k]; if (!b) continue; const s = b.querySelector('small'); if (typeof v === 'string') { s.textContent = v; continue; } s.replaceChildren(el('i', { textContent: v.name }), ...v.size ? [el('i', { className: 'size' }, v.size.replace(/ wing$/, ''), ...v.size.endsWith(' wing') ? [el('span', { textContent: ' wing' /* left out where it is too narrow */ })] : [])] : []); b.classList.add('told'); b.classList.toggle('suits', !!v.best); b.querySelector('b').textContent = tabs[k][1] + (v.best ? ', suggested' : ''); b.setAttribute('aria-label', [`${tabs[k][1]}: ${v.name}`, v.size, v.best && 'suggested'].filter(Boolean).join(', ')); } },
+    get on() { return on; }, // a word, or { name, size, best }: that is told on a phone too, and in orange if it is not the suggested one (best: false)
+    say(o) { for (const k in o) { const b = all[k], v = o[k]; if (!b) continue; const s = b.querySelector('small'); if (typeof v === 'string') { s.textContent = v; continue; } s.replaceChildren(el('i', { textContent: v.name }), ...v.size ? [el('i', { className: 'size' }, v.size.replace(/ wing$/, ''), ...v.size.endsWith(' wing') ? [el('span', { textContent: ' wing' /* left out where it is too narrow */ })] : [])] : []); b.classList.add('told'); b.classList.toggle('odds', v.best === false); b.setAttribute('aria-label', [`${tabs[k][1]}: ${v.name}`, v.size, v.best === false && 'not the suggested one'].filter(Boolean).join(', ')); } },
     go(k) { if (!all[k]) k = Object.keys(all)[0]; const was = on; on = k; if (was !== k) for (const s of parts) if (keyOf(s) === was) closeFolds(s); for (const s of parts) s.hidden = keyOf(s) !== k; for (const [n, b] of Object.entries(all)) b.setAttribute('aria-current', n === k ? 'step' : 'false'); if (was !== k) { box.scrollTop = 0; onTab(k, was); } }
   };
   return T;
@@ -23,7 +23,7 @@ const open = new Map(); // the folds that are open: their element, and how to cl
 export function fold(host, page, tell = s => s) {
   const inside = el('div'), button = el('button', { type: 'button', className: 'line', onclick: () => F.toggle() }, el('span', {}, tell(page.label))), box = el('div', { className: 'fold' }, button, inside); button.setAttribute('aria-expanded', 'false'); (typeof host === 'string' ? document.getElementById(host) : host).append(box);
   const F = { button, box, get isOpen() { return open.has(box); },
-    open() { if (F.isOpen) return; open.set(box, F.close); button.setAttribute('aria-expanded', 'true'); page.build(inside); requestAnimationFrame(() => { if (F.isOpen) button.scrollIntoView({ block: 'nearest' }); }); },
+    open() { if (F.isOpen) return; open.set(box, F.close); button.setAttribute('aria-expanded', 'true'); page.build(inside); requestAnimationFrame(() => { if (!F.isOpen) return; let s = box.parentElement; while (s && !/auto|scroll/.test(getComputedStyle(s).overflowY)) s = s.parentElement; box.scrollIntoView({ block: s && box.offsetHeight > s.clientHeight - 40 ? 'start' : 'nearest', behavior: 'smooth' }); }); /* all of it, or as much as there is room for */ },
     close() { if (!open.delete(box)) return; button.setAttribute('aria-expanded', 'false'); page.done?.(); inside.replaceChildren(); }, toggle() { if (F.isOpen) F.close(); else F.open(); } };
   return F;
 }

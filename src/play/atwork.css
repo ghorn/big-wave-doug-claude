@@ -4,3 +4,4 @@
 body.atwork.paused:not(.options):not(.picking):not(.practising)::before { background: none; } body.atwork #paused { background: none; } body.atwork #paused h2 { display: none; } /* what stands still is there to be read */
 body[data-state=home] :is(#atwork, #atworkbar), body.options :is(#atwork, #atworkbar), body.picking :is(#atwork, #atworkbar), body.practising :is(#atwork, #atworkbar) { display: none; }
 body.atwork #lip { display: none; } /* how far the break is stands in the plots */
+@media (max-width: 599px), (max-height: 599px) { body.atwork .ins { display: none !important; } } /* a phone has room for one of the two; his speed stays */

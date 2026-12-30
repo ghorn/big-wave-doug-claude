@@ -5,12 +5,12 @@
 //   const job = S.fill(game, make)                 when it was switched on late, or for a ride that is over: rides it again from its log, in another game made by make(), one step for each next(). Rides are deterministic, so that gives the same numbers
 //   S.csv(a, b)                                    the rows as a table
 // The rows go by the count of steps, not by the clock: whoever goes back in the ride and rides on writes over what is not true any more.
-import { SIGNALS, INDEX, helpsOf } from './signals.js'; import { FIELDS, STEP } from './game.js';
+import { SIGNALS, INDEX, helpsOf, helpsOfC } from './signals.js'; import { FIELDS, STEP } from './game.js';
 export const EACH = 2, HZ = 1 / (EACH * STEP); const N = SIGNALS.length, PART = 512; // steps to a row; rows a second; rows in one piece of the store, made when it is needed
 export class Scope {
   constructor() {
-    this.parts = []; this.plan = null; this.from = 0; this.n = -1; this.t0 = 0; this.edition = 0; const C = this.c = { R: null, I: null, w: null, f: null, h: null, swing: 0 };
-    this.tap = o => { if ('asked' in o) C.w = o; else C.f = o; }; // held by the ride: a function, for then no copy of the ride (moments.js) looks inside
+    this.parts = []; this.plan = null; this.from = 0; this.n = -1; this.t0 = 0; this.edition = 0; const C = this.c = { R: null, I: null, w: null, m: null, f: null, h: null, swing: 0 };
+    this.tap = o => { if (o.mind) C.m = o; else if ('asked' in o) C.w = o; else C.f = o; }; // held by the ride: a function, for then no copy of the ride (moments.js) looks inside
   }
   row(i) { const p = this.parts[Math.floor(i / PART)]; return p ? p.subarray(i % PART * N, (i % PART + 1) * N) : null; }
   v(i, id) { return i < this.from || i > this.n ? NaN : this.parts[Math.floor(i / PART)][i % PART * N + INDEX[id]]; }
@@ -22,7 +22,7 @@ export class Scope {
   take(game) {
     const C = this.c, n = game.count; if (n !== 1 && n % EACH) { C.w = C.f = null; return; } const i = Math.floor(n / EACH), R = C.R = game.ride; C.I = game.hold; if (this.plan !== game.plan || n === 1 || i > this.n + 1 || i < this.from) { this.plan = game.plan; this.from = i; this.n = i - 1; this.edition++; }
     this.t0 = game.t - n * STEP; const before = i > this.from ? i - 1 : -1, vx = this.v(before, 'vx'), vz = this.v(before, 'vz'), old = this.v(before, 'swing'), x = R.Vr[0], z = R.Vr[2], v = Math.hypot(x, z), a = vx === vx && v > 0.5 ? ((z - vz) * x - (x - vx) * z) / v * HZ : 0; C.swing = (old || 0) + (a - (old || 0)) * Math.min(1, 1 / HZ / 0.1); // m/s2 across his path, from above, + to the right. From the row before, not from a number kept here: so it is right after going back, too
-    C.h = C.w ? helpsOf(C.w, C.I) : null; const p = this.parts[Math.floor(i / PART)] ||= new Float32Array(PART * N), o = i % PART * N; for (let k = 0; k < N; k++) p[o + k] = SIGNALS[k].of(C); this.n = i; C.w = C.f = C.h = C.R = C.I = null; // what he had in his head is of this step only
+    C.h = C.w ? { ...helpsOf(C.w, C.I), ask: C.w.asked } : C.m && C.R.mind && C.R.mode === 'stand' ? helpsOfC(C.m, C.R.mind) : null; const p = this.parts[Math.floor(i / PART)] ||= new Float32Array(PART * N), o = i % PART * N; for (let k = 0; k < N; k++) p[o + k] = SIGNALS[k].of(C); this.n = i; C.w = C.m = C.f = C.h = C.R = C.I = null; // what he had in his head is of this step only
   }
   *fill(game, make) {
     const n = this.last(game); if (this.whole(game) || !(n > 1) || !game.plan) return; const S = new Scope(), g = make(), log = game.log.slice(0, n * FIELDS.length), plan = game.plan; g.set({ ...game.choice }); g.watch = S; yield* g.lead(plan, log, n);

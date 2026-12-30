@@ -37,7 +37,7 @@
 .after .again { position: absolute; border: 0; border-radius: 50%; padding: 0 14px; background: var(--gold, linear-gradient(180deg, #ffe09a, #ffcb62)); color: #14232a; font-size: 24px; font-weight: 800; letter-spacing: -.02em; line-height: 1.04; box-shadow: 0 8px 30px rgba(255, 190, 70, .28), 0 3px 12px rgba(4, 20, 28, .4), inset 0 1px 0 rgba(255, 255, 255, .6); } .after .again:focus-visible { outline: 3px solid #fff; }
 .after[data-state=card] .again { animation: ring-on .22s ease-out both; } @keyframes ring-on { from { transform: scale(.94); } }
 
-.after .column { position: absolute; } 
+.after .column { position: absolute; } .after .pill[data-name=copy] { font-weight: 480; color: rgba(255, 255, 255, .82); } .after .pill[data-name=copy].said { font-weight: 620; color: var(--cream); } /* quieter than Share above it, until it has done it */ 
 .after .bar .says { flex: 1 0 100%; margin: 0; font-size: 15px; font-weight: 650; word-spacing: .06em; text-align: center; color: #fff; text-shadow: 0 0 4px rgba(3, 17, 25, .9); } .after .bar .says[hidden] { display: none; } 
 
 .after .map { position: absolute; padding: 0; border: 1px solid rgba(255, 255, 255, .42); border-radius: 18px; overflow: hidden; background: rgba(6, 26, 36, .3); box-shadow: 0 2px 14px rgba(3, 17, 25, .3); color: inherit; } .after .map:is([hidden], .gone) { display: none; } .after .map:disabled { cursor: default; } .after .card .map .ins-card { height: 100%; border-radius: 0; opacity: .9; pointer-events: none; }
@@ -96,8 +96,8 @@ body .verdict { z-index: 1; }
 .after.lite .chip.pill { min-height: 44px; padding: 0 14px 0 10px; gap: 6px; font-size: 15px; } .after.lite .chip .ico { width: 21px; height: 21px; }
 .after.lite[data-state=card] .more { pointer-events: auto; } .after.lite .map { position: relative; min-height: 44px; border: 0; border-radius: 22px; background: none; animation: none !important; box-shadow: none; opacity: 1; overflow: visible; } .after.lite .map .ins-card { position: absolute; right: 0; top: 0; width: 220px; height: 165px; visibility: hidden; } /* its small map is drawn, for the big one to begin with, but not seen */
 .after.lite [data-chip=bones]::after { content: attr(data-n); min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #ff6b3d; color: #1b0b05; font-size: 13px; font-weight: 800; line-height: 20px; text-align: center; } .after.lite [data-chip=bones][aria-expanded=true] { background: var(--cream); color: var(--night); }
-.after.lite .again { font-size: 22px; }
-@media (max-width: 640px) { .after.lite .few li { padding: 0 7px; } }
+.after.lite .again { font-size: 22px; } .after.lite .column > :is([data-name=share], [data-name=share] ~ :not([data-name=copy])) { order: 1; } /* Share stays where it was, clear of the place of Skip: Copy stands on its other side */
+@media (max-width: 640px) { .after.lite .few li { padding: 0 7px; } } @media (max-width: 640px) { .after.lite .column .who { flex: none; justify-content: center; width: 60px; padding: 0 !important; } .after.lite .column .who :is(small, img) { display: none !important; } .after.lite .column .who b { width: min-content; font-size: 13px !important; line-height: 1.15; text-align: center; white-space: normal; } } /* with Copy there are seven in the row: that name on two lines, so that each stays as wide as a thumb. !important: kit.css names an id */
 body:has(.after.lite[data-state=card]) .under { display: none; } /* its number stands in the row */
 .after.lite:not([data-state=card]) .chips { visibility: hidden; } body:has(.after.lite):not(.xrayed) .xray.beside { display: none; } body.xrayed .after.lite :is(.words, .words *) { visibility: hidden; }
 .after.lite .words .news { min-height: 0; } .after.lite .words .news:empty { display: none; }

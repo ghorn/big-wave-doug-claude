@@ -25,7 +25,7 @@ const newer = async () => { try { const r = await navigator.serviceWorker?.getRe
 class Wait {
   constructor(steps, box, text = '') { this.plan = new Plan(steps); this.box = box; this.text = text; this.note = ''; this.again = null; this.last = page ? performance.now() : 0; this.fetching = false; this.open = true; this.id = steps[0]?.[0]; }
   // part: 0 to 1 of step id; or done and all, any two numbers.
-  at(id, part, text) { if (!this.open) return this; this.plan.at(id, part); if (text) this.text = text; this.last = performance.now(); this.note = ''; this.fetching = false; this.show(); return this; }
+  at(id, part, text) { if (!this.open) return this; this.step = id; if (this.hears) this.bad = false; this.plan.at(id, part); if (text) this.text = text; this.last = performance.now(); this.note = ''; this.fetching = false; this.show(); return this; }
   bytes(id, what, done, all) { this.at(id, all ? done / all : 0, `${what}, ${kB(done, all)}`); this.fetching = true; return this; }
   // Says what comes next and lets it be drawn: for work during which the page cannot draw.
   async begin(id, text) { this.at(id, 0, text); await shown(); return this; }
@@ -43,6 +43,8 @@ class Wait {
   finish() { if (!this.open) return; this.plan.finish(); this.again = null; this.bad = false; this.note = ''; this.show(); this.open = false; close(this); }
   // The end of the first screen: the bar full and "Ready" for a moment, long enough to be read, over what was there; then done(), and the screen is gone. The page itself goes on meanwhile.
   ready(done = () => {}) { if (!this.open) return; this.text = 'Everything is here'; const b = this.box, word = b?.querySelector('.big b'); if (!b) { this.finish(); return done(); } if (word) word.textContent = 'Ready'; b.classList.add('ready'); this.plan.finish(); this.again = null; this.bad = false; this.note = ''; this.show(); this.open = false; setTimeout(() => { b.classList.add('gone'); /* the word and the bar first, or they would stand over the menu */ setTimeout(done, 160); setTimeout(() => { if (full === this) { close(this); b.classList.remove('ready', 'gone'); if (word) word.innerHTML = BIG.slice(3, -4); } }, GONE); }, READY); }
+  // What a smaller wait has to say while this screen covers it: its text, its way to try again, and how far it is, as the step that this one is at.
+  hear(w) { this.plan.at(this.step ?? this.id, w.plan.part); this.text = w.text; this.note = w.note; this.bad = w.bad; this.again = w.again; this.last = w.last; this.show(); }
   // Nothing has come for a while: said, with a way to ask again. The bar stays where it is.
   look(now) { if (!this.fetching || !this.open || this.bad) return; const s = now - this.last; if (s > QUIET) { this.note = navigator.onLine ? `Nothing has come for ${Math.round(s / 1000)} s, trying again` : 'You are offline'; this.show(); } }
   show() { if (this.box) draw(this.box, this); else strip.show(); }
@@ -59,7 +61,7 @@ function fill(box) {
 }
 // The strip: one at a time, the oldest wait that is still going on. One that failed gives way to one that is at work.
 const strip = { list: [], box: null, since: 0, timer: 0,
-  show() { const now = performance.now(), w = strip.list.find(w => !w.bad && now - w.born >= SOON) || strip.list.find(w => w.bad); if (!w || full?.open) return; if (!strip.box) { strip.box = el('div', { className: 'loading strip' }); document.body.append(strip.box); } if (strip.box.hidden || !strip.since) { strip.box.hidden = false; strip.since = now; } clearTimeout(strip.timer); strip.now = w; draw(strip.box, w); },
+  show() { const now = performance.now(), w = strip.list.find(w => !w.bad && now - w.born >= SOON) || strip.list.find(w => w.bad); if (full?.open) { if (w && full.hears) full.hear(w); return; } if (!w) return; if (!strip.box) { strip.box = el('div', { className: 'loading strip' }); document.body.append(strip.box); } if (strip.box.hidden || !strip.since) { strip.box.hidden = false; strip.since = now; } clearTimeout(strip.timer); strip.now = w; draw(strip.box, w); },
   gone(w) { strip.list = strip.list.filter(x => x !== w); if (strip.now !== w) return; strip.was = { text: w.text, at: performance.now() }; strip.now = null; clearTimeout(strip.timer); strip.timer = setTimeout(() => { if (strip.list.length) strip.show(); if (!strip.now) { strip.box.hidden = true; strip.since = 0; } }, Math.max(0, LEAST - (performance.now() - strip.since))); } };
 const close = w => { if (w.box) { w.box.hidden = true; if (strip.list.length) strip.show(); } else strip.gone(w); };
 // A wait after the first picture. steps: as in data-steps, one step called 'it' if there are none.
@@ -85,8 +87,8 @@ export function held(kind, jobs, { still = () => {}, off = () => false, slow = f
 const box = page && document.getElementById('loading'), stepsOf = b => (b.dataset.steps || 'code:1').split(' ').map(s => s.split(':')).map(([id, n]) => [id, +n]);
 export const start = box ? new Wait(stepsOf(box), box, 'Fetching the game') : null;
 let full = start; // the screen that is up, the first one or a later one
-// The same screen again, for a wait after the first picture that may cover it.
-export function screen(text, steps = [['it', 1]]) { if (!box) return wait(text, steps); full = new Wait(steps, box, text); box.classList.remove('ready', 'gone'); const word = box.querySelector('.big b'); if (word) word.innerHTML = BIG.slice(3, -4); box.hidden = false; full.show(); return full; }
+// The same screen again, for a wait after the first picture that may cover it. hears: it covers many small ones, and says what each of them says.
+export function screen(text, steps = [['it', 1]], hears = false) { if (!box) return wait(text, steps); full = new Wait(steps, box, text); full.hears = hears; if (strip.box) { strip.box.hidden = true; strip.since = 0; } /* one bar at a time */ box.classList.remove('ready', 'gone'); const word = box.querySelector('.big b'); if (word) word.innerHTML = BIG.slice(3, -4); box.hidden = false; full.show(); return full; }
 if (start) {
   // The code itself: how many of its files are here. Counted as the browser reports them, so also when they come from its own store.
   const main = start.box.dataset.page, all = CODE[main] || 0, got = new Set(), see = list => { for (const e of list) if (/\/src\/.*\.js$/.test(new URL(e.name).pathname) && !/\/(loading|sizes|whole)\.js$/.test(new URL(e.name).pathname)) got.add(e.name); if (start.id === 'code' && !start.coded) { start.at('code', all ? got.size / all : 0, `Fetching the game, ${all ? `${Math.min(got.size, all)} of ${all}` : got.size} files`); start.fetching = true; } };

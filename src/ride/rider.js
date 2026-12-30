@@ -261,3 +261,5 @@ export function swim(k, I, f) {
   if (k.hug) hang(k, F); const floor = k.ocean.bed(Xr[0], Xr[2]) + 0.35; if (Xr[1] < floor) { F[1] += 9000 * (floor - Xr[1]) - 900 * Math.min(0, Vr[1]); const s = Math.hypot(Vr[0], Vr[2]); if (s > 0.01) { const q = Math.min(0.5 * 9000 * (floor - Xr[1]) / s, m / h * 0.5); F[0] -= q * Vr[0]; F[2] -= q * Vr[2]; } }
   const M = m * (1 + 0.5 * wet * k.thick); let rel = 0; for (let i = 0; i < 3; i++) rel += (w[i] - Vr[i]) ** 2; const c = drag * Math.sqrt(rel); for (let i = 0; i < 3; i++) Vr[i] = (Vr[i] + h * (F[i] + c * w[i]) / M) / (1 + h * c / M); if (Xr[1] < floor - 0.3) { Xr[1] = floor - 0.3; Vr[1] = Math.max(0, Vr[1]); } k.lat.fill(0); k.lean0 = 0;
 }
+// The numbers of the way from the thumb to the board, for the page that explains it (src/play/controls-report.js). Nothing in the ride reads this
+export const TUNED = { ANSWER, CARVE, NIGH, POCKET, LINE, GENTLE, STAYS, PLACE, STRIDE, SHUFFLE, SIDLE, DRAG, AWAY, LAG, DOWN };

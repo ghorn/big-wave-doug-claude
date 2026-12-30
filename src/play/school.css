@@ -12,6 +12,7 @@
 body:not(.did) .lesson .tick { display: none; }
 .learning.pictures .lesson i { width: 64px; height: 64px; }
 .learning .hint-first { display: none; }
+.fell #redo, .fell .after { visibility: hidden; } /* he goes on by himself: nothing to tap but Stop and Skip */
 .learning #hud .ins { opacity: 0; }
 .learning #tries { visibility: hidden; }
 @media (max-width: 700px) and (orientation: landscape) { .learning #hint { left: calc(50% + 40px); max-width: 380px; } } /* between the speed and Pause, */
@@ -21,3 +22,5 @@ body:not(.did) .lesson .tick { display: none; }
 #lessons, #moments { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; } #lessons > p { margin: 0 4px; font-size: var(--t1); line-height: 1.35; color: var(--dim); }
 #lessons .about { display: flex; align-items: center; gap: 12px; padding: 8px 0 6px; } #lessons .about + * { border-top: 0 !important; } #lessons .about img { width: calc(var(--tap) * .95); height: calc(var(--tap) * .95); flex: none; border-radius: var(--r1); object-fit: cover; } #lessons .about h3 { flex: 1; padding: 0; font-size: calc(var(--t2) * 1.12); font-weight: 720; } #lessons .about small { font-variant-numeric: tabular-nums; }
 #lessons em { display: inline-block; margin-left: 9px; padding: 2px 9px; border-radius: 10px; background: var(--sun); color: var(--night); font-size: var(--t0); font-style: normal; font-weight: 700; line-height: 1.3; vertical-align: 1px; white-space: nowrap; }
+/* On the way into a scene the loading screen is there at the tap, not a moment later, and takes every tap: else the title shows through */
+body.fetching #loading.loading { opacity: 1; animation: none; pointer-events: auto; }

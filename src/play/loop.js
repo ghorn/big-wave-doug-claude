@@ -1,7 +1,7 @@
 // The same few seconds of a ride over and over, and what each try was. It only reads; how he gets back is the game's (backTo in game.js).
 //   const loop = new Loop();
 //   loop.set(a, b)                    from a to b on the clock of the sea; the tries before it are gone. loop.on, loop.a, loop.b; loop.drop()
-//   loop.due({ t, state, wait })      is it time to go back? At b, or REST s after he fell; wait: s since then
+//   loop.due({ t, state, wait })      is it time to go back? At b, or REST s after he fell, in a lesson READ; wait: s since then
 //   loop.add(points, end, fell)       a try is over: tellTry() of its part from a on, or null for less than half a second, which is none
 //   loop.goal = { what, least }       what counts in a scene (scenes.js), or null: what is one of the numbers of a try, round in degrees. A try in which he fell does not meet it
 //   loop.tag, loop.at                 what he rides now, in words (tune.js), and the moment at a as he first came to it; the page's
@@ -9,13 +9,13 @@
 //   loop.tries, loop.top              the last ones, newest last: { n, round, g, secs, kept, fell, met }; and which of them was the most in each number
 //   showTries(box, loop)              them as a small table; nothing where there are none
 // points: as Line in turns.js gives them, { t, x, z }
-export const SECS = 6, REST = 0.9, PAST = 2, LEAST = 1.5, MOST = 28, ROWS = 4, LINES = 5; // s: how long it is when no end is marked; how much of a fall is seen; how far past the place where he fell the end lies, so that he can do better; the shortest and the longest one (the states kept go back 30 s); tries in the table; lines of them with what was tuned
+export const SECS = 6, REST = 0.9, READ = 1.6, PAST = 2, LEAST = 1.5, MOST = 28, ROWS = 4, LINES = 5; // s: how long it is when no end is marked; how much of a fall is seen; and in a lesson, where a line says what happened; how far past the place where he fell the end lies, so that he can do better; the shortest and the longest one (the states kept go back 30 s); tries in the table; lines of them with what was tuned
 const G = 9.81, KEYS = ['round', 'g', 'secs', 'kept'], wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Loop {
   constructor() { this.on = false; this.goal = this.how = null; this.a = this.b = NaN; this.tries = []; this.n = 0; }
   set(a, b) { this.a = Math.max(a, b - MOST); this.b = Math.max(b, this.a + LEAST); this.tries.length = this.n = 0; this.goal = this.at = this.how = null; this.tag = ''; this.on = true; return this; }
   drop() { this.on = false; this.how = null; this.tries.length = this.n = 0; }
-  due({ t, state, wait = 0 }) { return this.on && (state === 'over' ? wait >= REST : state === 'ride' && t >= this.b - 1e-6); }
+  due({ t, state, wait = 0 }) { return this.on && (state === 'over' ? wait >= (this.how ? READ : REST) : state === 'ride' && t >= this.b - 1e-6); }
   add(points, end, fell = false) { const m = tellTry(points, this.a, Math.min(end, this.b)); if (!m) return null; m.n = ++this.n; m.tag = this.tag; m.fell = fell; m.met = !!this.goal && !fell && m[this.goal.what] * (this.goal.what === 'round' ? 180 / Math.PI : 1) >= this.goal.least; this.tries.push(m); if (this.tries.length > ROWS) this.tries.shift(); return m; }
   get top() { const o = {}; for (const k of KEYS) { let m = null; for (const q of this.tries) if (Number.isFinite(q[k]) && (!m || q[k] > m[k])) m = q; o[k] = this.tries.length > 1 && m ? m.n : 0; } return o; }
 }

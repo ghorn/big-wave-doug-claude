@@ -9,9 +9,10 @@
 //   practice.may(), practice.drop(i), await practice.link(scene), practice.panel(element)
 // stage: what the page does for it
 //   go(place) async, set(scene), rest(plan) async, begin(scene) -> on the start of the wave, still; loop(scene, ok, how); leave(); say(text)
-import { Game, FIELDS, STEP } from './game.js'; import { SCENES } from './scenes.data.js'; import { isScene, keepScene, logOf, arrives, linkText, fromLink, TOLS } from './scenes.js'; import { wait, pieces } from '../loading.js';
+import { Game, FIELDS, STEP } from './game.js'; import { SCENES } from './scenes.data.js'; import { isScene, keepScene, logOf, arrives, linkText, fromLink, TOLS } from './scenes.js'; import { wait, screen, shown, pieces } from '../loading.js';
 export const AGO = 3, KEPT = 20, STORE = 'wave-lab:scenes', CHANGED = 'The sea or the ride has changed since this moment was kept. He starts at the beginning of the wave.'; // s; how many of his own; where
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
+const WAY = [['wave', 15], ['water', 10], ['sea', 5], ['learn', 5], ['make', 15], ['it', 35], ['way', 15]]; // what the way into a scene is made of, and about how long each takes; what is there already is passed over
 export function createPractice({ game, field, air, places, storage, points, stage, loop }) {
   let own = [], busy = false; try { own = (JSON.parse(storage.getItem(STORE)) || []).filter(isScene); } catch { /* none, or no store */ }
   const store = () => { try { storage.setItem(STORE, JSON.stringify(own)); return true; } catch { return false; } }, steps = () => game.state === 'over' ? game.stop : game.state === 'ride' ? game.count : 0;
@@ -19,12 +20,12 @@ export function createPractice({ game, field, air, places, storage, points, stag
   const P = {
     list: () => [...SCENES.map(scene => ({ scene, own: false })), ...own.map(scene => ({ scene, own: true }))], get busy() { return busy; },
     async open(s, how = null) {
-      if (busy || !isScene(s) || !places.some(p => p.key === s.place)) return false; busy = true; let w = null, on = false;
+      if (busy || !isScene(s) || !places.some(p => p.key === s.place)) return false; busy = true; let on = false; const w = screen('Setting the scene', WAY, true), B = document.body.classList; B.add('fetching'); // the whole screen from the tap to the moment itself: with a strip in the corner the title came back for seconds, as if nothing had been tapped
       try {
-        if (!await stage.go(s.place)) return false; w = wait('Setting the scene', [['sea', 25], ['learn', 25], ['way', 50]]); await w.begin('sea', 'Setting the scene'); stage.set(s); on = true;
-        await pieces(w, 'learn', ms => game.learn(ms), () => game.lesson); if (await stage.rest(s, w)) w = wait('Riding up to that moment', [['way', 1]]);
+        await shown(); if (!await stage.go(s.place, w)) return false; await w.begin('sea', 'Setting the scene'); stage.set(s); on = true;
+        await pieces(w, 'learn', ms => game.learn(ms), () => game.lesson); await stage.rest(s, w); await w.begin('way', 'Riding up to that moment');
         stage.begin(s); const job = game.lead(s.plan, logOf(s, FIELDS), s.n), ok = await ride(w, 'way', job) && arrives(s, game.b.board.p); stage.loop(s, ok, how); return true;
-      } finally { if (on) stage.done(); w?.finish(); busy = false; }
+      } finally { if (on) stage.done(); B.remove('fetching'); w.finish(); busy = false; }
     },
     leave: () => { if (!busy) stage.leave(); },
     may: () => !busy && !!game.plan && steps() * STEP > 1,

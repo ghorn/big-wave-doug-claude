@@ -382,7 +382,8 @@ export class WaveField {
       rises(Q, V + u, j.te + d * tilt.e, w.td, mix(1, q + u * (s.q[e] - s.q[i]), f2), ux + u * (s.tx[e] - s.tx[i]), f2, knoll); const rv = ht + rl * dl + rz * h.w + (beside(Q, label, z, t, knoll) - H) / d, E1 = 0.05, f3 = f < 1 ? clamp(f + E1 * (s.f[e] - s.f[i]), 0, 1) : f;
       rises(Q, V + E1, j.te, w.td, mix(1, q + E1 * (s.q[e] - s.q[i]), f3), ux + E1 * (s.tx[e] - s.tx[i]), f3, knoll); const along = (beside(Q, label, z, t, knoll) - H) / (E1 * M);
       h.y += H; h.ry += H; h.rv += rv; h.v += rv; nb = rl * lz + rz; sy += rl * ql + along; const n = Math.sqrt(sx * sx + sy * sy); sx /= n; sy /= n; }
-    if (vm) { h.du -= vm * ty * f; h.dv += vm * tx; h.u -= vm * ty * f; h.v += vm * tx; }
+    // A surface tells only how fast its water goes across it, not along it. vm is how fast the lumps rise off the section as this water feels it; given to the water as it is, a steep lump that runs over still water would fling it up at slope times speed, 39 m/s once. The least motion that keeps the water on the lump is the one straight across the lump: that pushes it forward as well, and is never faster than the lump comes at it.
+    if (vm) { const gz = mz - (xz * tx + yz * ty) * ml + yz * tx - xz * ty, B = vm / (1 + ml * ml + gz * gz), A = -B * ml, du = A * tx - B * ty * f, dv = A * ty + B * tx, dw = -B * gz; h.du += du; h.dv += dv; h.dw += dw; h.u += du; h.v += dv; h.w += dw; }
     const b = hl * lz + hz + mz; yz += nb; const nz = sy * (xz - b * ty * f) - sx * (yz + b * tx), O = Math.sqrt(1 + nz * nz); h.nx = -sy / O; h.ny = sx / O; h.nz = nz / O;
   }
   // Every water surface at (x, z), top first. One layer on open water; three where the lip overhangs.

@@ -20,8 +20,8 @@ export function createRack(root, onPick) {
     async paint(rider) { const art = RACKED.includes(rider) ? rider : 'doug'; if (S.art === art) return; S.art = art; const i = new Image(); i.src = `${HERE}rack-${art}.webp`; try { await i.decode(); } catch { if (S.art !== art) return; S.art = ''; if (!S.pic && art !== 'doug') { await this.paint('doug'); S.art = ''; } return; } if (S.art !== art) return; S.pic = i; rail.style.setProperty('--boards', `url("${i.src}")`); },
     // own(key): its length in metres if it was given other sizes in the workshop. list: those that can be ridden here. suits: the one that suits. on: the chosen one, '' for the one that suits
     show({ list, suits, on = '', own = () => 0 }) {
-      const moved = S.suits !== suits || S.on !== on; S.suits = suits; S.on = on; const is = on || suits;
-      for (const [k, b] of Object.entries(all)) { b.hidden = !list.includes(k); b.setAttribute('aria-pressed', k === is); const m = own(k); b.querySelector('b').textContent = m ? feet(m) : sizeOf(k); b.lastElementChild.textContent = m ? 'Yours' : ''; b.classList.toggle('suits', k === suits); }
+      const moved = S.suits !== suits || S.on !== on; S.suits = suits; S.on = on; const is = on || suits, long = k => own(k) ? feet(own(k)) : sizeOf(k);
+      for (const [k, b] of Object.entries(all)) { b.hidden = !list.includes(k); b.setAttribute('aria-pressed', k === is); const m = own(k); b.querySelector('b').textContent = m ? feet(m) : sizeOf(k); const twin = list.some(o => o !== k && long(o) === long(k)); b.lastElementChild.textContent = m ? 'Yours' : twin ? nameOf(k) : ''; b.lastElementChild.classList.toggle('kind', !m && twin); /* two of the same length: which is which */ b.classList.toggle('suits', k === suits); }
       best.lastElementChild.textContent = `${nameOf(suits)}, ${sizeOf(suits)}`; best.setAttribute('aria-pressed', is === suits);
       note.textContent = `${nameOf(is)}. ${BOARDS[is]?.[1] || ''}.`;
       if (moved && rail.offsetParent) this.see();

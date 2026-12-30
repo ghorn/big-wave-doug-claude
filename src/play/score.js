@@ -23,13 +23,14 @@ export const bestAt = (kind, place, storage) => { try { return sane(read(storage
 export const bestWords = (b, units = {}) => !(b.seconds >= 1) ? [] : [`Best ${Math.round(b.seconds)} s`, b.tube >= NUMBERS.tube[1] && `tube ${b.tube.toFixed(1)} s`, b.speed >= NUMBERS.speed[1] && `${speedText(b.speed, units.speed)} ${SPEEDS[units.speed || 'kmh'][0]}`, b.wave > 0 && `wave ${lengthText(b.wave, units.len)}`].filter(Boolean);
 
 export function createScore({ storage } = {}) {
-  let S, meta = {}, done = null; const shop = () => { try { return storage ?? globalThis.localStorage; } catch { return null; } };
+  let S, meta = {}, done = null, kept = []; /* what was counted, a few times a second: [time, numbers], for who goes back in his ride */ const shop = () => { try { return storage ?? globalThis.localStorage; } catch { return null; } };
   const load = () => { try { return read(shop()); } catch { return {}; } }, key = () => `${meta.kind ?? 'surf'}/${meta.place ?? 'here'}`;
   const where = () => meta.lies ? 'on the wave' : 'on his feet', known = sane;
   const closeTurn = () => { if (Math.abs(S.angle) >= TURN.least) { S.turns++; if (S.pull >= TURN.hard) S.hard++; else if (S.pull >= TURN.firm) S.firm++; S.turn = Math.max(S.turn, S.pull); } S.angle = S.pull = S.slack = 0; };
   const closeAir = () => { S.flight = Math.max(S.flight, S.air); S.air = 0; closePump(); }, closePump = () => { if (S.spent > 0.03) S.pump = Math.max(S.pump, S.pumped); S.pumped = S.spent = 0; S.quiet = 9; };
   const score = {
-    reset(m = {}) { meta = { ...m }; done = null; S = { from: null, at2: null, seconds: 0, metres: 0, speed: 0, drop: 0, tube: 0, lip: Infinity, turns: 0, firm: 0, hard: 0, turn: 0, flying: 0, flight: 0, pump: 0, angle: 0, pull: 0, slack: 0, a: 0, v: null, high: null, low: 0, at: null, head: null, air: 0, pumped: 0, spent: 0, quiet: 9, legs: null }; return score; },
+    // back: the time he goes back to in the same ride. What he had by then counts on; where nothing was kept it begins at nothing
+    reset(m = {}, back = NaN) { meta = { ...m }; done = null; kept = kept.filter(k => k[0] <= back + 1e-6); if (kept.length) { S = { ...kept.at(-1)[1] }; return score; } S = { from: null, at2: null, seconds: 0, metres: 0, speed: 0, drop: 0, tube: 0, lip: Infinity, turns: 0, firm: 0, hard: 0, turn: 0, flying: 0, flight: 0, pump: 0, angle: 0, pull: 0, slack: 0, a: 0, v: null, high: null, low: 0, at: null, head: null, air: 0, pumped: 0, spent: 0, quiet: 9, legs: null }; return score; },
     // water: { p, heading, mode, inside, height, lip }, all optional; see waterAt(). Only time on his feet counts, not lying down, being towed or swimming. Who always lies (reset({ lies: true }): lounger, no board) counts lying, while the wave carries him (faster than CARRIED) and no rope does (water.towed).
     step(dt, info = {}, water = {}) {
       if (done || !(dt > 0) || dt > 1) return score; const up = water.mode === undefined || water.mode === null || water.mode === 'stand' || meta.lies && water.mode === 'prone' && !water.towed && fin(info.speed) > CARRIED, p = water.p, v = Math.max(0, fin(info.speed));
@@ -43,6 +44,7 @@ export function createScore({ storage } = {}) {
         if (h > 0.05) { S.flying += dt; S.air += dt; S.quiet = used > 1e-6 ? 0 : S.quiet + dt; if (S.quiet < 1) { S.pumped += dt; S.spent += Math.max(0, used); } else if (S.pumped) closePump(); } else closeAir(); } // pumping: the legs do work again and again, with less than a second between strokes
       return score;
     },
+    keep(t) { if (!done && !(t - kept.at(-1)?.[0] < 0.2)) kept.push([t, { ...S }]); },
     get now() { return S.seconds; }, // s so far
     end(reason = '', unit = 'm', { pull = null, felt = null, count = true } = {}) { // count: false for a tuned ride (tune.js), which is no best and is not kept. unit: 'm' or 'ft', for the lines only; what is kept is in metres
       if (done) return done; closeTurn(); closeAir(); const N = { seconds: S.seconds, metres: S.metres, along: meta.dir && S.from !== null ? Math.max(0, meta.dir * (S.at2 - S.from)) : null, speed: S.speed, drop: S.drop, tube: S.tube, lip: Number.isFinite(S.lip) ? S.lip : null, turn: S.turn, pull, felt, flight: S.flight, pump: S.pump, turns: S.turns, firm: S.firm, hard: S.hard, flying: S.flying, wave: S.seconds >= WAVED && meta.height > 0 ? meta.height : null };

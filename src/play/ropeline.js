@@ -1,10 +1,6 @@
 // Behind the jet ski, with the help of Learn or Helped: the thumb says how far out beside the ski he wants to be, and he goes there and stays there on his edge, against the pull of the rope. Only how he leans: no force. docs/TOW.md
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 export const ROPE = { out: 0.42, wide: 0.6, big: [14.5, 16.5], place: 0.18, drift: 0.946, nose: 0.095, lean: 1, quick: 0.215, ease: 2.2, soon: 2.8, calm: 3.8 }; // out: rad the rope stands off the way of the ski with a full thumb behind a fast ski; wide: the same behind a slow one, there he has the time to come back: about 3.5 m beside the way of the ski on the side the wave runs to, 5 m on the other; big: m/s of the ski when it lets him go, between which the one becomes the other [T]; place: lean for each tenth of a rad that is missing; drift: against each 0.2 rad/s he swings; nose: against his nose standing off; quick: s in which the place he aims for follows the thumb [T]
-// A ride carries the numbers of its rope, or its thumb would be read back wrongly once they change: only what differs from release 39. Without a word about it, it is of 36 to 38
-const FIRST = { out: 0.42, wide: 0.6, big: [14.5, 16.5], place: 0.18, drift: 0.946, nose: 0.095, lean: 1, quick: 0.215, ease: 2.2, soon: 2.8, calm: 3.8 }, OLD = { ...FIRST, wide: 0.42, out: 0.42, soon: 2.2, calm: 2.2 };
-export const written = P => Object.fromEntries(Object.entries(P).filter(([k, v]) => String(v) !== String(FIRST[k])));
-export const readRope = rope => rope ? { ...FIRST, ...rope } : OLD;
 // How far out a full thumb takes him on this tow, rad. v: m/s of the ski when it lets him go; 0: not known
 export const outOf = (v, P = ROPE) => v ? P.wide + (P.out - P.wide) * clamp((v - P.big[0]) / (P.big[1] - P.big[0]), 0, 1) : P.out;
 // And how long before the usual moment he starts back to the middle, s: the farther out, the sooner. Calm (R.man) leans half as far and is slow to come in: he keeps to `out` everywhere and starts back soonest; at Steamer Lane, thumb held along the wave, he then rides 14.0 s after the rope instead of 11.8 [T]

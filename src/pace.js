@@ -1,11 +1,11 @@
 // A solved section moves at its own pace, and its water with it. What is shown often moves otherwise: a wave that only caps leans back, the shoulder at the end of the reef holds its shape and runs on at C,
 // a surge over the shallows slows down, and old whitewater sinks. The solved velocity then no longer fits the surface. Here is what it lacks across the surface, so that water still moves with it.
 // Along the surface the solved speed stays, and the inside follows only as far as the surface carries it: that part is approximate.
-import { META, WIDTH, T_PRE, tauOf, rowOf as rowAt, ROWS } from './layout.js'; import { CH } from './atlas.js';
+import { META, WIDTH, T_PRE, tauOf, rowOf as rowAt, ROWS, LM } from './layout.js'; import { CH } from './atlas.js';
 const rowOf = (te, td) => Math.min(ROWS - 1.001, Math.max(0, rowAt(te, td))), T0 = -6, next = {}; // the height of a coming wave stands still after T0, see WaveField.clock()
 // Does this slice move at the solved pace? If not: x, speed of the reef's zero of the section; te, rate of its clock (0 before the first solved moment, where the shape stands still and runs in at C); a, rate of its height; all per unit of section time. j is from WaveField.clock() at time t.
 export function pace(field, w, j, z, t) {
-  if (j.pace !== undefined) return j.pace; if (j.tau - j.te < 1e-4 && j.life === 1 && Math.abs(j.thin - 1) < 1e-9 && !j.slid && !j.heave && j.tau > (field.def.ledge ? field.def.ledge[2] : T0)) return j.pace = null;
+  if (j.pace !== undefined) return j.pace; if (!j.ahead && j.tau - j.te < 1e-4 && j.life === 1 && Math.abs(j.thin - 1) < 1e-9 && !j.slid && !j.heave && j.tau > (field.def.ledge ? field.def.ledge[2] : T0)) return j.pace = null;
   const h = 2e-3; field.stand(w, z, t + h * w.tu, next); return j.pace = { x: (next.xr + next.shift - j.xr - j.shift) / (h * w.L), te: (Math.max(next.te, -T_PRE) - Math.max(j.te, -T_PRE)) / h, a: (next.amp - j.amp) / h };
 }
 // Rate of change of a stored value at a row: the slope at each stored moment, from the moments on both sides of it, and evenly from one to the next. The step from one moment to the next alone would do between them,
@@ -30,4 +30,7 @@ export function between(field, w, j, FAR, row, c, u, v, p) {
   const ra = rowOf(j.te + FAR[c - 1] * j.lag, w.td), rb = rowOf(j.te + FAR[c + 1] * j.lag, w.td), a = j.amp / j.life, dx = at(rb, c + 1, 0) - at(ra, c - 1, 0) + (FAR[c + 1] - FAR[c - 1]) * j.away / w.L, dy = j.amp * (at(rb, c + 1, 1) - at(ra, c - 1, 1)), l = Math.sqrt(dx * dx + dy * dy) || 1, tx = dx / l, ty = dy / l;
   const own = rate(row, META, 0), all = mix(rate(j.row, META, 0), rate(rowOf(j.te + j.lag, w.td), META, 0), F), k = j.push / j.life, n = j.push * a * (rate(row, c, 1) - v) * tx - (k * (own + rate(row, c, 0) - u) + (p ? p.te : 1) * (all - own)) * ty; add.x = -n * ty; add.y = n * tx; return add;
 }
+// While the clock of a slice runs faster (plunge() in src/field.js) the water of its lip does all it does faster, along the surface too: lack() gives only what goes across. As seen from the crest, which keeps its own speed. Not the water that climbs the face or lies ahead: that comes in at the speed of the wave. In sqrt(gL).
+const ramp = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+export const faster = (field, w, j, c, tx, ty, u, v) => j.quick * ramp(LM.crest - 8, LM.crest + 4, c) * (1 - ramp(LM.cave - 22, LM.cave, c)) * ((u - field.C * w.tu / w.L) * tx + j.amp * v * ty);
 const mix = (a, b, f) => a + (b - a) * f;

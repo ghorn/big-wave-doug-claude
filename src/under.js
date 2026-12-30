@@ -66,7 +66,7 @@ void main(){vec4 w=uW[1],v=uV[1];float id=float(gl_InstanceID)*1.37+v.w*7.1,L=w.
  J j=clockLite(1,z);float te=v.z+7.*g*g,age=j.tau-te,life=1.7+2.6*r;if(age<0.||age>life||j.open>.5)return;float a=age/life;
  float row=rowOf(te,v.z);vec4 s=atlas0(${LM.cave}+16,row,j.m);float xm=blendXY(META,row,j.m).x,run=(.42*age-.05*age*age)*L;
  float dig=.35+1.05*vn2(vec2(z*2.1/L+v.y*3.,te*.7)); // the lip goes in deep in one place and hardly at all in the next: fingers, not a hem
- vec3 p=vec3(j.xr+L*(xm+s.x-.1*q)+run,0.,z+(q-.5)*.3*L);p.y=max(-L*(.03+(.08+.34*r)*dig*sin(3.1416*min(1.,pow(a,.55)))),-uP.z+.3);
+ vec3 p=vec3(j.xr+behind(j,te)+L*(xm+s.x-.1*q)+run,0.,z+(q-.5)*.3*L);p.y=max(-L*(.03+(.08+.34*r)*dig*sin(3.1416*min(1.,pow(a,.55)))),-uP.z+.3);
  float R=L*(.055+.085*q*q)*(.55+1.0*a);vNear=ss(.7*R,3.5*R,length(p-uEye));vQ=aQ;vC=vec4(p.y,a,h,r);vM=vec4(run,L,R,te);p+=(uRight*aQ.x+uUp*aQ.y)*R;gl_Position=uVP*vec4(p,1);}`;
 export const BUBBLE_FS = `#version 300 es
 precision highp float;in float vNear;in vec2 vQ;in vec4 vC;in vec4 vM;out vec4 o;uniform vec2 uView;uniform mat4 uInv;uniform vec4 uP;

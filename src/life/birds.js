@@ -139,6 +139,7 @@ export class Birds {
     this.put(FIRST.lion, x, y - 0.42 * (1 - up) - 0.10 + 0.025 * Math.sin(t * 1.9), z, L.yaw, 0.10 - 0.35 * (1 - up) + 0.04 * Math.sin(t * 1.1), 0.05 * Math.sin(t * 0.8), 0, 0, 1, 1.1 * L.way * Math.sin(s * 0.55) + 0.7 * ss(0.3, 0.7, Math.sin(s * 0.9 + 6 * L.way)) * Math.sign(L.way));
   }
   // Everybody's place at t, in A B C; shown: which slots
+  spot(kind, i) { const k = FIRST[kind] + i, A = this.A; return this.shown.includes(k) && this.C[k * 4 + 2] > 0 ? [A[k * 4], A[k * 4 + 1], A[k * 4 + 2]] : null; } // where one is that can be seen, for who hears it (cries.js)
   step(f, t) { this.A.fill(0); this.B.fill(0); this.C.fill(0); this.shown.length = 0; if (this.s !== f.s || this.key !== f.key) this.settle(f); const P = this.P0; if (!P) return; const W = windAt(f.s); if (P.line) this.line(f, t, W); if (P.round) this.circle(t, W); if (P.lion) this.look(f, t); }
   frame(e, t, cam, vp) {
     this.drawn = this.tris = 0; if (this.off || e.q.name === 'low' || e.cuts?.has('birds')) return; this.prepare(e); if (this.coming || e.under) return; this.step(e.field, t); if (!this.shown.length) return; const C = this.C, A = this.A; for (const k of this.shown) if (Math.hypot(A[k * 4] - cam.eye[0], A[k * 4 + 1] - cam.eye[1], A[k * 4 + 2] - cam.eye[2]) < 1.5) C[k * 4 + 2] = 0; // not inside the eye

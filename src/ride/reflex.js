@@ -5,6 +5,8 @@ export const LONG = 11, LAT = 9, FEEL = LONG + LAT, REFS = FEEL + 1, GAIN = FEEL
 export const EASE = REFS + PUSHES * GAIN, PULL = EASE + FEEL, WASH = PULL + FEEL, WAY = WASH + FEEL, SWAY = 8, TURNED = WAY + 2 * SWAY, SIZE = TURNED + FEEL; // the rest of a table entry: steady change per metre of foot pressure forward (hull), per newton pulling him to the right, per m/s that the water rises faster at the tail wing; WAY: lean, its rate, roll, its rate, slip, turning, foot and where the foot is sent, per 1/s and then per 1/s2 of leaning over; TURNED: per N m of a twist about the upright (wings only)
 const odd = i => i >= LONG && i < FEEL || i === FEEL + 1; // which of these change sign in the mirror
 export const BANKS = [0, 0.2, 0.4, 0.6, 0.8, 1];
+// spare: the lean that takes no more than this share of the reach of his feet to the side. The rest is for the chop: with less in hand he caught a rail at 17 m/s
+const SAFE = 0.7;
 const mul = (A, B) => A.map(r => { const o = new Array(B[0].length).fill(0); for (let k = 0; k < r.length; k++) { const a = r[k], b = B[k]; if (a) for (let j = 0; j < o.length; j++) o[j] += a * b[j]; } return o; }), flip = A => A[0].map((_, j) => A.map(r => r[j]));
 export function over(A, B) { // A^-1 B, by elimination with pivoting
   const n = A.length, M = A.map((r, i) => [...r, ...B[i]]), w = M[0].length;
@@ -50,7 +52,7 @@ function circles(k, T, U, depth, mode = 'stand', LEG = 0.81, cross = false) { //
   const own = k.I; k.I = [own[0], own[1] + (k.kind === 'wing' ? 0 : TWIST), own[2]]; try { return circle(k, T, U, depth, mode, LEG, cross); } finally { k.I = own; }
 }
 function circle(k, T, U, depth, mode, LEG, cross) {
-  const fly = depth != null, w = k.mr * G, P = [0, 0, 0], at = []; let q = [T.pitch, 0, 0, 0, 0, 0, 0, T.drag, fly ? T.ux : T.y], q0 = null, level = null, top = 0; k.mode = mode; k.ell = LEG; if (k.foil) k.foil.quick = true; // flow memory (lift lag) counted as settled
+  const fly = depth != null, w = k.mr * G, P = [0, 0, 0], at = []; let q = [T.pitch, 0, 0, 0, 0, 0, 0, T.drag, fly ? T.ux : T.y], q0 = null, level = null, top = 0, spare = null; k.mode = mode; k.ell = LEG; if (k.foil) k.foil.quick = true; // flow memory (lift lag) counted as settled
   // q: pitch, roll less lean, turning rate, slip, side pressure, lean forward, leg, pull, foot pressure or height. d: small raw changes, one for each feeling in their order, then of what he does.
   const place = (q, b, d) => { const Om = cross ? 0 : q[2], pull = cross ? -q[2] * U : 0, L = LONG; k.reset2(); attitude(0, q[0] + d[2], b + q[1] + d[L + 2], k.Q); matrix(k.Q, k.R); const o = toWorld(k.R, k.org, [0, 0, 0]); k.X[0] = k.X[2] = 0; if (fly) { toWorld(k.R, k.foil.at, P); k.X[1] = -depth - P[1]; } else k.X[1] = q[8] - o[1];
     const ux = fly ? q[8] : T.ux; k.u[0] = ux + d[8]; k.u[1] = q[4] + d[L + 6]; k.cmd = [ux + d[FEEL], q[4] + d[FEEL + 1], d[FEEL + 2], d[FEEL + 3]]; toWorld(k.R, [k.footX() + ux, k.deck, q[4]], P); const l = LEG + q[6], n = 1 / Math.hypot(Math.tan(b), Math.tan(q[5]), 1), a = k.Xr, V = k.V, v = k.Vr; a[0] = P[0] + Math.tan(q[5]) * n * l; a[1] = k.X[1] + P[1] + n * l; a[2] = P[2] + Math.tan(b) * n * l;
@@ -77,10 +79,10 @@ function circle(k, T, U, depth, mode, LEG, cross) {
     let ok = false; const p = [...q]; if (b) { p[2] = q[2] + G * (Math.tan(b) - Math.tan(b - 0.2)) / U; if (q0) for (let i = 0; i < 9; i++) if (i !== 2) p[i] = 2 * q[i] - q0[i]; }
     for (let it = 0; it < 25; it++) { const r = rest(p, b), s = Math.max(...r.map(Math.abs)); if (!Number.isFinite(s)) break; if (s < 1e-3) { ok = true; break; } const J = r.map(() => []), e = [1e-4, 1e-4, 1e-3, 1e-3, 1e-4, 1e-4, 1e-4, 0.1, 1e-4]; for (let j = 0; j < 9; j++) { const c = [...p]; c[j] += e[j]; const m = rest(c, b); for (let i = 0; i < 9; i++) J[i][j] = (m[i] - r[i]) / e[j]; }
       const d = gauss(J, r), lim = [0.05, 0.1, 0.5, 0.5, 0.05, 0.1, 0.1, 200, 0.05], g = Math.min(1, ...d.map((x, i) => lim[i] / (Math.abs(x) + 1e-9))); for (let j = 0; j < 9; j++) p[j] -= d[j] * g; }
-    if (!ok) break; place(p, b, none); const felt = sense(), { A, B, K, S, side, wash, way = WAY0, twist = none.slice(0, FEEL) } = cross ? BARE : train(p, b); if (!K.flat().every(Number.isFinite)) break; const need = c => Math.max(Math.abs(c[4]) / (k.side - 0.01), fly ? Math.abs(c[8]) / 0.3 : 0), more = need(p), was = need(q), full = b && k.kind === 'surffoil' ? Math.max(1, need(level)) : 1; if (!b) level = p; /* a small foil at speed wants his weight far forward even level, and less so in a turn: that is no end to his lean */ // top: the lean at which his feet reach their limit
+    if (!ok) break; place(p, b, none); const felt = sense(), { A, B, K, S, side, wash, way = WAY0, twist = none.slice(0, FEEL) } = cross ? BARE : train(p, b); if (!K.flat().every(Number.isFinite)) break; const need = c => Math.max(Math.abs(c[4]) / (k.side - 0.01), fly ? Math.abs(c[8]) / 0.3 : 0), more = need(p), was = need(q); if (b && !fly && more > SAFE && was <= SAFE) spare ??= b - 0.2 * (more - SAFE) / (more - was); const full = b && k.kind === 'surffoil' ? Math.max(1, need(level)) : 1; if (!b) level = p; /* a small foil at speed wants his weight far forward even level, and less so in a turn: that is no end to his lean */ // top: the lean at which his feet reach their limit
     at.push(Object.assign(new Float64Array([...felt, p[7] - 0.5 * AIR * k.r.drag * U * U, ...K.flat(), ...S, ...side, ...wash, ...(b ? at[0].slice(WAY, WAY + 2 * SWAY) : way), ...twist]), { A, B })); if (more > full && b) { top = b - 0.2 + 0.2 * clamp((full - was) / (more - was), 0, 1); break; } top = b; q0 = b ? q : null; q = p;
   }
-  k.extBoard[2] = 0; if (!at.length) return null; while (at.length < BANKS.length) at.push(at[at.length - 1]); return { top, at };
+  k.extBoard[2] = 0; if (!at.length) return null; while (at.length < BANKS.length) at.push(at[at.length - 1]); return { top, spare: Math.min(top, spare ?? top), at };
 }
 // Straight lines between the speeds and leans trained: the steady turn at lean b and the gains about it. Returns the largest lean his feet can hold.
 export function recall(table, U, b, out) {
@@ -88,6 +90,9 @@ export function recall(table, U, b, out) {
   for (let c = 0; c < SIZE; c++) out[c] = p[c] * w + q[c] * x + r[c] * y + s[c] * z; if (past > 0) { out[LONG] += past; out[LONG + 2] += past; } if (b < 0) { for (let c = 0; c < FEEL; c++) { const o = odd(c); if (o) { out[c] = -out[c]; out[EASE + c] = -out[EASE + c]; out[WASH + c] = -out[WASH + c]; } else { out[PULL + c] = -out[PULL + c]; out[TURNED + c] = -out[TURNED + c]; } } for (let u = 0; u < PUSHES; u++) for (let c = 0; c < GAIN; c++) if (odd(c) !== (u % 2 === 1)) out[REFS + u * GAIN + c] = -out[REFS + u * GAIN + c]; }
   return A.top + (B.top - A.top) * f;
 }
+const spares = (table, U) => { const n = table.length; let i = 0; while (i < n - 2 && U > table[i + 1].U) i++; const A = table[i], B = table[Math.min(i + 1, n - 1)]; return A === B ? A.spare : A.spare + (B.spare - A.spare) * clamp((U - A.U) / (B.U - A.U), 0, 1); };
+// The lean he can hold with that in reserve, on water that falls to one side
+export function spared(table, U, b, fall, press) { const free = spares(table, U), lie = Math.atan(Math.sin(fall) / Math.max(0.4, press)); if (Math.abs(lie) < 1e-4 || !table.cross) return free; const top = spares(table.cross, U), most = Math.max(0.1, top), s = clamp(b - lie, -most, most); return top + (free - top) * Math.abs(clamp(b / (Math.sign(s || 1) * Math.max(Math.abs(s), 0.2)), -1, 1)); }
 // The same on water that falls to the right by `lie` (rad). What counts for board and corrections is the bank against the water, s. Running straight on it is a trained state of its own (`cross`); the rest, from how much he also turns, comes from the turn on level water with the same bank. Lean and roll are given from the upright.
 const near = new Float64Array(SIZE), swing = new Float64Array(REFS);
 const HALF = 0.5; // he answers half of it at once and the rest as he feels it: in chop the full answer chases every ripple

@@ -1,6 +1,6 @@
 // The breaking edge of a wave as it really runs, over the lumps of src/lineup.js, and what follows it: cameras, and a line that a rider could take. All of it is worked out once per wave from the reef line alone,
 // so it is as much a pure function of (wave, time) as the water is. Distances run from the peak down the line, seconds s from when the lip starts to fall at the peak of an even wave (w.T).
-import { reefAt, reefInverse } from './field.js'; import { lumps } from './lineup.js';
+import { reefAt, reefInverse, sooner } from './field.js'; import { lumps } from './lineup.js';
 const mix = (a, b, f) => a + (b - a) * f, STEP = 0.5, DS = 0.1;
 // What a rider is assumed to manage. fast: speed along the wave, in swell speeds; a usual wave needs 1 to 1.55. view: the same for the Inside camera, which may race harder so as to stay longer in the tube. land: he passes a place before the lip has fallen this share of its way there.
 // wait: how far ahead of the lip, in clock units, he may have to be to make the next section; further out there is no wave to stand on.
@@ -15,7 +15,7 @@ export function edgeOf(field, w) {
   const even = s => { const y = C * s / w.tan; return y <= 0 ? 0 : Math.min((n - 1) * STEP, Math.sqrt((p + Math.max(0, reefInverse(w, y))) ** 2 - p * p)); }, slots = Math.ceil((Math.max(top[n - 1], field.ride(w, end)) + 6) / DS) + 1;
   const main = new Float64Array(slots); for (let i = 0, k = 0; i < slots; i++) { const s = i * DS - 3; while (k < n - 1 && top[k + 1] <= s) k++; main[i] = s < top[0] ? 0 : k * STEP; }
   // The rider goes as late as he can and still passes every place ahead in time at the speed he has.
-  const late = RIDER.land * w.td * w.tu, pass = v => { const P = new Float64Array(n); for (let i = n - 1; i >= 0; i--) P[i] = Math.min(A[i] + late, i < n - 1 ? P[i + 1] - STEP / v : Infinity); return P; }, line = P => { const at = new Float64Array(slots); for (let i = 0, k = 0; i < slots; i++) { const s = i * DS - 3; while (k < n - 1 && P[k + 1] <= s) k++; at[i] = s <= P[0] ? 0 : k === n - 1 ? k * STEP : (k + (s - P[k]) / (P[k + 1] - P[k])) * STEP; } return blur(at, 0.35); }, P = pass(RIDER.fast * C);
+  const lands = RIDER.land * w.td, quick = field.def.fall && w.limit >= 2, late = Float64Array.from(A, (_, i) => (lands - (quick ? sooner(lands, field.fallAt(w, i * STEP), w.td) : 0)) * w.tu), pass = v => { const P = new Float64Array(n); for (let i = n - 1; i >= 0; i--) P[i] = Math.min(A[i] + late[i], i < n - 1 ? P[i + 1] - STEP / v : Infinity); return P; }, line = P => { const at = new Float64Array(slots); for (let i = 0, k = 0; i < slots; i++) { const s = i * DS - 3; while (k < n - 1 && P[k + 1] <= s) k++; at[i] = s <= P[0] ? 0 : k === n - 1 ? k * STEP : (k + (s - P[k]) / (P[k + 1] - P[k])) * STEP; } return blur(at, 0.35); }, P = pass(RIDER.fast * C);
   let lead = Infinity, deep = 0, time = 0; for (let i = 0; i < n; i++) { const tau = (P[i] - A[i]) / w.tu, dt = i ? P[i] - P[i - 1] : 0; lead = Math.min(lead, tau); time += dt; if (tau > 0.35 * w.td) deep += dt; }
   E = { A, top, n, end, step: STEP, main, swing: blur(main.map((d, i) => d - even(i * DS - 3)), 1.1), rider: line(P), view: line(pass(RIDER.view * C)), lead, deep: time ? deep / time : 0, made: w.limit > 2 && lead > -RIDER.wait }; made.set(w, E); return E;
 }

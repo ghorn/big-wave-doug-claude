@@ -1,7 +1,7 @@
 // Water velocity below the surface, and the part of it that runs along the wave. See docs/FLOW.md.
 // Inside a body of water that does not spin or change volume, u - iv is an analytic function of x + iy, so its values on the outline
 // (surface, bed, ends) give it everywhere inside. The surface values are in the atlas; data/flow.bin.gz adds the bed and the whitewater.
-import { between, lack, pace } from './pace.js';
+import { between, faster, lack, pace } from './pace.js';
 import { COLS, WIDTH, META, ROWS, ROW_T, LM, tauOf } from './layout.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f, CH = 8;
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -88,7 +88,7 @@ export function outline(field, w, j, z, t, RAG, FAR, rowOf2) {
     const fa = ((ia * ROWS + p) * COLS + c) * 4, fb = ((ib * ROWS + p) * COLS + c) * 4, H = COLS * 4, F4 = o => g * (wa * F[fa + o] + wb * F[fa + H + o] + wc * F[fb + o] + wd * F[fb + H + o]); X[n] = X1; Y[n] = Y1; U[n] = F4(0); V[n] = F4(1) + lift * (sp * U[n] - field.C); P[n] = F4(2); S[n] = F4(3);
     if (r > ROW_T) { s.post = true; const na = fa >> 1, nb = fb >> 1, K = COLS * 2, T2 = o => g * (wa * T[na + o] + wb * T[na + K + o] + wc * T[nb + o] + wd * T[nb + K + o]); s.ex[n] = dead * g * get(2) - U[n]; s.ey[n] = dead * g * get(3) + lift * (sp * (U[n] + s.ex[n]) - field.C) - V[n]; s.ep[n] = T2(0) - P[n]; s.tb[n] = T2(1); } else { s.ex[n] = s.ey[n] = s.ep[n] = s.tb[n] = 0; }
     if (FAR[c] > 0 && FAR[c] < 1 && A) { const e = between(field, w, j, FAR, r, c, get(2), get(3), drift); U[n] += taper * e.x; V[n] += taper * e.y / A; }
-    if (drift && A) { const u = Math.min(COLS - 1, c + 2), d = Math.max(0, c - 2), at = (i, o) => blend4(D, sa, sb, (p * WIDTH + i) * CH + o, q, m), dx = at(u, 0) - at(d, 0), dy = j.amp * (at(u, 1) - at(d, 1)), l = Math.hypot(dx, dy) || 1, e = taper * lack(field, w, j, drift, r, c, dx / l, dy / l, get(2), get(1)); U[n] -= e * dy / l; V[n] += e * dx / l / A; } // the section does not run at its own pace here
+    if (drift && A) { const u = Math.min(COLS - 1, c + 2), d = Math.max(0, c - 2), at = (i, o) => blend4(D, sa, sb, (p * WIDTH + i) * CH + o, q, m), dx = at(u, 0) - at(d, 0), dy = j.amp * (at(u, 1) - at(d, 1)), l = Math.hypot(dx, dy) || 1, e = taper * lack(field, w, j, drift, r, c, dx / l, dy / l, get(2), get(1)); U[n] -= e * dy / l; V[n] += e * dx / l / A; if (j.quick) { const k = taper * faster(field, w, j, c, dx / l, dy / l, get(2), get(3)); U[n] += k * dx / l; V[n] += k * dy / l / A; } } // the section does not run at its own pace here
     n++;
   }
   // After landing the outline has corners, with a long step next to short ones. Split those steps, so that the weighted mean below stays well behaved there.

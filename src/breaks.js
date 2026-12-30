@@ -21,7 +21,7 @@ export const BREAKS = {
   teahupoo: {
     name: "Teahupo'o", place: 'Tahiti · left · coral slab', sec: ['teahupoo-a', 'teahupoo-b'],
     dir: -1, angle: 33, back: 0.55, peakWidth: 14, reach: 150, channel: 22, trail: 5, wrap: 0.0016, lead: [75, 150], seaward: 12,
-    crowd: [1.3, 1.1, 0.6, 0, 0.9, 0, 0.5], crowdNear: [0.06, 0.3, 0.6], billows: { size: 0.09, cell: 0.32, roll: 0.9 }, scale: 12.5, period: 15, setSize: 4, setDepth: 0.22, jitter: 0.10, hollow: 0.55, wind: 4,
+    crowd: [1.6, 1.1, 0.6, 0, 0.7, 0.45, 0.5], crowdNear: [0.06, 0.3, 0.6], billows: { size: 0.09, cell: 0.32, roll: 0.9 }, scale: 12.5, period: 15, setSize: 4, setDepth: 0.22, jitter: 0.10, hollow: 0.55, wind: 4,
     chop: { knots: [4, 20], light: [0, 0.24, 0.12, 0.072], windy: [0, 0.45, 0.28, 0.14], face: 0.4 }, leak: 0.0045, foamLife: 11, bed: 6.8, swash: 0.15, fringe: [0.10, 1.3, 0.55], glass: 1, curtain: 0.6, burst: 0.9,
     water: { deep: [0.002, 0.020, 0.032], scatter: [0.005, 0.082, 0.100], absorb: [0.42, 0.065, 0.060], murk: 0.02 },
     sky: { sunAz: 352, sunEl: 44, zenith: [0.045, 0.15, 0.42], horizon: [0.18, 0.33, 0.60], sun: [1.0, 0.95, 0.86], haze: 0.15, cloud: 0.4, land: 'tahiti' }, // where the sun stands at five past ten, solar time, in the middle of May: over the land, on the face
@@ -49,7 +49,7 @@ export const BREAKS = {
     name: 'Nazaré', place: 'Portugal · left · canyon peak', sec: ['nazare-a', 'nazare-b'],
     // About 18 m crest to trough at 100%, 26 m at the top of the size slider: the largest wave ever measured there.
     // Usually ridden left, away from the cliff and lighthouse (+z here). The right is there too, but it closes out sooner.
-    dir: -1, angle: 47, back: 0.7, peakWidth: 40, reach: 250, channel: 58, wrap: 0.0009, seaward: 90, wedge: 0.33, wedgeWidth: 150, feathers: true, // feathers: the crest smokes for seconds, the lip comes down torn, and old foam covers all behind it
+    dir: -1, angle: 47, back: 0.7, peakWidth: 40, fall: 1, reach: 250, channel: 58, wrap: 0.0009, seaward: 90, wedge: 0.33, wedgeWidth: 150, feathers: true, // feathers: the crest smokes for seconds, the lip comes down torn, and old foam covers all behind it
     plume: { size: 1 }, spikes: 1, crowd: [1.3, 0.6, 0.5, 0, 0.9, 0, 1], crowdNear: [0.12, 0.35, 0.6], billows: { size: 0.2, cell: 0.36, life: 0.6, run: 0.45, keep: 1, burst: 0.3, foot: 0.06 }, scale: 29.5, period: 17, setSize: 3, setDepth: 0.25, jitter: 0.10, hollow: 0.35, wind: 7,
     surge: { hold: 8, speed: 10, last: 58, edge: 1e4 },
     chop: { knots: [2, 10], light: [0.5, 0.33, 0.15, 0.10], windy: [0.6, 0.62, 0.35, 0.16], face: 1, calm: 0.75, fine: 3 },
@@ -68,7 +68,7 @@ export const BREAKS = {
     sky: { sunAz: 347, sunEl: 34, zenith: [0.050, 0.155, 0.42], horizon: [0.22, 0.36, 0.58], sun: [1.0, 0.92, 0.78], haze: 0.18, cloud: 0.38, land: 'maui' }, // half past nine in the morning, solar time, in the middle of January: over the cliff, on the face
   },
   waimea: { // The ground: docs/WAIMEA.md. The wave: docs/WAIMEA-WAVE.md
-    name: 'Waimea Bay', place: "O'ahu \u00b7 right \u00b7 off the point", early: true, curtain: 0.7, sec: ['waimea-a', 'waimea-b'],
+    name: 'Waimea Bay', place: "O'ahu \u00b7 right \u00b7 off the point", early: true, fall: 1, curtain: 0.7, sec: ['waimea-a', 'waimea-b'],
     dir: 1, angle: 32, back: 0.8, peakWidth: 16, reach: 125, channel: 40, wrap: 0.0006, seaward: 90, // reach: the reef ends 125 m from the peak, and beside it lie 15 m of water over sand
     crowd: [1.35, 0.8, 0.5, 0, 0.95], billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9, late: 0.8 }, scale: 21, period: 16, setSize: 4, setDepth: 0.25, jitter: 0.12, hollow: 0.3, wind: 8, veil: 0.8, plume: { size: 0.5, dense: 1 },
     surge: { hold: 8, speed: 9, last: 45, edge: 110 },

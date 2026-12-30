@@ -16,7 +16,7 @@ export const CODE = ${JSON.stringify(Object.fromEntries(code.map(([p, f]) => [p,
 // A place with waves of its own (tools/bake.mjs): its land is fetched when somebody goes there, as its waves and its seafloor are. Nobody pays for a place he does not go to.
 // A place that is not in the lists yet (hidden in src/breaks.js): its picture too.
 const unseen = existsSync(new URL('src/breaks.js', root)) ? [...r('src/breaks.js').toString().matchAll(/^  (\w+): \{[^\n]*\n\s*hidden: true/gm)].map(m => `src/play/pics/place-${m[1]}.webp`).filter(f => existsSync(new URL(f, root))) : [];
-const SEPARATE = /-(jaws|waimea|wedge)\.|^wake\./; // places that came later: fetched when somebody goes there, and then kept, like the riders below.
+const SEPARATE = /-(jaws|waimea|wedge)\.|^wake\.|\.mp3$/; // places that came later, and the recordings of animals: fetched when somebody goes there, and then kept, like the riders below.
 const BEGIN = /-steamer\./; // where somebody new begins (EASY_FIRST in src/play/places.js): kept from the start, or the game would not open without a network, nor after an update taken with one
 // The larger pictures of the menu are for tablets, which fetch them when they show them, and keep them: a phone never pays for them.
 // So are the boards and cards of each rider but Doug (tools/board-pictures.mjs, tools/rider-pictures.mjs): fetched when he is chosen and the Board page is open.

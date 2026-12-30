@@ -20,7 +20,7 @@ export async function bench(play, signal) {
     mode(m) { B.use(preset(m, { w: C.clientWidth, h: C.clientHeight, ratio: devicePixelRatio || 1 })); },
     // To the first moment that he stands, without drawing.
     stand(p, again) { steps = 0; seed = 7; desk.spot(again); desk.start(); e.render = () => {}; try { for (let i = 0; i < 1500 && !(game.begun && game.length > (p.open ? 0.3 : 1.2)) && game.state !== 'over'; i++) play.frame(STEP); } finally { delete e.render; } },
-    seat(p, name) { pick.place = p.key; if (p.fresh) { pick.kind = 'surf'; pick.start = 'tow'; pick.size = pick.wind = NaN; } pick.views = { ...pick.views, [pick.kind]: name }; if (game.state !== 'home') game.home(); game.t = 0; desk.setOcean(); desk.fix(); desk.viewAs(name); B.stand(p, false); },
+    seat(p, name) { pick.place = p.key; if (p.fresh) { pick.kind = 'surf'; pick.start = 'tow'; pick.starts = { ...pick.starts, [p.key]: 'tow' }; pick.size = pick.wind = NaN; } pick.views = { ...pick.views, [pick.kind]: name }; if (game.state !== 'home') game.home(); game.t = 0; desk.setOcean(); desk.fix(); desk.viewAs(name); B.stand(p, false); },
     // One frame. True when he fell and had to be put back on the same wave: that frame does not count.
     step(p, dt = STEP) { play.frame(dt); if (game.state !== 'over') return false; B.falls[p.key] = (B.falls[p.key] || 0) + 1; B.stand(p, true); return true; },
     async settle(p) { for (let i = 0; i < 10; i++) { await B.tick(); B.step(p); } B.finish(); await B.tick(); },

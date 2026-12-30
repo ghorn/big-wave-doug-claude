@@ -111,7 +111,7 @@ function step(F, w, c) { // one step of the search: first the chance, then nine 
 }
 const settle = (B, n) => { const c = B.wait[n]; B.wait.splice(n, 1); if (c.n === 99) B.got.push(c.s); };
 function beat(F, w, k, lo, hi) { // the list of beat k, for cells lo to hi at least
-  const M = F.R.relief.made; let W = M.get(w.i); if (!W) { if (M.size > 15) M.delete(M.keys().next().value); M.set(w.i, W = new Map()); }
+  const M = F.R.relief.made; let W = M.get(w.i); if (!W) { if (M.size > 31) M.delete(M.keys().next().value); M.set(w.i, W = new Map()); }
   let B = W.get(k); if (!B || lo > B.hi + 400 || hi < B.lo - 400) { if (W.size > 11) W.delete(W.keys().next().value); W.set(k, B = { lo, hi: lo - 1, wait: [], got: [] }); }
   while (B.lo > lo) { const c = doubt(F, w, --B.lo, k); if (c) B.wait.push(c); } while (B.hi < hi) { const c = doubt(F, w, ++B.hi, k); if (c) B.wait.push(c); } return B;
 }
@@ -129,6 +129,13 @@ export function seek(F, waves, t, near, steps = SPILL.steps) {
   if (none(F.R.relief)) return; const k1 = Math.floor(t / SPILL.beat), m = near === undefined ? NaN : Math.floor(near / SPILL.cell);
   for (let k = k1; k <= k1 + 1; k++) for (const w of waves) { const at = m === m ? m : Math.floor(w.zp / SPILL.cell), n = cells(w), old = F.R.relief.made.get(w.i)?.get(k), B = beat(F, w, k, at - n, at + n); if (!old) steps--;
     for (let q = B.wait.length - 1; q >= 0 && steps > 0; q--) if (B.wait[q].born > t) { let done = false; while (!done && steps-- > 0) done = step(F, w, B.wait[q]); if (done) settle(B, q); } if (steps <= 0) return; }
+}
+// The same for a moment the clock is going to jump to, the start of another wave: whatever shows there would all be looked for in its first picture. A few steps a frame on these waves; true when nothing is left to do.
+export function foresee(F, waves, t, near, steps = 2 * SPILL.steps) {
+  if (none(F.R.relief)) return true; const k1 = Math.floor(t / SPILL.beat), m = Math.floor(near / SPILL.cell);
+  for (const w of waves) { const n = cells(w); for (let k = k1 - 4; k <= k1; k++) { const old = F.R.relief.made.get(w.i)?.get(k), B = beat(F, w, k, m - n, m + n); if (!old) return false; /* a new list is enough for one frame */
+    for (let q = B.wait.length - 1; q >= 0 && steps > 0; q--) { const c = B.wait[q]; if (c.born > t || t >= c.born + c.life + SPILL.gone) continue; let done = false; while (!done && steps-- > 0) done = step(F, w, c); if (done) settle(B, q); } if (steps <= 0) return false; } }
+  return true;
 }
 // How white spill s is at label l and z, 0 to 1. The front bulges ahead in the middle; its sides grow, then draw in.
 export function white(s, l, z, t) {

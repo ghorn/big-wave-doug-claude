@@ -84,7 +84,9 @@ body .title #prank { display: flex; align-items: center; gap: .65em; width: auto
 @media (max-width: 359px), (orientation: landscape) and (max-height: 350px) { .pick .head { gap: 7px; } } .pill.who b { line-height: 1.08; }
 /* the bar of the replay on a tablet: as large as everything else there */
 @media (min-width: 700px) and (min-height: 561px) {       body .after .bar .says { font-size: var(--t1); }  }
-#wingGroup:not(:has(> button:not([hidden]))) { display: none; } @media (max-width: 460px) { #byfoot span { letter-spacing: -.012em; } }
+/* The settings: a heading over each group; yes or no is a switch, a few to choose from a row of segments (two short ones beside their name), a size a slider with its number, a page a line with an arrow. */
+#options .tab > h3, #options .group > h3 { margin: 8px 9px -4px; padding: 0; font-size: var(--t2); font-weight: 650; } #options .group:has(> .ins-set) > h3 { margin: 11px 9px -1px; } #options .tab > h3:first-child, #options .group > h3:first-child { margin-top: 2px; } #options h3[hidden] { display: none; }
+#options .ask small:empty { display: none; } #options .ask.pair { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 8px 0; } #options .ask.pair .seg button { flex: none; min-width: 66px; padding-inline: 10px; } .ins-set > * + * { border-top: 1px solid var(--hair); } #options .ins-set > .ask > .seg { margin: 0; }
 @media (max-width: 359px) and (orientation: portrait) { .tabs button { min-width: 44px; padding-inline: 3px; } }
 @media (orientation: landscape) and (max-height: 560px) { #paused, #paused[data-thumb=left] { background: none; } body.paused:not(.film):not(.options):not(.picking)::before { background: rgba(3, 17, 25, .16); } } /* the picture comes first there */
 /* tablets: the surfers two and two, their words below their faces */

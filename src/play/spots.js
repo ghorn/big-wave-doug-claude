@@ -38,7 +38,7 @@ export const PACE = { limit: 2.05, least: 2.5, tall: 0.6 }; // fastest pace alon
 // Breaks where he may choose to which side he rides: on the others one side is hardly ever there. Of 40 waves with a side to ride, right / left: Pipeline 31 / 32, Nazaré 12 / 36, Mavericks 37 / 19 (docs/CONTROLS.md)
 export const BOTH = ['pipeline', 'nazare', 'mavericks', 'jaws'], WAIT = 6; // WAIT: so many waves more are read for the side he wants
 // Breaks where he is only ever sent to the side the wave is known for. At the Wedge the other way runs at the jetty, where the wall comes down all at once.
-export const ONE_WAY = ['wedge'];
+export const ONE_WAY = ['wedge', 'rincon'];
 // How high a wave must be where it breaks first, as a share of the size asked for, to be more than one of the small ones between the sets. Most are 0.3 to 0.55; of 12 in a row two lie below at Pipeline and at Nazaré, one at Jaws, none elsewhere
 export const SMALL = 0.24;
 export const MOST = 7; // waves read at most in one search

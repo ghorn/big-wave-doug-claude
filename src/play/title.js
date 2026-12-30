@@ -6,7 +6,7 @@ const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createEl
 const TURN = 6000;
 export function createTitle(root, { onPlay, onBoard, onSetup, onWatch } = {}) {
   const name = el('h1'); name.innerHTML = logo(); const word = el('p', { className: 'word' });
-  const card = whoButton(() => onSetup?.()), play = el('button', { type: 'button', className: 'play next', onclick: () => onPlay?.() }, 'Ride'), options = pill('Settings', 'options'), watch = pill('Hide menu', 'hide', () => title.watch(true)), learn = pill('Learn', 'learn'), update = el('button', { type: 'button' }, 'New version ready. Tap to update'); options.id = 'optTitle'; learn.id = 'toLearn'; update.id = 'update'; update.hidden = true; // main.js looks after Settings, Learn and update
+  const card = whoButton(() => onSetup?.()), play = el('button', { type: 'button', className: 'play next', onclick: () => onPlay?.() }, 'Ride'), options = pill('Settings', 'options'), watch = pill('Hide menu', 'hide', () => title.watch(true)), learn = pill('Lessons', 'learn'), update = el('button', { type: 'button' }, 'New version ready. Tap to update'); options.id = 'optTitle'; learn.id = 'toLearn'; update.id = 'update'; update.hidden = true; // main.js looks after Settings, Learn and update
   const top = el('div', { className: 'top' }, name, el('button', { type: 'button', id: 'which' }) /* which release, and when it came: main.js */, word), low = el('div', { className: 'low' }, el('div', { className: 'column' }, boardNote(() => onBoard?.()), card, learn, options, watch), play), box = el('main', { className: 'title', id: 'title' }, top, low, update), back = el('p', { className: 'back-say', role: 'status' }); root.append(box, back); let told = false, gone = 0; let at = '', free = null; /* measured again when it may have changed */ addEventListener('resize', () => { free = null; }); const put = side => { box.dataset.side = side; document.body.dataset.sheet = side; free = null; }; put('left');
   // One line at a time under the name, the next one every TURN ms while the page is seen. The first, which is today, comes first.
   let words = [], nth = 0; const tell = () => { const s = words.length ? words[nth % words.length] : ''; if (word.textContent !== s) { word.textContent = s; free = null; } }; setInterval(() => { if (words.length > 1 && word.offsetParent && !document.hidden) { nth++; tell(); } }, TURN);
@@ -33,3 +33,10 @@ export function roomFor(boxes, W, H, like = 1) {
   let best = null, most = 0; for (const l of X) for (const r of X) if (r > l && l >= 0 && r <= W) for (const t of Y) for (const b of Y) if (b > t && t >= 0 && b <= H && !B.some(q => q.left < r - 1 && q.right > l + 1 && q.top < b - 1 && q.bottom > t + 1)) { const fits = Math.min((r - l) / like, b - t) * (t > 0.5 * H ? 0.5 : 1) /* low in the picture he would have only sky about him */, worth = fits + 0.02 * Math.sqrt((r - l) * (b - t)); if (worth > most) { most = worth; best = [l / W, t / H, r / W, b / H]; } }
   return best;
 }
+// Where the thumb pads leave him room, -1 to 1, + to the right and up: he between l and r, or higher than top. null without pads.
+export function padsOf(boxes, W, H) {
+  const B = boxes.filter(b => b.width > 0); if (!B.length) return null; const P = { l: -1, r: 1, top: -1 };
+  for (const b of B) { const l = 2 * b.left / W - 1, r = 2 * b.right / W - 1; if (l + r < 0) P.l = Math.max(P.l, r); else P.r = Math.min(P.r, l); P.top = Math.max(P.top, 1 - 2 * b.top / H); } return P;
+}
+// After a fall on an upright screen with the card of his bones up: what is free is the whole width above it and above the small buttons, not the column where it hangs. null where that is too low
+export function overCard(room, boxes, H) { const low = Math.min(...boxes.filter(b => b?.width > 0).map(b => b.top / H)) - 0.01; return room[3] > low && low - room[1] >= 0.12 ? [0, room[1], 1, low] : null; }

@@ -12,6 +12,8 @@ export const GROUNDS = {
   jaws: { x: [[-60, 140, 8], [148, 404, 3], [412, 640, 6]], z: [[-440, -148, 6], [-142, 398, 3], [404, 580, 6]], wet: 3, green: [-1e4, 9], dry: 0.1 },
   waimea: { x: [[88, 172, 6], [176, 560, 3], [566, 644, 6]], z: [[-560, -176, 8], [-170, 40, 3], [46, 316, 9], [320, 716, 4]], wet: 3, green: [-1e4, 6], dry: 0.2 },
   wedge: { x: [[-620, -26, 6], [-20, 60, 4], [68, 390, 8]], z: [[-712, -140, 11], [-132, 28, 8], [32, 330, 4], [336, 628, 8]], wet: 1.6, green: [130, 4], dry: 0.12 },
+  sunset: { x: [[236, 804, 4], [812, 876, 8]], z: [[-560, -256, 8], [-248, 408, 4], [416, 720, 8]], wet: 1.2, green: [-1e4, 3.8], dry: 0.09 },
+  rincon: { x: [[-60, -20, 8], [-12, 260, 4], [268, 540, 8]], z: [[-480, -248, 8], [-240, 232, 4], [240, 696, 8]], wet: 1.1, green: [-1e4, 2.6], dry: 0.09 },
   steamer: { x: [[-60, 64, 4], [66, 430, 2], [434, 680, 4]], z: [[-400, -204, 4], [-200, 248, 2], [252, 592, 5]], wet: 1.1, green: [-1e4, 5], beds: [0.55, 7.6, 0.3, 1.5] },
   nazare: { x: [[570, 765, 7], [771, 1000, 3], [1010, 1100, 10]], z: [[-1000, 90, 10], [99, 420, 3]], wet: 3, green: [-1e4, 9], dry: 0.06, beds: [1.5, 99, 0.3, 1.2] },
 };
@@ -71,12 +73,13 @@ const CLOTH = [[0.03, 0.04, 0.07], [0.35, 0.33, 0.30], [0.25, 0.05, 0.04], [0.05
 // Somebody who stands and watches from afar: number i of the crowd, h(i, k) his numbers between 0 and 1.
 function person(x, y, z, i, h) { const t = 0.92 + 0.14 * h(i, 4), top = CLOTH[Math.floor(6 * h(i, 5))], legs = CLOTH[Math.floor(3 * h(i, 6))], skin = SKIN[Math.floor(3 * h(i, 7))];
   return [['box', x, z, y - 0.1, y + 0.86 * t, 0.09, 0.15, 0, legs], ['box', x, z, y + 0.84 * t, y + 1.46 * t, 0.12, 0.20, -0.02, top], ['tube', x, z, y + 1.45 * t, y + 1.74 * t, 0.075, 0.09, i % 3 ? skin : top, 8]]; }
-// Pipeline on a day of waves: people on the high part of the beach in groups, some under parasols, and the lifeguards' tower on its legs. By eye, the same every time.
-function onTheBeach(g) {
-  const out = [], h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }, rise = (z, y) => { let x = 30; while (g(x, z) < y && x < 400) x++; return x; }, gay = [[0.42, 0.06, 0.04], [0.45, 0.30, 0.05], [0.05, 0.16, 0.30], [0.44, 0.43, 0.40]];
-  for (let i = 0; i < 90; i++) { const z = -70 + 300 * h(i >> 2, 1) + 9 * (h(i, 2) - 0.5), x = rise(z, 2.5) + 2 + 34 * h(i >> 2, 3) ** 1.6 + 8 * h(i, 8); out.push(...person(x, g(x, z), z, i, h)); }
-  for (let i = 0; i < 9; i++) { const z = -60 + 280 * h(i, 31), x = rise(z, 2.5) + 12 + 24 * h(i, 32), y = g(x, z), c = gay[i % 4]; out.push(['tube', x, z, y - 0.2, y + 2.0, 0.025, 0.025, [0.4, 0.4, 0.4]], ['tube', x, z, y + 1.75, y + 2.2, 1.05, 0.05, c]); }
-  { const z = 74, x = rise(z, 2.5) + 16, y = g(x, z), wood = [0.36, 0.30, 0.17], dark = [0.05, 0.055, 0.06]; for (const a of [-1, 1]) for (const b of [-1, 1]) out.push(['box', x + 1.1 * a, z + 1.1 * b, y - 0.5, y + 2.1, 0.09, 0.09, 0.05, wood]); out.push(['box', x - 0.4, z, y + 2.0, y + 2.2, 2.0, 1.6, 0, wood], ['box', x + 0.2, z, y + 2.2, y + 3.1, 1.2, 1.3, 0, wood], ['box', x + 0.2, z, y + 3.1, y + 4.1, 1.16, 1.26, 0, dark], ['box', x, z, y + 4.1, y + 4.7, 0.5, 0.6, 1.3, [0.40, 0.39, 0.36]]); for (const b of [-1.5, 1.5]) out.push(['rail', x - 2.3, z + b, y + 3.0, x - 1, z + b, y + 3.0, 0.04, wood]); }
+// Pipeline and Sunset on a day of waves: people on the high part of the beach in groups, some under parasols, and the lifeguards' tower on its legs. By eye, the same every time.
+// from, to: where the dry sand begins is looked for between these x. z0, long: the stretch of beach with people. post: the tower's z.
+function onTheBeach(g, { from = 30, to = 400, z0 = -70, long = 300, post = 74 } = {}) {
+  const out = [], h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }, rise = (z, y) => { let x = from; while (g(x, z) < y && x < to) x++; return x; }, gay = [[0.42, 0.06, 0.04], [0.45, 0.30, 0.05], [0.05, 0.16, 0.30], [0.44, 0.43, 0.40]];
+  for (let i = 0; i < 90; i++) { const z = z0 + long * h(i >> 2, 1) + 9 * (h(i, 2) - 0.5), x = rise(z, 2.5) + 2 + 34 * h(i >> 2, 3) ** 1.6 + 8 * h(i, 8); out.push(...person(x, g(x, z), z, i, h)); }
+  for (let i = 0; i < 9; i++) { const z = z0 + 10 + (long - 20) * h(i, 31), x = rise(z, 2.5) + 12 + 24 * h(i, 32), y = g(x, z), c = gay[i % 4]; out.push(['tube', x, z, y - 0.2, y + 2.0, 0.025, 0.025, [0.4, 0.4, 0.4]], ['tube', x, z, y + 1.75, y + 2.2, 1.05, 0.05, c]); }
+  { const z = post, x = rise(z, 2.5) + 16, y = g(x, z), wood = [0.36, 0.30, 0.17], dark = [0.05, 0.055, 0.06]; for (const a of [-1, 1]) for (const b of [-1, 1]) out.push(['box', x + 1.1 * a, z + 1.1 * b, y - 0.5, y + 2.1, 0.09, 0.09, 0.05, wood]); out.push(['box', x - 0.4, z, y + 2.0, y + 2.2, 2.0, 1.6, 0, wood], ['box', x + 0.2, z, y + 2.2, y + 3.1, 1.2, 1.3, 0, wood], ['box', x + 0.2, z, y + 3.1, y + 4.1, 1.16, 1.26, 0, dark], ['box', x, z, y + 4.1, y + 4.7, 0.5, 0.6, 1.3, [0.40, 0.39, 0.36]]); for (const b of [-1.5, 1.5]) out.push(['rail', x - 2.3, z + b, y + 3.0, x - 1, z + b, y + 3.0, 0.04, wood]); }
   return out;
 }
 // The Wedge on a day of waves: people on the top of the beach and on the root of the jetty. By eye, the same every time.
@@ -132,14 +135,21 @@ function alongCliff(g) {
   for (let i = 0; i < 40; i++) { const a = at[Math.min(at.length - 1, i < 22 ? Math.floor(at.length * (0.1 + 0.8 * h(i >> 1, 1))) : [2, 5, 8, 13, 19][(i - 22) >> 2])], z = a[1] + 0.8 + (i & (i < 22 ? 1 : 3)) * (0.7 + 0.5 * h(i, 2)), x = edge(z) + 0.9 + 0.8 * h(i, 3) + Math.max(0, a[0] - edge(z)); out.push(...person(x, g(x, z), z, i, h)); }
   return out;
 }
+// Rincon on a morning of waves: people on the cobbles round the point and along the cove, some with boards under the arm or laid beside them. By eye, the same every time.
+function onThePoint(g, F) {
+  const out = [], h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }, shore = X => { let Z = 300; const x = X - F.ax; while (g(x, Z - F.az) < 1.7 && Z > -120) Z--; return Z - 1; }, white = [0.52, 0.51, 0.47], cream = [0.46, 0.40, 0.24];
+  for (let i = 0; i < 46; i++) { const a = [40, 78, 120, 170, 215, 300, 360, 430][Math.floor(8 * h(i >> 1, 1))], X = a + 12 * (h(i, 2) - 0.5), x = X - F.ax, z = shore(X) - F.az - 4 * h(i, 3), y = g(x, z); out.push(...person(x, y, z, i, h)); if (h(i, 9) < 0.4) out.push(['rail', x - 1.2, z + 0.35, y + 0.95, x + 1.2, z + 0.35, y + 1.02, 0.17, i & 1 ? white : cream]); }
+  for (let i = 0; i < 480; i++) { const X = 24 + 330 * h(i, 11), x = X - F.ax, z = shore(X) - F.az + 9 * h(i, 12) - 1, y = g(x, z), r = 0.16 + 0.34 * h(i, 13) ** 2, c = 0.15 + 0.13 * h(i, 14); if (y > 0.1) out.push(['tube', x, z, y - 0.15, y + r * 0.8, r, r * 0.55, [c, c * 0.96, c * 0.88], 5]); } // the biggest of the cobbles; the rest are in the ground's own pattern
+  return out;
+}
 const PROPS = {
-  jaws: onTheCliff, waimea: roundTheBay, wedge: byTheJetty,
+  rincon: onThePoint, jaws: onTheCliff, waimea: roundTheBay, wedge: byTheJetty,
   // Steamer Lane: the small brick lighthouse on the point. Its place is from the 2010 lidar, good to 2 m; its sizes are estimated from its height, given as 39 ft.
   steamer: g => { const x = 138, z = -107, y = g(x, z), brick = [0.17, 0.088, 0.062], tile = [0.105, 0.080, 0.066], white = [0.62, 0.62, 0.59]; return [['box', x, z, y - 1, y + 3.3, 4.6, 4.2, 0, brick], ['box', x, z, y + 3.3, y + 3.6, 5.1, 4.7, 0, white], ['box', x, z, y + 3.6, y + 5.3, 1.9, 1.9, 3.2, tile], ['box', x, z, y + 3.6, y + 8.4, 1.75, 1.75, 0, brick], ['box', x, z, y + 8.4, y + 8.8, 2.25, 2.25, 0, white], ['tube', x, z, y + 8.8, y + 10.7, 1.15, 1.15, white], ['tube', x, z, y + 10.7, y + 11.9, 1.4, 0.1, [0.05, 0.055, 0.06]], ...alongCliff(g)]; },
   nazare: onTheFort,
 };
-PROPS.pipeline = onTheBeach;
-export function propMesh(floor) { const list = PROPS[floor.key]; return list ? shapes(list((a, b) => floor.height(a, b))) : null; }
+PROPS.pipeline = g => onTheBeach(g); PROPS.sunset = g => onTheBeach(g, { from: 250, to: 860, z0: 40, long: 290, post: 176 });
+export function propMesh(floor) { const list = PROPS[floor.key]; return list ? shapes(list((a, b) => floor.height(a, b), floor)) : null; }
 // Boxes, tubes and balls as triangles: position, normal and colour of each corner. Each entry: kind, x, z, then its sizes and colour.
 export function shapes(list) {
   const out = [], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

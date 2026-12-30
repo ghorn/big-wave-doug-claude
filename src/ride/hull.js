@@ -5,7 +5,8 @@ export const STATIONS = 8, LANES = 3, GRID = 5; // patches along and across; wat
 const END = 1.15; // force coefficient of a blunt end square to the flow, as of a flat plate
 export const SUNK = [0.3, 0.6]; // of the load carried by floating: up to the first a board that planes leaves its waves behind, from the second on it is under water, where there are none to leave: a blunt body
 const TUCK = 0.06; // m: rounded rails, narrower by this much below than on top
-const CROSS = 1.15, SKIN = 0.0035, FIN = { area: 0.0220, slope: 2.29, peak: 0.76, cd0: 0.015, k: 0.39, depth: 0.09 };
+// skinned: friction coefficient of a smooth plate with a turbulent boundary layer, by the ITTC 1957 line: less the faster and the longer it is; l: half the board, about what is wet of it when it planes. A rough or waxed bottom and rough water only add to it. Never from what was wet a moment ago: the reflexes are worked out from small steps of these forces, and a hull that remembers spoils them.
+const CROSS = 1.15, NU = 1.19e-6 /* m2/s, sea water of 15 degrees */, skinned = (U, l) => 0.075 / (Math.log10(1e5 + U * l / NU) - 2) ** 2, FIN = { area: 0.0220, slope: 2.29, peak: 0.76, cd0: 0.015, k: 0.39, depth: 0.09 };
 export const beamAt = (b, s) => { const x = clamp(s / b.length, 0, 1); return b.beam * (x < 0.5 ? 1 - (1 - b.tailWide) * Math.pow((0.5 - x) / 0.5, 2.2) : Math.pow(Math.max(0, 1 - Math.pow((x - 0.5) / 0.5, 2.4)), b.tip ?? 0.75)); };
 export const rockerAt = (b, s) => { const x = clamp(s / b.length, 0, 1); return x < b.low ? b.tail * ((b.low - x) / b.low) ** 2 : b.nose * ((x - b.low) / (1 - b.low)) ** (b.lift ?? 2.4); };
 export const finForce = beta => { // lift and drag coefficients of the fin set at leeway beta >= 0
@@ -35,7 +36,7 @@ export class Hull {
         any += c * A[i]; const rho = RHO * (1 - pu[3]), t0 = u[0] - v * NX[i], t1 = u[1] - v * NY[i], sp = Math.sqrt(t0 * t0 + t1 * t1 + u[2] * u[2]), q = 0.5 * rho * A[i] * c;
         const drag = v < 0 ? sole : -deck, f = q * CROSS * v * v * drag, rad = 450 / 0.9 * A[i] * c / (1 + sp * sp / 4), m = rho * Math.PI / 8 * B[i] * A[i] * c * (this.planing ? 1 : 0.6), was = last[i] < 0 ? m : Math.min(last[i], m);
         const swing = -m * (u[0] * -W[2] * NY[i] + u[1] * W[2] * NX[i] + u[2] * (W[0] * NY[i] - W[1] * NX[i])); k.press(X[i], Y[i], Z[i], NX[i], NY[i], 0, f - rad * v + swing, 2 * q * CROSS * Math.abs(v * drag) + rad, m, was, v, pu[4] * NX[i] + pu[5] * NY[i]); lift += f - rad * v; last[i] = m;
-        const s = -q * (b.skin ?? SKIN) * (sole + deck) * sp; k.push(X[i], Y[i], Z[i], s * t0, s * t1, s * u[2]);
+        const s = -q * (b.skin ?? skinned(sp, L / 2)) * (sole + deck) * sp; k.push(X[i], Y[i], Z[i], s * t0, s * t1, s * u[2]);
         const clip = z => z <= 0 ? 0 : z < T[i] ? z * z / 2 : T[i] * z - T[i] * T[i] / 2, sy = Math.max(0.15, Math.abs(S[1])), tall = (clip((lo + e) / sy) - clip((lo - e) / sy)) / (2 * e / sy), fb = rho * k.geff * A[i] * tall; /* tall: sunk part of the board's thickness, counted from the side that is lower; it pushes at its middle */ k.push(X[i], Y[i] + (S[1] >= 0 ? tall / 2 : T[i] - tall / 2), Z[i], fb * S[0], fb * S[1], fb * S[2]); flo += fb; cx += fb * X[i]; ut += c * A[i];
       } else last[i] = 0;
     }

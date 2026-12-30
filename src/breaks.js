@@ -50,7 +50,7 @@ export const BREAKS = {
     // About 18 m crest to trough at 100%, 26 m at the top of the size slider: the largest wave ever measured there.
     // Usually ridden left, away from the cliff and lighthouse (+z here). The right is there too, but it closes out sooner.
     dir: -1, angle: 47, back: 0.7, peakWidth: 40, fall: 1, reach: 250, channel: 58, wrap: 0.0009, seaward: 90, wedge: 0.33, wedgeWidth: 150, feathers: true, // feathers: the crest smokes for seconds, the lip comes down torn, and old foam covers all behind it
-    plume: { size: 1 }, spikes: 1, crowd: [1.3, 0.6, 0.5, 0, 0.9, 0, 1], crowdNear: [0.12, 0.35, 0.6], billows: { size: 0.2, cell: 0.36, life: 0.6, run: 0.45, keep: 1, burst: 0.3, foot: 0.06 }, scale: 29.5, period: 17, setSize: 3, setDepth: 0.25, jitter: 0.10, hollow: 0.35, wind: 7,
+    plume: { size: 1 }, spikes: 1, crowd: [1.3, 0.6, 0.5, 0, 0.6, 0, 1], crowdNear: [0.12, 0.35, 0.6], billows: { size: 0.2, cell: 0.36, life: 0.6, run: 0.45, keep: 1, burst: 0.3, foot: 0.06 }, scale: 29.5, period: 17, setSize: 3, setDepth: 0.25, jitter: 0.10, hollow: 0.35, wind: 7,
     surge: { hold: 8, speed: 10, last: 58, edge: 1e4 },
     chop: { knots: [2, 10], light: [0.5, 0.33, 0.15, 0.10], windy: [0.6, 0.62, 0.35, 0.16], face: 1, calm: 0.75, fine: 3 },
     shelf: { mark: 0.6, share: 0.5, windy: 1, height: [1, 2.5], width: [10, 25], skew: 0.8 }, fine: [150, 166] /* the foot of the broken wall: with only every second column of the mesh its lumps were panes with straight edges */, foamLife: 22, bed: 15, swash: 1, fringe: [0.12, 1, 0.7], leak: 0.15, // the lip falls in pieces and shuts little in: docs/SPIT.md
@@ -92,6 +92,15 @@ export const BREAKS = {
     chop: { knots: [4, 18], light: [0, 0.10, 0.06, 0.04], windy: [0.1, 0.26, 0.18, 0.10], face: 0.5 }, foamLife: 8, bed: 3.1, swash: 0.6, beach: [150, 0.75, 0.95], fringe: [0.12, 0.9, 0.7],
     water: { deep: [0.013, 0.039, 0.039], scatter: [0.020, 0.080, 0.060], absorb: [0.48, 0.12, 0.17], murk: 0.16 },
     sky: { sunAz: 176, sunEl: 35, zenith: [0.060, 0.155, 0.36], horizon: [0.24, 0.36, 0.52], sun: [1.0, 0.92, 0.78], haze: 0.3, cloud: 0.3, land: 'pillar' }, // about ten in the morning, solar time, at the end of October
+  },
+  rincon: { // Rincon Point, the long right over cobble. What has a source and what is chosen: docs/RINCON.md
+    name: 'Rincon', place: 'California · right · cobble point', sec: ['rincon-a', 'rincon-b'], early: true, level: 'Intermediate', // level: the word on its card, in place of the one that easy gives
+    dir: 1, angle: 45, back: -0.28, peakWidth: 12, reach: 300, channel: 40, wrap: 0.0004, seaward: 90, most: 57, easy: true, spill: 0.6, // reef line and angle: the 3.3 m line of the USGS map, 45 degrees within some 15 m for the first 250 m from the creek, then 60 into the cove
+    crowd: [1.1, 1.2, 0.8, 0.5, 0.15, 0, 0.3], billows: { size: 0.13, cell: 0.28, life: 0.65, run: 0.5, keep: 1, burst: -0.5, foot: 0.03 }, scale: 6, period: 15, setSize: 5, setDepth: 0.22, jitter: 0.12, hollow: 0.3, wind: 4,
+    surge: { hold: 8, speed: 4.6, last: 20, edge: 1e4 },
+    chop: { knots: [4, 18], light: [0, 0.10, 0.06, 0.04], windy: [0.1, 0.26, 0.18, 0.10], face: 0.5 }, foamLife: 9, bed: 3, swash: 0.7, beach: [138, 0.45, 0.9], fringe: [0.12, 0.9, 0.7],
+    water: { deep: [0.015, 0.030, 0.029], scatter: [0.027, 0.050, 0.043], absorb: [0.44, 0.16, 0.20], murk: 0.22 }, // dark grey-green without a glow, as in photographs of Little Rincon, the next point down the coast: by eye
+    sky: { sunAz: 123, sunEl: 30, zenith: [0.060, 0.155, 0.37], horizon: [0.27, 0.37, 0.50], sun: [1.0, 0.92, 0.78], haze: 0.24, cloud: 0.12, land: 'pillar' }, // ten in the morning, solar time, in late November
   },
 };
 // The breaks people may choose. early: offered as an early look, and marked so. hidden: not offered yet; a link with ?break=<key> opens it all the same.

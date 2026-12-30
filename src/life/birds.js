@@ -12,6 +12,7 @@ export const KIND = {
 const ORDER = Object.keys(KIND), FIRST = {}; export const SLOTS = ORDER.reduce((n, k) => { FIRST[k] = n; return n + KIND[k].n; }, 0); // in the mesh one after the other, so that those of a place lie side by side
 // line: who flies along the wave, how many seconds from one flight to the next. round: who circles: how many, metres over the sea, radius. lion: seconds between two looks round.
 export const WHERE = {
+  rincon: { line: 'pelican', every: 82 },
   steamer: { line: 'pelican', every: 76, lion: 67 }, mavericks: { round: 'gull', n: 5, high: [24, 44], wide: [26, 46] }, nazare: { round: 'gull', n: 6, high: [28, 58], wide: [28, 52] },
   teahupoo: { line: 'booby', every: 90, round: 'frigate', n: 1, high: [62, 80], wide: [48, 60] }, pipeline: { line: 'booby', every: 110, round: 'frigate', n: 2, high: [55, 85], wide: [45, 62] }, jaws: { line: 'booby', every: 120, round: 'frigate', n: 2, high: [70, 95], wide: [48, 62] }, waimea: { line: 'booby', every: 110, round: 'frigate', n: 2, high: [60, 90], wide: [45, 62] },
 };

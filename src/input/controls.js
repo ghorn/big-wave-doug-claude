@@ -30,6 +30,6 @@ export class Controls {
     if (this.real && c.behind && !c.wave && o.assist.B >= 0.5) { const u = plain(thumb); o.line = c.mode === 'stand' ? u * Math.abs(u) : 0; } // behind the boat: how far the thumb is out, squared; src/play/pocket.js takes the root again
     if (this.t < 1) { this.t = Math.min(1, this.t + dt / BLEND); const f = ease(this.t); for (const k of KEYS) o[k] = mix(this.prev[k], o[k], f); if (o.look !== null && this.prev.look === null) o.look = wrap(c.heading + f * wrap(o.look - c.heading)); }
     o.action = held ? 1 : 0;
-    Object.assign(o.assist, this.assist.step(dt)); if (this.real && foil && this.grip.beat) o.assist.S = mix(o.assist.S, 1, this.grip.beat * Math.min(1, o.assist.G / 0.3)); /* while he pumps he trims the wing himself: a thumb cannot do both */ return bound(o);
+    Object.assign(o.assist, this.assist.step(dt)); return bound(o);
   }
 }

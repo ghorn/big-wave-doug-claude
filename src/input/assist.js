@@ -6,7 +6,7 @@ import { mix } from './intent.js'; import { ease } from './balance.js';
 export const PRESETS = {
   learn: { name: 'Learn', line: 'He balances by himself, you only steer', G: 1, B: 1, H: 1, S: 0.6, T: 0.6 },
   ride: { name: 'Helped', line: 'He softens some bumps and helps you steer', G: 0.625, B: 0.6, H: 0.5, S: 0.3, T: 0.5 },
-  raw: { name: 'Raw (hard)', line: 'Nearly every bump, and little help to steer', G: 0.125, B: 0, H: 0.2, S: 0, T: 0.3, foil: { G: 0.35, B: 0.3 } },
+  raw: { name: 'Raw', line: 'Nearly every bump, and little help to steer', G: 0.125, B: 0, H: 0.2, S: 0, T: 0.3, foil: { G: 0.35, B: 0.3 } },
   expert: { name: 'Expert', line: 'Every bump, no help to steer: he only keeps his feet', G: 0, B: 0, H: 0, S: 0, T: 0 }
 };
 // What the ride really gets of a preset, as Controls.dials() has it: on a foil its own numbers, and the wing's trim from T

@@ -11,6 +11,7 @@ export const FLOOR_LOOK = {
   waimea: [[0.50, 0.42, 0.28], [0.150, 0.130, 0.100], [0.100, 0.085, 0.048]],  // coarse yellow sand in the bay; old reef and lava boulders under brown turf off the point
   wedge: [[0.42, 0.35, 0.24], [0.200, 0.185, 0.160], [0.070, 0.066, 0.036]], // tan quartz sand; grey stone of the jetty, weed below
   steamer: [[0.135, 0.122, 0.088], [0.150, 0.128, 0.098], [0.070, 0.064, 0.036]], // tan mudstone and sandstone under brown weed; the sand between the ledges is thin and dark with torn weed, by eye: paler, its patches lay in the water like cut paper
+  rincon: [[0.215, 0.180, 0.128], [0.125, 0.112, 0.092], [0.066, 0.062, 0.034]], // tan sand, grey-brown sandstone cobble, brown weed on it: by eye
   nazare: [[0.40, 0.33, 0.21], [0.24, 0.20, 0.14], [0.10, 0.10, 0.05]],     // coarse tan sand
 };
 // Sand that always lies under water, where it is darker than the beach: wet, and mixed with broken turf and dust off the reef. From 1 to 3 m down it takes this colour. And over how many grid squares its edge is spread: the map says only yes or no for each. By eye.

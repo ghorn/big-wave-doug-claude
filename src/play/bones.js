@@ -13,7 +13,7 @@ export const LIMITS = { neck: 4.15, skull: 5.2, collar: 2.75, heel: 7.0, shin: 1
 export const FLOOR = { [HEAD]: ['neck', 4.5], [NECK]: ['collar', 5.5], [SHR]: ['collar', 5], [SHL]: ['collar', 5], [WAIST]: ['ribs', 6], [HIPR]: ['tail', 6], [HIPL]: ['tail', 6], [HANDR]: ['wrist', 5], [HANDL]: ['wrist', 5], [ELBR]: ['forearm', 5.5], [ELBL]: ['forearm', 5.5], [KNEER]: ['shin', 7], [KNEEL]: ['shin', 7], [ANKR]: ['heel', 7], [ANKL]: ['heel', 7] };
 export const BOARD = { [HEAD]: ['nose', 30], [SHR]: ['collar', 90], [SHL]: ['collar', 90], [WAIST]: ['ribs', 90], [ELBR]: ['forearm', 60], [ELBL]: ['forearm', 60], [HANDR]: ['wrist', 60], [HANDL]: ['wrist', 60], [KNEER]: ['shin', 110], [KNEEL]: ['shin', 110], [ANKR]: ['ankle', 70], [ANKL]: ['ankle', 70] };
 export const FLAT = 3; // how much more the flat of a board may bring than its edge. Chosen
-export const GROUND = { nazare: 'sand', wedge: 'sand', mavericks: 'rock', steamer: 'rock', jaws: 'rock', waimea: 'rock' }; // what the bottom is; coral reef where nothing stands
+export const GROUND = { nazare: 'sand', wedge: 'sand', mavericks: 'rock', steamer: 'rock', jaws: 'rock', waimea: 'rock', rincon: 'rock' }; // what the bottom is; coral reef where nothing stands
 export const HARD = { reef: 1, rock: 1, sand: 1.6 }, VEST = 1.2; // how much faster he may come down on sand; how much more a trunk in a padded vest stands. Both chosen
 // peak force, N, per (m/s)^2 in water without air: the head first, the hands first, the feet first (Pandey and others, 2022)
 export const SLAM = { head: 17.4, hands: 8.9, feet: 27.3 }, DRY = 0.08; // DRY: s a part has to be out of the water before it can strike it again

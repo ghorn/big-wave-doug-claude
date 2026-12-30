@@ -18,7 +18,7 @@ const BOARDS = {
   // Behind a boat: a wakesurf board 5'0", short, thick and full of volume for its length, wide in the tail, flat. All of it assumed [A], from what is commonly told of such boards (4'8" to 5'4"), not read at a source
   wake: { length: 1.52, beam: 0.53, nose: 0.085, tail: 0.030, thick: 0.050, mass: 3.0, tailWide: 0.62, low: 0.46, lift: 2.7, tip: 0.5 },
   prone: { length: 1.42, beam: 0.53, nose: 0.06, tail: 0.02, thick: 0.085, mass: 4.5, tailWide: 0.8, low: 0.4 },
-  boogie: { length: 0.88, beam: 0.45, nose: 0.055, tail: 0.006, thick: 0.054, mass: 0.9, tailWide: 0.85, low: 0.45, tuck: 0.02, drag: 8 }, // tuck: how much narrower the bottom is than the deck; drag: N at 1 m/s while it still floats
+  boogie: { length: 0.88, beam: 0.45, nose: 0.055, tail: 0.006, thick: 0.054, mass: 0.9, tailWide: 0.85, low: 0.45, tuck: 0.02, drag: 8, planes: true }, // tuck: how much narrower the bottom is than the deck; drag: N at 1 m/s while it still floats; planes: at speed it leaves its waves behind like any board, which the blunt ones below do not
   body: { length: 1.35, beam: 0.42, nose: 0.14, tail: 0.02, tailWide: 0.6, low: 0.45, tuck: 0.12, drag: 25, skin: 0.006 }, // his own body from the knees to over his head, for 1.8 m; thickness and mass come from the rider's
   lounger: { length: 1.9, beam: 0.9, nose: 0.05, tail: 0.03, thick: 0.18, mass: 1.6, tailWide: 0.95, low: 0.5, tuck: 0.1, round: true, drag: 32, skin: 0.008 }, // a pool lounger of air tubes: size given, the rest [A]; round: no sharp edge that holds; drag: a blunt barge, 0.5 rho beam x draught (5 cm) at coefficient 1.3; skin: rough by its folds
   l160: { length: 1.98, beam: 0.81, nose: 0.08, tail: 0.02, thick: 0.14, mass: 10, tailWide: 0.8, low: 0.4 },

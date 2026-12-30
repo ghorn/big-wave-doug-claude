@@ -1,4 +1,4 @@
-// What stands round the picture after a ride, and where: the word of the fall at the top, the big button under the thumb that steers, the map close to it, the small ones in a column on the other side, what happened and the numbers along the bottom between them. The middle, where he is, stays free.
+// What stands round the picture after a ride, and where: the word of the fall at the top, the big button under the thumb that steers, the map in the corner above it, as in the ride, the small ones in a column on the other side, what happened and the numbers along the bottom between them. The middle, where he is, stays free.
 // No page in here, so all of it is tried alone: tests/play/ring.test.mjs. Drawn by after.js.
 import { speedText, lengthText, SPEEDS } from './meters.js'; import { degrees } from './turns.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -21,18 +21,17 @@ export function ring({ W, H, at, edge, words = 0, map = true, column: C = { w: 1
   const left = at.x < W / 2, a = left ? W - at.x : at.x, L = left ? edge.r : edge.l, R = left ? edge.l : edge.r, flat = W > H && H < 561, foot = base(W, H, edge, words), B = main_({ W, H, at, edge, foot, C }, a, L, R), d = B.d, slab = Math.min(W, H) > 599, mini = flat && W < 700; // worked out for a right thumb, mirrored at the end
   const big = { x: B.x - d / 2, y: B.y - d / 2, w: d, h: d }, side = W > H, col = { x: L, y: foot - C.h, w: C.w, h: C.h }; let M = null;
   const small = slam ? Math.min(0.62, (slab ? 0.11 : flat ? 0.17 : 0.09) * H / slam.h) : 0, top = edge.t + (slam && !side ? slam.h * small + 8 : 0); // on its side a phone has the word beside the small buttons, not above them
-  // The map is a card about as wide as high, on the side of the thumb: right above the button, on an upright tablet below it. Where he is stays free: on an upright phone that is the picture above the middle.
+  // The map is a card in the upper corner on the side of the thumb, where it is during the ride. A phone on its side that comes here has it by the button, for its corner is too low for one.
   if (map) {
-    const under = foot - big.y - d - 14, most = big.y - 12 - (side ? edge.t : 0.5 * H), h = Math.min(most, side ? Math.min(0.42 * H, 260) : Math.min(0.34 * W, (W - R - col.x - C.w - 7) / 1.3)), /* no wider than the small buttons leave it */ card = (x, y, w, h) => ({ x, y, w, h });
-    if (!side && under >= 150) { const k = Math.min(under, 260); M = card(W - R - 1.3 * k, foot - k, 1.3 * k, k); }
-    else if (h >= (side ? 96 : 84)) M = card(W - R - 1.3 * h, big.y - 12 - h, 1.3 * h, h);
-    else if (flat) { const k = clamp(0.34 * H, 88, 130); M = card(big.x - 14 - 1.2 * k, foot - k, 1.2 * k, k); } // too low for it above: beside the button
+    const card = (x, y, w, h) => ({ x, y, w, h }), h = side ? Math.min(0.3 * H, 240, big.y - 12 - edge.t) : Math.min(0.17 * H, 0.36 * W / 1.3, 240);
+    if (!flat) M = h >= 72 ? card(W - R - 1.3 * h, edge.t, 1.3 * h, h) : null;
+    else { const k = clamp(0.34 * H, 88, 130); M = big.y - 12 - edge.t >= 96 ? card(W - R - 1.3 * (big.y - 12 - edge.t), edge.t, 1.3 * (big.y - 12 - edge.t), big.y - 12 - edge.t) : card(big.x - 14 - 1.2 * k, foot - k, 1.2 * k, k); }
     if (M && (M.x < col.x + C.w + 6 && M.y + M.h > col.y || mini && M.x - 8 - (col.x + C.w + 14) < 150)) M = null; // no room beside the small buttons and the words: no map
-    if (!M && !side && W - R - 92 > col.x + C.w + 6) M = { ...card(W - R - 92, big.y - 12 - 44, 92, 44), pin: true }; // the smallest upright phones: a button that opens the large one
+    if (!M && !side && W - R - 92 > col.x + C.w + 6) M = { ...card(W - R - 92, edge.t, 92, 44), pin: true }; // where there is no room for the card: a button that opens the large one
   }
   const beside = M && M.y > big.y, from = col.x + C.w + 14, to = Math.min(big.x, M && (beside || mini) ? M.x : W) - (mini ? 8 : 14), half = Math.min(W / 2 - from, to - W / 2, 380), T = !side ? { x: L, w: W - L - R } : half >= 230 ? { x: W / 2 - half, w: 2 * half } : { x: from, w: Math.min(to - from, 760) }; T.h = words; T.y = H - edge.b - words; // in the middle of the picture if that leaves enough, else in the middle of what is free
-  let N = null; if (slam) { const l = side ? col.x + C.w + 10 : L, r = side ? Math.min(W - R, M && !beside ? M.x - 10 : W) : W - R, k = Math.min(small, (r - l) / slam.w), w = slam.w * k; N = { x: clamp(W / 2 - w / 2, l, r - w), y: edge.t, w, h: slam.h * k, k }; }
-  const high = N ? N.y + N.h : edge.t, low = Math.min(big.y, M ? M.y : foot), over = Math.min(low, col.y) - high, next = col.x + C.w; // on an upright page he has the full width above the small buttons, or the strip beside them: whichever is larger the short way, for that is what the camera fits him by (free in plunge.js)
+  let N = null; if (slam) { const l = side ? col.x + C.w + 10 : L, r = Math.min(W - R, M && !beside ? M.x - 10 : W), k = Math.min(small, (r - l) / slam.w), w = slam.w * k; N = { x: clamp(W / 2 - w / 2, l, r - w), y: edge.t, w, h: slam.h * k, k }; }
+  const high = Math.max(N ? N.y + N.h : edge.t, !side && M ? M.y + M.h : 0), low = Math.min(big.y, foot), over = Math.min(low, col.y) - high, next = col.x + C.w; // on an upright page he has the full width above the small buttons, or the strip beside them: whichever is larger the short way, for that is what the camera fits him by (free in plunge.js)
   const room = side ? [col.x + C.w, high, Math.min(big.x, M ? M.x : W), T.y - 8] : Math.min(W, over) >= Math.min(W - next, low - high) ? [0, high, W, high + over] : [next, high, W, low], turn = r => r && left ? { ...r, x: W - r.x - r.w } : r;
   return { left, flat, mini, big: turn(big), map: turn(M), column: turn(col), words: turn(T), title: turn(N), room: left ? [W - room[2], room[1], W - room[0], room[3]] : room };
 }

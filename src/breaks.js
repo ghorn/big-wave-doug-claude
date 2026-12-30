@@ -2,7 +2,7 @@
 // dir +1 = right-hander (peels to +z), -1 = left. angle = peel angle in degrees (0 = closeout).
 // scale = metres per section unit; a breaking face is about 0.5-0.6 units crest to trough.
 // seaward = metres further out a wave of twice the usual size breaks: a guess from depth growing with height over each reef's slope.
-// Only Pipeline's peel angle (35-40 deg) has a field source; the others are art direction. See docs/SOURCES.md.
+// Pipeline's peel angle (35-40 deg) has a field source, and Waimea's for its small waves (80 deg at 5 m); the others are art direction. See docs/SOURCES.md.
 // water.absorb and water.murk: light lost per metre to the water and to what floats in it. Assumed, chosen for the look of each place: no optical survey was used. bed: depth drawn until the seafloor has loaded. swash: foam where the water ends, 0 to 1 (assumed).
 // wrap: how fast the crest falls behind beside the reef, 1/m. lead: beside a deep channel it runs ahead instead: at most so many metres, 0.7 of them so far from the peak (Teahupo'o's pass; art direction, read off film).
 // glass: 1 where the face is smooth, with fine lines drawn up it, 0 where it is rough, with streaks of foam. sky.sunAz: 0 is towards the shore, 90 to the right of it.
@@ -36,8 +36,8 @@ export const BREAKS = {
   },
   mavericks: {
     name: 'Mavericks', place: 'California · right · deep reef', sec: ['mavericks-a', 'mavericks-b'],
-    dir: 1, angle: 44, back: 0.8, peakWidth: 16, reach: 200, channel: 45, wrap: 0.0009, seaward: 60,
-    crowd: [1.35, 0.55, 0.5, 0, 0.8, 0, 0.35], billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9, late: 0.8, wide: 1 }, scale: 24, period: 18, setSize: 3, setDepth: 0.25, jitter: 0.12, hollow: 0.4, wind: 6, veil: 0.85, plume: { size: 0.6, dense: 1 },
+    dir: 1, angle: 44, back: 0.8, peakWidth: 16, reach: 200, channel: 45, wrap: 0.0009, seaward: 60, most: 65, // most: only for the slider at its end. A slower wave would stand longer than the renderer has layers for
+    crowd: [1.35, 0.9, 0.5, 0, 0.8, 0, 0.35], billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9, late: 0.8, wide: 1 }, scale: 24, period: 18, setSize: 3, setDepth: 0.25, jitter: 0.12, hollow: 0.4, wind: 6, veil: 0.85, plume: { size: 0.6, dense: 1 },
     surge: { hold: 8, speed: 8.5, last: 56, edge: 100 },
     ledge: [0.38, -3.8, 0.6], slab: { foam: 0.05, torn: 0.4, streaks: 0.42, dark: 0.3 }, // see src/slab.js; fitted to film, see docs/KINDS.md
     chop: { knots: [6, 20], light: [0, 0.33, 0.15, 0.10], windy: [0, 0.62, 0.35, 0.16], face: 1.05 },
@@ -61,7 +61,7 @@ export const BREAKS = {
     name: 'Jaws', place: "Pe'ahi, Maui \u00b7 right and left \u00b7 deep reef", early: true, curtain: 0.7, sec: ['jaws-a', 'jaws-b'],
     // Right and left from one top. back: the left falls away at 58 degrees, as the 12, 15 and 18 m lines do on that side (57 to 61). reach: 200 yards to the end of the right (Maui Now, 13 October 2012), where those lines turn a corner. seaward: depth for depth down the ridge, where 30 m lie 300 m further out
     dir: 1, angle: 44, back: 1.7, peakWidth: 24, reach: 183, channel: 40, wrap: 0.0010, seaward: 300,
-    crowd: [1.2, 0.55, 0.5, 0, 0.8], billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9, late: 0.8 }, scale: 25, period: 17, setSize: 4, setDepth: 0.25, jitter: 0.11, hollow: 0.5, wind: 8, veil: 0.85, plume: { size: 0.6, dense: 1 },
+    crowd: [1.2, 0.9, 0.5, 0, 0.8], crowdEnd: 1.25, billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9, late: 0.8 }, scale: 25, period: 17, setSize: 4, setDepth: 0.25, jitter: 0.11, hollow: 0.5, wind: 8, veil: 0.85, plume: { size: 0.6, dense: 1 },
     surge: { hold: 8, speed: 9, last: 50, edge: 1e4 },
     chop: { knots: [6, 20], light: [0, 0.33, 0.15, 0.10], windy: [0, 0.62, 0.35, 0.16], face: 1.05 }, foamLife: 15 /* about a fifth of the white is left when the next wave comes, 13 to 17 s later: Sentinel-2, 12 December 2019, 26 January 2020, 10 November 2025 */, bed: 13, swash: 1, beach: [700, 0, 0], onward: 98, leak: 0.02, fringe: [0.15, 0.7, 0.5],
     water: { deep: [0.002, 0.020, 0.036], scatter: [0.008, 0.095, 0.120], absorb: [0.43, 0.075, 0.065], murk: 0.04 },
@@ -69,7 +69,7 @@ export const BREAKS = {
   },
   waimea: { // The ground: docs/WAIMEA.md. The wave: docs/WAIMEA-WAVE.md
     name: 'Waimea Bay', place: "O'ahu \u00b7 right \u00b7 off the point", early: true, fall: 1, curtain: 0.7, sec: ['waimea-a', 'waimea-b'],
-    dir: 1, angle: 32, back: 0.8, peakWidth: 16, reach: 125, channel: 40, wrap: 0.0006, seaward: 90, // reach: the reef ends 125 m from the peak, and beside it lie 15 m of water over sand
+    dir: 1, angle: 45, back: 0.8, peakWidth: 16, reach: 125, channel: 40, wrap: 0.0006, seaward: 90, // reach: the reef ends 125 m from the peak, and beside it lie 15 m of water over sand
     crowd: [1.35, 0.8, 0.5, 0, 0.95], billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9, late: 0.8 }, scale: 21, period: 16, setSize: 4, setDepth: 0.25, jitter: 0.12, hollow: 0.3, wind: 8, veil: 0.8, plume: { size: 0.5, dense: 1 },
     surge: { hold: 8, speed: 9, last: 45, edge: 110 },
     chop: { knots: [8, 20], light: [0, 0.32, 0.16, 0.10], windy: [0, 0.58, 0.34, 0.16], face: 0.95 }, foamLife: 14 /* inferred: the same share of the 16 s between two waves as at Jaws, where it is measured */, bed: 11, swash: 1, beach: [493, 2.8, -2.85], onward: 48, leak: 0.02, fringe: [0.15, 0.7, 0.5],

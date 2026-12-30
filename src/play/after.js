@@ -18,7 +18,7 @@
 //   after.hide()            whenever something else takes over
 import { REPLAY_CAMERAS } from './replay.js'; import { resultText } from './share.js'; import { ring, skip, strip, lite, choice, FEW, LITE } from './ring.js'; import { icon } from './icons.js'; import { pill, whoButton, boardNote } from './sheets.js'; import { createViewList, picture } from './viewlist.js';
 export const PACES = [1, 0.75, 0.5, 0.25, 0.1];
-export const SEEN = 1500, LAY = 70 /* ms after the fall the ring is laid out, still unseen: that frame has enough to do */, MAP = 150, CALM = 300, TAPS = 700, SHOW = 12, SOON = 7; // SHOW: s of pictures at most without the small buttons. ms: how long the fall is seen; for how long after the ring came by itself a tap on Next wave does not count, and how long if the thumb was tapping just before: it was meant for what stood there before. The map, which comes up where Skip was, waits TAPS every time
+export const LONGEST = 12000 /* ms: at a slow speed the fall takes longer to see, but the page never waits longer than this */, SEEN = 1500, LAY = 70 /* ms after the fall the ring is laid out, still unseen: that frame has enough to do */, MAP = 150, CALM = 300, TAPS = 700, SHOW = 12, SOON = 7; // SHOW: s of pictures at most without the small buttons. ms: how long the fall is seen; for how long after the ring came by itself a tap on Next wave does not count, and how long if the thumb was tapping just before: it was meant for what stood there before. The map, which comes up where Skip was, waits TAPS every time
 const BEST = ' Your best here.', el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 
 // Three lines of up to six: how long and why it ended, then what was a best, then the rest, told in their own order.
@@ -70,7 +70,7 @@ export function createAfter(root, { score, replay, share, onAgain, onSame, onHer
     film(k = camera) { alone = true; here.hidden = true; open(k); },
     show(r, m = {}) {
       after.hide(); meta = m; result = r || score?.end(m.reason) || {}; came = 0; tapped = -1e9; to('fall'); after.bones(0); xrayed(false); all(false); loose(); given = result.few || []; laid = false; news = null; tidings = ''; lines.className = ''; lines.replaceChildren(...(result.lines || []).slice(0, Math.max(1, result.head || 0)).map(text => el('li', {}, text))); replayB.hidden = !replay?.length; shareB.hidden = !share; lesson.hidden = !(onNext && m.next); topic.textContent = m.next || ''; shareName(); again.textContent = m.open ? 'Next ride' : 'Next wave'; map.hidden = !m.map; drawn = !m.map; later(LAY, lay); if (m.laid) later(LAY + 40, m.laid); later(MAP, chart); /* not in the frame of the fall, which has enough to do; the ring comes later than this */
-      span = m.seen ?? SEEN; fell = performance.now(); later(span, () => { came = performance.now(); arrive(); });
+      span = m.seen ?? SEEN; span = Math.max(span, Math.min(LONGEST, span / (pace?.() || 1))); fell = performance.now(); later(span, () => { came = performance.now(); arrive(); });
     },
     // The ring at once: he asked for it, or it is the rehearsal behind the loading screen, which also turns the replay on and off.
     now() { if (state !== 'fall') return; for (const t of timers) clearTimeout(t); timers.clear(); arrive(); }, reel(on) { if (on && replay?.length) play(); else halt(); },

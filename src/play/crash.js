@@ -4,7 +4,7 @@
 import { dice } from './surf.js'; import { burst, note, fizz, RATE } from './toysound.js';
 export const CRASHES = {
   clap: { secs: 2.6, *make(x, r) {
-    for (let i = 0; i < 6; i++) burst(x, r, 500, 6500, 0.0015, 0.018 + 0.02 * r(), i ? 0.35 + 0.5 * r() : 1.2, i ? 0.075 * r() : 0, 2400); yield; // it does not land all at once
+    for (let i = 0; i < 6; i++) burst(x, r, 500, 4800, 0.009, 0.022 + 0.02 * r(), i ? 0.35 + 0.5 * r() : 1.2, i ? 0.075 * r() : 0, 2400); yield; // it does not land all at once
     burst(x, r, 38, 150, 0.014, 0.3, 3.4, 0.01, 95); yield; for (let i = 0; i < 3; i++) note(x, 48 + 34 * r(), 1.3, 0.5, 0.012 + 0.05 * r(), 1.15); yield;
     burst(x, r, 150, 1100, 0.012, 0.34, 1.1, 0.006, 500); yield; burst(x, r, 1300, 7500, 0.22, 0.6, 0.42, 0.08, 3200); yield; fizz(x, r, 240, 0.0006, 0.004, 0.05, 1.5, 0.12); } },
   thunder: { secs: 4.4, *make(x, r) {

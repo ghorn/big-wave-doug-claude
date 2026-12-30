@@ -1,8 +1,9 @@
 // Water on a board's bottom: planing lift, crossflow, added mass and slam, buoyancy, friction, rails, fins, and wave drag at displacement speed.
 // Everything is a force on a rigid body in body axes (x nose, y deck, z right), found from the velocity relative to the water. docs/RIDE.md gives the laws.
-import { RHO, G, clamp, smooth } from './math.js';
+import { AIR, RHO, G, clamp, smooth } from './math.js';
 export const STATIONS = 8, LANES = 3, GRID = 5; // patches along and across; water is sampled at GRID places along each rail
 const END = 1.15; // force coefficient of a blunt end square to the flow, as of a flat plate
+export const SUNK = [0.3, 0.6]; // of the load carried by floating: up to the first a board that planes leaves its waves behind, from the second on it is under water, where there are none to leave: a blunt body
 const TUCK = 0.06; // m: rounded rails, narrower by this much below than on top
 const CROSS = 1.15, SKIN = 0.0035, FIN = { area: 0.0220, slope: 2.29, peak: 0.76, cd0: 0.015, k: 0.39, depth: 0.09 };
 export const beamAt = (b, s) => { const x = clamp(s / b.length, 0, 1); return b.beam * (x < 0.5 ? 1 - (1 - b.tailWide) * Math.pow((0.5 - x) / 0.5, 2.2) : Math.pow(Math.max(0, 1 - Math.pow((x - 0.5) / 0.5, 2.4)), b.tip ?? 0.75)); };
@@ -21,7 +22,7 @@ export class Hull {
     this.half = board.beam / 2 * 0.8; this.finArea = board.fin ?? FIN.area; /* m2, all of them together */ this.fx = at[0] - L / 2 + 0.24; this.fy = at[1] + rockerAt(board, 0.24) - FIN.depth; this.S = [0, 0, 0, 0, 0, 0]; this.reset();
   }
   reset() { this.last.fill(-1); this.lift = 0; this.wetted = 0; this.float = 0; this.finLoad = 0; }
-  clear() { this.last.fill(0); this.lift = this.wetted = this.float = this.finLoad = 0; }
+  clear() { this.last.fill(0); this.wet.fill(0); this.lift = this.wetted = this.float = this.finLoad = 0; }
   // k: the body (forces go to k.push and k.press). water: plane of the water per grid place and rail, see Core.blend(). load: the weight used to scale wave drag.
   apply(k, dt, load) {
     const { b, n, X, Y, Z, A, T, NX, NY, B, wet, last, vn, dep, low, bot, top, over, S } = this, L = b.length, x0 = this.at[0] - L / 2, V = k.vb, W = k.wb, u = [0, 0, 0]; let any = 0, lift = 0, flo = 0, cx = 0, ut = 0;
@@ -54,10 +55,17 @@ export class Hull {
     if (b.tuck && !b.round && !this.fins) for (let r = 0; r < LANES; r += 2) { let hm = 0, s0 = 0, l = 0; for (let i = 0; i < STATIONS; i++) { const p = i * LANES + r, h = clamp(dep[p], 0, T[p]); if (h > 0) { l += this.dx; s0 += h * X[p]; hm += h; } } if (l <= 0) continue; const x = s0 / hm, h = hm * this.dx / l, z = Z[r]; k.plane(clamp((x - x0) / L, 0, 1) * (GRID - 1), r / 2, S); const U = Math.abs(V[0] - k.pu[0]), w = V[2] + W[0] * this.at[1] - W[1] * x - k.pu[2]; if (r === 0 ? w < 0 : w > 0) { const c = Math.PI / 2 * RHO * h * h * U; k.press(x, this.at[1] + h / 2, z, 0, 0, 1, -c * w, c, 0, 0, w, 0); } }
     this.lift = lift;
     if (this.fins) this.fin(k, S);
-    // Drag of a board that still floats: b.wave = [N, m/s] scales a hump at the hull's own wave speed (foil boards); other boards use 30 v^2, under the 35 v^2 reported for a prone surfer, up to the last hump of wave drag (half of sqrt(g L), about 2 m/s) and less and less beyond it: a board that planes leaves its waves behind.
+    // Drag of a board that still floats: b.wave = [N, m/s] scales a hump at the hull's own wave speed (foil boards); other boards use 30 v^2, under the 35 v^2 reported for a prone surfer, up to the last hump of wave drag (half of sqrt(g L), about 2 m/s) and less and less beyond it: a board that planes leaves its waves behind. A blunt body with a drag of its own keeps it at any speed, unless it planes too: then what fades it is its speed forward through the water, for foam that overtakes it from behind it does not leave behind.
     const share = Math.min(1.3, flo / load); if (share > 0.01) { k.plane((GRID - 1) / 2, 0.5, S); const a = V[0] - k.pu[0], c = V[1] - k.pu[1], w = V[2] - k.pu[2], U = Math.sqrt(a * a + c * c + w * w) + 1e-9; let R;
-      if (b.wave) { const s = U / b.wave[1], f = s < 1 ? (2 * s * s / (1 + s ** 4)) ** 2 : (2 * s / (1 + s * s)) ** b.wave[2]; R = b.wave[0] * share * share * f; } else R = (b.drag ?? 30) * U * U * share * share / (b.drag ? 1 : 1 + (U * U / (0.25 * G * L)) ** 2);
+      if (b.wave) { const s = U / b.wave[1], f = s < 1 ? (2 * s * s / (1 + s ** 4)) ** 2 : (2 * s / (1 + s * s)) ** b.wave[2]; R = b.wave[0] * share * share * f; } else if (b.planes) { const under = clamp((share - SUNK[0]) / (SUNK[1] - SUNK[0]), 0, 1); R = b.drag * U * U * share * share * (under + (1 - under) / (1 + (Math.max(0, a) ** 2 / (0.25 * G * L)) ** 2)); } else R = (b.drag ?? 30) * U * U * share * share / (b.drag && !b.planes ? 1 : 1 + (U * U / (0.25 * G * L)) ** 2);
       const g = -Math.min(R / U, 60 / dt * 0.2); k.push(cx / flo, this.at[1] + 0.02, this.at[2], g * a, g * c, g * w); }
+  }
+  // Air on a board that nobody holds, on every piece that is out of the water: a flat plate, across it 2 sin of the angle of the flow until it stalls at 1.2 [A: thin plates, Hoerner]. w: the wind, body axes. A board weighs a few kilos and has 0.6 m2: thrown up at 27 m/s without this it flew 40 m high. Under a rider it is left out, his own drag is measured with his board.
+  wind(k, w) {
+    const { n, X, Y, Z, A, NX, NY, wet } = this, V = k.vb, W = k.wb; for (let i = 0; i < n; i++) {
+      const dry = 1 - wet[i]; if (dry <= 0) continue; const a = V[0] + W[1] * Z[i] - W[2] * Y[i] - w[0], b = V[1] + W[2] * X[i] - W[0] * Z[i] - w[1], c = V[2] + W[0] * Y[i] - W[1] * X[i] - w[2], v = a * NX[i] + b * NY[i], sp = Math.sqrt(a * a + b * b + c * c), f = -0.5 * AIR * A[i] * dry * sp * Math.sign(v) * Math.min(2 * Math.abs(v), 1.2 * sp);
+      k.push(X[i], Y[i], Z[i], f * NX[i], f * NY[i], 0);
+    }
   }
   fin(k, S) {
     const V = k.vb, W = k.wb, x = this.fx, y = this.fy, L = this.b.length; k.plane(clamp((x - this.at[0]) / L + 0.5, 0, 1) * (GRID - 1), 0.5, S); const d = S[3] - (S[0] * x + S[1] * y), wet = clamp(0.5 + d / (2 * FIN.depth), 0, 1); if (wet <= 0) return;

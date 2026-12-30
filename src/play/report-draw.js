@@ -4,7 +4,7 @@
 //   svg(w, h, inside, words)     arrow(x1, y1, x2, y2, ink, o)     text(x, y, s, o)     arc(cx, cy, r, a, b, ink)
 // The colours are those of the live view: what the thumb asks, what he goes for, what comes out, what is held to, taken away, added.
 export const INK = { in: '#d55181', ask: '#3987e5', got: '#c98500', ref: '#b9c4c8', less: '#d95926', more: '#199e70', line: '#6f858d', word: '#e8efee', dim: '#a9b9bd', sea: '#1c5a70', deep: '#123a49' };
-const GREEK = { phi: 'φ', psi: 'ψ', rho: 'ρ', theta: 'θ', omega: 'ω', tau: 'τ', alpha: 'α', beta: 'β', Delta: 'Δ', Sigma: 'Σ', pi: 'π', le: '≤', ge: '≥', times: '×', dot: '·', minus: '−', '-': '−', pm: '±', to: '→', inf: '∞', deg: '°' }, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const GREEK = { phi: 'φ', psi: 'ψ', rho: 'ρ', theta: 'θ', omega: 'ω', tau: 'τ', alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', Delta: 'Δ', Sigma: 'Σ', pi: 'π', le: '≤', ge: '≥', times: '×', dot: '·', minus: '−', '-': '−', pm: '±', to: '→', inf: '∞', deg: '°' }, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const atom = w => { const t = (GREEK[w] ?? w).replaceAll('~', '\u00a0'); return /^[\d.]+$/.test(t) ? `<mn>${t}</mn>` : /^[=+−·×≤≥±→|()[\],:°<>]+$/.test(t) ? `<mo>${esc(t)}</mo>` : t.length > 1 && !/^[φψρθω]$/.test(t) ? `<mi mathvariant="normal">${esc(t)}</mi>` : `<mi>${esc(t)}</mi>`; };
 export function eq(source, wide = false) {
   const T = source.match(/frac|sqrt|ddot|dott|[{}_^]|[^\s{}_^]+/g) || []; let i = 0;

@@ -21,7 +21,8 @@ export const KINDS = {
     { key: 'small', name: 'Small one between sets', share: [0.10, 0.09, 0.08], set: -1, size: [0.4, 0.6], angle: [40, 52], at: [-10, 15], reach: 120, hollow: [-0.35, -0.05] },
   ] },
   mavericks: { swell: [305, 287, 268], kinds: [
-    { key: 'ledge', name: 'Ledge right', angle: [32, 38], at: [-25, 25], fast: [40, 60], after: 1.8 },
+    // The angle of the ledge is an estimate, slower than before because of the survey: where the depth is 1.28 times the height of the wave, waves of 10 to 16 m peel at 53 to 61 degrees over the first 100 m. How the ridge bends them is left out (docs/SOURCES.md)
+    { key: 'ledge', name: 'Ledge right', angle: [41, 47], at: [-25, 25], fast: [40, 60], after: 1.8 },
     { key: 'small', name: 'Smaller, on the inside', share: [0.30, 0.23, 0.10], set: -1, size: [0.55, 0.8], angle: [40, 50], at: [-20, 25], hollow: [-0.35, 0] },
     { key: 'squared', name: 'Squared-up section', share: [0.08, 0.10, 0.17], size: [0.95, 1.2], angle: [8, 14], at: [-50, -20], reach: 225, fast: [60, 110], after: 6, hollow: [0, 0.3] },
     { key: 'slab', name: 'Open slab', share: [0.03, 0.08, 0.27], set: 1, size: [0.9, 1.2], angle: [40, 48], at: [-20, 5], fast: [60, 190], after: 0.12, hollow: [0.4, 0.6] },
@@ -45,10 +46,12 @@ export const KINDS = {
     { key: 'small', name: 'Small one between sets', share: [0.10, 0.09, 0.09], set: -1, size: [0.45, 0.65], angle: [42, 52], at: [-15, 20], reach: 130, hollow: [-0.4, -0.1] },
   ] },
   waimea: { swell: [345, 321, 306], kinds: [ // 10, 50 and 90% of the hours with 4 m of swell and more at the Waimea buoy (NDBC 51201, 2017 to 2024)
-    { key: 'peak', name: 'Drop and shoulder', angle: [29, 35], at: [-12, 12] },
-    { key: 'steep', name: 'Late drop over the ledge', share: [0.10, 0.18, 0.22], set: 1, size: [1, 1.2], angle: [27, 32], at: [-10, 8], hollow: [0.2, 0.45] },
+    // Angles: Walker, Palmer and Kukea (1972) measured 80 degrees here on one wave of 5.2 m. Over the survey, where the depth is 1.28 times the height of the wave, one of 5 to 8 m peels at 54 to 68 degrees as far as 125 m from the peak, one of 10 m at 24 to 29.
+    // Small ones: from both. Big ones: an estimate. If the wave falls from 10 m at the peak to 6 on the shoulder, the first 100 m of that line run at 43 degrees. How the wave bends round the point is left out (docs/SOURCES.md)
+    { key: 'peak', name: 'Drop and shoulder', angle: [42, 48], at: [-12, 12] },
+    { key: 'steep', name: 'Late drop over the ledge', share: [0.10, 0.18, 0.22], set: 1, size: [1, 1.2], angle: [34, 40], at: [-10, 8], hollow: [0.2, 0.45] },
     { key: 'closeout', name: 'The bay closes out', share: [0.01, 0.015, 0.02], big: [0, 14], set: 1, size: [1.15, 1.3], angle: [2, 7], at: [-20, 10], reach: 300, hollow: [0, 0.3] }, // the 16 m line runs level across the bay: only waves of some 16 m of face reach it
-    { key: 'small', name: 'Smaller, on the inside', share: [0.30, 0.25, 0.12], set: -1, size: [0.55, 0.8], angle: [32, 40], at: [-15, 20], out: [30, 60], hollow: [-0.35, 0] },
+    { key: 'small', name: 'Smaller, on the inside', share: [0.30, 0.25, 0.12], set: -1, size: [0.55, 0.8], angle: [62, 68], at: [-15, 20], out: [30, 60], hollow: [-0.35, 0] },
   ] },
   wedge: { swell: [170, 187, 205], kinds: [ // the swells of summer, from the south; limits, shares and sizes are chosen
     { key: 'peak', name: 'Peak off the jetty', angle: [33, 39], out: [-13, -3], at: [24, 49] },

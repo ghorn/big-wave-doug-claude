@@ -23,16 +23,17 @@
 <div id="hud">
   <p id="speed" role="button" aria-label="Speed. Tap for more or fewer instruments"><b id="kmh">0</b> <span id="unit">km/h</span> <span id="slow"></span> <span id="breeze"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l6 9h-4v11h-4V11H6z"/></svg><span id="knots"></span></span></p>
   <p id="lip" aria-hidden="true"></p>
+  <p id="break" aria-hidden="true"><b></b><span></span></p>
   <div id="tuner" role="group" aria-label="Tune the ride" data-no-ride hidden></div><p id="tuned" hidden>Tuned</p>
   <table id="tries" aria-label="The tries of this loop" hidden></table>
-  <div id="tools"><span id="viewName" role="status"></span><button id="view" class="btn" type="button" aria-label="Change the view" data-ico="view"></button><button id="pause" class="btn" type="button" aria-label="Pause"><i></i><i></i></button></div>
+  <div id="tools"><span id="viewName" role="status"></span><button id="slower" class="btn" type="button"></button><button id="view" class="btn" type="button" aria-label="Change the view" data-ico="view"></button><button id="pause" class="btn" type="button" aria-label="Pause"><i></i><i></i></button></div>
   <div id="hint"><p role="status"></p><button id="anew" class="btn" type="button" hidden>Start again</button></div>
 </div>
 <main id="home" class="pick" aria-label="Surfer &amp; spot">
   <header class="head"><button id="toTitle" class="round" type="button" aria-label="Back" data-ico="back"></button><h2>Surfer &amp; spot</h2><p id="leaves"></p></header>
   <div class="in steps">
     <p id="moved" role="status" hidden><span></span><button type="button"></button></p>
-    <section class="step" data-step="place"><div id="waters" class="seg" role="group" aria-label="Water"></div><p id="needs" class="quiet"></p><div id="places" class="cards" role="group" aria-label="Spot"></div></section>
+    <section class="step" data-step="place"><div id="waters" class="seg" role="group" aria-label="Water"></div><button id="rides" class="line go-on" type="button"><span></span><b></b></button><p id="needs" class="quiet"></p><div id="places" class="cards" role="group" aria-label="Spot"></div></section>
     <section class="step" data-step="rider"><div id="riders" class="cards tall" role="group" aria-label="Surfer"></div><div id="capeBox" class="group" hidden><button id="cape" class="tog" type="button" aria-pressed="false"><span>Cape<small id="capeLine"></small></span></button></div></section>
     <section class="step" data-step="gear"><div id="kinds" class="cards" role="group" aria-label="Board"></div><div id="sizes" class="group" hidden><h3>Board size</h3><div></div></div><p id="own" class="quiet"></p><div id="startBox" hidden><h3>How he starts</h3><div id="starts" class="cards" role="group" aria-label="How he starts"></div></div><div id="side" hidden><h3>Which way</h3><div class="cards" role="group" aria-label="Which way"></div></div><div id="where" hidden><h3>Where on the wave</h3><div class="cards" role="group" aria-label="Where on the wave"></div></div><div id="gearHome" class="group"></div></section>
     <section class="step" data-step="sky"><div class="group"><label class="row" id="sizeRow"><span id="sizeName">Wave size</span> <output id="sizeOut"></output><input id="size" type="range"></label><div class="ask" id="boatRow" hidden><span>Wave size</span><div class="seg" role="group" aria-label="Wave size"></div></div><label class="row" id="windRow">Wind <output id="windOut"></output><input id="wind" type="range"></label></div><h3>Time of day</h3><div id="lights" class="cards skies" role="group" aria-label="Time of day"></div><h3>Sky</h3><div id="weathers" class="cards skies" role="group" aria-label="Sky"></div></section>
@@ -71,7 +72,7 @@
 </section>
 <div id="loading" class="loading" data-page="play.html" data-steps="code:20 wave:40 build:12 rider:8 gear:15 bed:3 land:5 extras:8 find:6 ride:14 first:2"><div class="title mark"><div class="top"><h1><img class="logo" src="src/play/logo.svg" alt="Big Wave Doug"></h1></div></div><div class="in"><p class="big"><b>Loading<i>.</i><i>.</i><i>.</i></b></p><p class="what">Fetching the game</p><div class="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div class="foot"><span></span><b aria-hidden="true">0%</b></div></div></div>
 <div id="fail" role="alert" hidden><p id="failText"></p><button id="reload" class="btn go" type="button">Reload</button></div>
-<script id="stuck">window.RELEASE = 'release 32.1, a5d89bb';
+<script id="stuck">window.RELEASE = 'release 33, 327ae24';
 {
   const box = document.getElementById('loading'), sw = navigator.serviceWorker, KEY = 'doug-stalls', AGAIN = 'doug-again', SEEN = 8, CODE = 12, ASK = 25;
   const get = (s, k, or) => { try { return JSON.parse(s().getItem(k)) || or; } catch { return or; } }, set = (s, k, v) => { try { s().setItem(k, JSON.stringify(v)); } catch { /* private browsing, or full */ } }, local = () => localStorage;

@@ -25,7 +25,7 @@ export function createBests({ storage, units = {}, name = k => k, now: now_ = ()
   return {
     get all() { return load(); },
     // gentle: a child. Her falls are no records.
-    ride({ wave = 0, seconds = 0, tube = 0, felt = 0, end = '', place = '', gentle = false } = {}) { now = out = most = 0; where = place; counts = !gentle; before = ok(load().held?.v); worst = ok(load().bones?.v); const L = { tube, felt }; if (wave && end === 'ridden') L.ridden = wave; if (wave && end === 'wiped' && counts) L.wiped = wave; return put(L, place); },
+    ride({ wave = 0, seconds = 0, tube = 0, felt = 0, end = '', place = '', gentle = false, whole = true } = {}) { /* whole: false when he went back in it. Then it is a ride, but none of it is a record */ now = out = most = 0; where = place; counts = !gentle && whole; before = ok(load().held?.v); worst = ok(load().bones?.v); if (!whole) return {}; const L = { tube, felt }; if (wave && end === 'ridden') L.ridden = wave; if (wave && end === 'wiped' && counts) L.wiped = wave; return put(L, place); },
     under(dt, deep) { if (!(dt > 0) || dt > 1) return most; if (deep) { now += dt + (now ? out : 0); out = 0; } else if (now && (out += dt) >= BREATH) now = out = 0; return most = Math.max(most, now); }, // a face washed clear for a moment is no breath: that moment counts as under
     get longest() { return most; },
     // How long he was without air, measured elsewhere (held.js). It may be told several times in one ride, longer each time: new is what beats the rides before, not his own hold a moment ago

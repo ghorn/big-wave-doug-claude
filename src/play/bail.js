@@ -15,7 +15,7 @@ export const PUSH = { grip: 0.9 /* wax and bare feet */, most: 2.8, time: 0.2, a
 
 // The choice. way: the angle from where his chest looks to where he will go (rad, + to his right); slip: the same to where he moves now. For one who lies, the way his head points stands for his chest. s: { kind, mode, tilt, spin, air, tip, speed, depth, wall, lip, drop }. wall: metres to the face beside him, lip: seconds until it is over him, both Infinity when there is none.
 export function choose(s) {
-  const C = CHOICE, say = (move, why) => ({ move, why }), fast = `${Math.round(s.speed)} m/s`;
+  const C = CHOICE, say = (move, why) => ({ move, why }), fast = `${Math.round(s.speed * 3.6)} km/h`;
   if (s.kind !== 'bodysurf' && (s.tilt > LOST.tilt || s.spin > LOST.spin || s.air > LOST.air || s.tip < LOST.tip)) return say('rag', 'Already out of control');
   if (s.kind === 'bodysurf') return s.depth < 1 ? say('flat', 'Stayed flat, it is shallow') : say('tuck', 'Tucked a shoulder, out the back');
   const skid = Math.abs(s.slip || 0), across = skid > C.side && skid < C.back; // the board goes sideways under him

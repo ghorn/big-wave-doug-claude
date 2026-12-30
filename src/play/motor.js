@@ -46,9 +46,9 @@ export class Ski {
 // The boat from moment to moment, told as the ski is. d: m from him to its stern. gas may be left out: then the speed says how hard it works. A hull with much water on board drags a big wake: it needs power long before it is fast.
 export class Boat {
   constructor() { this.rpm = 0; this.v = 0; this.d = NaN; this.t = 0; this.out = { engine: 0, jet: 0, rate: 1, engineHz: 600, jetHz: 2000, pan: 0, of: 'boat' }; }
-  step(dt, { d = 6, side = 0, speed = 0, gas = NaN }) {
-    const o = this.out, go = clamp(speed, 0, 14), work = gas === gas ? clamp(gas, 0, 1) : clamp(go / 8, 0, 1), want = 700 + 460 * go * (0.7 + 0.3 * work) + 500 * work; this.t += dt; this.rpm = this.rpm ? this.rpm + (want - this.rpm) * (1 - Math.exp(-dt / (want > this.rpm ? 0.6 : 0.9))) : want;
+  step(dt, { d = 6, side = 0, speed = 0, gas = NaN, load: weight = 1.2 }) {
+    const o = this.out, heavy = clamp(weight, 0.4, 2) / 1.2 /* its weight against the usual one: at the same speed the engine has that much more to push aside, and leaves a deeper hole */, go = clamp(speed, 0, 14), work = gas === gas ? clamp(gas, 0, 1) : clamp(go / 8 * heavy, 0, 1), want = 700 + 460 * go * (0.7 + 0.3 * work) + 500 * work; this.t += dt; this.rpm = this.rpm ? this.rpm + (want - this.rpm) * (1 - Math.exp(-dt / (want > this.rpm ? 0.6 : 0.9))) : want;
     if (this.d === this.d && dt > 0) this.v = Math.abs(d - this.d) > 5 ? 0 /* put back to its place for the next ride: no movement */ : this.v + (clamp((d - this.d) / dt, -20, 20) - this.v) * (1 - Math.exp(-dt / 0.3)); this.d = d; const load = 1 + 0.012 * Math.sin(this.t * 1.3) + 0.012 * Math.sin(this.t * 3.7 + 1) + 0.008 * Math.sin(this.t * 7.9), near = 9 / (9 + d), air = Math.exp(-d / 110);
-    o.rate = clamp(this.rpm * load / 15 / FIRES8 * (1 - this.v / 340), 0.2, 2.1); o.engine = 0.46 * near * (0.35 + 0.65 * work); o.jet = 0.45 * near * clamp(go / 5, 0, 1.5) ** 1.2; o.engineHz = 220 + 900 * air * (0.4 + 0.6 * work); o.jetHz = 450 + 3800 * air * clamp(0.3 + go / 7, 0, 1); o.pan = 0.7 * clamp(side, -1, 1) * Math.min(1, d / 5); return o;
+    o.rate = clamp(this.rpm * load / 15 / FIRES8 * (1 - this.v / 340), 0.2, 2.1); o.engine = 0.46 * near * (0.35 + 0.65 * work); o.jet = 0.45 * near * clamp(go / 5, 0, 1.5) ** 1.2 * heavy ** 0.7; o.engineHz = 220 + 900 * air * (0.4 + 0.6 * work); o.jetHz = 450 + 3800 * air * clamp(0.3 + go / 7, 0, 1); o.pan = 0.7 * clamp(side, -1, 1) * Math.min(1, d / 5); return o;
   }
 }

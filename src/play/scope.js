@@ -1,0 +1,33 @@
+// The controls at work: what is asked and what comes of it, all the way from the thumb to the path of the board. This part keeps the numbers; it only looks on, the ride is the same to the last bit with it and without (tests/play/scope.test.mjs). What there is to see: signals.js. The drawing: scopeview.js.
+//   const S = new Scope(); game.watch = S          from now on each step of the ride is written down; game.watch = null: off, and nothing is left in the ride
+//   S.at(t) => row or -1; S.v(row, 'lean.got')     NaN where there was nothing to say. t: seconds of the sea, as game.t
+//   S.whole(game)                                  is there a row for all of this ride so far?
+//   const job = S.fill(game, make)                 when it was switched on late, or for a ride that is over: rides it again from its log, in another game made by make(), one step for each next(). Rides are deterministic, so that gives the same numbers
+//   S.csv(a, b)                                    the rows as a table
+// The rows go by the count of steps, not by the clock: whoever goes back in the ride and rides on writes over what is not true any more.
+import { SIGNALS, INDEX, helpsOf } from './signals.js'; import { FIELDS, STEP } from './game.js';
+export const EACH = 2, HZ = 1 / (EACH * STEP); const N = SIGNALS.length, PART = 512; // steps to a row; rows a second; rows in one piece of the store, made when it is needed
+export class Scope {
+  constructor() {
+    this.parts = []; this.plan = null; this.from = 0; this.n = -1; this.t0 = 0; this.edition = 0; const C = this.c = { R: null, I: null, w: null, f: null, h: null, swing: 0 };
+    this.tap = o => { if ('asked' in o) C.w = o; else C.f = o; }; // held by the ride: a function, for then no copy of the ride (moments.js) looks inside
+  }
+  row(i) { const p = this.parts[Math.floor(i / PART)]; return p ? p.subarray(i % PART * N, (i % PART + 1) * N) : null; }
+  v(i, id) { return i < this.from || i > this.n ? NaN : this.parts[Math.floor(i / PART)][i % PART * N + INDEX[id]]; }
+  at(t) { const i = Math.round((t - this.t0) * HZ); return i < this.from || i > this.n + 1 ? -1 : Math.min(i, this.n); }
+  time(i) { return this.t0 + i / HZ; }
+  last(game) { return Math.min(game.state === 'over' ? game.stop : game.count, Math.floor(game.log.length / FIELDS.length)); }
+  whole(game) { return this.plan === game.plan && this.from <= 1 && this.n >= Math.floor(this.last(game) / EACH) - 1; } // from its start to its end: it may have been off for a while
+  // After each step of the game that is not after the end of the ride
+  take(game) {
+    const C = this.c, n = game.count; if (n !== 1 && n % EACH) { C.w = C.f = null; return; } const i = Math.floor(n / EACH), R = C.R = game.ride; C.I = game.hold; if (this.plan !== game.plan || n === 1 || i > this.n + 1 || i < this.from) { this.plan = game.plan; this.from = i; this.n = i - 1; this.edition++; }
+    this.t0 = game.t - n * STEP; const before = i > this.from ? i - 1 : -1, vx = this.v(before, 'vx'), vz = this.v(before, 'vz'), old = this.v(before, 'swing'), x = R.Vr[0], z = R.Vr[2], v = Math.hypot(x, z), a = vx === vx && v > 0.5 ? ((z - vz) * x - (x - vx) * z) / v * HZ : 0; C.swing = (old || 0) + (a - (old || 0)) * Math.min(1, 1 / HZ / 0.1); // m/s2 across his path, from above, + to the right. From the row before, not from a number kept here: so it is right after going back, too
+    C.h = C.w ? helpsOf(C.w, C.I) : null; const p = this.parts[Math.floor(i / PART)] ||= new Float32Array(PART * N), o = i % PART * N; for (let k = 0; k < N; k++) p[o + k] = SIGNALS[k].of(C); this.n = i; C.w = C.f = C.h = C.R = C.I = null; // what he had in his head is of this step only
+  }
+  *fill(game, make) {
+    const n = this.last(game); if (this.whole(game) || !(n > 1) || !game.plan) return; const S = new Scope(), g = make(), log = game.log.slice(0, n * FIELDS.length), plan = game.plan; g.set({ ...game.choice }); g.watch = S; yield* g.lead(plan, log, n);
+    if (game.plan !== plan || log.some((v, i) => v !== game.log[i] && v === v)) return; /* he is on another ride by now, or went back in it and rode on another way */ if (this.plan !== plan) { this.n = S.n; this.plan = plan; } this.n = Math.max(this.n, S.n); this.t0 = S.t0;
+    for (let i = S.from; i <= Math.min(S.n, this.n); i++) (this.parts[Math.floor(i / PART)] ||= new Float32Array(PART * N)).set(S.row(i), i % PART * N); this.from = Math.min(S.from, this.from); this.edition++;
+  }
+  csv(a = this.from, b = this.n) { const L = ['t,' + SIGNALS.map(s => s.id + (s.plot ? ` [${s.plot.unit}]` : '')).join(',')]; for (let i = Math.max(a, this.from); i <= Math.min(b, this.n); i++) L.push((i / HZ).toFixed(3) + ',' + [...this.row(i)].map(v => v === v ? +v.toPrecision(5) : '').join(',')); return L.join('\n'); }
+}

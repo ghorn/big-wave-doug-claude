@@ -7,14 +7,14 @@ export class Lip {
   constructor(field) { this.eye = new Scout(field); this.start({ open: true }); } // a scout of its own: the game's own may be in the middle of a search
   use(field) { this.eye.use(field); this.start({ open: true }); }
   // peak: { x, y, z }, metres from his board to the crest beside him, a little down the line: the wall he rides under.
-  // on: something breaks. behind: metres along the shore from it to the rider, positive while he is ahead of it. fell: it has just come down on the water before it, and down: it lies there. That is a second or two after it begins to throw, and it is what one hears.
-  start(P) { this.P = P; this.peak = null; this.on = this.down = this.fell = false; this.due = NaN; this.behind = NaN; this.tall = P.height || 0; this.z = P.peak || 0; this.c = NaN; this.turn = this.owed = this.back = 0; this.dir = P.dir || 1; }
+  // on: something breaks. behind: metres along the shore from it to the rider, positive while he is ahead of it. fell: it has just come down on the water before it, and down: it lies there. That is a second or two after it begins to throw, and it is what one hears. fall: 0 to 1, how far it is on its way down.
+  start(P) { this.P = P; this.peak = null; this.on = this.down = this.fell = false; this.due = NaN; this.fall = 0; this.behind = NaN; this.tall = P.height || 0; this.z = P.peak || 0; this.c = NaN; this.turn = this.owed = this.back = 0; this.dir = P.dir || 1; }
   update(dt, t, p, looks = dt) { // looks: s worth of looks, less than dt while time runs on quickly with him under water
-    if (t >= this.due) { this.due = NaN; this.down = this.fell = true; }
+    this.fall = t < this.due && this.due > this.from ? Math.min(1, Math.max(0, (t - this.from) / (this.due - this.from))) : 0; if (t >= this.due) { this.due = NaN; this.down = this.fell = true; }
     const P = this.P; if (P.open || !(P.crest > 0)) return this; const first = this.c !== this.c; if (first) this.c = p[0] - 0.4 * this.eye.size; else if (!(dt > 0)) return this; else this.c += P.crest * dt;
     this.owed = Math.min(4, this.owed + looks / BEAT); for (let n = first ? 1 : Math.round(this.owed); n > 0; n--) { this.owed--; this.look(t, p); } return this; // fewer pictures, more looks in each: it follows the wave as fast at 30 a second as at 60
   }
-  breaks(t) { if (!this.on) { this.on = true; this.due = t + this.falls(t); } }
+  breaks(t) { if (!this.on) { this.on = true; this.from = t; this.due = t + this.falls(t); } }
   // s until the lip that begins to fall at the edge is down there, by the clock of the wave itself. 0 where it is down already, only spills, or the water has no such clock
   falls(t) {
     const f = this.eye.f, i = this.P.wave; if (!f?.when || !f.place || !Number.isFinite(i)) return 0; const w = f.wave(i); if (!(w?.limit >= 2 && w.tu > 0)) return 0; const late = f.place(w, this.z).late || 0, left = s => w.td + late - f.when(w, this.z, t + s, CLOCK).tau;

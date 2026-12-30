@@ -32,7 +32,7 @@ export class Breeze { // an entry of engine.extras
   frame(e, t, cam, vp) {
     if (!this.on || e.under) return; const gl = e.gl, W = e.canvas.width, H = e.canvas.height, L = e.L, P = this.program ||= e.program(VS, FS, []), u = P.u, f = [cam.target[0] - cam.eye[0], cam.target[2] - cam.eye[2]], l = Math.hypot(...f) || 1, ahead = Math.min(l, 0.3 * BOX[0]);
     gl.useProgram(P.p); gl.bindVertexArray(this.vao ||= gl.createVertexArray()); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3f(u.uMid, cam.eye[0] + f[0] / l * (ahead + 6), 0, cam.eye[2] + f[1] / l * (ahead + 6)); gl.uniform3fv(u.uWay, this.way); gl.uniform3fv(u.uW, this.w); gl.uniform1f(u.uT, t % 3600); gl.uniform1f(u.uLow, this.low);
-    gl.uniform4f(u.uPx, W / 2, H / 2, W / (e.canvas.clientWidth || W), H / 2 / Math.tan(cam.fov * Math.PI / 360)); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, L.sun); gl.uniform3fv(u.uSunCol, L.sunCol); gl.uniform3fv(u.uZen, L.air.zen); gl.uniform3fv(u.uHor, L.air.hor); gl.uniform1f(u.uExp, e.exposure); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, e.tex.foam); gl.uniform1i(u.uFoam, 0);
+    gl.uniform4f(u.uPx, W / 2, H / 2, W / ((e.shown?.[0] ?? e.canvas.clientWidth) || W), H / 2 / Math.tan(cam.fov * Math.PI / 360)); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, L.sun); gl.uniform3fv(u.uSunCol, L.sunCol); gl.uniform3fv(u.uZen, L.air.zen); gl.uniform3fv(u.uHor, L.air.hor); gl.uniform1f(u.uExp, e.exposure); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, e.tex.foam); gl.uniform1i(u.uFoam, 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * PARTS, N); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
   }
 }

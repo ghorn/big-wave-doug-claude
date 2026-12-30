@@ -10,3 +10,5 @@ body:has(.hint-first.on) #hint { top: calc(max(14px, env(safe-area-inset-top)) +
 /* A tablet is held further away */
 @media (min-width: 600px) and (min-height: 600px) { .hint-first { top: calc(max(14px, env(safe-area-inset-top)) + 114px); max-width: 480px; min-height: 60px; padding-left: 22px; border-radius: 22px; font-size: 20px; } .hint-first[data-side="1"] p, .hint-first[data-side="-1"] p { font-size: 23px; } .hint-first button { width: 54px; height: 54px; font-size: 30px; } body:has(.hint-first.on) #hint { top: calc(max(14px, env(safe-area-inset-top)) + 190px); } }
 @media (prefers-reduced-motion: reduce) { .hint-first, .hint-first.on { transform: translate(-50%, 0); transition: none; } .hint-first i { animation: none; } }
+/* One box at a time: while a passing word is up the hint waits (main.js), and neither fades out under the other */
+body:has(#hint.on) .hint-first { opacity: 0; visibility: hidden; transition: none; } body:has(.hint-first.on) #hint:not(.on) { transition: none; }

@@ -14,7 +14,7 @@ export function createSeeker(tell) {
     *run(d) {
       const { job, choice, plan, t } = d, had = new Set(learned.keys()), had2 = new Set(studied.keys()), field = fieldOf(d), air = windFor(field), game = new Game({ field, air }); game.set({ ...choice }); game.plan = plan; game.t = t; const show = d.ride ? createShow({ field, air, way: () => game.next?.dir || 0 }) : null; if (show) game.film = show.keeper(() => false);
       while (!game.think(PIECE)) { const s = game.lesson || game.search; tell({ job, at: { part: s.part, text: s.text } }); yield; }
-      const { film, ...P } = game.next, pack = b => ({ from: b.from, to: b.to, long: b.long, plan: (({ film, ...p }) => p)(b.plan), tape: b.tape.save() }); let sent = null, till = 0; tell({ job, learned: [...learned].filter(([k]) => !had.has(k)), studied: [...studied].filter(([k]) => !had2.has(k)) /* the calm rider's part of it */, plan: P }); if (!show) return;
+      const { film, ...P } = game.next, pack = b => ({ from: b.from, to: b.to, long: b.long, rest: b.rest, plan: (({ film, ...p }) => p)(b.plan), tape: b.tape.save() }); let sent = null, till = 0; tell({ job, learned: [...learned].filter(([k]) => !had.has(k)), studied: [...studied].filter(([k]) => !had2.has(k)) /* the calm rider's part of it */, plan: P }); if (!show) return;
       show.use(field, air, { ...choice }); show.seed({ ...P, film }); const say = () => { const b = show.best; if (b && (b !== sent || b.to !== till) && (!b.grows || !sent && b.long > LEAST) || show.done) { tell({ job, ride: b && (b !== sent || b.to !== till) ? pack(b) : null, done: show.done }); sent = b; till = b?.to; } };
       say(); while (!show.done) { tell({ job }); yield; show.think(PIECE); say(); }
     }

@@ -16,7 +16,7 @@
 //   after.room              the part of the screen the ring leaves free, [left, top, right, bottom], 0 to 1 from the upper left corner, already while it is still to come: for where he is to be in the picture
 //   after.hide()            whenever something else takes over
 import { REPLAY_CAMERAS } from './replay.js'; import { resultText } from './share.js'; import { ring, skip, strip, lite, choice, FEW, LITE } from './ring.js'; import { icon } from './icons.js'; import { pill, whoButton, boardNote } from './sheets.js'; import { createViewList, picture } from './viewlist.js';
-export const PACES = [1, 0.75, 0.5, 0.25];
+export const PACES = [1, 0.75, 0.5, 0.25, 0.1];
 export const SEEN = 1500, LAY = 70 /* ms after the fall the ring is laid out, still unseen: that frame has enough to do */, MAP = 150, CALM = 300, TAPS = 700, SHOW = 12, SOON = 7; // SHOW: s of pictures at most without the small buttons. ms: how long the fall is seen; for how long after the ring came by itself a tap on Next wave does not count, and how long if the thumb was tapping just before: it was meant for what stood there before. The map, which comes up where Skip was, waits TAPS every time
 const BEST = ' Your best here.', el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 
@@ -63,6 +63,7 @@ export function createAfter(root, { score, replay, share, onAgain, onSame, onHer
     get state() { return state; }, get lite() { return state === 'card' && slight(); }, // the page of a phone on its side stands: the picture may be bright
     bones(n) { bones.hidden = !n; bones.dataset.n = n; bones.setAttribute('aria-label', `X-ray, ${n} broken`); }, // how many are broken: the chip for the X-ray, onBones() when it is opened
     get held() { return held || drag; }, get pace() { return speed; },
+    seek(t) { if (state !== 'replay') return; still(true); onSeek?.(t); }, // somebody else drags through time: the plots of the controls (atwork.js)
     seen(t, a, b) { if (t >= b && !held && !drag) still(true); const end = held && t >= b - 0.05; if (end !== hold.classList.contains('atend')) { hold.classList.toggle('atend', end); hold.setAttribute('aria-label', end ? 'From the start' : held ? 'Go on' : 'Hold'); } if (slide.min !== String(a)) slide.min = a; if (slide.max !== String(b)) slide.max = b; const s = Math.min(t, b); if (!drag && Math.abs(+slide.value - s) > 0.015) slide.value = s; const text = (s - a).toFixed(1) + ' s'; if (clock.value !== text) { clock.value = text; slide.setAttribute('aria-valuetext', text + ' of ' + (b - a).toFixed(1)); } },
     see(text) { if (state !== 'card') return false; open(camera); says.textContent = text; says.hidden = !text; return true; },
     film(k = camera) { alone = true; here.hidden = true; open(k); },

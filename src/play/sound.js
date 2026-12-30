@@ -8,7 +8,7 @@ const near = d => 4 / (4 + d); // how loud a small thing is, d metres off, again
 const num = (x, a, b, or = a) => Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : or, mix = (a, b, f) => a + (b - a) * f, ease = (a, b, x) => { x = num((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, amp = dB => 10 ** (dB / 20);
 // Silent since 22.2: they sounded wrong. The people's calls were a buzz through two resonances and came out as groans, a bubble was a bare rising beep, the foil's hum two beeps. The calls wait until something better is made; the hum is gone; bubbles are now a rush of many.
 const PLAYED = { calls: false };
-export const EVENTS = ['slap', 'takeoff', 'land', 'lip', 'spit', 'fall', 'bury', 'surface', 'thud', 'word', 'good', 'heart', 'gasp', 'sip', 'slurp', 'page', 'bud'], MUTED = 'wave-sound-muted';
+export const EVENTS = ['slap', 'takeoff', 'land', 'lip', 'spit', 'fall', 'bury', 'surface', 'thud', 'word', 'good', 'heart', 'gasp', 'sip', 'slurp', 'page', 'bud', 'dip'], MUTED = 'wave-sound-muted';
 const BIG = 15; // metres of face at which the wave is as loud as it gets: Nazare and Mavericks on a big day
 
 // State in, targets out: linear gains and Hz. Finite and bounded whatever comes in.
@@ -96,7 +96,7 @@ function build(ctx) {
 }
 
 export function createSound({ win = globalThis, doc = win.document, storage, context } = {}) {
-  let ctx = null, N = null, gone = false, asleep = 0, age = 1, clock = 0, woke = 0, foam = 0, thick = 0, grown = 0, next = 0, far = 6, roll = 5, wave = null, shed = 0, held = 0, sea = 0, drew = 0, dip = 0, sank = 9, over = 0, hung = 0, sink = 0, flew = false; const HAND = { slap: 'slap', land: 'land', takeoff: 'push', spit: 'spit', fall: 'fall', surface: 'surface', gasp: 'gasp', thud: 'thud', word: 'word', good: 'good', sip: 'sip', slurp: 'slurp', clasp: 'clasp', pat: 'pat' }; const chance = () => (roll = roll * 16807 % 2147483647) / 2147483647, goal = {}, sent = {}, last = {}, store = () => { try { return storage ?? win.localStorage; } catch { return null; } };
+  let ctx = null, N = null, gone = false, asleep = 0, age = 1, clock = 0, woke = 0, foam = 0, thick = 0, grown = 0, next = 0, far = 6, roll = 5, wave = null, shed = 0, held = 0, sea = 0, drew = 0, dip = 0, sank = 9, over = 0, hung = 0, sink = 0, flew = false; const HAND = { slap: 'slap', land: 'land', takeoff: 'push', spit: 'spit', fall: 'fall', surface: 'surface', gasp: 'gasp', thud: 'thud', word: 'word', good: 'good', sip: 'sip', slurp: 'slurp', clasp: 'clasp', pat: 'pat', dip: 'dip' }; const chance = () => (roll = roll * 16807 % 2147483647) / 2147483647, goal = {}, sent = {}, last = {}, store = () => { try { return storage ?? win.localStorage; } catch { return null; } };
   let muted = false; try { muted = store()?.getItem(MUTED) === '1'; } catch { /* private window: not remembered */ }
   const hidden = () => !!doc?.hidden, silent = () => muted || hidden(), rest = () => { win.clearTimeout?.(asleep); if (ctx && !context) asleep = win.setTimeout(() => { if (silent()) ctx?.suspend().catch(() => {}); }, 250); };
   const fade = () => { if (!N) return; N.out.gain.setTargetAtTime(silent() ? 0 : 1, ctx.currentTime, silent() ? 0.03 : 0.12); if (silent()) rest(); };

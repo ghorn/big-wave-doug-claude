@@ -35,6 +35,8 @@ export const KNOCKS = {
   // The hand-over at the ski. Two wet hands close on each other: skin on skin, short, with no ring; and his palm flat on the sled, wet foam rubber under it
   clasp: { secs: 0.35, most: 2, loud: 0.4, *make(x, r) { burst(x, r, 190, 900, 0.002, 0.018, 1.6, 0, 380); burst(x, r, 700, 3200, 0.001, 0.008 + 0.004 * r(), 0.9, 0.001, 1500); yield; burst(x, r, 260, 1500, 0.008, 0.035, 0.45, 0.014, 600); spray(x, r, 14, 0.03, 0.2, 0.03); } },
   pat: { secs: 0.4, most: 2, loud: 0.5, *make(x, r) { burst(x, r, 85, 420, 0.002, 0.03, 2, 0, 170); burst(x, r, 420, 3000, 0.001, 0.012 + 0.006 * r(), 1.1, 0, 1200); yield; spray(x, r, 30, 0.02, 0.25, 0.035); } },
+  // A hand of his goes in beside the board as he paddles, and draws back through the water. No note in it at all: it comes a hundred times a minute, and with a note it would be a tune
+  dip: { secs: 0.6, most: 3, loud: 0.3, *make(x, r) { burst(x, r, 160, 900 + 500 * r(), 0.006 + 0.006 * r(), 0.03 + 0.02 * r(), 1.2, 0, 420); burst(x, r, 700, 3400, 0.004, 0.02 + 0.015 * r(), 0.5, 0.004, 1700); yield; burst(x, r, 260, 1300, 0.09 + 0.05 * r(), 0.08, 0.4, 0.06, 700); yield; burst(x, r, 1200, 4600, 0.03, 0.06 + 0.04 * r(), 0.16, 0.02 + 0.05 * r(), 2600); yield; } },
 };
 // How a tube answers: walls of water a few metres off, open to one side, so it is short, close and thick, not a hall. One for each ear.
 // rate: that of the player: a convolver takes no other.

@@ -2,7 +2,7 @@
 export const TESTS = {
   all: ['Whole test', 'Every wave in low, medium and high, then warm with your settings. About 3 minutes'],
   short: ['Short test', 'About 1 minute'],
-  compare: ['Picture options', 'What each one costs at this wave. About 1 to 2 minutes'],
-  instruments: ['Instruments', 'What each one costs at this wave. About 1 to 2 minutes'],
-  water: ['Water', 'What each part of the water costs, here and at Mavericks. About 1 to 2 minutes'],
+  compare: ['Picture options', 'How much each one slows the game at this wave. About 1 to 2 minutes'],
+  instruments: ['Instruments', 'How much each one slows the game at this wave. About 1 to 2 minutes'],
+  water: ['Water', 'How much each part of the water slows the game, here and at Mavericks. About 1 to 2 minutes'],
 };

@@ -3,6 +3,7 @@
 import { CONTACT, FLOW } from '../field.js'; import { RAMP, OVER } from '../debug.js'; import { roundUp } from './meters.js'; import { Steady, ease } from '../draw.js';
 const N = 7, M = 5, ring = (a, n) => (a % n + n) % n, CLEAR = 1.7, S = CONTACT.stride, TIDE = [0.2, 0.85, 0.72, 1]; // arrows across for water and for wind; none nearer to him than this, metres
 const KEEP = { water: 0.02, wind: 0.05 }, TOL = 0.02; // for so many seconds an arrow keeps what it was told of the water or the air at its place, and lets it go on as it was going, before it asks again: each at a moment of its own, and sooner where it does not go on like that, by more than TOL of the longest arrow. What he feels of it, and where it stands, is reckoned anew in every picture
+const TALL = 1.7; // of him, metres, from the board up
 const LONG = { water: 0.7, wind: 0.5 }, WIDE = 0.028; // the longest arrow and its width, in distances between two of them. What is faster than the scale is white and no longer than that: air over the crest does several times what blows beside him, and its arrows crossed the whole picture
 // The top of a scale: up at once, down only when it is far too large, so that no length flickers between two of them.
 export const holdTop = (was, want) => { const v = roundUp(want); return v > was || v < 0.55 * was ? v : was; };
@@ -18,16 +19,16 @@ class Told {
 export class Flows {
   constructor(engine) { this.engine = engine; this.P = new Float64Array(N * N * 3); this.C = new Float64Array(N * N * S); this.E = new Float64Array(N * N * FLOW.stride); this.K = new Int32Array(N * N); this.told = { water: new Told(N), wind: new Told(M) }; this.v = [0, 0, 0]; this.ink = [0, 0, 0, 1]; this.top = { water: 0, wind: 0 }; this.cell = 0; this.level = new Steady(N * N); this.low = new Steady(16); }
   batch(name, scale, width) { return this.engine.debug.batch('ride:' + name, { scale, width, through: 0.25, min: 1.8, max: 4 }).reset(); }
-  clear() { if (this.on) for (const k of ['water', 'wind', 'drift']) this.engine.debug.clear('ride:' + k); this.on = false; this.cell = this.top.water = this.top.wind = 0; }
+  clear() { if (this.on) for (const k of ['water', 'wind', 'drift']) this.engine.debug.clear('ride:' + k); this.on = this.white = false; this.cell = this.top.water = this.top.wind = 0; }
   // How strong an arrow is drawn that stands d metres from him: from near on, up to far.
   seen(c, d, near, far) { const k = this.ink; k[0] = c[0]; k[1] = c[1]; k[2] = c[2]; k[3] = ease((d - near) / (0.35 * near)) * ease((far - d) / (0.3 * far)); return k; }
-  // Nothing is drawn between the camera and him: how much of an arrow from a to b is left that passes him at so many metres from the line of sight.
+  // He is never crossed: how much of an arrow from a to b is left that passes him, before or behind, at so many metres as seen beside him. He is a line from the board to his head.
   sight(p, x, y, z, u, v, w) {
-    const e = this.engine.cam?.eye; if (!e) return 1; const dx = p[0] - e[0], dy = p[1] + 0.8 - e[1], dz = p[2] - e[2], L = dx * dx + dy * dy + dz * dz || 1; let near = 9;
-    for (let q = 0; q <= 1; q += 0.5) { const a = x + u * q - e[0], b = y + v * q - e[1], c = z + w * q - e[2], k = (a * dx + b * dy + c * dz) / L; if (k > 0.05 && k < 1.05) near = Math.min(near, Math.hypot(a - k * dx, b - k * dy, c - k * dz) / Math.max(0.3, k)); }
-    return ease((near - 1) / 0.8);
+    const e = this.engine.cam?.eye; if (!e) return 1; const dx = p[0] - e[0], dy = p[1] + 0.8 - e[1], dz = p[2] - e[2], L = Math.hypot(dx, dy, dz) || 1, H = Math.hypot(dx, dz) || 1e-6, up = H / L; let left = 1; // across: (-dz, 0, dx) / H; up in the picture: (-dx dy, H H, -dz dy) / (H L)
+    for (let q = 0; q <= 6; q++) { const f = q / 6, a = x + u * f - e[0], b = y + v * f - e[1], c = z + w * f - e[2], k = (a * dx + b * dy + c * dz) / (L * L); if (!(k > 0.05)) continue; const s = (c * dx - a * dz) / H / k, h = (b * H * H - (a * dx + c * dz) * dy) / (H * L) / k, o = Math.max(0, Math.abs(h) - TALL / 2 * up), near = Math.hypot(s, o); left = Math.min(left, k < 1.05 ? ease((near - 0.8) / 0.8) : ease((near - 0.35) / 0.5)); }
+    return left;
   }
-  arrow(b, p, x, y, z, u, v, w, s, top, c, d, near, far) { const k = s > top ? top / s : 1, q = b.scale * k, ink = this.seen(c, d, near, far); ink[3] *= this.sight(p, x, y, z, u * q, v * q, w * q); if (ink[3] > 0.02) b.arrow(x, y, z, u * k, v * k, w * k, ink); }
+  arrow(b, p, x, y, z, u, v, w, s, top, c, d, near, far) { const k = s > top ? top / s : 1, q = b.scale * k, ink = this.seen(c, d, near, far); ink[3] *= this.sight(p, x, y, z, u * q, v * q, w * q); if (ink[3] > 0.02) { if (s > top && ink[3] > 0.3) this.white = true; b.arrow(x, y, z, u * k, v * k, w * k, ink); } }
   // on: { water, wind, drift, his }. p: his place, v: his velocity, tall: height of the wave
   frame(t, on, p, v, tall, wind, anyone = true) {
     if (!anyone || !(on.water || on.wind || on.drift)) return this.clear(); this.on = true; const F = this.engine.field, own = on.his ? v : [0, 0, 0], pace = 0.8 * Math.round(Math.hypot(...own) / 4) * 4;

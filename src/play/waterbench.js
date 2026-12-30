@@ -1,6 +1,6 @@
 // Where the time of the water goes: play.html?bench=water, or Settings, Speed tests, Water. One moment of a ride is drawn again and again, whole and with one part of the water's shader left out. What is left out is gone when the shader is built, so the chip has nothing of it to do.
 // The pictures are wrong meanwhile, and are not meant to be seen. The shader itself knows nothing of this file: the parts are taken out of its text here. tests/play/waterbench.test.mjs tells when a change over there has made one of the cuts miss.
-import * as S from '../shaders.js'; import { bench, moment, places, ready, mean, r2 } from './measure.js';
+import * as S from '../shaders.js'; import { settle, settledFor } from '../settled.js'; import { bench, moment, places, ready, mean, r2 } from './measure.js';
 const MAIN = 'void main(){';
 // Lines before main(): from there on the name stands for something cheap. The functions above keep their own.
 const say = lines => fs => { const i = fs.lastIndexOf(MAIN); return fs.slice(0, i) + '\n' + lines.join('\n') + '\n' + fs.slice(i); };
@@ -10,9 +10,9 @@ const both = (...f) => fs => f.reduce((s, f) => f(s), fs), NONE = 'vec4(.5)';
 const inputs = fs => [...fs.slice(0, fs.lastIndexOf(MAIN)).matchAll(/^in (?:highp )?(float|vec[234]) (\w+);/gm), ...fs.slice(0, fs.lastIndexOf(MAIN)).matchAll(/;in (?:highp )?(float|vec[234]) (\w+)(?=;)/g)].map(m => [m[2], m[1]]);
 // One colour, but every number that the corners work out is still asked for, or the shape would become cheaper too.
 const plain = fs => { const i = fs.lastIndexOf(MAIN), all = [...new Map(inputs(fs))].map(([k, t]) => t === 'float' ? k : `dot(${k},${t}(1))`); return fs.slice(0, i) + `void main(){float a=${all.join('+')};o=vec4(vec3(.05,.12,.16)+clamp(a,0.,1.)*.001,1);}`; };
-// What is the same in every pixel of this break is written into the shader as a number: what only other waves need then falls away. The picture stays as it is.
-export const FIXED = { uCurtain: 1, uSl: 4, uB2: 4, uFr: 4, uThru: 4, uM: 4 }, PARTLY = { uT: [2, 3] }; const num = x => { const s = Number.isInteger(x) ? x + '.' : String(x); return x < 0 ? `(${s})` : s; };
-export const settled = values => fs => { const i = fs.lastIndexOf(MAIN); let m = fs.slice(i); for (const [k, v] of Object.entries(values)) { const own = PARTLY[k] || [0, 1, 2, 3]; if (typeof v === 'number') m = m.replace(new RegExp(`\\b${k}\\b`, 'g'), num(v)); else for (const j of own) m = m.replace(new RegExp(`\\b${k}\\.${'xyzw'[j]}\\b`, 'g'), num(v[j])); } return fs.slice(0, i) + m; };
+// What is the same in every pixel of this break is written into the shader as a number: what only other waves need then falls away. The game does that itself for what no setting changes (src/settled.js); 'others' does it for the rest, size and light, and 'any' takes back what the game does.
+export const FIXED = { uCurtain: 1, uSl: 4, uB2: 4, uFr: 4, uThru: 4, uM: 4 }, PARTLY = { uT: [2, 3] };
+export const settled = values => fs => settle(fs, Object.fromEntries(Object.entries(values).map(([k, v]) => [k, PARTLY[k] ? v.map((x, j) => PARTLY[k].includes(j) ? x : null) : v])));
 // [key, name, what is done to the text of the shader, or { tiles } or { only }]
 export const PARTS = [
   ['control', 'Nothing changed', fs => fs],
@@ -29,7 +29,8 @@ export const PARTS = [
   ['reads', 'All reads of tiles', first(['#define textureGrad(s,p,a,b) ' + NONE, '#define textureLod(s,p,l) ' + NONE, '#define texture(s,p) ' + NONE])],
   ['slant', 'Reads along a slant', { slant: 1 }],
   ['tiny', 'The size of the tiles', { tiles: true }],
-  ['others', 'What only other waves need', null],
+  ['others', 'What only other sizes and light need', null],
+  ['any', 'Water for all places, as before', null],
   ['half', 'Whole precision (half instead)', fs => fs.replace('precision highp float;', 'precision mediump float;').replace(/uniform (?=vec|float|mat)/g, 'uniform highp ') /* these the corners share */],
   ['rim', 'Torn rim of the lip', { rim: true }],
   ['colour', 'All of its colour', plain],
@@ -46,12 +47,12 @@ export async function water(play, { signal, seconds = 26, onUpdate = () => {} } 
     B.hz = await B.refresh();
     for (const [i, p] of list.entries()) {
       const tell = (phase, part, left = NaN) => onUpdate({ phase: `${p.name}: ${phase}`, progress: Math.min(1, (i + part) / list.length), left });
-      B.use({}); B.seat(p, B.view(p)); await B.settle(p); e.only = null; let at = moment(B, p, 40); e.render(...at); B.finish(); kept = { water: P.water, rim: P.rim }; const lean = e.q.lean | 0, vs = e.tabled ? S.SEA_ROWS : S.SEA_VS, text = S.lean(e.bodyFs, lean), rimText = S.lean(S.SEA_FS, lean);
+      B.use({}); B.seat(p, B.view(p)); await B.settle(p); e.only = null; let at = moment(B, p, 40); e.render(...at); B.finish(); kept = { water: P.water, rim: P.rim }; const lean = e.q.lean | 0, vs = e.tabled ? S.SEA_ROWS : S.SEA_VS, own = f => e.settles(p.use) ? settledFor(f, p.use) : f, all = S.lean(e.bodyFs, lean), text = own(all), rimText = own(S.lean(S.SEA_FS, lean));
       // The numbers of this break, as the program has them
       const values = {}, u = kept.water.u; for (const k of [...Object.keys(FIXED), ...Object.keys(PARTLY)]) if (u[k]) { const v = gl.getUniform(kept.water.p, u[k]); values[k] = typeof v === 'number' ? v : [...v]; }
-      const cuts = PARTS.map(([key, name, how]) => ({ key, name, how: key === 'others' ? settled(values) : how, t: [], d: [] })); let n = 0; const jobs = cuts.filter(c => typeof c.how === 'function' && c.key !== 'control');
-      for (const c of jobs) { const key = c.key === 'others' ? c.key + p.key : c.key; tell(`building the shaders, ${n} of ${jobs.length}`, 0.3 * n / jobs.length); n++; const w = c.program = made[key] ||= e.program(vs, c.how(text), ['aG']); await tick(); for (let k = 0; par && k < 600 && !gl.getProgramParameter(w.p, par.COMPLETION_STATUS_KHR); k++) await tick(); try { w.u; } catch (x) { c.bad = String(x.message).slice(0, 200); } }
-      const flat = made.rim ||= e.program(vs, plain(rimText), ['aG']); flat.u;
+      const cuts = PARTS.map(([key, name, how]) => ({ key, name, how: key === 'others' ? settled(values) : key === 'any' ? () => all : how, t: [], d: [] })); let n = 0; const jobs = cuts.filter(c => typeof c.how === 'function' && c.key !== 'control');
+      for (const c of jobs) { const key = c.key + p.key; /* each place has a text of its own */ tell(`building the shaders, ${n} of ${jobs.length}`, 0.3 * n / jobs.length); n++; const w = c.program = made[key] ||= e.program(vs, c.how(text), ['aG']); await tick(); for (let k = 0; par && k < 600 && !gl.getProgramParameter(w.p, par.COMPLETION_STATUS_KHR); k++) await tick(); try { w.u; } catch (x) { c.bad = String(x.message).slice(0, 200); } }
+      const flat = made['rim' + p.key] ||= e.program(vs, plain(rimText), ['aG']); flat.u;
       if (!tiny.t) { const t = tiny.t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 128, 128])); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); } for (const k of TILES) tiles[k] = e.tex[k];
       const wear = c => { back(); if (!c) return; const h = c.how; if (c.program) P.water = c.program; if (c.key === 'colour') P.rim = flat; else if (h.rim) P.rim = flat; else if (h.tiles) for (const k of TILES) e.tex[k] = tiny.t; else if (h.only) e.only = h.only; else if (h.slant) slants(1); };
       const time = async c => { await tick(); wear(c); const draw = () => { e.render(...at); B.finish(); }; try { draw(); const s = performance.now(); draw(); draw(); draw(); return (performance.now() - s) / 3; } finally { back(); if (c?.how?.slant) { e.anisoNow = ''; e.gradeTiles(); } } };

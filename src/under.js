@@ -4,6 +4,9 @@ import { HEX_GLSL, MEAN } from './hex.js'; import { FLOOR_GLSL } from './floor.g
 const N = 73, STEP = 1.6; // seafloor patch: vertices along a side, metres apart
 export function patchMesh() { const v = new Float32Array(N * N * 3), ix = []; for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = i - (N >> 1), b = j - (N >> 1), s = Math.max(Math.abs(a), Math.abs(b)); v[k++] = a * STEP * (1 + (s / 22) ** 2); v[k++] = b * STEP * (1 + (s / 22) ** 2); v[k++] = STEP * (1 + 3 * (s / 22) ** 2); if (i < N - 1 && j < N - 1) { const q = j * N + i; ix.push(q, q + N, q + 1, q + 1, q + N, q + N + 1); } } return { v, index: new Uint16Array(ix), n: ix.length }; }
 export const patchAt = eye => [0, 2].map(i => Math.round(eye[i] / STEP) * STEP); // whole steps, so the bottom does not swim as the eye moves
+// In foam he sees no surface at all, only a cloud: FULL below is 1 from here on, and the surface need not be drawn
+const AIRY = [0.1, 0.5], NIGH = [1.5, 4]; // how full of air the water is, 0 to 1; m, the depth of the eye [both chosen]
+export const lost = (wild, deep) => wild >= AIRY[1] && deep <= NIGH[0];
 const SEA = `uniform sampler2D uFoam;
 uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uDeep,uScat,uAbs;uniform float uExp,uAir;uniform vec4 uSea; // murk, depth of the eye, time, L | how full of air the water is, 0 to 1: bubbles too small and too many to be seen one by one throw all light about, so it is white and one sees a few metres
 const vec3 GREEN=vec3(.75,1.,1.2); // what floats in murky water takes blue first
@@ -14,11 +17,15 @@ vec3 murk(vec3 d){vec3 S=sunIn();float up=d.y*min(uSea.y,1./loss().g);return (uS
 float grain(){return (fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5)/200.;} // hides the steps of eight bits in the dark // water without end in direction d
 float shafts(vec3 d){vec3 S=sunIn(),X=normalize(cross(S,vec3(0,0,1))),Y=cross(S,X);float an=atan(dot(d,Y),dot(d,X))*.15915494; // beams spread from the sun's place
  return 1.+2.2*(texture(uFoam,vec2(an*2.,uSea.z*.012)).b*texture(uFoam,vec2(an*3.+.4,-uSea.z*.017)).b-.25)*max(dot(d,S),0.)*smoothstep(.0,.09,1.-dot(d,S))*exp(-.12*uSea.y);} // not in the middle, where all beams would meet in a star
-vec3 through(vec3 c,vec3 d,float dist){return mix(murk(d)*shafts(d),c,exp(-loss()*dist));}`;
+vec3 through(vec3 c,vec3 d,float dist){return mix(murk(d)*shafts(d),c,exp(-loss()*dist));}
+// Close under the surface where he is thrown about the water is full of air: a cloud, told by the direction alone. The surface itself is lost in it: its folds were flat panes with ruled edges. FULL: how much of the view it takes, 0 deeper down and in clear water
+#define FULL (smoothstep(${f1(AIRY[0])},${f1(AIRY[1])},uAir)*(1.-smoothstep(${f1(NIGH[0])},${f1(NIGH[1])},uSea.y)))
+vec3 cloud(vec3 d){float t=uSea.z,over=smoothstep(-.04,.2,d.y);vec3 q=uEye+d*2.6,e=d*d*d*d;e/=e.x+e.y+e.z;vec2 g=vec2(.013*t,.4);vec4 W=e.x*texture(uFoam,q.zy*.19+g)+e.y*texture(uFoam,q.xz*.19+g.yx)+e.z*texture(uFoam,q.xy*.19+.7-g);
+ return through(mix(murk(d),mix(murk(d)*1.25,down(0.)*vec3(.66,.77,.78)*(.60+.30*W.r),.22+.78*smoothstep(.22,.74,W.a*.75+W.b*.25)),.35+.45*over),d,mix(1.8,2.6,over));}`;
 export const MURK_FS = `#version 300 es
 precision highp float;in vec2 vP;out vec4 o;uniform mat4 uInv;
 ${SEA}${TONE}
-void main(){vec4 a=uInv*vec4(vP,1,1);vec3 d=normalize(a.xyz/a.w);o=vec4(tone(murk(d)*shafts(d))+grain(),1);}`;
+void main(){vec4 a=uInv*vec4(vP,1,1);vec3 d=normalize(a.xyz/a.w);vec3 c=murk(d)*shafts(d);float full=FULL;if(full>0.)c=mix(c,cloud(d),full);o=vec4(tone(c)+grain(),1);}`;
 // Where a tube has closed its roof lies on its floor, in the middle of the water: no air is left, so there is nothing to see. Drawn, the two hid whoever is held down behind flat grey panes. They are the columns from the tip of the lip to where it struck the water in front, and that place is the same all along a wave: here for each break, counted over whole waves. Beyond it the same sheet is the top of the water, so where it has not been counted it is a little less. From 1.8 time units after landing less than a hand of air is left; until then what is in there is real.
 export const SHUT = { teahupoo: 147, pipeline: 144, mavericks: 147.5, nazare: 146, jaws: 147.5, waimea: 144, wedge: 146 }, shutOf = key => SHUT[key] || 142;
 export const CEIL_FS = `#version 300 es
@@ -26,9 +33,10 @@ precision highp float;precision highp int;in vec3 vPos;in vec3 vN;in vec3 vT;in 
 ${SEA}${TONE}${HEX_GLSL}
 const vec4 HALF=${MEAN.half};
 vec3 env(vec3 d,float lod){return textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),lod).rgb;}
-void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec2 uv=vUV.xy;float lk=1./sqrt(uSea.w/10.),t=uSea.z;
+float speck(){uvec2 q=uvec2(gl_FragCoord.xy);uint h=(q.x*1597334677u)^(q.y*3812015801u)^(floatBitsToUint(uSea.z)*2654435769u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)/16777216.;} // 0 to 1, without order and other in each picture: what thins out by it fades evenly to the eye. An ordered pattern was a net of dots standing on the screen
+void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;float full=FULL;if(full>.004+.99*speck())discard; /* there the sheets are not to be seen at all: they cut him and the bubbles in two */ vec2 uv=vUV.xy;float lk=1./sqrt(uSea.w/10.),t=uSea.z;
  vec2 s=(hex(uDet,uv*.0235*lk+vec2(.0065,.0035)*t*lk,HALF).xy-.5)*.9+(hex(uDet,uv.yx*.0855*lk-vec2(.0105,.0075)*t,HALF).xy-.5)*.7;s*=.42*exp(-dist/60.);
- bool roof=vS.x>80.&&vS.x<uShut;if(roof&&smoothstep(1.65,2.05,vS.y)>.004+.99*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))))discard; // a closed tube, see SHUT. It takes the colour of the water first and thins out point by point after that: with whole holes in it, it was pale paper with sharp edges
+ bool roof=vS.x>80.&&vS.x<uShut;if(roof&&smoothstep(1.65,2.05,vS.y)>.004+.99*speck())discard; // a closed tube, see SHUT. It takes the colour of the water first and thins out point by point after that: with whole holes in it, it was pale paper with sharp edges
  vec3 Nn=normalize(vN),n=normalize(Nn-s.x*vT-s.y*normalize(vec3(0,0,1)-Nn*Nn.z));if(dot(Nn,V)<0.)n=-n;float ci=max(dot(n,V),.03);n=normalize(n+V*(ci-dot(n,V)));
  float k=1.-1.7769*(1.-ci*ci);vec3 c=murk(reflect(-V,n)); // past the edge of the window the surface is a mirror
  if(k>0.){float ct=sqrt(k);vec3 T=normalize(-1.333*V+(1.333*ci-ct)*n);float F=.02+.98*pow(1.-ct,5.);vec3 q=T.y>0.?env(T,1.)+uSunCol*7.*smoothstep(.996,.9995,dot(T,uSun)):vec3(0);c=mix(mix(murk(-V)*1.6,q,smoothstep(-.12,.1,T.y)),c,F);}
@@ -37,7 +45,7 @@ void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec2 uv=vUV.xy;float l
   c=mix(c,down(0.)*vec3(.62,.74,.76)*(.30+.65*b.a*a.b+.35*a.a)*puffs,m*.96);if(near>.01){vec3 q=uEye-V*2.6,e=V*V*V*V;e/=e.x+e.y+e.z;vec2 g=vec2(.013*t,.4);vec4 W=e.x*texture(uFoam,q.zy*.19+g)+e.y*texture(uFoam,q.xz*.19+g.yx)+e.z*texture(uFoam,q.xy*.19+.7-g);rag=W.a;float cl=W.a*.75+W.b*.25+.35*(P.a-.45),lit=smoothstep(.22,.74,cl);
    vec3 w=down(0.)*vec3(.66,.77,.78);c=mix(c,mix(murk(-V)*1.25,w*(.60+.30*W.r),.22+.78*lit),near);dist=mix(mix(dist,1.8,near),2.6,over);}} // thick foam close to the eye is a cloud of bubbles: what one sees is told by the direction, not by the sheet it lies on, so sheets one before the other join. With a colour to each they were flat panes with sharp edges, streaked along the lip
  c=mix(c,murk(-V),exp(-dist*.06)*(1.-smoothstep(.20,.68,max((gl_FrontFacing?-1.:1.)*dot(Nn,V),0.)+.25*(rag-.55)))); // a fold close by that turns away from the eye: the bubbles under it thin out toward its rim, in shreds, and the dark water behind comes through. It ended there in a ruled line against the black
- vec3 seen=through(c,-V,dist);if(roof&&vS.y>1.2)seen=mix(seen,murk(-V)*shafts(-V),smoothstep(1.2,1.7,vS.y));o=vec4(tone(seen),1);}`;
+ vec3 seen=through(c,-V,dist);if(roof&&vS.y>1.2)seen=mix(seen,murk(-V)*shafts(-V),smoothstep(1.2,1.7,vS.y));if(full>0.)seen=mix(seen,cloud(-V),full);o=vec4(tone(seen),1);}`;
 export const BED_VS = `#version 300 es
 precision highp float;precision highp int;
 ${FLOOR_GLSL}
@@ -49,12 +57,12 @@ precision highp float;precision highp int;in vec3 vPos;in vec3 vN;in vec4 vG;out
 ${FLOOR_GLSL}${SEA}${TONE}${HEX_GLSL}
 const vec4 HALF=${MEAN.half},FOAM=${MEAN.foam};
 float knobs(vec2 p,out float fine){vec4 a=hex(uFoam,p*.085,FOAM),b=hex(uFoam,p.yx*.31+.3,FOAM);fine=b.a;return a.a*.62+b.a*.30+a.r*.10;}
-void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec2 m=floorMap(vPos.xz);float lod=log2(max(length(dFdx(vPos.xz)),length(dFdy(vPos.xz)))+1e-4),t=uSea.z,D=max(-vPos.y,0.);floorFine=textureLod(uFloorT,(m+.5)/128.,max(lod,0.)).rg;
+void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;if(dist>5.&&FULL>.999){o=vec4(tone(cloud(-V))+grain(),1);return;}vec2 m=floorMap(vPos.xz);float lod=log2(max(length(dFdx(vPos.xz)),length(dFdy(vPos.xz)))+1e-4),t=uSea.z,D=max(-vPos.y,0.);floorFine=textureLod(uFloorT,(m+.5)/128.,max(lod,0.)).rg;
  vec3 n=normalize(vN),c=floorAlbedo(vG,vPos.xz,lod);float sand=smoothstep(.35,.75,vG.z),near=1.-smoothstep(12.,34.,dist),shade=1.;
  if(near>0.){vec2 g;float f=0.;if(sand<1.){float h=knobs(vPos.xz,f);vec2 px=dFdx(vPos.xz),py=dFdy(vPos.xz);float k=1./(px.x*py.y-px.y*py.x+1e-9),hx=dFdx(h),hy=dFdy(h);g=clamp(vec2(hx*py.y-hy*px.y,hy*px.x-hx*py.x)*k*.42,-1.6,1.6);float w=near*(1.-sand);n=normalize(n-vec3(g.x,0.,g.y)*w);shade=mix(1.,smoothstep(.22,.72,h),.72*w);c*=mix(vec3(1.),mix(vec3(.62,.66,.60),vec3(1.65,1.45,1.18),smoothstep(.42,.86,h+.25*(f-.5))),w);} // hollows dark, heads pale
   if(sand>0.){float q=dot(vPos.xz,vec2(6.1,1.7))+5.*(floorFine.x+floorFine.y)+1.3*sin(vPos.z*.9),r=sin(q)*.5+.5;n=normalize(n-vec3(1.,0.,.28)*cos(q)*.30*near*sand);c*=1.+(.32*r-.16)*near*sand;}}
  vec2 q=vPos.xz+sunIn().xz/max(sunIn().y,.3)*D;float w1=hex(uDet,q*.055+vec2(.0155,.0085)*t,HALF).b,w2=hex(uDet,q.yx*.0685-vec2(.0115,.0185)*t,HALF).b,w=abs(w1-w2),net=1.+(1.9*exp(-26.*w)-.42)*exp(-.11*D)*max(n.y,0.)*(1.-smoothstep(20.,60.,dist)); // light gathered by the ripples above into a net of bright lines
- o=vec4(tone(through(c*down(D)*(.22+.78*max(dot(n,sunIn()),0.)*1.15)*shade*net,-V,dist))+grain(),1);}`;
+ vec3 seen=through(c*down(D)*(.22+.78*max(dot(n,sunIn()),0.)*1.15)*shade*net,-V,dist);float full=FULL*smoothstep(1.,5.,dist);if(full>0.)seen=mix(seen,cloud(-V),full);o=vec4(tone(seen)+grain(),1);}`;
 // Air driven down where the lip lands and carried along under the roller. Stateless, like the spray: every puff leaves at its own moment of the break clock.
 // Seen from below it is not a heap of balls but one white cloud that boils: every puff is a window on the same pattern in the water, so where they overlap they join, and their edges are eaten by it.
 export const BUBBLE_COUNT = 1200;

@@ -1,7 +1,7 @@
 // Gets the engine ready while the data loads: the textures that repeat, and the first use of each program, where many drivers do half their work. The page stays free all the while.
 //   const engine = new WaveEngine(canvas, null, opts), [atlas] = await Promise.all([loadAtlas(), warm(engine)]); engine.begin(atlas);
 // Leaving warm() out gives the same pictures, with all of it in the first frame.
-import { RIPPLES, ripples } from './rough.js'; import { seatLevels } from './relief.js'; import { inBands, linked, soon, rests, nextFrame } from './steps.js'; import { OPEN } from './places.js'; import { BREAKS } from './breaks.js'; import { OpenView } from './open.js'; import { hazeProgram } from './horizon.js'; import { plumeProgram } from './plume.js'; import { mistVao } from './spit.glsl.js'; import { makeDrift } from './spindrift.js';
+import { RIPPLES, ripples } from './rough.js'; import { seatLevels } from './relief.js'; import { inBands, linked, soon, rests, nextFrame, drained } from './steps.js'; import { OPEN } from './places.js'; import { BREAKS } from './breaks.js'; import { OpenView } from './open.js'; import { hazeProgram } from './horizon.js'; import { plumeProgram } from './plume.js'; import { SEA_FS } from './shaders.js'; import { mistVao } from './spit.glsl.js'; import { makeDrift } from './spindrift.js';
 // Noise, foam, billows, ripples (src/shaders.js) and the relief of small waves (src/relief.js). Each step says what it did.
 export function* bakeSteps(e) {
   const { gl, tex } = e;
@@ -27,7 +27,7 @@ function usesOf(e) {
   if (!open) {
     const torn = e.samples > 1, rim = !!BREAKS[e.opts.break || 'pipeline']?.fringe, whole = rim && e.cuts.has('rim'); // whole: all of it is drawn by the program of the torn lip, see bodyFs in src/engine.js
     if (e.tabled) add('rows', () => use(e, e.rows.P, tri, { target: e.rows })); // the table the water reads
-    add('water', () => use(e, G.water, mesh(e.meshes[0]), { torn: torn && whole })); // the torn lip, a job as long, comes when the picture moves
+    add('water', () => { use(e, G.water, mesh(e.meshes[0]), { torn: torn && whole }); G.water.used = true; }); // the torn lip, a job as long, comes when the picture moves
   }
   else add('open sea', () => { const V = e.openView; use(e, V.water, mesh(V.mesh(e.q.name))); });
   add('clouds', () => { const r = small(false); use(e, G.clouds, tri, { target: r }); drop(r); });
@@ -52,7 +52,7 @@ const quad = v => g => { g.bindVertexArray(v()); g.drawArraysInstanced(g.TRIANGL
 const extras = e => {
   const G = e.programs, key = e.opts.break || 'pipeline', over = { blend: 'over', depth: false }, mesh = g => { g.bindVertexArray(e.meshes[0].vao); g.drawElements(g.TRIANGLES, 3, g.UNSIGNED_INT, 0); };
   const drift = () => { if (e.rows && !e.cuts.has('mist')) inTurn(e, async () => { const D = makeDrift(e), r = e.target(4, 4, false); await later(e, [[D.P, quad(() => e.quad), { ...over, target: r }], [D.Q, quad(() => e.quad), over]]); e.gl.deleteFramebuffer(r.f); e.gl.deleteTexture(r.t); e.drift ||= D; }, 'mist of the crest'); }; // the mist of a break with a veil: at once where the page opens at one, last of all elsewhere, for one can go there from any break
-  if (!OPEN[key]) { if (BREAKS[key]?.fringe && !e.cuts.has('rim')) inTurn(e, () => later(e, [[G.rim, mesh, { torn: e.samples > 1 }]]), 'rim');
+  if (!OPEN[key]) { if (BREAKS[key]?.fringe && !e.cuts.has('rim')) { const P = G.rim; inTurn(e, () => later(e, [[P, mesh, { torn: e.samples > 1 }]]).then(() => { P.used = true; }), 'rim'); }
     inTurn(e, () => later(e, [...(e.grains ? [[e.grains.P, g => { g.bindVertexArray(e.tri); g.drawArrays(g.TRIANGLES, 0, 3); }, { target: e.grainTex(4) }]] : []), [G.spray, quad(() => e.quad), over], ...['veil', 'plume', 'bank'].filter(k => G[k]).map(k => [G[k], mesh, over])]), 'spray'); // the sheets' own meshes have the same layout
     if (BREAKS[key]?.veil) drift(); }
   for (const [k, v, ...as] of [['crowd', () => e.quad, {}, over], ['mist', () => mistVao(e), over]]) inTurn(e, async () => { const P = e.extra(k); await later(e, as.map(o => [P, quad(v), o])); e.programs[k] = P; }, k); // the splash: its solid middles, then its soft rims
@@ -76,4 +76,11 @@ export async function warm(e, tick) {
     for (const steps of [bakeSteps(e), (function* () { for (const [name, f] of uses) { f(); yield { did: 'first use: ' + name }; } })()]) for (let r; !gl.isContextLost() && !(r = steps.next()).done; look()) { mark(r.value); await rest(); }
     for (const t = performance.now(); sent.length && !gl.isContextLost() && performance.now() - t < 1e4; look()) await soon();
   } finally { style.visibility = was; } extras(e);
+}
+// The water of a break that somebody is going to, src/settled.js: built and used once, before it is on show. Null when it is there already or the place needs none. Call it when the place is asked for: the programs start at once, and its files can come meanwhile.
+// say(n, all): so many steps are over
+export function readyWater(e, key, say = () => {}) {
+  if (!BREAKS[key] || !e.settles(key)) return null; e.wanted = key; const W = [e.water(e.bodyFs, key), e.water(SEA_FS, key)]; if (W.every(P => P.used)) return null;
+  return (async () => { let n = 0; const one = () => say(++n, 4), whole = e.cuts.has('rim'), mesh = g => { g.bindVertexArray(e.meshes[0].vao); g.drawElements(g.TRIANGLES, 3, g.UNSIGNED_INT, 0); }; await null; await linked(e, W, nextFrame, one);
+    for (const [i, P] of W.entries()) { await later(e, [[P, mesh, { torn: e.samples > 1 && (i > 0 || whole) }]]); await drained(e.gl, nextFrame); P.used = true; one(); } })().catch(x => console.warn('water', x)); // what went wrong is said where it is drawn
 }

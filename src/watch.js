@@ -4,7 +4,7 @@
 //   in the loop: speed.tick(now) at every animation frame; speed.begin(now) and speed.end() around one that is drawn; speed.rest() where the loop leaves without drawing, so the next gap says nothing
 //   speed.panel                                a page for sheet.panel
 // play.html?watch=0 leaves it all out. A late frame shows only in the next gap, so all that happened from one begin() to the next belongs together. The names of programs and the text are found later, when the page is idle.
-import { device } from './device.js'; import { doing, work, start as opening } from './loading.js';
+import { device } from './device.js'; import { ended } from './starts.js'; import { doing, work, start as opening } from './loading.js';
 export const PARTS = ['page', 'ride', 'rider', 'spray', 'camera', 'search', 'drawing']; // the ride's questions to the ocean are in 'ride': there are far too many to time each
 const LATE = 1.5, SLOW = 1.25, STRETCH = 2000, SHARE = 0.3, BACK = 500, RING = 256, BINS = 500, GATHER = 2000, ALERT = 5000, ROOM = 1.5e6, NOTE = 60000, r = Math.round;
 const SIZE = { LINKS: 0, TEX: 1, TEXB: 2, UP: 3, STORE: 4, WAIT: 5, FIRST: 6, READ: 7 }, N = 8; // what the graphics calls of one frame add up to
@@ -56,7 +56,7 @@ export function line(e) {
 // Piece n is written once, under its own number, and holds the lines of one visit: its first line names the visit. Two pages open at once take numbers in turn.
 // What src/stuck.js wrote down about a loading screen that stood still: a line each, taken over into the report once.
 export const stood = s => `! loading stood still for ${s.secs} s${s.end ? '' : ' or more'} at "${s.text}", ${s.part}, ${s.since} s after the page opened, ${s.at} UTC; ${s.online ? 'online' : 'offline'}; ${s.worker ? `worker ${s.worker}, ${s.charge}; kept files answer: ${s.store}; a fetch: ${s.ping}` : 'no answer yet about the worker'}; ${s.name || ''} ${s.release || 'nothing kept'}; page was away ${s.away} times; ${s.tries} starts again before; ${s.end || 'it was closed like this'}`;
-const stalls = () => { try { const L = JSON.parse(localStorage.getItem('doug-stalls')) || []; localStorage.removeItem('doug-stalls'); return L.map(stood); } catch { return []; } };
+const stalls = () => { try { const L = JSON.parse(localStorage.getItem('doug-stalls')) || []; localStorage.removeItem('doug-stalls'); return [...L.map(stood), ...ended()]; } catch { return ended(); } };
 export const KEY = 'doug-speed/', COPIED = 'doug-speed-copied';
 export class Pieces {
   constructor(store) { this.store = store; this.full = false; this.last = this.used = 0; for (const n of this.numbers()) { this.last = n; this.used += store.getItem(KEY + n).length; } }

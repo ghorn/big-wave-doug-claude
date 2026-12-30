@@ -135,4 +135,4 @@ export function openBench(play, mode, asked = 'all') {
   if (mode) go(NAME[mode] ? mode : 'all'); else ask(); return box;
 }
 // What the script rides is not the player's: from the first measurement until the page starts anew only the numbers and the count of lost graphics memory are written down.
-let holding = false; function hold() { if (holding) return; holding = true; const put = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'wave-lab:measured' || /-lost$/.test(k)) put.call(this, k, v); }; }
+let holding = false; function hold() { if (holding) return; holding = true; const put = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'wave-lab:measured' || /-(lost|open)$|^doug-ends$/.test(k)) put.call(this, k, v); }; }

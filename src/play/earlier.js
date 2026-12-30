@@ -44,7 +44,7 @@ export class Earlier {
   }
   frame(e, t, cam, vp) { // engine.extras calls this
     if (!this.gl) this.build(e); const gl = e.gl, G = this.gl; if (this.of) G.Q = this.of.gl?.Q; if (this.n < 2 || e.under || !G.Q) return; const u = G.Q.u, E = cam.eye; gl.useProgram(G.Q.p); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3f(u.uEye, E[0], E[1], E[2]); const c = this.show === 'best' ? GOLD : PALE; gl.uniform3f(u.uInk, c[0], c[1], c[2]);
-    gl.uniform1f(u.uPx, 2 * Math.tan(cam.fov * Math.PI / 360) / (e.canvas.clientHeight || 800)); // metres of a CSS pixel, one metre away
+    gl.uniform1f(u.uPx, 2 * Math.tan(cam.fov * Math.PI / 360) / ((e.shown?.[1] ?? e.canvas.clientHeight) || 800)); // metres of a CSS pixel, one metre away
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.bindVertexArray(G.vao); gl.bindBuffer(gl.ARRAY_BUFFER, G.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data);
     gl.uniform3f(u.uK, 0.04, 0.6, 0.8); gl.drawArrays(gl.TRIANGLE_STRIP, 0, this.n * 2); if (this.mark) { gl.uniform3f(u.uK, 0.03, 0.95 * this.mark, 1.1); gl.drawArrays(gl.TRIANGLE_STRIP, N * 2, (ROUND + 1) * 2); } gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
   }

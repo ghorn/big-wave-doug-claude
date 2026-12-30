@@ -40,4 +40,5 @@ export const START = { lead: 20, back: 3.4, out: 1.9, heading: 0.26 }; // s the 
 export const GONE = { back: -13, front: 1, out: 9, secs: 0.8 }; // m: past these the wave has left him, after so many s
 export const HULL = { back: -1.05, front: 6.6, half: 1.1 }; // m ahead of the transom, and to each side: the platform and the hull, as boat.js draws them
 // How near the boat, in s of nearsBoat(), a word about it comes. line: the thumb, + away from the boat, squared as the controls give it. With help (B) he keeps clear by himself, also on his way home: then a word only while the thumb takes him there, early when it is far out, late when it is half out, for that nearly always goes well
-export const closeBy = (line, B) => B >= 0.5 ? line < -0.35 ? 2.5 : line < -0.05 ? 1.2 : 0 : line < 0.05 ? 2.5 : 0;
+// Far out: 4 s, on the small wave 6, where he comes to the boat slowly and turns away slowly. With 2.5 s who turned away 0.8 s after the word still met it on the small wave always and on the large one half the time [T]
+export const closeBy = (line, B, load = 1.2) => B >= 0.5 ? line < -0.35 ? load > 0.92 ? 4 : 6 : line < -0.05 ? 1.2 : 0 : line < 0.05 ? 2.5 : 0;

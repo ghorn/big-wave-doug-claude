@@ -1,0 +1,8 @@
+// Behind the jet ski, with the help of Learn or Helped: the thumb says how far out beside the ski he wants to be, and he goes there and stays there on his edge, against the pull of the rope. Only how he leans: no force. docs/TOW.md
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+export const ROPE = { out: 0.566, place: 0.278, drift: 0.946, nose: 0.095, lean: 1, quick: 0.215 }; // out: rad the rope stands off the way of the ski with a full thumb; place: lean for each tenth of a rad that is missing; drift: against each 0.2 rad/s he swings; nose: against his nose standing off; quick: s in which the place he aims for follows the thumb [T]
+// who: { off: rad the rope stands off, + to his right, turns: rad/s, heading: rad off the way of the ski, + to the right }. thumb: -1 to 1, the way of the thumb. Gives the lean to ask for, -1 to 1
+export function beside(who, thumb, h, P = ROPE) {
+  who.to = (who.to ?? 0) + (P.out * thumb - (who.to ?? 0)) * (1 - Math.exp(-h / P.quick)); // he does not throw himself out there
+  return clamp(P.place * 10 * (who.to - who.off) - P.drift * 5 * who.turns - P.nose * 2 * Math.sin(who.heading) , -P.lean, P.lean);
+}

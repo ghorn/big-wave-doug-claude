@@ -71,7 +71,9 @@ export function createCinema(R) {
       cost = next; prev.push(F); if (k++ < to) return false; let i = cost.indexOf(Math.min(...cost)); for (let n = to; n >= from; n--) { way[n] = P[i]; i = prev[n - from][i]; } return true; } }; });
   const laid = (q, w) => { const s = stretch(q, w); while (!s.on(w)); return s.way; }, last = () => Math.floor((beats() - 1) / PART);
   const place = (k, w) => { k = clamp(k, 0, beats() - 1); const q = Math.floor(k / PART), a = laid(q, w)[k], r = k - q * PART, f = r < MEET && q > 0 ? 0.5 - 0.5 * (r + 0.5) / MEET : r >= PART - MEET && q < last() ? 0.5 - 0.5 * (PART - r - 0.5) / MEET : 0; if (!f) return a; const b = laid(q + (r < MEET ? -1 : 1), w)[k]; return a === b ? a : a.map((v, i) => mix(v, b[i], f)); };
-  const ahead = (t, w) => { const q = Math.floor((t - R.start) / BEAT / PART) + 1; if (q <= last()) stretch(q, w).on(w); };
+  // Lays one more place of what the hollow at time t needs. False when all of it is there
+  const lay = (t, w) => { const x = Math.floor((t - R.start) / BEAT), q = k => Math.floor(clamp(k, 0, beats() - 1) / PART); for (let n = q(x - 2 - MEET); n <= q(x + 3 + MEET); n++) if (!stretch(n, w).on(w)) return true; return false; };
+  const ahead = (t, w) => { const q = Math.floor((t - R.start) / BEAT / PART) + 1; return q <= last() && !stretch(q, w).on(w); };
   const hollow = (t, w) => { const x = (t - R.start) / BEAT, o = [0, 0, 0]; let sum = 0; for (let k = Math.floor(x) - 2; k <= x + 3; k++) { const g = Math.max(0, 1 + Math.cos(Math.PI * Math.min(1, Math.abs(k - x) / 2.5))), p = place(k, w); for (let i = 0; i < 3; i++) o[i] += g * p[i]; sum += g; } const c = R.calm(t, 0.12), eye = [c[0] + o[1] / sum, c[1] + o[2] / sum, c[2] - w.dir * o[0] / sum]; for (let i = 0; i < 6 && !w.free(...eye, t, 0.08); i++) { eye[1] += 0.06; eye[2] += w.dir * 0.06; } return eye; };
   // When the roof has come down on the lens after his fall: there is nothing more to see from in there
   const shut = w => hold(`shut ${sort(w)}`, () => { let t = R.fell; while (t < R.fell + OFF && w.free(...hollow(t, w), t, 0.05)) t += 0.02; return t - 0.03; });
@@ -96,7 +98,7 @@ export function createCinema(R) {
   const C = {
     clear() { film = null; if (kept.size) kept = new Map(); }, get film() { return film; },
     look(name, t, pose, wave, aspect, boat) { const w = { ...wave, size: clamp(wave.L || 8, 3, 40), dir: wave.dir || 1 }; w.top ||= () => 0; w.free ||= () => true; w.clear ||= () => 0; const lost = k => NEAR.includes(k) && (k === 'barrel' ? t > R.fell - 0.03 && t > shut(w) : t > R.fell + OFF), last = { a: 0, b: R.end }; /* he is off: whoever was close to him has nothing but water before the lens, so it cuts to the boat */ if (name !== 'director') return lost(name) ? boat(last) : LOOK[name](t, pose, w, aspect);
-      film ||= plan(R, !R.lips); const k = film.findIndex(p => t < p.b), s = film.at(k); return LOOK[s.name] && !lost(s.name) ? LOOK[s.name](t, pose, w, aspect, s) : boat(LOOK[s.name] && film[k + 1] || s); }
+      film ||= plan(R, !R.lips); const k = film.findIndex(p => t < p.b), s = film.at(k); const next = film.find(p => p.a > t && p.name === 'barrel'); if (next && s.name !== 'barrel') lay(next.a, w); /* the way through the hollow is laid before the cut into it, one place in each picture: all at once it held the picture up */ return LOOK[s.name] && !lost(s.name) ? LOOK[s.name](t, pose, w, aspect, s) : boat(LOOK[s.name] && film[k + 1] || s); }
   };
   return C;
 }

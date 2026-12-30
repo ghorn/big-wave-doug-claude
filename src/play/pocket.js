@@ -35,3 +35,5 @@ export function pocket(I, who, side, P = POCKET) {
 export const START = { lead: 20, back: 3.4, out: 1.9, heading: 0.26 }; // s the boat has run when a ride begins: by then its wave reaches 40 m back; m behind the transom and to the surf side; rad, his nose to the surf side. So he stands when he has settled; begun straight ahead and further back he shot up to the boat first
 export const GONE = { back: -13, front: 1, out: 9, secs: 0.8 }; // m: past these the wave has left him, after so many s
 export const HULL = { back: -1.05, front: 6.6, half: 1.1 }; // m ahead of the transom, and to each side: the platform and the hull, as boat.js draws them
+// How near the boat, in s of nearsBoat(), a word about it comes. line: the thumb, + away from the boat, squared as the controls give it. With help (B) he keeps clear by himself, also on his way home: then a word only while the thumb takes him there, early when it is far out, late when it is half out, for that nearly always goes well
+export const closeBy = (line, B) => B >= 0.5 ? line < -0.35 ? 2.5 : line < -0.05 ? 1.2 : 0 : line < 0.05 ? 2.5 : 0;

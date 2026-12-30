@@ -20,7 +20,7 @@ const WAVED = 3, sane = o => Object.fromEntries(Object.keys(NUMBERS).filter(k =>
 // The bests of all days with this craft at this place, for the menu: { seconds, speed, tube, wave, ... }, empty before the first. They stay through every update of the game: an update takes away only the files it kept (sw.js), and what a newer version wrote beside these numbers is left as it is.
 export const bestAt = (kind, place, storage) => { try { return sane(read(storage ?? globalThis.localStorage)[`${kind}/${place}`]); } catch { return {}; } };
 // In a few words, the longest first.
-export const bestWords = (b, units = {}) => !(b.seconds >= 1) ? [] : [`Best ${Math.round(b.seconds)} s`, b.tube >= NUMBERS.tube[1] && `tube ${b.tube.toFixed(1)} s`, b.speed >= NUMBERS.speed[1] && `${speedText(b.speed, units.speed)} ${SPEEDS[units.speed || 'kmh'][0]}`, b.wave > 0 && `wave ${lengthText(b.wave, units.len)}`].filter(Boolean);
+export const bestWords = (b, units = {}) => !(b.seconds >= 5) ? [] /* a record of less is none */ : [`Best ${Math.round(b.seconds)} s`, b.tube >= NUMBERS.tube[1] && `tube ${b.tube.toFixed(1)} s`, b.speed >= NUMBERS.speed[1] && `${speedText(b.speed, units.speed)} ${SPEEDS[units.speed || 'kmh'][0]}`, b.wave > 0 && `wave ${lengthText(b.wave, units.len)}`].filter(Boolean);
 
 export function createScore({ storage } = {}) {
   let S, meta = {}, done = null, kept = []; /* what was counted, a few times a second: [time, numbers], for who goes back in his ride */ const shop = () => { try { return storage ?? globalThis.localStorage; } catch { return null; } };

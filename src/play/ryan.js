@@ -2,6 +2,7 @@
 import { Shape, ss, MOODS } from './body.js';
 import { norm } from '../math.js';
 import { M, maker, rash, lids, ears, neck, bodyWith, browOf, local, h, HC, smin, PLACES, TOOLS, skinPaint, eyePaint, teethPaint, strands, lycra } from './person.js';
+import { createStrip } from './theirs.js';
 // Light on his feet, leaning in, elbows a little out, quicker than Doug.
 export const way = { deep: 1.3, quick: 1.5, tall: 0.10, back: -0.02, out: 0.03, high: 0.02, fwd: 0.05, knees: 0.06, low: 0.02, pace: 1.12, chin: 0.02 };
 export const moods = { calm: { ...MOODS.calm, in: 0.62, smile: 0.42, lid: 0.30, out: 0.08 } };
@@ -43,3 +44,4 @@ void look(int m,vec3 p,vec3 n,float px,bool front,inout Surf s){vec3 q=p-${HCG},
  else if(m==4)${eyePaint('#5a4426', '#23170c')}
  else ${teethPaint}
 }`;
+export const keep = gl => createStrip(gl);

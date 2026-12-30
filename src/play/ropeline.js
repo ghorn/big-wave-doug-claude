@@ -6,5 +6,7 @@ export function beside(who, thumb, h, P = ROPE) {
   who.to = (who.to ?? 0) + (P.out * thumb - (who.to ?? 0)) * (1 - Math.exp(-h / P.quick)); // he does not throw himself out there
   return clamp(P.place * 10 * (who.to - who.off) - P.drift * 5 * who.turns - P.nose * 2 * Math.sin(who.heading) , -P.lean, P.lean);
 }
+// Backwards, for whoever looks on (scope.js): the place he was on his way to, from the lean that was asked for; NaN when it was all he may ask for
+export const meantBy = (who, lean, P = ROPE) => Math.abs(lean) >= P.lean ? NaN : (lean + P.drift * 5 * who.turns + P.nose * 2 * Math.sin(who.heading)) / (P.place * 10) + who.off;
 // Before he is let go he comes off his edge: hard on it, with the rope gone, he would shoot off the wave. So he asks for less in the last `ease` s before the usual moment; full thumb: he still stands 15 to 23 degrees off the way of the ski then. left: s until that moment. Gives a share of the thumb
 export const eases = (left, P = ROPE) => clamp(left / P.ease, 0, 1);

@@ -1,5 +1,5 @@
 // When somebody on the title speaks, and which line it is. He says far less than what happens to him would allow, never the same twice within AGAIN lines, and goes on with what he has begun: a thread is a few lines that only make sense in their order, days apart if need be. Words only, no screen: tests/tongue.test.mjs.
-export const AGAIN = 20; // lines of one man before one of them may come back
+export const AGAIN = 40; // lines of one man before one of them may come back: about twenty minutes; with 20 Thomas had three of them twice in ten
 export const GOES_ON = 0.6; // so often he goes on with his thread where he could: with 0.4 hardly anybody came to its third line, the one that explains it
 // kept: what stays from visit to visit, { said: { who: [...] }, thread: { who: { n: how far } } }; save(): it has changed.
 export function createTongue(kept, save = () => {}, random = Math.random) {

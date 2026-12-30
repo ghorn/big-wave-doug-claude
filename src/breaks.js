@@ -8,6 +8,7 @@
 // glass: 1 where the face is smooth, with fine lines drawn up it, 0 where it is rough, with streaks of foam. sky.sunAz: 0 is towards the shore, 90 to the right of it.
 // curtain: the look of the thrown lip, read by the shaders of docs/SPIT.md.
 // fringe: the torn edge of the lip, see src/fringe.js.
+// pieces: 0 to 1, how uneven the white edge of a lip that crumbles is along the wave: a hand's breadth here, over a metre a few steps on. Foam on the water only, the wave itself is the same.
 // surge: whitewater that runs on over a shallow bottom. hold: clock at which the broken shape stops changing and only shrinks. speed: m/s it settles to, about sqrt(g depth) for 7 to 10 m of water.
 // last: seconds until it is gone. edge: from this z on, over 70 m, the bottom is too deep to keep it alive (Mavericks' sand channel). Sizes and times are assumed, speeds and edge read off the map.
 // billows: the swelling lumps of a broken wave, see src/billows.js. size: how far the largest stand out, cell: how far apart they are, in wave units. roll: how high the water ahead of the landed lip is thrown up at once, as a share of the crest (assumed; at Pipeline white water stands at crest height within a second). life, run, keep, burst, foot, late, wide: how lively they are, see lively() there. Nazare's cell is read off film (docs/NAZARE.md), the others assumed, also size and the lively ones, chosen so that the roll keeps changing.
@@ -80,7 +81,7 @@ export const BREAKS = {
   sunset: { // Sunset Beach: a wide peak off the point, a long wall along the reef, an inside bowl, and the channel. The ground, the reef line and what is chosen: docs/SUNSET.md
     name: 'Sunset Beach', place: "O'ahu \u00b7 right \u00b7 long wall over reef", early: true, sec: ['sunset-a', 'sunset-b'],
     dir: 1, angle: 55, back: -0.44, peakWidth: 18, reach: 320, channel: 45, wrap: 0.0004, seaward: 150, // with a swell from 336 the 5, 5.5 and 6 m lines of the survey run at 52, 49 and 47 degrees for some 320 m, then the sand channel. Walker, Palmer and Kukea (1972, table 1) measured a peel angle of 65 on a wave of 4.6 m here, and 40 on one of 5.5 m that nobody rode; 55 lies between the survey and the ridden one. back: beyond the peak they lie further out, half a metre for every metre. seaward: depth for depth, 8 m of water lie 70 m further out than 5.5
-    gaps: 0.6, spikes: 1, crowd: [1, 1.2, 0.9, 0, 0.35, 0.1, 0.45], billows: { size: 0.15, cell: 0.33, life: 0.6, run: 0.4, keep: 1, burst: 0.1, foot: 0.04, roll: 0.75, late: 0.8 }, scale: 8.6, period: 15, setSize: 4, setDepth: 0.22, jitter: 0.13, hollow: 0.2, wind: 8, veil: 0.7, leak: 0.03, curtain: 0.7,
+    gaps: 0.9, spikes: 1, crowd: [1, 1.2, 0.9, 0, 0.35, 0.1, 0.45], billows: { size: 0.15, cell: 0.33, life: 0.6, run: 0.4, keep: 1, burst: 0.1, foot: 0.04, roll: 0.75, late: 0.8, crest: 4 }, scale: 8.6, period: 15, setSize: 4, setDepth: 0.22, jitter: 0.13, hollow: 0.2, wind: 8, veil: 0.7, leak: 0.03, curtain: 0.7,
     surge: { hold: 8, speed: 7, last: 32, edge: 1e4 },
     chop: { knots: [7, 20], light: [0, 0.24, 0.13, 0.08], windy: [0, 0.48, 0.3, 0.15], face: 0.6 }, most: 60, foamLife: 12, bed: 5.6, swash: 0.9, beach: [430, 1.05, 0], fringe: [0.13, 1.1, 0.7],
     water: { deep: [0.002, 0.021, 0.038], scatter: [0.011, 0.122, 0.155], absorb: [0.45, 0.085, 0.068], murk: 0.05 },
@@ -108,7 +109,7 @@ export const BREAKS = {
     dir: 1, angle: 45, back: -0.28, peakWidth: 12, reach: 300, channel: 40, wrap: 0.0004, seaward: 90, most: 57, easy: true, spill: 0.6, // reef line and angle: the 3.3 m line of the USGS map, 45 degrees within some 15 m for the first 250 m from the creek, then 60 into the cove
     crowd: [1.1, 1.2, 0.8, 0.5, 0.15, 0, 0.3], billows: { size: 0.17, cell: 0.2, life: 0.65, run: 0.5, keep: 1, burst: -0.5, foot: 0.03 }, scale: 6, period: 15, setSize: 5, setDepth: 0.22, jitter: 0.12, hollow: 0.3, wind: 4,
     surge: { hold: 8, speed: 4.6, last: 20, edge: 1e4 },
-    chop: { knots: [4, 18], light: [0, 0.10, 0.06, 0.04], windy: [0.1, 0.26, 0.18, 0.10], face: 0.5 }, foamLife: 9, bed: 3, swash: 0.7, beach: [138, 0.45, 0.9], fringe: [0.12, 0.9, 0.7],
+    chop: { knots: [4, 18], light: [0, 0.10, 0.06, 0.04], windy: [0.1, 0.26, 0.18, 0.10], face: 0.5 }, foamLife: 9, bed: 3, swash: 0.7, beach: [138, 0.45, 0.9], fringe: [0.12, 0.9, 0.7], pieces: 1,
     water: { deep: [0.0185, 0.0295, 0.0305], scatter: [0.031, 0.048, 0.0455], absorb: [0.44, 0.16, 0.20], murk: 0.22 }, // dark grey-green without a glow, as in photographs of Little Rincon, the next point down the coast: by eye
     sky: { sunAz: 123, sunEl: 30, zenith: [0.060, 0.155, 0.37], horizon: [0.27, 0.37, 0.50], sun: [1.0, 0.92, 0.78], haze: 0.24, cloud: 0.12, land: 'pillar' }, // ten in the morning, solar time, in late November
   },

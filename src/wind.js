@@ -63,11 +63,11 @@ export function gustModes(seed = 1) {
 // For each baked section: the top outline of the wave (a thrown lip counts as solid down to the water below it), smoothed, and the smooth flow of air over it. The flow is the harmonic
 // extension of the outline, the standard small-slope answer for wind over a hill, applied at height above the local outline so that the outline is exactly a streamline.
 // Channels, in section units: D lift of a streamline, dD/dx, dD/ds, and the lift and side flow per row of clock while the outline grows. Rebuilt from whatever the baker wrote.
-const X0 = -5.5, DX = 0.1, NX = 111, STEP = 4, NR = Math.ceil((ROWS - 1) / STEP) + 1, LEVEL = [0, 0.05, 0.12, 0.25, 0.45, 0.75, 1.2, 1.9, 3, 4.5, 6.5], NS = LEVEL.length, NC = 5, BLUR = 1.2, TOP = 6.5;
+export const NX = 123; const X0 = -5.5, DX = 0.1, X1 = X0 + (NX - 1) * DX, STEP = 4, NR = Math.ceil((ROWS - 1) / STEP) + 1, LEVEL = [0, 0.05, 0.12, 0.25, 0.45, 0.75, 1.2, 1.9, 3, 4.5, 6.5], NS = LEVEL.length, NC = 5, BLUR = 1.2, TOP = 6.5; // X0 to X1: past both ends of every stored section, the longest is Teahupo'o's, to 6.2
 const tables = new WeakMap(), rowAt = r => Math.min(ROWS - 1, r * STEP);
 export function airTable(atlas, s) {
   let list = tables.get(atlas); if (!list) tables.set(atlas, list = []); if (list[s]) return list[s];
-  const h = [], slope = new Float32Array(NR * 3), T = new Float32Array(NR * NS * NX * NC), label = new Float32Array(NR * NX), D = atlas.data, end = i => { const x = X0 + i * DX; return smooth(-5.5, -4.6, x) * (1 - smooth(4.6, 5.5, x)); };
+  const h = [], slope = new Float32Array(NR * 3), T = new Float32Array(NR * NS * NX * NC), label = new Float32Array(NR * NX), D = atlas.data, end = i => { const x = X0 + i * DX; return smooth(-5.5, -4.6, x) * (1 - smooth(X1 - 0.9, X1, x)); };
   for (let r = 0; r < NR; r++) {
     const o = s * atlas.stride + rowAt(r) * WIDTH * CH, y = new Float64Array(NX), lb = new Float64Array(NX);
     for (let i = 0; i < NX; i++) { const x = X0 + i * DX; let best = -9, l = x < 0 ? D[o + 4] : D[o + (COLS - 1) * CH + 4]; for (let c = 0; c < COLS - 1; c++) { const a = D[o + c * CH], b = D[o + (c + 1) * CH]; if ((a <= x) === (b <= x)) continue; const f = (x - a) / (b - a), v = mix(D[o + c * CH + 1], D[o + (c + 1) * CH + 1], f); if (v > best) { best = v; l = mix(D[o + c * CH + 4], D[o + (c + 1) * CH + 4], f); } } y[i] = best > -9 ? best : 0; lb[i] = l; }
@@ -84,7 +84,7 @@ export function airTable(atlas, s) {
       for (let i = 0; i < NX; i++) { let a = 0, b = 0, c = 0, p = 0, q = 0; if (fall > 0) for (let j = 0; j < NX; j++) { const w = P[i - j + NX], v = Q[i - j + NX]; a += w * g[j]; b += w * d[j]; c -= v * d[j]; p += w * n[j]; q += v * n[j]; }
         const i0 = Math.max(0, i - 1), i1 = Math.min(NX - 1, i + 1); c += own * (d[i1] - d[i0]) / (2 * DX); q -= own * (n[i1] - n[i0]) / (2 * DX);
         if (!k) { const h2 = d[i] * d[i]; steep[r][i] = (1 - c) * h2 / (1 + h2); } const sq = lv / soft, ex = Math.exp(-sq); a += steep[r][i] * soft * sq * ex; b += (steep[r][i1] - steep[r][i0]) / (2 * DX) * soft * sq * ex; if (k) c += steep[r][i] * (1 - sq) * ex;
-        const E = k ? end(i) : 1, x = X0 + i * DX, dE = k ? dss(-5.5, -4.6, x) - dss(4.6, 5.5, x) : 0; T.set([a * E * fall, (b * E + a * dE) * fall, c * end(i) * fall + a * E * dfall, p * E * fall, q * end(i) * fall], ((r * NS + k) * NX + i) * NC); } }
+        const E = k ? end(i) : 1, x = X0 + i * DX, dE = k ? dss(-5.5, -4.6, x) - dss(X1 - 0.9, X1, x) : 0; T.set([a * E * fall, (b * E + a * dE) * fall, c * end(i) * fall + a * E * dfall, p * E * fall, q * end(i) * fall], ((r * NS + k) * NX + i) * NC); } }
   });
   return list[s] = { T, label, slope, reach: blockReach(atlas, s) };
 }
@@ -171,7 +171,7 @@ export function makeWind(settings = {}, field = null) {
       const o = field.under(x, z, t, seen), q = follow ? Math.exp(-field.kmean * Math.max(0, y - o.h)) : 0, Y = Math.max(0, y - o.h * q), U = mean(Y); gusts(x, Y, z, t, 0); const u = ca * U + g[0], w = sa * U + g[2]; out[0] = u; out[1] = g[1] + q * (o.t + u * o.x + w * o.z); out[2] = w; return out; }
     // Which wave covers x, how far along its outline we are, and how that outline is moving. The outline fades out toward the joints with the neighbouring waves exactly as the water does.
     const F = field, { w, j } = F.owner(x, z, t), L = w.L, px = (x - j.crest) / L; let h = 0, dh = 0, label = 0, amp = 0, fall = 0;
-    if (air) { const a = smooth(0, 0.9 * L, x - j.rear), b = smooth(0, 0.9 * L, j.front - x), r = j.amp * a * b; outline(air, j, j.row, px, ground); label = ground[2] * L; if (Math.abs(px) < 5.5 && r) { amp = r; fall = j.amp * (dss(0, 0.9 * L, x - j.rear) * b - a * dss(0, 0.9 * L, j.front - x)) * L; h = ground[0] * L * amp; dh = ground[1] * amp + ground[0] * fall; } }
+    if (air) { const a = smooth(0, 0.9 * L, x - j.rear), b = smooth(0, 0.9 * L, j.front - x), r = j.amp * a * b; outline(air, j, j.row, px, ground); label = ground[2] * L; if (px > X0 && px < X1 && r) { amp = r; fall = j.amp * (dss(0, 0.9 * L, x - j.rear) * b - a * dss(0, 0.9 * L, j.front - x)) * L; h = ground[0] * L * amp; dh = ground[1] * amp + ground[0] * fall; } }
     // Small chop lifts the air just above it.
     const q = 1 - smooth(0, rough, y - h); let up = 0, bob = 0, bx = 0, bz = 0;
     if (q > 0) { const e = 0.05, fd = F.fade(j, x), strong = gains(F.R, x, z, -1, -99, 1, 1, 1, 0, gain).g, sea = (X, Z, T) => strong * (fd ? mix(chop(X, Z, T), chop(X + label, Z, T), fd) : chop(X, Z, T)), c0 = sea(x, z, t); up = c0 * q; bob = (sea(x, z, t + e) - c0) / e * q; bx = (sea(x + e, z, t) - c0) / e * q; bz = (sea(x, z + e, t) - c0) / e * q; }

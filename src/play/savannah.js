@@ -4,6 +4,7 @@ import { add, sub, scale, dot, cross, norm } from '../math.js';
 import { tube, merge } from './doug.js';
 import { M, maker, rash, tights, slim, bodyWith, onHead, strand, local, h, HC, smin, RIG, J, along, PLACES, TOOLS, skinPaint, lycra } from './person.js';
 import { faceFrom, irisPaint } from './face.js';
+import { createUmbrella } from './theirs.js';
 // All her colours in one table.
 export const HUES = { teal: '#0a8f98', aqua: '#54cfc9', bone: '#efe5cc', short: '#01727c', hairLo: '#43200f', hairHi: '#a45c30', pink: '#ff3784' };
 // At ease, whatever the sea does. glass: she has a drink in her left hand, and these are its materials (M below), what spills first: thrown off, she lets go of it; rests: the pose in which she rides, instead of lying down and standing up.
@@ -75,3 +76,4 @@ void look(int m,vec3 p,vec3 n,float px,bool front,inout Surf s){vec3 q=p-${HCG},
  else if(m==4){${irisPaint({}, { inner: '#8a7a45', outer: '#4c4420', rim: '#1c180c' })}s.soft=1.25;}
  else {s.col=vec3(.88,.83,.74)*(1.-.10*ss(.42,.5,abs(fract(p.z/.0078)-.5)));s.rough=.22;s.ao=1.25*ss(.0260,.0140,z);s.soft=1.2;}
 }`;
+export const keep = gl => createUmbrella(gl, { at: inHand(0.010, 0.030, -0.004), up: sub(inHand(0.052, 0.150, -0.062), inHand(0.010, 0.030, -0.004)) });

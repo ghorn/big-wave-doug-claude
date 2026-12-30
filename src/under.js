@@ -7,6 +7,8 @@ export const patchAt = eye => [0, 2].map(i => Math.round(eye[i] / STEP) * STEP);
 // In foam he sees no surface at all, only a cloud: FULL below is 1 from here on, and the surface need not be drawn
 const AIRY = [0.1, 0.5], NIGH = [1.5, 4]; // how full of air the water is, 0 to 1; m, the depth of the eye [both chosen]
 export const lost = (wild, deep) => wild >= AIRY[1] && deep <= NIGH[0];
+const step3 = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+export const full = (wild, deep) => step3(...AIRY, wild) * (1 - step3(...NIGH, deep)); // FULL below, for the engine: between 0 and 1 the surface is laid thinly over what is behind it
 const SEA = `uniform sampler2D uFoam;
 uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uDeep,uScat,uAbs;uniform float uExp,uAir;uniform vec4 uSea; // murk, depth of the eye, time, L | how full of air the water is, 0 to 1: bubbles too small and too many to be seen one by one throw all light about, so it is white and one sees a few metres
 const vec3 GREEN=vec3(.75,1.,1.2); // what floats in murky water takes blue first
@@ -34,7 +36,7 @@ ${SEA}${TONE}${HEX_GLSL}
 const vec4 HALF=${MEAN.half};
 vec3 env(vec3 d,float lod){return textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),lod).rgb;}
 float speck(){uvec2 q=uvec2(gl_FragCoord.xy);uint h=(q.x*1597334677u)^(q.y*3812015801u)^(floatBitsToUint(uSea.z)*2654435769u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)/16777216.;} // 0 to 1, without order and other in each picture: what thins out by it fades evenly to the eye. An ordered pattern was a net of dots standing on the screen
-void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;float full=FULL;if(full>.004+.99*speck())discard; /* there the sheets are not to be seen at all: they cut him and the bubbles in two */ vec2 uv=vUV.xy;float lk=1./sqrt(uSea.w/10.),t=uSea.z;
+void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;float full=FULL;vec2 uv=vUV.xy;float lk=1./sqrt(uSea.w/10.),t=uSea.z;
  vec2 s=(hex(uDet,uv*.0235*lk+vec2(.0065,.0035)*t*lk,HALF).xy-.5)*.9+(hex(uDet,uv.yx*.0855*lk-vec2(.0105,.0075)*t,HALF).xy-.5)*.7;s*=.42*exp(-dist/60.);
  bool roof=vS.x>80.&&vS.x<uShut;if(roof&&smoothstep(1.65,2.05,vS.y)>.004+.99*speck())discard; // a closed tube, see SHUT. It takes the colour of the water first and thins out point by point after that: with whole holes in it, it was pale paper with sharp edges
  vec3 Nn=normalize(vN),n=normalize(Nn-s.x*vT-s.y*normalize(vec3(0,0,1)-Nn*Nn.z));if(dot(Nn,V)<0.)n=-n;float ci=max(dot(n,V),.03);n=normalize(n+V*(ci-dot(n,V)));
@@ -45,7 +47,8 @@ void main(){vec3 V=uEye-vPos;float dist=length(V);V/=dist;float full=FULL;if(ful
   c=mix(c,down(0.)*vec3(.62,.74,.76)*(.30+.65*b.a*a.b+.35*a.a)*puffs,m*.96);if(near>.01){vec3 q=uEye-V*2.6,e=V*V*V*V;e/=e.x+e.y+e.z;vec2 g=vec2(.013*t,.4);vec4 W=e.x*texture(uFoam,q.zy*.19+g)+e.y*texture(uFoam,q.xz*.19+g.yx)+e.z*texture(uFoam,q.xy*.19+.7-g);rag=W.a;float cl=W.a*.75+W.b*.25+.35*(P.a-.45),lit=smoothstep(.22,.74,cl);
    vec3 w=down(0.)*vec3(.66,.77,.78);c=mix(c,mix(murk(-V)*1.25,w*(.60+.30*W.r),.22+.78*lit),near);dist=mix(mix(dist,1.8,near),2.6,over);}} // thick foam close to the eye is a cloud of bubbles: what one sees is told by the direction, not by the sheet it lies on, so sheets one before the other join. With a colour to each they were flat panes with sharp edges, streaked along the lip
  c=mix(c,murk(-V),exp(-dist*.06)*(1.-smoothstep(.20,.68,max((gl_FrontFacing?-1.:1.)*dot(Nn,V),0.)+.25*(rag-.55)))); // a fold close by that turns away from the eye: the bubbles under it thin out toward its rim, in shreds, and the dark water behind comes through. It ended there in a ruled line against the black
- vec3 seen=through(c,-V,dist);if(roof&&vS.y>1.2)seen=mix(seen,murk(-V)*shafts(-V),smoothstep(1.2,1.7,vS.y));if(full>0.)seen=mix(seen,cloud(-V),full);o=vec4(tone(seen),1);}`;
+ vec3 seen=through(c,-V,dist);if(roof&&vS.y>1.2)seen=mix(seen,murk(-V)*shafts(-V),smoothstep(1.2,1.7,vS.y));if(full>0.)seen=mix(seen,cloud(-V),full);o=vec4(tone(seen),1.-full);} // in foam the sheets are not to be seen at all: they cut him and the bubbles in two. They go thin as one, blended (engine.js). Thinned out point by point, his board behind them was a heap of loose dots in every still picture
+`;
 export const BED_VS = `#version 300 es
 precision highp float;precision highp int;
 ${FLOOR_GLSL}

@@ -2,6 +2,7 @@
 // every: about how many seconds from one call to the next; they are never regular, and now and then one is left out. far: metres, when no such animal can be seen. side: where, seen from who looks at the land; null: anywhere.
 export const LIVES = {
   steamer: [{ kind: 'lion', every: 34, far: [130, 230], seen: true }, { kind: 'gull', every: 47, far: [50, 100] }],
+  rincon: [{ kind: 'gull', every: 43, far: [60, 120] }], /* fewer and farther than at the big ones: a cobble beach with a road behind it */
   mavericks: [{ kind: 'gull', every: 29, far: [45, 90], n: 5 }], nazare: [{ kind: 'gull', every: 26, far: [45, 90], n: 6 }],
 };
 const SOON = 3, rnd = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }, mix = (a, b, x) => a + (b - a) * x;

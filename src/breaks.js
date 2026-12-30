@@ -76,6 +76,15 @@ export const BREAKS = {
     water: { deep: [0.002, 0.020, 0.037], scatter: [0.010, 0.110, 0.140], absorb: [0.44, 0.080, 0.067], murk: 0.05 },
     sky: { sunAz: 11, sunEl: 34, zenith: [0.050, 0.155, 0.42], horizon: [0.22, 0.36, 0.58], sun: [1.0, 0.92, 0.78], haze: 0.17, cloud: 0.36, land: 'oahu' }, // half past nine in the morning, solar time, in the middle of January: over the valley, on the face
   },
+  sunset: { // Sunset Beach: a wide peak off the point, a long wall along the reef, an inside bowl, and the channel. The ground, the reef line and what is chosen: docs/SUNSET.md
+    name: 'Sunset Beach', place: "O'ahu \u00b7 right \u00b7 long wall over reef", early: true, sec: ['sunset-a', 'sunset-b'],
+    dir: 1, angle: 55, back: -0.44, peakWidth: 18, reach: 320, channel: 45, wrap: 0.0004, seaward: 150, // with a swell from 336 the 5, 5.5 and 6 m lines of the survey run at 52, 49 and 47 degrees for some 320 m, then the sand channel. Walker, Palmer and Kukea (1972, table 1) measured a peel angle of 65 on a wave of 4.6 m here, and 40 on one of 5.5 m that nobody rode; 55 lies between the survey and the ridden one. back: beyond the peak they lie further out, half a metre for every metre. seaward: depth for depth, 8 m of water lie 70 m further out than 5.5
+    spikes: 1, crowd: [1, 1.2, 0.9, 0, 0.35, 0.1, 0.45], billows: { size: 0.15, cell: 0.33, life: 0.6, run: 0.4, keep: 1, burst: 0.1, foot: 0.04, roll: 0.75, late: 0.8 }, scale: 8.6, period: 15, setSize: 4, setDepth: 0.22, jitter: 0.13, hollow: 0.2, wind: 8, veil: 0.7, leak: 0.03, curtain: 0.7,
+    surge: { hold: 8, speed: 7, last: 32, edge: 1e4 },
+    chop: { knots: [7, 20], light: [0, 0.24, 0.13, 0.08], windy: [0, 0.48, 0.3, 0.15], face: 0.6 }, most: 60, foamLife: 12, bed: 5.6, swash: 0.9, beach: [430, 1.05, 0], fringe: [0.13, 1.1, 0.7],
+    water: { deep: [0.002, 0.021, 0.038], scatter: [0.011, 0.122, 0.155], absorb: [0.45, 0.085, 0.068], murk: 0.05 },
+    sky: { sunAz: 73, sunEl: 29, zenith: [0.055, 0.155, 0.38], horizon: [0.25, 0.37, 0.53], sun: [1.0, 0.93, 0.80], haze: 0.26, cloud: 0.34, land: 'pillar' }, // three in the afternoon, solar time, in the middle of January: the sun at 229 from true north, off the end of the wave, on the face
+  },
   wedge: { // The Wedge: a peak where the swell meets its own echo from the jetty, short and close to the sand. The ground: docs/WEDGE.md. The lip is its own, solved over its own slope with the backwash in front: docs/WEDGE-WAVE.md. Lengths are chosen
     name: 'The Wedge', place: 'California \u00b7 left \u00b7 beside the jetty', early: true, sec: ['wedge-a', 'wedge-b'],
     dir: -1, angle: 36, back: 0.2, peakWidth: 8, reach: 110, channel: 18, wrap: 0.0006, seaward: 70, ledge: [0.38, -3.8, -0.3], wedge: 0.27, wedgeWidth: 25, jetty: [142, -0.458, 0.3], arm: { height: 0.12, from: 31, speed: 6.9, wide: 16, grow: 30, fade: [80, 135], sea: [-45, -10], sand: [45, 64], deep: 4 }, // ledge: the tall corner. It runs left 1.36 m for every metre the wave comes in, so it is where the wave breaks, and the crest left of it is 0.4 as high. wedge: right of the peak 0.73. arm: the side wave. All read off our runs: docs/WEDGE-WAVE.md

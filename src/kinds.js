@@ -53,6 +53,12 @@ export const KINDS = {
     { key: 'closeout', name: 'The bay closes out', share: [0.01, 0.015, 0.02], big: [0, 14], set: 1, size: [1.15, 1.3], angle: [2, 7], at: [-20, 10], reach: 300, hollow: [0, 0.3] }, // the 16 m line runs level across the bay: only waves of some 16 m of face reach it
     { key: 'small', name: 'Smaller, on the inside', share: [0.30, 0.25, 0.12], set: -1, size: [0.55, 0.8], angle: [62, 68], at: [-15, 20], out: [30, 60], hollow: [-0.35, 0] },
   ] },
+  sunset: { swell: [345, 336, 300], kinds: [ // Surfline: best from 300 to 340; the more west, the more it feeds the west peak. Shares, sizes and lengths are chosen
+    { key: 'point', name: 'Wall from the point', angle: [53, 57], at: [-25, 25] },
+    { key: 'bowl', name: 'Into the inside bowl', share: [0.10, 0.17, 0.12], size: [0.95, 1.1], angle: [53, 56], at: [-10, 30], fast: [165, 200], after: 0.8, hollow: [0.4, 0.6] },
+    { key: 'west', name: 'West peak', share: [0.05, 0.15, 0.40], set: 1, size: [1.05, 1.25], angle: [49, 52], at: [55, 100], reach: 240, hollow: [0.2, 0.45] }, // the swell from the west stands up beside the channel, further along
+    { key: 'small', name: 'Small one between sets', share: [0.12, 0.10, 0.10], set: -1, size: [0.55, 0.75], angle: [54, 58], at: [-10, 50], reach: 280, hollow: [-0.2, 0] },
+  ] },
   wedge: { swell: [170, 187, 205], kinds: [ // the swells of summer, from the south; limits, shares and sizes are chosen
     { key: 'peak', name: 'Peak off the jetty', angle: [33, 39], out: [-13, -3], at: [24, 49] },
     { key: 'small', name: 'Small one between sets', share: [0.2, 0.2, 0.2], set: -1, size: [0.5, 0.75], angle: [33, 41], out: [-13, -3], at: [24, 49], hollow: [-0.3, 0] },

@@ -41,6 +41,11 @@ export const KNOCKS = {
   pat: { secs: 0.4, most: 2, loud: 0.13, *make(x, r) { burst(x, r, 85, 420, 0.014, 0.04, 1.6, 0, 170); burst(x, r, 420, 2200, 0.012, 0.024 + 0.008 * r(), 0.8, 0.002, 1000); yield; burst(x, r, 500, 2600, 0.03, 0.08, 0.25, 0.03, 1300); } },
   // A hand of his goes in beside the board as he paddles, and draws back through the water. A mild wash that swells and is gone, no blow and nothing low: near a breaking wave it drowns. No note in it either: it comes a hundred times a minute, and with a note it would be a tune
   dip: { secs: 0.7, most: 3, loud: 0.04, *make(x, r) { burst(x, r, 380, 1500 + 500 * r(), 0.05 + 0.02 * r(), 0.06 + 0.02 * r(), 1, 0, 800); yield; burst(x, r, 900, 3200, 0.06 + 0.02 * r(), 0.08, 0.5, 0.015, 1900); yield; burst(x, r, 420, 1400, 0.12 + 0.05 * r(), 0.09, 0.5, 0.09, 800); yield; } },
+  // Somebody smokes: the glow eats into the paper as he draws, air and small dry cracks. He lets it out: breath alone, no voice, or it groans
+  ember: { secs: 1.3, most: 1, loud: 0.028, *make(x, r) { burst(x, r, 1400, 5200, 0.45, 0.22, 0.5, 0, 3600); yield; for (let t = 0.12; t < 0.95; t += 0.012 + 0.09 * r() ** 2) { burst(x, r, 1800 + 1500 * r(), 5000 + 2500 * r(), 0.0008, 0.0012 + 0.002 * r(), 0.25 + 0.9 * r() ** 3, t); if (r() < 0.2) yield; } } },
+  sigh: { secs: 1.7, most: 1, loud: 0.03, *make(x, r) { burst(x, r, 350, 2400, 0.22 + 0.08 * r(), 0.33, 1, 0, 1000); yield; burst(x, r, 1500, 4200, 0.3, 0.25, 0.3, 0.02, 2200); yield; } },
+  // A hand goes into a paper cone: stiff paper gives in small creases, a few together, and rubs
+  cone: { secs: 0.6, most: 2, loud: 0.045, *make(x, r) { burst(x, r, 900, 3800, 0.09, 0.09, 0.35, 0, 2400); yield; for (let i = 0, t = 0.02; i < 5; i++, t += 0.03 + 0.08 * r()) { const f = 1100 + 1500 * r(); for (let j = 0; j < 5; j++) burst(x, r, f, f * 2.6, 0.002 + 0.003 * r(), 0.003 + 0.007 * r(), 0.35 + 0.65 * r(), t + 0.03 * r()); yield; } } },
 };
 // How a tube answers: walls of water a few metres off, open to one side, so it is short, close and thick, not a hall. One for each ear.
 // rate: that of the player: a convolver takes no other.

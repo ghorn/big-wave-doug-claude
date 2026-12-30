@@ -8,7 +8,7 @@ export function kindAt(p, { at = null, kind = 'surf', crafts = {}, kinds = ['sur
   return kinds.includes(k) ? k : kinds[0];
 }
 // The pictures of places with somebody in them, by craft. A break is shown without anybody, so it is right for all.
-export const PEOPLED = { open: ['surf', 'surffoil', 'wing'], practice: ['surf', 'surffoil', 'wing'], boat: ['surf'] }, PEOPLE = ['doug', 'laird', 'ryan', 'ella', 'fabriel'];
+export const PEOPLED = { open: ['surf', 'surffoil', 'wing'], practice: ['surf', 'surffoil', 'wing'], boat: ['surf'] }, PEOPLE = ['doug', 'laird', 'ryan', 'ella', 'fabriel', 'thomas'];
 // One that was not made is the place alone, never somebody else or another craft
 export const placePicture = (p, kind, rider) => PEOPLED[p.key]?.includes(kind) && PEOPLE.includes(rider) ? `place-${p.key}-${kind}-${rider}` : `place-${p.key}`;
 export const alone = name => /^place-[a-z]+-/.test(name) ? name.split('-').slice(0, 2).join('-') : ''; // the same place without him, until his has come

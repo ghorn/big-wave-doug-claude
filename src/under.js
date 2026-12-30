@@ -27,7 +27,7 @@ precision highp float;in vec2 vP;out vec4 o;uniform mat4 uInv;
 ${SEA}${TONE}
 void main(){vec4 a=uInv*vec4(vP,1,1);vec3 d=normalize(a.xyz/a.w);vec3 c=murk(d)*shafts(d);float full=FULL;if(full>0.)c=mix(c,cloud(d),full);o=vec4(tone(c)+grain(),1);}`;
 // Where a tube has closed its roof lies on its floor, in the middle of the water: no air is left, so there is nothing to see. Drawn, the two hid whoever is held down behind flat grey panes. They are the columns from the tip of the lip to where it struck the water in front, and that place is the same all along a wave: here for each break, counted over whole waves. Beyond it the same sheet is the top of the water, so where it has not been counted it is a little less. From 1.8 time units after landing less than a hand of air is left; until then what is in there is real.
-export const SHUT = { teahupoo: 147, pipeline: 144, mavericks: 147.5, nazare: 146, jaws: 147.5, waimea: 144, wedge: 146 }, shutOf = key => SHUT[key] || 142;
+export const SHUT = { teahupoo: 147, pipeline: 144, mavericks: 147.5, nazare: 146, jaws: 147.5, waimea: 144, sunset: 144, wedge: 146 }, shutOf = key => SHUT[key] || 142;
 export const CEIL_FS = `#version 300 es
 precision highp float;precision highp int;in vec3 vPos;in vec3 vN;in vec3 vT;in vec4 vUV;in vec4 vS;in vec4 vK;in vec4 vF;in vec4 vQ;out vec4 o;uniform highp sampler2D uEnv;uniform sampler2D uDet;uniform float uShut;
 ${SEA}${TONE}${HEX_GLSL}

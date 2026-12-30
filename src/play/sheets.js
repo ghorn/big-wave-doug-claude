@@ -36,7 +36,7 @@ export function whoButton(fn, id = '') { const pic = el('img', { alt: '', dragga
 // The note over it while he has other gear than the suggested one, with the way back in one tap: boardNote(fn), sayBoard({ now, back }) or sayBoard(null). Where it stands after a ride nothing may move, so it then says that it is done
 const notes = []; export function boardNote(fn, stays = false) { const now = el('b'), back = el('small'), b = el('button', { type: 'button', className: 'pill odd', hidden: true, onclick: () => { b.disabled = true; fn(); } }); b.innerHTML = icon('same'); b.append(el('span', {}, now, back)); notes.push({ b, now, back, stays }); return b; }
 export function sayBoard(o, done = '') { for (const n of notes) { if (!o && n.stays && done && !n.b.hidden) { n.now.textContent = done; n.back.textContent = 'From the next wave'; n.b.disabled = true; continue; } n.b.hidden = !o; n.b.disabled = false; if (o) { n.now.textContent = o.now; n.back.textContent = o.back; } } }
-export function sayWho(o) { for (const w of whos) { w.rider.textContent = o.rider; w.place.textContent = o.place; if (!o.face) { w.pic.removeAttribute('src'); delete w.pic.dataset.of; } } face = o.face || ''; faces(); }
+export function sayWho(o) { for (const w of whos) { w.rider.textContent = o.rider; w.rider.classList.toggle('long', (o.rider || '').length > 20); w.place.textContent = o.place; if (!o.face) { w.pic.removeAttribute('src'); delete w.pic.dataset.of; } } face = o.face || ''; faces(); }
 export const showFaces = () => { may = true; faces(); }; // only when the game runs, so that the pictures hold nothing up
 
 // ---- what each thumb does, drawn: it answers "how do I play" and "what does this switch do" at once ----

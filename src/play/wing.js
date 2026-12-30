@@ -2,7 +2,7 @@
 // Origin at its middle, x to the leading edge, y away from the rider (the way it pulls), z the span; the grips lie at x = 0.30 and -0.32, y = -0.20. Drawn for 5 m2 on a span of 3.45 m, as src/ride/gear.js has it.
 // Sizes as is usual for wings of 4 to 6 m2 (chosen, not taken from one maker's sheet): leading edge 20 cm thick in the middle and 7 at the tips, strut 15 to 9 cm, tips 0.4 m higher than the middle (they rise away from him: seen from the front it is a flat V, so that he looks out under it).
 import { sub, add, scale, cross, norm } from '../math.js';
-import { compile, paintCode, qrot, SHADOW, SHADOW_IN } from './body.js'; import { AIR, WATER, setAir } from './air.js'; import { HALF, AREA, X0, X1, OUTLINE } from './outline.js'; export { HALF, AREA, OUTLINE }; import { MOTIF, UPRIGHT } from './motifs.js';
+import { compile, paintCode, qrot, SHADOW, SHADOW_IN } from './body.js'; import { AIR, WATER, setAir } from './air.js'; import { HALF, AREA, X0, X1, OUTLINE } from './outline.js'; export { HALF, AREA, OUTLINE }; import { MOTIF, UPRIGHT } from './motifs.js'; import { polar } from './parts.js';
 const CLOTH = 0, TUBE = 1, STRUT = 2, GRIP = 6, CORD = 7, RIBBON = 8;
 // Streamers on the trailing edge, long ones at the tips, that lie in the wind past the wing and hang when there is none. Green, whoever's wing it is, as the wind he feels is on the dial of the instruments; the true wind is white, there and in breeze.js: [place along the span, length in m]
 export const RIBBONS = [[-0.985, 0.95], [-0.70, 0.6], [-0.36, 0.6], [0.36, 0.6], [0.70, 0.6], [0.985, 0.95]];
@@ -34,7 +34,7 @@ export function wingMesh(far = false) { const m = new Net(), [N, K, M, R] = far 
   RIBBONS.forEach(([s, long], k) => { const o = m.n, n = far ? 7 : 14; for (let i = 0; i <= n; i++) for (const e of [-1, 1]) m.put(RIBBON, long, [s, i / n, e], [k, 0, 0]); for (let i = 0; i < n; i++) { const a = o + 2 * i; m.tri.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
   return m; }
 // Each rider's own colours: the leading edge and the tips, the field, the stripe, the wedge in the middle
-export const COLOURS = { doug: ['#1b2c4d', '#c8481f', '#e8a02c', '#efe5cc'], laird: ['#1a2a4c', '#2f8d94', '#e0901c', '#f0e2c4'], ryan: ['#0f2340', '#17489a', '#e6a623', '#efe5cc'], eleanor: ['#22266f', '#00b4b8', '#ed1364', '#ffdf14'], fabriel: ['#0f1a2c', '#1c4fa8', '#c0281f', '#efe5cc'], brent: ['#262b33', '#f2b51e', '#3f6f8a', '#f2efe6'], ella: ['#131a56', '#0c84ad', '#af4bcc', '#c2ffff'], savannah: ['#5a1c40', '#ff3784', '#cfe04e', '#f7f3e8'] };
+export const COLOURS = { doug: ['#1b2c4d', '#c8481f', '#e8a02c', '#efe5cc'], laird: ['#1a2a4c', '#2f8d94', '#e0901c', '#f0e2c4'], ryan: ['#0f2340', '#17489a', '#e6a623', '#efe5cc'], eleanor: ['#22266f', '#00b4b8', '#ed1364', '#ffdf14'], fabriel: ['#0f1a2c', '#1c4fa8', '#c0281f', '#efe5cc'], brent: ['#262b33', '#f2b51e', '#3f6f8a', '#f2efe6'], thomas: ['#17181c', '#c4101f', '#f2b70a', '#efe6d0'], ella: ['#131a56', '#0c84ad', '#af4bcc', '#c2ffff'], savannah: ['#5a1c40', '#ff3784', '#cfe04e', '#f7f3e8'] };
 // what comes through the cloth, over the field and the wedge: the colour of its shade on him
 const lin = (c, i) => { const v = parseInt(c.slice(1 + 2 * i, 3 + 2 * i), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
 export const tint = art => { const C = COLOURS[art] || COLOURS.doug; return [0, 1, 2].map(i => 0.06 + 0.17 * (lin(C[1], i) + lin(C[3], i))); };
@@ -85,8 +85,10 @@ void main(){vec3 SC=uSunCol,SK=uSky,GR=uGround;light(vP,SC,SK,GR);vec3 N=normali
  c=c*(SC*nl*sh*(1.-.35*thru)+sky*oc*(1.-.3*thru))+glow*(SC*bl*sh*(1.+1.1*on)+other*.75)+SC*nl*sh*a/(3.14*d*d)*f0*.3+mix(GR,SK,ss(-.2,.3,M.y))*F*(1.-r*.8);
  c=far(c,vP,uEye);c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);o=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),alpha);}`;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, v) => { const f = clamp((v - a) / (b - a), 0, 1); return f * f * (3 - 2 * f); }, D = Math.PI / 180;
+// how hard the wind bears on the cloth at this angle, by the wing's own lift and drag (ride/wing.js): 1 with the hand behind in its middle, 9 degrees, about 2 at 18. So a wing drawn in bows out farther than one held easy in the same wind, and one let out goes flat
+const square = a => { const [l, d] = polar(a); return l * Math.cos(a) + d * Math.sin(a); }, bears = a => Math.max(0, square(a) / square(9 * D));
 // What the wind makes of the cloth: [full, slack, pressed, how fast the waves run]. wind: the air past it in the wing's own axes, m/s. Without one it is drawn well filled.
-export function fill(wind) { if (!wind) return [1, 0, 0.7, 24]; const v = Math.hypot(wind[0], wind[1]), a = Math.atan2(wind[1], -wind[0]), some = ss(1, 4, v), full = clamp(a / (8 * D), -0.6, 1); return [0.35 + (full - 0.35) * some, some * (1 - ss(3 * D, 10 * D, Math.abs(a))), clamp(v * v / 160, 0, 1.3) * Math.max(0, full), 5 + 2.2 * v]; }
+export function fill(wind) { if (!wind) return [1, 0, 0.7, 24]; const v = Math.hypot(wind[0], wind[1]), a = Math.atan2(wind[1], -wind[0]), some = ss(1, 4, v), full = clamp(a / (8 * D), -0.6, 1); return [0.35 + (full - 0.35) * some, some * (1 - ss(3 * D, 10 * D, Math.abs(a))), clamp(v * v / 160 * bears(a), 0, 1.3), 5 + 2.2 * v]; }
 // draw(view, { p, q, rider, wind, area }): rider is the figure whose shadow falls on it, wind the air past him in the world [m/s], area the size of the wing [m2]
 export const wingCode = (art = 'doug') => [VS, paintCode(FS(COLOURS[art] || COLOURS.doug, MOTIF[art] ? art : 'doug'))]; // its shaders, for ahead() in body.js
 export function createWing(gl, { art = 'doug' } = {}) {

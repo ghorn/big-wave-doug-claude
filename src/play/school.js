@@ -1,5 +1,5 @@
 // Very short lessons: a few seconds of a ride again and again, one line of words, and how the game knows that he did it. No page in here and nothing that touches the ride: it only reads (tests/play/school.test.mjs).
-//   LESSONS                              each { key, group, kind, name, gist, scene, secs, times, steps }. gist: in a few words what he learns, under the name on the sheet. scene: the key of its start in school.data.js. pictures: big arrows do, nothing has to be read. secs: how long a try is. times: so many tries in which it worked, and it is learned: once can be luck
+//   LESSONS                              each { key, group, kind, name, gist, scene, secs, times, steps, edge }. edge: what is different while the thumb is set to Edge; see asked(). gist: in a few words what he learns, under the name on the sheet. scene: the key of its start in school.data.js. pictures: big arrows do, nothing has to be read. secs: how long a try is. times: so many tries in which it worked, and it is learned: once can be luck
 //                                        steps, in order, each { say(w), plain(w), late(m), arrow, low, done(m, s, dt) }: the line; a simpler one after MISSES tries in vain; one for as long as he does it wrong, or ''; which way an arrow points, +1 the open side, and low: down as well; and whether he has done it. m: its own memory, new in each try
 //   const c = new Class(lesson, words)   words: { side(s), keys }: the name of a side as it stands on the pad, s = +1 for his right; keys: true where he plays on a keyboard and sees no pad. {o}, {O} and {P} are left for the page to fill in, as in the lines of schemes.js
 //   c.begin(dir)                         a try begins. dir: the open side, +1 his right, 0 on open water
@@ -14,6 +14,12 @@ export function tapped(m, x, heading, s, dt) {
   const on = Math.abs(x) > THUMB.on, right = x * s > THUMB.on; if (on && !m.was) { m.at = right ? 0 : NaN; m.from = heading; m.held = m.came = m.rest = 0; } m.was = on; if (!(m.at >= 0)) return false; m.at += dt;
   if (on) { m.held += dt; m.rest = 0; if (!right || m.held > THUMB.long) m.at = NaN; } else m.rest += dt; if (m.at < THUMB.look) m.came = Math.max(m.came, wrap(heading - m.from) * s); return m.came >= THUMB.turn && m.rest >= THUMB.rest;
 }
+// The same with a board that runs free (Edge): he climbs while the thumb holds, and lets the board run down by itself. rise: fall: shares of the face he must gain, and then lose; push, rest: s on his side, and s with the thumb off, before it counts; turn: rad his nose must fall away; long: s after which he is told to let go
+export const SWING = { rise: 0.1, fall: 0.03, push: 0.3, rest: 0.5, turn: 20 * Math.PI / 180, long: 1.2 };
+export function swung(m, x, heading, up, s, dt) {
+  const h = heading * s, on = x * s > THUMB.on, was = m.is; m.is = on; if (!m.push) m.low = Math.min(m.low ?? 1, up >= 0 ? up : 1); if (on) { if (!was) m.held = 0; m.push = (m.push || 0) + dt; m.held += dt; if (up < m.low) m.low = up; } if (!m.push) return false;
+  if (up > (m.top ?? 0)) m.top = up; m.most = Math.max(m.most ?? h, h); m.rest = Math.abs(x) > THUMB.on ? 0 : (m.rest || 0) + dt; return m.push >= SWING.push && m.top >= m.low + SWING.rise && up <= m.top - SWING.fall && m.most - h >= SWING.turn && m.rest >= SWING.rest;
+}
 // Up the face from low on it, and down again: a bottom turn and a top turn joined, as turns.js names them, with softer bars: a first one is small
 export const JOIN = { low: 0.3, high: 0.36, down: 0.25, round: 40 * Math.PI / 180, rest: 0.5, push: 0.3 }; // shares of the face: where he comes from, where the turn down may begin, how far down he must come; rad he comes round for it; s he rides on then; s his own thumb must push that way at least: the wave alone turns him too
 export function climbed(m, x, up, s, dt) { if (up < JOIN.low) m.low = true; if (x * s > THUMB.on) m.push = (m.push || 0) + dt; return !!m.low && m.push >= JOIN.push && up >= JOIN.high; }
@@ -27,6 +33,11 @@ export const TUBE = { on: 0.3, push: 1.1, in: 0.6 }; // how far; s of it, for he
 // Weight back and forward, on a surf foil: there it is what sets the height. Tried from this start: thumb still 0.41 to 0.45 m, all the way back about 0.60, all the way forward about 0.28. On a surfboard, with full help, the same moves him by no more than 0.2 m/s and 0.1 m, so no lesson asks for it there
 export const RISE = { on: 0.3, push: 0.3, high: 0.5, low: 0.36 }; // how far the thumb; s of it; m above the water that count as high and as low
 export function weighed(m, fore, height, way, dt) { if (fore * way > RISE.on) m.push = (m.push || 0) + dt; return m.push >= RISE.push && (way < 0 ? height >= RISE.high : height <= RISE.low); }
+// Straight down the face, thumb off, and a bottom turn: half a thumb away from the open side until he points at the beach, a moment with no thumb in which he slides, and then the other side brings him round and up again. Tried from its start with thumbs that go half and all the way over, and wait 0.3 to 0.9 s before each new line: 21 of 21; still, or only ever to one side, it never counts
+export const DOWN = { push: 0.3, straight: 15 * Math.PI / 180, rest: 0.5, keeps: 25 * Math.PI / 180, round: 40 * Math.PI / 180, up: 0.2 }; // s of his own thumb; rad off straight in that count as straight; s without a thumb, and rad he may wander in them; and the turn up: rad along the wave, and how much higher on the face he comes than he was at the bottom
+export function pointed(m, x, heading, s, dt) { if (x * s < -THUMB.on) m.push = (m.push || 0) + dt; return m.push >= DOWN.push && heading * s <= DOWN.straight; }
+export function slid(m, x, heading, dt) { m.rest = Math.abs(x) <= THUMB.on && Math.abs(heading) <= DOWN.keeps ? (m.rest || 0) + dt : 0; return m.rest >= DOWN.rest; }
+export function bottomed(m, x, heading, up, s, dt) { if (x * s > THUMB.on) m.push = (m.push || 0) + dt; if (up < (m.low ?? 9)) m.low = up; return m.push >= DOWN.push && heading * s >= DOWN.round && up >= m.low + DOWN.up; }
 // The wing held and let go. sheet: 0 open, 1 pulled in; with no thumb it is nearly open
 export const PULL = { on: 0.5, secs: 2.5, off: 0.3, rest: 1.5 }; // from which on it pulls; s on end that he keeps it so: long enough to feel that he flies on; below which it is let go; for so many s, in which he slows down and sinks
 const keeps = (m, ok, secs, dt) => (m.t = ok ? (m.t || 0) + dt : 0) >= secs;
@@ -41,11 +52,29 @@ export const ROUND = { near: 0.4, side: 0.45, low: 0.1, flies: 1 }; // rad from 
 export const WAVED = 3; // s he flies on the wave with the wing hanging behind him (deed 'flag', src/input/deed.js)
 // A push to the side s for PUSH s in all, however hard and with whatever between: for a small child, who neither reads nor knows how long a tap is
 const PUSH = 0.6, push = way => ({ arrow: way, say: w => `Push ${w.side(way * w.dir)}`, plain: w => `Push ${w.side(way * w.dir)}`, done: (m, s, dt) => (m.t = (m.t || 0) + (s.asked.roll * way * s.dir > THUMB.on ? dt : 0)) >= PUSH });
-const tap = (way, first) => ({ arrow: way, late: m => m.was && m.held > THUMB.look ? 'Let go: he goes straight' : '', say: w => first ? `Hold ${w.side(way * w.dir)}${w.keys ? '' : ' on the pad'}, then let go` : `Now hold ${w.side(way * w.dir)}, then let go`, plain: w => `Hold ${w.side(way * w.dir)} a moment, then lift off`, done: (m, s, dt) => tapped(m, s.asked.roll, s.heading, way * s.dir, dt) });
-export const LESSONS = [{ key: 'thumb', group: 'Surfing', kind: 'surf', name: 'A gentle thumb', gist: 'Hold to turn, let go to go straight', scene: 'thumb', secs: 10, times: 2, steps: [tap(1, true), tap(-1, false)] },
-  { key: 'join', group: 'Surfing', kind: 'surf', name: 'Up and down the wave', gist: 'A turn at the bottom, a turn at the top', scene: 'join', secs: 9, times: 2, steps: [
+// A long wall (Rincon): up and down twice in one ride, and at the end the wave still breaks behind him
+export const LIFT = { rise: 0.1, push: 0.3 }; // up: share of the face he gains, wherever he was, for on a long wall he stays in the middle of it; s of his own thumb
+export function lifted(m, x, up, s, dt) { if (up < (m.low ?? 1)) m.low = up; if (x * s > THUMB.on) m.push = (m.push || 0) + dt; return m.push >= LIFT.push && up >= m.low + LIFT.rise; }
+// Down for a moment only: who goes on until he is low is caught by the white water. turn: rad his nose falls; fall: share of the face he has lost; push, rest: s
+export const TIP = { turn: 15 * Math.PI / 180, fall: 0.03, push: 0.15, rest: 0.4 };
+export function tipped(m, x, heading, up, s, dt) { const h = heading * s; m.most = Math.max(m.most ?? h, h); if (up > (m.top ?? 0)) m.top = up; if (x * s < -THUMB.on) m.push = (m.push || 0) + dt; m.rest = Math.abs(x) > THUMB.on ? 0 : (m.rest || 0) + dt; return m.push >= TIP.push && m.most - h >= TIP.turn && up <= m.top - TIP.fall && m.rest >= TIP.rest; }
+// ahead: m from where it breaks to him, along the wave; NaN while nothing breaks
+export const clear = s => !(s.ahead < 0);
+const swing = say => ({ arrow: 1, late: m => m.is && m.held > SWING.long ? 'Let go: he runs down by himself' : '', say, plain: w => `Half a thumb ${w.side(w.dir)}, one second, then off`, done: (m, s, dt) => swung(m, s.asked.roll, s.heading, s.up, s.dir, dt) });
+const tap = (way, first) => ({ arrow: way, late: m => m.was && m.held > THUMB.look ? 'Let go: he keeps his line' : '', say: w => first ? `Hold ${w.side(way * w.dir)}${w.keys ? '' : ' on the pad'}, then let go` : `Now hold ${w.side(way * w.dir)}, then let go`, plain: w => `Hold ${w.side(way * w.dir)} a moment, then lift off`, done: (m, s, dt) => tapped(m, s.asked.roll, s.heading, way * s.dir, dt) });
+export const LESSONS = [{ key: 'thumb', group: 'Surfing', kind: 'surf', name: 'A gentle thumb', gist: 'Hold to turn, let go: he keeps his line', scene: 'thumb', secs: 10, times: 2, edge: { scene: 'down' /* a board that runs free: 45 of 48 thumbs do it from there, 33 from the other */ }, steps: [tap(1, true), tap(-1, false)] },
+  { key: 'join', group: 'Surfing', kind: 'surf', name: 'Up and down the wave', gist: 'A turn at the bottom, a turn at the top', scene: 'join', secs: 9, times: 2,
+    edge: { gist: 'Hold and he climbs, let go: he runs down', scene: 'down' /* of five starts the one from which most thumbs do it: 52 of 60 */, steps: [swing(w => `Hold ${w.side(w.dir)} one second, then let go`)] }, steps: [
     { arrow: 1, say: w => `Hold ${w.side(w.dir)}: up the wave`, plain: w => `Hold ${w.side(w.dir)} until he is high`, done: (m, s, dt) => climbed(m, s.asked.roll, s.up, s.dir, dt) },
     { arrow: -1, say: w => `Now hold ${w.side(-w.dir)}: down again`, plain: w => `Hold ${w.side(-w.dir)} until he is low`, done: (m, s, dt) => dropped(m, s.asked.roll, s.heading, s.up, s.dir, dt) }] },
+  { key: 'wall', group: 'Surfing', kind: 'surf', name: 'The long wall', gist: 'Up, down, up, down, ahead of the white', scene: 'wall', secs: 15, times: 2,
+    edge: { gist: 'Hold, let go, hold: ahead of the white', steps: [swing(w => `Hold ${w.side(w.dir)} one second, then let go`), { arrow: 1, say: w => `And again: hold ${w.side(w.dir)}`, plain: w => `Press again as soon as he is low`, done: (m, s, dt) => lifted(m, s.asked.roll, s.up, s.dir, dt) && clear(s) }] }, steps: [
+    ...[false, true].flatMap(last => [{ arrow: 1, say: w => last ? `Hold ${w.side(w.dir)}: up again` : `Hold ${w.side(w.dir)}: up the wave`, plain: w => `Hold ${w.side(w.dir)} until he is high`, done: (m, s, dt) => lifted(m, s.asked.roll, s.up, s.dir, dt) },
+    { arrow: -1, say: w => `Now ${w.side(-w.dir)} for a moment, then let go`, plain: w => `Tap ${w.side(-w.dir)}, then lift off`, done: (m, s, dt) => tipped(m, s.asked.roll, s.heading, s.up, s.dir, dt) && (!last || clear(s)) }])] },
+  { key: 'down', group: 'Surfing', kind: 'surf', name: 'Down the face', gist: 'Straight in, let go, and a bottom turn', scene: 'down', secs: 10, times: 2, steps: [
+    { arrow: -1, say: w => `Hold ${w.side(-w.dir)}, half way: to the beach`, plain: w => `Half a thumb ${w.side(-w.dir)}, and keep it there`, done: (m, s, dt) => pointed(m, s.asked.roll, s.heading, s.dir, dt) },
+    { say: () => 'Now let go: he slides down', plain: () => 'Lift your thumb off', done: (m, s, dt) => slid(m, s.asked.roll, s.heading, dt) },
+    { arrow: 1, say: w => `Hold ${w.side(w.dir)}: the bottom turn`, plain: w => `Hold ${w.side(w.dir)} until he comes up again`, done: (m, s, dt) => bottomed(m, s.asked.roll, s.heading, s.up, s.dir, dt) }] },
   { key: 'out', group: 'Surfing', kind: 'surf', name: 'Out over the back', gist: 'End a ride on your feet', scene: 'out', secs: 7, times: 2, steps: [{ arrow: 1, low: true, late: m => m.high >= OUT.wait ? 'Further down as well' : '', say: w => `Hold ${w.side(w.dir)} and down: over the back`, plain: w => w.keys ? `Hold ${w.side(w.dir)} and down till he is out` : `Hold the lower ${w.side(w.dir)} corner of the pad`, done: (m, s, dt) => kicked(m, s.asked.roll, s.asked.fore, s.past, s.dir, dt) }] },
   { key: 'tube', group: 'Surfing', kind: 'surf', name: 'Into the tube', gist: 'Turn back toward the lip, then hold still', scene: 'tube', secs: 8, times: 2, steps: [
     { arrow: -1, say: w => `Hold ${w.side(-w.dir)}, back toward the lip`, plain: w => `Hold ${w.side(-w.dir)} until the line changes`, done: (m, s, dt) => { const x = -s.asked.roll * s.dir; m.t = x > TUBE.on ? (m.t || 0) + x * dt : 0; return m.t >= TUBE.push; } },
@@ -77,6 +106,8 @@ export class Wait {
   begin(on) { this.on = !!on; this.from = null; return this; }
   still(ends) { if (!this.on) return false; const v = [...ends].flatMap(e => e?.on ? [e.x, e.y] : [0, 0]); this.from ||= v; if (v.some((q, i) => Math.abs(q - (this.from[i] || 0)) > MOVES)) this.on = false; return this.on; }
 }
+// The lesson as it is while the thumb is set to `way`: 'turn' or 'edge'
+export const asked = (l, way) => way === 'edge' && l.edge ? { ...l, ...l.edge } : l;
 export class Class {
   constructor(lesson, words = { side: s => s > 0 ? 'right' : 'left' }) { this.lesson = lesson; this.words = { ...words }; this.wins = this.misses = this.at = 0; this.on = this.won = false; this.m = {}; this.dir = 1; }
   begin(dir = 1) { this.dir = dir || 1; this.words.dir = this.dir; this.at = 0; this.m = {}; this.on = true; this.won = false; return this; }

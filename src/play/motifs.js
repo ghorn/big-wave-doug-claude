@@ -1,6 +1,8 @@
 // One large motif for each rider, painted on both halves of his hand wing: drawn here in the shader, nothing is loaded. All drawings are our own.
 // v: place in it, 1 at its rim, x to the leading edge, y to the tip; K: the size of a pixel there; c: the cloth, painted over. ss: smoothstep; cap(v, a, b, r, q): distance to a rod from a to b that thins from r to q; IN(d): 1 where the distance d is below 0
+import { DRAWN } from './belgian.js';
 export const MOTIF = {
+  thomas: DRAWN.fries,
   // hibiscus: five ruffled petals round a red throat, a long stamen; two buds of it beside
   doug: `for(int j=0;j<3;j++){vec2 u=j==0?v:j==1?(v-vec2(.98,-.66))/.36:(v-vec2(-1.12,.42))/.32;float k=j==0?K:K*2.9,R=length(u),an=atan(u.x,u.y)+(j==0?.2:1.1),p=fract(an*.79577)-.5,e=.40+.60*pow(max(0.,cos(p*3.1)),.42)+.020*sin(an*31.);vec3 f=mix(#f6ead0,#f3c9a0,ss(.75,.25,R));f=mix(f,#c9653a,.45*ss(.030+k,.030,abs(p)*R)*ss(.9,.3,R));f=mix(f,#8e1f1c,ss(k,-k,R-.36+.55*abs(p)));f=mix(f,#8f3a1c,ss(.018+k,.018-k,(.5-abs(p))*R)*step(.2,R));c=mix(c,f,ss(k,-k,R-e));float s=clamp(u.y/.80,0.,1.);float w=abs(u.x-.26*s*s);c=mix(c,#e8a02c,ss(.036+k,.036-k,w)*ss(-k,k,u.y)*ss(.80+k,.80-k,u.y));c=mix(c,#e8a02c,ss(.085+k,.085-k,length(u-vec2(.26,.80))));c=mix(c,#8e1f1c,ss(.035+k,.035-k,length(u-vec2(.27,.82))));}`,
   // the tail of a whale going down
@@ -23,4 +25,4 @@ export const MOTIF = {
   savannah: `float x=abs(v.x);vec2 p=vec2(x-.52,v.y-.10*(x-.52));float n=length(max(abs(p*vec2(1.,1.12))-vec2(.20,.13),0.))-.27,w=max(abs(v.y-.20-.05*x)-.055,x-.30),e=max(abs(p.y-.29-.35*(x-.92))-.10+.12*(x-.80),max(.72-x,x-1.10)),d=min(n,min(w,e));c=mix(c,#5a1c40,IN(d-.05));c=mix(c,#fbf7ee,IN(d));c=mix(c,mix(#0e4c55,#22a6a0,ss(.25,-.35,p.y)),IN(n+.095));c=mix(c,#e9fbf4,.85*IN(max(abs(v.x-(v.x>0.?.52:-.52)-.7*p.y+.02)-.045,n+.15)));`,
 };
 // Those with a way up are painted upright on both halves; flowers and ice grow to the tips.
-export const UPRIGHT = ['laird', 'ryan', 'fabriel', 'savannah', 'brent'];
+export const UPRIGHT = ['laird', 'ryan', 'fabriel', 'savannah', 'brent', 'thomas'];

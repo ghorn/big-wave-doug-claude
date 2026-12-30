@@ -14,7 +14,7 @@ const ORDER = Object.keys(KIND), FIRST = {}; export const SLOTS = ORDER.reduce((
 export const WHERE = {
   rincon: { line: 'pelican', every: 82 },
   steamer: { line: 'pelican', every: 76, lion: 67 }, mavericks: { round: 'gull', n: 5, high: [24, 44], wide: [26, 46] }, nazare: { round: 'gull', n: 6, high: [28, 58], wide: [28, 52] },
-  teahupoo: { line: 'booby', every: 90, round: 'frigate', n: 1, high: [62, 80], wide: [48, 60] }, pipeline: { line: 'booby', every: 110, round: 'frigate', n: 2, high: [55, 85], wide: [45, 62] }, jaws: { line: 'booby', every: 120, round: 'frigate', n: 2, high: [70, 95], wide: [48, 62] }, waimea: { line: 'booby', every: 110, round: 'frigate', n: 2, high: [60, 90], wide: [45, 62] },
+  teahupoo: { line: 'booby', every: 90, round: 'frigate', n: 1, high: [62, 80], wide: [48, 60] }, pipeline: { line: 'booby', every: 110, round: 'frigate', n: 2, high: [55, 85], wide: [45, 62] }, jaws: { line: 'booby', every: 120, round: 'frigate', n: 2, high: [70, 95], wide: [48, 62] }, sunset: { line: 'booby', every: 110, round: 'frigate', n: 2, high: [55, 85], wide: [45, 62] }, waimea: { line: 'booby', every: 110, round: 'frigate', n: 2, high: [60, 90], wide: [45, 62] },
 };
 const TAU = 2 * Math.PI, G = 9.81, S = CONTACT.stride, SOON = 3.2, AHEAD = 0.68, BACK = 190; // s before it breaks that they leave it; where on its front they are, in L before the crest; m before the peak that a flight begins
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, rnd = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };

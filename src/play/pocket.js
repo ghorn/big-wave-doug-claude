@@ -23,8 +23,9 @@ export function felt(who, thumb, dt, P = POCKET) { thumb = inward(thumb, P); // 
 export function pocket(I, who, side, P = POCKET) {
   const thumb = inward(travel(I.line || 0) * side, P); // + to the surf side. The thumb says where on the wave he wants to be, and he leans that way at once; the rest of the balance stays his own
   const go = thumb - (who.slow ?? thumb);
-  const to = P.out + P.runs * max(0, P.from - who.a) + P.widens * who.va + P.reach * thumb * (P.soft + (1 - P.soft) * abs(thumb)) + (who.held || 0), pull = P.place * (to - who.e) - (1 - P.free * abs(thumb)) * (P.drift * who.ve + P.nose * 5 * sin(who.heading)), lean = clamp((atan(pull / 9.81) - P.eases * who.bank) / P.lean + P.leans * thumb * abs(thumb) + P.kick * go, -1, 1);
-  const line = side * (abs(lean) < P.least ? 0 : lean), fore = clamp(P.front + (thumb < 0 ? P.back : P.gas) * thumb + P.near * (P.at - who.a) - P.brake * who.va, -1, 1);
+  const soon = who.a + (P.sees ?? 0) * who.va, own = 1 - (P.lets ?? 1) * abs(thumb), near = own * min(2, max(0, soon - (P.nigh ?? -3.3))), far = own * min(3, max(0, (P.gone ?? -6) - soon));
+  const to = P.out + P.runs * max(0, P.from - who.a) + P.widens * who.va + P.reach * thumb * (P.soft + (1 - P.soft) * abs(thumb)) + (who.held || 0) + (P.shies ?? 0) * near - (P.homes ?? 0) * far, pull = P.place * (to - who.e) - (1 - P.free * abs(thumb)) * (P.drift * who.ve + P.nose * 5 * sin(who.heading)), lean = clamp((atan(pull / 9.81) - P.eases * who.bank) / P.lean + P.leans * thumb * abs(thumb) + P.kick * go, -1, 1);
+  const line = side * (abs(lean) < P.least ? 0 : lean), fore = clamp(P.front + (thumb < 0 ? P.back : P.gas) * thumb + P.near * (P.at - who.a) - P.brake * who.va + (P.leansOn ?? 0) * far - (P.stalls ?? 0) * near, -1, 1);
   I.asks = 'lean'; I.line = line; I.roll = 0; I.look = null; I.fore = clamp((I.fore || 0) + (1 - min(1, abs(I.fore || 0) * 2)) * fore, -1, 1); return I;
 }
 export const START = { lead: 20, back: 3.4, out: 1.9, heading: 0.26 }; // s the boat has run when a ride begins: by then its wave reaches 40 m back; m behind the transom and to the surf side; rad, his nose to the surf side. So he stands when he has settled; begun straight ahead and further back he shot up to the boat first

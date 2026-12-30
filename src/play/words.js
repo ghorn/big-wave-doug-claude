@@ -37,6 +37,7 @@ export const FLAT = { slow: 'Lean less, and keep some speed for the next turn.',
 // Where on a hollow wave he starts behind the ski: spots.js, DEEP
 export const WHERE = { shoulder: { name: 'On the shoulder', about: 'A long run ahead of the lip' }, deep: { name: 'Deep, for the tube', about: 'The lip is close from the start' } };
 // To which side he rides, where a break has both: spots.js, BOTH
+export const BOAT_BODY = 'Always lively behind the boat'; // where one chooses Lively or Calm
 export const BERTHS = [{ name: 'Left', of: 'left', to: -1 }, { name: 'Right', of: 'right', to: 1 }], /* seen from behind it, as he does */ SIDES = { left: { name: 'Left', to: -1 }, right: { name: 'Right', to: 1 }, best: { name: 'Whichever is better', to: 0 } };
 export const breaks = (d, white, hold = 0) => d >= 1 ? `Breaks ${Math.round(d)} m behind him` : white ? 'He is in the white water' : (d > -0.5 ? 'It breaks right beside him' : 'The break has passed him') + (hold ? `: hold ${hold < 0 ? 'left' : 'right'}` : ''); // hold: the side of the thumb on a gentle break, where nothing else gets him back ahead (40 waves: held 29 s, rested 22, turned back 20). d: metres he is ahead of it along the wave
 export const waits = dir => `He goes ${dir < 0 ? 'left' : 'right'}`; // on the card before a ride. What the thumb does is said in the ride, when it is time: hints.js

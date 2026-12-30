@@ -56,3 +56,6 @@ test('the thumb itself moves him, through the controls of the page, both ways an
   for (const side of [1, -1]) { const at = d => { const G = game({ load: 1.2, side, ...calm }); assert.equal(G.field.side, side); G.ready(); G.start(); const I = finger(t => t > 12 ? d * side : 0); for (let i = 0; i < 15 * 60 && G.state === 'ride'; i++) G.advance(1 / 60, I, 0); assert.equal(G.state, 'ride', `${side} ${d}: ${G.reason}`); return place(G)[1]; };
     const none = at(0), out = at(0.5), inn = at(-0.5); assert.ok(out > none + 0.2, `side ${side}: out ${out}, none ${none}`); assert.ok(inn < none - 0.2, `side ${side}: in ${inn}, none ${none}`); }
 });
+test('a full thumb for three seconds, then let go: he comes home by himself, from the edge and from near the boat', () => {
+  for (const load of [1.2, 1]) for (const side of [1, -1]) for (const way of [1, -1]) { const G = game({ side, load }); G.ready(); G.start(); const I = finger(t => t > 11 && t < 14 ? way * side : 0); let far = 0; for (let i = 0; i < 30 * 60 && G.state === 'ride'; i++) { G.advance(1 / 60, I, 0); if (i === 14 * 60) far = place(G)[1]; } assert.equal(G.state, 'ride', `${load} ${side} ${way}: ${G.reason}`); const e = place(G)[1]; assert.ok((far - e) * way > 0.1, `${load} ${side} ${way}: ${far} then ${e}`); }
+});

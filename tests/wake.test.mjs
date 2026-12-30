@@ -44,3 +44,6 @@ test('he is told in time that the boat is close, and not while he rides in his p
   for (const side of [1, -1]) { const G = game({ side }); G.ready(); G.start(); ride(G, 7, { go: 3 }); let first = null, calm = 9; for (let i = 0; i < 40; i++) { ride(G, 0.1, { go: 99 }); calm = Math.min(calm, G.nearsBoat()); } assert.equal(calm, 9); const t = G.t;
     for (let i = 0; i < 80 && G.state === 'ride'; i++) { ride(G, 0.1, { go: 99, line: () => -side }); if (first === null && G.nearsBoat() < 2.5) first = G.t - t; } assert.equal(G.reason, 'boat'); assert.ok(first !== null && G.t - t - first > 1, `${first} ${G.t - t}`); }
 });
+test('half a thumb in and out again and again does not throw him, on the large and on the medium wave', () => {
+  for (const load of [1.2, 1]) for (const side of [1, -1]) { const G = game({ side, load }); G.ready(); G.start(); ride(G, 7, { go: 3 }); let k = 0; for (let i = 0; i < 16 && G.state === 'ride'; i++) { const l = [-0.24, 0.24, 0][k++ % 3]; ride(G, 1.3, { go: 99, line: () => l * side }); } assert.equal(G.state, 'ride', `${load} ${side} ${G.reason}`); }
+});

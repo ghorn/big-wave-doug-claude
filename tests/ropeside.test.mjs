@@ -8,7 +8,7 @@ import { Controls } from '../src/input/controls.js';
 import { RUN, LEAD } from '../src/play/spots.js';
 
 const deg = 180 / Math.PI;
-const make = (place, aid = 'learn') => { const F = field(place, {}), G = new Game({ field: F, air: windFor(F) }); G.set({ kind: 'surf', board: null, start: 'tow', stance: 1, body: 'A', aid }); return G; };
+const make = (place, aid = 'learn', body = 'A') => { const F = field(place, {}), G = new Game({ field: F, air: windFor(F) }); G.set({ kind: 'surf', board: null, start: 'tow', stance: 1, body, aid }); return G; };
 // push: the thumb, -1 to 1, by s since the start. Gives how far round he was at each frame on the rope, degrees, and how the ride went on
 function tow(G, push, secs = 30) {
   const C = new Controls({ scheme: 'one', assist: G.choice.aid, kind: 'surf', real: true }), E = [{ on: false, x: 0, y: 0 }, { on: false, x: 0, y: 0 }], P = G.plan, off = []; let t = 0;
@@ -39,4 +39,8 @@ test('the same thumbs give the same tow again', () => {
 test('the same wave again: at most 2 s more than before, and it is known as the same wave', () => {
   const G = make('mavericks'), P = G.ready(), a = P.release - P.t, p = P.peak, m = P.mark; const Q = G.ready(true); assert.ok(a > 5 && Q.release - Q.t < 3.2, `${a} s, then ${Q.release - Q.t} s`); assert.equal(Q.release, P.release); assert.equal(Q.peak, p); assert.equal(Q.mark, m);
   const R = G.ready(true); assert.deepEqual([R.t, R.start.x, R.start.z], [Q.t, Q.start.x, Q.start.z]); // and not a little shorter each time
+});
+test('Calm keeps the short rope: it does not throw him, with a thumb or without, and a change of body on the same wave changes the rope', () => {
+  for (const place of ['mavericks', 'nazare']) for (const x of [0, 1, -1]) { const G = make(place, 'learn', 'C'); G.ready(); const r = tow(G, () => x); assert.ok(r.ride > 0, `${place} ${x}: fell on the rope`); assert.ok(G.plan.release - G.plan.t < 1.7 && !G.plan.start.rides); }
+  const G = make('mavericks'); while (!G.think(1e9)); const a = G.ready(); G.choice.body = 'C'; G.ride = null; const c = G.ready(true); assert.equal(c.t, a.t + 4.5); assert.equal(c.mark, a.mark); assert.ok(!c.start.rides && !c.start.gains); G.choice.body = 'A'; G.ride = null; assert.ok(G.ready(true).start.rides);
 });

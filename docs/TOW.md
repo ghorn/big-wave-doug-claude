@@ -6,6 +6,7 @@ Up to release 33 he hung on the rope for 1.0 s (Mavericks) to 1.5 s and the thum
 - **The ring on the ski rides on the water** (`floats` in src/ride/index.js): 1 m above it, as the ski goes over the swell. Before it kept its height, which is right for a second and wrong for five.
 - **The thumb is a place beside the ski** (Learn and Helped, src/play/ropeline.js). Full thumb: the rope stands off 32 degrees from the way of the ski, about 5 m to the side. Half a thumb: about 2.5 m. No thumb: behind the ski. It gives only how he leans. The board, its edge and the rope do the rest, and the rope pulls only when it is taut.
 - Raw and Expert lean as they always did on the rope.
+- Calm (body C in src/play/bodies.js) keeps the short rope and the dead thumb of release 33: on the long rope he fell with no thumb at all, 6 of 8 at Mavericks and 5 of 8 at Jaws and at Nazare. Why is not found yet.
 - An old recording has no `rides` in its start: it has the old rope and a dead thumb, and plays as it was.
 
 The eye (`towed` in src/play/camera.js) looks mostly along the way of the ski, so that his way out to the side is to be seen, and it rises where the driver would stand before him. The rope is drawn straight when it is taut and hangs by what is left over.

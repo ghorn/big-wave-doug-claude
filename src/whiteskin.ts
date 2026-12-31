@@ -13,7 +13,9 @@ const THROWN: [number, number][] = [[20, 4], [26, 4], [32, 4], [36, 4], [39, 4],
 // A wave that spills throws nothing: there what lies between is its front, and it is white from the crest long before a lip would have landed.
 const SPILT: [number, number][] = [[20, 4], [26, 4], [32, 4], [36, 4], [39, 4], [42, 3], [44, 3], [49, 3], [54, 3], [59, 3], [64, 3], [69, 3], [74, 3], [79, 3], [84, 3], [89, 3], [94, 3], [99, 3], [104, 3], [109, 3], [114, 3], [119, 3], [124, 3], [129, 3], [134, 3], [138, 3], [142, 3], [145, 3], [148, 3], [151, 3], [154, 3], [157, 4], [160, 4], [162, 4], [164, 4], [166, 4], [168, 5], [171, 5], [174, 0]];
 const K = THROWN.length;
-const FINE = 3; // rows of the mesh for each row of the table
+// By the setting of the mesh. fine: rows of it for each row of the table, and so many thirds of the steps between columns; drops: thousands for a wave; waves: how many get a skin. Coarser corners read a softer churn, and the rest of it stays in the light.
+const GRADE: Record<string, { fine: number; drops: number; waves: number }> = { low: { fine: 1, drops: 5, waves: 1 }, medium: { fine: 2, drops: 15, waves: 2 }, high: { fine: 3, drops: 30, waves: 2 } };
+const PART = 8, PARTS = (ROWS - 1) / PART; // the mesh is drawn in parts of so many rows, and only those that are broken and in view
 const SIDE = 96, TILE = 5; // the block of churn: texels, metres
 // How large the block is laid three times, and how each moves in the frame of the wave, m/s: the heaps slide down the front, the lumps on them fall faster and stay behind, the grain is stirred by both.
 const LAY: [number, number, number, number][] = [[TILE, 0.7, -1.5, 0.25], [TILE / 2.6, -0.9, -2.3, -0.4], [TILE / 7.7, 0.4, -3.1, 0.5]];
@@ -44,7 +46,7 @@ precision highp float;precision highp int;in vec2 aG;uniform highp sampler2D uB0
 ${TWO}out vec3 vPos;out vec3 vN;out highp vec3 vQ;out vec4 vX;
 vec4 at(highp sampler2D s,ivec2 q,vec2 w){return mix(mix(texelFetch(s,q,0),texelFetch(s,q+ivec2(1,0),0),w.x),mix(texelFetch(s,q+ivec2(0,1),0),texelFetch(s,q+ivec2(1),0),w.x),w.y);}
 void main(){vec2 g=min(floor(aG),vec2(${K - 2},${ROWS - 2})),w=aG-g;ivec2 q=ivec2(g)+ivec2(0,int(uLine));vec4 b0=at(uB0,q,w),b1=at(uB1,q,w),b2=at(uB2,q,w);float m=b0.w,post=b1.w;vec3 N=normalize(b1.xyz);
- vQ=vec3(b0.x-uSkin.z,b0.y,b0.z);float lod=log2(max(uSkin.y*${f(SIDE / TILE)}/${f(FINE)},1.))+.6;
+ vQ=vec3(b0.x-uSkin.z,b0.y,b0.z);float lod=log2(max(uSkin.y*${f(SIDE / TILE)}*uSkin.w,1.))+.6;
  float h=textureLod(uChurn,vQ*PER.x+uLay[0],lod).r-.5+.60*(textureLod(uChurn,(vQ*PER.y+uLay[1]).zxy,lod+1.).r-.5);
  float e=m*1.25+.75*h-.40,crest=exp(-pow(b2.z/.22,2.))*ss(.3,.9,b2.y);
  float up=uSkin.x*mix(1.,1.35,crest)*max(.06,.42+2.1*h)*ss(-.05,.85,e)-.30*clamp(.04-e,0.,.6);
@@ -67,45 +69,68 @@ void main(){
  float gl=pow(max(dot(n,normalize(uSun+V)),0.),90.);c+=uSunCol*gl*.4*sun;
  c=haze(c,V,dist,vPos.y);o=vec4(tone(c),1.);}`);
 // Water torn off the lumps: one small triangle each, solid, in throws of twenty that leave the same place together and spread. They fly as thrown water flies, and where they are follows from the clock alone.
-const DROPS = 30000, THROW = 20;
+const THROW = 20;
 export const DROP_VS = shadedVS(`#version 300 es
-precision highp float;precision highp int;uniform highp sampler2D uB0,uB1,uB2;uniform mat4 uVP;uniform float uLine,uClock;uniform vec3 uEye;uniform vec4 uFly;
+precision highp float;precision highp int;uniform highp sampler2D uB0,uB1,uB2;uniform mat4 uVP;uniform float uLine,uClock;uniform uint uPer;uniform vec3 uEye;uniform vec4 uFly;
 ${TWO}out vec3 vPos;out vec2 vL;
 vec4 rnd(uvec3 q){uint h=q.x*1597334677u^q.y*3812015801u^q.z*2798796415u;h=(h^(h>>15))*2246822519u;h^=h>>13;uint k=h*3266489917u;k^=k>>16;return vec4(h&65535u,h>>16,k&65535u,k>>16)/65535.;}
 vec4 at(highp sampler2D s,ivec2 q,vec2 w){return mix(mix(texelFetch(s,q,0),texelFetch(s,q+ivec2(1,0),0),w.x),mix(texelFetch(s,q+ivec2(0,1),0),texelFetch(s,q+ivec2(1),0),w.x),w.y);}
 void main(){uint i=uint(gl_VertexID/3),g=i/${THROW}u;int c=gl_VertexID%3;vec4 a=rnd(uvec3(g,7u,1u));float life=mix(.35,.95,a.x)*uFly.x,q=uClock/life+a.y,n=floor(q),age=(q-n)*life;
  vec4 b=rnd(uvec3(g,uint(int(n)+4096),2u)),d=rnd(uvec3(i,uint(int(n)+4096),3u)),d2=rnd(uvec3(i,uint(int(n)+4096),5u));
- vec2 w=vec2(b.x<.60?mix(4.,uFly.z,b.y):mix(uFly.z,${K - 2}.,b.y*b.y),(b.z+.006*(d.x-.5))*${ROWS - 2}.);w=clamp(w+vec2(.5*(d2.x-.5),0.),vec2(0),vec2(${K - 2},${ROWS - 2}));ivec2 t=ivec2(w);w=fract(w);t.y+=int(uLine);
+ vec2 w=vec2(b.x<.60?mix(4.,uFly.z,b.y):mix(uFly.z,${K - 2}.,b.y*b.y),(float(g/uPer)+b.z)*${PART}.+d.x-.5);w=clamp(w+vec2(.5*(d2.x-.5),0.),vec2(0),vec2(${K - 2},${ROWS - 2}));ivec2 t=ivec2(w);w=fract(w);t.y+=int(uLine);
  vec4 b0=at(uB0,t,w),b1=at(uB1,t,w),b2=at(uB2,t,w);vec3 Q=vec3(b0.x-uSkin.z,b0.yz);float h=textureLod(uChurn,Q*PER.x+uLay[0],1.).r-.5+.60*(textureLod(uChurn,(Q*PER.y+uLay[1]).zxy,2.).r-.5);
  vec3 D=normalize(mix(normalize(b1.xyz),vec3(.45,.89,0.),.45+.5*b2.x)+.75*(b.wyx-.5)+.42*(d.yzw-.5)),v=(D*(.2+(1.1+3.*b.w*b.w)*(.25+.95*d2.y))+vec3(.4,.8,0.))*uFly.y;
  vec3 P=b0.xyz+D*uSkin.x*max(.06,.42+2.1*h)+v*age-vec3(0,4.905*age*age,0);vec3 V=v-vec3(0,9.81*age,0),E=uEye-P;float dist=length(E);
- float size=mix(.006,.024,d2.z*d2.z*d2.z)*(1.-.4*age/life);size=clamp(size,dist*uFly.w,dist*uFly.w*3.4);vec3 X=V*.004,Y=normalize(cross(E,V)+1e-5);X+=normalize(V)*size;
+ float size=mix(.006,.024,d2.z*d2.z*d2.z)*(1.-.4*age/life);size=clamp(size,dist*uFly.w,dist*uFly.w*3.4);vec3 Y=normalize(cross(E,V)+1e-5),X=normalize(V)*min(size*2.2,size+length(V)*.004);
  vPos=P+(c==0?-X-Y*size:c==1?-X+Y*size:X*1.6);vL=vec2(.72+.28*d2.w,d.x);
- gl_Position=b0.w<.35||b1.w<=0.||h<-.12+.10*b.w?vec4(2.,2.,2.,1.):uVP*vec4(vPos,1);}
+ gl_Position=dist<1.2||b0.w<.35||b1.w<=0.||h<-.12+.10*b.w?vec4(2.,2.,2.,1.):uVP*vec4(vPos,1);}
 `, 'vPos.xz');
 export const DROP_FS = shadedFS(`#version 300 es
 precision highp float;in vec3 vPos;in vec2 vL;out vec4 o;uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uScat;uniform float uExp;
 ${S.TONE}${SKY_BASE}${HAZE}
 void main(){vec3 V=uEye-vPos;float d=length(V);vec3 c=vec3(.93,.95,.96)*(onFoam(mix(uHor,uZen,.45))*1.05+uSunCol*.62)*vL.x;c=haze(c,V/d,d,vPos.y);o=vec4(tone(c),1.);}`);
 export class WhiteSkin {
-  e: WaveEngine; P: Prog; R: Prog; B: Prog; D: Prog; rows: Target; base: { t: WebGLTexture[]; f: WebGLFramebuffer }; churn: WebGLTexture; meshes: { vao: WebGLVertexArrayObject; n: number }[]; spills = false; list: Wave[] = []; grid: [number, number, number, number] = [0, 0, 0, 0]; out = 0; step = 0;
+  e: WaveEngine; P: Prog; R: Prog; B: Prog; D: Prog; rows: Target; base: { t: WebGLTexture[]; f: WebGLFramebuffer }; churn: WebGLTexture; meshes: Record<string, { vao: WebGLVertexArrayObject; row: number }> = {}; spills = false; parts: [number, number, number][] = []; list: Wave[] = []; grid: [number, number, number, number] = [0, 0, 0, 0]; out = 0; step = 0;
+  get grade() { return GRADE[this.e.q.name] || GRADE.high; }
   constructor(e: WaveEngine) {
     this.e = e; const gl = e.gl; this.P = e.program(WHITE_VS, WHITE_FS, ['aG']); this.D = e.program(DROP_VS, DROP_FS, []); this.R = e.program(S.SKY_VS, ROW_WHITE, ['aP']); this.B = e.program(S.SKY_VS, BASE_FS, ['aP']);
     const C = e.program(S.SKY_VS, SLICE_FS, ['aP']), fb = gl.createFramebuffer(), T = gl.TEXTURE_3D; this.churn = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(T, this.churn); gl.texStorage3D(T, 7, gl.RGBA8, SIDE, SIDE, SIDE); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(T, p, gl.REPEAT);
     { const u = C.u; gl.useProgram(C.p); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, SIDE, SIDE); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(e.tri); for (let k = 0; k < SIDE; k++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.churn, 0, k); gl.uniform1f(u.uZ, (k + 0.5) / SIDE); gl.drawArrays(gl.TRIANGLES, 0, 3); } gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(T, this.churn); gl.generateMipmap(T); gl.deleteFramebuffer(fb); gl.deleteProgram(C.p); }
-    this.meshes = [false, true].map(spills => {
-    const nr = (ROWS - 1) * FINE + 1, at = (spills ? SPILT : THROWN).flatMap(([, n], k) => n ? Array.from({ length: n }, (_, i) => k + i / n) : [k]), nc = at.length, v = new Float32Array(nr * nc * 2), x = new Uint32Array((nr - 1) * (nc - 1) * 6); for (let i = 0, q = 0; i < nr; i++) for (let k = 0; k < nc; k++) { v[q++] = at[k]; v[q++] = i / FINE; }
-    for (let i = 0, q = 0; i < nr - 1; i++) for (let k = 0; k < nc - 1; k++) { const a = i * nc + k, b = a + nc; for (const n of (i + k) & 1 ? [a, b, a + 1, a + 1, b, b + 1] : [a, b, b + 1, a, b + 1, a + 1]) x[q++] = n; } return { vao: e.vao([[0, v, 2]], x), n: x.length }; });
     const table = (w: number, h: number, n: number, form: number) => { const fb = gl.createFramebuffer(), t = Array.from({ length: n }, (_, i) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, form, w, h); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0); return t; }); gl.drawBuffers(t.map((_, i) => gl.COLOR_ATTACHMENT0 + i)); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return { t, f: fb, w, h }; };
     { const q = table(ROWS, MOST * S.ROW_TEXELS, 1, gl.RGBA32F); this.rows = { ...q, t: q.t[0] }; } this.base = table(K, LINES, 3, gl.RGBA32F);
   }
+  // The mesh of one grade: its corners in places of the table, its triangles row by row. row: indices for each row of the table.
+  mesh(fine: number, spills: boolean) {
+    return this.meshes[`${fine}${spills}`] ||= (() => {
+      const at = (spills ? SPILT : THROWN).flatMap(([, n], k) => { const m = Math.max(1, Math.round(n * fine / 3)); return n ? Array.from({ length: m }, (_, i) => k + i / m) : [k]; }), nc = at.length, nr = (ROWS - 1) * fine + 1, v = new Float32Array(nr * nc * 2), x = new Uint32Array((nr - 1) * (nc - 1) * 6);
+      for (let i = 0, q = 0; i < nr; i++) for (let k = 0; k < nc; k++) { v[q++] = at[k]; v[q++] = i / fine; }
+      for (let i = 0, q = 0; i < nr - 1; i++) for (let k = 0; k < nc - 1; k++) { const a = i * nc + k, b = a + nc; for (const n of (i + k) & 1 ? [a, b, a + 1, a + 1, b, b + 1] : [a, b, b + 1, a, b + 1, a + 1]) x[q++] = n; }
+      return { vao: this.e.vao([[0, v, 2]], x), row: (nc - 1) * 6 * fine };
+    })();
+  }
+  // How far along the reef a row of the table lies, as rowAt() in the shader
+  along(i: number) { const n = Math.abs(i - HALF); let s = 0, at = 0; for (const [k, d] of SEG) { s += d * Math.min(Math.max(n - at, 0), k); at += k; } return this.grid[0] + this.step * s * Math.sign(i - HALF); }
+  // The clock at which a wave gets its first white: at the landing, or, if it spills, as in WATER_ROWS (run)
+  from = (w: Wave) => this.spills ? Math.min(-1.6, w.td - this.e.field.def.spill!) : w.td;
+  // Parts of the wave that are broken and in view, neighbours joined: [wave, first part, last part + 1]
+  seen(t: number, vp: Float32Array) {
+    const F = this.e.field, L = F.L, from = this.from, o = {} as Joint, out: [number, number, number][] = [], tall = 0.9 * L + 2; // with the drops above it
+    this.list.forEach((w, n) => {
+      const ends = Array.from({ length: PARTS + 1 }, (_, k) => { const z = this.along(k * PART), x = F.crestAt(w, z, t, o); return { z, x, white: o.te > from(w) - 0.1 }; });
+      for (let k = 0; k < PARTS; k++) {
+        const a = ends[k], b = ends[k + 1]; if (![k - 1, k, k + 1, k + 2].some(q => ends[q]?.white)) continue; /* one more on each side: the ragged edge of the white runs ahead of the clock */ const past = [0, 0, 0, 0, 0]; let q = 0;
+        for (const e of [a, b]) for (const dx of [-1.9 * L - 2, 3.2 * L + 2]) for (const y of [-1, tall]) { const x = e.x + dx, z = e.z + (e === a ? -2 : 2), c = (r: number) => vp[r] * x + vp[4 + r] * y + vp[8 + r] * z + vp[12 + r], W = c(3), X = c(0), Y = c(1); past[0] += +(X < -W); past[1] += +(X > W); past[2] += +(Y < -W); past[3] += +(Y > W); past[4] += +(W < 0); q++; }
+        if (past.includes(q)) continue; const last = out[out.length - 1]; if (last && last[0] === n && last[2] === k) last[2]++; else out.push([n, k, k + 1]);
+      }
+    }); return out;
+  }
   // Before the canvas is bound: which waves get one, and their tables. Those that have landed and stand nearest to the eye.
   plan(waves: Wave[], t: number, cam: Eye) {
-    const e = this.e, F = e.field, gl = e.gl, L = F.L; this.list = []; if (F.open || e.under) return; this.spills = (F.def.spill || 0) > 0; const early = F.def.spill || 0; this.step = Math.max(0.042 * L, 0.42); this.out = 0.62 * Math.sqrt(L / 10);
+    const e = this.e, F = e.field, gl = e.gl, L = F.L; this.list = []; if (F.open || e.under) return; this.spills = (F.def.spill || 0) > 0; this.step = Math.max(0.042 * L, 0.42); this.out = 0.62 * Math.sqrt(L / 10);
     const unit = this.step * 4, z = Math.round(e.focusZ / unit) * unit; this.grid = [z, this.step * HALF, 1 / HALF, F.def.foamLife];
     // Broken somewhere on the stretch the mesh covers, and not long gone. The clock runs differently along the reef, so it is asked at five places.
-    const o = {} as Joint, broken = (w: Wave) => [-1, -0.5, 0, 0.5, 1].some(k => { F.crestAt(w, z + k * this.grid[1], t, o); return o.te > w.td - early && o.tau < 26; });
-    this.list = waves.filter(broken).map(w => ({ w, d: Math.abs(F.crestAt(w, z, t) - cam.eye[0]) })).sort((a, b) => a.d - b.d).slice(0, MOST).map(q => q.w); if (!this.list.length) return;
+    const o = {} as Joint, broken = (w: Wave) => [-1, -0.5, 0, 0.5, 1].some(k => { F.crestAt(w, z + k * this.grid[1], t, o); return o.te > this.from(w) && o.tau < 26; });
+    this.list = waves.filter(broken).map(w => ({ w, d: Math.abs(F.crestAt(w, z, t) - cam.eye[0]) })).sort((a, b) => a.d - b.d).slice(0, this.grade.waves).map(q => q.w); if (!this.list.length) return;
     const start = (P: Prog, f: WebGLFramebuffer, w: number, h: number) => { gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, w, h); return P.u; }; gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.enable(gl.SCISSOR_TEST); gl.bindVertexArray(e.tri);
     { const u = start(this.R, this.rows.f, ROWS, this.rows.h); e.bind(this.R, [['uA0', e.tex.a0, 1]]); e.breakUniforms(u, t); this.list.forEach((w, i) => { e.waveUniforms(u, w, t); gl.uniform4f(u.uGrid, ...this.grid); gl.uniform1i(u.uRow, i * S.ROW_TEXELS); gl.scissor(0, i * S.ROW_TEXELS, ROWS, S.ROW_TEXELS); gl.drawArrays(gl.TRIANGLES, 0, 3); }); }
     { const u = start(this.B, this.base.f, K, LINES); e.bind(this.B, [['uA0', e.tex.a0, 1]]); gl.activeTexture(gl.TEXTURE0 + 17); gl.bindTexture(gl.TEXTURE_2D, this.rows.t); gl.uniform1i(u.uRows, 17); gl.uniform1fv(u.uCol, (this.spills ? SPILT : THROWN).map(c => c[0])); gl.uniformMatrix4fv(u.uVP, false, e.vp); gl.uniform3fv(u.uEye, cam.eye); e.breakUniforms(u, t); if (u.uFr) gl.uniform4f(u.uFr, 0, 1, 0, 0); if (u.uOuter) gl.uniform2f(u.uOuter, 0, 0); gl.uniform4f(u.uGrid, ...this.grid);
@@ -114,16 +139,17 @@ export class WhiteSkin {
   }
   // With the solid things, before the water.
   draw(t: number, cam: Eye, vp: Float32Array) {
-    if (!this.list.length) return 0; const e = this.e, gl = e.gl, M = this.meshes[+this.spills], size = Math.sqrt(e.field.L / 10);
+    if (!this.list.length) return 0; const e = this.e, gl = e.gl, G = this.grade, M = this.mesh(G.fine, this.spills), size = Math.sqrt(e.field.L / 10), throws = Math.round(G.drops * 1000 / THROW / PARTS); this.parts = this.seen(t, vp); if (!this.parts.length) return 0;
     for (const P of [this.P, this.D]) {
       const u = P.u, drops = P === this.D; gl.useProgram(P.p); e.bind(P, [['uB0', this.base.t[0]], ['uB1', this.base.t[1]], ['uB2', this.base.t[2]]]); gl.activeTexture(gl.TEXTURE0 + 17); gl.bindTexture(gl.TEXTURE_3D, this.churn); gl.uniform1i(u.uChurn, 17);
       gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); e.sky(u, t); e.skyMap.cast(u); gl.uniform1f(u.uExp, e.exposure); if (u.uScat) gl.uniform3fv(u.uScat, e.field.def.water.scatter); gl.bindVertexArray(drops ? e.tri : M.vao);
-      if (drops) gl.uniform4f(u.uFly, Math.sqrt(size), size ** 0.5, (this.spills ? SPILT : THROWN).findIndex(c => c[0] >= 60), 0.55 / (Math.abs(vp[5] || 1) * gl.drawingBufferHeight / 2)); // the last: half a pixel at one metre, or a far drop would flicker
+      if (drops) gl.uniform1ui(u.uPer, throws); if (drops) gl.uniform4f(u.uFly, Math.sqrt(size), size ** 0.5, (this.spills ? SPILT : THROWN).findIndex(c => c[0] >= 60), 0.55 / (Math.abs(vp[5] || 1) * gl.drawingBufferHeight / 2)); // the last: half a pixel at one metre, or a far drop would flicker
       this.list.forEach((wv, i) => {
         const q = t - wv.T, lay: number[] = []; for (const [size, ...v] of LAY) v.forEach((v, k) => { const x = wv.i * [0.317, 0.713, 0.549][k] - v * q / size; lay.push(x - Math.floor(x)); });
-        gl.uniform1f(u.uLine, i * ROWS); gl.uniform4f(u.uSkin, this.out, this.step, e.field.crestAt(wv, 0, t), 0); gl.uniform3fv(u.uLay, lay); if (drops) { gl.uniform1f(u.uClock, q); gl.drawArrays(gl.TRIANGLES, 0, 3 * DROPS); } else gl.drawElements(gl.TRIANGLES, M.n, gl.UNSIGNED_INT, 0);
+        gl.uniform1f(u.uLine, i * ROWS); gl.uniform4f(u.uSkin, this.out, this.step, e.field.crestAt(wv, 0, t), 1 / G.fine); gl.uniform3fv(u.uLay, lay); if (drops) gl.uniform1f(u.uClock, q);
+        for (const [n, a, b] of this.parts) if (n !== i) continue; else if (drops) gl.drawArrays(gl.TRIANGLES, a * throws * THROW * 3, (b - a) * throws * THROW * 3); else gl.drawElements(gl.TRIANGLES, (b - a) * PART * M.row, gl.UNSIGNED_INT, a * PART * M.row * 4);
       });
     }
-    return this.list.length * (M.n / 3 + DROPS);
+    return this.parts.reduce((n, [, a, b]) => n + (b - a) * (PART * M.row / 3 + throws * THROW), 0);
   }
 }

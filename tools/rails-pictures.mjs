@@ -1,4 +1,4 @@
-// Eight pictures of one change of rail (tools/rails.mjs has the numbers), "Edge as the hill allows" off above, on below: node tools/rails-pictures.mjs OUT.webp [law] [seconds before the first thumb]. Same start, same thumb: .8 s to one side, then to the other; the pictures at the change and .4, .8 and 1.3 s after it
+// Eight pictures of one change of rail (tools/rails.mjs has the numbers), "Edge as speed and hill allow" off above, on below: node tools/rails-pictures.mjs OUT.webp [law] [seconds before the first thumb]. Same start, same thumb: .8 s to one side, then to the other; the pictures at the change and .4, .8 and 1.3 s after it
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'; import { launch, serve } from '../tests/browser/cdp.mjs';
 const [out, law = 'bite', first = '1.6'] = process.argv.slice(2); if (!out) { console.error('node tools/rails-pictures.mjs OUT.webp [law] [seconds]'); process.exit(2); }
 const s = await serve(), b = await launch({ width: 760, height: 400, mobile: true, dpr: 2 }), ev = b.evaluate, wait = ms => new Promise(r => setTimeout(r, ms)), shots = [], one = `${out}.png`;

@@ -2,6 +2,18 @@
 
 Written by tools/pages.mjs from src/news.js.
 
+## Release 48.1, 2026-12-31 15:28 UTC
+
+- Paddling in, slow boards: he no longer leans for a turn tighter than about one and a half board lengths, which a slow board cannot hold. At Rincon a full thumb threw him in about two rides of three; now he stays up and comes further round. The turn begins more gently. It belongs to the switch Edge as the hill allows in Settings, Controls
+- Starts at Rincon and Sunset chosen anew. At Sunset, a board or size without a good start from the paddle says so
+- Curve: on a faster wave a full thumb is a wider circle, 18 m at Steamer Lane, 46 at Nazaré; Settings shows it. At the giants he stays up about twice as long. At the smaller breaks a held thumb turns him a little less
+- Controls view: the edge he has now stands .02 s behind the water instead of .1, so it is quicker and a little rougher in chop
+- The view before Go is the first picture of the ride: nothing jumps. Under a landing lip the camera no longer sits in the water
+- Falls and bails begin where his feet really stood
+- Doug’s Ditch: the wave runs along slower at first, so with a small thumb you can hold a line on it
+- Boats and the rest: watch your outing again, back and forth, slowly, from every view. Sails flap when you let the sheet go
+- Doug really fingers his ukulele
+
 ## Release 48, 2026-12-31 13:28 UTC
 
 - Steering, all six controls: edge, aim and balance are now worked out on the face of the wave instead of from upright. He answers sooner and stays up longer, most of all with a held thumb and in top turns

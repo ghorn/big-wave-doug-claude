@@ -5,13 +5,14 @@ Written by tools/pages.mjs from src/news.js.
 ## Release 45, 2026-12-31 08:25 UTC
 
 - Edge as the hill allows: the board follows the hill calmly now, no longer every ripple. Once you have switched it, it stays as you set it
-- Steamer Lane, paddling in: new places at the peak. He stands up early and high, and the wave carries him about 8 to 10 seconds, at Expert too
-- Sunset, paddling in, to choose beside the rope: from the peak now. Turn along the wave at once: if he first goes straight down, the lip is there before he is round
+- Steamer Lane, paddling in, to choose beside the rope: new places at the peak, he stands up early and high. Turn along the wave at once here too
+- Sunset, paddling in, to choose beside the rope: from the peak now. If he first goes straight down, the lip is there before he is round
 - Nazaré, Mavericks and Jaws, on the rope: he picks waves and places where you can stand without help. At Nazaré he stays up longer more often, though about a third still fall in the drop
 - On an upright screen the view goes beside the jet ski: no ski or driver over the surfer any more, and he is larger
 - Changing hands on the wing, his arm goes under his chin instead of through his face
+- What the game measured, the report to copy in Settings: a new table shows whether it slows down as the device gets warm, after four minutes at one place
 - Behind the boat at Helped: the place he makes for follows your thumb smoothly and is drawn on the water
-- Experimental: a capsized catamaran can be righted by her crew. The kayaker braces when he tips. The e-foil lets its motor run down softly. Arrows for motor, jet and paddle
+- Experimental: an arrow for the wind on every sailing boat. A capsized catamaran can be righted by her crew. The kayaker braces when he tips. The e-foil lets its motor run down softly. Arrows for motor, jet and paddle
 
 ## Release 44, 2026-12-31 06:15 UTC
 

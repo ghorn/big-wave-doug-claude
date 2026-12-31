@@ -86,9 +86,11 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 | top | 86 km/h | 85 |
 | 50 to 5 mph, bucket | 4.9 s, 60 m | 4.8 to 5.3 s, 43 to 54 m |
 | 50 to 5 mph, coasting | 7.8 s, 82 m | 7.5 s, 76 m |
+| from 30 mph to a stop, coasting (0.5 m/s with us) | 50 to 52 m | 38 to 49 m |
+| from 40 mph, the same | 73 to 74 m | 55 to 69 m |
 
 - Without gas full bars turn it about 10 degrees in 2.5 s, with gas about 53.
-- Without gas the pump stands in the way of the water that runs through it and takes 0.7 of its energy [A]: that brakes the ski. What sticks out under her (grate of the intake, plate behind it, sponsons) drags like 6 cm2 across the stream [A; no figure for a ski found, chosen by top speed and stopping]: without it she ran 91 km/h and coasted 8.0 s and 85 m. She still runs on a little too long; more of it would make her too slow.
+- Without gas the pump stands in the way of the water that runs through it and takes 0.7 of its energy [A]: that brakes the ski. What sticks out under her (grate of the intake, plate behind it, sponsons) drags like 6 cm2 across the stream [A; no figure for a ski found, chosen by top speed and stopping]: without it she ran 91 km/h and coasted 8.0 s and 85 m. She still runs on a little too long, 2 to 5 m past the longest of the real ones from 30 and 40 mph [M: SAE 2005-01-1176, summary read only; it does not say there that they coasted]; more of it would make her too slow.
 - Trials of 12 s, five ways to ride: every fall was at full gas over waves, by the landing (up to 16 g), over the bars, or over the side.
 - Bars thrown from stop to stop each second roll it to 17 degrees at a third of the gas and 30 at 0.6. It was 61 and 75: his own late balance fed the rolling. Now he also stands against it as fast as it rolls (0.35 of his reach per rad/s) [A]. Not measured on a real one.
 - White water: put 9 m before a front of 1.5 to 3.7 m, at Steamer Lane and Pipeline, bow, quarter, side or stern to it, 32 times. He stays on in 11: mostly with gas, or running before it. The others end by the ski going over, by him sliding off its side, or by being swept off. With 800 N across he sat on a ski that lay past 80 degrees, three times; with 600 never, and with 480 as many stay on.

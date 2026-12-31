@@ -4,8 +4,8 @@ Written by tools/pages.mjs from src/news.js.
 
 ## Release 43, 2026-12-31 04:30 UTC
 
-- Every break starts where surfers really take off, at the peak, mostly on the rope for now. Expect it to be harder at Mavericks, Nazaré and the Wedge, and more tubes at Pipeline
-- Steamer Lane is paddled in from the peak. Sunset and Rincon start on the rope until paddling works from there too; if you choose Paddle in there, he gets a push for now
+- Every break starts where surfers really take off, at the peak, on the rope for now. Expect it to be harder at Mavericks, Nazaré and the Wedge, and more tubes at Pipeline
+- Steamer Lane, Rincon and Sunset start on the rope too for now. Paddle in is still there to choose: at Steamer he paddles in from the peak, elsewhere he gets a push for now
 - The controls at work, in 3D: everything he does by himself is marked while it acts, as strong as it acts. Both rails show how well they grip
 - Behind the boat: with Lean or Line chosen he now steers by Bite, as the button says
 - The wing gains height into the wind

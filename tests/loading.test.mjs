@@ -18,3 +18,8 @@ test('a step beside an earlier one is told only when its turn comes, and then wh
 });
 test('training on a gear goes on in small pieces, is told truly, and is done once', () => { const ocean = flat({ bed: -50 }), L = []; for (const { at, of } of practise({ kind: 'surffoil', gear: 'easy' })) L.push([at, of]); assert.ok(L.length > 8, 'pieces: ' + L.length); assert.ok(L.every(([a, n], i) => n === L[0][1] && a === i + 1), 'every speed'); assert.equal(L.at(-1)[0], L[0][1]);
   const t = performance.now(); createRide({ kind: 'surffoil', gear: 'easy', ocean }); assert.ok(performance.now() - t < 200, 'the ride then has it'); assert.equal([...practise({ kind: 'surffoil', gear: 'easy' })].length, 0); });
+test('the quiet line says the newest thing, asked only when it is drawn; a start that is tried tells its own clock', async () => {
+  const { doing, told } = await import('../src/doing.js'); let asked = 0; doing(() => `piece ${++asked}`); assert.equal(asked, 0, 'telling costs nothing'); assert.equal(told(), 'piece 1'); doing('picture: foam'); assert.equal(told(), 'picture: foam'); doing(''); assert.equal(told(), '');
+  const { Game } = await import('../src/play/game.js'), { field } = await import('./helpers.mjs'), { windFor } = await import('../src/wind.js'), f = field('mavericks'), g = new Game({ field: f, air: windFor(f) }), seen = new Set(); g.set({ kind: 'surf', start: 'tow' }); assert.equal(g.tries, ''); while (!g.think(2)) if (g.tries) seen.add(g.tries);
+  const last = [...seen].map(x => +/^simulated (\d+\.\d\d) s · wave \d+$/.exec(x)[1]); assert.ok(last.length > 1, 'the clock moves'); assert.ok(last.every(s => s >= 0 && s < 40));
+});

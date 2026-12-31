@@ -2,18 +2,35 @@
 
 Written by tools/pages.mjs from src/news.js.
 
-## Release 41, 2026-12-31 02:00 UTC
+## Release 42, 2026-12-31 03:00 UTC
+
+- The camera button slows time to a tenth and opens its menu. Tap a view and you see it at once; tap the button again and you ride on with that view
+- Every change of speed is a short glide now, down and up again, for all the menus of a ride and for slow motion. The sound follows
+- Teahupo'o: you start at the peak, close to where the lip comes down, no longer far out on the shoulder. Paddling in there comes next
+- In the tube at Pipeline the picture stays 7 to 9 m away from him. When he comes out, it looks the way he is going
+- The controls at work stay in the picture after a fall and show what came first
+- The controls at work, for Bite, Force and Press: a dashed grey line marks the edge that keeps him going straight. Lean over more and he turns up the wave, less and he comes round to the shore
+- On a phone held sideways, Lie down stands beside Bail and no longer on the plots
+- The loading screen says what it is doing, file by file and second by second
+- Rincon: ripples on the water close to you, where a phone showed smooth dark green
+- Menus and the page after a ride draw half as many pictures, to spare the battery
+
+## Release 41, 2026-12-31 01:55 UTC
 
 - Paddling in: he stands up the moment the wave has him, high on the face, and stays up there longer. Farther from the white water at Rincon
+- On the rope, a tap anywhere lets go
+- He paddles with all the help he needs again, and nobody forgets to let him go of the rope: both had gone missing in 40
 - Your own level, Helped or Expert, holds from the moment he stands
 - Six ways to steer, four of them mended. Bite and Press are as they were. Force: the rail pushes him sideways along the face, equally hard everywhere, so it works at the top of the wave too. The slope is no longer undone first: you feel it
 - Lean has a measure of its own: how far he leans out of the wave, counted from his way across it. Before, at Expert, it was nearly the same as Bite
 - Line turns hard while he is far off the line and eases as he comes near it. Curve is the turn of the rail alone, and the wave adds its own. With all six, let go and he comes round to the shore
 - The line behind the board: thin and bright while the rail holds, broad when the board slides
 - The controls at work show exactly what the way you steer with works out, and nothing else: each of the six has its own plots and its own marks in the scene. The first plot has its name from the first stroke
+- When something holds back or adds to what you ask, you see it in the scene the moment it acts: orange holds back, green helps, thin blue is what he goes for right now. Names in the scene no longer flicker
+- Uncle Doug has a new face, and he likes it
 - In the tube the picture stays farther back and shows the wave before him. It turns round only when he is so deep that you would lose him
 - After you let go of the rope the jet ski drives away with it, and the rope is a real rope
-- New spot: Behind the boat, on a lake. You start on the rope and let go when you like
+- New spot: Behind the boat, on a lake. You start on the rope and let go when you like. Begin with Helped there: at Expert the small wave throws nearly everybody
 - His body shows the edge: knees, hips and arms go over with the rail
 - Sunset Beach: a torn, falling lip and warmer foam in low sun. Rincon and Steamer Lane: finer foam on the face
 - The lip behind you can be heard, louder the nearer it falls. At Expert the rail chatters before it lets go

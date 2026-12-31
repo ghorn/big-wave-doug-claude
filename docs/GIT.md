@@ -15,6 +15,7 @@ One repository, `ghorn/big-wave-doug-claude`.
 2. Work, commit in small steps, push early: `git push -u origin wNN-topic`. A branch that is not finished is welcome; its name shows what is being done.
 3. When it is ready: `git fetch origin && git merge origin/dev`, mend the clashes yourself (you know your part best), then `node tools/types.mjs back`, `node tools/check.mjs --strict`, `node tools/test.mjs` with the words of what you changed, and an eye on it in the browser if it is to be seen.
 4. `git push origin wNN-topic:dev`. Refused, because somebody was faster: step 3 again. Never with force.
+   Pushing in these forms is allowed in `.claude/settings.json` (the owner's decision, 31 Dec): `git push -u origin wNN-topic`, `git push origin wNN-topic:dev`, `git push origin dev`. `main`, force and deleting are refused there for everybody but the lead. Use exactly these forms, one command by itself.
 5. Tell the lead in a few lines: commit, what the player will notice, what you did not check. What changes how it rides or looks in a big way: tell the lead **before** step 4, with the branch name, and wait for a yes.
 
 ## So that branches do not clash for nothing

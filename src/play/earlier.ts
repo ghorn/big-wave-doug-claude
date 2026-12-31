@@ -48,7 +48,7 @@ export class Earlier {
   // Its program is made beside the page and used once before there is a line, so that the first one does not wait for it, as in effects.js.
   build(e: Gpu) {
     const gl = e.gl, G: Made = this.gl = { vao: gl.createVertexArray(), b: gl.createBuffer() }; gl.bindVertexArray(G.vao); gl.bindBuffer(gl.ARRAY_BUFFER, G.b); gl.bufferData(gl.ARRAY_BUFFER, this.data.byteLength, gl.DYNAMIC_DRAW); for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, i < 2 ? 4 : 3, gl.FLOAT, false, 4 * V, 16 * i); } gl.bindVertexArray(null);
-    if (!this.of) inTurn(e as BootGpu, async () => { if (this.gl !== G) return; const Q = e.program(VS, FS, []); await later(e as BootGpu, [[Q, () => { gl.bindVertexArray(G.vao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }, { blend: 'over', depth: false }]]); if (this.gl === G) G.Q = Q; else gl.deleteProgram(Q.p); });
+    if (!this.of) inTurn(e as BootGpu, async () => { if (this.gl !== G) return; const Q = e.program(VS, FS, []); await later(e as BootGpu, [[Q, () => { gl.bindVertexArray(G.vao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }, { blend: 'over', depth: false }]]); if (this.gl === G) G.Q = Q; else gl.deleteProgram(Q.p); }, undefined, 'program: the ride before');
   }
   frame(e: Gpu & { under: boolean }, t: number, cam: Camera, vp: Float32Array) { // engine.extras calls this
     if (!this.gl) this.build(e); const gl = e.gl, G = this.gl!; if (this.of) G.Q = this.of.gl?.Q; if (this.n < 2 || e.under || !G.Q) return; const u = G.Q.u, E = cam.eye; gl.useProgram(G.Q.p); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3f(u.uEye, E[0], E[1], E[2]); const c = this.show === 'best' ? GOLD : PALE; gl.uniform3f(u.uInk, c[0], c[1], c[2]);

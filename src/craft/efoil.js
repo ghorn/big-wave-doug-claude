@@ -40,7 +40,8 @@ export function* practise({ gear }) { const r = new EFoil({ gear, ocean: LEVEL, 
 export { known };
 // ---- as a craft (run.js): the left thumb is the trigger, the right one the same as on the surf foil, with the same Controls between thumb and body
 export class EFoilCraft {
-  static PADS = [{ name: 'Power', left: '', right: '', up: 'More', down: '' }, { name: 'Balance', left: 'Left', right: 'Right', up: 'Nose down', down: 'Nose up' }];
+  static PADS = [{ name: 'Power', left: '', right: '', up: '', down: 'Off', bar: 'trigger' }, { name: 'Balance', left: 'Left', right: 'Right', up: 'Nose down', down: 'Nose up' }];
+  static CHOICE = { x: 'Balance', y: 'Power', names: [], whole: true }; // the hand remote is held in the left or in the right hand
   constructor({ ocean, air, gear = 'easy', stance = 1 }) { this.make = () => { this.ride = new EFoil({ kind: 'surffoil', gear, ocean, air, stance }); this.hands = new Controls({ scheme: 'one', assist: 'ride', real: true }); this.help = undefined; this.info = this.ride.info; }; this.make(); this.told = { kind: 'surffoil', heading: 0, speed: 0, stance, tack: 1, wave: null }; }
   // A new ride each time: one that is used again keeps traces of the last outing, some micrometres, and a replay has to be the same to the last bit
   begin(s) { this.make(); this.ride.reset({ ...s, start: 'prone', speed: 0 }); this.over = ''; }

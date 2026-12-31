@@ -11,7 +11,7 @@ export const VIEW = {
   line: { reads: [['law.head', 'nose', '°'], ['law.soon', 'soon', '°'], ['law.free', 'without thumb', '°'], ['law.speed', 'speed', 'm/s'], ['law.most', 'most', '°']], marks: ['rays'], plots: ['holds'], zero: 'straight down the wave', ref: 'wave carries', range: 90 },
   press: { reads: [['law.high', 'height', 'cm']], marks: ['reach'], plots: ['high'], zero: 'over the board', range: 40, note: 'In the scene it is drawn three times as far.' },
   tilt: { reads: [['law.way', 'nose off his way', '°']], marks: ['poles'], plots: ['off'], zero: 'square to the wave', range: 45 },
-  curve: { reads: [['law.circle', 'full thumb, circle', 'm'], ['law.speed', 'speed', 'm/s'], ['law.load', 'load', 'g']], marks: ['circle'], plots: ['flow', 'load'], zero: 'the slope alone', range: 3, note: 'In the scene his way is drawn over the length of that circle’s radius, always 3 m long: a full thumb bends it by 57° at every break.' }
+  curve: { reads: [['law.circle', 'full thumb, circle', 'm'], ['law.speed', 'speed', 'm/s'], ['law.load', 'load', 'g']], marks: ['circle'], plots: ['flow', 'load'], zero: 'the slope alone', range: 2, note: 'The circle grows with his own speed and with nothing else. In the scene his way is drawn over the length of its radius, always 3 m long: a full thumb bends it by 57° at every speed.' }
 };
 const PLAIN = { reads: [], marks: [], plots: [], zero: 'nothing', range: 1 }; // a law that is new and not told of here yet: its own plot, and no mark that might be wrong
 export const viewOf = id => VIEW[id] || PLAIN;

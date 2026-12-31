@@ -1,5 +1,5 @@
 // The rider: legs, trunk, reflexes, grip, falling, swimming. He is a point mass above a pressure point that his feet can move about; everything he does to the board goes through that point.
-import { lawOf, freed, MOST } from './laws.js';
+import { lawOf, freed, MOST, circleOf } from './laws.js';
 import { frame, lay, slopeOf, swing, swingOf, downOf, along as part, aimOf, leanOf } from './frame.js';
 import { G, RHO, clamp, mix, smooth, dot, len, cross, set, add, unit, gauss, toWorld, toBody, solve } from './math.js'; import { feet, STEP } from './feet.js';
 import { kick, limbsHold, paddle, CHILD, SIT } from './prone.js'; import { hang } from './under.js'; import { LONG, FEEL, REFS, GAIN, LEG, KNEEL, SIZE, PULL, TURNED, EASE, WAY, SWAY, steady, spared } from './reflex.js';
@@ -147,7 +147,8 @@ function aims(k, to /* rad of edge */, wr, brisk, h) {
   if (!k.aimed) { k.aimed = true; k.edgeF = k.bankRef - k.cross; k.edgeV = k.bankRate - k.crossV; } /* he takes the lean that he has over into the frame */
   const push = clamp(wr * wr * (to - k.edgeF) - 2 * wr * k.edgeV, -brisk, brisk); k.edgeV += push * h; k.edgeF += k.edgeV * h; k.bankRef = leanOf(aimOf(k.frame, k.edgeF, k.frame.aim), side(k)); k.bankRate = k.edgeV + k.crossV; return push; /* how fast the slope turns under him he knows; how fast THAT changes is mostly ripple: fed on too it threw his body half as fast again at Waimea */
 }
-function slopes(k, h) { const N = k.frame.now, first = !(N[0] || N[1] || N[2]); frames(k, h); const soft = 1 - Math.exp(-h * Math.max(2, k.U) / EDGE.long), lean = leanOf(k.frame.n, side(k)), was = first ? lean : k.cross; /* the first look at the water is no turn of it */ k.cross = lean; /* the lean of a flat board, out of the frame: whatever the load */ k.crossV += ((k.cross - was) / h - k.crossV) * (1 - Math.exp(-h / EDGE.feels)); const trim = Math.asin(clamp(k.sheet[0], -1, 1)); k.trimF = (k.trimF ?? trim) + (trim - (k.trimF ?? trim)) * soft; }
+const SWIFT = 0.3; // s: over which he follows his own speed for the circle of Curve. Less let every bump in, and much more he would still ask for the circle of the drop while the turn has already slowed him [A]
+function slopes(k, h) { k.swift = k.swift === null ? k.U : k.swift + (k.U - k.swift) * (1 - Math.exp(-h / SWIFT)); k.circle = circleOf(k.swift); const N = k.frame.now, first = !(N[0] || N[1] || N[2]); frames(k, h); const soft = 1 - Math.exp(-h * Math.max(2, k.U) / EDGE.long), lean = leanOf(k.frame.n, side(k)), was = first ? lean : k.cross; /* the first look at the water is no turn of it */ k.cross = lean; /* the lean of a flat board, out of the frame: whatever the load */ k.crossV += ((k.cross - was) / h - k.crossV) * (1 - Math.exp(-h / EDGE.feels)); const trim = Math.asin(clamp(k.sheet[0], -1, 1)); k.trimF = (k.trimF ?? trim) + (trim - (k.trimF ?? trim)) * soft; }
 function edged(k, I, h, far, most) {
   const E = EDGE, side = Math.sign(I.line) || 1, a = wayOf(Math.min(1, Math.abs(I.line))), S = k.sight;
   const crest = S?.on ? Math.max(1, k.Vr[0] - S.gain * Math.sqrt(G * (k.ocean.size || 10))) : 9; k.crestC = k.crestC == null ? crest : k.crestC + (crest - k.crestC) * (1 - Math.exp(-h));

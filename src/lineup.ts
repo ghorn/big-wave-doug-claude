@@ -37,6 +37,7 @@ export const LINEUP: Record<string, Coast> = {
     m: [0.4, -0.5, 0.5, 0.3], mr: 0.02, h: [0.09, -0.06, 0.02, 0.005], hr: 0.004, first: [0.42, 0.28], ahead: [[0.35, 0.5], [0.8, 1.0]], teeth: 0.03, wall: [0.336, 0.252, 0.189, 0.126], hum: 1.44 },
   sunset: { reef: { len: [144, 111, 69, 45], a: [0.7, 2.1, 1.5, 0.7], p: [-0.38, -0.01, 1.21, 2.05] }, swell: { len: [6.5, 3.9, 2.5, 1.7], a: [0.14, 0.12, 0.08, 0.04] }, finger: { len: [1.2, 0.8, 0.5, 0.35], a: [0.05, 0.035, 0.02, 0.01] }, // the reef: the lumps of the 5.5 m line of the map, a third as high; the rest is chosen, between Steamer Lane and Pipeline: sections that stand up and lie back. ahead: some let go up to 3 L early, a second peak beyond a green wall: Sunset's shifting peaks. Not more, or rides get short
     m: [0.3, -0.35, 0.3, 0.2], mr: 0.05, h: [0.07, -0.06, 0.045, 0.02], hr: 0.008, first: [0.5, 0.7], ahead: [[0.4, 0.5], [3.2, 0.8]], teeth: 0.05, wall: [0.2, 0.15, 0.12, 0.08], hum: 1.5 },
+  ditch: { reef: { len: [100, 80, 60, 40], a: [0, 0, 0, 0], p: [0, 0, 0, 0] }, swell: { len: [6, 4, 2, 1], a: [0, 0, 0, 0] }, finger: { len: [1, 0.7, 0.5, 0.3], a: [0, 0, 0, 0] }, m: [0, 0, 0, 0], mr: 0, h: [0, 0, 0, 0], hr: 0, first: [0, 0.4], ahead: [[0, 0.5], [0, 1]], teeth: 0, wall: [0, 0, 0, 0], hum: 1 }, // no two metres differ: the machine pulls the same wave all along
   wedge: { reef: { len: [177, 78, 101, 43], a: [1.2, 0.9, 0.5, 0.4], p: [1.20, 1.24, -2.75, 2.32] }, swell: { len: [7, 4.3, 2.8, 1.8], a: [0.23, 0.21, 0.16, 0.07] }, finger: { len: [1.25, 0.84, 0.57, 0.39], a: [0.05, 0.04, 0.026, 0.016] }, // the bottom is even sand: small lumps, chosen; the rest is Pipeline's
     m: [0.3, -0.4, 0.4, 0.3], mr: 0.08, h: [0.07, -0.07, 0.056, 0.042], hr: 0.012, first: [0.5, 0.65], ahead: [[0.4, 0.45], [1, 1.1]], teeth: 0.035, wall: [0.336, 0.252, 0.189, 0.126], hum: 1.92 },
   steamer: { reef: { len: [150, 101, 50, 37], a: [6, 2, 0.8, 0.8], p: [-0.54, 0.79, -0.11, -0.39] }, swell: { len: [7, 4.1, 2.6, 1.7], a: [0.24, 0.2, 0.12, 0.08] }, finger: { len: [1.5, 0.9, 0.55, 0.35], a: [0.06, 0.04, 0.02, 0.01] }, // the reef read off the map, the rest chosen: a soft wave that crumbles all along, so small swings of m and h, short sections, low heaps, and low fingers: they also shape the green face ahead of the break, and higher ones shook a board there more than the wind's chop does
@@ -47,7 +48,7 @@ export const LINEUP: Record<string, Coast> = {
     m: [0.4, -0.5, 0.5, 0.3], mr: 0.03, h: [0.098, -0.098, 0.084, 0.056], hr: 0.006, first: [0.7, 0.85], ahead: [[0.45, 0.9], [0.9, 1.5]], broad: [0.5, 1.2], teeth: 0.04, wall: [0.378, 0.294, 0.21, 0.147], hum: 1.5 },
 };
 // How uneven each kind is against the main one of its break. Not listed: 1.
-export const UNEVEN: Record<string, Record<string, number>> = { teahupoo: { south: 1.6, west: 0.75, closeout: 1.3, small: 2.3 }, pipeline: { straight: 1.2, small: 1.2 }, mavericks: { small: 0.7, squared: 1, slab: 0.8, wide: 0.9 }, nazare: { small: 1.2, hollow: 0.9, wall: 1, cap: 0.8 }, jaws: { small: 0.9, closeout: 1.1 }, waimea: { small: 0.8, closeout: 1.1 }, sunset: { small: 0.8, bowl: 1.1 }, wedge: { small: 1.1 }, steamer: { small: 0.8, steep: 1.1 }, rincon: { small: 0.8, section: 1.15 } };
+export const UNEVEN: Record<string, Record<string, number>> = { teahupoo: { south: 1.6, west: 0.75, closeout: 1.3, small: 2.3 }, pipeline: { straight: 1.2, small: 1.2 }, mavericks: { small: 0.7, squared: 1, slab: 0.8, wide: 0.9 }, nazare: { small: 1.2, hollow: 0.9, wall: 1, cap: 0.8 }, jaws: { small: 0.9, closeout: 1.1 }, waimea: { small: 0.8, closeout: 1.1 }, sunset: { small: 0.8, bowl: 1.1 }, wedge: { small: 1.1 }, steamer: { small: 0.8, steep: 1.1 }, rincon: { small: 0.8, section: 1.15 }, ditch: {} };
 // Everything one swell at one break shares. L: the break's wave scale. uneven: a multiplier for all of it, 0 for the even waves of before.
 export function makeLineup(def: Break, key: string, s: Settings, L: number): Lineup {
   const c = LINEUP[key], k = (v: Waves) => Float64Array.from(v.len, l => TAU / l), u = s.uneven ?? 1, near = Math.abs(def.reach) * 2.2 + 60;
@@ -59,20 +60,19 @@ export function lumpsOf(Q: Lineup, def: Break, seed: number, w: Wave, i: number)
   four(0, n => g * c.reef.a[n]); four(4, n => g * L * c.swell.a[n] * mix(0.7, 1.3, r(n))); four(8, n => TAU * r(4 + n)); four(12, n => LOBES[0] * g * L * c.finger.a[n]); four(16, n => TAU * r(8 + n));
   // the first drop, close to the peak, then sections that let go before the edge gets there, or hold on after it
   four(20, n => n ? w.zp + w.dir * w.reach * (n === 1 ? mix(0.2, 0.36, r(12)) : n === 2 ? mix(0.42, 0.62, r(13)) : mix(0.66, 0.9, r(14))) : w.zp + w.dir * L * mix(-0.1, 0.25, r(12))); const [lo, hi] = c.ahead;
-  four(24, n => 1 / (L * (n ? mix(lo[1], hi[1], r(14 + n)) : c.first[1]))); four(28, n => -Math.min(1, g) * L * (n ? mix(lo[0], hi[0], r(18 + n)) * (r(22 + n) < 0.3 ? -0.6 : 1) : c.first[0])); four(32, n => TAU * r(26 + n)); return { g: Math.min(1.3, g), d: D };
+  four(24, n => 1 / (L * (n ? mix(lo[1], hi[1], r(14 + n)) : c.first[1]))); four(28, n => -Math.min(1, g) * L * (n ? mix(lo[0], hi[0], r(18 + n)) * (r(22 + n) < 0.3 ? -0.6 : 1) : c.first[0])); four(32, n => TAU * r(26 + n)); return { g: Math.min(1.3, g), d: D, b: [0, 1, 2, 3].map(n => ss(Q.broad[0], Q.broad[1], 1 / (L * D[24 + n]))) /* how broad each of the four is */ };
 }
-// e, m and h of wave w at z. Memory of the last few places: a query asks for the same slice several times.
-const memo = Array.from({ length: 16 }, () => ({ w: null as Wave | null, z: 0, e: 0, m: 0, h: 1, q: 0 })); let turn = 0;
+// e, m and h of wave w at z. No memory of the last places: whoever asks for a slice several times keeps it (locate() in src/field.js), and in a ride and a fall not one of a hundred questions was asked twice.
 export function lumps<T extends Lump>(Q: Lineup, w: Wave, z: number, o: T) {
-  if (!w.lump) { o.e = o.q = 0; o.m = w.m; o.h = 1; return o; } for (const q of memo) if (q.w === w && q.z === z) { o.e = q.e; o.m = q.m; o.h = q.h; o.q = q.q; return o; }
+  if (!w.lump) { o.e = o.q = 0; o.m = w.m; o.h = 1; return o; }
   const f = 1 - ss(Q.far, 2 * Q.far, Math.abs(z)); let e = 0, m = w.m, h = 1, fast = 0;
   if (f > 0) {
-    const { K0, P0, K1, K2, M, H, c, broad } = Q, { d, g } = w.lump; let er = 0, es = 0, ew = 0, x = 0, dm = 0, dh = 0, eg = 0, gust = 0;
-    for (let n = 0; n < 4; n++) { const s = Math.sin(K1[n] * z + d[8 + n]), q = (z - d[20 + n]) * d[24 + n]; er += d[n] * Math.sin(K0[n] * z + P0[n]); es += d[4 + n] * s; dm += M[n] * s; dh += H[n] * s; { const r = Math.sin(K2[n] * z + d[16 + n]); x += d[12 + n] * (Math.sqrt(r * r + LOBE * LOBE) - LOBES[1]); } const p = q * q * q * q, v = p > 746 ? 0 : d[28 + n] * Math.exp(-p), b = ss(broad[0], broad[1], 1 / (w.L * d[24 + n])); ew += b * v; eg += (1 - b) * v; if (n === 2) gust = s; }
+    const { K0, P0, K1, K2, M, H, c } = Q, { d, g, b: B } = w.lump; let er = 0, es = 0, ew = 0, x = 0, dm = 0, dh = 0, eg = 0, gust = 0;
+    for (let n = 0; n < 4; n++) { const s = Math.sin(K1[n] * z + d[8 + n]), q = (z - d[20 + n]) * d[24 + n]; er += d[n] * Math.sin(K0[n] * z + P0[n]); es += d[4 + n] * s; dm += M[n] * s; dh += H[n] * s; { const r = Math.sin(K2[n] * z + d[16 + n]); x += d[12 + n] * (Math.sqrt(r * r + LOBE * LOBE) - LOBES[1]); } const p = q * q * q * q, v = p > 746 ? 0 : d[28 + n] * Math.exp(-p), b = B[n]; ew += b * v; eg += (1 - b) * v; if (n === 2) gust = s; }
     fast = f * (eg - (1 + 0.6 * gust) * x); e = f * (er + es + ew) + fast; dm = f * (g * dm - c.mr * er); dh = f * (g * dh - c.hr * er); h = 1 + dh / Math.sqrt(1 + dh * dh / 0.09);
     const room = dm > 0 ? BLEND[1] - w.m : w.m - BLEND[0]; m = room > 1e-6 ? w.m + dm / Math.sqrt(1 + dm * dm / (room * room)) : w.m;
   }
-  const q = memo[turn = turn + 1 & 15]; q.w = w; q.z = z; o.e = q.e = e; o.m = q.m = m; o.h = q.h = h; o.q = q.q = fast; return o;
+  o.e = e; o.m = m; o.h = h; o.q = fast; return o;
 }
 // Height factor of broken water at section time te, s seconds after the wave broke at its peak: heaps that swell, run into each other and sink, each at its own pace. 1 before the lip lands and once the foam is old.
 export function wall(Q: Lineup, w: Wave, z: number, te: number, s: number) {

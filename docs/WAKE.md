@@ -60,7 +60,7 @@ What makes him fall with help: climbing on until he meets the boat; running out 
 
 Nobody rides through the boat: the nose of the board or he himself against platform or hull is a fall (`hitsBoat` in game.js). Slashes, hits on the lip and pumping on purpose are not among these.
 
-The 9'2" longboard has numbers of its own (`LONG`), for with those above none of 48 stayed. Two more sets of starts, of 48 each:
+The boards over 2.3 m (longboard, both guns) have numbers of their own (`LONG`), for with those above none of 48 stayed. Measured at release 41, two sets of starts, of 48 each; the numbers of release 46 are further down, "Long boards, a thumb out and in":
 
 | thumb, longboard | Learn | Helped |
 | --- | --- | --- |
@@ -71,7 +71,7 @@ The 9'2" longboard has numbers of its own (`LONG`), for with those above none of
 
 **Three sizes** (`sizes` in `src/places.js`): small, medium and big are load 0.85, 1 and 1.2. 5 m behind the boat the crest stands 0.77, 0.89 and 1.04 m over the trough beside it [C]. Only the load changes, not the speed. The longboard runs slower there, so he keeps his weight in the middle and stays nearer to the crest (`LONG_SMALL`): 22 to 24 of 24 with a still thumb, 20 to 24 carving on the small one.
 
-Raw and Expert get no such steering: there the player's hand is all there is. Up to release 41 nobody could hold him, and it was neither the board nor the wave nor his balance. Two things were missing that he has on every other wave. (1) On the rope he had no help either (`learnt()` in game.js left out open water): he drifted out, hung on the rope leaning 20 degrees with 250 N in it, and let go after 5 s he fell outward within 1.5 s, whatever the hand did. (2) The thumb was how fast he leans over, not how far, and he stayed so when it was let go; Bite never reached him (`controls.js`). With both mended the same steering, in place of the hand and through the controls, 12 starts for each size, 24 s: 0 and 0.1 s late all 36 stay; 0.15 s late 9 to 24 s. Those numbers were found for a hand that is never late. With calmer ones (place 0.67, drift -0.48, nose 0.53, eases 0.87, out 2.2, front 0.1, near 0.01, brake 0.19, reach and leans without use) a hand 0.25 s late holds him in all 36 as well. Whether a person can hold it is still not known: no one has tried it on a phone.
+Raw and Expert get no such steering: there the player's hand is all there is. Up to release 41 nobody could hold him, and it was neither the board nor the wave nor his balance. Two things were missing that he has on every other wave. (1) On the rope he had no help either (`learnt()` in game.js left out open water): he drifted out, hung on the rope leaning 20 degrees with 250 N in it, and let go after 5 s he fell outward within 1.5 s, whatever the hand did. (2) The thumb was how fast he leans over, not how far, and he stayed so when it was let go; Bite never reached him (`controls.js`). With both mended the same steering, in place of the hand and through the controls, 12 starts for each size, 24 s: 0 and 0.1 s late all 36 stay; 0.15 s late 9 to 24 s. Those numbers were found for a hand that is never late. With calmer ones (place 0.67, drift -0.48, nose 0.53, eases 0.87, out 2.2, front 0.1, near 0.01, brake 0.19, reach and leans without use) a hand 0.25 s late holds him in all 36 as well. (Release 41. With the hull of release 45 it was 27 of 36, see "At Expert: a late hand, a carve, a thumb that wanders".) Whether a person can hold it is still not known: no one has tried it on a phone.
 
 **The help must know how small this wave is.** Learn and Helped take small bumps out of the water he feels, by a smooth patch laid around him (`smooth()` in `src/ride/index.js`). It is as wide as the wave allows, and a place that does not tell its size counts as a wave of 10 m. With that the patch took the boat's whole wave for a bump: at 5 m behind, 1.6 m out, the slope is 0.48 along and 0.78 across, that of the patch 0.08 and 0.02. He rode a much flatter wave than the one in the picture, and steering found on it failed wherever there was less help. `stands` in `src/wake.js` gives the size now: the patch keeps 0.42 and 0.59.
 
@@ -98,3 +98,67 @@ On the wave his nose points out by about a quarter of a radian, so to go in he h
 ## From the finger to the ride
 
 Behind the boat there is no wave of the plan (`plan.open`), so `c.wave` is null, and the controls make `line` only when there is one. `c.behind` tells them that there is a wave to steer on all the same; without it the thumb does nothing here with the help on, as it was until release 31.2. `line` is then the way of the thumb squared, half way 0.23, and src/play/pocket.js takes the root again. The settings were found with just that. A test that puts `line` in by hand sees nothing of all this: at least one has to go through src/input/controls.js (tests/boatwake.test.mjs, "the thumb itself"), and once per change a finger on the page.
+
+## A held thumb, with help: one smooth law (after release 44)
+
+Until then a thumb held for `waits` s (0.5 to 1.1) made his place travel on, and there were two switches: a thumb under 0.3 did nothing, and after a push out one inward did nothing for a while. Now the place follows the thumb twice softened (`felt()` in pocket.js): a part of the way out sets the place itself, near the whole way it travels on. Measured through the controls, 9 cases of a thumb on three boards, three sizes and both sides, as a mark from 0 to 1 (stays with a still, a half and a swung thumb; goes as far in 3 s as before; a full thumb held ends the ride after 7 to 13 s): on the starts it was fitted on 0.939, before 0.912; on four others 0.933, 0.927, 0.895, 0.922, before 0.909, 0.925, 0.899, 0.916. So level, a little better with a full thumb swung out and in, a little slower to go in. Not ridden by a person.
+
+In the view of the controls (Ride) the place he makes for is drawn on the water, a blue line from his board: the further he is from it, the stronger.
+
+## At Expert: a late hand, a carve, a thumb that wanders (for release 46)
+
+Computed hands, through the controls, Bite, 37 degrees, board `wake`; no person. The hull of release 46 (`lead-hull51`) against the one before it (dev 7d7277d).
+
+**Standing.** The calm hand above, 12 starts on each of the three waves, 24 s, how many of 36 stay up:
+
+| late, s | hull before | hull of 46 |
+|---|---|---|
+| 0.2 | 32 | 33 |
+| 0.25 | 27 | 21 |
+| 0.3 | 16 | 6 |
+| 0.4 | 0 | 0 (hull48) |
+
+What the new hull loses is on the middle and the small wave. The quick hand holds him with either hull up to 0.1 s and with neither at 0.15 s.
+
+**A carve out and back.** The same steering, its place going out and back to a beat of 2.7 s, 0.2 s late, big wave, weight half back. Asked to carve for 10 s and to run straight for 10 s, or the other way round, 24 rides: 0.57 m a second across the wave when asked, 0.23 when not; 24 stay up. So he can begin it and end it, and some sway of his own is left. He leans 13 degrees for it (95 of 100 moments), the thumb never comes near its end. Weight held still at half back: 10 of 12 stay up for 20 s; in the middle 9; a quarter forward 7. **Keep the weight back.**
+
+**A thumb that wanders** is what costs him, not a late one. Mean time up of 20 s, 0.2 s late, holding a line; "small" is about 8 % of the way of the pad, reckoned, not measured on people:
+
+| wander | behind the boat | Steamer, longboard |
+|---|---|---|
+| none | 20 | 13.8 |
+| small | 15.2 | 15.1 |
+| double | 7.8 | 13.9 |
+| four times | not run | 11.1 |
+
+Behind the boat only the sideways way of the thumb wandered here; fore and aft it costs next to nothing. At Steamer both did, on 8 waves the hand had not practised on. The likely reason: the strip that carries him is about 1.5 m wide. Not proven. Nothing in the balance or the physics was shown to be wrong, so nothing was changed, and the pad stays even at Expert.
+
+**Twice wrong on the way, so that nobody repeats it.** (1) "He has to be caught within 0.1 s": true of one hand that had been trained for something else; the calm hand further up on this page already held him. (2) "Nobody gets the carve at Expert": that hand was a poor rider, and the game got the blame. A hand that fails shows nothing about the game until a better one has been looked for. Three ways of counting turns were wrong too: one never saw the first turn and so saw none; one took wobble from a late hand for turns; one took a slow drift for turns. What held in the end: ask for it, then do not ask for it, and compare.
+## Long boards, a thumb out and in (for release 46 or after)
+
+Nine-foot gun, ten-foot gun and longboard stood with a still thumb and tipped over as soon as it went out and in. New numbers for `LONG` and `LONG_SMALL`, no new law: chosen by a search on two starts, marked for the time he stays up and for how far across he goes, so that a dull board does not win. Checked on other starts, on two wave sizes between, and with thumbs the search never saw. Helped, hull of `lead-hull51`, both sides, three boards and five sizes together, 120 rides a line, 20 s, how many fell:
+
+| thumb | before | now |
+| --- | --- | --- |
+| all of it out and in, 8 s | 112 | 13 |
+| half of it, 8 s | 98 | 3 |
+| all of it out and in, 5 s | 112 | 37 |
+| in first, then out | 119 | 9 |
+| half out and held | 0 | 0 |
+| still | 0 | 0 |
+
+He goes as far across as before or farther (big wave 1.5 m with all of the thumb, 1.1 m with half; before 1.5 and 0.9). Learn gains in the same way.
+
+What is left: all of the thumb held toward the boat brings him to the boat, after 8 to 15 s (before 5 to 7), as on every board. All of it held away and he runs out of push after about 14 s, except on the nine-foot gun, which still tips over at 13 s, as before. Quick turns of 5 s still end in a fall: 18 of 40 on the nine-foot gun, 11 on the ten-foot one, 8 on the longboard. No person has tried it.
+
+**Expert behind the boat since the frame (docs/audit/17.md).** A bench hand that keeps his place by the numbers of the pocket, 12 to 16 rides of 20 s, how many he stays on. Its strength is a share of those numbers, "late" the time between what it sees and its thumb.
+
+| late, strength | before | with the frame |
+|---|---|---|
+| 0, 1 | 16 of 16 | 16 of 16 |
+| .1 s, 1 | 16 of 16 | 4 of 16 |
+| .1 s, .7 and .5 | 12 of 12 each | 12 of 12 each |
+| .2 s, 1 | 0 of 16 | 0 of 16 |
+| .2 s, .7 / .5 | 0 / 1 of 12 | 0 / 4 of 12 |
+
+He answers the thumb sooner, so a hand set for the slower answer is too strong and swings him up. A gentler one holds him as before. .2 s late, like a person, nearly nobody stays on in either: that is as hard as it was. "Edge as the hill allows" plays no part behind the boat, where the water falls across him by 2 degrees.

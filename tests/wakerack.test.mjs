@@ -1,0 +1,3 @@
+// The boards behind the boat: what the rack says of those that do not hold there.
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { BEHIND, BOARDS, RACK } from '../src/play/rack.js';
+test('a tow board behind the boat says what it is made for, and the page tells the rack where he is', () => { for (const k in BEHIND) { assert.ok(RACK.includes(k)); assert.notEqual(BEHIND[k], BOARDS[k][1]); assert.ok(!/[—.]$|—/.test(BEHIND[k])); } assert.match(BEHIND.tow, /big, fast waves/); assert.match(readFileSync(new URL('../src/play/main.js', import.meta.url), 'utf8'), /rack\.show\(\{[^}]*boat: !!place\(\)\.wake/); });

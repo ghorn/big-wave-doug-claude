@@ -1,5 +1,7 @@
 # Rider C: a body with weight in it
 
+**Gone.** Rider C, `limbs.js`, `mind.js` and the link `body=C` are not in the game any more (since release 41). There is one surfer, the one of docs/RIDE.md. This page is kept for what was measured and for its sources; read it as the past.
+
 `src/ride/limbs.js` is his body, `src/ride/mind.js` what he does with it. Options, "Rider on a surfboard", chooses him; A, the usual rider, is the default and is not touched by any of this. Only surfing on a surfboard has a rider C: on foils, lying down and under the wing everybody is as before. Links: `play.html?body=C`.
 
 Marks: **[S]** read at the source. **[R]** remembered or from a second-hand summary, not checked at the source. **[A]** assumed. **[T]** tuned on this ride.

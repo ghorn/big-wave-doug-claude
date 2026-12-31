@@ -35,6 +35,24 @@ export class Judge {
   rest() { this.shut(); this.endSlow(); this.n = this.late = 0; this.sum = 0; } // the frames stop here
 }
 
+// ---- does the phone get warm? ----
+// No page is told how hot a phone is. But a warm one runs its processor slower, and then the same work takes longer: the script of a picture in a ride rises from minute to minute, mostly long before pictures come late. A graphics chip alone that slows down shows only when they do. One line for each minute since the page opened with at least ENOUGH pictures of a ride: ~ minute, pictures, script and gap in the mean, share late.
+const ENOUGH = 600, STEP = 0.1; // pictures, ms
+export class Warmth {
+  script; gap; minute; n; late;
+  constructor() { this.script = new Uint32Array(501); this.gap = new Uint32Array(1001); this.minute = 0; this.n = this.late = 0; }
+  // One picture of a ride. Answers with a line when a minute is over, else nothing
+  add(script, gap, late, at) { const m = Math.floor(at / 60000); let said = ''; if (m !== this.minute) { said = this.line(); this.script.fill(0); this.gap.fill(0); this.n = this.late = 0; this.minute = m; } this.script[Math.min(500, r(script / STEP))]++; this.gap[Math.min(1000, r(gap / STEP))]++; this.n++; if (late) this.late++; return said; }
+  line() { return this.n < ENOUGH ? '' : `~ ${this.minute + 1} ${this.n} ${this.mid(this.script)} ${this.mid(this.gap)} ${r(100 * this.late / this.n)}`; }
+  mid(H) { const a = 0.1 * this.n, b = 0.9 * this.n; let n = 0, sum = 0; for (let i = 0; i < H.length && n < b; i++) { const q = n + H[i]; sum += i * Math.max(0, Math.min(b, q) - Math.max(a, n)); n = q; } return (sum / (b - a) * STEP).toFixed(1); } // the mean of all but the tenth at each end: some browsers tell the time in whole ms only, and then the one in the middle would jump from 4 to 5
+}
+// The lines of one visit as a table, and in one sentence. Fewer than four minutes say nothing about heat.
+export function warmth(lines, short) {
+  const M = lines.filter(l => l[0] === '~').map(l => l.slice(2).split(' ').map(Number)); if (!M.length) return []; const mean = (q, k) => q.reduce((a, b) => a + b[k], 0) / q.length, a = M.slice(0, 2), b = M.slice(-2), s = mean(b, 2) / Math.max(0.1, mean(a, 2)) - 1;
+  const says = M.length < 4 ? 'Warmth: too few minutes of riding to tell.' : `Warmth: script of a picture ${mean(a, 2).toFixed(1)} ms in minutes ${a[0][0]} and ${a[1][0]}, ${mean(b, 2).toFixed(1)} ms in minutes ${b[0][0]} and ${b[1][0]} (${s < 0 ? '' : '+'}${r(100 * s)} %), late ${r(mean(a, 4))} % and ${r(mean(b, 4))} %. Only the same place and the same kind of ride can be compared.`;
+  return short ? M.length < 4 ? [] : [says] : [says, 'minute  pictures  script ms  picture ms  late %', ...M.map(([m, n, c, g, l]) => String(m).padStart(6) + String(n).padStart(10) + c.toFixed(1).padStart(11) + g.toFixed(1).padStart(12) + String(l).padStart(8))];
+}
+
 // ---- what is written ----
 // One line for an entry. e.why is put together from what was counted, the surest first; what cannot be known is said as such.
 export function why(e) {
@@ -72,7 +90,7 @@ export function count(visits) { const c = { hitches: 0, slow: 0, slowS: 0, rides
 export const plain = c => !c.hitches && !c.slow ? 'No hitches so far' : [c.hitches ? `${c.hitches} hitch${c.hitches > 1 ? 'es' : ''}` : '', c.slow ? `${c.slow} slow stretch${c.slow > 1 ? 'es' : ''}, ${r(c.slowS)} s in all` : ''].filter(Boolean).join(' and ') + (c.rides ? ` in ${c.rides} ride${c.rides > 1 ? 's' : ''}` : '') + (c.worst ? `. The worst took ${c.worst.ms} ms, ${{ ride: 'during a ride', ready: 'before the start', over: 'after a fall', card: 'on the card after a ride', title: 'on the title', setup: 'in the menu', film: 'in the replay' }[c.worst.state] || 'at "' + c.worst.state + '"'}` : '');
 // The newest visit in full, the older ones by their five worst.
 export function text(visits, full) {
-  const out = [`Big Wave Doug speed report. ${plain(count(visits))}.${full ? ' The storage of this device is full: nothing newer could be written.' : ''}`]; visits.forEach((v, i) => { out.push(''); if (i === visits.length - 1) { out.push(...v.lines); return; } const heads = v.lines.filter(l => l[0] === '#'), sums = v.lines.filter(l => l[0] === '='), rest = v.lines.filter(l => !/^[#=@]/.test(l)), much = l => { const d = DRAG.exec(l); return d ? +d[3] * 100 : +HIT.exec(l)?.[3] || 0; }, keep = new Set([...rest].sort((a, b) => much(b) - much(a)).slice(0, 5)); out.push(...heads, ...rest.filter(l => keep.has(l))); if (rest.length > keep.size) out.push(`and ${rest.length - keep.size} smaller ones`); if (sums.length) out.push(sums.at(-1)); }); return out.join('\n');
+  const out = [`Big Wave Doug speed report. ${plain(count(visits))}.${full ? ' The storage of this device is full: nothing newer could be written.' : ''}`]; visits.forEach((v, i) => { out.push(''); if (i === visits.length - 1) { out.push(...v.lines.filter(l => l[0] !== '~'), ...warmth(v.lines)); return; } const heads = v.lines.filter(l => l[0] === '#'), sums = v.lines.filter(l => l[0] === '='), rest = v.lines.filter(l => !/^[#=@~]/.test(l)), much = l => { const d = DRAG.exec(l); return d ? +d[3] * 100 : +HIT.exec(l)?.[3] || 0; }, keep = new Set([...rest].sort((a, b) => much(b) - much(a)).slice(0, 5)); out.push(...heads, ...rest.filter(l => keep.has(l))); if (rest.length > keep.size) out.push(`and ${rest.length - keep.size} smaller ones`); if (sums.length) out.push(sums.at(-1)); out.push(...warmth(v.lines, true)); }); return out.join('\n');
 }
 
 // ---- on the page ----
@@ -83,7 +101,7 @@ const wanted = () => new URLSearchParams(location.search).get('watch') !== '0';
 export function createWatch({ page = 'game', gl, state = () => String(), about = () => '', limit = () => 60, names = () => '', store, rides = s => s === 'ride' } = {}) {
   if (!wanted()) return NONE; try { store ||= localStorage; } catch { return NONE; }
   const now = () => performance.now(), P = new Float64Array(PARTS.length), P0 = new Float64Array(PARTS.length), stack = new Int8Array(32), G = [new Float64Array(N), new Float64Array(N)], links = [[], []], firsts = [[], []], files = [], wait = []; let depth = 0, mark = 0, inside = false, g = 0, before = -1, last = 0, lastTick = 0, began = 0, ended = 0, script = 0, free = 0, quiet = 0, usual = 0, now0 = '', change = '', changed = -1e9, play0 = -1, playWhat = '', wrote = false, written = 0, said = '', rideCount = 0, told = 0, headed = false, version = '', awaiting = false, over = false;
-  const pieces = new Pieces(store), visit = Date.now().toString(36), born = now(), judge = new Judge(e => wait.push(e), limit);
+  const pieces = new Pieces(store), visit = Date.now().toString(36), born = now(), judge = new Judge(e => wait.push(e), limit), warm = new Warmth(), minutes = [];
 
   // Each part is charged only for its own time. Nothing is made here, not even an array.
   const charge = () => { const n = now(); P[stack[depth]] += n - mark; mark = n; };
@@ -112,16 +130,16 @@ export function createWatch({ page = 'game', gl, state = () => String(), about =
     tick(t) { judge.tick(t - lastTick, over); lastTick = t; },
     begin(t) {
       const s = state(); last = now(); if (s !== now0) { armed = last + ALERT; const was = now0; now0 = s; change = `${was || 'start'} > ${s}`; changed = last; if (rides(s)) rideCount += was === 'film' ? 0 : 1; if (was === 'title' || was === 'setup') { play0 = last; playWhat = 'Play'; } else if (s === 'over') { play0 = last; playWhat = 'the fall'; } else if (rides(s) && !(playWhat === 'Play' && last - play0 < 10000)) { play0 = last; playWhat = 'the start'; } }
-      if (opening?.open) { rest(); return; } if (before >= 0 && last > quiet) { const late = t - began > LATE * judge.target; judge.gap(late ? Math.max(t - began, last - before) : t - began, last - born, facts); if (late) armed = last + ALERT; } swap(); began = t; before = last; over = false; P.fill(0); depth = 0; stack[0] = 0; mark = last; inside = true; free = 0;
+      if (opening?.open) { rest(); return; } if (before >= 0 && last > quiet) { const late = t - began > LATE * judge.target; judge.gap(late ? Math.max(t - began, last - before) : t - began, last - born, facts); if (late) armed = last + ALERT; if (rides(s)) { const m = warm.add(script, late ? Math.max(t - began, last - before) : t - began, late, last - born); if (m) minutes.push(m); } } swap(); began = t; before = last; over = false; P.fill(0); depth = 0; stack[0] = 0; mark = last; inside = true; free = 0;
     },
-    end() { if (!inside) return; charge(); inside = false; depth = 0; ended = mark; script = ended - last; if (wait.length && !rides(now0) && last - written > GATHER) { written = last; setTimeout(flush, 0, false); } timed = awaiting || mark < armed; if (!awaiting && timed) wind(); }, // the script time and the parts stay until the next begin(), which shows how late it was
+    end() { if (!inside) return; charge(); inside = false; depth = 0; ended = mark; script = ended - last; if ((wait.length || minutes.length) && !rides(now0) && last - written > GATHER) { written = last; setTimeout(flush, 0, false); } timed = awaiting || mark < armed; if (!awaiting && timed) wind(); }, // the script time and the parts stay until the next begin(), which shows how late it was
     rest() { rest(); if (wait.length && !inside) flush(); },
     mark(what) { change = what; changed = now(); },
     flush: () => flush(), panel: null };
 
   const tally = () => `= ${r(judge.time / 1000)} s measured, ${judge.frames} frames, ${judge.lates} late, ${rideCount} ride${rideCount === 1 ? '' : 's'}, display ${r(1000 / judge.beat)} Hz`;
   function flush(end) {
-    const lines = [], at = about(), t = now(); if (!headed) { headed = true; lines.push(`# ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC, ${page}, ${window.RELEASE || ''} ${version || 'version not known'}, ${device()}, ${innerWidth}x${innerHeight} of ${globalThis.screen?.width}x${globalThis.screen?.height} at ${devicePixelRatio}`, ...stalls()); } if (at !== said) { said = at; lines.push('@ ' + at); }
+    const lines = minutes.splice(0), at = about(), t = now(); if (!headed) { headed = true; lines.unshift(`# ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC, ${page}, ${window.RELEASE || ''} ${version || 'version not known'}, ${device()}, ${innerWidth}x${innerHeight} of ${globalThis.screen?.width}x${globalThis.screen?.height} at ${devicePixelRatio}`, ...stalls()); } if (at !== said) { said = at; lines.push('@ ' + at); }
     for (const e of wait.splice(0)) { for (const o of [e, ...e.also || []]) { if (!o.link0) continue; o.link = [...new Set(o.link0.map(name))]; o.first = [...new Set(o.first0.filter(p => !o.link0.includes(p)).map(name))]; o.files = files.filter(f => f.responseEnd >= o.from && f.startTime <= o.to && f.responseEnd <= o.to + 5).map(f => f.name.split(/[?#]/)[0].split('/').pop()).slice(-4); } lines.push(line(e)); }
     if (judge.time - told > NOTE || end && judge.time > told + 1000) { told = judge.time; lines.push(tally()); } if (lines.length) { pieces.add(visit, lines); wrote = true; } written = t; }
   const name = p => { try { const n = names(p); if (n) return n; if (!gl.isProgram(p)) return 'one used once and thrown away'; const u = [], all = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < all && u.length < 5; i++) u.push(gl.getActiveUniform(p, i).name); return `one with ${u.join(' ')}`; } catch { return 'one without a name'; } }; // a program nobody keeps by name: what it is given tells which

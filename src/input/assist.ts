@@ -14,6 +14,8 @@ export const PRESETS: Record<string, Preset> = {
 // What the ride really gets of a preset, as Controls.dials() has it: on a foil its own numbers, and the wing's trim from T
 export const helpOf = (id: string | undefined, foil: boolean): Partial<Preset> & { S: number } => { const o: Preset | undefined = PRESETS[id!]; return o ? { ...o, ...(foil && o.foil), S: o.T } : { S: 0.6 }; };
 export const OFFERED = ['ride', 'expert']; // the two a player can choose (user, 30 Dec: "only two actual modes"). Learn is what everybody has until he stands on the wave (src/play/game.js, SAME); Raw is only for rides of older releases
+// A surfboard on a wave has one level, Expert, and nothing to choose (user, 31 Dec: develop only that one until it is right). Until he stands everybody has full help there, and it is gone .55 s later (src/play/game.js, SAME). own: who rides lying down with help of their own. Foils, the wing, the boat's wake and open water keep the two
+export const oneLevel = (kind: string, wave: boolean, own = false) => kind === 'surf' && wave && !own;
 export const presetsFor = (kind: string) => OFFERED.map(id => ({ id, ...PRESETS[id], ...(kind === 'surf' ? {} : PRESETS[id].foil) })); // as they are on a board
 export const DIALS: Dial[] = ['G', 'B', 'H', 'S'];
 export const gainOf = (G: number): number => 0.4 + 1.6 * G; // the reflex gain of the balance law: Learn 2, Ride 1.4, Raw 0.6, Expert 0.4. Above 1 he stands by himself

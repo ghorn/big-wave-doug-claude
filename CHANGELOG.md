@@ -2,6 +2,179 @@
 
 Written by tools/pages.mjs from src/news.js.
 
+## Release 48.1, 2026-12-31 15:28 UTC
+
+- Paddling in, slow boards: he no longer leans for a turn tighter than about one and a half board lengths, which a slow board cannot hold. At Rincon a full thumb threw him in about two rides of three; now he stays up and comes further round. The turn begins more gently. It belongs to the switch Edge as the hill allows in Settings, Controls
+- Starts at Rincon and Sunset chosen anew. At Sunset, a board or size without a good start from the paddle says so
+- Curve: on a faster wave a full thumb is a wider circle, 18 m at Steamer Lane, 46 at Nazaré; Settings shows it. At the giants he stays up about twice as long. At the smaller breaks a held thumb turns him a little less
+- Controls view: the edge he has now stands .02 s behind the water instead of .1, so it is quicker and a little rougher in chop
+- The view before Go is the first picture of the ride: nothing jumps. Under a landing lip the camera no longer sits in the water
+- Falls and bails begin where his feet really stood
+- Doug’s Ditch: the wave runs along slower at first, so with a small thumb you can hold a line on it
+- Boats and the rest: watch your outing again, back and forth, slowly, from every view. Sails flap when you let the sheet go
+- Doug really fingers his ukulele
+
+## Release 48, 2026-12-31 13:28 UTC
+
+- Steering, all six controls: edge, aim and balance are now worked out on the face of the wave instead of from upright. He answers sooner and stays up longer, most of all with a held thumb and in top turns
+- Edge as the hill allows, on by default: on a steep face he gives less edge than you ask, so the turn is gentler and he stays on his feet. The 3D view shows asked and given side by side. Settings, Controls turns it off
+- On the pad, while the controls view is open: a light blue tick for the edge he is going for right now
+- Let go of the rope early and the help ends there too, so an early start on a big wave is harder than before
+- Behind the boat he answers sooner too: on its big wave at Expert, use a lighter thumb
+- Jet ski: gas and steering under the left thumb, lean under the right one, on square pads. Keys: W gas, A and D steer, arrows lean. Pause changes it back
+- Doug’s Ditch: sun and sky move on the water, a puff of steam for every beat, and you hear the steam engine that pulls the wave
+- At the end of a ride he keeps your steering with the thumb let go. Before, the old one took over in the middle of his last turn and tipped him in
+- Boats and the rest: a wave that only holds him under no longer counts as run aground
+- Doug and Laird: their own boards on the foil and wing cards
+
+## Release 47.5, 2026-12-31 12:49 UTC
+
+- Sit down: when the ride runs out, slow on the shoulder or over the back of the wave, a button sits him on his board. He does it with his own strength, so after a hard kick out he may still tip in
+- Falls: he reaches out, covers his head and tucks up, as far as he has time for it
+- Wing on a phone on its side: Flag wing, Grab wing and the like are a round button on the edge of the right circle, no longer under the map
+
+## Release 47.4, 2026-12-31 12:39 UTC
+
+- Boats: Run in on a wave. At Steamer Lane, Rincon and Sunset one tap on the Pause page puts you in front of a breaking wave with the wind from the sea
+- Run everything also times the riders, today’s and the new ones
+- Physics: a capsized boat’s mast meets the bottom. Before, it went through the sand
+- Boats, kayak, e-foil and jet ski: the orange outline shows them too when white water covers them
+- Line: the 3D view shows its own fan at the rail, what it goes for and how much of it the water lets through
+- Wing: he changes sides more calmly
+- Doug’s Ditch: the surf foil starts with the view from the front, so you see the wave break
+- On a phone on its side the first tips no longer lie over the boat, and Ready no longer over 100%
+
+## Release 47.3, 2026-12-31 12:14 UTC
+
+- Boats, kayak, e-foil and jet ski: after a fall the page with the reason and Again comes up as it should. It was stuck since 46.2
+
+## Release 47.2, 2026-12-31 12:01 UTC
+
+- Surfboards on waves are Expert only now. He is helped until he stands, then it is you. Helped is gone from the settings. Let go of the rope early and some help stays on for a few seconds: that goes next
+- Doug’s Ditch, an early look: a canal in the desert, a train, and perfectly smooth waves in the size you choose
+- The 3D view and a new plot: the real slope of the water beside the one he feels, and how far he aims ahead
+- Rincon: choose to paddle in and you start at the top of the Cove, with more wall ahead
+- The 3D view: the names stay out of the plots
+- With the plots open the view keeps him out from behind them
+- Mavericks: no more hole in the falling lip
+- The boats have the same Pause page as the surfers. Quit goes to the title. At a break you choose there whether the wind comes from the land, the side or the sea
+- Physics: the surf kayak comes back up at once when a wave buries her
+- Physics: the boats’ boards let go of the water only at steep angles or in the foam. In 47.1 they let go too early
+- Wing: no arm through the head when he changes sides, and his head turns calmly
+- Kayak, e-foil, jet ski and the foil boards in each surfer’s own colours
+- The loading bar no longer stands still in the middle
+
+## Release 47.1, 2026-12-31 11:16 UTC
+
+- The 3D view: the line "goes for" was wrong, it moved with the slope of the wave. Now it is what you ask for, slowed by his body, and the gap is filled in. The scale stands still, and "water now" is back
+- The 3D view: more marks gone that the steering you chose does not use
+- Views: on the long way out the eye rises over a swell instead of jumping past it. The wide view keeps the water in front of him in the picture
+- The surf kayak has the surfer's views at a break: Front, Wide, Over the shoulder, Close
+- Nazaré: the spray over the broken wave drifts in torn banks instead of standing in stripes
+- The boats show the wind, the map and the instruments, like the ride
+- Rincon and The Wedge: no more bursts of air that belong to Pipeline
+- Behind the boat with help: the long boards stay up through a slow turn out and in
+- Physics: thrown off the foiling dinghy he works his way aft along her side, 5 to 10 seconds when she comes up by herself, longer when he has to right her
+- Physics: the catamaran's boards draw air when they pull hard at speed, so no more 41 knots off a breaker. The foiling dinghy no longer goes wild with her mast in white water
+- No more stutter a moment after a fall
+- The jet ski driver stands up in the air to land, and gets out through the waves far more often
+
+## Release 47, 2026-12-31 10:35 UTC
+
+- Physics: new board physics, checked against towing tank tests. The rails bite and the board turns sooner for the same thumb, the tail holds, the deck stays dry at speed. Try it at Expert
+- Physics: steered at Expert, rides from the usual starts last longer at seven of eight breaks, most at Jaws and Nazaré
+- Steamer Lane: paddled starts found anew for the new board physics
+- The loading screen on a phone held sideways: along the foot of the picture, with new lettering
+- The sailing boats in the colours of eight riders, each with a number and a name
+- Jaws and Waimea: the old foam on the face is lace again, not wire
+- No more grey pane under the lip where your track runs over it
+- Physics: a dinghy, skiff or catamaran on its side stays there until somebody rights it. Thrown off the foiling dinghy, you always get back aboard
+- On the sailing boats hands haul the rope and the cleat shuts on it
+- Speed tests: "Run everything" measures all of it in one go, always at the same graphics settings, and leaves yours as they are
+
+## Release 46.2, 2026-12-31 09:47 UTC
+
+- After a ride: how many rides, how they ended and how many bones broke, instead of metres, seconds and g. No more numbers on the spot cards
+- Controls: the e-foil has an upright throttle instead of a round pad. Slide up for power, let go and it falls back to zero
+- Controls, as a trial: on the sailing boats the tiller stays at the angle where you let go of it. At Pause you can have him hold the course instead
+- Physics: hauling a sheet in and letting it out take as long as they take with that rope, those blocks and one man's arms; each boat has its own
+- The surf kayak starts at the peak of a good wave, like the surfers
+- Boats, jet ski, e-foil and kayak: View, Pause and slow motion are the same buttons and lists as on a surfboard
+- The racing skiff in the rider's own colours: Doug and Thomas first
+- Controls: the gybe on the wing flows. He lets it out, passes it over and draws it in as the wind asks, not by a count
+- Laird has put the frying pan away
+- No more hitch the first time a lip tears in a ride, at Pipeline and Waimea above all
+- Waimea: small waves break now
+- Sunset: paddled in at five more sizes
+- Nazaré: the rope is let go lower on the face
+
+## Release 46.1, 2026-12-31 09:05 UTC
+
+- The icon on the home screen shows the whole seal, nothing cut off. A phone keeps the icon it was given: remove it and add it again from Safari
+
+## Release 46, 2026-12-31 08:45 UTC
+
+- On a phone the thumb circle is clear in the middle: a thin line, the wave behind it
+- After a fall the >> button is in the lower corner, out of the picture
+- The button Same wave with another steering is gone from the page after a ride
+- Jet ski: full gas stays full while the thumb slides sideways to lean. And at Pause you choose which thumb steers and which has the gas
+- A new view of the controls, 3D only: everything in the scene, no plots
+- A small button with three coloured lines beside the speed opens the key of the scene: tap a line to hide or show that one thing. The sea runs at a tenth while it is open
+- The plots on a phone stand right under the speed, with the same left edge
+- The sound goes out quietly when you switch to another app and comes back by itself. That should end the beep; please listen on the iPhone
+- The same place on the pad now always asks for the same. Before, a thumb that had slid out past the circle and came back got less than one that pressed there
+- Paddling in: the line that says which way to push comes as he gets up, not a second later. At Expert once at each place
+- The wing on a screen held upright: one plot between his hands, the others at a tap on it. Rider and wing are free
+- On the wing he changes feet and passes the wing over when the moment is right, not after a count
+- Doug's shirt has no black hole under the arm any more
+- Experimental: the foiling dinghy stays up on the open sea now, though not among breaking waves. All sailing boats turn less wildly at speed
+- Sailing boats: thumb down hauls the sheet in, up lets it run, further is faster. Let go and it stays cleated. A mark beside the pad shows where it stands
+- Going into the tube the view no longer hitches
+- Boats and jet ski: the first touch no longer freezes the picture
+- The wing in a light wind: he stays up as long as you keep pumping it
+
+## Release 45, 2026-12-31 07:35 UTC
+
+- Edge as the hill allows: the board follows the hill calmly now, no longer every ripple. Once you have switched it, it stays as you set it
+- Steamer Lane, paddling in, to choose beside the rope: new places at the peak, he stands up early and high. Turn along the wave at once here too
+- Sunset, paddling in, to choose beside the rope: from the peak now. If he first goes straight down, the lip is there before he is round
+- Nazaré, Mavericks and Jaws, on the rope: he picks waves and places where you can stand without help. At Nazaré he stays up longer more often, though about a third still fall in the drop
+- The live view shows what the controller goes for: a new light blue line in the plots and in the scene, between what you ask and what he does
+- On an iPad held upright the plots lie below him, no longer over him
+- On the rope the view goes beside the jet ski, on every screen: no ski or driver over the surfer any more, and he is larger
+- Changing hands on the wing, his arm goes under his chin instead of through his face
+- The speed report in Settings: a new table shows whether it slows down as the device gets warm, after four minutes at one place
+- Behind the boat at Helped: the place he makes for follows your thumb smoothly and is drawn on the water
+- Experimental: the sailing boats hold their course when you only pull the sheet, and every one has an arrow for the wind; the foiling one still falls over a lot on the open sea. A capsized catamaran can be righted by her crew. The kayaker braces when he tips. The e-foil lets its motor run down softly. Arrows for motor, jet and paddle
+
+## Release 44, 2026-12-31 06:15 UTC
+
+- Full thumb no longer throws him at once: at Expert, Bite, Line and Press now ask for at most as much edge as the water can hold, spread evenly over the pad. Nearly full turns a little less than before
+- To try, at Expert: Edge as the hill allows. Down a steep face he lays the board over with the hill, not ahead of it. Far fewer falls from high on the face, but turns down start a little later. It is off: switch it on in the Steering list during a ride, or in Settings
+- At Expert the help from lying down is over the moment he stands. Before, it ended with a jerk in his first step. A full thumb right away throws him a little more often
+- Both are drawn in 3D: how much each rail grips, and where the hill pulls the board. The names around him are down to about four at a time
+- Wing: when it pulls too hard he lets it out, as far as it pulls. He falls less in strong wind and is a little slower
+- Wing and surf foil: the plots are at the top left, below the speed
+- The jet ski turns away before it opens the throttle
+- In the tube, seen from in front: you see more of him, and the view no longer jumps
+- Jaws: he lets go of the rope closer to the breaking part
+- Experimental: a foiling dinghy, a two-person racing skiff and a racing catamaran, with arrows for what sail and foils do (pause, then Controls at work)
+- Rincon: the pelicans no longer fly between you and the camera
+
+## Release 43, 2026-12-31 04:30 UTC
+
+- Every break starts where surfers really take off, at the peak, on the rope for now. Expect it to be harder at Mavericks, Nazaré and the Wedge, and more tubes at Pipeline
+- Steamer Lane, Rincon and Sunset start on the rope too for now. Paddle in is still there to choose: at Steamer he paddles in from the peak, elsewhere he gets a push for now
+- The controls at work, in 3D: everything he does by himself is marked while it acts, as strong as it acts. Both rails show how well they grip
+- Behind the boat: with Lean or Line chosen he now steers by Bite, as the button says
+- The wing gains height into the wind
+- Wing at Expert: your thumb is how far he leans. Let go and he comes upright
+- Experimental: try an e-foil, a jet ski, a surf kayak and a sailing dinghy. At the foot of Board
+- If he rides out over the back because you held on, the card says so
+- The view looks further ahead on the giants
+- While paused the water stands still and saves battery
+- Eleanor has rosy cheeks instead of rings under her eyes
+
 ## Release 42.1, 2026-12-31 03:50 UTC
 
 - The views, slow motion and ways to steer are lists in one column that stay where they are. While one is open, time runs at a tenth. Tap to choose; steer, tap the button again or touch the water, and the list folds away and you ride on with your choice

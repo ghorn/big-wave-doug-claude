@@ -15,7 +15,7 @@ const GRADE = { low: { fine: 1, drops: 5, waves: 1 }, medium: { fine: 2, drops: 
 const PART = 8, PARTS = (ROWS - 1) / PART; // the mesh is drawn in parts of so many rows, and only those that are broken and in view
 const SIDE = 96, TILE = 5; // the block of churn: texels, metres
 // How large the block is laid three times, and how each moves in the frame of the wave, m/s: the heaps slide down the front, the lumps on them fall faster and stay behind, the grain is stirred by both.
-export const LAY = [[TILE, 0.7, -1.5, 0.25], [TILE / 2.6, -0.9, -2.3, -0.4], [TILE / 7.7, 0.4, -3.1, 0.5]];
+export const LAY = [[TILE, 0.7, -1.5, 0.25], [TILE / 2.6, -0.9, -2.3, -0.4], [TILE / 7.7, 0.4, -3.1, 0.5], [2.8 * TILE, 0.5, -0.9, 0.2]];
 // One slice of the block, which joins at all its sides: r = height, gba = its slopes. By formula: heaps that have been pulled about, with creases between them.
 const SLICE_FS = `#version 300 es
 precision highp float;precision highp int;in vec2 vP;out vec4 o;uniform float uZ;
@@ -35,36 +35,38 @@ export const BASE_FS = ownRows(S.WATER_ROWS).replace(/invariant gl_Position;[^\n
  bool spills=uB2.z>0.;if(spills)joint=0.;float m=body*(spills?1.:c<=TIP?ss(.25,1.1,post):ss(.0,.2,post))*(1.-ss(.86,1.,abs(k)));if(c<0.||!spills&&post<=0.)m=0.;
  o0=vec4(pos,m);o1=vec4(N,spills?1.:post);o2=vec4(joint,p.p.y/max(topY,.3),dx/L,j.life);return;`);
 // h: height and slopes of the churn at a place, in the frame of the wave. The second and third lie turned about, so that the copies do not line up.
-export const TWO = `uniform mediump sampler3D uChurn;uniform vec4 uSkin;uniform vec3 uLay[3];const vec3 PER=vec3(${LAY.map(l => f(1 / l[0])).join()});
+export const TWO = `uniform mediump sampler3D uChurn;uniform vec4 uSkin;uniform vec3 uLay[4];uniform float uHeap;const vec3 PER=vec3(${LAY.slice(0, 3).map(l => f(1 / l[0])).join()});
 float ss(float a,float b,float x){return smoothstep(a,b,x);}
+// What a lip that lands throws up: a heap in lumps of several metres, highest soon after the landing, then it sinks into the roller. x: its height in metres, yzw: its slope.
+vec4 heap(vec3 Q,float post){float k=uHeap*ss(.0,.5,post)*mix(1.,.25,ss(1.,3.4,post));vec4 c=k>0.?textureLod(uChurn,Q*${f(1 / LAY[3][0])}+uLay[3],1.5)-.5:vec4(0);return vec4(k*max(.35+2.1*c.r,0.),k*2.1*${f(1.2 / 0.16 / LAY[3][0])}*c.gba);}
 `;
 // The sky as it is, clouds and sunset with it, from the side the water looks to: read once a corner, never for a pixel.
 export const DOME = `uniform highp sampler2D uEnv;vec3 dome(vec3 n){vec3 s=normalize(n+vec3(0,.9,0));return textureLod(uEnv,vec2(atan(s.z,s.x)*.15915494+.5,asin(clamp(s.y,-1.,1.))*.31830989+.5),6.5).rgb;}
 `;
 export const WHITE_VS = shadedVS(`#version 300 es
 precision highp float;precision highp int;in vec2 aG;uniform highp sampler2D uB0,uB1,uB2;uniform mat4 uVP;uniform float uLine;uniform vec4 uKeep;uniform vec3 uLane;
-${TWO}out vec3 vPos;out vec3 vN;out highp vec3 vQ;out vec4 vX;out vec4 vA;out vec3 vS;
+${TWO}out vec3 vPos;out vec3 vN;out highp vec3 vQ;out vec4 vX;out vec4 vA;out vec3 vS;out vec3 vH;
 ${DOME}vec4 at(highp sampler2D s,ivec2 q,vec2 w){return mix(mix(texelFetch(s,q,0),texelFetch(s,q+ivec2(1,0),0),w.x),mix(texelFetch(s,q+ivec2(0,1),0),texelFetch(s,q+ivec2(1),0),w.x),w.y);}
 void main(){vec2 g=min(floor(aG),vec2(${K - 2},${ROWS - 2})),w=aG-g;ivec2 q=ivec2(g)+ivec2(0,int(uLine));vec4 b0=at(uB0,q,w),b1=at(uB1,q,w),b2=at(uB2,q,w);float m=b0.w,post=b1.w;vec3 N=normalize(b1.xyz);
  vQ=vec3(b0.x-uSkin.z,b0.y,b0.z);float lod=log2(max(uSkin.y*${f(SIDE / TILE)}*uSkin.w,1.))+.6;
  vA=textureLod(uChurn,vQ*PER.x+uLay[0],lod)-.5;float h=vA.r+.60*(textureLod(uChurn,(vQ*PER.y+uLay[1]).zxy,lod+1.).r-.5);
  float e=m*1.25+.75*h-.40,crest=exp(-pow(b2.z/.22,2.))*ss(.3,.9,b2.y);
- float up=uSkin.x*mix(1.,1.35,crest)*max(.06,.42+2.1*h)*ss(-.05,.85,e)*(1.-uKeep.w*(1.-ss(1.3,3.,distance(b0.xyz,uKeep.xyz+uLane*clamp(dot(b0.xyz-uKeep.xyz,uLane)/max(dot(uLane,uLane),1e-4),0.,1.)))))-.30*clamp(.04-e,0.,.6);
+ vec4 H=heap(vQ,post);vH=H.yzw;float up=(uSkin.x*mix(1.,1.35,crest)*max(.06,.42+2.1*h)+H.x)*ss(-.05,.85,e)*(1.-uKeep.w*(1.-ss(1.3,3.,distance(b0.xyz,uKeep.xyz+uLane*clamp(dot(b0.xyz-uKeep.xyz,uLane)/max(dot(uLane,uLane),1e-4),0.,1.)))))-.30*clamp(.04-e,0.,.6);
  vec3 D=normalize(mix(N,vec3(.50,.86,0.),.75*b2.x)+vec3(.20,.25,0.)*crest);
- vPos=b0.xyz+D*up;vN=normalize(mix(N,vec3(.45,.89,0.),.5*b2.x));vX=vec4(b2.x,b2.y,h,e);vS=dome(vN);
+ vPos=b0.xyz+D*up;vN=normalize(mix(N,vec3(.45,.89,0.),.5*b2.x));vX=vec4(b2.x,b2.y,uHeap>0.?H.x/uHeap-.35:0.,e);vS=dome(vN);
  gl_Position=e<-.45||post<=0.?vec4(2.,2.,2.,1.):uVP*vec4(vPos,1);}
 `, 'vPos.xz');
 export const WHITE_FS = shadedFS(`#version 300 es
-precision highp float;in vec3 vPos,vN;in highp vec3 vQ;in vec4 vX;in vec4 vA;in vec3 vS;out vec4 o;
+precision highp float;in vec3 vPos,vN;in highp vec3 vQ;in vec4 vX;in vec4 vA;in vec3 vS;in vec3 vH;out vec4 o;
 uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uScat;uniform float uExp;
 ${TWO}${S.TONE}${SKY_BASE}${HAZE}
 void main(){
  vec3 p=vQ*vec3(1.,0.75,1.); // drawn out a little the way it falls
  vec4 a=vA,b=texture(uChurn,(vQ*PER.y+uLay[1]).zxy)-.5;vec3 G=a.gba+1.2*b.bar;
  vec4 d=texture(uChurn,(p*PER.z+uLay[2]+.06*G).yzx)-.5,e=texture(uChurn,(4.*p*PER.z+4.*uLay[2]+.10*d.gba).xzy)-.5;float h=a.r+.60*b.r,r=d.r+.40*b.r+0.8*e.r;G=(G+1.3*d.abg+1.7*e.gab)/.16;
- vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec3 N=normalize(vN);G-=N*dot(G,N);vec3 n=normalize(N-uSkin.x*1.3*G);
+ vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec3 N=normalize(vN);G=uSkin.x*1.3*G+vH;G-=N*dot(G,N);vec3 n=normalize(N-G);
  float w=r+.5*h+.5*(vX.w-.45),air=ss(-0.46,0.02,w),deep=0.5*ss(-.26,-.55,w); // how much air is in it: white, then wet and grey, and only in the deepest holes the green of the water itself
- float open=clamp(.62+.95*h+.8*d.r+.7*e.r,.08,1.),S=open*mix(1.,.8,vX.x)*mix(.75,1.,ss(-.1,.6,vX.y));S*=.62+.38*n.y;S=max(S*(.6+.4*air),.12);float in_=S/(1.-.72*(1.-S));
+ float open=clamp(.62+.55*vX.z+.95*h+.8*d.r+.7*e.r,.08,1.),S=open*mix(1.,.8,vX.x)*mix(.75,1.,ss(-.1,.6,vX.y));S*=.62+.38*n.y;S=max(S*(.6+.4*air),.12);float in_=S/(1.-.72*(1.-S));
  float l=dot(n,uSun),sun=ss(-.45,1.,l)*(.45+.55*max(l,0.))*mix(.55,1.,open)*ss(-.45,.25,dot(N,uSun)+.5*h);
  float thin=(1.-air)*pow(max(dot(-V,uSun)*.5+.5,0.),3.); // light from behind comes through where it is thin
  vec3 wet=mix(mix(vec3(.50,.57,.61),uScat*1.2+vec3(.12,.16,.17),deep),vec3(.90,.915,.92),air);
@@ -83,7 +85,7 @@ void main(){uint i=uint(gl_VertexID/3),g=i/${THROW}u;int c=gl_VertexID%3;vec4 a=
  vec2 w=vec2(b.x<.60?mix(4.,uFly.z,b.y):mix(uFly.z,${K - 2}.,b.y*b.y),(float(g/uPer)+b.z)*${PART}.+d.x-.5);w=clamp(w+vec2(.5*(d2.x-.5),0.),vec2(0),vec2(${K - 2},${ROWS - 2}));ivec2 t=ivec2(w);w=fract(w);t.y+=int(uLine);
  vec4 b0=at(uB0,t,w),b1=at(uB1,t,w),b2=at(uB2,t,w);vec3 Q=vec3(b0.x-uSkin.z,b0.yz);float h=textureLod(uChurn,Q*PER.x+uLay[0],1.).r-.5+.60*(textureLod(uChurn,(Q*PER.y+uLay[1]).zxy,2.).r-.5);
  vec3 D=normalize(mix(normalize(b1.xyz),vec3(.45,.89,0.),.45+.5*b2.x)+.75*(b.wyx-.5)+.42*(d.yzw-.5)),v=(D*(.2+(1.1+3.*b.w*b.w)*(.25+.95*d2.y))+vec3(.4,.8,0.))*uFly.y;
- vec3 P=b0.xyz+D*uSkin.x*max(.06,.42+2.1*h)+v*age-vec3(0,4.905*age*age,0);vec3 V=v-vec3(0,9.81*age,0),E=uEye-P;float dist=length(E);
+ vec3 P=b0.xyz+D*(uSkin.x*max(.06,.42+2.1*h)+heap(Q,b1.w).x)+v*age-vec3(0,4.905*age*age,0);vec3 V=v-vec3(0,9.81*age,0),E=uEye-P;float dist=length(E);
  float size=mix(.006,.024,d2.z*d2.z*d2.z)*(1.-.4*age/life);size=clamp(size,dist*uFly.w,dist*uFly.w*3.4);vec3 Y=normalize(cross(E,V)+1e-5),X=normalize(V)*min(size*2.2,size+length(V)*.004);
  vPos=P+(c==0?-X-Y*size:c==1?-X+Y*size:X*1.6);vL=vec2(.72+.28*d2.w,d.x);vS=dome(D);
  gl_Position=dist<1.2||b0.w<.35||b1.w<=0.||h<-.12+.10*b.w?vec4(2.,2.,2.,1.):uVP*vec4(vPos,1);}
@@ -141,6 +143,8 @@ export class WhiteSkin {
     gl.disable(gl.SCISSOR_TEST);
   }
   // Where the three layers of churn lie on a wave now
+  // How high a landing lip throws the white water up, in metres; where the wave only crumbles, nothing is thrown.
+  get heap() { return this.spills ? 0 : 1.5 * Math.sqrt(this.e.field.L / 10); }
   lay(wv, t) { return LAY.flatMap(([size, ...v]) => v.map((v, k) => { const x = wv.i * [0.317, 0.713, 0.549][k] - v * (t - wv.T) / size; return x - Math.floor(x); })); }
   // With the solid things, before the water.
   draw(t, cam, vp) {
@@ -152,7 +156,7 @@ export class WhiteSkin {
       if (drops) gl.uniform1ui(u.uPer, throws); if (drops) gl.uniform4f(u.uFly, Math.sqrt(size), size ** 0.5, (this.spills ? SPILT : THROWN).findIndex(c => c[0] >= 60), 0.55 / (Math.abs(vp[5] || 1) * gl.drawingBufferHeight / 2)); // the last: half a pixel at one metre, or a far drop would flicker
       this.list.forEach((wv, i) => {
         const q = t - wv.T, lay = this.lay(wv, t);
-        gl.uniform1f(u.uLine, i * ROWS); gl.uniform4f(u.uSkin, this.out, this.step, e.field.crestAt(wv, 0, t), 1 / G.fine); gl.uniform3fv(u.uLay, lay); if (drops) gl.uniform1f(u.uClock, q);
+        gl.uniform1f(u.uLine, i * ROWS); gl.uniform4f(u.uSkin, this.out, this.step, e.field.crestAt(wv, 0, t), 1 / G.fine); gl.uniform3fv(u.uLay, lay); gl.uniform1f(u.uHeap, this.heap); if (drops) gl.uniform1f(u.uClock, q);
         for (const [n, a, b] of this.parts) if (n !== i) continue; else if (drops) gl.drawArrays(gl.TRIANGLES, a * throws * THROW * 3, (b - a) * throws * THROW * 3); else gl.drawElements(gl.TRIANGLES, (b - a) * PART * M.row, gl.UNSIGNED_INT, a * PART * M.row * 4);
       });
     }

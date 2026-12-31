@@ -16,6 +16,9 @@ Written by tools/pages.mjs from src/news.js.
 - On the wing he changes feet and passes the wing over when the moment is right, not after a count
 - Doug's shirt has no black hole under the arm any more
 - Experimental: the foiling dinghy stays up on the open sea now, though not among breaking waves. All sailing boats turn less wildly at speed
+- Sailing boats: thumb down hauls the sheet in, up lets it run, further is faster. Let go and it stays cleated. A mark beside the pad shows where it stands
+- Going into the tube the view no longer hitches
+- Boats and jet ski: the first touch no longer freezes the picture
 - The wing in a light wind: he stays up as long as you keep pumping it
 
 ## Release 45, 2026-12-31 07:35 UTC

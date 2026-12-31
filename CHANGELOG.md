@@ -2,7 +2,28 @@
 
 Written by tools/pages.mjs from src/news.js.
 
-## Release 47.2, 2026-12-31 12:20 UTC
+## Release 47.5, 2026-12-31 12:58 UTC
+
+- Sit down: when the ride runs out, slow on the shoulder or over the back of the wave, a button sits him on his board. He does it with his own strength, so after a hard kick out he may still tip in
+- Falls: he reaches out, covers his head and tucks up, as far as he has time for it
+- Wing on a phone on its side: Flag wing, Grab wing and the like are a round button on the edge of the right circle, no longer under the map
+
+## Release 47.4, 2026-12-31 12:39 UTC
+
+- Boats: Run in on a wave. At Steamer Lane, Rincon and Sunset one tap on the Pause page puts you in front of a breaking wave with the wind from the sea
+- Run everything also times the riders, today’s and the new ones
+- Physics: a capsized boat’s mast meets the bottom. Before, it went through the sand
+- Boats, kayak, e-foil and jet ski: the orange outline shows them too when white water covers them
+- Line: the 3D view shows its own fan at the rail, what it goes for and how much of it the water lets through
+- Wing: he changes sides more calmly
+- Doug’s Ditch: the surf foil starts with the view from the front, so you see the wave break
+- On a phone on its side the first tips no longer lie over the boat, and Ready no longer over 100%
+
+## Release 47.3, 2026-12-31 12:14 UTC
+
+- Boats, kayak, e-foil and jet ski: after a fall the page with the reason and Again comes up as it should. It was stuck since 46.2
+
+## Release 47.2, 2026-12-31 12:01 UTC
 
 - Surfboards on waves are Expert only now. He is helped until he stands, then it is you. Helped is gone from the settings. Let go of the rope early and some help stays on for a few seconds: that goes next
 - Doug’s Ditch, an early look: a canal in the desert, a train, and perfectly smooth waves in the size you choose

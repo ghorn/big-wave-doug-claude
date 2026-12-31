@@ -19,7 +19,7 @@ The ride is `src/ride/`, the controls are `src/input/`, the figure and what he l
 
 ## Which way along the wave
 
-The start card says it ("Slide your thumb left to ride along it"), and says so when the side is another than last time. During the ride the line comes with an arrow only when he heads the wrong way for more than 0.6 s and the thumb does not ask for the right one. It goes 0.2 s after the thumb obeys. Not at Expert, not with hints off.
+The start card says it ("Slide your thumb left to ride along it"), and says so when the side is another than last time. During the ride the line comes with an arrow only when he heads the wrong way for more than 0.6 s and the thumb does not ask for the right one. It goes 0.2 s after the thumb obeys. Not at Expert, not with hints off. A surfboard on a wave is always at Expert since there is one level: there the only line is "Push right a moment, along the wave", for who has not touched the pad 1 s after he stands, in three rides at most (who paddled in: once a place).
 
 ## What is said about a fall
 

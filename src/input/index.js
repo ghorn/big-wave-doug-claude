@@ -7,7 +7,7 @@
 // tack (wings only): +1 with the wind from the right, -1 from the left; tackOf(pose, heading) reads it off the pose. real: false for the stand-in's scales.
 // heading (radians, as in the pose) is needed by "look", which holds a compass direction. host may contain buttons: touches on them are left alone, as is anything marked data-no-ride.
 import { WISH, Press } from './deed.js'; import { Thumbs, listen, TRAVEL } from './touch.js'; import { Controls } from './controls.js'; import { boatLaw } from './asks.js'; import { SCHEMES, schemesFor } from './schemes.js'; import { PRESETS, DIALS } from './assist.js'; export { presetsFor, oneLevel } from './assist.js'; import { lines, padsFor } from './lessons.js'; import { neutral, clamp } from './intent.js'; export { tackOf } from './fit.js';
-export const KINDS = ['surf', 'surffoil', 'wing', 'lie'], PHASES = ['prone', 'kneel', 'stand', 'tow', 'swim', 'fallen'];
+export const KINDS = ['surf', 'surffoil', 'wing', 'lie'], PHASES = ['prone', 'kneel', 'stand', 'tow', 'swim', 'fallen', 'sit'];
 // lines: the three teaching lines for the first board of each scheme. linesFor() words them for a board, swapped hands and the two thumb directions (rise: thumb up flies higher, gas: thumb up is power).
 export const linesFor = (id, kind = SCHEMES[id].kinds[0], o = {}) => lines(id, kind, o);
 export const schemes = Object.keys(SCHEMES).map(id => ({ id, name: SCHEMES[id].name, idea: SCHEMES[id].idea, kinds: [...SCHEMES[id].kinds], thumbs: SCHEMES[id].thumbs, lines: linesFor(id) }));

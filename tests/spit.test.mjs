@@ -63,3 +63,6 @@ test('what the picture is told of a ball holds: under a lip by 0 to 1, a blast h
     assert.ok(Math.hypot((p.bx - p.lean * p.bz) / p.wide, p.by / p.high, p.bz / p.long) < 1, `the ball lies inside the shape it shows: ${say}`); } } }
   assert.ok(n > 200 && blasts > 100, `${n} balls, ${blasts} of blasts`);
 });
+test('a soft point does not blow: no blast at Steamer Lane or Rincon, whose lips fall in pieces', () => {
+  for (const k of ['steamer', 'rincon']) { const F = field(k); let n = 0, top = 0; for (let i = 1; i <= 12; i++) { const w = F.wave(i); if (w.limit <= 2) continue; const b = breath(F, w); for (let q = 0; q < 260; q++) n += b.blasts(q, SHOW).length; top = Math.max(top, blow(F, w).v); } assert.equal(n, 0, `${k}: ${n} blasts`); assert.ok(top < 6, `${k}: ${top} m/s`); }
+});

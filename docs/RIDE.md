@@ -903,3 +903,22 @@ Plain Node, one core of a cloud machine, one frame of 1/60 s on a game wave: abo
 ## Paddling in is the same with every setting of help
 
 The user, release 38: "can we make paddling in the same in all modes? I think I like how it is in learn". The waves he paddles into are tried with Learn's help, he has that help from the first stroke to the moment to stand up, and his own setting comes over the .55 s in which he gets up (`SAME` in src/play/game.js, `help()` in src/input/controls.js). He stands up by himself (`nudge`), and no button offers it (`rises`). Steamer Lane, longboard, no thumb, the same 8 waves, seconds on his feet: Learn 20 10 21 12 11 9 14 25, Helped 17 9 23 13 13 9 14 21, Raw 10 8 10 10 9 8 7 7, Expert 9 8 10 10 9 9 7 7. In release 38 he flipped before he stood on 8 of 8 waves at Helped, Raw and Expert unless the button was pressed. Test: tests/play/rises.test.mjs.
+
+### Turning a surfboard while he lies
+
+The thumb says how far off his way he wants to point, 3 degrees at the full thumb, and his way is where the board points, half a second late (`veers()` and `VEER` in `src/ride/prone.js`; the ride hears the thumb as `line`). So he goes on round as long as it is held, slowly, and to either side. Slow, the outer arm reaches .35 m wider; quick, when his hands find no hold, he brings his weight 3 cm over the rail. Getting up he lets go of it just as fast as the lean of the thumb comes in (`risen()`). Without a thumb nothing is changed.
+
+Before, his way stood still from the moment he took up the thumb. Then a held thumb first of all held him against the wave, which turns him by itself: at Rincon the thumb the other way did nothing, and that is a force against the player's thumb.
+
+Expert, Bite, the same paddled starts with the thumb held from the first stroke. Nose along the wave as he stands, degrees, and in brackets s he then stands of 4, the thumb still held:
+
+| | no thumb | half | full | half away | full away |
+|---|---|---|---|---|---|
+| Steamer, before | 19 (4.0) | 18 (3.9) | 18 (3.1) | 20 (2.1) | 20 (1.5) |
+| Steamer | 19 (4.0) | 23 (4.0) | 26 (3.2) | 18 (2.3) | 15 (2.0) |
+| Sunset, before | 16 (4.0) | 15 (4.0) | 15 (3.4) | 17 (3.5) | 17 (3.2) |
+| Sunset | 16 (4.0) | 23 (3.7) | 27 (2.2) | 15 (3.4) | 10 (3.2) |
+
+At Rincon he lies for so short a time that it is 1 degree at most. He catches every wave with every thumb (24, 9 and 9 starts). With the full thumb kept on he stands shorter at Sunset. He starts just as upright, but he already points 10 to 20 degrees further round, and 1 to 2 m/s slower. Seven of nine then end as before, turned right round, only sooner. Two tip over .6 s after standing, at under 3 m/s, leaning more than so slow a board can hold: that is a fault of the turn on a slow board, not of this one, and is open.
+
+Tried and out. *A foot hung in the water*: at 6 m/s it cost 2 m/s and turned him 1 degree. *The thumb as how fast he turns*: held from the first stroke he lay across the wave and missed all 9 at Steamer and at Sunset. *More lean, or sharper*: he rocks himself over at 6 m/s and more.

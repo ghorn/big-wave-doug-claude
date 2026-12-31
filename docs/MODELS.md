@@ -97,11 +97,7 @@ Nothing was downloaded. He is sculpted in code on the bones he always had, and h
 
 Download: 975 kB, of it the mesh 459 kB and the maps 516 kB. The budget above was 900 kB.
 
-<<<<<<< HEAD
 Speed: measured only with a graphics chip imitated by the processor, where he costs about 1.4 times today's Doug at ride distance (9.3 m, where the near level is just still drawn: with the wide view of a ride the middle one begins at 9.3 m for Doug, 9.0 m for Ella, so a ride can show either) and 1.2 times close up. That says little about a phone, which has to be measured: `figure-speed.html`, one tap. Where it goes, with that same imitated chip: one eighth into corners and filling, a third into skin, eyes and hair, the rest into cloth and all else, which today's Doug pays too. Skipping shade where the sun does not reach, or capsules that lie behind, changed no pixel and saved nothing measurable. Seen in the game: the views front and wide draw the middle level, shoulder and close the near one.
-=======
-Speed: measured only with a graphics chip imitated by the processor, where he costs about 1.4 times today's Doug at ride distance (9.3 m, where the near level is just still drawn: with the wide view of a ride the middle one begins at 9.3 m for Doug, 9.0 m for Ella, so a ride can show either) and 1.3 times close up. That says little about a phone, which has to be measured: `figure-speed.html`, one tap, both in turn.
->>>>>>> origin/w32-models
 
 Open: over the budget by 10 % near, 3 % in the middle level, 10 % far and 8 % in the download; not tried on a phone or in Safari.
 

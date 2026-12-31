@@ -257,6 +257,7 @@ export class WaveEngine {
   // The end of every frame: debug views, GPU timer, counts
   finish(t, cam, vp, q, { tris, particles, t0, waves, mist = 0 }) {
     const gl = this.gl; if (this.extras.length && !this.quiet) { for (const x of this.extras) x.frame(this, t, cam, vp); this.lap('debug'); } // debug hook
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH]); /* nobody asks for the depth of a finished picture, and a phone would write it into its memory with every sample, picture after picture. What is laid over it later (the word, a photo, the film) takes the colour only */
     if (q) { gl.endQuery(this.timer.TIME_ELAPSED_EXT); this.queries.push(q); }
     while (this.queries.length && gl.getQueryParameter(this.queries[0], gl.QUERY_RESULT_AVAILABLE)) { const d = this.queries.shift(); if (!gl.getParameter(this.timer.GPU_DISJOINT_EXT)) { this.gpuMs = gl.getQueryParameter(d, gl.QUERY_RESULT) / 1e6; this.onGpu && this.onGpu(this.gpuMs); } gl.deleteQuery(d); }
     this.stats = { tris, particles, mist, cpuMs: performance.now() - t0, gpuMs: this.gpuMs, waves, width: this.canvas.width, height: this.canvas.height };

@@ -10,5 +10,5 @@ export function boat(Craft, knots, twa = 90, side = -1, { ocean = glass, steers 
   const c = new Craft({ ocean, air: steady(knots) }), how = pilot(c, steers); c.begin({ x: 0, y: 0, z: 0, heading: UPWIND + side * twa * Math.PI / 180, t: 0 }); let t = 0;
   const S = { c, twa, side, get heading() { return Math.atan2(c.hull.R[6], c.hull.R[0]); }, get lee() { return Math.sign(c.boom) * c.info.heel; },
     sail(secs, each) { let far = 0, up = 0, n = 0, high = 0, top = 0, heel = 0; for (let i = 0; i < secs * 120 && c.does === 'sail'; i++) { heel += S.lee; c.step(t, DT, how(UPWIND, S.twa * Math.PI / 180, S.side), null, 1); t += DT; far += c.info.knots; high += c.info.height || 0; up -= c.hull.V[2] / KN; top = Math.max(top, c.info.knots); n++; each?.(c); } return { knots: far / n, up: up / n, high: high / n, heel: heel / n, top, fell: c.does !== 'sail' ? c.why : null }; },
-    hold(secs, [lx, ly, rx, ry], each) { for (let i = 0; i < secs * 120; i++) { c.step(t, DT, [{ x: lx, y: ly }, { x: rx, y: ry }], S.press ? c.deed : null, S.help ?? 1); t += DT; each?.(c); } } }; return S;
+    hold(secs, thumbs, each) { for (let i = 0; i < secs * 120; i++) { const [lx, ly, rx, ry] = thumbs; c.step(t, DT, [{ x: lx, y: ly }, { x: rx, y: ry }], S.press ? c.deed : null, S.help ?? 1); t += DT; each?.(c); } } }; return S;
 }

@@ -23,7 +23,7 @@ A line in `RIDERS` (`riders.js`) with `craft: 'boogie'` rides that and nothing e
 
 ## Views
 
-The View button goes round five: behind, from the front, wide, from above, over the shoulder. The name shows for a moment. All of them come from `camera.js` and keep out of the water in the same way.
+The camera button opens a menu of the views, and time runs at a tenth while it is open (`slowmenu.js`). A tap on a view shows it at once; the button again closes the menu, and that view stays. V goes to the next one without slowing down. All of them come from `camera.js` and keep out of the water in the same way.
 
 ## Tests
 

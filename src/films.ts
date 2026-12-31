@@ -13,14 +13,18 @@ ${WAS}
 void main(){gl_Position=vec4(2.,2.,2.,1.);vQ=aQ;vA=vB=vec4(0);vH=0.;vR=vP=vec2(1);vPos=vec3(0);vU=vL=vD=vec4(0);vS=vZ=vec3(0);
  ${LAUNCH}
  {vec4 b=vec4(h11(s+n*2.9+31.),h11(s+n*4.1+32.),h11(s+n*6.7+33.),h11(s+n*8.3+34.));float hard=mix(1.3,2.1,b.x*b.x),top=hard*hard*v0.y*v0.y/19.62,S=min(1.4*top,.42*L),unit=sqrt(S*${f(G / 9.81)}),t=${f(BORN)}+age/unit,left=(end-te)*w.z;if(t>${f(TO)}||S<.09*L)return; // hard: a film leaves faster than the round heads, it is the water that the lip itself throws up. As large as it flies high, so that its water falls as fast as all water
- vec3 P=vec3(p.x,p0.y+.05*S,p.z),E=uEye-P;float d=length(E),fade=(1.-ss(.8,1.,age/left))*ss(2.4,3.8,d/S)*(uKeep.w>0.?ss(0.,.5,distance(P,uKeep.xyz)-max(3.,1.5+S)):1.);if(fade<=0.)return;
- vec3 Y=normalize(vec3(.6*v0.x/max(v0.y,1.),1.,.6*v0.z/max(v0.y,1.))),X=normalize(cross(Y,E));Y=normalize(Y+.2*cross(E/d,X));int k=int(b.y*${f(SHAPES.length - 0.01)});
+ vec3 P=vec3(p.x,p0.y+.05*S,p.z),E=uEye-P;float d=length(E),fade=(1.-ss(.8,1.,age/left))*ss(4.,5.5,d/S)*(uKeep.w>0.?ss(0.,.5,distance(P,uKeep.xyz)-max(3.,1.5+S)):1.);if(fade<=0.)return;
+ vec3 Y=normalize(vec3(.6*v0.x/max(v0.y,1.),1.,.6*v0.z/max(v0.y,1.))),X=normalize(cross(Y,E));Y=normalize(Y+.2*cross(E/d,X));P.x+=.3*S*abs(X.x);int k=int(b.y*${f(SHAPES.length - 0.01)});
 ${LAID} vec3 o=(X*(e.x-.5)*(b.z<.5?-1.:1.)+Y*(e.y-${f(FOOT)}))*S*fade;
+ // P.x: on the shore side of the lip, where the water is thrown; without it half of a film stood inside the tube, white dots before its dark mouth. Nearer than 4 of its own heights there is none: that near they were blobs
  vPos=P+o;vL=vec4(float(k)*${f(STAGES)}+l,j-l,S*fade/d*uPx*${f(4 * SPREAD / SIZE)},mix(.94,1.04,b.w));vec3 er=E/d;vS=.5*(foamSky(.5*(skyOf(normalize(vec3(er.x,.22,er.z)))+skyOf(normalize(vec3(uSun.x,.22,uSun.z)))))+foamSky(skyOf(vec3(0,1,0))))*vec3(.94,1.,1.07);gl_Position=uVP*vec4(vPos,1);}}
 `, 'vPos.xz');
+// As the splashes, but without their loose drops, which hung before the dark mouth of the tube as white dots, and with a softer edge: before the smooth lip a sharp one looked cut out
+const swap = (s: string, a: string, b: string) => { if (!s.includes(a)) throw new Error('films: burstcards.js has changed'); return s.replace(a, b); };
+export const FILM_FS = swap(swap(CARD_FS, 'cut=specks();', 'discard;'), '(m.r-.5)*max(vL.z,1.)+.5', '(m.r-.5)*max(vL.z*.3,1.)+.5');
 export class Films {
   e: WaveEngine; P: Prog; cards: BurstCards;
-  constructor(e: WaveEngine, cards: BurstCards) { this.e = e; this.cards = cards; this.P = e.program(FILM_VS, CARD_FS.replaceAll('CUT', e.samples > 1 ? '.02' : '.5'), ['aQ']); }
+  constructor(e: WaveEngine, cards: BurstCards) { this.e = e; this.cards = cards; this.P = e.program(FILM_VS, FILM_FS.replaceAll('CUT', e.samples > 1 ? '.02' : '.5'), ['aQ']); }
   // Among the heads of the crowd, after their solid middles: solid too, so they need no order among themselves
   draw(spray: Wave[], t: number, vp: Float32Array, view: Float32Array, cam: Eye) {
     const { e, P } = this, F = e.field, gl = e.gl, u = P.u, c = e.clear, per = headsOf(e), soft = e.samples > 1; let n = 0; if (!F.billows || !per) return 0;

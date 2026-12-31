@@ -1,0 +1,7 @@
+// The menus of the ride fold away when he steers: src/play/slowmenu.js
+import test from 'node:test'; import assert from 'node:assert/strict'; import { createSteers, MOVED } from '../../src/play/slowmenu.js'; import { boatLaw } from '../../src/input/asks.js'; import { LAWS } from '../../src/ride/laws.js';
+const e = (on, x = 0, y = 0) => ({ on, x, y }), no = e(false);
+test('a thumb that lay there and trembles leaves the menu, one that moves closes it', () => { const s = createSteers(); assert.equal(s(false, [no, e(true, 0.4)]), false); assert.equal(s(true, [no, e(true, 0.4)]), false); assert.equal(s(true, [no, e(true, 0.4 + 0.8 * MOVED)]), false); assert.equal(s(true, [no, e(true, 0.4 + 1.2 * MOVED)]), true); });
+test('a thumb put down closes it, one taken off does not', () => { const s = createSteers(); s(false, [no, e(true, 0.5)]); s(true, [no, e(true, 0.5)]); assert.equal(s(true, [no, e(false, 0.2)]), false); assert.equal(s(true, [no, no]), false); assert.equal(s(true, [no, e(true, 0)]), true); });
+test('without a menu nothing, and the next one starts anew', () => { const s = createSteers(); assert.equal(s(false, [e(true, 1), no]), false); assert.equal(s(true, [e(true, -1), no]), false, 'as it is when it opens'); assert.equal(s(true, null), false); });
+test('behind the boat a law is either itself or Bite', () => { for (const l of LAWS) assert.ok([l.id, 'bite'].includes(boatLaw(l.id))); assert.equal(LAWS.filter(l => boatLaw(l.id) === l.id).length, 4); });

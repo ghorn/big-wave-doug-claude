@@ -1,7 +1,7 @@
 // The graphics options of both pages, the Wave Lab and the game: what is drawn, how finely and how often. It follows from these settings alone: nothing changes by itself while the page runs, neither for heat nor for late frames, so a picture and a measurement can always be had again.
 // One set for both pages, kept on the device. From the address: ?quality=low|medium|high, ?dpr=1.25, ?gfx=-bed,-foam,mesh:low,spray:few,aa:off,fps:30 (a minus leaves something out). What the address asks for is shown but not kept.
 import { QUALITY } from './engine.js'; import { held } from './loading.js';
-const KEY = 'wave-lab:graphics', DONE = 'wave-lab:measured', FULL = 'wave-lab:readout';
+const KEY = 'wave-lab:graphics-47' /* named anew: what a device had kept before begins again at its usual preset */, DONE = 'wave-lab:measured', FULL = 'wave-lab:readout';
 export const STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3], SPRAY = { off: 0, few: 3500, medium: 8000, many: 15000 }, LEVELS = ['low', 'medium', 'high'];
 // What can be left out. Those marked shader are compiled out of the water's shaders (SWITCH_GLSL in src/hex.js), the others are passes that are not drawn: either way their time is saved, not only their look.
 export const SWITCHES = {

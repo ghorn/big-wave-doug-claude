@@ -18,7 +18,7 @@ export interface Graphics {
   readonly s: Choice; readonly dpr: number; readonly name: string; readonly cuts: Name[]; readonly base: Fine; readonly address: string; readonly aa: boolean; readonly pixels: number[]; readonly look: string; redraw?: (() => void) | null; still?: ((on: boolean) => void); all: string[]; game: boolean; own?: { s: Choice; base: Fine; ref: Choice } | null; next: number; times: number[]; gaps?: number[]; sum?: number; readonly reading: boolean; readonly device: object; readonly json: object;
   start(): { quality: Level; antialias: boolean; cuts: Name[] }; attach(engine: Engine): Graphics; apply(): void; use(o?: Loose | null): void; choose(name: Fine): void; set(k: string, v: string | number | boolean): void; keep(): void; due(now: number, most?: number): boolean; tick(gap: number): void; readout(on: boolean): void; lowered(why: string): void; measured(text?: string): string | null; text(): string; panel(host: HTMLElement, onChange?: () => void, more?: HTMLElement | null): Graphics; show(): void;
 }
-const KEY = 'wave-lab:graphics', DONE = 'wave-lab:measured', FULL = 'wave-lab:readout';
+const KEY = 'wave-lab:graphics-47' /* named anew: what a device had kept before begins again at its usual preset */, DONE = 'wave-lab:measured', FULL = 'wave-lab:readout';
 export const STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3], SPRAY: Record<Spray, number> = { off: 0, few: 3500, medium: 8000, many: 15000 }, LEVELS: Fine[] = ['low', 'medium', 'high'];
 // What can be left out. Those marked shader are compiled out of the water's shaders (SWITCH_GLSL in src/hex.js), the others are passes that are not drawn: either way their time is saved, not only their look.
 export const SWITCHES: Record<Name, Switch> = {

@@ -143,7 +143,21 @@ Both together, six times 24 waves: capsizes 376 (376 with the arm alone), longes
 
 A hand that hardly steers while he paddles, straight in: 4.8 s / 204 / 82, 7.9 / 216 / 63, 3.9 / 176 / 45.
 
+**White water: the water met him where he was not.** With foam under him he went over in 15 of 16 waves at Steamer Lane within 5 s, always to seaward, whatever the thumb did. By parts, from 1 s on: the brace held him with some 150 N m, and the water on his own trunk and head pushed him over with 60 to 130. His weight went aside when he leaned (HIPS.high), but the places where the water carries and brakes him stayed over the middle of the boat. So a man leaning into the wave was lifted on the wrong side of his own weight. Now trunk and head are where he leans them, move with his lean, and what the water does to them turns him at his hips. No number was tuned for it; the height of his hips, 5 cm, is [A].
+
+| | before | now |
+|---|---|---|
+| over within 5 s of foam, Steamer Lane, 16 waves, hands off | 15 | 0 |
+| six times 24 waves: capsizes | 376 | 84 |
+| longest ride in the mean, s | 5.4 | 6.6 |
+| on the wave, s | 1171 | 1363 |
+| the roll, thrown over 90 to 165 degrees: calm water, s | 2.1 to 2.4 | 2.8 to 2.9 |
+| in foam, s | 4.6 to 6.6 | 3.4 to 3.5 |
+
+- Tried before and not taken: that his hips lay the hull square to his weight and not to the water. No fewer went over.
+- With level water, paddling (1.99 m/s) and turning are as before.
+
 ## Next
 
-1. Longer on the face: the start at an angle, for the player to see and to find. Then the first capsize in white water.
+1. Longer on the face: the start at an angle, for the player to see and to find. Then the capsizes on green water, Rincon most of all.
 2. The jet ski's lean: it still counts from the plumb line.

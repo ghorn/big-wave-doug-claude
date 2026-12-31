@@ -11,8 +11,8 @@ export const SECTIONS = [
   { key: 'nazare-a', slope: 0.16, reef: 0.492, H: 0.729, low: 0.174, lowBack: -0.43, lowFront: 6.486, lowEdge: 1.273, L0: 19, from: -3.6 },
   { key: 'nazare-b', slope: 0.179, reef: 0.4, H: 0.776, low: 0.202, lowBack: -0.219, lowFront: 5.892, lowEdge: 1.151, L0: 19, toe: 0.45, from: -3.6 },
   // Steamer Lane: slope as measured there, 1 in 45. H, low and the shelf are chosen from about 120 trials, so that the wave crumbles: both stand 0.7 times as high as the water is deep when the lip lets go. The higher H, the larger the lip; at .35 it no longer breaks on the slope, but on the shelf. docs/STEAMER.md
-  { key: 'steamer-a', own: 'steamer', slope: 0.022, reef: 0.6, H: 0.365, low: 0.14, L0: 22, runout: 12 },
-  { key: 'steamer-b', own: 'steamer', slope: 0.022, reef: 0.6, H: 0.38, low: 0.14, L0: 22, runout: 12 },
+  { key: 'steamer-a', own: 'steamer', slope: 0.022, reef: 0.6, H: 0.36, low: 0.14, lowFront: 6, L0: 22, runout: 12 },
+  { key: 'steamer-b', own: 'steamer', slope: 0.022, reef: 0.6, H: 0.36, low: 0.15, lowFront: 6, L0: 22, runout: 12 },
   // Jaws: slope and shelf from the lidar under its waves (the last wave length of the climb rises 1 in 8; the shelf is .58 to .62 L deep, here .50 and .43). H and low are chosen, so that the lip is thrown over the climb. docs/JAWS-WAVE.md
   { key: 'jaws-a', own: 'jaws', slope: 0.13, reef: 0.84, H: 0.61, low: 0.24, lowFront: 5.4, L0: 18.3, runout: 11 },
   { key: 'jaws-b', own: 'jaws', slope: 0.13, reef: 0.76, H: 0.64, low: 0.24, lowFront: 5.4, L0: 18.3, runout: 11 },
@@ -26,8 +26,8 @@ export const SECTIONS = [
   { key: 'rincon-a', own: 'rincon', slope: 0.03, reef: 0.5, H: 0.45, low: 0.13, L0: 20 },
   { key: 'rincon-b', own: 'rincon', slope: 0.04, reef: 0.5, H: 0.45, low: 0.13, L0: 20 },
   // Sunset Beach, a long wall that pitches and folds more than it holds a tube: 5 to 6 m of water under a face of 4 to 5 m, over a bottom that climbs slowly (the survey has 1 in 30 to 1 in 40 from 8 to 5 m). In the everyday section the lip lands half way down the face, in the heavier one, for the inside bowl and the west peak, two thirds of the way. docs/SUNSET.md
-  { key: 'sunset-a', own: 'sunset', slope: 0.022, reef: 0.6, H: 0.5, low: 0.12, L0: 19 },
-  { key: 'sunset-b', own: 'sunset', slope: 0.03, reef: 0.65, H: 0.5, low: 0.14, L0: 19 },
+  { key: 'sunset-a', own: 'sunset', slope: 0.022, reef: 0.6, H: 0.38, low: 0.12, lowFront: 7, L0: 19 },
+  { key: 'sunset-b', own: 'sunset', slope: 0.03, reef: 0.65, H: 0.42, low: 0.13, lowFront: 6.5, L0: 19 },
 ];
 // from: clock before which the wave runs in at one speed with the shape it has then. The tank is run backwards from a steep wave, and further back than that the back of these three turned into a cusp, steeper than 45 degrees up to twice over, 0.3 to 0.5 L ahead of the crest.
 // own: goes into files of that name (data/sections-<own>.bin.gz, data/flow-<own>.bin.gz), which only the people who go there fetch.

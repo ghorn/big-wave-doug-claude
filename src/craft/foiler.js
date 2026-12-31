@@ -33,7 +33,7 @@ export class FoilerCraft extends SailCraft {
   foils() {
     super.foils(); const H = this.hull, o = this.lo; let deep = 0; for (const F of [MAIN, TAIL]) {
       let near = H.look0[0], m = 1e9; for (const s of H.look0) { const d = (s.p[0] - F.x) ** 2 + 0.01 * (s.p[2] - Math.sign(H.R[5]) * 0.8) ** 2; if (d < m) { m = d; near = s; } } const p = [F.x, F.y, 0], P = H.world(p, H.t1), h = near.n[0] * (near.s[0] - P[0]) + near.n[1] * (near.s[1] - P[1]) + near.n[2] * (near.s[2] - P[2]); if (F === MAIN) deep = h; if (h < -0.05) continue;
-      const u = toBody(H.R, near.u, this.wf ||= [0, 0, 0]), v = H.speed(p, H.t2), x = v[0] - u[0], y = v[1] - u[1], V = Math.hypot(x, y); if (V < 0.05) continue; const a = Math.atan2(-y, Math.max(0.05, x)) + F.sits; tfoil(F, clamp(a, -0.5, 0.5), this.flap, h, V, o); const k = 0.5 * RHO * (1 - near.air) * F.area * V * (x > 0 ? 1 : 0.3); H.push(F.x, F.y, 0, k * (-o.d * x - o.l * y), k * (o.l * Math.abs(x) - o.d * y), 0);
+      const u = toBody(H.R, near.u, this.wf ||= [0, 0, 0]), v = H.speed(p, H.t2), x = v[0] - u[0], y = v[1] - u[1], V = Math.hypot(x, y); if (V < 0.05) continue; const a = Math.atan2(-y, Math.max(0.05, x)) + F.sits; tfoil(F, clamp(a, -0.5, 0.5), this.flap, h, V, o); const k = 0.5 * RHO * (1 - near.air) * F.area * V * (x > 0 ? 1 : 0.3); const px = k * (-o.d * x - o.l * y), py = k * (o.l * Math.abs(x) - o.d * y); H.push(F.x, F.y, 0, px, py, 0); this.feel(F === MAIN ? 'foil' : 'tail foil', F.x, F.y, 0, px, py, 0);
     } this.deep = deep; this.flies = 1 - smooth(0, 0.6, H.wetArea / 0.9);
   }
   pose(o) { super.pose(o); o.stick = this.stick; return o; }

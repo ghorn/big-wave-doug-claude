@@ -341,26 +341,25 @@ Holding a course, steady wind 8 and 10 m/s, `easy` and `freeride`, half sheeted 
 
 ### The edge a rail is given (setting "Edge as the hill allows", off by default)
 
-At Expert a thumb back down from high on the face threw nearly everybody. Followed force by force: the board slides sideways toward the new, lower rail. The bottom meets the water at `trim cos e - slide sin e`, so that slide presses the old rail and starves the new one. He leaned for 1.1 g to the side, the water gave .1, the board was steered on under him and turned over. Not the cause: how far out his feet reach, how quickly he changes edge, shoulders first, weight by the thumb.
+At Expert a thumb back down from high on the face threw nearly everybody. Followed force by force: coming off the climb the board still slides sideways down the face, 4 to 7 degrees against the water. The bottom meets the water at `trim cos e - slide sin e`, so that slide presses the old rail and starves the new one. He leaned for 1.1 g to the side, the water gave .1, the board was steered on under him and turned over. Not the cause: how far out his feet reach, how quickly he changes edge, shoulders first, weight by the thumb.
 
-What keeps the slide going is the hill across the board: in .2 s, about as long as his edge takes to come over, it turns the way of the board by `.2 g sin(slope) / speed` toward the lower rail. So he lays the board over with the hill, not ahead of it:
+    1 / tan(given) = 1 / tan(wished) + FIRM slide / trim,   FIRM = 4
+    slide = 0.2 s * g * sin(slope across the board toward that rail) / speed
 
-    1 / tan(given) = 1 / tan(wished) + FIRM slide / trim,   slide = SOON g sin(slope across the board toward that rail) / speed,   FIRM = 6, SOON = .2 s
+The slide is the one the hill gives the board in .2 s, not the one it has at this moment: counted with that one, the bottom turn from one rail to the other stood still at first. It counts toward the rail that is down. So at most a quarter of the water is lost to it, more thumb is always more edge, and the wish of the law stays as it is. The same line everywhere, for both rails, with no case, clock or memory (`givenOf` in `src/ride/rider.js`). How strong: from high on the face, 169 moments (Bite, thumb held, three boards) he gets 40 degrees round at a full thumb in 64 without it, 93, 113, 125, 137, 144, 146 with FIRM 1 to 6; it takes the gun 1.10 s, then 1.13 to 1.50 s. At .6 of the thumb it saves nobody more and costs .1 to .5 s. So 4. With help it fades out as the help grows; there his lean is held already.
 
-At most a sixth of the water is lost to it, more thumb is always more edge, and the wish of the law stays as it is. The same line everywhere, for both rails, with no case, clock or memory (`givenOf`, `hauls` in `src/ride/rider.js`). With help it fades out as the help grows; there his lean is held already. No source we found names this; it follows from the water of our model.
+Sunset, Expert, starts at the peak, FIRM 4, falls in 2.5 s without and with it, thumb .3 / .6 / 1:
 
-Sunset, Expert, starts at the peak, full thumb 37 degrees, falls in 2.5 s without and with it, thumb .3 / .6 / 1:
-
-| Law | down from half way up, of 20 (5 fall with no thumb) | down from high, of 17 (7 fall with no thumb) | bottom turn from the other rail, .6: degrees after 1 s |
+| Law | down from half way up, of 20 (5 fall with no thumb) | down from high, of 17 (7 fall with no thumb) | bottom turn from the other rail, .6: degrees after 1 s and 1.8 s |
 |---|---|---|---|
-| Bite | 9, 18, 20 then 3, 4, 5 | 15, 17, 17 then 7, 9, 12 | 13 then 10 |
-| Press | 11, 17, 20 then 3, 4, 5 | 16, 16, 17 then 7, 10, 12 | 6 then 4 |
-| Line | 9, 15, 20 then 4, 4, 5 | 15, 16, 17 then 7, 9, 12 | 5 then 3 |
-| Lean | 8, 17, 20 then 3, 3, 5 | 14, 17, 17 then 6, 8, 13 | 5 then 3 |
-| Force | 8, 18, 20 then 3, 3, 5 | 14, 17, 17 then 6, 8, 12 | 1 then 0 |
-| Curve | 4, 6, 13 then 4, 3, 3 | 6, 9, 12 then 7, 5, 5 | 2 then 1 |
+| Bite | 9, 18, 20 then 3, 6, 6 | 15, 17, 17 then 8, 13, 14 | 13, 40 then 11, 35 |
+| Press | 11, 17, 20 then 4, 6, 6 | 16, 16, 17 then 10, 13, 14 | 6, 36 then 4, 30 |
+| Line | 9, 15, 20 then 3, 5, 6 | 15, 16, 17 then 8, 13, 14 | 5, 33 then 4, 29 |
+| Lean | 8, 17, 20 then 4, 5, 9 | 14, 17, 17 then 7, 14, 14 | 5, 29 then 4, 26 |
+| Force | 8, 18, 20 then 4, 5, 7 | 14, 17, 17 then 7, 14, 14 | 1, 29 then 1, 27 |
+| Curve | 4, 6, 13 then 4, 2, 3 | 6, 9, 12 then 7, 5, 5 | 2, 26 then 1, 24 |
 
-The price: the last column, about a quarter less in the first second with Bite in these moments (within a tenth in 13's, other moments and boards), and a turn down that goes less far: after 2 s at .6 he has come round 37 degrees for 61 (13). So it is a choice for now. With the slide of the moment in place of the hill (tried first) that turn stood still for half a second, 3 degrees for 19 at the wider edge of then: at the foot the board slides as well, but no hill feeds it. In chop the edge given moves by up to 1 degree from picture to picture at Sunset and 2 at Nazare (95 of 100), which comes from the trim; the board itself is no more restless than without. `docs/rail-grip.svg` is one such moment, `tests/ride/slide.test.mjs` and `tests/play/railgrip.test.mjs` hold it.
+High on the face most still fall at .6 and more; with FIRM 6 it was 9 of 17 at .6 with Bite. In chop the edge given moves by up to 1 degree from picture to picture at Sunset and 2 at Nazare (95 of 100), the most 3 and 5; the board itself is no more restless than without. No source we found names this; it follows from the water of our model. `docs/rail-grip.svg` is one such moment, `tests/ride/slide.test.mjs` and `tests/play/railgrip.test.mjs` hold it.
 
 ### A thumb as a lean, and as a line along the wave
 

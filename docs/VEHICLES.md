@@ -109,7 +109,8 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 | held blade at 4.9 m/s | 45 degrees in 3 s, down to 2.8 m/s | nothing found |
 
 - Rolling up, 24 capsizes in flat water and swell: 18 at the first try, 23 within 20 s.
-- Waves: a simple pilot, one wave at each of Steamer Lane, Rincon, Sunset and Pipeline, 12 starts each. Faster than 12 km/h for 3 s or more in 12 of the 48, less than 1.5 s in 23. The longest: 10 s and 60 m at Steamer Lane. Where he starts decides: near the peak and just inside he goes, down the line the wave passes under him.
+- Start at a break (`takeoff.js`): where surfers take off, 8 s before the lip comes there, at the wave's peak. Wave, peak and speed come from the game's own search (play/spots.js), so every outing gets the next good wave. Simulated paddler who only paddles straight, 6 waves at each of 10 breaks, thumb down after 0, 1 or 2 s: longer than 3.3 m/s without a break for 8 to 10 s at Steamer Lane, 3 to 9 at Rincon and Sunset, 5 to 6 at Waimea, 2 to 7 at Jaws, 3 to 4 at Pipeline and Teahupoo, 1 to 6 at Mavericks and Nazare, 1 to 3 at the Wedge. Looking takes 0.05 to 1.8 s on a computer; `think(ms)` does it in pieces beforehand.
+- Before that he began outside of the break and had to find a wave himself: a simple pilot, one wave at each of Steamer Lane, Rincon, Sunset and Pipeline, 12 starts each. Faster than 12 km/h for 3 s or more in 12 of the 48, less than 1.5 s in 23. The longest: 10 s and 60 m at Steamer Lane. Where he starts decides: near the peak and just inside he goes, down the line the wave passes under him.
 - He capsized in 16 of the 48, 44 times in all: in white water he often goes over again right after a roll.
 - Not looked at: going over the bow, a direct hit by the lip.
 

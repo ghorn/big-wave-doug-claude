@@ -79,7 +79,7 @@ export const LOW = { at: ['nazare'], board: [[0.35, 0.65, 3.3], [0.35, 0.75, 3.3
 export const MORE = 3; // so many waves more are tried at the peak behind the ski when he does not get down the first
 export const PEELS = 2.5, FAIR = 0.3; // FAIR: as SMALL, for the wave that is taken at once; a smaller one only if there is no other
 export const MOST = 7; // waves read at most in one search
-export const MADE = { at: 40, near: 2, share: 0.45 }; // s after the start of the wave; clock units ahead of the lip, unless the player sets them; how far down the front he begins, 0 crest, 1 foot. All chosen
+export const MADE = { at: 40, near: 2, share: 0.75 }; // s after the start of the wave; clock units ahead of the lip, unless the player sets them; how far down the front he begins, 0 crest, 1 foot. All chosen
 export class Scout {
   constructor(field) { this.use(field); }
   use(field) { // call again after every change of place, size or wind

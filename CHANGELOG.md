@@ -2,14 +2,16 @@
 
 Written by tools/pages.mjs from src/news.js.
 
-## Release 44, 2026-12-31 06:10 UTC
+## Release 44, 2026-12-31 06:15 UTC
 
 - Full thumb no longer throws him at once: at Expert, Bite, Line and Press now ask for at most as much edge as the water can hold, spread evenly over the pad. Nearly full turns a little less than before
 - To try, at Expert: Edge as the hill allows. Down a steep face he lays the board over with the hill, not ahead of it. Far fewer falls from high on the face, but turns down start a little later. It is off: switch it on in the Steering list during a ride, or in Settings
+- At Expert the help from lying down is over the moment he stands. Before, it ended with a jerk in his first step. A full thumb right away throws him a little more often
 - Both are drawn in 3D: how much each rail grips, and where the hill pulls the board. The names around him are down to about four at a time
 - Wing: when it pulls too hard he lets it out, as far as it pulls. He falls less in strong wind and is a little slower
 - Wing and surf foil: the plots are at the top left, below the speed
 - The jet ski turns away before it opens the throttle
+- In the tube, seen from in front: you see more of him, and the view no longer jumps
 - Jaws: he lets go of the rope closer to the breaking part
 - Experimental: a foiling dinghy, a two-person racing skiff and a racing catamaran, with arrows for what sail and foils do (pause, then Controls at work)
 - Rincon: the pelicans no longer fly between you and the camera

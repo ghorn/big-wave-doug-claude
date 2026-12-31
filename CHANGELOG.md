@@ -5,7 +5,7 @@ Written by tools/pages.mjs from src/news.js.
 ## Release 47, 2026-12-31 10:35 UTC
 
 - Physics: new board physics, checked against towing tank tests. The rails bite and the board turns sooner for the same thumb, the tail holds, the deck stays dry at speed. Try it at Expert
-- Physics: rides from the usual starts last longer at seven of eight breaks, most at Jaws and Nazaré
+- Physics: steered at Expert, rides from the usual starts last longer at seven of eight breaks, most at Jaws and Nazaré
 - Steamer Lane: paddled starts found anew for the new board physics
 - The loading screen on a phone held sideways: along the foot of the picture, with new lettering
 - The sailing boats in the colours of eight riders, each with a number and a name

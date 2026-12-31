@@ -6,6 +6,7 @@ Written by tools/pages.mjs from src/news.js.
 
 - Edge as the hill allows: the board follows the hill calmly now, no longer every ripple. Once you have switched it, it stays as you set it
 - Steamer Lane, paddling in: new places at the peak. He stands up early and high, and the wave carries him about 8 to 10 seconds, at Expert too
+- Nazaré, Mavericks and Jaws, on the rope: he picks waves and places where you can stand without help. At Nazaré he stays up longer more often, though about a third still fall in the drop
 - On an upright screen the view goes beside the jet ski: no ski or driver over the surfer any more, and he is larger
 - Changing hands on the wing, his arm goes under his chin instead of through his face
 - Behind the boat at Helped: the place he makes for follows your thumb smoothly and is drawn on the water

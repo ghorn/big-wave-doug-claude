@@ -44,7 +44,7 @@ export const PEAK = { // on the rope he goes 8 to 13 m farther along before he l
 // tries: so many waves of the list are ridden to check them, then he gets the usual start. Checked with Learn at every setting: paddling in is the same for all
 // Where nobody gets into a wave with his arms, from this size on: the wave runs at 38 to 69 km/h there, he paddles at 5, and none of the 14 ways in of paddles.js brought him to his feet (14 waves at size 1, 1 of them at Teahupo\u02bbo). Smaller ones keep the start they have.
 export const TOWED = { teahupoo: 1, jaws: 1, nazare: 1 }, towed = (place, size) => size > (TOWED[place] ?? Infinity) - 0.01;
-export const PADDLE = { tries: 2, again: 6 /* tries when the list has begun again */, speed: 1.5, caught: 0.85, glide: 3, line: 0.59, lean: 0.25, secs: 8 };
+export const PADDLE = { tries: 2, again: 6 /* tries when the list has begun again */, speed: 1.5, caught: 0.85, glide: 3, line: 0.59, lean: 0.25, secs: 8, gets: 2 }; // gets: s he must stand on a way that is counted from the peak
 // Behind the ski the wave has him when he goes toward the shore as fast as it does (pace: share of its speed) and stands on its slope, in water that rises. slope: down the way he goes, over the last secs; rise: m/s. All of it for holds s: at the start he still has the speed the ski came with.
 // Let go from then on he rides on as long as from the usual moment; docs/TOW.md has the numbers
 export const LIFT = { pace: 1, slope: 0.08, rise: 0.5, secs: 0.5, holds: 0.6 };
@@ -52,7 +52,6 @@ export const lifts = (speed, crest, slope, rise) => speed > LIFT.pace * crest &&
 // Which waves come first in a visit; after them they come as they come. By place, start and board, then by the size slider in hundredths. He only lets the ones between them pass: the waves, the start and the ride are the same as ever. docs/LADDER.md
 export const FIRST = {
   'steamer tow longboard': { 70: [3, 10, 13], 100: [6, 7, 8], 120: [7, 8, 12] },
-  'steamer prone longboard': { 100: [7, 16, 23] },
   'rincon tow funboard': { 70: [3, 8, 11], 100: [3, 8, 11] },
   'sunset tow semigun': { 85: [9, 13, 14], 100: [6, 9, 13], 120: [6, 9, 10] },
 };
@@ -168,8 +167,8 @@ export class Scout {
     return null;
   }
   // One way into the wave of the plan q, r what is read of it. null: he cannot lie there, or does not stay up.
-  *paddleAs(q, r, [turn, before, back, along, late], trial) {
-    const secs = PADDLE.secs, H = this.size, z = q.start.z + q.dir * along, tb = r.breaks(z), t0 = tb - before; if (!(t0 > 0)) return null; const x = r.crestAt(z) - before * r.C + back * before * (r.C - PADDLE.speed); yield; this.row(x, 0, 1, z, t0, false); if (out[CONTACT.roof] < 1e9 || flow[1] > 0.5 || out[CONTACT.depth] < 0.5 + 0.1 * H) return null;
+  *paddleAs(q, r, [turn, before, back, along, late, peak], trial) {
+    const secs = peak ? PADDLE.gets : PADDLE.secs, H = this.size, z = (peak ? r.peak : q.start.z) + q.dir * along, tb = r.breaks(z), t0 = tb - before; if (!(t0 > 0)) return null; const x = r.crestAt(z) - before * r.C + back * before * (r.C - PADDLE.speed); yield; this.row(x, 0, 1, z, t0, false); if (out[CONTACT.roof] < 1e9 || flow[1] > 0.5 || out[CONTACT.depth] < 0.5 + 0.1 * H) return null;
     const y = out[CONTACT.y]; for (const [caught, wait] of [...EARLY.map(c => [c, 0]), ...(late > 0 ? [[PADDLE.caught, late]] : [])]) { const plan = { ...q, paddle: true, t: t0, release: tb, breaks: tb, lead: before, late: wait, caught, crest: r.C, start: { x, y, z, heading: q.dir * turn, speed: PADDLE.speed, start: 'prone' }, good: false, secs }, a = yield* trial(plan); plan.stood = a.stood; plan.kept = a.kept; plan.good = a.stood >= secs - 0.01; if (plan.good) return plan; } return null;
   }
   *into(t, last) {

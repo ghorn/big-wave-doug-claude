@@ -1,10 +1,10 @@
 // He gives a rail its edge as the water takes hold of it (givenOf in src/ride/rider.js). A setting, on unless he turns it off
 import { test } from 'node:test'; import assert from 'node:assert/strict';
 import { givenOf, FIRM } from '../../src/ride/rider.js'; import { rides } from './sunset.mjs'; import { WAYS, WAITS, numberOf, wayOf, waitsOf } from '../../src/input/asks.js';
-test('thumb back down from high on the face: most stay up who fell, the wish is the same, and he comes down', async () => {
-  const M = (await rides({ level: 'expert', waves: 10 })).filter(m => m.high > 0.5); assert.ok(M.length >= 6);
+test('thumb back down from high on the face: whom only the thumb threw, he mostly stays up, and he comes down', async () => {
+  const M = (await rides({ level: 'expert', waves: 10 })).filter(m => m.high > 0.5 && !m.ride('bite', null, 2).fell); assert.ok(M.length >= 5, `${M.length} moments`); // who falls with the thumb at rest as well is not lost by the thumb
   const go = waits => M.map(m => m.ride('bite', -0.45, 2, { waits })), fell = R => R.filter(o => o.fell).length, was = go(false), now = go(true);
-  assert.ok(fell(was) >= 0.6 * M.length, `without it ${fell(was)} of ${M.length} fell`); assert.ok(fell(now) <= 0.65 * fell(was), `with it ${fell(now)} of ${M.length} fell`);
+  assert.ok(fell(was) >= 0.8 * M.length, `without it ${fell(was)} of ${M.length} fell`); assert.ok(fell(now) <= 0.5 * M.length, `with it ${fell(now)} of ${M.length} fell`);
   const down = now.filter((o, i) => !o.fell && M[i].course - o.at(-1).course > 10).length; assert.ok(down >= 0.6 * now.filter(o => !o.fell).length, `${down} came round`);
 });
 test('thumb up out of the drop: the same ride to the last step, with it or without', async () => {

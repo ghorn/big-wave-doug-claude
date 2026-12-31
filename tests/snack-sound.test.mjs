@@ -1,0 +1,8 @@
+// The orange and the crab in the bucket: tiny, short, no note. The crab ducks every few seconds: with a note it would be a tune ("doop di doop").
+import test from 'node:test'; import assert from 'node:assert/strict'; import { run, RATE } from '../src/play/surf.js'; import { gear, KNOCKS } from '../src/play/gearsound.js'; import { EVENTS } from '../src/play/sound.js';
+const G = run(gear());
+// how far the strongest narrow part (60 Hz wide) stands over its surroundings (600 Hz), dB
+const tone = x => { const n = 4096, P = []; for (let f = 150; f < 4500; f += 30) { let c = 0, s = 0; for (let i = 0; i < Math.min(n, x.length); i++) { const p = 6.283185307 * f * i / RATE; c += x[i] * Math.cos(p); s += x[i] * Math.sin(p); } P.push(c * c + s * s); } let top = 0; for (let i = 0; i < P.length; i++) { const a = P.slice(Math.max(0, i - 10), i + 11); top = Math.max(top, (P[i] + (P[i + 1] || 0)) / 2 / (a.reduce((p, q) => p + q) / a.length)); } return 10 * Math.log10(top); };
+const ends = x => { let all = 0, s = 0; for (const v of x) all += v * v; for (let i = 0; i < x.length; i++) { s += x[i] ** 2; if (s > 0.97 * all) return i / RATE; } };
+test('tiny and short', () => { for (const [k, peak, secs] of [['peel', 0.0161, 0.35], ['duck', 0.0121, 0.2]]) { assert.ok(EVENTS.includes(k)); assert.equal(KNOCKS[k].most, 1); assert.equal(G[k].length, 3); for (const x of G[k]) { assert.ok(x.reduce((m, v) => Math.max(m, Math.abs(v)), 0) <= peak, k); assert.ok(ends(x) < secs, `${k} ${ends(x)}`); } } });
+test('no note in them', () => { for (const k of ['peel', 'duck']) for (const x of G[k]) assert.ok(tone(x) < 9, `${k} ${tone(x).toFixed(1)}`); assert.ok(tone(Float32Array.from({ length: 9600 }, (_, i) => Math.sin(6.2831853 * 600 * i / RATE) * Math.exp(-i / 1600))) > 9); });

@@ -1,6 +1,6 @@
 // What a lesson says: where the thumb goes, the way that works, and that a tap was too long while there is still time
-import './short-rope.mjs'; import test from 'node:test'; import assert from 'node:assert/strict'; import { LESSONS, Class, SWING, MISSES } from '../../src/play/school.js';
-const of = k => new Class(LESSONS.find(l => l.key === k)), s = roll => ({ asked: { roll, fore: 0 }, heading: 0, up: 0.5 });
+import './short-rope.mjs'; import test from 'node:test'; import assert from 'node:assert/strict'; import { LESSONS, EVERY, Class, SWING, MISSES } from '../../src/play/school.js';
+const of = k => new Class(EVERY.find(l => l.key === k)) /* also one that rests and is not offered now */, s = roll => ({ asked: { roll, fore: 0 }, heading: 0, up: 0.5 });
 test('the first line says where to hold', () => { assert.equal(of('join').begin(1).line, 'Hold right one second, then let go'); });
 test('a thumb held too long hears it at once, and the line comes back when it is off', () => { const c = of('join').begin(1), first = c.line; for (let t = 0; t < SWING.long - 0.05; t += 0.02) c.step(0.02, s(0.8)); assert.equal(c.line, first); for (let i = 0; i < 10; i++) c.step(0.02, s(0.8)); assert.equal(c.line, 'Let go: he runs down by himself'); for (let t = 0; t < SWING.wait + 0.1; t += 0.02) { c.step(0.02, s(0)); assert.doesNotMatch(c.line, /^Let go/); } assert.equal(c.line, first); });
 test('a thumb to the wrong side is not called too long', () => { const c = of('join').begin(1), first = c.line; for (let i = 0; i < 100; i++) c.step(0.02, s(-0.8)); assert.equal(c.line, first); });

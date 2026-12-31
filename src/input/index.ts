@@ -16,7 +16,7 @@ export interface Input {
   back(): Input; set(k?: Kind, p?: string): Input; use(id: string): Input; swap(on?: boolean): Input; assist(a: string | Partial<Help>): Input; setup(o?: Switches & { travel?: number; stance?: number; tack?: number }): Input;
   can(c: Can): Input; bail(on: boolean | null): Input; press(on: boolean): Input; update(dt: number, info?: Partial<About>, at?: number): Intent; sticks(): boolean; reset(): Input; drop(): Input; dispose(): void;
 }
-export const KINDS: Kind[] = ['surf', 'surffoil', 'wing', 'lie'], PHASES = ['prone', 'kneel', 'stand', 'tow', 'swim', 'fallen'];
+export const KINDS: Kind[] = ['surf', 'surffoil', 'wing', 'lie'], PHASES = ['prone', 'kneel', 'stand', 'tow', 'swim', 'fallen', 'sit'];
 // lines: the three teaching lines for the first board of each scheme. linesFor() words them for a board, swapped hands and the two thumb directions (rise: thumb up flies higher, gas: thumb up is power).
 export const linesFor = (id: string, kind = SCHEMES[id].kinds[0], o: Switches = {}) => lines(id, kind, o);
 export const schemes = Object.keys(SCHEMES).map(id => ({ id, name: SCHEMES[id].name, idea: SCHEMES[id].idea, kinds: [...SCHEMES[id].kinds], thumbs: SCHEMES[id].thumbs, lines: linesFor(id) }));

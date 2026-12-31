@@ -13,6 +13,7 @@ The ocean and the rider stay in sight in every menu. Nothing pauses behind a car
 |---|---|---|---|
 | Title | Ride | Surfer & spot, Settings, Hide menu | |
 | Paused | Resume | Surfer & spot, Settings, Same wave, Replay | Quit, solid red: it ends the ride |
+| Paused, the other craft | Resume | the same sheet (`pausesheet.ts`): Rider & spot, what the hands do, Controls at work, where the wind comes from (sailing boats at a break), Start again | Quit, solid red |
 | After a ride | Next wave | Surfer & spot, Settings, Same wave, Replay, Share | Main menu |
 | Surfer & spot | Ride | five tabs | Back, to where one came from |
 | Settings | | four tabs | Back, to where one came from |
@@ -21,7 +22,7 @@ The yellow button and the column never stand on the same side in a pause or afte
 
 ## Where each setting lives, once
 
-**Surfer & spot** (what the ride is): Spot. Surfer. Craft: what is taken out, surfboard, foil, wing and every boat as cards of one kind, the new ones marked "Early look". Setup: how that craft is set up, a board's size, shape and start, or one or two aboard and what each thumb does (which thumb has the gas or the power, and what a tiller does without a thumb, are one choice with those in the pause of the ride). With a boat chosen the picture behind the menus is the place alone, never a surfboard, and Controls in Settings only leads to her setup. Sea & sky: wave size, wind, time of day, sky.
+**Surfer & spot** (what the ride is): Spot. Surfer. Craft: what is taken out, surfboard, foil, wing and every boat as cards of one kind, the new ones marked "Early look". Setup: how that craft is set up, a board's size, shape and start, or one or two aboard and what each thumb does (which thumb has the gas or the power, what a tiller does without a thumb and where the wind of a break comes from are one choice with those in the pause of the ride). With a boat chosen the picture behind the menus is the place alone, never a surfboard, and Controls in Settings only leads to her setup. Sea & sky: wave size, wind, time of day, sky.
 **Settings** (how the game behaves): Controls: what each thumb does, thumbs, help with balance, hints, speed of the game. Instruments: what is shown, arrows, units. Picture & sound: sound, graphics. About: speed report, measurement, Wave Lab, credits in full.
 
 The yellow **Ride** says under it how the ride begins, in the words of the cards of the start (`data-start`): Tow in or Paddle in. With the wing, behind the boat and on open water there is nothing to tell apart, so nothing stands there.

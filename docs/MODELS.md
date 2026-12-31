@@ -1,0 +1,101 @@
+# Character models
+
+State: plan and tools; no rider has been changed yet. **[M]** measured here, **[S]** read at the source, **[2]** from a search summary, not read at the source, **[E]** estimated.
+
+## What makes today's riders look cheap
+
+Seen as a portrait of 400 px, as a whole figure, and in a ride at Steamer Lane (400 x 720, he is 9.3 m from the eye).
+
+All of them:
+
+- **Balls and cones melted together.** No bone under the skin: no edge of the eye socket, no wing of the nose, no groove from nose to lip, no edge of the jaw. The shoulders are one inflated tube. Fabriel, Ryan, Thomas and Doug have the same head at different widths.
+- **Eyes set on, not in.** White as bright as paper, no wet line, no corner of the eye, no shadow from the lid; so they stare.
+- **Mouth drawn on.** The red of the lips is flat paint with a hard end. Nostrils are dark spots.
+- **Skin is one colour with a gloss.** Pores and spots come from noise and are the same everywhere. Ears do not glow, noses and cheeks are hardly redder.
+- **Hair is a carved lump** with stripes like wood, a hard edge on the forehead, and triangles sticking out of it.
+- **Clothes are paint on the body.** Lycra and neoprene shine like balloons; no thickness at neck and cuff, no folds at the elbow, armpit, hip or knee.
+
+Each of them:
+
+| Rider | Worst of all |
+|---|---|
+| Doug | the smooth pink skull and the slab of a jaw; no hair to speak of on top, a smudge at the side; shirt cut off at the neck without a collar that stands |
+| Laird | beard and brows are lumps with spikes; the yellow yoke is a cone |
+| Ryan | hair like tree bark; brows like slugs |
+| Ella | a doll: eyes too large and too open, hair like a cap of plastic straw, shoulders pointed upward |
+| Fabriel | stubble is a stain, hair is painted wood, teeth a white line |
+| Thomas | black smears for upper lids; the hair stops as if cut with a knife |
+| Savannah | the best of them, for the glasses hide the eyes; the hair is carved |
+| Brent | beard like a mop of slate, brows lying on the glasses |
+| Eleanor | a grown-up's scowl on a small head; eyes that stare. She should look like a glad child |
+
+In the ride he is about 110 of 720 px high, some 330 real pixels on a phone with three to one [M]. There shape, posture, folds and hair outline count; pores do not. The close-ups are the picker, the pause, replays and the end of a ride.
+
+## The route
+
+1. A sculpted base of a human with good topology, CC0. Best guess: the realistic bodies of Blender Studio's Human Base Meshes (CC0, 49 MB [2]; the pages refuse automatic readers, so what is in it must be looked at after the download). Second: the MakeHuman base mesh, whose core assets are "shared under Creative Commons, CC0" [[S]](https://static.makehumancommunity.org/about/license.html), with many ready morphs, but softer and more generic. Its program code is AGPL and GPL: none of it goes into the repository.
+2. Blender without a window, by scripts that are kept in `tools/`: move the base onto **our** joints, shape each rider, sculpt, dress, bake.
+3. Our own file, our own shader. No library.
+4. If there is no permission for downloads: the same steps 2 and 3 with a head sculpted by our own code, at a tenth of a millimetre, baked in the same way. It gets a good part of the way for heads. It will not reach the hands, the ears and the folds of a real sculptor's base.
+
+### Budget for one rider
+
+| | Close (menu, pause, replay) | Ride | Far | Today |
+|---|---|---|---|---|
+| Triangles, hair too | 30 000 | 8 000 | 2 000 | 24 100 to 26 400, 4 600 to 5 200, 1 900 to 2 500 [M] |
+| Maps | head 1024² x 2, body 1024² x 2, hair 512² | the same, smaller steps of them | none | none, one print for Doug |
+| Graphics memory | 24 MB as plain RGBA with its smaller steps [E] | same | | about 1 MB |
+| Download | 900 kB: mesh 350, maps 550 [E] | | | 237 to 305 kB [M] |
+
+- Why 8 000: at 330 real pixels he covers some 30 000 pixels. Google's guide says to keep a triangle above 10 pixels, to halve with each level, and to put small detail in maps [[S]](https://developer.android.com/games/optimize/geometry). Today's full mesh in a close ride is already past that.
+- Time: at most 0.3 ms more of graphics time in a ride. Today's look works out noise many times a pixel; reading maps may well cost less. Neither is measured, and only a phone can tell.
+- Only the chosen rider is fetched, as now. Shape first, maps after; he can be ridden before his maps are there.
+
+### What could fail
+
+- Uncanny in-between: a realistic head with poor eyes is worse than today. So a head must pass the eye of the user before a second one is begun.
+- The bones are ours, and the base has other proportions: elbows, hips and shoulders may pinch. Checked on every pose of `figure.html`.
+- Hair cards need see-through edges, which cost twice on Apple's chips when they discard. In the ride: a solid shape with few cards.
+- Clothes over a moving body cut through it. The body under them is taken out, as now.
+- Memory on old phones: then 512² maps.
+- The impact vest, Ella's cape, glasses and things in the hand are fitted to today's bodies and must be fitted again.
+
+## Skinning, and the proof that no ride changes
+
+The ride (`src/ride/`) knows no figure: it has its own masses and lengths. The figure gets a pose, solves its bones (`Figure.pose`), and only then draws a mesh hung on them. The new mesh is made in the same rest pose on the same `BONES`, at most four shares a corner. So `makeRig`, `aim`, `solve` and the ride are not edited at all. Where a body must be wider, the mesh is, never the bone.
+
+Two checks, both against the tree before the change:
+
+- `node tools/bitride.mjs OLD NEW`: every number of every ride, after every step, to the last bit (3 minutes).
+- `node tools/bitpose.mjs OLD NEW`: nine riders, both stances, eight ways of standing, lying and falling, 600 steps each: every bone, mood and wind to the last bit (13 s). [M] 144 of 144 for the tree as it is.
+
+## Order
+
+Doug, head and shoulders. He is the first rider everybody sees, has little hair, and his glasses are kind to the eyes, so it is skin and bone that are tried. Then Ella's head: hair and a young face are the hard part. Bodies after two heads are good.
+
+## The new Doug
+
+On trial: seen only with `?doug=new` in the address of play.html or figure.html; the game's own Doug is unchanged. If one of his files does not load, today's Doug comes in his place. Pictures, today beside new: `drafts/models/doug-head-before-after.webp`, `doug-body-before-after.webp`, `doug-ride-distance.webp`.
+
+- `figure-heads.html` turns both heads together.
+- `figure-speed.html` draws each of the two for a minute, in the size of a phone's screen, and shows the milliseconds.
+
+Nothing was downloaded. He is sculpted in code on the bones he always had, and his meshes and maps are made from that by `node tools/models/doug.mjs`, in about three minutes (`mesh`, `head`, `limbs`, `cloth` make only a part):
+
+- `doug-head.mjs`, `paint-doug.mjs`: the head.
+- `doug-body.mjs`, `paint-limb.mjs`: arms and legs, each one surface with its hand or foot. Left and right share their maps.
+- `doug-body.mjs`, `paint-shirt.mjs`, `paint-pants.mjs`: shirt and shorts with folds. The print is still drawn by doug.js. Folds of two kinds: those that are always there, in the normal map, and those of the pose, as heights in `doug-cloth-move.webp` (bent forward, chest turned, leaning, hips bent). The shader mixes them by the turns of his bones (`bent()` in sculpt.js), and a gust runs over the cloth.
+- His shirt lies nearer to him than that of doug.js (`hang`), so that one sees back, waist and seat. An ankle measures 23 cm round, a calf 40.
+- His face at rest is a smile (`FRESH` in `doug.ts`). Under a raised arm the print is laid on where the cloth is, so it no longer smears; shorts under the shirt are drawn behind it.
+- Glasses and hair: `glasses()` and `hairs()` in `doug.mjs`; at ride distance he has fewer and larger cards of hair.
+
+| | Near | Ride | Far |
+|---|---|---|---|
+| Triangles, the whole man | 32 444 | 8 172 | 2 271 |
+| Budget above | 30 000 | 8 000 | 2 000 |
+
+Download: 969 kB, of it the mesh 452 kB and the maps 516 kB. The budget above was 900 kB.
+
+Speed: measured only with a graphics chip imitated by the processor, where he costs about 1.4 times today's Doug at ride distance (9.3 m, where the near level is drawn: the next one begins at 13 m) and 1.2 times close up. That says little about a phone, which has to be measured: `figure-speed.html`, one tap, both in turn.
+
+Open: over the budget by 8 % near, 2 % in the middle level, 14 % far and 8 % in the download; not tried on a phone or in Safari; the shapes of ukulele, strap, watch and collar are still the old ones, only the wood is new.

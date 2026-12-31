@@ -2,6 +2,21 @@
 
 Written by tools/pages.mjs from src/news.js.
 
+## Release 47.1, 2026-12-31 11:35 UTC
+
+- The 3D view: the line "goes for" was wrong, it moved with the slope of the wave. Now it is what you ask for, slowed by his body, and the gap is filled in. The scale stands still, and "water now" is back
+- The 3D view: more marks gone that the steering you chose does not use
+- Views: on the long way out the eye rises over a swell instead of jumping past it. The wide view keeps the water in front of him in the picture
+- The surf kayak has the surfer's views at a break: Front, Wide, Over the shoulder, Close
+- Nazaré: the spray over the broken wave drifts in torn banks instead of standing in stripes
+- The boats show the wind, the map and the instruments, like the ride
+- Rincon and The Wedge: no more bursts of air that belong to Pipeline
+- Behind the boat with help: the long boards stay up through a slow turn out and in
+- Physics: thrown off the foiling dinghy he works his way aft along her side, 5 to 10 seconds when she comes up by herself, longer when he has to right her
+- Physics: the catamaran's boards draw air when they pull hard at speed, so no more 41 knots off a breaker. The foiling dinghy no longer goes wild with her mast in white water
+- No more stutter a moment after a fall
+- The jet ski driver stands up in the air to land, and gets out through the waves far more often
+
 ## Release 47, 2026-12-31 10:35 UTC
 
 - Physics: new board physics, checked against towing tank tests. The rails bite and the board turns sooner for the same thumb, the tail holds, the deck stays dry at speed. Try it at Expert

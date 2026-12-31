@@ -7,7 +7,7 @@
 //   weights(v)     what each is drawn with, 0 to 1: the strongest as it is, the others thinner. It goes over smoothly when another becomes the strongest
 import { PRESS, MOST } from '../ride/laws.js'; import { LONG } from '../ride/reflex.js'; import { atEdge } from './lawview.js'; import { slopeOf } from '../ride/frame.js'; import { edgeOf } from '../ride/frame.js';
 export const FADE = 0.12; export const up = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; const D = 180 / Math.PI, NONE = [0, NaN], hold = (x, m) => Math.max(-m, Math.min(m, x));
-const law = f => c => c.l && c.h?.free && c.R.mode === 'stand' ? f(c.l, c.R, c) : NONE, stands = f => c => c.R.kind === 'surf' && !c.R.foil && c.R.mode === 'stand' ? f(c.R, c) : NONE, flies = f => c => c.R.foil && c.R.mode === 'stand' ? f(c.R) : NONE, only = (id, f) => law((l, R) => l.law.id === id ? f(l, R) : NONE);
+const law = f => c => c.l && c.h?.free && (c.R.mode === 'stand' || c.R.mode === 'popup' && c.R.rising > 0) ? f(c.l, c.R, c) : NONE, stands = f => c => c.R.kind === 'surf' && !c.R.foil && c.R.mode === 'stand' ? f(c.R, c) : NONE, flies = f => c => c.R.foil && c.R.mode === 'stand' ? f(c.R) : NONE, only = (id, f) => law((l, R) => l.law.id === id ? f(l, R) : NONE);
 export const MOST_EDGE = 1.1; // EDGE.end in edged() of ../ride/rider.js
 // The slope across the board, rad from the plumb line at which it lies flat, + falls to his right. water: as it lies at this moment, no filter; felt: as he feels it, by which law and balance count. In the frame no number of a law has it in it: it is for the plot, and in the scene the gap between the two
 export const SLOPE = { water: R => R.cross + edgeOf(R.frame.now, R.frame), felt: R => R.cross };

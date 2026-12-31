@@ -16,7 +16,7 @@ for (const k of only.length ? only : Object.keys(AT)) {
         e.render(t, cam); gl.useProgram = use; gl.disable = off; gl.colorMask(true, true, true, true); e.programs.crowd = real; const p = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, p); let rim = 0, core = 0; for (let i = 0; i < p.length; i += 4) { rim += p[i] / 4; core += p[i + 1] / 4; }
         out.push({ name, t, same: differ(a, again), seen: differ(a, none), state, rim: rim / (w * h), core: core / (w * h) }); }
       return out; })(${JSON.stringify(AT[k])})`);
-    for (const r of R) { const at = `${k} ${r.name} ${r.t}`; say(r.same === 0, `${at}: the same moment, the same picture`); say(r.seen > 0.01, `${at}: it changes ${(100 * r.seen).toFixed(1)}% of the picture`); say(r.state, `${at}: depth, blending and errors as before`); say(r.rim < 0.5 && r.core > 0.01, `${at}: blended ${r.rim.toFixed(2)}, solid ${r.core.toFixed(2)} screens`); }
+    for (const r of R) { const at = `${k} ${r.name} ${r.t}`; say(r.same === 0, `${at}: the same moment, the same picture`); say(r.seen > 0.01, `${at}: it changes ${(100 * r.seen).toFixed(1)}% of the picture`); say(r.state, `${at}: depth, blending and errors as before`); say(r.rim < 0.5 && r.rim > 0.01 && !r.core, `${at}: blended ${r.rim.toFixed(2)} screens, no solid pass`); }
     if (b.errors.length) say(false, `${k}: ${b.errors.join(' | ').slice(0, 400)}`);
   } catch (x) { say(false, `${k}: ${x.message} ${b.errors.join(' | ').slice(0, 400)}`); } await b.close();
 }

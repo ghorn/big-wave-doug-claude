@@ -37,6 +37,8 @@ The same rides that were not used for any choice, size 1, the first three waves 
 
 Since release 40 one paddles in at Steamer Lane, Rincon and Sunset Beach by default, and the rope is a choice on the board page (user, 30 Dec: "You dont need to tow in on the 3 smaller breaks. It can be an option for all of them but doesnt need to be on by default"). Who chose a start at a place keeps it.
 
+Since release 45 the page begins on the rope at all of them again, and "Paddle in" is one tap away at the places in `ROWED` (`src/play/paddles.js`), where he now starts at the peak and not 90 to 240 m past it. The reason is what a first visit is like: paddled, he stands up at about the wave's own speed, on the rope at nearly twice it, and has less time to turn before the lip. `PADDLE.roped` is gone on purpose. The two tables above were measured with the older starts and the older board physics.
+
 ## What it does not mend
 
 - Paddled at Rincon and Sunset there is no table. With the thumb a quarter of the way out he is off after 3 to 11 s on nearly every wave looked at, and no other way into them was found that is better.

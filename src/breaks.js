@@ -40,7 +40,7 @@ export const BREAKS = {
     name: 'Mavericks', place: 'California · right · deep reef', sec: ['mavericks-a', 'mavericks-b'],
     dir: 1, angle: 44, back: 0.8, peakWidth: 16, reach: 200, channel: 45, wrap: 0.0009, seaward: 60, most: 65, // most: only for the slider at its end. A slower wave would stand longer than the renderer has layers for
     crowd: [1.35, 0.9, 0.5, 0, 0.8, 0, 0.35], billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9, late: 0.8, wide: 1 }, scale: 24, period: 18, setSize: 3, setDepth: 0.25, jitter: 0.12, hollow: 0.4, wind: 6, veil: 0.85, plume: { size: 0.6, dense: 1 },
-    surge: { hold: 8, speed: 8.5, last: 56, edge: 100 },
+    surge: { hold: 5, speed: 8.5, last: 48, edge: 100 }, // hold and last: slower sooner and lower sooner than elsewhere, as the shelf behind the ledge is only 6 to 9 m deep (docs/FLOOR.md)
     ledge: [0.38, -3.8, 0.6], slab: { foam: 0.05, torn: 0.4, streaks: 0.42, dark: 0.3 }, // see src/slab.js; fitted to film, see docs/KINDS.md
     chop: { knots: [6, 20], light: [0, 0.33, 0.15, 0.10], windy: [0, 0.62, 0.35, 0.16], face: 1.05 },
     shelf: { mark: 1.11, share: 0.25, windy: 2, height: [0.6, 1.8], width: [10, 15], skew: 0.3 }, boils: [[22, 7, 3.2, 0.25], [36, -14, 2.6, 0.2]], foamLife: 16 /* inferred: the same share of the 18 s between two waves as at Jaws, where it is measured */, bed: 9, swash: 1, leak: 0.06, fringe: [0.15, 0.7, 0.5],

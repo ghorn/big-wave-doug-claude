@@ -33,7 +33,7 @@ Axes are the wave's: +x shoreward, +y up, +z right facing shore, y = 0 still wat
 - **Nazaré canyon edge:** placed where the survey has it, running about 255 degrees outward from the lighthouse. A 2026 preprint gives 228, then 251, then 266. Its first stretch puts the edge several hundred metres from the survey's; this is not resolved.
 - **Materials** come from rules (smoothness, depth, hollows), and colours from written descriptions. Neither is mapped.
 - **Fit to the surveys**, rms: Teahupo'o 0.04 m, Pipeline 0.09 m, Mavericks 0.22 m, Nazaré 0.16 m. With the invented detail on top: 0.24, 0.14, 0.32 and 0.16 m. The detail looks right on average and is wrong at any one point.
-- **Limits:** the smallest bumps are about 2.6 m across, so a camera close to the bottom sees it smooth. Past the edge of a map the edge value goes on: `inside()` tells you, and at Mavericks it leaves false ground more than 880 m shoreward. The drawing lets that fall under water over the next 400 m (`end` in `src/ground.js`), so Pillar Point stops at its harbour.
+- **Limits:** the smallest bumps are about 2.6 m across, so a camera close to the bottom sees it smooth. Past the edge of a map the edge value goes on: `inside()` tells you, and at Mavericks it leaves false ground more than 730 m shoreward. The drawing lets that fall under water over the next 400 m (`end` in `src/ground.js`), so Pillar Point stops at its harbour.
 
 ## Where each wave sits
 
@@ -43,7 +43,7 @@ Axes are the wave's: +x shoreward, +y up, +z right facing shore, y = 0 still wat
 |---|---|---|---|---|
 | Teahupo'o | -41, -8 | 12 | 0 | Corrected break point (the first one was 40 m off); swell from 227 |
 | Pipeline | -38, 12 | -17 | 0 | First Reef, 40 m seaward of the first estimate: our choice, see below. Unturned, the line ends on the beach. Swell from 292 |
-| Mavericks | -203, 35 | 0 | 0 | Take-off point checked against a published profile. The shoal at map (0, 0) is probably the Cauldron, not the take-off |
+| Mavericks | -53, 35 | 0 | 0 | Over the ledge, where the survey climbs from 16 to 9 m, as the bed of the solved section does. No survey gives the peak itself, see below |
 | Steamer Lane | 70, 0 | 0 | 0 | Off the lighthouse, where the bottom has risen to 3.3 m. +x bears 340: a 14 s west swell and a 15 s south swell, bent over this very bottom by travel time alone, both reach the reef heading 326 to 347 |
 | Nazaré | 0, 0 | 0 | 2 | Estimated peak. The map counts from lowest tide; 2 m is the national chart convention, not a local tide record |
 
@@ -61,6 +61,24 @@ Axes are the wave's: +x shoreward, +y up, +z right facing shore, y = 0 still wat
 
 A solitary wave runs at sqrt(g (depth + height)); it is a yardstick, not a law for a breaking wave. The move alone gave Backdoor 3 m more wall and no more time. The rest comes from letting it run 95 m instead of 80 and close out 95 to 130 m along instead of 50 to 90 (`src/kinds.js`, chosen), which the beach did not allow before. Closing out sooner, at 60 to 110 m, gives nearly the same wall, but then the game's planner seldom finds a start on it.
 
+### Mavericks: why the wave stands where it does
+
+- **Survey:** the ledge. Straight in from the peak the bottom climbs from about 16 to 9 m, and past 100 m to the right of it there is no ledge, only 16 m and more. Nothing in the map was moved.
+- **Solved wave:** its bed has a ledge too, and the lip belongs over it. Until release 48 the wave stood 150 m further out, over nearly level ground in 16 to 17 m, and grew from 7 to 12.5 m there with nothing in the survey to make it grow. An older note called that place checked against a published profile, without naming one; no source was found, so the note is gone.
+- **Now:** survey and section together. No survey gives the peak itself, and it could stand some 20 m further in or out.
+- **Still wrong:** the solved bed climbs 1 in 2, the surveyed one 1 in 10 to 13. How a lip over the gentler climb would differ from ours was not compared.
+- **Beside map (0, 0)**, about 50 m from the peak now, lies a shoal of 7 m. It may be the one called the Cauldron; we have no source for its place.
+
+White water over the shelf, straight in from the peak, 50 waves at the usual size (crest over still water, median; from the landing of the lip):
+
+| Metres in | 150 | 200 | 250 | 300 | 350 | 400 | 450 |
+|---|---|---|---|---|---|---|---|
+| Ground, m deep | 8.9 | 7.5 | 7.6 | 7.8 | 5.7 | 6.4 | 5.6 |
+| White water, m high | 6.1 | 5.9 | 5.2 | 4.1 | 3.3 | 2.5 | 1.7 |
+| After, s | 8 | 11 | 15 | 20 | 26 | 32 | 38 |
+
+`surge` was set for this (`hold` 5 for 8, `last` 48 for 56). With the old numbers it would have stood 4.3 m high in 5.7 m of water. By rule of thumb a broken wave keeps about half the depth; between 150 and 250 m ours is higher than that.
+
 ## Where the wave and the bottom disagree
 
 The wave is authored and **does not respond to this floor**. It breaks along a fixed line whatever lies under it. Depth in metres under that line, for an average wave, where the lip starts to throw (`node tools/floor.mjs --peel` prints it in full):
@@ -69,16 +87,16 @@ The wave is authored and **does not respond to this floor**. It breaks along a f
 |---|---|---|---|---|---|---|---|---|---|
 | Teahupo'o | 6.9 | 10.8 | 9.6 | 5.0 | | | | | 7.0 |
 | Pipeline | 4.5 | 4.3 | 3.6 | 4.1 | | | | | 5.2 |
-| Mavericks | 13.5 | 18.4 | 15.8 | 21.9 | 24.4 | 24.5 | | | 13.4 |
+| Mavericks | 9.9 | 10.3 | 12.9 | 19.0 | 20.3 | | | | 13.4 |
 | Nazaré | 18.5 | 17.7 | 16.4 | 14.4 | 12.7 | 11.3 | 10.2 | 9.3 | 18 falling to about 10 |
 
 A real wave breaks when its height is roughly the depth.
 
-- **Mavericks:** past about 175 m the line leaves the reef and a 13 m wave breaks in 24 m of water over flat sand. Moving the origin to (-200, -30) keeps it on the reef about 50 m longer but leaves the checked take-off point. Cutting `reach` from 286 to about 175 m is the honest fix.
+- **Mavericks:** the depth fits over the first 100 m. Past about 140 m along, the line leaves the reef and the wave breaks in 19 to 20 m of water over sand, higher than it should.
 - **Nazaré:** the wave is about as high as the water is deep along the whole line.
 - **Teahupo'o:** the line dips into an 11 m hollow 50-75 m along. The real reef edge runs 45-50 degrees to the crest there; the authored peel is 33, and the crest itself now bends round the reef, so the line runs at about 45 beyond 50 m. The trough in front of the wave is drawn down further than the water is deep over the shallow platform, so before the platform was lowered (see [Where waves end](#where-waves-end)) reef was laid bare there: 2,000 to 2,800 m² at a time on an everyday wave, 2,600 to 4,100 on a West bowl, counted within five wave lengths `L` of the crest. Real reef there does run nearly dry, but how much was not measured. The solved trough is twice as long as the one before it, which bared 1,900 m² at the start and next to nothing after four seconds. `contact()` gives a depth below zero in those places. They are drawn as reef under a thin film of streaked water (`LAND_FS` in `src/ground.js`: two foam reads and one of the sky, only in pixels of ground below still water that nothing covers), because dry brown ground in front of the wave looked like a beach. The film is drawn only.
 - **Pipeline:** the depth fits. The wave, crest to trough, is 1.2 to 1.4 times the depth in this table.
-- **Bailing at Mavericks:** 12-20 m of water within 40 m of the take-off, 6-14 m over the inner reef 160-480 m straight in. Rocks start 524 m shoreward, 87 to 245 m to the surfer's left. The plan measured the whitewater dying 260-320 m in, so reaching them needs an authored surge.
+- **Bailing at Mavericks:** 8 to 15 m of water within 40 m of the take-off, 5 to 14 m over the inner reef 100 to 350 m straight in. Rocks start 374 m shoreward, 116 to 210 m to the surfer's left; the nearest is 402 m from the take-off. White water reaches that distance after about half a minute, some 2 to 3 m high.
 
 ## Steamer Lane has a file of its own
 
@@ -114,7 +132,7 @@ No full-screen pass was added. Under water the murk pass replaces the sky and bu
 
 ## Where waves end
 
-- **Surge** (`surge` in `src/breaks.js`, Mavericks and Nazaré): 8 clock units after breaking, the shape stops changing and runs on, shrinking to nothing in about a minute. At Mavericks it is about 1 to 2 m high when it reaches the rocks. It dies past z = 100 to 170, over the sand channel. Size and duration are authored. Past a line on the inner reef every crest slows from swell speed to 8.5 or 10 m/s over about 60 m. That speed depends on the place, not on the wave, as it does in shallow water, so waves of different kinds and sizes cannot overtake each other there.
+- **Surge** (`surge` in `src/breaks.js`, Mavericks and Nazaré): 8 clock units after breaking (5 at Mavericks), the shape stops changing and runs on, shrinking to nothing in about a minute. At Mavericks it is some 2 to 3 m high as far in as the rocks. It dies past z = 100 to 170, over the sand channel. Size and duration are authored. Past a line on the inner reef every crest slows from swell speed to 8.5 or 10 m/s over about 60 m. That speed depends on the place, not on the wave, as it does in shallow water, so waves of different kinds and sizes cannot overtake each other there.
 - **Beach** (`beach`, Pipeline): waves shrink to nothing at a line fitted to the waterline (its bend within 2 m rms). It lies 6 to 7 m up the sand from still water. The last lips off the end of the reef fall late, 30 to 90 m further in than the reef line, so they shrink 30 m sooner (`EARLY` in `src/field.js`, chosen): no lip above half a metre lands on sand. Water and momentum are lost there, not returned: no backwash.
 - Rocks do not block, split or splash the water; it passes through them and foams where it is thin.
 - **Teahupo'o's platform is at the deep end of what the sources allow.** The trough of a breaking wave is 1.5 to 3 m below still water there. With 0.3-1 m over the reef it laid up to 50 m of it dry, which looked like a brown beach in front of the lip; films show dark water. `deepen()` in `tools/floor.mjs` lowers the outer 130 m (`--deepen` does it to the map as it is, without the surveys). The other cure, a shallower trough, would have changed the solved wave. Bigger waves than usual can still bare a spot. Up the reef from the peak (z 8 to 175 m) a strip was deepened by up to 1.3 m more, to about 4 m: deeper than any source says, for the picture only, because the trough bared it before the wave broke.

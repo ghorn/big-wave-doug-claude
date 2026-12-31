@@ -8,7 +8,7 @@ import { gunzip } from './atlas.js'; import { pull, together } from './pull.js';
 export const FLOORS = {
   teahupoo: { at: [-41, -8], turn: 12, tide: 0 },
   pipeline: { at: [-38, 12], turn: -17, tide: 0 }, // 40 m seaward of the first estimate of First Reef, which no survey gives; our choice, see docs/FLOOR.md
-  mavericks: { at: [-203, 35], turn: 0, tide: 0 },
+  mavericks: { at: [-53, 35], turn: 0, tide: 0 }, // over the ledge, where the bottom climbs from 16 to 9 metres; 150 m further in than until release 48, see docs/FLOOR.md
   nazare: { at: [0, 0], turn: 0, tide: 2 },
   jaws: { at: [-378, -159], turn: 10.03, tide: 0 }, // the eastern corner of the ridge's end, in 15 metres, where the biggest waves break first; the wave runs toward 150
   waimea: { at: [-25, -20], turn: 0, tide: 0 }, // over the ledge off the point, in 11 metres, where the big waves break first; the wave runs toward 125, along the map

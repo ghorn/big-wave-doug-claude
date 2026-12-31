@@ -10,6 +10,8 @@ export const BOARDS = {
   stepup: ['Step-up', 'A shortboard with more length to hold on to when it gets hollow'], tow7: ['Long tow board', 'With straps. Calmer at the highest speeds'], funboard: ['Funboard', 'Floats well, planes early, forgives a lot'], semigun: ['Semi-gun', 'Gets in early and holds a line on big faces'],
   gun9: ['Nine-foot gun', 'For the big days: long, narrow, steady when it is fast'], longboard: ['Longboard', 'Glides on the smallest push. Turns when it feels like it'], gun: ['Ten-foot gun', 'The longest. For giants you paddle into'], wake: ['Wakesurf board', 'Short, thick and flat. Made for the wave behind a boat']
 };
+// and behind the boat, where a wave runs at 18 km/h. Measured there with Helped and no thumb: 23 of 24 rides on these two ended within 14 s, most of the others hold (docs/WAKE.md)
+export const BEHIND = { tow: 'Made for big, fast waves. Behind the boat it is hard to stay up on', tow7: 'Made for big, fast waves. Behind the boat it is hard to stay up on' };
 export const lengthOf = m => feet(m), sizeOf = k => feet(L(k)), nameOf = k => BOARDS[k]?.[0] || k;
 // root: an empty element. onPick(key): '' stands for the one that suits the wave, whatever wave comes.
 export function createRack(root, onPick) {
@@ -18,12 +20,12 @@ export function createRack(root, onPick) {
   const rack = {
     // The boards of the one who rides. The ones before stay until these are there and unpacked; ones that do not come change nothing, and are asked for again the next time.
     async paint(rider) { const art = RACKED.includes(rider) ? rider : 'doug'; if (S.art === art) return; S.art = art; const i = new Image(); i.src = `${HERE}rack-${art}.webp`; try { await i.decode(); } catch { if (S.art !== art) return; S.art = ''; if (!S.pic && art !== 'doug') { await this.paint('doug'); S.art = ''; } return; } if (S.art !== art) return; S.pic = i; rail.style.setProperty('--boards', `url("${i.src}")`); },
-    // own(key): its length in metres if it was given other sizes in the workshop. list: those that can be ridden here. suits: the one that suits. on: the chosen one, '' for the one that suits
-    show({ list, suits, on = '', own = () => 0 }) {
+    // own(key): its length in metres if it was given other sizes in the workshop. list: those that can be ridden here. suits: the one that suits. on: the chosen one, '' for the one that suits. boat: behind the boat
+    show({ list, suits, on = '', own = () => 0, boat = false }) {
       const moved = S.suits !== suits || S.on !== on; S.suits = suits; S.on = on; const is = on || suits, long = k => own(k) ? feet(own(k)) : sizeOf(k);
       for (const [k, b] of Object.entries(all)) { b.hidden = !list.includes(k); b.setAttribute('aria-pressed', k === is); const m = own(k); b.querySelector('b').textContent = m ? feet(m) : sizeOf(k); const twin = list.some(o => o !== k && long(o) === long(k)); b.lastElementChild.textContent = m ? 'Yours' : twin ? nameOf(k) : ''; b.lastElementChild.classList.toggle('kind', !m && twin); /* two of the same length: which is which */ b.classList.toggle('suits', k === suits); }
       best.lastElementChild.textContent = `${nameOf(suits)}, ${sizeOf(suits)}`; best.setAttribute('aria-pressed', is === suits);
-      note.textContent = `${nameOf(is)}. ${BOARDS[is]?.[1] || ''}.`;
+      note.textContent = `${nameOf(is)}. ${boat && BEHIND[is] || BOARDS[is]?.[1] || ''}.`;
       if (moved && rail.offsetParent) this.see();
     },
     see() { const b = all[S.on || S.suits]; if (b) rail.scrollLeft = b.offsetLeft - (rail.clientWidth - b.offsetWidth) / 2; }

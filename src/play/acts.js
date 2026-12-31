@@ -4,10 +4,14 @@
 //   weights(v)     what each is drawn with, 0 to 1: the strongest as it is, the others thinner. It goes over smoothly when another becomes the strongest
 import { PRESS, MOST } from '../ride/laws.js'; import { LONG } from '../ride/reflex.js'; import { atEdge } from './lawview.js';
 export const FADE = 0.12; const D = 180 / Math.PI, up = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, NONE = [0, NaN], hold = (x, m) => Math.max(-m, Math.min(m, x));
-const law = f => c => c.l && c.h?.free && c.R.mode === 'stand' ? f(c.l, c.R, c) : NONE, stands = f => c => c.R.kind === 'surf' && !c.R.foil && c.R.mode === 'stand' ? f(c.R, c) : NONE, only = (id, f) => law((l, R) => l.law.id === id ? f(l, R) : NONE);
+const law = f => c => c.l && c.h?.free && c.R.mode === 'stand' ? f(c.l, c.R, c) : NONE, stands = f => c => c.R.kind === 'surf' && !c.R.foil && c.R.mode === 'stand' ? f(c.R, c) : NONE, flies = f => c => c.R.foil && c.R.mode === 'stand' ? f(c.R) : NONE, only = (id, f) => law((l, R) => l.law.id === id ? f(l, R) : NONE);
 export const MOST_EDGE = 1.1, LEAD = [0.5, 0.35], PAST = 0.35; // as in edged() and balance() of ../ride/rider.js: EDGE.end; EDGE.lead and how far it goes; how far past the wish he may lean
 const lead = R => hold(LEAD[0] * (R.crossV || 0), LEAD[1]);
 export const ACTS = [
+  // On a foil, with a wing or without: no law of the edge, but these come between him and the water
+  { id: 'stalls', word: 'foil stalls', foil: true, of: flies(R => { const n = Math.max(R.foil.stall[0], R.foil.stall[1]); return [up(0.05, 0.6, n), 100 * n]; }) }, // too slow or too steep: the water leaves the top of it, and it lifts less
+  { id: 'airs', word: 'air on the foil', foil: true, of: flies(R => [up(0.05, 0.5, R.info.ventilated), 100 * R.info.ventilated]) }, // it came too near the surface and drew air down: it lets go
+  { id: 'pumps', word: 'pumps', foil: true, of: flies(R => [0.7 * up(0.04, 0.15, R.pumping || 0), 100 * (R.pumping || 0)]) }, // strokes of the legs: his balance lets the board heave meanwhile (rider.js, the same two ends)
   // What the law asks for and does not get
   { id: 'holds', word: 'holds', of: law((l, R) => { const o = R.turning.show.law; return [(1 - Math.min(1, R.wise || 0)) * (l.c.a > 0 ? up(0.8, 1, o.use) : 0), o.holds * D]; }) }, // Expert: nobody stops the wish there, but board and feet hold no more edge than this. From .8 of it on, full at all of it: he sees it before he falls
   { id: 'cap', word: 'no law asks for more edge', of: law(l => [up(1.08, 1.16, Math.abs(l.raw)), MOST_EDGE * D]) },

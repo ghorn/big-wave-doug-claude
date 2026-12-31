@@ -1,6 +1,7 @@
 // The small splashes of src/bursts.js on the white water of src/whiteskin.js: fans and torn sheets that leave the lumps along the crest. Drawing only, and only with the graphics switch "skin".
 // Each stands on a point of the skin's tables and moves with the wave; which one, where and how old follows from the wave's clock alone, so the same moment is always the same picture.
 import * as S from './shaders.js'; import { shadedVS, shadedFS, SKY_BASE } from './clouds.glsl.js'; import { HAZE } from './haze.js'; import { DOME, LAY, TWO, K, ROWS } from './whiteskin.js'; import { BOX, burstSteps, FLOW, FOOT, FROM, G, SHAPES, SIZE, SPREAD, STAGES, TO } from './bursts.js';
+import { pace, rests } from './steps.js';
 export const SLOTS = 176, APART = 0.3; // places for a splash on each wave, and how many metres apart along the reef (more on a larger wave): those nearest to the eye. About half of them hold one at any time
 export const LANDS = 224; // so many more where a lip is thrown: that wave has two rows, along the crest and where the lip lands
 const f = x => Number.isInteger(x) ? x + '.0' : String(x), STEP = f((TO - FROM) / (STAGES - 1)), BORN = 0.12; // card time at which one comes out of the water
@@ -41,11 +42,11 @@ void main(){vec4 a=texture(uBurst,vec3(vU.xy,vL.x)),b=texture(uBurst,vec3(vU.zw,
 export class BurstCards {
   e; P; tex = null; steps;
   constructor(e) { this.e = e; this.P = e.program(CARD_VS, CARD_FS.replaceAll('CUT', e.samples > 1 ? '.02' : '.5'), ['aQ']); this.steps = burstSteps(e); }
-  // Some ms of the work on their pictures; until they are there, none are drawn. all: to the end, for a picture that must not depend on the time it took
-  make(ms = 5, all = false) { const end = performance.now() + ms; while (this.steps && (all || performance.now() < end)) { const r = this.steps.next(); if (r.done) { this.tex = r.value; this.steps = null; } } }
+  // Their pictures, made with the page free meanwhile: engine.js puts it in its turn, so it is made behind the loading bar and not some ms in every picture of the first ride (a second of work in all). Until they are there, none are drawn
+  async ready() { const steps = this.steps, rest = rests(); this.steps = null; if (steps) this.tex = await pace(steps, rest); }
   // With the solid things, after the skin they stand on
   draw(skin, t, cam, vp) {
-    this.make(); if (!this.tex || !skin.list.length) return 0; const { e, P } = this, gl = e.gl, u = P.u, soft = e.samples > 1; gl.useProgram(P.p); e.bind(P, [['uB0', skin.base.t[0]], ['uB1', skin.base.t[1]], ['uB2', skin.base.t[2]], ['uBurst', this.tex, 1], ['uEnv', e.env.t]]); gl.activeTexture(gl.TEXTURE0 + 17); gl.bindTexture(gl.TEXTURE_3D, skin.churn); gl.uniform1i(u.uChurn, 17);
+    if (!this.tex || !skin.list.length) return 0; const { e, P } = this, gl = e.gl, u = P.u, soft = e.samples > 1; gl.useProgram(P.p); e.bind(P, [['uB0', skin.base.t[0]], ['uB1', skin.base.t[1]], ['uB2', skin.base.t[2]], ['uBurst', this.tex, 1], ['uEnv', e.env.t]]); gl.activeTexture(gl.TEXTURE0 + 17); gl.bindTexture(gl.TEXTURE_3D, skin.churn); gl.uniform1i(u.uChurn, 17);
     gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); e.sky(u, t); e.skyMap.cast(u); gl.uniform1f(u.uExp, e.exposure); gl.uniform4fv(u.uBox, BOX); gl.uniform3fv(u.uFlow, SHAPES.flatMap(k => [FLOW[k].radial, FLOW[k].wide, FLOW[k].lean])); gl.uniform3fv(u.uRate, LAY.slice(0, 3).flatMap(([size, ...v]) => v.map(x => x / size)));
     gl.uniform4f(u.uFly, (e.field.L / 10) ** 0.5, skin.spills ? 0 : 2, 0, Math.abs(vp[5] || 1) * gl.drawingBufferHeight / 2); gl.bindVertexArray(e.quad); if (soft) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     { const c = e.clear; gl.uniform4f(u.uKeep, c ? c[0] : 0, c ? c[1] : 0, c ? c[2] : 0, c ? 1 : 0); } /* none on him */ const many = SLOTS + (skin.spills ? 0 : LANDS); gl.uniform4f(u.uAlong, skin.grid[0], skin.step, APART * skin.step / 0.42, many / 2); gl.uniform1f(u.uHeap, skin.heap); skin.list.forEach((wv, i) => { gl.uniform1f(u.uLine, i * ROWS); gl.uniform1f(u.uSeed, (wv.i % 4096 + 4096) % 4096); gl.uniform1f(u.uClock, t - wv.T); gl.uniform4f(u.uSkin, skin.out, skin.step, e.field.crestAt(wv, 0, t), 0); gl.uniform3fv(u.uLay, skin.lay(wv, t)); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, many); });

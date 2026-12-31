@@ -80,10 +80,10 @@ On trial: seen only with `?doug=new` in the address of play.html or figure.html;
 - `figure-heads.html` turns both heads together.
 - `figure-speed.html` measures all four, Doug and Ella, today's and new: one tap, about a minute. The same stands at the end of Run everything (`src/play/figurebench.ts`). At ride distance eight stand side by side: in one place, as an earlier form had them, Apple's chips would have worked out only the last one of today's Doug, but all of the new one, whose shader throws pixels away.
 
-Nothing was downloaded. He is sculpted in code on the bones he always had, and his meshes and maps are made from that by `node tools/models/doug.mjs`, in about three minutes (`mesh`, `head`, `limbs`, `cloth` make only a part):
+His head and clothes are sculpted in code. His forearms, hands, legs and feet are the CC0 base mesh of MakeHuman (see the table of sources below), as an older, heavy man, laid on the bones he always had and as stout as today's Doug [the mix of its shapes and the added fat are estimated by eye]; and his meshes and maps are made from that by `node tools/models/doug.mjs`, in about three minutes (`mesh`, `head`, `limbs`, `cloth` make only a part):
 
 - `doug-head.mjs`, `paint-doug.mjs`: the head.
-- `doug-body.mjs`, `paint-limb.mjs`: arms and legs, each one surface with its hand or foot. Left and right share their maps.
+- `figure.mjs`, `hand.mjs`, `foot.mjs` (kind `man`) make `figure-man`, `hand-man` and `foot-man.bin.gz` from the base; they run only when the base's files are at hand. `doug-body.mjs`, `paint-limb.mjs`: arms and legs from them, with veins, kneecap and nails sculpted on. A hand and a foot are drawn from the base's own mesh, with its rings round every finger, and reach a little into arm and leg. Every finger and toe has its own place on the map. Left and right share their maps.
 - `doug-body.mjs`, `paint-shirt.mjs`, `paint-pants.mjs`: shirt and shorts with folds. The print is still drawn by doug.js. Folds of two kinds: those that are always there, in the normal map, and those of the pose, as heights in `doug-cloth-move.webp` (bent forward, chest turned, leaning, hips bent). The shader mixes them by the turns of his bones (`bent()` in sculpt.js), and a gust runs over the cloth.
 - His shirt lies nearer to him than that of doug.js (`hang`), so that one sees back, waist and seat. An ankle measures 23 cm round, a calf 40.
 - Each finger is unrolled on a chart of its own, and so has its nail, knuckles and creases; the web between two fingers is still a little ragged close up; every toe has a nail. Where the few triangles between two fingers look elsewhere than the fine surface, all colours of the light go by the fine one: red alone was lit there.
@@ -99,10 +99,10 @@ Nothing was downloaded. He is sculpted in code on the bones he always had, and h
 
 | | Near | Ride | Far |
 |---|---|---|---|
-| Triangles, the whole man | 32 680 | 8 254 | 2 199 |
+| Triangles, the whole man | 31 302 | 8 338 | 2 173 |
 | Budget above | 30 000 | 8 000 | 2 000 |
 
-Download: 970 kB, of it the mesh 462 kB and the maps 508 kB. The budget above was 900 kB.
+Download: 985 kB, of it the mesh 466 kB and the maps 519 kB. The budget above was 900 kB.
 
 Speed: measured only with a graphics chip imitated by the processor, eight of him at ride size: about 1.15 times today's Doug (runs gave 1.14 to 1.24, each number is good to a tenth); it was 1.5. That says little about a phone, which has to be measured: `figure-speed.html`, one tap. He is one draw with one material, and one more each for his glasses and the slung ukulele, so nothing is won by joining parts: the cost is in the points of the picture. What helped: his own body's shade on the sky worked out at the corners, no shadow looked for where a face is turned from the sun, the slopes of the folds taken from neighbouring points, no grain in the cloth at ride distance. The middle level now begins at about 8.6 m in the wide view of a ride (`far: 12`), so a ride at 9.3 m always shows it; the views shoulder and close draw the near one. Close up it was 1.2 to 1.3 times before this work and has not been measured since.
 

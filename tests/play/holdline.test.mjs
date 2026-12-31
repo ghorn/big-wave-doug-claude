@@ -1,0 +1,8 @@
+// Holding a line in Doug's Ditch: when it counts, and what the figures say
+import test from 'node:test'; import assert from 'node:assert/strict'; import { HoldLine } from '../../src/play/holdline.js';
+const run = (up, secs, slope = 20, face = 4) => { const h = new HoldLine(); for (let i = 0; i <= secs * 60; i++) h.push(i / 60, up(i / 60), face, slope); return h; };
+test('only climbing, only sinking and only ripples do not count yet', () => { for (const up of [t => 0.1 * t, t => 0.9 - 0.1 * t, t => 0.4 + 0.01 * Math.sin(9 * t)]) assert.equal(run(up, 8).read(), null); });
+test('it begins where his climbing turned round, whichever way he went first', () => { for (const s of [1, -1]) { const h = run(t => 0.4 + s * 0.2 * Math.sin(t), 12); assert.ok(h.from > Math.PI / 2 && h.from < Math.PI / 2 + 0.7, `${h.from}`); assert.ok(Math.abs(h.read().secs - (12 - h.from)) < 0.03); } });
+test('the figures: the middle, the half width in cm, the slope', () => { const r = run(t => 0.4 + 0.1 * Math.sin(2 * t), 60, 23).read(); assert.ok(Math.abs(r.up - 0.4) < 0.01); assert.ok(r.cm > 37 && r.cm < 41, `${r.cm}`); assert.ok(Math.abs(r.slope - 23) < 1e-9); });
+test('a short stray does not decide, a long one does', () => { const with_ = secs => run(t => t > 20 && t < 20 + secs ? 0.8 : 0.4 + 0.05 * Math.sin(3 * t), 40).read().cm; assert.ok(with_(1) < 25); assert.ok(with_(8) > 60); });
+test('no face under him: nothing is written down', () => { const h = run(t => t > 5 && t < 7 ? NaN : 0.4 + 0.1 * Math.sin(2 * t), 20), r = h.read(); assert.ok(r.secs < 20 - h.from - 1.9); assert.ok(Number.isFinite(r.cm)); });

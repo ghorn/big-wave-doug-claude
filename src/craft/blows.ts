@@ -9,5 +9,5 @@ const is = (k: unknown): k is Blow => typeof k === 'string' && Object.hasOwn(BLO
 export const blowsAs = (asked: unknown, kept: unknown): Blow => is(asked) ? asked : is(kept) ? kept : 'land';
 export function blowsLine({ now, put }: { now: Blow; put: (k: Blow) => void }): { line: PauseLine; chosen: () => Blow } {
   let k = now; // short: a longer line makes the column so wide that Resume comes to lie on it
-  return { chosen: () => k, line: { id: 'blows', text: 'Wind from', pic: 'wind', now: () => BLOWS[k].short + (k === now ? '' : ', next'), tells: () => `Wind: ${BLOWS[k].name}${k === now ? '' : ', from the next start on'}. Tap for another.`, does: () => { k = KEYS[(KEYS.indexOf(k) + 1) % KEYS.length]; put(k); } } };
+  return { chosen: () => k, line: { id: 'blows', text: 'Wind from', pic: 'wind', now: () => k === now ? BLOWS[k].short : `${BLOWS[k].short.slice(4, 5).toUpperCase()}${BLOWS[k].short.slice(5)}, next` /* without "The", or it reaches Resume on a phone held sideways */, tells: () => `Wind: ${BLOWS[k].name}${k === now ? '' : ', from the next start on'}. Tap for another.`, does: () => { k = KEYS[(KEYS.indexOf(k) + 1) % KEYS.length]; put(k); } } };
 }

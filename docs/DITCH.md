@@ -57,7 +57,9 @@ The sky has `cloud: -0.4`: below 0 there are no heaped clouds, and the thin stre
 
 ### Cost
 
-Drawn only here. No new target, 2 pictures (256 x 256 salt, 512 x 853 dial), 4 programs. Counted: plain 3 draw calls and 11,900 triangles; full 12 and 76,700 at a face of 2 m, 14 and 146,500 at 12 m. Nothing was measured on a phone.
+**The chalk line.** Where somebody got highest there is a line on both walls in red chalk with his name and the height, one for each size of the wave, every 22 m (`src/play/chalk.ts`). What counts is the middle of the board over still water while he stands; a replay and the rehearsal behind the menu count for nothing. It is drawn a second after the ride, never during one, and kept on the device. The words stand under the line where the wall ends too soon; who got higher than the wall has his line at its top and the true figure beside it. It says how high he got, no more: who goes out over the back gets the crest.
+
+Drawn only here. No new target, 2 pictures (256 x 256 salt, 512 x 1020 dial, sign and chalk), 4 programs. Counted: plain 3 draw calls and 11,900 triangles; full 12 and 76,700 at a face of 2 m, 14 and 146,500 at 12 m. Nothing was measured on a phone.
 
 ## The slope without a picture
 

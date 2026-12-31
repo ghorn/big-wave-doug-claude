@@ -2,7 +2,7 @@
 // Four cylinders, four strokes: two firings a turn, rpm / 30 of them in a second. What one hears is no note but a row of dull knocks through water: the exhaust ends under the waterline.
 //   Guessed, not measured: every rpm, share and level below.
 import { dice, gusts, water } from './surf.js';
-export const RATE = 32000, FIRES = 110, FIRES8 = 190; // firings a second in the loop as it is made: the ski's, the boat's
+export const RATE = 32000, FIRES = 110, FIRES8 = 190, TURNS = 50; // firings a second in the loop as it is made: the ski's, the boat's; and turns a second of the e-foil's motor
 const TAU = 6.283185307, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const MOTOR = {
   // One knock for each firing. No two alike: the four cylinders differ, each comes a little early or late, and the outlet dips under and comes free.
@@ -29,6 +29,19 @@ export const BOAT = {
   *wash() { return even(calm(yield* water({ secs: 7.7, rate: RATE, seed: 443, a: 0.0005, b: 0.006, many: 1500, bed: 0.85, f: 620, low: 110, deep: 0.6, plumes: 7, plume: [30, 80], damp: 0.45 }))); }
 };
 export function* boats() { const o = {}; for (const k in BOAT) { o[k] = [yield* BOAT[k]()]; yield; } return o; }
+// The electric motor of an e-foil, under water at the foot of the mast, and its screw of three blades. It is only made where there is one, by foils() below.
+//   From what riders and makers write: with the motor on the shaft hardly anything is heard but water off the mast, and what there is of a whine comes with the load. No measured level was found: orders, shares and levels are guessed.
+export const EFOIL = {
+  // Made at TURNS a second. Not notes but narrow bands, each a little unsteady, or it would be a tune that slides with the trigger: the blades (3 a turn), the magnets that pass the teeth (12 and 24), and rubbing between them
+  *whine(secs = 6.1, seed = 461) {
+    const n = Math.round(secs * RATE), x = new Float32Array(n), r = dice(seed);
+    for (const [order, k, wide] of [[3, 0.55, 24], [6, 0.3, 40], [12, 1, 70], [24, 0.42, 120]]) { const m = Math.round(secs * wide), c = Float32Array.from({ length: 2 * m }, () => r() + r() + r() - 1.5), w = TAU * Math.round(order * TURNS * secs) / n; for (let i = 0; i < n; i++) { const u = i / n * m, j = u | 0, f = u - j, s = f * f * (3 - 2 * f), q = (j + 1) % m, a = c[2 * j] * (1 - s) + c[2 * q] * s, b = c[2 * j + 1] * (1 - s) + c[2 * q + 1] * s; x[i] += k * (a * Math.cos(w * i) + b * Math.sin(w * i)); if (i % 40000 === 39999) yield; } yield; }
+    return even(calm(x));
+  },
+  // The water at the screw and off the mast: fine, thin, no surf in it
+  *screw() { return even(calm(yield* water({ secs: 7.3, rate: RATE, seed: 467, a: 0.0003, b: 0.0018, many: 1200, bed: 0.55, f: 1500, low: 300, deep: 0.2, plumes: 3, plume: [15, 40], damp: 0.4 }))); }
+};
+export function* foils() { const o = {}; for (const k in EFOIL) { o[k] = [yield* EFOIL[k]()]; yield; } return o; }
 // Takes most of the slow swing out of a loop, a third of a second at a time, all the way round so that it still closes
 const calm = x => { const n = x.length, m = Math.round(3 * n / RATE), w = n / m, e = new Float64Array(m); for (let i = 0; i < n; i++) e[Math.min(m - 1, i / w | 0)] += x[i] * x[i]; for (let i = 0; i < m; i++) e[i] = (e[i] / w + 1e-9) ** -0.4; for (let i = 0; i < n; i++) { const u = i / w - 0.5 + m, k = u | 0, f = u - k; x[i] *= e[k % m] * (1 - f) + e[(k + 1) % m] * f; } return x; };
 const even = x => { let s = 0; for (const v of x) s += v * v; const k = 0.2 / Math.sqrt(s / x.length || 1); for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * k); return x; };
@@ -50,5 +63,13 @@ export class Boat {
     const o = this.out, heavy = clamp(weight, 0.4, 2) / 1.2 /* its weight against the usual one: at the same speed the engine has that much more to push aside, and leaves a deeper hole */, go = clamp(speed, 0, 14), work = gas === gas ? clamp(gas, 0, 1) : clamp(go / 8 * heavy, 0, 1), want = 700 + 460 * go * (0.7 + 0.3 * work) + 500 * work; this.t += dt; this.rpm = this.rpm ? this.rpm + (want - this.rpm) * (1 - Math.exp(-dt / (want > this.rpm ? 0.6 : 0.9))) : want;
     if (this.d === this.d && dt > 0) this.v = Math.abs(d - this.d) > 5 ? 0 /* put back to its place for the next ride: no movement */ : this.v + (clamp((d - this.d) / dt, -20, 20) - this.v) * (1 - Math.exp(-dt / 0.3)); this.d = d; const load = 1 + 0.012 * Math.sin(this.t * 1.3) + 0.012 * Math.sin(this.t * 3.7 + 1) + 0.008 * Math.sin(this.t * 7.9), near = 9 / (9 + d), air = Math.exp(-d / 110);
     o.rate = clamp(this.rpm * load / 15 / FIRES8 * (1 - this.v / 340), 0.2, 2.1); o.engine = 0.46 * near * (0.35 + 0.65 * work); o.jet = 0.45 * near * clamp(go / 5, 0, 1.5) ** 1.2 * heavy ** 0.7; o.engineHz = 220 + 900 * air * (0.4 + 0.6 * work); o.jetHz = 450 + 3800 * air * clamp(0.3 + go / 7, 0, 1); o.pan = 0.7 * clamp(side, -1, 1) * Math.min(1, d / 5); return o;
+  }
+}
+// The e-foil from moment to moment. rpm, watts: as its motor has them; wet: how much of the screw is in water, 0 to 1. Deep under him next to nothing; when the screw comes up it draws air, races and is heard, and the water at it hisses.
+export class Foil {
+  constructor() { this.dry = 0; this.work = 0; this.out = { engine: 0, jet: 0, rate: 1, engineHz: 900, jetHz: 1800, pan: 0, of: 'efoil' }; }
+  step(dt, { d = 1.5, side = 0, speed = 0, rpm = 0, watts = 0, wet = 1 }) {
+    const o = this.out, near = 4 / (4 + d), turns = clamp(rpm, 0, 6000) / 60, go = clamp((turns - 5) / 20, 0, 1); this.dry += (1 - clamp(wet, 0, 1) - this.dry) * (1 - Math.exp(-dt / 0.06)); this.work += (clamp(watts / 4500, 0, 1.3) - this.work) * (1 - Math.exp(-dt / 0.1));
+    o.rate = clamp(turns / TURNS, 0.25, 1.9); o.engine = near * go * (0.008 + 0.026 * this.work + 0.075 * this.dry); o.jet = near * (0.017 * clamp(speed / 8, 0, 1.2) + go * (0.01 * this.work + 0.08 * this.dry * (1 - 0.6 * this.dry))); o.engineHz = 700 + 900 * this.work + 1500 * this.dry; o.jetHz = 1500 + 3000 * this.dry; o.pan = 0.6 * clamp(side, -1, 1) * Math.min(1, d / 3); return o;
   }
 }

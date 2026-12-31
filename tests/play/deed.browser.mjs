@@ -32,7 +32,7 @@ for (const [w, h] of only ? [only.split('x').map(Number)] : [[390, 844], [844, 3
       if (w === 390) { check(y + 'keys: Space stands him up, however long', await hold('Space', 40) === 'stand'); check(y + 'keys: B bails, once', await hold('KeyB', 40) === 'bail'); await can(deed); await steps(90); check(y + 'keys: Enter is the deed, tapped or held, and never a bail', await hold('Enter', 3) === deed && await hold('Enter', 60) === deed); } }
 
     // The one pad on the left: both buttons whole on the right
-    await J(`play.pick.swaps.rest=true;play.input.swap(true);play.pick.scheme.surf='one'`); await start('surf'); await still('letGo'); await nap(300); await steps(3); { const e = await see(), p = await J('play.input.places.find(Boolean).x'); both(z + 'the one pad on the left: Let go, and Bail', e, 'Let go'); check(z + 'both on the right', p < w / 2 && e.deed.x > w / 2 && e.bail.x > w / 2, JSON.stringify([p, e.deed.x, e.bail.x])); await pic('left'); }
+    await J(`play.pick.swaps.rest=true;play.input.swap(true);play.pick.scheme.surf='one'`); await start('surf'); await still('lie'); await nap(300); await steps(3); { const e = await see(), p = await J('play.input.places.find(Boolean).x'); both(z + 'the one pad on the left: Lie down, and Bail', e, 'Lie down'); check(z + 'both on the right', p < w / 2 && e.deed.x > w / 2 && e.bail.x > w / 2, JSON.stringify([p, e.deed.x, e.bail.x])); await pic('left'); }
   } catch (e) { check(z + 'ran to its end', false, e.message.slice(0, 300)); }
   const errors = b.errors.filter(e => !/404/.test(e)); check(z + 'no errors', !errors.length, errors.join(' | ')); await b.close(); }
 s.stop(); process.exit(bad ? 1 : 0);

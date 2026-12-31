@@ -15,7 +15,7 @@ export function createFlow() {
 }
 // With a thumb on the water a second finger makes no click on a phone: so the finger itself is listened to, and a click counts for the mouse, a key and a screen reader. No late click on what lies there next
 export function press(b, f) { let x = 0, y = 0; b.addEventListener('pointerdown', e => { x = e.clientX; y = e.clientY; }); b.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') return; const r = b.getBoundingClientRect(); if (Math.hypot(e.clientX - x, e.clientY - y) < 14 /* a quick tap while the list still unrolls: the row has moved, not the finger */ || e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) f(); }); b.addEventListener('touchend', e => e.preventDefault(), { passive: false }); b.addEventListener('click', f); }
-export const MOVED = 0.12; // of the pad's half width: more than a thumb trembles while the other hand taps
+export const MOVED = 0.04; // of what the pad gives, 1 at its rim: more than a thumb trembles while the other hand taps, and about a tenth of the way from the middle
 export function createSteers() {
   let was = false; const at = [{ on: false, x: 0, y: 0 }, { on: false, x: 0, y: 0 }];
   return (open, ends) => {

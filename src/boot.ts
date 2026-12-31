@@ -16,7 +16,7 @@ export type Job = { do(t?: number, cam?: Camera): unknown }['do'] & { open?: boo
 // The engine while it gets ready
 export interface BootGpu extends Gpu {
   opts: { break?: string }; samples: number; tabled: boolean; rows?: (Target & { P: Prog }) | null; meshes: Drawn[]; patch: Drawn; skin: SeaSkin; grains?: { P: Prog } | null; openView?: OpenView; stats: object; turn?: Promise<unknown>; turns?: { all: number; done: number }; due: Job[]; warmed?: boolean; bootLog?: [what: string, at: number][]; drift?: Drift;
-  grainTex(waves: number): Target; extra(name: string): Prog; underPrograms(): void; readonly bodyFs: string; wanted?: string; settles(key: string): boolean; water(fs: string, key?: string): Prog;
+  grainTex(waves: number): Target; extra(name: string): Prog; underPrograms(): void; readonly bodyFs: string; wanted?: string; settles(key: string): boolean; whiteBlock?(key: string): (() => void) | null; water(fs: string, key?: string): Prog;
 }
 // Noise, foam, billows, ripples (src/shaders.js) and the relief of small waves (src/relief.js). Each step says what it did.
 export function* bakeSteps(e: BootGpu): Generator<Did, void> {
@@ -97,7 +97,8 @@ export async function warm(e: BootGpu, tick?: (n: number, all: number) => unknow
 // The water of a break that somebody is going to, src/settled.js: built and used once, before it is on show. Null when it is there already or the place needs none. Call it when the place is asked for: the programs start at once, and its files can come meanwhile.
 // say(n, all): so many steps are over
 export function readyWater(e: BootGpu, key: string, say: (n: number, all: number) => void = () => {}) {
-  if (!BREAKS[key] || !e.settles(key)) return null; e.wanted = key; const W = [e.water(e.bodyFs, key), e.water(SEA_FS, key)]; if (W.every(P => P.used)) return null;
-  return (async () => { let n = 0; const one = () => say(++n, 4), whole = e.cuts.has('rim'), mesh = (g: WebGL2RenderingContext) => { g.bindVertexArray(e.meshes[0].vao); g.drawElements(g.TRIANGLES, 3, g.UNSIGNED_INT, 0); }; await null; await linked(e, W, nextFrame, one);
-    for (const [i, P] of W.entries()) { await later(e, [[P, mesh, { torn: e.samples > 1 && (i > 0 || whole) }]]); await drained(e.gl, nextFrame); P.used = true; one(); } })().catch(x => console.warn('water', x)); // what went wrong is said where it is drawn
+  if (!BREAKS[key] || !e.settles(key)) return null; e.wanted = key; const W = [e.water(e.bodyFs, key), e.water(SEA_FS, key)]; const white = e.whiteBlock?.(key); if (W.every(P => P.used) && !white) return null;
+  return (async () => { let n = 0; const one = () => say(++n, white ? 5 : 4), whole = e.cuts.has('rim'), mesh = (g: WebGL2RenderingContext) => { g.bindVertexArray(e.meshes[0].vao); g.drawElements(g.TRIANGLES, 3, g.UNSIGNED_INT, 0); }; await null; await linked(e, W, nextFrame, one);
+    if (white) { await later(e, [white]); await drained(e.gl, nextFrame); one(); } // the lumps of its white water, in one piece: here, not in the first picture there
+    for (const [i, P] of W.entries()) { if (P.used) { one(); continue; } await later(e, [[P, mesh, { torn: e.samples > 1 && (i > 0 || whole) }]]); await drained(e.gl, nextFrame); P.used = true; one(); } })().catch(x => console.warn('water', x)); // what went wrong is said where it is drawn
 }

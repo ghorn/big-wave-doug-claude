@@ -2,7 +2,7 @@
 // Drawing only: contact() and water() do not know it. All of it follows from the break clock, so the same moment is always the same picture. Off unless engine.whiteOn (the graphics switch "skin").
 // Two steps. BASE works out the water's own surface, the dear part, at a few thousand points, into a table. The mesh reads it: its corners are many but cheap.
 // The churn is a block, not a picture: the surface moves through it. So it has no seam and is stretched nowhere, whichever way a face looks, and it boils by itself as the water falls.
-import * as S from './shaders.js'; import { shadedVS, shadedFS, SKY_BASE } from './clouds.glsl.js'; import { HAZE } from './haze.js';
+import * as S from './shaders.js'; import { shadedVS, shadedFS, SKY_BASE } from './clouds.glsl.js'; import { HAZE } from './haze.js'; import { BREAKS } from './breaks.js';
 // Where along the wave the rows of the table lie, in steps of the finest: close together in the middle, twice and four times as far apart outside.
 const SEG = [[40, 1], [24, 2], [12, 4]], HALF = SEG.reduce((n, [k]) => n + k, 0), MOST = 2; export const ROWS = 2 * HALF + 1; // MOST: waves that get a skin
 // Columns of the table: from behind the crest over the lip to its tip, then on from the foot. What lies between, the tube, has no outside. The second number: in how many steps the mesh goes on to the next one, by the real distances, so that corners stand about 15 cm apart wherever lumps can.
@@ -56,12 +56,13 @@ precision highp float;precision highp int;in vec2 aG;uniform highp sampler2D uB0
 ${TWO}out vec3 vPos;out vec3 vN;out highp vec3 vQ;out vec4 vX;out vec4 vA;out vec3 vS;out vec3 vH;
 ${DOME}vec4 at(highp sampler2D s,ivec2 q,vec2 w){return mix(mix(texelFetch(s,q,0),texelFetch(s,q+ivec2(1,0),0),w.x),mix(texelFetch(s,q+ivec2(0,1),0),texelFetch(s,q+ivec2(1),0),w.x),w.y);}
 void main(){vec2 g=min(floor(aG),vec2(${K - 2},${ROWS - 2})),w=aG-g;ivec2 q=ivec2(g)+ivec2(0,int(uLine));vec4 b0=at(uB0,q,w),b1=at(uB1,q,w);float m=b0.w,post=b1.w;if(post<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 b2=at(uB2,q,w); // what is not drawn leaves before the dear part
- vec3 N=normalize(b1.xyz);
+vec3 N=normalize(b1.xyz);
  vQ=vec3(b0.x-uSkin.z,b0.y,b0.z)*uWide;float lod=log2(max(uSkin.y*uWide*${f(SIDE / TILE)}*uSkin.w,1.))+.6;
  vA=textureLod(uChurn,vQ*PER.x+uLay[0],lod)-.5;float h=vA.r+.60*(textureLod(uChurn,(vQ*PER.y+uLay[1]).zxy,lod+1.).r-.5);
- if(uWide<.5)m*=mix(ss(1.6,3.2,post),1.,ss(3.,7.,aG.x));
+ if(uWide<.5)m*=ss(5.,9.,aG.x);
  float e=m*1.25+(.75+.55*ss(0.,.2,m)*(1.-ss(.4,.8,m)))*h-.40,crest=exp(-pow(b2.z/.22,2.))*ss(.3,.9,b2.y);
- vec4 H=heap(vQ,post);vH=H.yzw;float up=(uSkin.x*mix(1.,uWide<.5?mix(.45,1.,ss(.8,2.4,post)):1.35,crest)*max(.06,.42+2.1*h)+H.x)*ss(-.05,.85,e)*(1.-uKeep.w*(1.-ss(1.3,3.,distance(b0.xyz,uKeep.xyz+uLane*clamp(dot(b0.xyz-uKeep.xyz,uLane)/max(dot(uLane,uLane),1e-4),0.,1.)))))-.30*clamp(.04-e,0.,.6)-.2*(1.-ss(0.,.14,m));
+ vec4 H=heap(vQ,post);vH=H.yzw;float up=(uSkin.x*mix(1.,uWide<.5?mix(.4,.8,ss(2.,5.,post)):1.35,crest)*max(.06,.42+2.1*h)+H.x*(uWide<.5?1.-.75*crest:1.))*ss(-.05,.85,e)*(1.-uKeep.w*(1.-ss(1.3,3.,distance(b0.xyz,uKeep.xyz+uLane*clamp(dot(b0.xyz-uKeep.xyz,uLane)/max(dot(uLane,uLane),1e-4),0.,1.)))))-.30*clamp(.04-e,0.,.6)-.2*(1.-ss(0.,.14,m));
+ if(uWide<.5&&up>0.){float top=mix(.9,2.6,ss(.6,3.,post));up=top*(1.-exp(-up/top));} // lump on heap stood there five metres high, with a corner, a second after the landing: they rise over the first seconds, and never so high
  vec3 D=normalize(mix(N,vec3(.50,.86,0.),.75*b2.x)+vec3(.20,.25,0.)*crest);
  vPos=b0.xyz+D*up;vN=normalize(mix(N,vec3(.45,.89,0.),.5*b2.x));vX=vec4(b2.x,b2.y,uHeap>0.?H.x/uHeap-.30:0.,e);vS=dome(vN);
  gl_Position=e<-.45?vec4(2.,2.,2.,1.):uVP*vec4(vPos,1);
@@ -116,6 +117,8 @@ export const DROP_FS = shadedFS(`#version 300 es
 precision highp float;in vec3 vPos;in vec2 vL,vR;in vec3 vS;out vec4 o;uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uScat;uniform float uExp;
 ${S.TONE}${SKY_BASE}${HAZE}
 void main(){vec3 V=uEye-vPos;float d=length(V);vec3 c=vec3(.93,.95,.96)*(mix(vS,onFoam(vS),.7)*1.05+uSunCol*.62)*vL.x;c=haze(c,V/d,d,vPos.y);o=vec4(tone(c),(.2+.8*vL.y)*(1.-smoothstep(.45,1.,length(vR))));}`);
+// What a break's white water needs before it is on show, as a job; null when it is there or the place has none (src/boot.js, readyWater())
+export const whiteBlock = (e, key) => { const puff = wideOf(BREAKS[key].scale) > 2; return e.whiteOn && (e.whiteAll || PLACES.has(key)) && !e.white?.churns[+puff] ? () => { (e.white ||= new WhiteSkin(e)).churn(puff); } : null; };
 export class WhiteSkin {
   e; P; E; R; B; D; rows; base; churns = {}; meshes = {}; spills = false; parts = []; list = []; grid = [0, 0, 0, 0]; out = 0; step = 0; wide = 1; comes = [0.7, 2]; // comes: from when to when after the landing it comes, s
   get grade() { return GRADE[this.e.q.name] || GRADE.high; }

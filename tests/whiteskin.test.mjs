@@ -20,3 +20,8 @@ test('lumps grow with the wave on the giants only: up to Teahupo\'o they are as 
   const { wideOf } = await import('../src/whiteskin.js'), { BREAKS } = await import('../src/breaks.js'); for (const [k, b] of Object.entries(BREAKS)) assert.equal(wideOf(b.scale) > 1, ['waimea', 'mavericks', 'jaws', 'nazare'].includes(k), k);
   for (let L = 2; L < 40; L += 0.1) { const d = wideOf(L + 0.1) - wideOf(L); assert.ok(d >= 0 && d < 0.08, `${L}: ${d}`); }
 });
+test('the block of lumps is asked for once a kind, and only where the skin stands', async () => {
+  const { whiteBlock } = await import('../src/whiteskin.js'), on = { whiteOn: true }, all = { whiteOn: true, whiteAll: true }; assert.equal(whiteBlock({}, 'steamer'), null); assert.equal(whiteBlock(on, 'jaws'), null); assert.ok(whiteBlock(on, 'steamer')); assert.ok(whiteBlock(all, 'jaws'));
+  const has = { ...all, white: { churns: { 0: {} } } }; assert.equal(whiteBlock(has, 'rincon'), null); assert.ok(whiteBlock(has, 'nazare')); has.white.churns[1] = {}; assert.equal(whiteBlock(has, 'nazare'), null);
+});
+test('the splash pictures get the block itself, not the function that makes it', async () => assert.match((await import('node:fs')).readFileSync(new URL('../src/burstcards.js', import.meta.url), 'utf8'), /TEXTURE_3D, skin\.churn\(/));

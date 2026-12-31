@@ -427,6 +427,8 @@ export class WaveField {
   }
   // Every water surface at (x, z), top first. One layer on open water; three where the lip overhangs.
   layers(x: number, z: number, t: number) { const n = this.cross(x, z, t), out: Surface[] = []; for (let i = 0; i < n; i++) { const h = hits[i]; out.push({ y: h.y, nx: h.nx, ny: h.ny, nz: h.nz, u: h.u, v: h.v, w: h.w, turbulence: h.turbulence, col: h.col, l: h.l, tau: h.tau, td: h.td, wave: h.wave, up: h.up }); } return out; }
+  // The same list with the heights alone, for whoever only looks where water is: a camera asks this for hundreds of places in one picture.
+  sheets(x: number, z: number, t: number) { const n = this.cross(x, z, t, 2), out: { y: number }[] = []; for (let i = 0; i < n; i++) out.push({ y: hits[i].y }); return out; }
   // Open water, off the ends of the section. D: how far this water has been moved, f: how much the bumps follow that instead of x.
   flat(x: number, z: number, t: number, D: number, o = {} as Hit, f = 0) {
     const R = this.R, q = clear(bump), g = gain; let h = 0, b = 0; g.g = g.b = 0; if (R.on) { h = this.waves(x, x + D, z, t, f, q); gains(R, x, z, -1, -99, 1, 1, 1, 0, g); b = g.b; if (R.still) { h = g.g * h + boil(R, x, z, t, q); b *= q.calm; } else h *= g.g; }

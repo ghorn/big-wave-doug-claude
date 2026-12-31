@@ -1,5 +1,5 @@
 // Reads from the page what stands on it, and puts the instruments where fit.js says while the controls at work are shown. The buttons, the pads and the speed stay where thumb and eye know them
-const FREE = ['.ins-numbers', '.ins-gauge:nth-child(1)', '.ins-gauge:nth-child(2)', '.ins-scale', '.ins-map', '.ins-forces', '.ins-rate'], OWN = '#atworkmore, .ins-map', LINE = [[240, 64], [170, 66]]; // LINE: half the width and the height of the place kept for a hint, on a tablet and on a phone, px
+const FREE = ['.ins-numbers', '.ins-gauge:nth-child(1)', '.ins-gauge:nth-child(2)', '.ins-scale', '.ins-map', '.ins-forces', '.ins-rate'], OWN = '#atworkmore, .ins-map, .keylist button' /* the plots stay while that list is open */, LINE = [[240, 64], [170, 66]]; // LINE: half the width and the height of the place kept for a hint, on a tablet and on a phone, px
 import type { Edge, Fixed, Part, Rect } from './fit.js';
 // key, told: what it was read for and what it said, on: the size of the page, at: when
 export interface Read { key: string; on: string; at: number; told: string; fixed: Fixed[]; others: Part[]; edge: Edge }

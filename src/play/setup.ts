@@ -13,7 +13,7 @@ export function createSetup(root: HTMLElement, { onStep = () => {}, onPictures =
   const tabs = createTabs(root, STEPS, { onTab: k => { document.body.dataset.step = k; onStep(k); } });
   const up = () => document.body.dataset.page === 'setup' || document.body.classList.contains('picking');
   const setup = {
-    get step() { return tabs.on; }, say: (o: Partial<Record<Step, string | import('./sheets.js').Told>>) => tabs.say(o),
+    get step() { return tabs.on; }, say: (o: Partial<Record<Step, string | import('./sheets.js').Told>>) => tabs.say(o), made(on: boolean) { tabs.word('sky', on ? 'Wave & sky' : STEPS.sky[1]); }, // where the wave is set by hand its tab says so
     go(k: string) { tabs.go(k as Step); setup.pictures(); },
     // on: from now on they may be loaded. A picture that does not come leaves a plain card.
     pictures(now?: boolean) { ready ||= !!now; if (ready && up()) for (const i of root.querySelectorAll<HTMLImageElement>('.step:not([hidden]) img')) { const name = file(i); if (i.hasAttribute('src')) { if (i.dataset.now !== name) change(i, name); continue; } i.dataset.now = name; i.onerror = () => { if (alone(name) && i.dataset.now === name) { i.dataset.now = ''; i.src = `${HERE}${alone(name)}.webp`; return; } if (name !== i.dataset.pic && i.dataset.now === name) { i.dataset.now = ''; i.src = `${HERE}${i.dataset.pic}.webp`; return; } /* not there, without a network: Doug's instead */ i.classList.add('none'); i.removeAttribute('src'); }; /* asked for again the next time the page is seen */ i.onload = () => { i.classList.remove('none'); sharper(i); }; i.src = HERE + name + '.webp'; } if (ready && up() && tabs.on === 'set') onPictures(); },

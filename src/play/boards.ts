@@ -78,7 +78,9 @@ ART.thomas = k => belgian(k, ...FORM(k) as [string, string], SPEC[k].straps?.map
 // The shortboard of Laird: the bands of his other boards. What he foils on is as before.
 const LAIRD = (k: string) => `float H=${FORM(k)[0]},u=(x+1.1*z*z)/H;vec3 navy=#1a2a4c,sea=#2f8d94,gold=#e0901c,bone=#f0e2c4;c=bone;c=mix(c,sea,ss(.040,.040-aa,w-z));c=mix(c,navy,inside(.040,.045,w-z)*step(u,.52));c=mix(c,gold,inside(.52,.57,u));c=mix(c,navy,inside(.57,.64,u));c=mix(c,sea,step(.64,u));c=mix(c,bone,inside(.645,.655,u));c=mix(c,navy,step(.88,u));c=mix(c,gold,inside(-.004,.004,vR.z)*step(u,.52));r_=1.;${PADS[k] || ''}`;
 const OWNED = (art: string) => art === 'laird' || Object.hasOwn(ART, art); // whose boards are not Doug's
-const paint = (kind: string, art: string) => art === 'thomas' && kind !== 'lounger' ? ART.thomas(kind) : SPEC[kind].look ? livery(SPEC[kind], art) : art === 'laird' && kind === 'short' ? LAIRD(kind) : Object.hasOwn(ART, art) && kind !== 'lounger' ? ART[art](kind) : DESIGN[kind];
+const paint = (kind: string, art: string) => art === 'thomas' && kind !== 'lounger' ? ART.thomas(kind) : SPEC[kind].look ? livery(SPEC[kind], art) : art === 'laird' && kind === 'short' ? LAIRD(kind) : Object.hasOwn(ART, art) && kind !== 'lounger' ? ART[art](kind) : kind === 'foil' && COLOURS[art] ? FOIL(COLOURS[art]) : DESIGN[kind];
+// The foil board of those who have no drawing of their own for it above: his colours, and his drawing on the nose
+const FOIL = (C: readonly string[]) => `float q=(x+.8*z*z)/uForm.z,K;c=${C[3]};c=mix(c,${C[1]},ss(.375-aa,.375+aa,q));c=mix(c,${C[2]},inside(.345,.375,q));c=mix(c,${C[1]},step(q,-.62));c=mix(c,${C[0]},ss(.020,.020-aa,w-z));{vec2 v=vec2(vR.z,x-.545*uForm.z)/(.105*uForm.z);K=fwidth(v.y)+1e-5;if(deck>.5&&dot(v,v)<1.9)motif(v,K,c);}PAD(-.60*uForm.z,.335*uForm.z,w-.032,mix(${C[0]},vec3(.10),.45));`;
 const PADS: Record<string, string> = { short: 'PAD(-.84,-.56,.165,#23282e);wax=.45*deck*step(-.53,x)*ss(.40,.28,u)*ss(.02,.05,w-z);', tow: 'PAD(-.72,.40,w-.024,#33383e);', foil: 'PAD(-.60*uForm.z,.375*uForm.z,w-.032,#26303e);' }, FINS: Record<string, string> = { ryan: '#e6a623', eleanor: '#ffdf14', fabriel: '#c0281f', ella: '#0c84ad', thomas: '#c4101f' };
 const VS = `#version 300 es
 precision highp float;layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aT;uniform mat4 uVP;uniform vec3 uAt,uEye;uniform vec4 uQ;uniform vec2 uCut;${WATER}
@@ -99,7 +101,7 @@ ${VEIL}
 #define ROD(a,h) ss(h+aa,h-aa,abs(vR.z-(a)))
 #define IN(d) ss(K,-K,d)
 float cap(vec2 v,vec2 a,vec2 b,float r,float q){vec2 d=b-a;float h=clamp(dot(v-a,d)/dot(d,d),0.,1.);return length(v-a-d*h)-mix(r,q,h);}
-${PLACE[SPEC[kind].look!] ? `void motif(vec2 v,float K,inout vec3 c){${MOTIF[art] || MOTIF.doug}}` : ''}
+${PLACE[SPEC[kind].look!] || kind === 'foil' ? `void motif(vec2 v,float K,inout vec3 c){${MOTIF[art] || MOTIF.doug}}` : ''}
 uniform vec3 uPlug; // where the leash is tied: x in the lengths of the uncut board, and what makes metres of them
 void main(){vec3 SC=uSunCol,SK=uSky,GR=uGround;light(vP,SC,SK,GR);SC*=veil(vP,uSun);vec3 N=normalize(vN),V=normalize(uEye-vP),c=#ddcba6;bool back=dot(N,V)<0.;if(back)N=-N;float x=vR.x,z=abs(vR.z),w=vW,aa=length(fwidth(vR))*.7+1e-5,deck=step(0.,vL.y),wax=0.,pad=0.,r_=0.,sh=1.,oc=1.,r=.13,f0=.04,thru=0.;if(uRider>.5){sh=shade(vP+N*.004,uSun);oc=near(vP,N);}
  if(vK==${HULL}){${paint(kind, art)}${SPEC[kind].leash ? `{float D=length(vec2(x-uPlug.x,vR.z)*uPlug.yz);c=mix(c,vec3(.015),deck*ss(.0155+aa,.0155-aa,D));}` : ''}c=mix(c,c*${SPEC[kind].look ? '.94+.035' : '.90+.07'},wax*(.35+.65*ss(.3,.7,WAX)));r=mix(mix(.13,.55,wax*.8),.75,max(pad,r_*.62));if(r_<0.)r=mix(.075,.55,wax*.8);f0=mix(.04,.02,pad);}
@@ -114,7 +116,7 @@ void main(){vec3 SC=uSunCol,SK=uSky,GR=uGround;light(vP,SC,SK,GR);SC*=veil(vP,uS
  c=shore(c,vP,vR,SK*1.1+SC*(.26+.62*max(dot(N,uSun),0.)));c=far(c,vP,uEye);c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);o=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1);}`;
 export const boardMesh = (kind: string, spec = SPEC[kind]) => kind === 'wing' ? wingMesh() : spec.raft ? raft(spec) : hull(spec);
 // kind: 'longboard', 'short', 'gun', 'tow', 'foil' or 'wing'. shirt: the print its emblems follow (longboard, short and wing). draw(view, { p, q, rider }): rider is the figure whose shadow falls on it; draw that figure first.
-export const boardCode = (kind: string, art = ''): [vs: string, fs: string] => kind === 'wing' ? wingCode(art) : [VS, paintCode(FS(kind, OWNED(art) ? art : ''))]; // its shaders, for ahead() in body.js
+export const boardCode = (kind: string, art = ''): [vs: string, fs: string] => kind === 'wing' ? wingCode(art) : [VS, paintCode(FS(kind, OWNED(art) || kind === 'foil' ? art : ''))]; // its shaders, for ahead() in body.js
 export function createBoard(gl: WebGL2RenderingContext, { kind = 'longboard', shirt = 'tapa', art = '', spec = SPEC[kind] }: { kind?: string; shirt?: string; art?: string; spec?: Board } = {}) { if (kind === 'wing') return createWing(gl, { art }); // art: the rider whose own board it is ('ryan'); others ride the boards above
   if (!Object.hasOwn(COLOURS, art)) art = '';
   if (!Object.hasOwn(SPEC, kind)) throw new Error('no such board: ' + kind);

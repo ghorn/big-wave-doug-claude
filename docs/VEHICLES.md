@@ -270,6 +270,21 @@ In, the boats have to beat, for the wind is off the land: on the one tack they s
 - Found and mended: the catamaran at 41 knots. The breaker carried one hull, the board of the other stood in still water, and she sailed on the difference. A blade through the surface draws air when it pulls hard at speed: lift coefficient over 5 / Fn2 at Fn over 3 [M for the strut of a kite foil, as a search summed the paper up, not read; on such cavities in general: Harwood, Young, Ceccio 2016, doi 10.1017/jfm.2016.373, summary read only]; then a plate with a hollow behind it is left (Kirchhoff) [T]. 25 knots now. Nothing changes at the angles of ordinary sailing.
 - Found and mended: the ski's driver took a drop of 1 m sitting, with 0.12 m of way, and was thrown 12 of 12 times on the way out. In the air he stands up, 0.2 m [A], and lands on his legs.
 
+Not settled at the breaks: whether the e-foil falls as often as it should (the simulated hand is a plain one; 31 knots was its most, at Sunset on the way in), and the kayak held up to 6.4 s with the paddler's head under in one Sunset wave, for some of it 1 to 2.4 m deep.
+
+### The catamaran over her bows
+
+20 knots, one minute, 24 starts, a simulated hand that trims for the angle of the wind on the sail. The crew goes aft by itself as the sails push, 1.4 m at most: the middle of the two is then 0.6 m from the stern.
+
+| falls of 24, over the bows or on her side | 110 degrees off the wind | 130 |
+|---|---|---|
+| as it is | 4 | 5 |
+| crew also goes aft as it feels the bows sink | 3 to 5 | 5 to 6 |
+| crew 0.35 m farther aft, on the edge of the stern | 2 | 5 |
+| hand lets the sheet out as the bows go down | 1 | 5 |
+
+At 110 degrees the weight is at the stern 2 s before she goes; at 130 it comes late, but going sooner did not help. So nothing was changed. On the reach the sheet saves her. At 130 none of the three did.
+
 ## On her side
 
 - The dinghy came up by herself within 6 to 20 s in waves, 8 of 8 times. More drag of the sail in the water only delayed it. What was missing is the water on the sail (`LYING` in sail.js): it weighs nothing until the sail is lifted out, then all of it until it has run off. 1 cm of it, gone in 1.5 s [A: chosen, no measurement found]. With that dinghy, skiff and catamaran stay down, 4 starts of 60 s each; crews right the dinghy in 7 s, the skiff in 8, the catamaran in 13 to 20. With 3 cm the catamaran could not be righted.

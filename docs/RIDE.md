@@ -396,6 +396,14 @@ Sunset, Expert, starts at the peak, FIRM 4, falls in 2.5 s without and with it, 
 
 High on the face most still fall at .6 and more; with FIRM 6 it was 9 of 17 at .6 with Bite. In chop, with the trim as he feels it, the edge given moves by .5 degree or less from picture to picture at Sunset and .9 at Nazare (95 of 100), the most 1.9 and 2.2; the board is no more restless than without at Nazare, a little more at Sunset. No source we found names this; it follows from the water of our model. `docs/rail-grip.svg` is one such moment, `tests/ride/slide.test.mjs` and `tests/play/railgrip.test.mjs` hold it.
 
+### Turning a surfboard while he lies
+
+The thumb says how far off his way he points, 11 degrees at the full thumb, and he brings the board there and holds it (`veers()` and `VEER` in `src/ride/prone.js`; the ride hears it as `line`). His way is where the board pointed as he took up the thumb. Slow, the outer arm reaches .35 m wider; quick, when his hands find no hold, he brings his weight 3 cm over the rail. Without a thumb nothing is changed. Paddling he gets there in 2 to 3 s, at 8 m/s down a face he comes 3 to 5 degrees round: the fins hold him.
+
+Tried and out. *A foot hung in the water*: at 6 m/s it cost 2 m/s and turned him 1 degree. *The thumb as how fast he turns*: held from the first stroke he lay across the wave and missed all 9 at Steamer and at Sunset. *Up to 29 degrees*: he turned as asked and missed them too, less of the slope drives him. *More lean, or sharper*: he rocks himself over at 6 m/s and more.
+
+Thumb held from the first stroke until he stands, waves on which he still rides 2 s after standing, none / half / full toward the open side / half / full away: Steamer 9, 9, 8, 9, 9 of 9; Sunset 9, 7, 6, 9, 9 of 9; Rincon and Waimea 16 of 16 each time, but there he lies for so short a time that it turns him under 1 degree.
+
 ### A thumb as a lean, and as a line along the wave
 
 `node`, the game's own starts and controls at Learn, 16 waves on four seeds that were not used for choosing the numbers. Median seconds on his feet; these figures belong to one state of the ocean and are no test. Thumb: off / short pushes toward the open side / held full.

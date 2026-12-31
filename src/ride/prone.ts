@@ -39,13 +39,21 @@ export const ARMS = { pull: [0.14, 0.62], mean: 115, gone: [1.8, 4.5], beat: [28
 export const beatOf = (U: number) => Math.min(ARMS.most, ARMS.beat[0] + ARMS.beat[1] * Math.max(0, U)) / 60; // cycles a second
 // What the arms do to his roll at a point of the stroke, N m: a pull presses down on its side as the hand goes in, the arm in the air weighs on the other.
 function rolls(stroke: number, most: number, z: number, mass: number) { const A = ARMS, [a, b] = A.pull; let m = 0; for (const g of [1, -1]) { const p = (stroke + (g < 0 ? 0.5 : 0)) % 1, s = (p - a) / (b - a); if (s > 0 && s < 1) m -= g * (z - A.under * Math.sin(Math.PI * s)) * most * A.down * Math.sin(Math.PI * s) * Math.cos(Math.PI * s); else if (s >= 1) m += g * z * A.arm * mass * G * Math.sin(Math.PI * (p - b) / (1 - b)); } return m; }
+// Turning a surfboard while he lies. The thumb (-1 to 1, + right) says how far off his way he wants to point, up to `most`, and he brings the board there and holds it: with the thumb as how fast he turns, whoever held it early for the turn to come lay across the wave and missed it. His way is where the board pointed when he took up the thumb. Slow, it is his arms: the outer one reaches wider. Quick, his hands find no hold any more, and it is his weight over the rail (rider.ts). No turn from nowhere, and no case: the arms fade with speed as his strokes do, and a rail turns the more the faster it runs. A foot hung in the water was tried and is out: at 6 m/s it braked by 2 m/s and turned him 1 degree, the fins hold him straight
+// most: rad off his way at a full thumb; near: rad from there at which he starts to ease off; calm: s of his turning he reckons with; from: share of the thumb by which his way stands fast; keeps: s in which, without a thumb, his way is again where the board points. wide: m further out that the outer hand pulls; lean: m to the side that he brings his weight at a full thumb. With more of it, or steered more sharply, he rocks himself over at 6 m/s and more. most: at 17 degrees and a thumb held from the first stroke he missed most waves at Steamer and Sunset [A]
+export const VEER = { most: 0.2, near: 0.5, calm: 0.3, from: 0.15, keeps: 0.3, wide: 0.35, lean: 0.03 };
+// How much he turns the board now, -1 to 1, + right
+export function veers(k: Ride, thumb: number) {
+  const now = k.headingNow(), x = clamp(thumb, -1, 1), off = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), was = k.bound ?? now; k.bound = was + off(now - was) * (1 - Math.exp(-k.h / VEER.keeps)) * (1 - clamp(Math.abs(x) / VEER.from, 0, 1));
+  return x ? clamp(Math.abs(x) / VEER.from, 0, 1) * clamp((off(k.bound + VEER.most * x - now) + VEER.calm * k.W[1]) / VEER.near, -1, 1) : 0; // W[1] turns to the left
+}
 // The moment of his arms about his middle, on top of the thrust that is returned, N. rests: 0..1, how far the arms do something else (play/lineup.js).
-export function paddle(k: Ride) {
+export function paddle(k: Ride, veer = 0) {
   const { T, R, h } = k, A = ARMS, U = Math.max(0, k.U), on = k.rests ? 1 - k.rests : 1; k.stroke = (k.stroke || 0) + h * beatOf(k.U); k.pulls = clamp((A.gone[1] - U) / (A.gone[1] - A.gone[0]), 0, 1) * on; if (!(k.hull.wetted > 0.05) || k.lost) k.pulls = 0; let push = 0; k.meets = 0; copy(k.strokes, [0, 0, 0]); if (!k.pulls) return 0;
   const [a, b] = A.pull, most = A.mean * Math.PI / (4 * (b - a)) * k.pulls, z = k.gear.board.beam / 2 + A.out, M = T.a; M[0] = M[1] = M[2] = 0;
   k.meets = -A.share * rolls(k.stroke + A.early * beatOf(k.U), most, z, k.r.mass * k.pulls) / (k.r.mass * G); /* m to the side */ M[0] = rolls(k.stroke, most, z, k.r.mass * k.pulls);
   for (const g of [1, -1]) { const p = (k.stroke + (g < 0 ? 0.5 : 0)) % 1, s = (p - a) / (b - a);
-    if (s > 0 && s < 1) { const f = most * Math.sin(Math.PI * s), up = f * A.down * Math.cos(Math.PI * s), x = mix(A.from, A.to, s); push += f; M[1] += g * (z - A.under * Math.sin(Math.PI * s)) * f; M[2] += x * up + A.deep * f; } }
+    if (s > 0 && s < 1) { const f = most * Math.sin(Math.PI * s), up = f * A.down * Math.cos(Math.PI * s), x = mix(A.from, A.to, s); push += f; M[1] += g * (z + VEER.wide * Math.max(0, -g * veer) - A.under * Math.sin(Math.PI * s)) * f; M[2] += x * up + A.deep * f; } }
   toWorld(R, M, T.b); copy(k.strokes, T.b); for (let i = 0; i < 3; i++) T.Mo[i] += T.b[i]; return push;
 }
 // Kicking: thrust falls evenly from standing still to the speed at which the feet no longer outrun the water. wet: share of the hull in the water.

@@ -339,6 +339,28 @@ From the knees it takes a method: point 20 degrees below square to the wind, get
 
 Holding a course, steady wind 8 and 10 m/s, `easy` and `freeride`, half sheeted in: 75 degrees off the true wind he settles 6 to 8 degrees low, at 90 and 120 within 6, at 150 within 3 (10 m/s) to 18 (8 m/s, too slow to fly). Asked for 45 or 60 he sails at 81 to 86. (Up to release 25; since then see *Up into the wind*.) Without the limit of 80 degrees `freeride` and `easy` can be brought to about 60 to 75 for a while, then they lose their speed and fall. Real wing foilers are said to reach 50 to 60 (assumed, no measurement at hand). He makes 7.9 to 9.3 m/s square to the wind (patch 13: 6.1 to 7.3) and leans 15 to 25 degrees against the pull.
 
+### The edge a rail is given (setting "Edge as the hill allows", off by default)
+
+At Expert a thumb back down from high on the face threw nearly everybody. Followed force by force: coming off the climb the board still slides sideways down the face, 4 to 7 degrees against the water. The bottom meets the water at `trim cos e - slide sin e`, so that slide presses the old rail and starves the new one. He leaned for 1.1 g to the side, the water gave .1, the board was steered on under him and turned over. Not the cause: how far out his feet reach, how quickly he changes edge, shoulders first, weight by the thumb.
+
+    1 / tan(given) = 1 / tan(wished) + FIRM slide / trim,   FIRM = 4
+    slide = 0.2 s * g * sin(slope across the board toward that rail) / speed
+
+The slide is the one the hill gives the board in .2 s, not the one it has at this moment: counted with that one, the bottom turn from one rail to the other stood still at first. It counts toward the rail that is down. So at most a quarter of the water is lost to it, more thumb is always more edge, and the wish of the law stays as it is. The same line everywhere, for both rails, with no case, clock or memory (`givenOf` in `src/ride/rider.js`). How strong: from high on the face, 169 moments (Bite, thumb held, three boards) he gets 40 degrees round at a full thumb in 64 without it, 93, 113, 125, 137, 144, 146 with FIRM 1 to 6; it takes the gun 1.10 s, then 1.13 to 1.50 s. At .6 of the thumb it saves nobody more and costs .1 to .5 s. So 4. With help it fades out as the help grows; there his lean is held already.
+
+Sunset, Expert, starts at the peak, FIRM 4, falls in 2.5 s without and with it, thumb .3 / .6 / 1:
+
+| Law | down from half way up, of 20 (5 fall with no thumb) | down from high, of 17 (7 fall with no thumb) | bottom turn from the other rail, .6: degrees after 1 s and 1.8 s |
+|---|---|---|---|
+| Bite | 9, 18, 20 then 3, 6, 6 | 15, 17, 17 then 8, 13, 14 | 13, 40 then 11, 35 |
+| Press | 11, 17, 20 then 4, 6, 6 | 16, 16, 17 then 10, 13, 14 | 6, 36 then 4, 30 |
+| Line | 9, 15, 20 then 3, 5, 6 | 15, 16, 17 then 8, 13, 14 | 5, 33 then 4, 29 |
+| Lean | 8, 17, 20 then 4, 5, 9 | 14, 17, 17 then 7, 14, 14 | 5, 29 then 4, 26 |
+| Force | 8, 18, 20 then 4, 5, 7 | 14, 17, 17 then 7, 14, 14 | 1, 29 then 1, 27 |
+| Curve | 4, 6, 13 then 4, 2, 3 | 6, 9, 12 then 7, 5, 5 | 2, 26 then 1, 24 |
+
+High on the face most still fall at .6 and more; with FIRM 6 it was 9 of 17 at .6 with Bite. In chop the edge given moves by up to 1 degree from picture to picture at Sunset and 2 at Nazare (95 of 100), the most 3 and 5; the board itself is no more restless than without. No source we found names this; it follows from the water of our model. `docs/rail-grip.svg` is one such moment, `tests/ride/slide.test.mjs` and `tests/play/railgrip.test.mjs` hold it.
+
 ### A thumb as a lean, and as a line along the wave
 
 `node`, the game's own starts and controls at Learn, 16 waves on four seeds that were not used for choosing the numbers. Median seconds on his feet; these figures belong to one state of the ocean and are no test. Thumb: off / short pushes toward the open side / held full.

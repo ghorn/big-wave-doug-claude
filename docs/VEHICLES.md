@@ -1,4 +1,4 @@
-# Experimental craft: e-foil, jet ski, surf kayak, dinghy, foiling dinghy, racing skiff
+# Experimental craft: e-foil, jet ski, surf kayak, dinghy, foiling dinghy, racing skiff, catamaran
 
 Behind `?craft=efoil|ski|kayak|sail`. Code in `src/craft/`; nothing of the surfing, foiling or loading of today knows of it. [M] measured, [C] maker's or shop's claim, [F] forum log, [T] textbook, [D] derived here, [A] chosen here.
 
@@ -38,6 +38,10 @@ Behind `?craft=efoil|ski|kayak|sail`. Code in `src/craft/`; nothing of the surfi
 ### Racing skiff (size and weights of a 29er)
 - 4.40 to 4.45 m long, 1.70 to 1.77 wide, hull 74 kg, mast 6.25 m, sails upwind 12.5 to 13.2 m2, gennaker 15 to 16.8 m2, 120 to 140 kg of crew, one of the two on a trapeze [T: class pages, en.wikipedia.org/wiki/29er_(dinghy)]. Portsmouth number 902 against 1100 or so of an ILCA 7: a fifth faster round a course [T: RYA].
 - Speeds by wind and course: none found published.
+
+### Racing catamaran (size and weights of an F18)
+- 5.52 m long, 2.60 wide, at least 180 kg ready to sail, of it 130 for the platform, draught 1.40, mast 9.10 m, mainsail 17 m2, jib 3.45 to 4.3, gennaker 19 to 21, crew at least 115 kg, usually 140 to 170, both on trapezes; over 13 knots upwind and over 20 downwind are told [T: class rule and class pages].
+- Areas of boards and rudders: not found.
 
 ### Wind on hull, mast and crew, all sailing boats
 - As Day 2017 reckons it, after ORC, Hoerner, Dubois and Penwarden: hull topsides beam by freeboard from ahead, length by freeboard from the side; mast behind the sail 0.15 of its area, bare 0.8; a sailor's surface 0.0769 W^0.425 H^0.725 m2, of it 0.326 from the front and 0.219 from the side, with 1.075 and 0.954 less 10 %, and 20 % less for what the cockpit hides [T]. For 80 kg: 0.50 m2 from the front, 0.30 from the side. Two-man figures and stays reckoned the same way [A].
@@ -180,6 +184,41 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 - Flat water, the pilot of the tests. Nothing measured to hold them against was found.
 - In waves, 14 knots of wind, a minute on each of three courses: open sea no fall; Steamer Lane one capsize and once the boat carried off from them; Pipeline over in all three.
 - Left out: sails bending each other's wind, the gennaker falling in, lines that can go wrong, water in the cockpit.
+
+## The catamaran: our model
+
+`src/craft/cat.js`, look in `src/craft/cat-look.js`. The hull code takes the same hull twice (`twin` in hull.js), 1.13 m to each side.
+- 182 kg, main 17 m2, jib 4.15, gennaker 20, two boards of 0.19 m2 and two rudders of 0.115 [A]. Two aboard, 150 kg as one weight, at most 2.15 m out, both on the wire; at speed they go up to 0.95 m back [A].
+- Nothing tells her to lift a hull. It leaves the water when the sails heel her more than hull and crew hold down, from about 12 knots of wind upwind, at 8 to 12 degrees.
+- Sailed hard on a broad reach in 18 to 22 knots of wind she buries her bows and goes over them.
+- On her side they right her with their weight. Upside down they cannot, and the outing ends. The mast is sealed, 40 l [A].
+
+| speed in knots, wind | 45 degrees off | 60 | 90 | 110 | 130 | 150 |
+|---|---|---|---|---|---|---|
+| 6 | 5.0 | 6.1 | 6.2 | 5.9 | 5.6 | 3.5 |
+| 8 | 7.1 | 8.6 | 8.9 | 8.1 | 7.2 | 5.2 |
+| 10 | 9.9 | 11.6 | 12.2 | 11.5 | 10.3 | 6.6 |
+| 12 | 11.8 | 13.3 | 14.3 | 14.0 | 12.7 | 8.1 |
+| 15 | 12.4 | 14.5 | 15.9 | 16.0 | 15.3 | 10.6 |
+| 20 | 12.5 | 16.1 | 15.2 | over the bows | 15.9 | 14.2 |
+
+- Flat water, the pilot of the tests. Upwind US Sailing tells 11 to 13 knots while racing, ours makes 12.4 in 15 knots of wind. Downwind it tells 18 to 20 (ussailing.org/one-design-profile/formula-18, no wind given); ours makes 15 to 16 in 15 to 20 knots of wind, so probably too slow. No measured speeds by wind and course were found; the class has a table (f18-international.org), its site did not let us read it.
+- Looked for the reason: the gennaker's largest lift, 1.05, is near ORC's 1.075 (VPP documentation 2023, table 5.7). Hull skin friction was too high, taken from the dinghy; now 0.0029, from the ITTC line at 14 knots, 0.00245, and a sixth more for form and roughness [A]; that gave about a knot. Flying a hull downwind does not help ours: one hull with all the weight drags only 1 to 7 % less than two up to 16 knots (reckoned with the old friction). What is left is not known.
+- In waves, 14 knots of wind, a minute on each of three courses: open sea and Steamer Lane no fall, Pipeline two, after one of them the boat was carried off.
+- Left out: the wind under the trampoline, one hull's waves on the other, sails bending each other's wind.
+
+## Sailed by a clumsy thumb
+
+A stand-in for a person sailed each boat for five and a half minutes: 0.3 s late, two to three decisions a second, with errors, new course every 40 s with tacks and gybes. It found what the good pilot of the tables never met; each was mended in the behaviour of the sailor, not in the forces:
+- Head to wind the catamaran lay still for 153 of 330 s. Now whoever has the jib holds it out to the other side while she is slow, near the wind and the tiller is over, all three smooth [numbers A], and going backwards the helm is put over the other way, for the pad says where she is to turn. With the sail let out every boat gets free, to the side asked, in 6 to 18 knots of wind (the foiling dinghy from 12); hauled tight the foiling dinghy and the catamaran stay, as real ones do, and the page says what to do.
+- The foiling dinghy came upright by herself and sailed away empty at almost 2 m/s. Now he keeps the sheet in his hand: a rope of 5 m that pulls at both, he hauls himself in to 2.7 m, above 300 N it is gone [A].
+- Climbing in over the stern he goes on his knees to the side that is up.
+- At the breaks the usual wind is 4 to 9 knots, good for surf and too little to sail. For the sailing boats the page takes 13 unless the address asks for another.
+- Left: in 13 knots at Pipeline that thumb goes over 3 to 10 or more times in the time, in the open sea up to 4 times. The catamaran sometimes ends upside down or carried off.
+
+## The forces are seen
+
+"Controls at work" on the page of the other craft, offered while the outing rests, draws thin green arrows on the sailing boats: sail or sails together, board or boards, on the foiling dinghy the foil and the tail foil. They are the forces the boat is moved by, gathered where they are pushed (`feel()` in sail.js) and a mean of a tenth of a second; an arrow of 4 m is the weight of boat and crew. Not drawn: hull, rudder, wind on hull and crew. E-foil, ski and kayak have none yet.
 
 ## What he does by himself is seen
 

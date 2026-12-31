@@ -78,7 +78,7 @@ Doug, head and shoulders. He is the first rider everybody sees, has little hair,
 On trial: seen only with `?doug=new` in the address of play.html or figure.html; the game's own Doug is unchanged. If one of his files does not load, today's Doug comes in his place. Pictures, today beside new: `drafts/models/doug-head-before-after.webp`, `doug-body-before-after.webp`, `doug-ride-distance.webp`.
 
 - `figure-heads.html` turns both heads together.
-- `figure-speed.html` draws each of the two for a minute, in the size of a phone's screen, and shows the milliseconds.
+- `figure-speed.html` measures all four, Doug and Ella, today's and new: one tap, about a minute. The same stands at the end of Run everything (`src/play/figurebench.ts`). At ride distance eight stand side by side: in one place, as an earlier form had them, Apple's chips would have worked out only the last one of today's Doug, but all of the new one, whose shader throws pixels away.
 
 Nothing was downloaded. He is sculpted in code on the bones he always had, and his meshes and maps are made from that by `node tools/models/doug.mjs`, in about three minutes (`mesh`, `head`, `limbs`, `cloth` make only a part):
 
@@ -96,7 +96,7 @@ Nothing was downloaded. He is sculpted in code on the bones he always had, and h
 
 Download: 969 kB, of it the mesh 452 kB and the maps 516 kB. The budget above was 900 kB.
 
-Speed: measured only with a graphics chip imitated by the processor, where he costs about 1.4 times today's Doug at ride distance (9.3 m, where the near level is just still drawn: with the wide view of a ride the middle one begins at 9.3 m for Doug, 9.0 m for Ella, so a ride can show either) and 1.2 times close up. That says little about a phone, which has to be measured: `figure-speed.html`, one tap, both in turn.
+Speed: measured only with a graphics chip imitated by the processor, where he costs about 1.4 times today's Doug at ride distance (9.3 m, where the near level is just still drawn: with the wide view of a ride the middle one begins at 9.3 m for Doug, 9.0 m for Ella, so a ride can show either) and 1.2 times close up. That says little about a phone, which has to be measured: `figure-speed.html`, one tap. Where it goes, with that same imitated chip: one eighth into corners and filling, a third into skin, eyes and hair, the rest into cloth and all else, which today's Doug pays too. Skipping shade where the sun does not reach, or capsules that lie behind, changed no pixel and saved nothing measurable. Seen in the game: the views front and wide draw the middle level, shoulder and close the near one.
 
 Open: over the budget by 8 % near, 2 % in the middle level, 10 % far and 8 % in the download; not tried on a phone or in Safari; the shapes of ukulele, strap, watch and collar are still the old ones, only the wood is new.
 
@@ -112,6 +112,6 @@ Her face, hands, feet and the shape of her body are those of today: they wait fo
 |---|---|---|---|
 | Triangles | 28 247 | 5 148 | 1 879 |
 
-Download 286 kB in place of 237. With a graphics chip imitated by the processor: 1.11 times today's Ella in a ride (middle level), 1.16 close up; `figure-speed.html?rider=ella` measures it on a phone.
+Download 286 kB in place of 237. With a graphics chip imitated by the processor: 1.11 times today's Ella in a ride (middle level), 1.16 close up; `figure-speed.html` measures it on a phone.
 
 What the others need to use it [E]: **Thomas**: the suit as it is, his flag panels keep their colours; short hair on cards as Doug's `hairs()`. **Fabriel**: the suit; his low tail with the cards of the ponytail and his own middle line. **Savannah**: cards combed to her knot; the top is thin cloth, so creases at half the height. **Ryan**: cards that curl, which `cards.mjs` does not do yet; creases for his rash guard at half the height. **Brent**: cards for hair and beard, with a way of combing of their own; his shorts could take the folds of Doug's.

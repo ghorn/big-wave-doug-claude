@@ -27,3 +27,12 @@ Everything grows with the size by Froude's rule: lengths with the height, speeds
 - `src/play/ditch.js`: the four dials and what they say. In the address: `face` (m, 0.5 to 15), `near` (clock units before the lip, 5 to 0.5), `angle` (65 to 25 degrees), `hollow` (0 to 1).
 - `canal(F)` in `src/play/ditch.js`: where the canal lies, for the place built around it. Highest water anywhere 0.82 of the face over still water, at the lip; lowest 0.23 under it (hollow 0 to 1, 25 to 65 degrees).
 - One wave comes every 900 s and the wall is 9 km long. The earlier one is kilometres further in.
+
+## The slope without a picture
+
+`tools/sheet.mjs`, for node only: water running up a slope that stands still, for the controls and the hull. `new Sheet({ slopes, speed, round, crest, deep })` is a field like any other to the game and the ride; `stand(F, { ahead, heading, high, speed, board })` gives the game with him on it. The words for each are at the top of the file.
+
+- Slopes of constant angle, one or several above each other, with round bends between them: `[[15, 1.5], [40, 6]]` is 15 degrees up to 1.5 m, then 40 up to 6 m. No lip, no foam, no wind; the same along the whole length and for ever.
+- The water loses speed uphill as a thrown body does. Below the surface it is the same as on it, which is wrong in tight bends of deep water.
+- Start him with `ahead: 1.5`, on the level water before the foot. He falls back, comes up the round foot and settles there by himself: with no thumb he stays for 8 s and more at 30, 45 and 60 degrees. Put straight onto 45 degrees (`high`) he falls within a second: that start is not settled.
+- The foot decides how heavy he gets. A radius of 2 m at 10 m/s costs him his legs; left to itself it is as wide as the height allows.

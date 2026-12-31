@@ -11,7 +11,7 @@ export const MARKS = {
   fan({ B, v, names, up, thumb, s }) {
     const flat = v('law.cross'), most = end(v, s), R = 2, ray = (e, r = R) => up(flat + e - 90 * s, r), draw = (e, c, wide, r = R) => B.line(...up(0, 0), ...ray(e, r), c, wide), n = Math.max(3, Math.round(Math.abs(most) / 3));
     draw(0, PALE, 0.025); draw(most, PALE, 0.025); for (let i = 0; i < n; i++) B.line(...ray(most * i / n), ...ray(most * (i + 1) / n), PALE, 0.03); const got = v('law.got'), m = Math.max(2, Math.round(Math.abs(got) / 1.5)); for (let i = 0; i <= m; i++) draw(got * i / m, [...GOT.slice(0, 3), 0.28], 0.05, R * 0.8); /* what he has, filled */ draw(got, GOT, 0.055); if (thumb) draw(v('law.ask'), ASK, 0.05);
-    names.push({ from: up(0, 0), p: ray(0), text: 'flat', ink: '', to: -s }, { from: up(0, 0), p: ray(most), text: `most ${num(most, '\u00b0')}`, ink: '', to: -s }, { from: up(0, 0), p: ray(got), text: `got ${num(got, '\u00b0')}`, ink: 'got', to: -s }); if (thumb) names.push({ from: up(0, 0), p: ray(v('law.ask')), text: `asked ${num(v('law.ask'), '\u00b0')}`, ink: 'ask', to: -s });
+    names.push({ from: up(0, 0), p: ray(0), text: 'flat', ink: '', to: -s }, { from: up(0, 0), p: ray(most), text: `most ${num(most, '\u00b0')}`, ink: '', to: -s }, { from: up(0, 0), p: ray(got), text: `got ${num(got, '\u00b0')}`, ink: 'got', to: -s }); if (thumb) names.push({ from: up(0, 0), p: ray(v('law.ask')), text: `asked ${num(v('law.ask'), '\u00b0')}`, ink: 'ask', to: -s }); for (const q of names) if (q.from) q.rail = s > 0 ? 'r' : 'l'; /* over the other rail it is another fan: its names come up there, they do not fly across */
   },
   // Force. Arrows across his path, as long as the push is hard; the white bar: no push
   push({ B, v, names, foot, up, side, along, thumb, s }) {

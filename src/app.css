@@ -1,4 +1,4 @@
-:root { --strip: calc(150px + env(safe-area-inset-top)); --strip-low: calc(74px + env(safe-area-inset-bottom)); } /* where src/loading.css puts its strip: clear of the rows of buttons */
+:root { --strip: calc(150px + env(safe-area-inset-top)); --strip-low: calc(74px + env(safe-area-inset-bottom)); } /* where src/loading.css puts its strip: clear of the rows of buttons */ @media (max-width: 340px) { :root { --strip: calc(176px + env(safe-area-inset-top)); } } /* the name of the place has a line more there */
 :root { --ink: #f4f7f6; --dim: #c3d0d2; --glass: rgba(9, 24, 32, .72); --line: rgba(255, 255, 255, .16); --on: #ffd479; color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1d26; color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overscroll-behavior: none; }

@@ -34,7 +34,7 @@ export class SailCraft {
   }
   // He starts on a reach, for with the wind from ahead a boat like this only stands: turned as little as it takes to have the wind from the side
   // What he does by himself, for helpmarks.js
-  helps() { const T = this.to; return this.man || this.does !== 'sail' ? [] : [{ word: 'his balance', at: [T[0], T[1] + 0.45, 0], v: [0, 0, 1.5 * this.own], how: Math.abs(this.own) / this.set.sailor.out }, { word: 'sits aft', at: [T[0] + this.aft, T[1] + 0.2, T[2]], v: [-1.5 * this.aft, 0, 0], how: this.aft / 0.8 }]; }
+  helps() { const T = this.to; return this.man || this.does !== 'sail' ? [] : [{ word: this.set.kite ? 'their balance' : 'his balance', at: [T[0], T[1] + 0.45, 0], v: [0, 0, 1.5 * this.own], how: Math.abs(this.own) / this.set.sailor.out }, { word: this.set.kite ? 'sit aft' : 'sits aft', at: [T[0] + this.aft, T[1] + 0.2, T[2]], v: [-1.5 * this.aft, 0, 0], how: this.aft / 0.8 }]; }
   begin(s: Start) { this.make(); this.own = this.aft = 0; const w = (this.air(s.x, s.y + 3, s.z, s.t, this.wa) || this.wa) as number[], to = Math.atan2(w[2], w[0]), W = Math.hypot(w[0], w[2]); let h = s.heading || 0; const d = Math.atan2(Math.sin(h - to), Math.cos(h - to)); if (W > 0.5) h = to + (d < 0 ? -1 : 1) * clamp(Math.abs(d), 0.6, 1.75); this.hull.place({ ...s, heading: h, sinks: 0 }); const z = Math.sin(to - h); this.boom = 0.75 * Math.sign(z); this.step(s.t, 0, [{ x: 0, y: 0 }, { x: 0, y: 0 }], null); }
   get at() { return this.man ? this.man.p : this.hull.X; } get bails() { return this.does === 'sail'; } get deed() { return this.does === 'swim' && this.wait > 0.8 ? 'climb' : null; }
   step(t: number, dt: number, [left, right]: Thumb[], deed: Deed | null, help = 1) {

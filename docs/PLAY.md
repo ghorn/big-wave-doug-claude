@@ -55,6 +55,8 @@ A place with `field.open`, and every wing start, gets calm water instead: the qu
 
 `play.html?light=1` turns it on; without that nothing is drawn or compiled differently. `src/play/waterlight.js` changes the light of rider, board and wing where their shaders are handed over, `src/play/mirror.js` draws one patch on the water. Light from below has the colour of the water he stands on, with the lit bottom where it is shallow, and "below" leans with the face. The patch is what the water shows of him and what light the board keeps from it: strong on smooth water seen flat, nearly nothing on rough water or from above. Spray wets him in some seconds and he dries in about two minutes; without the trial he is wet only after a fall. In one page both can be seen at the same moment: `(await import('/src/play/waterlight.js')).LIGHT.on = false`.
 
+One thing in it is set by eye: skin takes only half the colour of the water, the face a quarter, and less wet shine than cloth. With all of it three blind lookers found the face near to sickly and the shins oiled.
+
 ## Clock
 
 The ride always sees steps of 1/120 s. A frame of 40 ms makes five steps, and the result is the same to the last digit as at 60 frames a second. A frame longer than 0.1 s slows the game instead of making it jump. The drawn pose lies between the last two steps, and the water is drawn at that same moment.

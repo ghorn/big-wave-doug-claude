@@ -2,7 +2,7 @@
 
 Written by tools/pages.mjs from src/news.js.
 
-## Release 43, 2026-12-31 04:55 UTC
+## Release 43, 2026-12-31 04:30 UTC
 
 - Every break starts where surfers really take off, at the peak, mostly on the rope for now. Expect it to be harder at Mavericks, Nazaré and the Wedge, and more tubes at Pipeline
 - Steamer Lane is paddled in from the peak. Sunset and Rincon start on the rope until paddling works from there too; if you choose Paddle in there, he gets a push for now

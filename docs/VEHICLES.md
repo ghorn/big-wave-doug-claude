@@ -207,6 +207,10 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 - In waves, 14 knots of wind, a minute on each of three courses: open sea and Steamer Lane no fall, Pipeline two, after one of them the boat was carried off.
 - Left out: the wind under the trampoline, one hull's waves on the other, sails bending each other's wind.
 
+## The forces are seen
+
+"Controls at work" on the page of the other craft, offered while the outing rests, draws thin green arrows on the sailing boats: sail or sails together, board or boards, on the foiling dinghy the foil and the tail foil. They are the forces the boat is moved by, gathered where they are pushed (`feel()` in sail.js) and a mean of a tenth of a second; an arrow of 4 m is the weight of boat and crew. Not drawn: hull, rudder, wind on hull and crew. E-foil, ski and kayak have none yet.
+
 ## What he does by himself is seen
 
 Every helper is an amber arrow with its name in the scene, where it acts, only while it acts, as long and as clear as it acts (`helps()` of each craft, `src/craft/helpmarks.js`).

@@ -9,3 +9,6 @@ test('the sun reaches the skin, the drops and the cards: the line that gives it 
   const W = await import('../src/whiteskin.js'), B = await import('../src/burstcards.js');
   for (const vs of [W.WHITE_VS, W.DROP_VS, B.CARD_VS]) assert.match(vs, /vLit=sunAt\([^;]*;\}\s*$/);
 });
+test('only the edge throws pixels away, and nothing else sets it apart', async () => {
+  const { EDGE_FS } = await import('../src/whiteskin.js'); assert.equal(count(EDGE_FS, /discard/g), 1); assert.equal(EDGE_FS.replace(/if\([^;]*\)discard;/, '/*edge*/'), WHITE_FS);
+});

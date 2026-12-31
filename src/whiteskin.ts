@@ -54,7 +54,7 @@ void main(){vec2 g=min(floor(aG),vec2(${K - 2},${ROWS - 2})),w=aG-g;ivec2 q=ivec
  vQ=vec3(b0.x-uSkin.z,b0.y,b0.z);float lod=log2(max(uSkin.y*${f(SIDE / TILE)}*uSkin.w,1.))+.6;
  vA=textureLod(uChurn,vQ*PER.x+uLay[0],lod)-.5;float h=vA.r+.60*(textureLod(uChurn,(vQ*PER.y+uLay[1]).zxy,lod+1.).r-.5);
  float e=m*1.25+(.75+.55*ss(0.,.2,m)*(1.-ss(.4,.8,m)))*h-.40,crest=exp(-pow(b2.z/.22,2.))*ss(.3,.9,b2.y);
- vec4 H=heap(vQ,post);vH=H.yzw;float up=(uSkin.x*mix(1.,1.35,crest)*max(.06,.42+2.1*h)+H.x)*ss(-.05,.85,e)*(1.-uKeep.w*(1.-ss(1.3,3.,distance(b0.xyz,uKeep.xyz+uLane*clamp(dot(b0.xyz-uKeep.xyz,uLane)/max(dot(uLane,uLane),1e-4),0.,1.)))))-.30*clamp(.04-e,0.,.6)-.9*(1.-ss(0.,.14,m)); // where it has no strength it dives: its last columns stand far apart, and it lay over the dip before the wave as a loose slab
+ vec4 H=heap(vQ,post);vH=H.yzw;float up=(uSkin.x*mix(1.,1.35,crest)*max(.06,.42+2.1*h)+H.x)*ss(-.05,.85,e)*(1.-uKeep.w*(1.-ss(1.3,3.,distance(b0.xyz,uKeep.xyz+uLane*clamp(dot(b0.xyz-uKeep.xyz,uLane)/max(dot(uLane,uLane),1e-4),0.,1.)))))-.30*clamp(.04-e,0.,.6)-.2*(1.-ss(0.,.14,m));
  vec3 D=normalize(mix(N,vec3(.50,.86,0.),.75*b2.x)+vec3(.20,.25,0.)*crest);
  vPos=b0.xyz+D*up;vN=normalize(mix(N,vec3(.45,.89,0.),.5*b2.x));vX=vec4(b2.x,b2.y,uHeap>0.?H.x/uHeap-.30:0.,e);vS=dome(vN);
  gl_Position=e<-.45||post<=0.?vec4(2.,2.,2.,1.):uVP*vec4(vPos,1);
@@ -68,7 +68,7 @@ ${TWO}${S.TONE}${SKY_BASE}${HAZE}
 void main(){
  vec3 p=vQ*vec3(1.,0.75,1.); // drawn out a little the way it falls
  vec4 a=vA,b=texture(uChurn,(vQ*PER.y+uLay[1]).zxy)-.5;vec3 G=a.gba+1.2*b.bar;
- vec4 d=texture(uChurn,(p*PER.z+uLay[2]+.06*G).yzx)-.5,e=texture(uChurn,(4.*p*PER.z+4.*uLay[2]+.10*d.gba).xzy)-.5;float h=a.r+.60*b.r,r=d.r+.40*b.r+0.8*e.r;G=(G+1.3*d.abg+1.7*e.gab)/.16;
+ vec4 d=texture(uChurn,(p*PER.z+uLay[2]+.06*G).yzx)-.5,e=texture(uChurn,(4.*p*PER.z+4.*uLay[2]+.10*d.gba).xzy)-.5;float h=a.r+.60*b.r,r=d.r+.40*b.r+0.8*e.r;/*edge*/G=(G+1.3*d.abg+1.7*e.gab)/.16;
  vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec3 N=normalize(vN);G=uSkin.x*1.3*G+vH;G-=N*dot(G,N);vec3 n=normalize(N-G);
  float w=r+.5*h+.5*(vX.w-.45),air=ss(-0.46,0.02,w),deep=0.5*ss(-.26,-.55,w); // how much air is in it: white, then wet and grey, and only in the deepest holes the green of the water itself
  float open=clamp(.62+.55*vX.z+.95*h+.8*d.r+.7*e.r,.08,1.),S=open*mix(1.,.8,vX.x)*mix(.75,1.,ss(-.1,.6,vX.y));S*=.62+.38*n.y;S=max(S*(.6+.4*air),.12);float in_=S/(1.-.72*(1.-S));
@@ -78,6 +78,8 @@ void main(){
  vec3 sky=mix(vS,onFoam(vS),.7)*.98;vec3 c=wet*mix(vec3(.80,.90,1.),vec3(1.),in_)*(sky*in_+uSunCol*(1.12*sun+.10*in_))+uSunCol*uScat*thin*.8;
  float gl=pow(max(dot(n,normalize(uSun+V)),0.),70.);c+=uSunCol*gl*mix(.7,.2,air)*sun;
  c=haze(c,V,dist,vPos.y);o=vec4(tone(c),1.);}`);
+// Where it thins out it ends as its own grain has it, in shreds, not where a triangle ends: that was the edge of torn paper. What is thrown away costs an Apple chip the sorting out of hidden things, so only the strips where it can thin out are drawn with this one.
+export const EDGE_FS = WHITE_FS.replace('/*edge*/', 'if(vX.w<.22+1.1*d.r+.9*b.r+.3*e.r)discard;');
 // Water torn off the lumps: one small triangle each, solid, in throws of twenty that leave the same place together and spread. They fly as thrown water flies, and where they are follows from the clock alone.
 const THROW = 20;
 export const DROP_VS = shadedVS(`#version 300 es
@@ -100,10 +102,10 @@ precision highp float;in vec3 vPos;in vec2 vL;in vec3 vS;out vec4 o;uniform vec3
 ${S.TONE}${SKY_BASE}${HAZE}
 void main(){vec3 V=uEye-vPos;float d=length(V);vec3 c=vec3(.93,.95,.96)*(mix(vS,onFoam(vS),.7)*1.05+uSunCol*.62)*vL.x;c=haze(c,V/d,d,vPos.y);o=vec4(tone(c),1.);}`);
 export class WhiteSkin {
-  e: WaveEngine; P: Prog; R: Prog; B: Prog; D: Prog; rows: Target; base: { t: WebGLTexture[]; f: WebGLFramebuffer }; churn: WebGLTexture; meshes: Record<string, { vao: WebGLVertexArrayObject; row: number }> = {}; spills = false; parts: [number, number, number][] = []; list: Wave[] = []; grid: [number, number, number, number] = [0, 0, 0, 0]; out = 0; step = 0;
+  e: WaveEngine; P: Prog; E: Prog; R: Prog; B: Prog; D: Prog; rows: Target; base: { t: WebGLTexture[]; f: WebGLFramebuffer }; churn: WebGLTexture; meshes: Record<string, { vao: WebGLVertexArrayObject; row: number; body: number; all: number }> = {}; spills = false; parts: [number, number, number, boolean][] = []; list: Wave[] = []; grid: [number, number, number, number] = [0, 0, 0, 0]; out = 0; step = 0;
   get grade() { return GRADE[this.e.q.name] || GRADE.high; }
   constructor(e: WaveEngine) {
-    this.e = e; const gl = e.gl; this.P = e.program(WHITE_VS, WHITE_FS, ['aG']); this.D = e.program(DROP_VS, DROP_FS, []); this.R = e.program(S.SKY_VS, ROW_WHITE, ['aP']); this.B = e.program(S.SKY_VS, BASE_FS, ['aP']);
+    this.e = e; const gl = e.gl; this.P = e.program(WHITE_VS, WHITE_FS, ['aG']); this.E = e.program(WHITE_VS, EDGE_FS, ['aG']); this.D = e.program(DROP_VS, DROP_FS, []); this.R = e.program(S.SKY_VS, ROW_WHITE, ['aP']); this.B = e.program(S.SKY_VS, BASE_FS, ['aP']);
     const C = e.program(S.SKY_VS, SLICE_FS, ['aP']), fb = gl.createFramebuffer(), T = gl.TEXTURE_3D; this.churn = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(T, this.churn); gl.texStorage3D(T, 7, gl.RGBA8, SIDE, SIDE, SIDE); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(T, p, gl.REPEAT);
     { const u = C.u; gl.useProgram(C.p); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, SIDE, SIDE); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(e.tri); for (let k = 0; k < SIDE; k++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.churn, 0, k); gl.uniform1f(u.uZ, (k + 0.5) / SIDE); gl.drawArrays(gl.TRIANGLES, 0, 3); } gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(T, this.churn); gl.generateMipmap(T); gl.deleteFramebuffer(fb); gl.deleteProgram(C.p); }
     const table = (w: number, h: number, n: number, form: number) => { const fb = gl.createFramebuffer(), t = Array.from({ length: n }, (_, i) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, form, w, h); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0); return t; }); gl.drawBuffers(t.map((_, i) => gl.COLOR_ATTACHMENT0 + i)); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return { t, f: fb, w, h }; };
@@ -114,8 +116,8 @@ export class WhiteSkin {
     return this.meshes[`${fine}${spills}`] ||= (() => {
       const at = (spills ? SPILT : THROWN).flatMap(([, n], k) => { const m = Math.max(1, Math.round(n * fine / 3)); return n ? Array.from({ length: m }, (_, i) => k + i / m) : [k]; }), nc = at.length, nr = (ROWS - 1) * fine + 1, v = new Float32Array(nr * nc * 2), x = new Uint32Array((nr - 1) * (nc - 1) * 6);
       for (let i = 0, q = 0; i < nr; i++) for (let k = 0; k < nc; k++) { v[q++] = at[k]; v[q++] = i / fine; }
-      for (let i = 0, q = 0; i < nr - 1; i++) for (let k = 0; k < nc - 1; k++) { const a = i * nc + k, b = a + nc; for (const n of (i + k) & 1 ? [a, b, a + 1, a + 1, b, b + 1] : [a, b, b + 1, a, b + 1, a + 1]) x[q++] = n; }
-      return { vao: this.e.vao([[0, v, 2]], x), row: (nc - 1) * 6 * fine };
+      let q = 0; const own = spills ? SPILT : THROWN, inner = (k: number) => { const c = own[Math.floor(at[k])][0]; return spills ? c >= 49 && c < 114 : c >= 48 && c < 72 || c >= 146 && c < 158; }, body = at.slice(0, -1).filter((_, k) => inner(k)).length; for (const mid of [true, false]) for (let i = 0; i < nr - 1; i++) for (let k = 0; k < nc - 1; k++) if (inner(k) === mid) { const a = i * nc + k, b = a + nc; for (const n of (i + k) & 1 ? [a, b, a + 1, a + 1, b, b + 1] : [a, b, b + 1, a, b + 1, a + 1]) x[q++] = n; }
+      return { vao: this.e.vao([[0, v, 2]], x), row: (nc - 1) * 6 * fine, body: body * 6 * fine, all: body * 6 * (nr - 1) }; // corners in a row of the table, those of its inner columns, and where the others begin
     })();
   }
   // How far along the reef a row of the table lies, as rowAt() in the shader
@@ -124,13 +126,13 @@ export class WhiteSkin {
   from = (w: Wave) => this.spills ? Math.min(-1.6, w.td - this.e.field.def.spill!) : w.td;
   // Parts of the wave that are broken and in view, neighbours joined: [wave, first part, last part + 1]
   seen(t: number, vp: Float32Array) {
-    const F = this.e.field, L = F.L, from = this.from, o = {} as Joint, out: [number, number, number][] = [], tall = 0.9 * L + 2; // with the drops above it
+    const F = this.e.field, L = F.L, from = this.from, o = {} as Joint, out: [number, number, number, boolean][] = [], tall = 0.9 * L + 2; // with the drops above it
     this.list.forEach((w, n) => {
-      const ends = Array.from({ length: PARTS + 1 }, (_, k) => { const z = this.along(k * PART), x = F.crestAt(w, z, t, o); return { z, x, white: o.te > from(w) - 0.1 }; });
+      const ends = Array.from({ length: PARTS + 1 }, (_, k) => { const z = this.along(k * PART), x = F.crestAt(w, z, t, o); return { z, x, white: o.te > from(w) - 0.1, full: o.te > from(w) + 1.6 && o.te < from(w) + 5 && Math.abs(k * PART - HALF) < 0.84 * HALF }; });
       for (let k = 0; k < PARTS; k++) {
         const a = ends[k], b = ends[k + 1]; if (![k - 1, k, k + 1, k + 2].some(q => ends[q]?.white)) continue; /* one more on each side: the ragged edge of the white runs ahead of the clock */ const past = [0, 0, 0, 0, 0]; let q = 0;
         for (const e of [a, b]) for (const dx of [-1.9 * L - 2, 3.2 * L + 2]) for (const y of [-1, tall]) { const x = e.x + dx, z = e.z + (e === a ? -2 : 2), c = (r: number) => vp[r] * x + vp[4 + r] * y + vp[8 + r] * z + vp[12 + r], W = c(3), X = c(0), Y = c(1); past[0] += +(X < -W); past[1] += +(X > W); past[2] += +(Y < -W); past[3] += +(Y > W); past[4] += +(W < 0); q++; }
-        if (past.includes(q)) continue; const last = out[out.length - 1]; if (last && last[0] === n && last[2] === k) last[2]++; else out.push([n, k, k + 1]);
+        if (past.includes(q)) continue; const last = out[out.length - 1]; const full = a.full && b.full; if (last && last[0] === n && last[2] === k && last[3] === full) last[2]++; else out.push([n, k, k + 1, full]);
       }
     }); return out;
   }
@@ -151,12 +153,13 @@ export class WhiteSkin {
   // Along the reef: its middle, and how far from there it begins to thin and has ended; null for a wave that has none.
   reach(w: Wave) { return this.list.some(o => o.i === w.i) ? [this.grid[0], this.along(HALF * 1.86) - this.grid[0], this.along(2 * HALF) - this.grid[0]] : null; }
   // How high a landing lip throws the white water up, in metres; where the wave only crumbles, nothing is thrown.
-  get heap() { return this.spills ? 0 : 2.7 * Math.sqrt(this.e.field.L / 10); }
+  get heap() { return this.spills ? 0 : 1.8 * Math.sqrt(this.e.field.L / 10); }
   lay(wv: Wave, t: number) { return LAY.flatMap(([size, ...v]) => v.map((v, k) => { const x = wv.i * [0.317, 0.713, 0.549][k] - v * (t - wv.T) / size; return x - Math.floor(x); })); }
   // With the solid things, before the water.
   draw(t: number, cam: Eye, vp: Float32Array) {
     if (!this.list.length) return 0; const e = this.e, gl = e.gl, G = this.grade, M = this.mesh(G.fine, this.spills), size = Math.sqrt(e.field.L / 10), throws = Math.round(G.drops * 1000 / THROW / PARTS); this.parts = this.seen(t, vp); if (!this.parts.length) return 0;
-    for (const P of [this.P, this.D]) {
+    for (const P of [this.P, this.E, this.D]) {
+      if (P === this.P && !this.parts.some(q => q[3])) continue;
       const u = P.u, drops = P === this.D; gl.useProgram(P.p); e.bind(P, [['uB0', this.base.t[0]], ['uB1', this.base.t[1]], ['uB2', this.base.t[2]], ['uEnv', e.env.t]]); gl.activeTexture(gl.TEXTURE0 + 17); gl.bindTexture(gl.TEXTURE_3D, this.churn); gl.uniform1i(u.uChurn, 17);
       gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); e.sky(u, t); e.skyMap.cast(u); gl.uniform1f(u.uExp, e.exposure); if (u.uScat) gl.uniform3fv(u.uScat, e.field.def.water.scatter); gl.bindVertexArray(drops ? e.tri : M.vao);
       if (u.uKeep) { const c = e.clear; gl.uniform4f(u.uKeep, c ? c[0] : 0, c ? c[1] : 0, c ? c[2] : 0, c ? 0.96 : 0); const l = c && e.fell; gl.uniform3f(u.uLane, l ? cam.eye[0] - c[0] : 0, l ? cam.eye[1] - c[1] : 0, l ? cam.eye[2] - c[2] : 0); } // at most 5 cm above the water under his board, or he would seem to sink in it; once he fell, also between him and the eye, or a lump in front hides his head
@@ -164,7 +167,7 @@ export class WhiteSkin {
       this.list.forEach((wv, i) => {
         const q = t - wv.T, lay = this.lay(wv, t);
         gl.uniform1f(u.uLine, i * ROWS); gl.uniform4f(u.uSkin, this.out, this.step, e.field.crestAt(wv, 0, t), 1 / G.fine); gl.uniform3fv(u.uLay, lay); gl.uniform1f(u.uHeap, this.heap); if (drops) gl.uniform1f(u.uClock, q);
-        for (const [n, a, b] of this.parts) if (n !== i) continue; else if (drops) gl.drawArrays(gl.TRIANGLES, a * throws * THROW * 3, (b - a) * throws * THROW * 3); else gl.drawElements(gl.TRIANGLES, (b - a) * PART * M.row, gl.UNSIGNED_INT, a * PART * M.row * 4);
+        for (const [n, a, b, full] of this.parts) if (n !== i) continue; else if (drops) gl.drawArrays(gl.TRIANGLES, a * throws * THROW * 3, (b - a) * throws * THROW * 3); else { if (full === (P === this.P)) gl.drawElements(gl.TRIANGLES, (b - a) * PART * M.body, gl.UNSIGNED_INT, a * PART * M.body * 4); if (P === this.E) gl.drawElements(gl.TRIANGLES, (b - a) * PART * (M.row - M.body), gl.UNSIGNED_INT, (M.all + a * PART * (M.row - M.body)) * 4); }
       });
     }
     return this.parts.reduce((n, [, a, b]) => n + (b - a) * (PART * M.row / 3 + throws * THROW), 0);

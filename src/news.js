@@ -45,7 +45,8 @@ export const NEWS = [
 // Whoever skipped releases: how many of them, from the newest, he has not read yet. The last one he read is kept on the device; at the very first visit nothing is new to him.
 // What is planned, the next first: shown on top of the list, the furthest first, above a line that says they may change, so that the whole list runs back in time. eta in UTC, or words. A release that only changes this list is fine: see docs/RELEASE.md, "Only the plan"
 export const PLANNED = [
-  { release: '44', eta: '2026-12-31T07:00Z', lines: ['The board feels its own length and shape: a new hull, checked against towing tank tests', 'The first half second of a turn: no more dead start', 'Full thumb: as much edge as the water can hold', 'Paddling in from the peak at the first breaks'] },
+  { release: '45', eta: '2026-12-31T07:30Z', lines: ['The board feels its own length and shape: a new hull, checked against towing tank tests', 'Paddling in from the peak at the first breaks'] },
+  { release: '44', eta: '2026-12-31T06:15Z', lines: ['He lays the board over as the water comes to grip the rail: far fewer falls as you turn, in all six ways to steer', 'Full thumb: as much edge as the water can hold'] },
   { release: 'Later', eta: 'no date yet', lines: ['White water with real depth, and spray that is no longer a cloud', 'A surf kayak, a small foiling dinghy, a racing skiff and a catamaran', 'Real paddling into the big ones', 'Fewer ways to steer: the ones you like stay', 'Voices: out of breath, coughing, cheering'] },
 ];
 const KEY = 'wave-lab:news', keep = () => { try { localStorage.setItem(KEY, NEWS[0].release); } catch { /* private browsing */ } };

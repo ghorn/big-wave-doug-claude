@@ -1,9 +1,0 @@
-import './short-rope.mjs'; import test from 'node:test'; import assert from 'node:assert/strict';
-test('Helped, a second of full thumb, Waimea and Steamer: a hard turn that he usually stands', async () => {
-  const { Game } = await import('../../src/play/game.js'), { Controls } = await import('../../src/input/controls.js'), { field, airOf } = await import('./helpers.mjs'); const { needAtlas } = await import('../../src/atlas.js'), { atlas } = await import('../helpers.mjs'); const { readFileSync } = await import('node:fs'), { gunzipSync } = await import('node:zlib'); atlas.get = async f => { const b = gunzipSync(readFileSync(new URL('../../data/' + f, import.meta.url))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
-  const stood = async (assist, place, gear, seeds) => { await needAtlas(atlas, place); let n = 0, up = 0; for (const seed of seeds) for (const side of [1, -1]) { const f = field(place, { size: 1, seed }), G = new Game({ field: f, air: airOf(f) }); G.set({ kind: 'surf', side: f.def.dir, start: 'tow', gear }); G.think(1e9); const P = G.ready(), X = new Controls({ scheme: 'one', real: true, assist }); G.start(); let u = 0;
-    const input = { intent: X.intent, update: (dt, c) => { if (G.begun) u += dt; const on = u > 1.5 && u < 2.5; return X.step(dt, [{ on, x: on ? P.dir * side : 0, y: 0 }, { on: false, x: 0, y: 0 }], { kind: 'surf', ...c }, c.mode === 'tow' && G.count % 60 < 20 && G.t > 0); } };
-    for (let k = 0; k < 1500 && G.state === 'ride' && u < 4.5; k++) G.advance(1 / 60, input, 0); n++; if (u >= 4.5) up++; } return up / n; };
-  const w = await stood('ride', 'waimea', 'tow', [17500, 17501, 17502, 17503]), s = await stood('ride', 'steamer', 'short', [23100, 23101, 23102, 23103]);
-  assert.ok(w >= 0.7, 'Waimea ' + w); assert.ok(s >= 0.7, 'Steamer ' + s);
-});

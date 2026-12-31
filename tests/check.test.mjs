@@ -9,6 +9,12 @@ test('--strict sees a file without types, a pair that parted, a wrong type, any 
     put('bare.js', 'export const n = 1;\n'); put('sizes.js', 'export const n = 1;\n'); put('part.ts', 'export const n = 1;\n'); put('part.js', 'export const n = 2;\n'); put('bad.ts', "export const n: number = 'x'; export const b = (x: any) => x;\n// @ts-ignore\nexport const c: number = 'y';\n"); put('bad.js', "export const n = 'x'; export const b = x => x;\n// @ts-ignore\nexport const c = 'y';\n");
     const l = strict({ root: pathToFileURL(dir + '/') }).faults, said = l.join('\n'); for (const r of [/bare\.js: has no types yet/, /part\.ts/, /bad\.ts:1:14: .*TS2322/, /bad\.ts:1:52: any tells/, /@ts-ignore hides/]) assert.match(said, r); assert.equal(l.length, 5, said);
   } finally { rmSync(dir, { recursive: true, force: true }); } });
+test('an id lost from a page is missed there, also where the code that asks for it has types', async () => { // a join took ditchRows out of play.html and lesson out of craft.html: the one page would not have started, on the other no ride came to its card
+  const dir = mkdtempSync(join(tmpdir(), 'ids-')); try {
+    for (const f of ['src', 'data', 'index.html', 'play.html', 'craft.html', 'manifest.webmanifest', 'sw.js', 'tsconfig.json']) cpSync(join(root, f), join(dir, f), { recursive: true });
+    for (const [f, id] of [['play.html', 'ditchRows'], ['craft.html', 'lesson'], ['index.html', 'closePanel']]) { const s = readFileSync(join(dir, f), 'utf8'); assert.ok(s.includes(`id="${id}"`), `${f} has no ${id}`); writeFileSync(join(dir, f), s.replace(`id="${id}"`, '')); }
+    const said = (await check({ root: pathToFileURL(dir + '/') })).faults.join('\n'); for (const r of [/play\.html has nothing with the id ditchRows/, /craft\.html has nothing with the id lesson/, /index\.html has nothing with the id closePanel/]) assert.match(said, r);
+  } finally { rmSync(dir, { recursive: true, force: true }); } });
 test('one fault of each kind is found, each at its place', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'check-')); try {
     for (const f of ['src', 'data', 'icons', 'index.html', 'play.html', 'manifest.webmanifest', 'sw.js', 'tsconfig.json']) cpSync(join(root, f), join(dir, f), { recursive: true }); mkdirSync(join(dir, 'tests'));

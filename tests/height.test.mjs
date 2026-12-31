@@ -9,7 +9,7 @@ for (const key of KEYS) for (const more of [{}, { wind: 22 }, { wind: -20, size:
       f.water(x, y, z, t, few); g.water(x, y, z, t, full); assert.equal(few.air, full.air); assert.equal(few.depth, full.depth); assert.equal(few.bed, full.bed); assert.equal(few.u, 0);
       f.water(x, y, z, t, few); const again = f.water(x, y, z, t, {}); for (const k in full) assert.ok(Object.is(again[k], full[k]), k);
       p[0] = x; p[1] = y; p[2] = z; f.contactMany(p, t, out, 1, 0, flow); const roof = L.filter(h => !h.up && h.y > y).at(-1), s = L.find(h => h.up && h.y <= y && (!roof || h.y < roof.y)) || L.at(-1); assert.deepEqual([out[0], out[1], out[2], out[3], out[4], out[5], flow[0], flow[1]], [s.y, s.nx, s.ny, s.u, s.v, roof ? roof.y : Infinity, s.w, s.turbulence]);
-    } assert.deepEqual(f.layers(x, z, t), L);
+    } assert.deepEqual(f.sheets(x, z, t), L.map(h => ({ y: h.y }))); assert.deepEqual(f.layers(x, z, t), L); assert.deepEqual(f.sheets(x, z, t), L.map(h => ({ y: h.y }))); /* before and after all of it was asked for */
   } assert.ok(many > (key === "steamer" ? 5 : 20) && (!f.billows || lumps > 40), `${many} places under a lip, ${lumps} among lumps`);
 });
 test('parts of the clock are what the whole of it says', () => { for (const key of KEYS) { const f = field(key), r = rng(3), a = {}, b = {}, c = {}, p = {}, q = {}; for (const [, z, t, w] of places(f, r, 400)) {

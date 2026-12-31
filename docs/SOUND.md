@@ -222,7 +222,9 @@ On a small speaker that gives nothing below 450 Hz there remain, of the whole: w
 - **Silent switch**: obeyed, where Safari knows `audioSession` (`ambient`).
 - **Taken away** (a call, an alarm, the assistant): every update looks whether the player runs and its clock goes on, and asks again once a second, without a touch. If it never answers, the next touch makes a new one.
 - **"Running" but silent**: known of Safari (WebKit bug 276016). It is stopped and started again; if that fails, the next touch makes a new one.
-- **In the background** it sleeps after a quarter of a second.
+- **He leaves the app.** Heard on an iPhone with 45: a beep like a saw as the sound ends. Until then it went down only once the page was hidden, never quite to 0, and the player was stopped by a timer 250 ms later, which a sleeping page may never run. The guess, not proven: the phone stops the page in the middle of a sound and its last piece is repeated. Now, at the first sign (`blur` on a phone, else `visibilitychange`, `pagehide`, `freeze`), it goes down to a true 0 within 25 ms, told to the player at once so that no timer is needed for it, and the player is stopped right after. Recorded from a real player in Chromium, posing as a phone: stopped 29 ms after the sign, before 308.
+- **He comes back**: up from 0 in some 0.3 s. Single sounds that had begun and the loudness of before are thrown away; the next picture says what is there. Beside another app (iPad) the page is seen without focus: back with the focus, a touch, or after 4 s in which the page plainly goes on. On a computer another window in front changes nothing.
+- **From sources**: WebKit stops the player of a page in the background ([231105](https://bugs.webkit.org/show_bug.cgi?id=231105), [237878](https://bugs.webkit.org/show_bug.cgi?id=237878)); on return it can say "running" and stand still ([276016](https://bugs.webkit.org/show_bug.cgi?id=276016), open), or stay "interrupted" ([web-audio-api 2585](https://github.com/WebAudio/web-audio-api/issues/2585)). A beep, or which sign comes first, is in none of them.
 - `tests/wake.test.mjs` plays all this with a stand-in player. **On a real iPhone or iPad: not tried.**
 
 ## The film of a ride
@@ -328,6 +330,13 @@ At their planned size, measured through the mixer: Rincon 4 m roars at -22.6 dBF
 Sunset Beach ridden in release 35, 50 s: -13 to -29 dBFS, peak 0.92, over 0.9 for 0.0006 % of the time. The first lip came down 3.3 m high and 44 m off: 2 dB over the second before. It lands within 0.1 s of the wave's clock at 0 to 40 m along the wave.
 
 Release 38, rides of 80 s with paddling, rope, ride, fall and the way back, real page, low quality. No long loop comes round (likeness at any distance 0.12 or less). Riding, middle quarter second: Rincon -24 and -28 dBFS, Sunset -19 and -21, Nazare -14; centre of the sound 430 to 480, 210 and 200 Hz: the small wave is 10 to 13 dB softer and an octave higher. On the rope they are closer, -23, -23 and -19: there he hears most of all the water under his own board, faster at Rincon than when he rides. Swimming at Rincon -45 to -48.
+
+## A dolphin breathes
+
+`puff`, told as `event('puff', puffed(d), side)`, d in metres, at the moment its back breaks the surface; from 60 m on it is silent. Made, not recorded: out in 0.29 to 0.39 s, strongest after 0.05 to 0.1 s, and at once in again, longer, 15 to 16 dB softer. No note in it. The loudest 50 ms at 4, 10, 20 and 40 m: -34, -41, -45, -50 dBFS. Still water with a small wave far off is -45, a wave of 2 m at 40 m -35, the ride itself -22: it is heard between two waves, and near by.
+
+- **Measured** (bottlenose dolphin): out 0.25 to 0.44 s, in 0.38 to 0.75 s, with no gap told of; most air some 20 to 40 l/s out, 10 to 18 in ([Fahlman 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4890674), [Fahlman 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC5792913), [Frontiers 2026](https://www.frontiersin.org/journals/marine-science/articles/10.3389/fmars.2026.1748534/full); there too: the jet is strongest after 0.05 and 0.1 s, a usual breath is "quiet to medium"). It breathes 2.7 times a minute, 0.8 to 6.5.
+- **Not found**: its spectrum in air, and how loud it is at a distance. Both are by judgement.
 
 ## Real recordings
 

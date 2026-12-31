@@ -1,0 +1,5 @@
+import { field } from '../tests/helpers.mjs';
+// how steep the face stands, a fixed way ahead of where the lip starts to throw, in degrees from level; size does not matter (all goes with L)
+for (const angle of [30, 45, 60]) for (const hollow of [0, .5, 1]) { const F = field('ditch', { size: 1, angle, hollow, sets: 0, rough: 0, wind: 0, lull: 0 }), w = F.wave(1), t = w.T + 60, vz = F.C / F.tan, out = [];
+  for (const ahead of [0, .5, 1, 1.5, 2, 3, 4, 6]) { const z = vz * 60 + ahead * F.L, c = F.crestX(w, z, t); let most = 0, top = -9, low = 9, at = 0; for (let x = c - 2 * F.L; x < c + 3 * F.L; x += .02 * F.L) { const h = F.layers(x, z, t)[0]; if (!h) continue; top = Math.max(top, h.y); low = Math.min(low, h.y); if (h.ny > 0 && h.nx > 0) { const a = Math.acos(h.ny) * 57.3; if (a > most) { most = a; at = h.y; } } } out.push(`${ahead}L ${most.toFixed(0)}deg H${((top - low) / F.L).toFixed(2)}`); }
+  console.log(angle, hollow, 'peel', (F.C / Math.sin(angle / 57.3)).toFixed(1), 'before', F.before, out.join(' | ')); }

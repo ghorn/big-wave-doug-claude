@@ -11,7 +11,7 @@ export interface About { kind: Kind; heading: number; speed: number; stance: num
 export interface Memory { hold?: number; x?: number; y?: number; s?: number; v?: number; arm?: number; two?: number; solo?: number; base?: number; hip?: number; held?: boolean; kept?: number; slid?: number; at?: number[] | null }
 type Moved = 'x' | 'y' | 's' | 'v';
 // What stands on a pad. sub: small words beside a word
-export interface Pad { name: string; left: string; right: string; up: string; down: string; sub?: Record<string, string>; moves?: boolean }
+export interface Pad { name: string; left: string; right: string; up: string; down: string; sub?: Record<string, string>; moves?: boolean; bar?: string }
 export interface Switches { swap?: boolean; rise?: boolean; gas?: boolean; moves?: boolean; tack?: number }
 type Boards<T> = Partial<Record<Kind, T>>;
 // fixed: no main hand. arms: the twist is an axis of its own. power: the second thumb, or both, pulls the wing. assist, tuned: what the scheme makes of the dials, with the stand-in and on the ride of src/ride/

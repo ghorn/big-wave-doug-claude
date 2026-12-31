@@ -45,10 +45,10 @@ export async function linkText(s: Scene) {
 }
 export async function fromLink(text: string): Promise<Scene | null> { try { if (!/^[jz]/.test(text) || text.length > MOST) return null; const t = atob(text.slice(1).replace(/-/g, '+').replace(/_/g, '/')); let b = Uint8Array.from(t, c => c.charCodeAt(0)); if (text[0] === 'z') b = await pipe(b, new DecompressionStream('gzip')); const s = JSON.parse(new TextDecoder().decode(b)); return isScene(s) ? s : null; } catch { return null; } }
 type Hands = Record<string, (number | null)[]>;
-export interface Scene { v: number; key?: string; name: string; say?: string; place: string; size: number | null; wind: number | null; kind: Kind; start: string; gear: string; body: string; stance: number; parts?: Parts | null; plan: Plan; n: number; hands: Hands; at: number[]; lesson?: boolean; secs: number; goal?: Goal | null }
+export interface Scene { key?: string; name: string; say?: string; release?: string; place: string; size: number | null; wind: number | null; kind: Kind; start: string; gear: string; stance: number; parts?: Parts | null; plan: Plan; n: number; hands: Hands; at: number[]; lesson?: boolean; secs: number; goal?: Goal | null }
 // A ride as Game.record() gives it, and what is said of the moment
 type Taken = Pick<ReturnType<Game['record']>, 'choice' | 'plan' | 'place' | 'steps' | 'fields' | 'log'>;
-interface Wish extends Partial<Pick<Scene, 'n' | 'name' | 'secs' | 'size' | 'wind' | 'key' | 'say' | 'lesson' | 'goal'>> { at: Iterable<number>; tol?: number }
+interface Wish extends Partial<Pick<Scene, 'n' | 'name' | 'secs' | 'size' | 'wind' | 'key' | 'say' | 'lesson' | 'goal' | 'release'>> { at: Iterable<number>; tol?: number }
 type Kind = import('../ride/gear.js').Kind;
 type Parts = import('../ride/gear.js').Parts;
 type Plan = import('./spots.js').Plan;

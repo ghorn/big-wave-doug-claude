@@ -1,6 +1,6 @@
 # The surf kayak on waves: findings, 31 December 2026
 
-Ridden by a simulated hand on eight waves at each break, 40 s each; the capsizes and the lean on six and five. No person has ridden it for this page. "Before" is release 48, "after" the branch w29-kayak.
+Ridden by a simulated hand on eight waves at each break, 40 s each; the capsizes and the lean on six and five. No person has ridden it for this page. "Before" is release 48, "after" the branch w29-kayak-waves.
 
 ## The three biggest gaps
 
@@ -12,8 +12,8 @@ Ridden by a simulated hand on eight waves at each break, 40 s each; the capsizes
    | 6 m/s | 325 m | 20 m | 5 to 13 |
    | 8 m/s | 276 m | 45 m | 4 to 12 |
 
-   The faster, the wider: a bottom turn and the way back up do not exist. A hand that asked for them turned back up the wave once in its first three rides at Steamer Lane, never in the others looked at. Leaning back, as one would to turn on the tail, makes it worse. Surf kayaks have flat bottoms, hard rails and mostly three fins, "similar to surf boards" [Wikipedia, Surf kayaking]; ours has two small fins and an edge that does next to nothing. No measured radius of a surf kayak was found.
-2. **Sideways in white water he goes over, into the wave.** After: 84 capsizes on 18 waves, 60 of them there, to the side of the wave, and more than half of all within 3 s of a roll. The thumb does not change that: leaned into the wave, upright or away from it, 60 to 67 capsizes on 15 waves. What is taught: broached, edge into the wave and lean on the blade on the wave's side, and take the lean back as the wave lets go [NSW Sea Kayak Club, Low Brace]; most rides end like that, and most capsizes happen there [Aqua Bound, Ocean Surf; both on sea kayaks].
+   The faster, the wider: a bottom turn and the way back up do not exist. A hand that asked for them turned back up the wave once in three rides at Steamer Lane (before). Leaning back, as one would to turn on the tail, makes it worse. Surf kayaks have flat bottoms, hard rails and mostly three fins, "similar to surf boards" [Wikipedia, Surf kayaking]; ours has two small fins and an edge that does next to nothing. No measured radius of a surf kayak was found.
+2. **Sideways in white water he goes over, into the wave.** After: 84 capsizes on 18 waves, 60 of them there, to the side of the wave, and more than half of all within 3 s of a roll. The thumb does not change that: leaned into the wave, upright or away from it, 62 to 68 capsizes on 15 waves. What is taught: broached, edge into the wave and lean on the blade on the wave's side, and take the lean back as the wave lets go [NSW Sea Kayak Club, Low Brace]; most rides end like that, and most capsizes happen there [Aqua Bound, Ocean Surf; both on sea kayaks].
 3. **He balances about the plumb line**, see below. Mended on the branch, but by itself it gives no better rides.
 
 Smaller: a ride lasts 4 to 8 s at Steamer Lane, Rincon and Sunset and is over with the first white water. At the Ditch he is carried for 2.6 s at best, 5 m/s, on slopes of 15 degrees; whether a real one would be is open. Not looked at: going over the bow, take-off under the lip, leaving a wave on purpose. For bottom turn, top turn and roll no page that could be read tells what the body does; two magazines with such pages refuse automated reading.

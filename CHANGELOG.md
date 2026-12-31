@@ -2,7 +2,11 @@
 
 Written by tools/pages.mjs from src/news.js.
 
-## Release 46, 2026-12-31 09:05 UTC
+## Release 46.1, 2026-12-31 09:05 UTC
+
+- The icon on the home screen shows the whole seal, nothing cut off. A phone keeps the icon it was given: remove it and add it again from Safari
+
+## Release 46, 2026-12-31 08:45 UTC
 
 - On a phone the thumb circle is clear in the middle: a thin line, the wave behind it
 - After a fall the >> button is in the lower corner, out of the picture

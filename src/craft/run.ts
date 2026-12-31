@@ -28,7 +28,7 @@ export interface Setting { ocean: Ocean; air: Air; field?: Sea; gear?: string; s
 export interface Craft { begin(s: Start): void; step(t: number, dt: number, ends: Thumb[], deed: Deed | null, help?: number): void; pose(o: object): unknown; readonly info: CraftInfo; over: string; readonly deed: Deed | null; readonly at: ArrayLike<number>; names?: Partial<Record<string, string>>; readonly bails?: boolean; reasons?: Record<string, string>; far?: number; ocean?: Ocean; helps?(): Help[] }
 export interface CraftClass { new (o: Setting): Craft; PADS: { name: string; left: string; right: string; up: string; down: string }[] }
 export interface Told { dt: number; t: number; tow: null; wind: number[]; head: number[]; effort: number; mood: string; wet: number; why: string; ask: number; sea(x: number, y: number, z: number, near: number): number; waters(P: ArrayLike<number>, n: number, O: number[] | Float64Array): void }
-export interface Hum { d: number; side: number; speed: number; gas: number; air: number; hits: number; hit: number }
+export interface Hum { who?: string; d: number; side: number; speed: number; gas?: number; air?: number; hits?: number; hit?: number; rpm?: number; watts?: number; wet?: number }
 export interface Look { kind: string; long: number; foil: boolean; mast: number; spec: unknown; wet: Wet | null; fresh(): void; update(pose: never, o: Told, info: CraftInfo): void; frame(e: WaveEngine, t: number, cam: Camera, vp: Float32Array): void; throws?(dt: number, effects: Effects, W: object): void; hum?(I: CraftInfo): Hum | null; dispose(): void }
 export type CreateLook = (engine: WaveEngine, man: Figure, craft: never) => Promise<Look>;
 type Value = number | string | boolean | null | undefined | number[] | Bag;

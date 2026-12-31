@@ -6,10 +6,9 @@
 import { PRESS, MOST } from '../ride/laws.js'; import { LONG } from '../ride/reflex.js'; import { atEdge } from './lawview.js'; import { edgeOf } from '../ride/frame.js';
 export const FADE = 0.12; const D = 180 / Math.PI, up = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, NONE = [0, NaN], hold = (x, m) => Math.max(-m, Math.min(m, x));
 const law = f => c => c.l && c.h?.free && c.R.mode === 'stand' ? f(c.l, c.R, c) : NONE, stands = f => c => c.R.kind === 'surf' && !c.R.foil && c.R.mode === 'stand' ? f(c.R, c) : NONE, flies = f => c => c.R.foil && c.R.mode === 'stand' ? f(c.R) : NONE, only = (id, f) => law((l, R) => l.law.id === id ? f(l, R) : NONE);
-export const MOST_EDGE = 1.1, LEAD = [0.5, 0.35], PAST = 0.35; // as in edged() and balance() of ../ride/rider.js: EDGE.end; EDGE.lead and how far it goes; how far past the wish he may lean
-const lead = R => hold(LEAD[0] * (R.crossV || 0), LEAD[1]);
+export const MOST_EDGE = 1.1; // EDGE.end in edged() of ../ride/rider.js
 // rad of edge: the wish as he follows it at this moment
-export const goesFor = (l, R) => R.bankRef - R.cross - lead(R);
+export const goesFor = (l, R) => R.edgeF;
 export const ACTS = [
   // On a foil, with a wing or without: no law of the edge, but these come between him and the water
   { id: 'stalls', word: 'foil stalls', foil: true, of: flies(R => { const n = Math.max(R.foil.stall[0], R.foil.stall[1]); return [up(0.05, 0.6, n), 100 * n]; }) }, // too slow or too steep: the water leaves the top of it, and it lifts less
@@ -30,9 +29,7 @@ export const ACTS = [
   { id: 'low', word: 'no lower is reckoned', of: only('press', l => { const h = l.c.k.ell; return [1 - up(PRESS.low - 0.02, PRESS.low + 0.03, h), 100 * PRESS.low]; }) },
   { id: 'feels', word: 'water now', of: law((l, R, c) => { const n = edgeOf(R.frame.now, R.frame); return [0.7 * up(1.5, 5, Math.abs(n) * D), n * D]; }) }, // he feels how the water lies over 1.5 m of his way, so behind a bump: every law reckons from what he feels
   // How he does it, the same for all the laws
-  { id: 'ahead', word: 'leans ahead', of: law((l, R) => { const n = lead(R) * D; return [0.7 * up(3, 7, Math.abs(n)), n]; }) }, // for the slope that comes, half a second ahead
   { id: 'late', word: 'goes for', exact: true, of: law((l, R) => { const now = goesFor(l, R), off = Math.abs(now - l.raw) * D; return [0.6 * up(5, 11, off), l.law.id === 'line' ? now * D : atEdge(l, now)]; }) }, // the wish is not jumped to: this is what he goes for at this moment, in the law's own unit. In it is all that goes on top of the law in small: from one law to another, the thumb that is finer in its middle, how he goes into a lean
-  { id: 'past', word: 'leans no further', of: law((l, R) => { const b = R.bankRef, d = Math.sign(b) || 1, most = Math.max(0, (d * l.edge < 0 ? l.c.other : l.c.most) + PAST + d * R.cross); return [up(-0.1, -0.02, Math.abs(b) - most), d * most * D]; }) },
   { id: 'aside', word: 'feet over', of: stands(R => { const n = R.aside || 0; return [0.7 * up(0.025, 0.06, Math.abs(n)), 100 * n]; }) }, // he has shuffled them toward a rail
   { id: 'hips', word: 'hips', of: stands(R => { const n = 100 * R.hip[1]; return [0.8 * up(60, 130, Math.abs(n)), n]; }) }, // he throws them against his fall, and gives that back after it
   { id: 'folds', word: 'folds', of: stands(R => { const n = 100 * R.hip[0]; return [0.8 * up(60, 130, Math.abs(n)), n]; }) }, // the same fore and aft, + forward
@@ -50,5 +47,5 @@ export const ACTS = [
 ];
 export const weights = v => { const a = ACTS.map(q => v(`act.${q.id}`) || 0), m = Math.max(...a, 1e-6); return a.map(s => s * (0.35 + 0.65 * (s / m) ** 3)); };
 // The names beside them: no more than FEW at one time, or nobody reads any of them (Mavericks, up to twelve). The marks stay, as thin as they are. No list and no switch: a bar goes up until what stands above it is FEW in all, over a width of SOFT, so a name fades as others grow. The limits come before the help
-const FEW = 4, SOFT = 0.25, FIRST = 0.15, LIMITS = new Set(['holds', 'cap', 'past', 'slips', 'balance', 'reach', 'skids', 'stalls', 'airs', 'lets']);
+const FEW = 4, SOFT = 0.25, FIRST = 0.15, LIMITS = new Set(['holds', 'cap', 'slips', 'balance', 'reach', 'skids', 'stalls', 'airs', 'lets']);
 export const few = w => { const s = w.map((x, i) => x + (LIMITS.has(ACTS[i].id) ? FIRST * Math.min(1, x / 0.2) : 0)), over = b => s.map(x => up(b, b + SOFT, x)), sum = b => over(b).reduce((a, x, i) => a + x * Math.min(1, w[i] / 0.1) /* what does not act takes no room */, 0); let lo = -SOFT, hi = 1.2; if (sum(lo) <= FEW) return w.map(() => 1); for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (sum(m) > FEW) lo = m; else hi = m; } return over(hi); };

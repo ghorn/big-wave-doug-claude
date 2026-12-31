@@ -501,7 +501,8 @@ One frame is made in one place, `src/ride/frame.js`: square to the water under h
 | Share of a rail the hill allows | slope across the board, speed | level across | it is about the bottom of the board and the water |
 | Speed | through the water | | rails and fins know no other |
 | Help: how far the wave carries him | from straight in | | it is about the whole wave, not the water under him |
-| **Still from the plumb line** | the lean asked of his body (`edged()` gives slope + lead + edge), its follower and the table of reflexes | upright | the next step, worker 13. docs/audit/17.md rows 1 to 3 and 6 |
+| Where his body stands (`aims()`) | n turned about t by the edge he goes for | square to the water | only the edge is a wish and comes over in his time; the water turning under him turns the aim with it at once |
+| **Only here a plumb line:** the table of reflexes | that same direction, told as an angle from upright | upright | the table was found that way. It is a way to say a direction, nothing is reckoned in it |
 
 The live view draws in the same frame: the marks of the six laws stand on n, t and b, from the numbers of that step (`law.nx` to `law.tz`, `law.head`, `law.way`). When a law changes its frame, its picture changes in the same commit.
 

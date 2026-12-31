@@ -2,7 +2,7 @@
 //   lawCards()     the cards;   lawFrame()   the same picture with everything in it named;   lawTable()   one still thumb in three places, worked out by calling the laws themselves
 // The moment in the picture: he goes along the wave to the right, the face rises on his right, and he turns up it. So the lean from straight up and the edge against the water are two angles, and one can see which of them a law means.
 // A law that is new and has no drawing yet gets the plain frame and its own words: it is never left out.
-import { INK, eq, svg, text, arrow, line, arc } from './report-draw.js'; import { man, ground, n1, D } from './report-pics.js'; import { LAWS, MOST, PULL, TILT, TIGHT, LINE, PRESS, SHAPE, shape } from '../ride/laws.js'; import { boatLaw, HILL } from '../input/asks.js'; import { G } from '../ride/math.js'; import { ACTS, MOST_EDGE, LEAD, PAST } from './acts.js'; import { viewOf } from './lawview.js'; import { givenOf, FIRM, hauls, SOON } from '../ride/rider.js';
+import { INK, eq, svg, text, arrow, line, arc } from './report-draw.js'; import { man, ground, n1, D } from './report-pics.js'; import { LAWS, MOST, PULL, TILT, TIGHT, LINE, PRESS, SHAPE, shape } from '../ride/laws.js'; import { boatLaw, HILL } from '../input/asks.js'; import { G } from '../ride/math.js'; import { ACTS, MOST_EDGE } from './acts.js'; import { viewOf } from './lawview.js'; import { givenOf, FIRM, hauls, SOON } from '../ride/rider.js';
 import type { Words } from './report-draw.js';
 import type { Law, LawId, LawInput } from '../ride/laws.js';
 const RISE = 16, LEAN = 22, K = 58, small = { size: 11, ink: INK.dim }, b = (ink: string, o: Words = {}) => ({ ink, bold: true, size: 13, ...o }), H = 176, BX = 84, BY = 138, TX = 246, TY = 108, NOSE = 52; // degrees: the water under him, his lean; px per m; the feet from behind, the board from above, the way he goes
@@ -54,9 +54,7 @@ const deg = (v: number) => `${Math.round(v * D)}°`, ACT: Record<string, [see: s
   slow: ['Lean: the zero pole goes orange', 'Slower than 4 m/s against the wave his way says little, so Lean takes it more and more from his nose.'],
   low: ['Press: an orange bar across the post', `His middle counts as at least ${Math.round(100 * PRESS.low)} cm high, however low he crouches.`],
   feels: ['Grey dashes from his feet, “water now”', 'How the water under him lies at this moment. He feels it over 1.5 m of his way, and every law reckons from what he feels.'],
-  ahead: ['A green arc at his chest', `He leans for the slope that comes ${LEAD[0]} s ahead, by ${deg(LEAD[1])} at most.`],
   late: ['A light blue mark, “goes for”', 'It is always there. He does not jump to your wish: from asked to this mark is the controller, from it to got is his body. In it are the time he takes to go into a lean, the change from one law to another, and the look ahead at the slope.'],
-  past: ['An orange pole he does not pass', `He leans at most ${deg(PAST)} further than the edge that is allowed.`],
   aside: ['Green lines on the deck', 'He has stepped toward a rail, to press further out.'],
   hips: ['A green arrow at his hips', 'He throws them against his fall, and gives that back after it.'],
   folds: ['A green arrow at his chest, forward or back', 'He folds at the hips against a fall over nose or tail.'],

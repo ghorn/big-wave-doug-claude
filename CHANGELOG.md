@@ -2,7 +2,18 @@
 
 Written by tools/pages.mjs from src/news.js.
 
-## Release 47.3, 2026-12-31 12:12 UTC
+## Release 47.4, 2026-12-31 12:50 UTC
+
+- Boats: Run in on a wave. At Steamer Lane, Rincon and Sunset one tap on the Pause page puts you in front of a breaking wave with the wind from the sea
+- Run everything also times the riders, today’s and the new ones
+- Physics: a capsized boat’s mast meets the bottom. Before, it went through the sand
+- Boats, kayak, e-foil and jet ski: the orange outline shows them too when white water covers them
+- Line: the 3D view shows its own fan at the rail, what it goes for and how much of it the water lets through
+- Wing: he changes sides more calmly
+- Doug’s Ditch: the surf foil starts with the view from the front, so you see the wave break
+- On a phone on its side the first tips no longer lie over the boat, and Ready no longer over 100%
+
+## Release 47.3, 2026-12-31 12:14 UTC
 
 - Boats, kayak, e-foil and jet ski: after a fall the page with the reason and Again comes up as it should. It was stuck since 46.2
 

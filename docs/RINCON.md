@@ -23,6 +23,18 @@ The step up from Steamer Lane: a long right point over cobble between Santa Barb
   The first 50 m are where the peak goes over nearly at once. The fastest tenth is quicker: for the point wall 21, 12.6, 11.5 m/s in the first three stretches.
 - The point wall breaks over 2.8 to 3.6 m of water on the map, 4.2 at its end; the section to outrun over 3.1 to 4.8 m. On the far side of the peak, where nobody rides, it is 2.2 to 3.6 m.
 
+- Paddling in, to choose: from the top of the Cove, 225 to 257 m along from where the wave breaks first, and the page says so under Paddle in. That it lies there is our reading: three quarters of the wall are behind him, and the reef line bends into the cove after 250 m. Not from the Rivermouth, because there his arms get him in too late. At 100%, longboard, Expert under Bite, three simulated hands, 8 to 12 waves, seconds counted to 16, medians:
+
+| start | m from the peak | lip after he stands, s | rides, s |
+|---|---|---|---|
+| on the rope | 23 | 3.5 | 11.6 |
+| paddled | 0 to 80 | 1.4 to 1.5 | 4.8 to 5.3 |
+| | 120 | 1.6 | 6.5 |
+| | 180 | 2.1 | 10.5 |
+| | 240 | 2.2 | 13.6 |
+
+  Up to 120 m along he never stood sooner than 2.9 s before the lip (330 starts). The list (`src/play/paddles.js`): 376 starts, both boards, every size, 10 to 12 waves each. All were ridden by those three hands and by a still thumb at Learn, 6 s or more each; at Expert more than half of the rides were still going at 16 s, at Learn the median is 8.4 s. He stands at .67 of the height.
+
 ## Riding it
 Seconds he stands, at most 30 were counted, at 100% with help at Learn, a computer's thumb. Towed: 36 waves, tools/steer.mjs. Paddled: 20 waves, half a thumb held along the wave.
 
@@ -47,6 +59,8 @@ At 100% with less help, 24 waves towed. Ride: longboard 26.4 / 26.8, funboard 26
 
 ## Chosen, without a source
 The peel angle within its few degrees, kinds of wave and their shares, where the fast section lies, sizes and sets, how uneven the line is, H and low of the tank runs, whitewater after the landing (`bore`, `tumble`, `tube`), colours, wind, foam life, stone or sand on the bottom (no public map says which). Direction of the waves: west to north-west swell, bent round the point, arriving towards 27 degrees true. How the swell bends was not computed.
+
+**Air out of the tube** (`leak: 0.03`, an estimate: nothing on spit at Rincon was found). It is the open share of the lip that has fallen, through which the air gets out without a blast (docs/SPIT.md); the value is Sunset's. Before, Rincon had none of its own and got 0.008, that of a whole curtain: 3.1 blasts a wave, up to 15 m/s, drawn as a big soft cloud over the crest. Now none in 16 waves, and at most 4 m/s. The rider feels the same air: of 96 towed rides at 100% (longboard and funboard, 16 waves each on Expert without a thumb, on Ride without and with a third of the thumb) 83 stayed the same to the last bit, 12 ended less than 0.1 m from where they had, one went on 0.3 s longer.
 
 ## Open
 No measured peel angle or peel speed of Rincon itself was found. At Little Rincon, the next point down the same coast, a 2023 report gives 55 to 70 degrees along one ride on 6 January 2023 (4.4 to 4.8 m at the buoy, 16 to 17 s; wave 9.1 m/s, break point 11.3 m/s) and 42 to 65 degrees from satellite pictures, with rides of 270 to 580 m (docs/SOURCES.md). The 45 degrees here lie at the fast end of that; a slower peel would fit too.

@@ -1,14 +1,14 @@
 // The places to choose from, read from the engine's own lists, so that a new one appears here by itself.
-import { BREAKS, listed } from '../breaks.js'; import { OPEN } from '../places.js'; import { INTO, into } from './spots.js';
+import { BREAKS, listed } from '../breaks.js'; import { OPEN } from '../places.js'; import { INTO, into } from './spots.js'; import { asSettings } from './ditch.js';
 const KNOT = 0.514444;
 const asked = k => typeof location !== 'undefined' && new URLSearchParams(location.search).get('place') === k; // a place still being built is listed only for who asks for it by name in the address
 // Where each one lies, for its card, which always says it. One without an entry shows the first part of its place in src/breaks.js.
 export const WHERE = { teahupoo: 'Tahiti, French Polynesia', pipeline: "North Shore, O'ahu", mavericks: 'Half Moon Bay, California', nazare: 'Praia do Norte, Portugal', jaws: "Pe'ahi, Maui", waimea: "North Shore, O'ahu", sunset: "North Shore, O'ahu", wedge: 'Newport Beach, California', steamer: 'Santa Cruz, California', rincon: 'Santa Barbara, California' };
 // In which order the waves stand: the easy one, the two in between, then the giants, the tallest last. One that is not named here comes after them.
-export const ORDER = ['steamer', 'rincon', 'sunset', 'wedge', 'pipeline', 'teahupoo', 'waimea', 'mavericks', 'jaws', 'nazare']; const rank = k => (ORDER.indexOf(k) + 1 || ORDER.length + 1);
+export const ORDER = ['steamer', 'rincon', 'sunset', 'wedge', 'pipeline', 'teahupoo', 'waimea', 'mavericks', 'jaws', 'nazare', 'ditch']; const rank = k => (ORDER.indexOf(k) + 1 || ORDER.length + 1);
 // Flat lagoon, the place to learn (its key is still practice): the one named flat in src/places.js, or the first open-water place with hardly any swell, and just enough room for the wind to raise a small sea. Without open water it is the first break with its waves turned down to ripples.
 export function places(waves = listed(), open = OPEN) {
-  const w = Object.keys(waves), o = Object.keys(open || {}), row = (list, isOpen) => k => ({ key: k, use: k, name: list[k].name, where: WHERE[k] || String(list[k].place || '').split(' · ')[0], open: isOpen, easy: !!list[k].easy, level: list[k].level || '', early: !!list[k].early, set: {} });
+  const w = Object.keys(waves), o = Object.keys(open || {}), row = (list, isOpen) => k => ({ key: k, use: k, name: list[k].name, where: WHERE[k] || String(list[k].place || '').split(' · ')[0], open: isOpen, easy: !!list[k].easy, level: list[k].level || '', early: !!list[k].early, set: list[k].set || {}, made: !!list[k].made });
   const flat = o.includes('flat') ? 'flat' : o[0], calm = o.length ? { use: flat, sea: true, set: { ms: 7 * KNOT, swellH: 0.1, swellT: 7 } } : { use: w[0], sea: false, set: { size: 0.03, sets: 0, wind: 7 } };
   return [{ key: 'practice', name: 'Flat lagoon', where: 'Smooth water. Learn to fly here', open: true, calm: true, ...calm }, ...w.map(row(waves, false)).sort((a, b) => b.easy - a.easy || rank(a.key) - rank(b.key)), /* the easy ones first */ ...o.filter(k => k !== 'flat' && (!open[k].hidden || asked(k))).map(k => ({ ...row(open, true)(k), sea: true, set: open[k].wake ? {} : { swellH: 1.5, swellT: 11 }, ...(open[k].wake && { where: open[k].place, wake: true, sizes: open[k].wake.sizes || [] }) }))];
 }
@@ -22,9 +22,10 @@ export const FIRST = (list, want = EASY_FIRST ? list.find(p => p.easy)?.key : 'p
 export const RANGE = { size: [0.5, 1.45, 0.05], swell: [0, 3, 0.1], wind: [0, 25, 1], air: [6, 25, 1], lake: [1, 8, 1] };
 export const airOf = p => RANGE[p.wake ? 'lake' : p.sea ? 'air' : 'wind'];
 // How big the waves will be, in metres, and how strong the wind, in knots, with settings s: known before the engine is
-export const outlook = (p, s) => ({ big: p.sea ? 0 : BREAKS[p.use].scale * (s.size ?? 1), wind: Math.abs(p.sea ? (s.ms ?? OPEN[p.use].wind) / KNOT : s.wind ?? BREAKS[p.use].wind) });
+export const outlook = (p, s) => ({ big: p.sea ? 0 : BREAKS[p.use].scale * (p.made ? asSettings(BREAKS[p.use].scale).size : s.size ?? 1), wind: Math.abs(p.sea ? (s.ms ?? OPEN[p.use].wind) / KNOT : s.wind ?? BREAKS[p.use].wind) });
 // size: the size slider's number, or none. wind: knots, or none. start: the one start that brings a wind of its own, whatever is asked for (INTO in spots.js)
 export function settings(p, size, wind, kind, start, side) { // side: behind the boat, 1 is its right, -1 its left
+  if (p.made) return { ...p.set, ...asSettings(BREAKS[p.use].scale), wind: 0 }; // everything there is set at its own dials, and no wind blows
   const within = (v, [a, b]) => Math.min(b, Math.max(a, v)); size = within(size, RANGE[p.sea ? 'swell' : 'size']); wind = within(wind, airOf(p)); // none (NaN) stays none; a link can ask for anything
   const o = { ...p.set }, air = Number.isFinite(wind) ? wind : p.calm && kind === 'wing' ? 18 : NaN; if (!p.calm && !p.wake && Number.isFinite(size)) o[p.sea ? 'swellH' : 'size'] = size; if (Number.isFinite(air)) o[p.sea ? 'ms' : 'wind'] = p.sea ? Math.max(airOf(p)[0], air) * KNOT : air; if (p.wake && side) o.side = side; if (p.wake && p.sizes.some(z => z.load === size)) o.load = size; /* there the size is one of the boat's own (src/places.js) */ if (p.calm && p.sea) o.fetch = 58 / o.ms; if (into(p.key, kind, start)) { o.wind = INTO.wind; o.windDir = INTO.dir; } return o;
 }

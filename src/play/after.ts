@@ -3,6 +3,7 @@
 //   const after = createAfter(root, { score, replay, share, thumb, onAgain, onMenu, onReplay, onStop, onMap });     thumb(): { x, y, d }, the place of the big button; onMap(host): the map was touched, host is what holds it; without it the map is only looked at; replay from createReplay(), share from createShare(); either may be missing, then so is its button
 //   after.show(result, { what, place, url, canvas, draw })     when the ride ends. result from score.end(), and few: the numbers of ring.js; left out, it asks score.end(meta.reason). map(host): draws the map into it, false if there is none. open: on open water. canvas and draw: for the picture, see share.js next: the name of the lesson to offer, or none
 //   after.now()             the ring at once, for who does not want to wait
+//   after.beside()          { x, y, w } a place for one more round button: over Next wave, or left of it where the map leaves no room.
 //   after.skip()            { x, y, w, h } where the button for that stands: below the place of Next wave, never on it.   after.till: 0 to 1, how much of the time until the ring comes by itself is over, by the clock that brings it
 //   onMenu(), onSettings()  Surfer & spot, Settings: the ring stays below their sheet
 //   onAgain(), onHome()     the ring is already gone when they are called; for onAgain it stays until the next wave is there
@@ -74,6 +75,7 @@ export function createAfter(root: HTMLElement, { score, replay, share, onAgain, 
     get room() { return watching ? wide() : state === 'fall' || state === 'card' ? room : ALL; },
     // Each frame: does the picture still show what the water does to him? On an upright phone there is then only Next wave, Share and one line of numbers, and the rest comes when it is over, or at once with a tap anywhere
     watch(on: boolean, dt = 0, soon = false) { /* soon: that picture has not begun yet, but may: the page can come first, it goes by the clock on the wall and the fall by its own */ since = soon ? since + Math.min(dt, 0.1) : 0; runs = on || soon && since < SOON; if (watching && (!runs || (seen_ += Math.min(dt, 0.1)) > SHOW)) reveal(); }, get watching() { return watching; },
+    beside() { const m = 12, x = again.offsetLeft, y = again.offsetTop, d = again.offsetWidth, w = Math.min(92, d), a = x + (d - w) / 2, b = y - w - m, M = map.getBoundingClientRect(); return b > m && (map.hidden || a > M.right || a + w < M.left || b > M.bottom + m / 2) ? { x: a, y: b, w } : { x: x - w - m, y: y + (d - w) / 2, w }; }, // over Next wave, or left of it where the map leaves no room
     skip() { return skip({ ...where(innerWidth, innerHeight), words: told, column: { w: column.offsetWidth } }); }, get till() { return state === 'fall' ? Math.min(1, (performance.now() - fell) / span) : 1; },
     get state() { return state; }, get lite() { return state === 'card' && slight(); }, // the page of a phone on its side stands: the picture may be bright
     bones(n: number) { bones.hidden = !n; bones.dataset.n = n as unknown as string; bones.setAttribute('aria-label', `X-ray, ${n} broken`); }, // how many are broken: the chip for the X-ray, onBones() when it is opened

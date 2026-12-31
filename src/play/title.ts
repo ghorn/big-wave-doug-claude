@@ -2,7 +2,7 @@
 //   const title = createTitle(root, { onPlay, onBoard, onSetup });   title.say({ rider, ride, place, sky })   title.watch(on)
 //   title.toward(dir)   the way the wave of the picture runs, +1 or -1: it decides the side      title.room()   what nothing covers, [left, top, right, bottom] in px, also while a sheet is up
 import { logo } from './logo.js'; import { pill, whoButton, boardNote, sayWho, showFaces } from './sheets.js';
-import type { Pads } from './views.js';
+import type { Beside, Pads } from './views.js';
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, o: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 // busy: a finger is at the mischief just now (prank.js puts it there)
 export interface Title { box: HTMLElement; play: HTMLButtonElement; busy?(): boolean; say(o: { at: string; dir: number; rider: string; place: string; face?: string; word?: string | string[] }): void; pictures(): void; readonly side: string | undefined; toward(dir: number): void; room(): number[]; frame<T extends { eye: number[]; target: number[]; fov: number }>(cam: T, aspect: number, pose?: Stood | null): T; watch(on: boolean): void }
@@ -41,6 +41,11 @@ export function roomFor(boxes: Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'
 export function padsOf(boxes: Pick<DOMRect, 'left' | 'right' | 'top' | 'width'>[], W: number, H: number): Pads | null {
   const B = boxes.filter(b => b.width > 0); if (!B.length) return null; const P = { l: -1, r: 1, top: -1 };
   for (const b of B) { const l = 2 * b.left / W - 1, r = 2 * b.right / W - 1; if (l + r < 0) P.l = Math.max(P.l, r); else P.r = Math.min(P.r, l); P.top = Math.max(P.top, 1 - 2 * b.top / H); } return P;
+}
+// And where the plots of the live view stand beside him, on a picture wider than high: which side (-1 left), the edge toward the middle, top and foot, as padsOf() counts. A box in the middle or over the whole width leaves no side to go to
+export function plotsOf(b: { x: number; y: number; w: number; h: number } | null | undefined | false | '', W: number, H: number): Beside | null {
+  if (!b || !(W > H) || !(b.w > 0) || b.w > 0.45 * W) return null; const l = 2 * b.x / W - 1, r = 2 * (b.x + b.w) / W - 1, side = Math.sign(l + r); if (Math.abs(l + r) < 0.6) return null;
+  return { side, edge: side < 0 ? r : l, top: 1 - 2 * b.y / H, low: 1 - 2 * (b.y + b.h) / H };
 }
 // After a fall on an upright screen with the card of his bones up: what is free is the whole width above it and above the small buttons, not the column where it hangs. null where that is too low
 export function overCard(room: number[], boxes: (Pick<DOMRect, 'width' | 'top'> | undefined)[], H: number) { const low = Math.min(...boxes.filter(b => b?.width! > 0).map(b => b!.top / H)) - 0.01; return room[3] > low && low - room[1] >= 0.12 ? [0, room[1], 1, low] : null; }

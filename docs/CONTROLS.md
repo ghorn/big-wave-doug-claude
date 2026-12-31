@@ -491,6 +491,14 @@ The circle of a full thumb in Curve is fixed before the ride: 2.7 s times the sp
 
 At Expert a full thumb asks for 37 degrees of edge in Bite and Press, and Line goes no further (52 until release 43). In Bite and Press the edge grows evenly from the middle of the pad to the rim; Force, Lean and Curve, and all six with help, keep `.6 u + .4 u^3` (`even`, `shape`). With help the most is what water and feet hold at that moment.
 
+**How much a full thumb asks for: do not search there again.** Tried on the hull of 48.2, a step less and a step more, five starts, 60 waves. There is no best value: less asked is longer up and duller, more asked the reverse, evenly. How much he wants is for his thumb to say. (docs/audit/17.md has the bounds and the breaks.)
+
+| Full thumb | today | less: seconds up, whole turn | more: seconds up, whole turn |
+|---|---|---|---|
+| `MOST`, edge in Bite and Press | 37 deg | 31: +.23 s, -1 deg | 43: -.15 s, +1 deg |
+| `PULL`, share of what the rail can give, Force | 1 | .8: +.23 s, -2 deg | 1.2: -.15 s, +1 deg |
+| `TILT`, lean out of the face, Lean | 43 deg | 37: +.15 s, -1 deg | 49: -.14 s, +1 deg |
+
 **"Edge as speed and hill allow"** (`waits`), on unless he switches it off, is a choice beside the laws and goes with each of them: Settings, and the last line of the list in a ride. Down a steep face he lays the board over with the hill, not ahead of it. It is kept like the law, stands in the log (64 more in `asks`), and fades out as the help grows.
 
 ### Which frame for what

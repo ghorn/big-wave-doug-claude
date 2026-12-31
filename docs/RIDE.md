@@ -440,7 +440,7 @@ In the ride (src/ride/hands.js, SHEETS):
 
 #### Pumping gets him up (LAUNCH)
 
-Guides tell him to pump with a strong amplitude, the back hand dosing the power [3], and with an in and out motion paired with a circular one; that is said to be worth about 3 knots [2]. In the ride, quick pulls and eases, both ways within a second or two, swing the wing by up to 24 degrees about a deeper hold [A], until the board has been up and faster than 5.4 m/s for 0.6 s. From then on each of them is a plain pull or ease, until he is slower than 3.5 m/s. The hand alone, by the plain law, did not lift him from rest in 12 or 15 knots.
+Guides tell him to pump with a strong amplitude, the back hand dosing the power [3], and with an in and out motion paired with a circular one; that is said to be worth about 3 knots [2]. In the ride, quick pulls and eases, both ways within a second or two, swing the wing by up to 24 degrees about a deeper hold [A], less and less from 4 to 6 m/s as the board rises 0.24 m clear; beyond that each of them is a plain pull or ease. Nothing is counted: until patch 46 0.6 s above 5.4 m/s switched the strokes off until he was slower than 3.5 m/s, so whoever went on pumping in a light wind rose and sank again. Now he stays up as long as he pumps, and rises in the same winds as before. The hand alone, by the plain law, did not lift him from rest in 12 or 15 knots.
 Tried and left out: drawing the whole wing in with both arms, 0.3 m a stroke. It kept him flying in 10 knots, but did not lift him from rest, and it moved the wing by a third of a metre each time.
 
 Sources, read 30 December 2026. [3] was read in part through a summary.

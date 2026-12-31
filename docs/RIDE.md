@@ -582,6 +582,17 @@ So it saves no falls, rather a few more; he goes more nearly where he is asked t
 
 *Along with the water under a wave, without a clock.* With less than full help he answers a slip of the board to the side only half as hard, for the water under a wave runs aside past the mast and back. That came 2 to 5 s after he had begun to fly. Now it comes with speed in hand (1.05 to 1.4 times what carries him) and 15 cm of clear air under the board, as they are at the moment (`ride.give`, 0 to 1). Expert, open sea, 15.5 knots, the five jobs without bearing away, 240 rides: 198 stay up with the clock, 200 so, 177 without any of it. Coming up from standing on flat water is the same to the hundredth of a second.
 
+*A pull his hands do not hold.* He let the wing out once it had pulled over 350 N for a quarter of a second, and drew it in again slowly. At Expert that did nothing: 121 of 238 rides stayed up with it and 121 without. Now he lets it out by how hard it pulls, from nothing at 300 N to 0.8 rad at 500 N, and draws in as it eases (`GRIP`). Both are guesses, chosen by trials [A]. Seeds not used for choosing:
+
+| One minute, thumb held, 48 rides each | falls before / now | mean pull, N |
+|---|---|---|
+| Helped, open sea, 15.5 knots | 13 / 8 | 286 / 270 |
+| Helped, open sea, 20 knots | 35 / 21 | 314 / 293 |
+| Learn, open sea, 20 knots | 22 / 10 | 315 / 292 |
+| Helped, lagoon, 26 knots | 21 / 10 | 314 / 285 |
+
+The price is speed, 0.1 to 0.3 m/s, and up to 0.1 m/s of way to windward. At Expert in 20 and 26 knots 125 of 240 rides stayed up before and 135 now.
+
 *Where the speed goes* (flat water, 8 m/s, learn, pull 0.7, from 6.5 m/s). While the wing goes over, from 40 degrees before downwind to 40 after, it pulls with 10 to 20 N for some 2.2 s, for he runs with the wind. The foil drags with 70 to 85 N all the while: 95 kg lose about 1.6 m/s. The board does not touch, and the lean of 15 degrees costs little. So he comes out at 4.9 m/s, a quarter less than he went in with, by the wing thumb as by the board thumb. That is what a good rider loses. Two thirds he loses only when he drops below some 4.4 m/s: the foil then no longer carries him, the hull drags with 60 to 70 N more, and that is just what the wing pulls at 45 to 50 degrees off downwind. There he stays, at 2.5 to 3 m/s. It happens when he goes in slow, with little pull, or in waves.
 
 *Pull matters more than which thumb.* Full gybes in waves of 8 and 10 m/s wind, learn and ride together, of 320: still flying 5 s after it 118 by the board thumb with the wing pulled at 0.7; 109 by the wing thumb with that pull; 75 by the wing thumb when it slides to the side and the pull goes to nothing. Falls 104, 119, 125.

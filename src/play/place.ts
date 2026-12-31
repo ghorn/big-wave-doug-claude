@@ -1,5 +1,5 @@
 // Reads from the page what stands on it, and puts the instruments where fit.js says while the controls at work are shown. The buttons, the pads and the speed stay where thumb and eye know them
-const FREE = ['.ins-numbers', '.ins-gauge:nth-child(1)', '.ins-gauge:nth-child(2)', '.ins-scale', '.ins-map', '.ins-forces', '.ins-rate'], OWN = '#atworkmore, .ins-map', LINE = [[240, 64], [170, 66]]; // LINE: half the width and the height of the place kept for a hint, on a tablet and on a phone, px
+const FREE = ['.ins-numbers', '.ins-gauge:nth-child(1)', '.ins-gauge:nth-child(2)', '.ins-scale', '.ins-map', '.ins-forces', '.ins-rate'], OWN = '#atworkmore, .ins-map, .keylist button' /* the plots stay while that list is open */, LINE = [[240, 64], [170, 66]]; // LINE: half the width and the height of the place kept for a hint, on a tablet and on a phone, px
 import type { Edge, Fixed, Part, Rect } from './fit.js';
 // key, told: what it was read for and what it said, on: the size of the page, at: when
 export interface Read { key: string; on: string; at: number; told: string; fixed: Fixed[]; others: Part[]; edge: Edge }
@@ -19,5 +19,7 @@ export function createPlace({ body, held = () => false }: { body: HTMLElement; h
     const E = FREE.map(s => [s, at?.[s], at?.[s] || moved.has(s) || off.has(s) || out.includes(s) ? document.querySelector(s) : null] as [string, Rect | undefined, HTMLElement]).filter(q => q[2]), W = E.map(([s, p, e]) => p && !moved.has(s) && s !== '.ins-map' ? e.offsetWidth : 0); // all are asked before the first is taken out: the others would change with it
     off = new Set(out); E.forEach(([s, p, e], i) => { e.classList.toggle('unseen', out.includes(s)); /* a mark of its own: instruments.js gives and takes 'away' for its hints, and what had no room here came back with it */ if (p) { if (W[i]) e.style.width = `${W[i]}px`; if (!moved.has(s)) { e.style.position = 'fixed'; e.style.right = e.style.bottom = 'auto'; moved.add(s); } const l = `${px(p.x)}px`, t = `${px(p.y)}px`; if (e.style.left !== l) e.style.left = l; if (e.style.top !== t) e.style.top = t; } else { for (const k of ['position', 'left', 'top', 'width', 'right', 'bottom']) e.style[k as 'left'] = ''; moved.delete(s); } });
   };
-  return { read, put, clear: () => { put(null); last = null; } };
+  // The nearest x from this one on, away from the edge of the page, where a button of size b stands on none of the instruments
+  const beside = (x: number, y: number, b: number): number => { const E = FREE.map(s => document.querySelector<HTMLElement>(s)).filter(e => e && !e.hidden && e.offsetWidth && !e.classList.contains('unseen') && seen(e)).map(e => rect(e!)), left = x < innerWidth / 2; for (let n = 0; n < E.length; n++) for (const r of E) if (x < r.x + r.w && x + b > r.x && y < r.y + r.h && y + b > r.y) x = left ? r.x + r.w + 8 : r.x - b - 8; return x; };
+  return { read, put, beside, clear: () => { put(null); last = null; } };
 }

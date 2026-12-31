@@ -41,6 +41,8 @@ function away(inside, want, far, out, tmp) {
   out.fill(big); for (let y = 0; y < N; y++) for (let i = Math.max(-far, -y), e = Math.min(far, N - 1 - y); i <= e; i++) { const p = (y + i) * N, q = y * N, h = i * i; for (let x = 0; x < N; x++) { const v = tmp[p + x] ** 2 + h; if (v < out[q + x]) out[q + x] = v; } }
 }
 const FINE = bell(0.75), BODY = bell(1.15), FORM = bell(2), FAR = 2 * SPREAD;
+// Where there is water in each picture, with room for the fine drops round it: left, foot, right, top, from 0 to 1. Filled as they are made; a card is cut to it, for its empty air costs as much as its water.
+export const BOX = new Float32Array(SHAPES.length * STAGES * 4), ROOM = 0.11;
 // All pictures, one after the other: STAGES of the first shape, then of the next, row 0 at the foot. Yields every few ms of work with how many are done.
 export function* bakeBursts() {
   const all = new Uint8Array(SIZE * SIZE * 4 * STAGES * SHAPES.length), F = () => new Float32Array(N * N), sum = F(), fine = F(), body = F(), form = new Float32Array(SIZE * SIZE), half = new Float32Array(SIZE * SIZE), drops = F(), tmp = F(), a = F(), b = F(), inside = new Uint8Array(N * N); let at = 0;
@@ -58,6 +60,7 @@ export function* bakeBursts() {
         const l = Math.max(0, x - 2), r = Math.min(SIZE - 1, x + 2), u = Math.min(SIZE - 1, y + 2), g = Math.max(0, y - 2), p = o + (y * SIZE + x) * 4, hold = v => Math.round(255 * clamp(v, 0, 1));
         all[p] = hold(0.5 + d / 4 / (2 * FAR)); all[p + 1] = hold(w / n); all[p + 2] = hold(0.5 + 1.2 * (form[y * SIZE + l] - form[y * SIZE + r])); all[p + 3] = hold(0.5 + 1.2 * (form[g * SIZE + x] - form[u * SIZE + x]));
       }
+      { let x0 = SIZE, x1 = -1, y0 = SIZE, y1 = -1; for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (all[o + (y * SIZE + x) * 4] > 100) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = y; } BOX.set([x0 / SIZE - ROOM, y0 / SIZE - ROOM, (x1 + 1) / SIZE + ROOM, (y1 + 1) / SIZE + ROOM].map(v => clamp(v, 0, 1)), at * 4); }
       at++; yield at;
     }
   }

@@ -2,6 +2,27 @@
 
 Written by tools/pages.mjs from src/news.js.
 
+## Release 48.3, 2026-12-31 19:40 UTC
+
+- Physics and controls: his lean, the board’s roll and his turning are now measured from the slope of the water, not from straight up. On a steep face he no longer throws in more edge than you asked for. In tests he fell less often under all six ways to steer: of 100 rides 15 were over within 3 s, before 25. Most at Mavericks, Nazaré and Jaws. What you may feel: a turn starts as fast as before, but its very last part comes .1 to .2 s later
+- His back leg no longer lies flat over the side of the board in a low turn. In the very lowest crouch the knee still hangs out: next release
+- Steamer Lane: better starts from the paddle on the weak waves
+- Paddle in is closed where it was only a push and not paddling. The rope starts there, and the card says why
+- White water: whiter and deeper at Nazaré, white ridges and shaded hollows at Jaws and Waimea. When the sun is low it takes the light of the sun
+- Jaws and Waimea: the foam close to you is warmer, without straight edges
+- Dolphins, some days, also in open water
+- Under water: rays of light where the sun and the water allow it
+- The other surfers keep their hands down while they wait, and wave when you ride past
+- While paddling, everybody lies on the board: no gap under him, and nobody sinks in
+- Share: Copy dehydrated ride. A short text, enough to play the exact ride again. It was called Copy for Claude
+- Boats are chosen like surf, foil and wing
+- Boats: share a film of the outing, and the same page after it as after a ride
+- Doug’s Ditch: Hold the line, a small game with a result after the ride
+- Shared film: names on the marks stay where you saw them, and the dark patch beside the pad should be gone on iPhone and iPad (please tell us)
+- The view goes into the tube earlier at Pipeline, Teahupo’o and Jaws
+- Surf kayak: in white water he leans into the wave and stays up. A mistake of ours pushed him over there. With the edge thumb hard over at speed it stays up too, and turns tighter
+- New Ella and new Doug, trial: real bodies, hands and feet. Add ?ella=new or ?doug=new to the address
+
 ## Release 48.2, 2026-12-31 17:30 UTC
 
 - Physics, the board on chop: a small bump lifts the board, and the board now gives that push back as it rides over it. Before it kept part of it, like a ball that bounces too high. The nose digs in less often in Nazaré’s chop and he falls less there; the bumps are still there. All boards

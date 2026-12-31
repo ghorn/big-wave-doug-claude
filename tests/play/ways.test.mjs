@@ -13,7 +13,7 @@ export function run(o, each = () => {}) {
   const s = start(o), sea = seaOf(slope({ angle: (o.steep || 0) * RAD, bed: -60 })), P = { p: [...s.deck], v: [...s.v] }, q = quat(s.X, s.Y, s.Z), at0 = { com: s.com, v: s.v }, b = createBail({ state: s, sea, t: 0 }), first = { jump: hyp(mix(b.com, -1, at0.com)), speed: hyp(mix(b.v, -1, at0.v)) }; let hit = null, lost = 0, far = 0, fast = 0;
   for (let i = 0; i < 2500 && !b.done; i++) {
     const before = [...b.body.vel]; b.step(i * DT, DT, { p: [...P.p], deck: P.p, q, v: [...P.v], w: [0, 0, 0], long: 1.9, wide: 0.5 });
-    if (b.phase === 'push' && b.body.under < -0.5) { const gain = mix(mix(b.body.vel, -1, before), 9.81 * DT, [0, 1, 0]).map(x => x * s.mass); lost = Math.max(lost, hyp(mix(gain, 1, b.back))); }
+    if (b.phase === 'push' && b.body.under < -0.5 && !b.body.wet.some(w => w > 0) /* what the water takes from his feet the board does not get */) { const gain = mix(mix(b.body.vel, -1, before), 9.81 * DT, [0, 1, 0]).map(x => x * s.mass); lost = Math.max(lost, hyp(mix(gain, 1, b.back))); }
     // the empty board: takes what he gives it, the water bears it and slows it, sideways much sooner
     P.v = mix(P.v, 1 / s.board, b.back); P.v = mix(P.v, -dot(P.v, s.Y), s.Y); P.v = mix(P.v, -DT / 1.5 * dot(P.v, s.X), s.X); P.v = mix(P.v, -DT / 0.3 * dot(P.v, s.Z), s.Z); P.p = mix(P.p, DT, P.v);
     fast = Math.max(fast, hyp(b.v)); if (!hit && b.hit >= 0) hit = { t: b.u, up: rot(b.body.q, [0, 1, 0]), front: rot(b.body.q, [1, 0, 0]), com: [...b.com] }; each(b, P, q);

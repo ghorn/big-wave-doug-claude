@@ -98,6 +98,8 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 
 ## The surf kayak: our model
 
+Its hull, fins, balance, brace and edge since 31 December are in [KAYAK.md](KAYAK.md); where this page says otherwise, that one holds.
+
 At a break it has the four surfing views of the ride, by `src/play/surfeye.js`: that finds out which wave has him and hands it to the game's own `camera.js`. While none has him, on the way out or waiting, the view is the one from behind him. The choice is kept with that of the ride (`views.surf`). On open water it has the views of the other craft.
 
 While white water covers him, on this craft and on all others, `src/craft/found.ts` shows where he is: the sign of the ride (`src/play/sign.ts`, in the look chosen under Settings, "His outline under water"), and the ends of the kayak. Foam hides him as before and the view stays where it is.

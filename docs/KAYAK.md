@@ -31,7 +31,7 @@ The scene: a sheet of water, tilted, that slides freely down its own slope. A bo
 
 So it had the surfer's mistake, in two places: his balance, his brace and the wrist of the held blade counted from the plumb line, and the seat held him as if only gravity pulled at him (`hold()` in hull.js, shared by all but the e-foil). After: his trunk stands along the weight he feels, the edge counts from the water. No gain was changed.
 
-What it does on waves, 48 rides at three breaks: the edge he gets with the thumb over half is 31 to 41 degrees instead of 28 to 35; longest rides 5.4 s in the mean, 5.5 before; **capsizes 226 instead of 193**. The frame is right and the gaps 1 and 2 are not cured by it.
+What the frame alone does on waves, 48 rides at three breaks: the edge he gets with the thumb over half is 31 to 41 degrees instead of 28 to 35; longest rides 5.4 s in the mean, 5.5 before; **capsizes 226 instead of 193**. The frame is right and the gaps 1 and 2 are not cured by it.
 
 | the others, same scene | does it matter |
 |---|---|
@@ -42,7 +42,7 @@ What it does on waves, 48 rides at three breaks: the edge he gets with the thumb
 | catamaran | no: 2 degrees at 30 |
 | e-foil | rides with the surfer's own balance (src/ride), so it has his frame; not tried in this scene |
 
-## Gap 1, turning: how far it is (13:50 UTC). Not ready for dev
+## Gap 1, turning
 
 **The hull.** Held on its edge by an outside hand at 8 m/s, so that no reflex of his is in it:
 
@@ -58,18 +58,44 @@ Why it did not turn: at 17 degrees the floor pushes 179 N into the turn, the low
 
 **The paddler.** Before, his own balance took most of the edge away again. Now he leans as far as the boat needs at that speed: held at 21 degrees it takes 10 N m at rest and 65 at 8 m/s [reckoned with this hull]. He asks for no more than she carries, 14 degrees at rest, 26 at 8 m/s. His strength, reach and lateness are as before; the gains come from a search on flat water.
 
-| at 8 m/s, thumbs full | release 48 | gains A | gains B (on the branch) |
-|---|---|---|---|
-| edge alone, radius | 276 m | 42 m | 52 m |
-| edge and blade | 45 m | 31 m | 52 m |
-| tests of the kayak | 13 of 13 | 10 of 13 | 13 of 13 |
-| capsizes, 48 rides on waves | 193 | 205 | 239 |
-| longest ride, mean | 5.5 s | 5.1 s | 5.1 s |
+With the held blade in he also leans against its moment as he feels it in his hands, late as his hips are.
 
-(The frame alone: 226 and 5.4 s.) So the hull is better and the rides are not. The held blade and the hips work against each other: the blade's lift rolls him out of the turn while the hips lay him into it. Two reflexes found apart do not make one.
+| towed over flat water, thumbs full, radius | release 48 | now |
+|---|---|---|
+| edge alone, 4 / 6 / 8 m/s | 91 / 325 / 276 m | 29 / 35 / 37 m |
+| blade alone | 10 / 13 / 29 m | 12 / 26 / 74 m |
+| both | 8 / 20 / 45 m | 10 / 17 / 76 m |
+| paddled flat out | 1.66 m/s, rocks 8.3 degrees | 1.81 m/s, 7.7 degrees |
+
+So the edge turns him now, and the blade at 8 m/s turns him less than before: that is the worst that is left.
+
+## Gap 2, white water
+
+What was wrong, found in the smallest scene that shows it: flat water with 30 parts of air in 100, no wave at all. He rolled up at the first try and went over again within 4 s, 16 times of 16. On waves he had lain on his side on the blade for a second or more before he went under.
+- The blade lay on the water and gave 120 to 160 N. Now he sculls: to and fro 0.35 m along the boat, at 3 m/s, its leading edge raised by 18 degrees [A; about 190 W, 492 W were measured on a slalom paddler, PMC6226066], 1.1 m out as in his roll. Never more than the 280 N he can hold.
+- He turned the hull further under him than it can carry him, 34 degrees; now not beyond what it carries at that speed.
+- "Roll up" came only once his head had been under for 0.4 s. On his side with his head out it never came. Now it comes after 0.4 s on his side or upside down.
+- Tried and left out: a flick of the hips while the blade bears (more capsizes), pressing the blade down in strokes (half the force, for it has to come up again).
+
+In that scene, over again within 4 s, of 16: 1 at 30 parts of air, 3 at 40, 14 at 50. Release 48: 16 each time.
+
+**Thrown over the lip.** At Waimea release 48 stopped with an error: he fell upside down at 16 m/s, the drag on his trunk turned him round within one tick instead of stopping him, and the numbers grew without end. Now no more than stops him; and further than 0.4 m from his seat [A] he is out of the boat: "The water tore him out of the boat." At Steamer Lane, Rincon and Sunset he came no further than 0.31 m in 20 rides.
+
+## On waves
+
+| the same waves and hands | release 48 | now |
+|---|---|---|
+| Steamer Lane, Rincon, Sunset, 48 rides: capsizes | 193 | 148 |
+| upside down | 240 s | 129 s |
+| on the wave | 424 s | 447 s |
+| longest ride, mean | 5.5 s | 5.7 s |
+| Mavericks, 5 rides, never used for the settings: capsizes, longest ride | 12, 3.4 s | 5, 4.4 s |
+| Pipeline, 5 rides, the same | 14, 3.1 s | 15, 3.7 s |
+
+The last two rows were ridden before he could be torn out. Nearly every wave at the first three still ends with a capsize (43 of 48, before 44): when the wave has broken over him, he goes over once instead of again and again.
 
 ## Next
 
-1. The white water (gap 2), for most capsizes are there: what foam gives the hull's side, his body and the blade.
-2. One law for hips and blade together, from the measured moments, not by a search for each.
-3. To dev only when rides are longer and capsizes fewer than in release 48.
+1. The blade at 8 m/s, and a hand that goes down, turns and comes back up: whether there are bottom and top turns now has not been counted.
+2. The first capsize in white water.
+3. The frame for the foiling dinghy, the skiff and the dinghy.

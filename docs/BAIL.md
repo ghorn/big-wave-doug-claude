@@ -14,9 +14,11 @@ No table of moves: `leaves` in `src/play/bail.js`. Each wish has a weight that g
 - **On the way** he balances with open arms and soft legs, and is in the shape he goes in with about 0.12 s before the water.
 - **Out of control** there is no other move: the faster he turns over, the less he can do, half at 9 rad/s, and his push with it. What is short of time or grip comes out half done. A foot that hits his own board turns him over.
 
-Measured on 160 different bails at eleven breaks, the same rides before and now: of 112 with a wave beside him 11 and 80 end on the sea side of his board, 89 and 10 on the beach side; trunk head down at the water 46 and 10, 36 and 1 of them meant so; head down and on the ground 13 and 0. Blows from the board 11.0 and 5.5 N s in the mean, over 15 N s 3 and 5. Up after 8.7 and 8.8 s. Of 384 made up cases 374 land as meant (`tests/play/ways.test.mjs` asks for 95 %).
+Measured on 157 different bails at eleven breaks, the same starts before and now: of 116 with a wave beside him 9 and 68 end on the sea side of his board, 94 and 21 on the beach side; trunk head down at the water 49 and 15, 37 and 3 of them meant so; head down and on the ground 12 and 0. Blows from the board 10.7 and 10.8 N s in the mean, over 15 N s 2 and 8. Up after 8.7 and 8.0 s. Of 384 made up cases 375 land as meant (`tests/play/ways.test.mjs` asks for 95 %).
 
-The nine that end head down and did not mean to are cannonballs at 15 to 16 m/s: he is upright until his feet touch, then the water pulls them from under him. Leaning back in time for his feet instead of his trunk was tried and is worse (48 of 124 head down): he cannot stop the turning in the air and goes over backwards.
+A push without a firm end, up to 0.38 s with the bend, halves the blows from the board (5.2 N s) and changes nothing else that can be told from chance. It is not in: `tests/play/bailhold.test.mjs` asks for less than 0.22 s.
+
+The twelve that end head down and did not mean to are cannonballs, ten of them at 13 to 16 m/s: he is upright until his feet touch, then the water pulls them from under him (traced on five of them). Leaning back in time for his feet instead of his trunk was tried and is worse (48 of 124 head down): he cannot stop the turning in the air and goes over backwards.
 
 Pictures from the game, before and now: [bail-button.jpg](bail-button.jpg). The weights are our own judgement; what surfers do: [BAIL-PLAN.md](BAIL-PLAN.md).
 

@@ -28,7 +28,7 @@ export const VEHICLES: Record<string, { name: string; about: string; starts: str
 export const CRAFTS: Record<string, { name: string; about: string; own: string }> = {
   boogie: { name: 'Boogie board', about: '', own: 'brings a boogie board and will not hear of another.' },
   body: { name: 'Body surfing', about: '', own: 'brings two swim fins. No board needed.' },
-  lounger: { name: 'Pool lounger', about: '', own: 'rides a pool lounger, and nothing else.' },
+  lounger: { name: 'Pool lounger', about: '', own: 'rides a pool lounger on every wave.' },
 };
 export const LIES = { name: 'Kick in', about: '' };
 export const TOO_FAST = 'Tow only: this wave outruns his arms'; // on the card of a start that is shut, TOWED in spots.js

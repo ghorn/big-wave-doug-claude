@@ -13,6 +13,8 @@ export const MOST_EDGE = 1.1; // EDGE.end in edged() of ../ride/rider.js
 export const SLOPE = { water: R => R.cross + edgeOf(R.frame.now, R.frame), felt: R => R.cross };
 // rad of edge: the wish as he follows it at this moment
 export const goesFor = (l, R) => R.edgeF;
+// the same for the ring of the pad, in the unit of ride.info.carve: the push of the rail that this edge would give at the load there is now. Not a number where no edge is followed
+export const goesTurn = R => { const c = R.info.carve; return c && R.aimed ? c.full * Math.tan(R.edgeF) / Math.tan(Math.max(0.02, R.edgeFull)) : NaN; };
 export const shown = (q, law, set) => !q.foil && (set === 'board' ? !!q.water : !q.water && (!q.by || q.by.includes(law)));
 export const ACTS = [
   // On a foil, with a wing or without: no law of the edge, but these come between him and the water

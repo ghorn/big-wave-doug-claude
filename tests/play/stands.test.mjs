@@ -9,6 +9,6 @@ test('of two rides from the thread the one that goes on wins, though it is short
   give(10, 0.8); give(6, 9); assert.equal(s.best.long, 6); give(9, 2); assert.equal(s.best.long, 6); give(8, 9); assert.equal(s.best.long, 8);
 });
 test('a full tape does not grow, though he is still ridden on: the picture need not wait for that', async () => {
-  const f = await seaFor({ place: 'steamer', size: null, wind: null, kind: 'surf', start: 'tow' }), s = createShow({ field: f, air: windFor(f) }); s.use(f, windFor(f), { kind: 'surf', start: 'tow', gear: 'funboard', stance: 1, body: 'A', aid: 'ride' }); /* a start whose first ride is long enough to fill the tape */ let full = 0; while (!s.done && !full) { s.think(2); if (s.best && !s.grows && !s.done && s.best.rest === undefined) full = s.best.long; }
+  const f = await seaFor({ place: 'steamer', size: null, wind: null, kind: 'surf', start: 'tow' }), s = createShow({ field: f, air: windFor(f) }); s.use(f, windFor(f), { kind: 'surf', start: 'tow', gear: 'longboard', stance: 1, body: 'A', aid: 'ride' }); /* a start whose first ride is long enough to fill the tape */ let full = 0; while (!s.done && !full) { s.think(2); if (s.best && !s.grows && !s.done && s.best.rest === undefined) full = s.best.long; }
   assert.ok(full > 10.5, `${full} s`); while (!s.done) s.think(50); assert.ok(s.best.rest >= AFTER - 0.1 && s.best.long <= full + 0.02, `${s.best.rest} ${s.best.long} ${full}`);
 });

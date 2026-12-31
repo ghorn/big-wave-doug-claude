@@ -14,4 +14,6 @@ export const placePicture = (p, kind, rider) => PEOPLED[p.key]?.includes(kind) &
 export const alone = name => /^place-[a-z]+-/.test(name) ? name.split('-').slice(0, 2).join('-') : ''; // the same place without him, until his has come
 // The cards of craft and start show the one who rides, with their own board and wing (tools/rider-pictures.mjs). Without a name at the end they are Doug's, and kept from the start
 const OWN = /^(gear-(surf|surffoil|wing)|start-(prone|tow|stand|kneel|wave))$/;
-export const pictureOf = (pic, rider) => OWN.test(pic) && rider !== 'doug' && PEOPLE.includes(rider) ? `${pic}-${rider}` : pic;
+// The other craft, in each one's own paint (tools/craft-cards.mjs). Whoever has none sees Doug's
+export const PAINTED = [...PEOPLE, 'brent', 'savannah']; const CRAFT = /^craft-[a-z]+$/;
+export const pictureOf = (pic, rider) => rider !== 'doug' && (OWN.test(pic) && PEOPLE.includes(rider) || CRAFT.test(pic) && PAINTED.includes(rider)) ? `${pic}-${rider}` : pic;

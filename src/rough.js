@@ -1,7 +1,7 @@
 // Bumps on the water: one list for the CPU (src/field.js) and the GPU (SURFACE and WATER_FS in src/shaders.js). docs/ROUGH.md says what is measured and what is assumed.
 // Chop: eight plane waves, 6 to 37 m long, which move the drawn surface and everything on it. Ripples: a 24 m tile of shorter waves sliding downwind, too fine for the mesh; they are felt and shaded.
 // Steps: a shelf that climbs the face of some waves, and boils that stay over one spot of the reef. All of it is displaced along the surface normal, in the plane of the section.
-import { surfaceWind, KNOT } from './wind.js'; import { hexes } from './hex.js';
+import { surfaceWind, KNOT } from './wind.js'; import { hexes } from './hex.js'; import { makeRelief } from './relief.js';
 export const BANDS = [[26, 37], [12, 25], [6, 12], [3, 6], [1.5, 3], [0.8, 1.5]]; // metres
 export const CAP = { chop: 0.42, ripple: 0.36, step: 2.6 }; // steepest slope each part may reach, over the face it is on. A sine wave breaks near 0.45. For steps it is face and step together, 69 degrees
 export const TILE = { size: 24, n: 256, drift: 1.8, decay: 2.1 }; // metres, samples across, m/s downwind (the speed of a 2 m wave), 1/m below the surface
@@ -29,7 +29,7 @@ export function makeRough(def, s) {
   const R = { hs, on: r > 0, w, S, X: S ? w.reduce((q, m) => q + m.a * m.kx * m.kx / m.k, 0) / S : 0, k: e ? w.reduce((q, m) => q + m.a * m.a * m.k, 0) / e : 1, face: mix(c.face, 1, clamp(f, 0, 1)), ripple: hs[3], cos: Math.cos(a), sin: Math.sin(a), limit: CAP.ripple / (1.1 * ripples().top), // where two patches of the tile meet, their slopes can add up to a little more than the steepest in either
    
     boils: r > 0 && def.boils || [], phase: new Float64Array(8), t: NaN, wind: W }; // boils: x, z, radius, height
-  R.top = 1.5 * w.reduce((q, m) => q + m.a, 0) + 1.6 * hs[3] + R.boils.reduce((q, b) => Math.max(q, b[3]), 0) + (r > 0 && def.shelf ? def.shelf.height[1] : 0); return R;
+  R.top = 1.5 * w.reduce((q, m) => q + m.a, 0) + 1.6 * hs[3] + R.boils.reduce((q, b) => Math.max(q, b[3]), 0) + (r > 0 && def.shelf ? def.shelf.height[1] : 0); R.relief = makeRelief([hs[2], hs[3]], R.face, from); R.top += R.relief.top; return R;
 }
 export function phases(R, t) { if (R.t !== t) { R.t = t; for (let i = 0; i < 8; i++) R.phase[i] = (R.w[i].p - R.w[i].om * t) % TAU; } return R.phase; }
 export const pulse = (b, t) => b[3] * (0.7 + 0.3 * Math.sin(t * 1.05 + b[0])); // a boil swells and sinks

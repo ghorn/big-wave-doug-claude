@@ -2,7 +2,7 @@
 import { WaveField, G } from './field.js';
 import { COLS, WIDTH, ROWS, LM } from './layout.js';
 import * as S from './shaders.js';
-import { mul, invert, perspective, lookAt } from './math.js'; import { phases, pulse, ripples, RIPPLES, TILE } from './rough.js'; import { SeaFloor } from './floor.js'; import { floorTextures, bindFloor, levelFloor } from './floor.glsl.js'; import * as D from './ground.js'; import * as U from './under.js'; import { Draw } from './draw.js'; import { CoastView } from './coast.glsl.js';
+import { mul, invert, perspective, lookAt } from './math.js'; import { phases, pulse, ripples, RIPPLES, TILE } from './rough.js'; import { slides, seat, seatLevels } from './relief.js'; import { SeaFloor } from './floor.js'; import { floorTextures, bindFloor, levelFloor } from './floor.glsl.js'; import * as D from './ground.js'; import * as U from './under.js'; import { Draw } from './draw.js'; import { CoastView } from './coast.glsl.js';
 const LAYERS = 22, GROUPS = 25, BAND = 6, BASE = 22, REAR = 21, FRONT = 13;
 export const QUALITY = {
   high: { rows: 426, near: 1, spray: 15000, dpr: 2, pixels: 3.6e6 }, medium: { rows: 301, near: 2, spray: 8000, dpr: 1.5, pixels: 1.6e6 }, low: { rows: 201, near: 2, spray: 3500, dpr: 1, pixels: 1e6 },
@@ -23,6 +23,7 @@ export class WaveEngine {
     this.tex = { a0: this.atlasTex(), a1: this.atlasTex() }; this.slots = []; this.slotOf = new Map();
     this.tex.detail = this.bakeTex(512, 512, this.programs.detail); this.tex.foam = this.bakeTex(1024, 1024, this.programs.foam); this.tex.billow = this.bakeTex(512, 512, this.programs.billow);
     { const P = this.programs.ripple; gl.useProgram(P.p); gl.uniform4fv(P.u.uM, RIPPLES.flat()); gl.uniform1f(P.u.uTop, ripples().top); this.tex.ripple = this.bakeTex(512, 512, P); }
+    { const t = this.tex.relief = gl.createTexture(), L = seatLevels(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, L.length, gl.RGBA16F, L[0][0], L[0][0]); L.forEach(([n, d], i) => gl.texSubImage2D(gl.TEXTURE_2D, i, 0, 0, n, n, gl.RGBA, gl.FLOAT, d)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); const a = gl.getExtension('EXT_texture_filter_anisotropic'); if (a) gl.texParameterf(gl.TEXTURE_2D, a.TEXTURE_MAX_ANISOTROPY_EXT, 4); } // src/relief.js
     this.wake = [0, 1].map(() => this.target(256, 256, true)); this.wakeHit = [0, 0, 1, 0]; this.wakeOrigin = [0, 0]; this.wakeSize = 60;
     this.setQuality(opts.quality || 'high'); this.setBreak(this.field.key, opts.settings); if (opts.floor) this.setFloor(opts.floor);
   }
@@ -118,8 +119,9 @@ export class WaveEngine {
   // Phases are worked out here, in double precision, so the bumps stay smooth however long the page has been open.
   bumpUniforms(u, t) {
     const gl = this.gl, R = this.field.R, P = phases(R, t), q = this.bumpData ||= Array.from({ length: 4 }, () => new Float32Array(8)), B = new Float32Array(8); R.w.forEach((m, i) => { q[0][i] = m.kx; q[1][i] = m.kz; q[2][i] = m.a; q[3][i] = P[i]; }); R.boils.forEach((b, i) => B.set([b[0], b[1], b[2], pulse(b, t)], i * 4));
-    [u.uRx, u.uRz, u.uRa, u.uRp].forEach((l, i) => gl.uniform4fv(l, q[i])); gl.uniform4f(u.uRg, R.S, R.X, R.face, R.ripple); gl.uniform1f(u.uRb, R.limit); gl.uniform4fv(u.uBo, B); if (u.uRr) gl.uniform4f(u.uRr, R.cos / TILE.size, R.sin / TILE.size, TILE.drift * t / TILE.size % 256, 2 * ripples().top * TILE.size);
+    [u.uRx, u.uRz, u.uRa, u.uRp].forEach((l, i) => gl.uniform4fv(l, q[i])); gl.uniform4f(u.uRg, R.S, R.X, R.face, R.ripple); gl.uniform1f(u.uRb, R.limit); gl.uniform4fv(u.uBo, B); this.reliefUniforms(u, t); if (u.uRr) gl.uniform4f(u.uRr, R.cos / TILE.size, R.sin / TILE.size, TILE.drift * t / TILE.size % 256, 2 * ripples().top * TILE.size);
   }
+  reliefUniforms(u, t) { if (!u.uRl) return; const gl = this.gl, Q = slides(this.field.R.relief, t), [A, B] = Q.L, U = 13; gl.uniform4fv(u.uRl, [A.a, A.b, A.c, A.d, B.a, B.b, B.c, B.d]); gl.uniform4f(u.uRs, Q.slide[0], Q.slide[1], Q.H, seat().mean); gl.uniform4f(u.uRph, ...Q.p); if (u.uRc) gl.uniform4f(u.uRc, A.topL, A.topZ, B.topL, B.topZ); if (u.uRel) { gl.activeTexture(gl.TEXTURE0 + U); gl.bindTexture(gl.TEXTURE_2D, this.tex.relief); gl.uniform1i(u.uRel, U); } } // needs the program in use
   bind(prog, units) { const gl = this.gl; units.forEach(([name, t, array], i) => { if (!prog.u[name]) return; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(array ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, t); gl.uniform1i(prog.u[name], i); }); }
   // Local interaction layer: ripples and foam that live on the water itself (label coordinates).
   disturb(label, z, radius = 1.2, strength = 0.5) { this.wakeOn = true; const s = this.wakeSize; if (Math.abs(label - this.wakeOrigin[0] - s / 2) > s * 0.42 || Math.abs(z - this.wakeOrigin[1] - s / 2) > s * 0.42) { this.wakeMove = [label - s / 2, z - s / 2]; } this.wakeHit = [label, z, radius, strength]; }

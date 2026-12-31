@@ -2,7 +2,7 @@
 // Three layers: a log profile over a rough sea, gusts that travel downwind, and the way a big wave moves the air. docs/WIND.md explains each and says what is left out.
 // Works with no wave (field = null). Keeps no state: the same arguments always give the same air. A field must be set up before makeWind(); a wind made before the last field.set() throws when asked.
 import { COLS, WIDTH, META, ROWS, ROW_V, ROW_T, LM, T_POST, POST_K } from './layout.js';
-import { G, smooth } from './field.js'; import { gains } from './rough.js';
+import { G, smooth } from './field.js'; import { gains } from './rough.js'; import { rises, relief, again } from './relief.js';
 export const KNOT = 0.514444, KAPPA = 0.4, CHARNOCK = 0.011;
 const CH = 8, clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f, dss = (a, b, x) => { const q = clamp((x - a) / (b - a), 0, 1); return 6 * q * (1 - q) / (b - a); };
 const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -105,10 +105,10 @@ export function makeWind(settings = {}, field = null) {
   const s = { speed: 0, dir: 180, seed: 1, waves: true, ...settings }; s.gust = settings.gust ?? defaultGust(s.dir);
   for (const k of ['speed', 'dir', 'gust', 'seed']) if (!Number.isFinite(s[k]) || (k === 'speed' && s[k] < 0)) throw new RangeError(`wind: ${k} is ${s[k]}`); // or every answer would be NaN
   const a = s.dir * Math.PI / 180, ca = snap(Math.cos(a)), sa = snap(Math.sin(a)), made = field && field.s, U10 = s.speed, { ustar, z0 } = seaProfile(U10), sigma = s.gust * seaIntensity(U10) * U10, { m, v, f } = gustModes(s.seed);
-  const mean = y => y > 0 ? ustar / KAPPA * Math.log1p(y / z0) : 0, g = new Float64Array(3), Jz = {}, Jt = {}, A = {}, B = {}, low = new Float64Array(NB), seg = new Float64Array(COLS * 9), gain = {}; let Za = {}, Zb = {}, Ta = {}, Tb = {}, swell = 0; // scratch, and the highest chop
+  const mean = y => y > 0 ? ustar / KAPPA * Math.log1p(y / z0) : 0, g = new Float64Array(3), Jz = {}, Jt = {}, A = {}, B = {}, low = new Float64Array(NB), seg = new Float64Array(COLS * 9), gain = {}, rel = { w: 0, r: 0, lip: 0, hl: 0, hz: 0, ht: 0 }; let Za = {}, Zb = {}, Ta = {}, Tb = {}, swell = 0; // scratch, and the highest chop
   const air = field && s.waves ? { a: airTable(field.atlas, field.ia), b: airTable(field.atlas, field.ib) } : null;
   const chop = field ? (x, z, t) => field.chop(x, z, t) : () => 0, rough = field ? Math.max(0.5, 5 * field.R.hs[1]) : 1;
-  if (air) for (let i = 0; i < 4000; i++) swell = Math.max(swell, 1.5 * Math.abs(field.chop(400 * hash(i, 1), 400 * hash(i, 2), 60 * hash(i, 3))));
+  if (air) for (let i = 0; i < 4000; i++) swell = Math.max(swell, 1.5 * Math.abs(field.chop(400 * hash(i, 1), 400 * hash(i, 2), 60 * hash(i, 3)))); if (air) swell += field.R.relief.top; // src/relief.js
   if (field) swell += field.R.boils.reduce((q, b) => Math.max(q, b[3]), 0);
 
   function gusts(x, y, z, t, lee) { // y above the local surface. lee: extra spread, m/s, from air that has come off the crest
@@ -137,11 +137,14 @@ export function makeWind(settings = {}, field = null) {
       const ex = B.x - ax, ey = B.y - ay, l2 = ex * ex + ey * ey, k = l2 ? clamp(((x - ax) * ex + (y - ay) * ey) / l2, 0, 1) : 0, d = Math.hypot(ax + k * ex - x, ay + k * ey - y); if (d >= limit) continue; dmin = Math.min(dmin, d);
       const o = n++ * 9; seg[o] = c; seg[o + 1] = d; seg[o + 2] = k; seg[o + 3] = ax; seg[o + 4] = ay; seg[o + 5] = ex; seg[o + 6] = ey; seg[o + 7] = au + k * (B.u - au); seg[o + 8] = av + k * (B.v - av);
     }
-    if (dmin >= reach) return; const band = 0.15 * dmin + 0.004 * L, e = 0.01 * L, et = 0.01 * w.tu, film = 0.3 * reach, lf = Math.log1p(film / z0); let all = 0, du = 0, dv = 0, dw = 0, zc = -1; F.joints(w, z + e, t, Jz); F.joints(w, z, t + et, Jt); const rz = F.ragged(w, Jz, z + e), rt = F.ragged(w, Jt, z);
+    if (dmin >= reach) return; const band = 0.15 * dmin + 0.004 * L, e = 0.01 * L, et = 0.01 * w.tu, film = 0.3 * reach, lf = Math.log1p(film / z0); let all = 0, du = 0, dv = 0, dw = 0, zc = -1; F.joints(w, z + e, t, Jz); F.joints(w, z, t + et, Jt); const Q = F.R.relief, S0 = F.slice(w, j, z, t, rag);
+    const rz = F.ragged(w, Jz, z + e), rt = F.ragged(w, Jt, z);
+    // How the relief at column c moves along z and in time, put on the two points beside it. It is too sharp for differences over e and et, so its own slopes are used.
+    const put = (T, J, c) => rises(Q, c, J.te, w.td, mix(1, T.q[c], T.f[c]), T.tx[c], T.f[c], rel), ridge = (c, Zb, Tb) => { if (!Q.H || put(S0, j, c).w + rel.r <= 0) return; const l = S0.l[c], h = relief(Q, l, z, t, rel, rel), { hl, hz, ht } = rel; put(F.slice(w, Jz, z + e, t, rz), Jz, c); Zb.y += e * hz + hl * (Zb.label - l) + again(Q, rel) - h; put(F.slice(w, Jt, z, t + et, rt), Jt, c); Tb.y += et * ht + hl * (Tb.label - l) + again(Q, rel) - h; };
     for (let i = 0; i < n; i++) {
       const o = i * 9, c = seg[o], d = seg[o + 1], k = seg[o + 2], tx = seg[o + 5], ty = seg[o + 6]; if (d >= dmin + band || d >= reach) continue;
-      if (zc === c) { const a = Za; Za = Zb; Zb = a; const b = Ta; Ta = Tb; Tb = b; } else { F.point(w, Jz, c, z + e, t, Za, rz); F.point(w, Jt, c, z, t + et, Ta, rt); } F.point(w, Jz, c + 1, z + e, t, Zb, rz); F.point(w, Jt, c + 1, z, t + et, Tb, rt); zc = c + 1;
-      const px = seg[o + 3] + k * tx, py = seg[o + 4] + k * ty, zx = (mix(Za.x, Zb.x, k) - px) / e, zy = (mix(Za.y, Zb.y, k) - py) / e, mx = (mix(Ta.x, Tb.x, k) - px) / et, my = (mix(Ta.y, Tb.y, k) - py) / et;
+      if (zc === c) { const a = Za; Za = Zb; Zb = a; const b = Ta; Ta = Tb; Tb = b; } else { F.point(w, Jz, c, z + e, t, Za, rz, true); F.point(w, Jt, c, z, t + et, Ta, rt, true); ridge(c, Za, Ta); } F.point(w, Jz, c + 1, z + e, t, Zb, rz, true); F.point(w, Jt, c + 1, z, t + et, Tb, rt, true); ridge(c + 1, Zb, Tb); zc = c + 1;
+      const px = seg[o + 3] + k * tx, py = mix(S0.B[c], S0.B[c + 1], k), zx = (mix(Za.x, Zb.x, k) - px) / e, zy = (mix(Za.y, Zb.y, k) - py) / e, mx = (mix(Ta.x, Tb.x, k) - px) / et, my = (mix(Ta.y, Tb.y, k) - py) / et;
       let nx = -ty, ny = tx, nz = ty * zx - tx * zy; const l = Math.hypot(nx, ny, nz); if (!(l > 1e-9)) continue; nx /= l; ny /= l; nz /= l;
       const fade = 1 - smooth(0, reach, d), keep = edge * smooth(0, 0.5 * L, px - j.rear) * smooth(0, 0.5 * L, j.front - px), wn = keep * fade, wt = d < film ? keep * (1 - Math.log1p(d / z0) / lf) : 0, gap = mx * nx + my * ny - (V[0] * nx + V[1] * ny + V[2] * nz), ru = seg[o + 7] - V[0], rv = seg[o + 8] - V[1], rw = -V[2], rn = ru * nx + rv * ny + rw * nz;
       const share = (1 - smooth(0, band, d - dmin)) * fade * Math.hypot(tx, ty) / (d * d + 1e-7 * L * L) ** 2; all += share;

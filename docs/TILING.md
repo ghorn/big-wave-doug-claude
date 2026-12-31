@@ -22,6 +22,7 @@ Read as abstracts and summaries, not in full. The code is our own.
 |---|---|---|
 | Fine ripples, and the net of light they throw on the bottom | 6 m | hexagons |
 | Ripples a board feels | 24 m | hexagons, the same on the CPU (`src/rough.js`), with the slope of the weights included |
+| Lumps on the crest and face, 1 to 10 m | 32 m | the same cells with round patches, as straight weights would leave creases (`src/relief.js`) |
 | Foam, streaks, torn lip, whitewater | 4 to 80 m | hexagons |
 | Rock, sand and forest on land | 23 to 170 m | hexagons |
 | Smallest bubbles in the foam | 2 m | plain |

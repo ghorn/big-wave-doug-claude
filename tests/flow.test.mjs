@@ -28,7 +28,7 @@ test('water moves with the surface, and along it under gravity alone until the l
 
 // Big waves close together are cut short at the joints. The water has to rise and fall with that cut as well.
 test('water still moves with the surface where the next wave is close', t => {
-  for (const k of KEYS) { const f = field(k, { ...still, size: 1.45, period: 9 }); f.chop = () => 0; const e = laws(f, w => [-3, -2, -1, 0.5 * w.td]); t.diagnostic(`${k}: normal ${(100 * e.normal).toFixed(1)}%`); assert.ok(e.normal < 0.06, `${k} ${e.normal}`); }
+  for (const k of KEYS) { const f = field(k, { ...still, size: 1.45, period: 9 }); f.chop = () => 0; f.R.relief.H = 0; const e = laws(f, w => [-3, -2, -1, 0.5 * w.td]); t.diagnostic(`${k}: normal ${(100 * e.normal).toFixed(1)}%`); assert.ok(e.normal < 0.06, `${k} ${e.normal}`); }
 });
 
 // Points in the water around the crest of one wave, in the plane of the section.

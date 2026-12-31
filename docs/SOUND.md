@@ -122,6 +122,16 @@ Waimea seemed to have no landings at all. It was the ride: he stayed over 30 m f
 
 Do several fall together? By the sum of all of them over half a minute, at eight sizes of wave, the loudest moment is at most 0.3 dB over the loudest one alone: they need no gap. The 8.5 dB at Jaws above was not found again; its cause was not cleared up. In the last ride there it was 4.3.
 
+The first lip (`lip`) had been left out of all this: at the places of thunder it stood about 9 dB over the full roar and was pressed against the limiter. Now it too is reckoned from at least twice the height away, and thunder is 2.3 dB softer in it: 1.4 to 6.8 dB. Paddled starts, one ride each, nobody steering:
+
+| | loudest tenth of a second, dB | the second before | that second over -1.5 dB, % | whole ride, % |
+| --- | --- | --- | --- | --- |
+| Waimea | -4.4, now -7.0 | -18.0 | 6.2, now 1.0 | 0.75, now 0.12 |
+| Mavericks | -5.8, now -8.1 | -19.0 | 3.4, now 0.7 | 0.78, now 0.26 |
+| Jaws | -8.1, now -9.4 | -18.6 | 0.6, now 0.2 | 0.14, now 0.09 |
+
+In the same rides at Sunset and Pipeline nothing changed; 5 m from a clap it is up to 1.3 dB softer.
+
 ## A jet ski
 
 `sound.motor({ d, side, speed, gas }, who)` each frame while one is there, `null` when it is gone; told of no more, it fades by itself after 0.3 s. `who` is `'tow'` (pulls him in, fetches him) or `'toy'`; only the nearest is heard. `d` is measured from the rider, like everything else he hears.

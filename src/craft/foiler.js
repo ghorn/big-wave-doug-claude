@@ -21,7 +21,7 @@ export function tfoil(F, a, flap, h, V, o) {
   o.l = l * near; o.d = (F.least + F.grows * l * l * (1 + s) / 1.15 + wave * near + 0.9 * lost * Math.min(1, Math.abs(a) + 0.1)) * smooth(-0.2, 0.3, n); return o;
 }
 export class FoilerCraft extends SailCraft {
-  static PADS = [{ name: 'Sheet and weight', left: 'Hike left', right: 'Hike right', up: 'Sheet in', down: 'Sheet out' }, { name: 'Tiller', left: 'Steer left', right: 'Steer right', up: 'Weight forward', down: 'Weight back' }];
+  static PADS = [{ name: 'Sail and weight', left: 'Lean left', right: 'Lean right', up: 'Sail in', down: 'Sail out' }, { name: 'Steering', left: 'Left', right: 'Right', up: 'Weight forward', down: 'Weight back' }];
   constructor(o) { super(o, BOAT); }
   begin(s) { this.flap = WAND.low; this.stick = WAND.flat; this.flies = this.deep = 0; this.hint = [0, 1, 0]; this.on = false; this.lo = { l: 0, d: 0 }; super.begin(s); }
   step(t, dt, thumbs, deed, help = 1) { this.wand(t, dt); this.tilts = smooth(1.5, 4, this.hull.Vo[0]); this.light = this.flies; super.step(t, dt, thumbs, deed, help); this.info.flap = this.flap * 57.3; this.info.height = this.flies ? Math.max(0, -MAIN.y - this.deep - 0.135) : 0; }

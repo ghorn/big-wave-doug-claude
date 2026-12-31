@@ -12,6 +12,8 @@ const SEG = [[40, 1], [24, 2], [12, 4]] as const, HALF = SEG.reduce((n, [k]) => 
 const THROWN: [number, number][] = [[20, 4], [26, 4], [32, 4], [36, 4], [39, 4], [42, 3], [44, 3], [48, 3], [52, 3], [56, 3], [60, 3], [64, 3], [68, 3], [72, 3], [76, 2], [78, 1], ...Array.from({ length: 14 }, (_, i): [number, number] => [142 + i, 3]), [156, 6], [158, 6], [160, 7], [162, 7], [164, 7], [166, 7], [168, 8], [171, 8], [174, 0]];
 // A wave that spills throws nothing: there what lies between is its front, and it is white from the crest long before a lip would have landed.
 const SPILT: [number, number][] = [[20, 4], [26, 4], [32, 4], [36, 4], [39, 4], [42, 3], [44, 3], [49, 3], [54, 3], [59, 3], [64, 3], [69, 3], [74, 3], [79, 3], [84, 3], [89, 3], [94, 3], [99, 3], [104, 3], [109, 3], [114, 3], [119, 3], [124, 3], [129, 3], [134, 3], [138, 3], [142, 3], [145, 3], [148, 3], [151, 3], [154, 3], [157, 4], [160, 4], [162, 4], [164, 4], [166, 4], [168, 5], [171, 5], [174, 0]];
+// The breaks where it stands: those where it looked better than the round heads and the smooth old water. On the giants it is not there yet: domes like spotted snow. engine.whiteAll shows it everywhere, to look at.
+export const PLACES: ReadonlySet<string> = new Set(['steamer', 'rincon', 'sunset']);
 export const K = THROWN.length;
 // By the setting of the mesh. fine: rows of it for each row of the table, and so many thirds of the steps between columns; drops: thousands for a wave; waves: how many get a skin. Coarser corners read a softer churn, and the rest of it stays in the light.
 const GRADE: Record<string, { fine: number; drops: number; waves: number }> = { low: { fine: 1, drops: 5, waves: 1 }, medium: { fine: 2, drops: 15, waves: 2 }, high: { fine: 3, drops: 30, waves: 2 } };

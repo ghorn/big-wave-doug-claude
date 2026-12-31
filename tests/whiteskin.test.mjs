@@ -12,3 +12,7 @@ test('the sun reaches the skin, the drops and the cards: the line that gives it 
 test('only the edge throws pixels away, and nothing else sets it apart', async () => {
   const { EDGE_FS } = await import('../src/whiteskin.js'); assert.equal(count(EDGE_FS, /discard/g), 1); assert.equal(EDGE_FS.replace(/float t=vX\.w[^;]*;if\(t<0\.\)discard;r-=[^;]*;/, '/*edge*/').replace(/o=vec4\(tone\(c\),min\(t[^;]*;/, 'o=vec4(tone(c),1.);'), WHITE_FS);
 });
+test('it stands only at the breaks where it won, and these are known', async () => {
+  const { PLACES } = await import('../src/whiteskin.js'), { BREAKS } = await import('../src/breaks.js'); for (const k of PLACES) assert.ok(BREAKS[k], k); for (const k of ['nazare', 'waimea']) assert.ok(!PLACES.has(k), k);
+  assert.match(readFileSync(new URL('../src/engine.js', import.meta.url), 'utf8'), /PLACES\.has\(this\.field\.key\)/);
+});

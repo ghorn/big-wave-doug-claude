@@ -317,7 +317,7 @@ At Learn no thumb was clearly better than another: 13 ways to move it, at five b
 
 Gone since release 42: every start at Teahupo'o is at the peak now, deeper than this choice was (`PEAK` in `src/play/spots.js`, docs/TAKEOFF.md). What follows is how it was.
 
-The start is where the lip leaves him the longest run, which is the opposite of a tube. At Teahupo'o, on a surfboard behind the ski, the page Start now also offers "Deep, for the tube": 12 m nearer to where the wave breaks first (`DEEP` in `src/play/spots.js`). Nothing else about the ride changes. At most 4 of the 6 tries go to deep places, so that the usual ones get theirs. If no deep place on that wave carries him he starts as usual, and the words are the usual ones.
+The start was where the lip leaves him the longest run, which is the opposite of a tube. At Teahupo'o, on a surfboard behind the ski, the page Start also offered "Deep, for the tube": 12 m nearer to where the wave breaks first (`DEEP` in `src/play/spots.js`). Nothing else about the ride changes. At most 4 of the 6 tries go to deep places, so that the usual ones get theirs. If no deep place on that wave carries him he starts as usual, and the words are the usual ones.
 
 Tried at Learn, 24 waves a cell. The depth was chosen on seed 1 (release 9.1): over all thumbs 12 m gave more tubes than 0, 18 or 24 m at both breaks. Then checked on seeds 2 and 3 (release 10), rides of 48 with half a second or more in the tube, usual start / 12 m deeper:
 
@@ -440,7 +440,7 @@ The rim is a gauge as well. From its top toward the side he turns to a line grow
 
 On a phone on its side the one pad lies in the corner, 112 px from the edge of the glass, and its glass is clearer, so that the wave can be seen behind it.
 
-`input.asks` is `turn` or `lean` and goes out as `intent.asks`.
+That is the thumb of the first releases, and still that of the gauge; on a surfboard he now chooses what it means ("Steering on a surfboard" below), and `intent.asks` carries the law.
 
 ### The corner: out over the back
 
@@ -478,19 +478,21 @@ Against what surfers tell: 10 to 20 s for each wave and about 15 s at Nazaré, w
 
 The lines of the last three tries lie on the wave, the older two fainter (`Earlier.behind` in `earlier.js`). A small table says for the last four how far his way over the ground turned from the one side to the other, the hardest pull to the side (speed times how fast the way bends, over 0.3 s), how long he rode and how much of his speed he kept; the most of each is yellow. A loop has no card and counts for no best. A new wave, the menu or the switch ends it.
 
-## Thumb asks for: a turn or a lean
+## Steering on a surfboard: six laws, and the edge as the hill allows
 
-On a surfboard a thumb to the side asks for a turn: how hard his path bends, as a share of what he can hold. "Thumb asks for a lean" in Options makes it the angle he leans at instead, the same at every speed. Then the thumb has no curve: half way out is half the lean (`plain` in `src/input/touch.js`; the dead middle stays), the ride is told by `intent.asks`, the ring shows the lean, and the log keeps `asks` for each step, so that a replay is the same ride. Rider C knows turns only, so for C the switch is not shown and asks for nothing.
+What a thumb to the side means is his choice, in Settings and, in the middle of a ride, by the button beside the clock: Bite (where it begins), Force, Line, Press, Lean or Curve (`src/ride/laws.js`, the list `src/play/lawlist.js`; the log keeps the number of the law in `asks`). All of them end in an edge, how far the board is laid over against the water; docs/RIDE.md, "Laws" and "The edge a rail is given". Without a thumb no law asks for anything.
 
-For a turn the thumb has a curve of its own, .6 u + .4 u^3 with u from the dead middle to the rim (`bend`), where all other vehicles keep .35 u + .65 u^3. Measured with the line fed in, 32 rides each, thumb held 3 s, on a shortboard at Steamer: from .24 to .35 of a full thumb the nose has turned 10 degrees after 1.5 s instead of 1.8 s, and 15 instead of 8 were down within 4 s; at .40 it was 24.
+At Expert a full thumb asks for 37 degrees of edge in Bite and Press, and Line goes no further (52 until release 43). In Bite and Press the edge grows evenly from the middle of the pad to the rim; Force, Lean and Curve, and all six with help, keep `.6 u + .4 u^3` (`even`, `shape`). With help the most is what water and feet hold at that moment.
+
+**"Edge as the hill allows"** (`waits`), off by default, is a choice beside the laws and goes with each of them: Settings, and the last line of the list in a ride. Down a steep face he lays the board over with the hill, not ahead of it. It is kept like the law, stands in the log (64 more in `asks`), and fades out as the help grows.
 
 ## Back a few seconds, and on from there
 
 "Back 5 s" on the pause sheet (Backspace on a keyboard) and "Ride from here" in the replay after a fall go back into the ride and give it to the thumb again, in the slow start that a wave begins with. The rest of the last try is the earlier line. Such a ride counts for no best.
 
-While he rides, the game keeps the whole state of the ride each half second, for the last 30 s (`src/play/moments.js`): the board and he, what he feels and means to do, the wing, his training of the moment, the clock, and what the controls remember. Going back takes the last one kept before that moment and goes over the rest, half a second at most, with the thumbs as they were logged; before, the whole ride was gone over from its start. Older moments still are. About 450 lists with 3000 numbers (6000 for rider C); keeping them takes a tenth of the time of one step of the ride, 1 step in 60.
+While he rides, the game keeps the whole state of the ride each half second, for the last 30 s (`src/play/moments.js`): the board and he, what he feels and means to do, the wing, his training of the moment, the clock, and what the controls remember. Going back takes the last one kept before that moment and goes over the rest, half a second at most, with the thumbs as they were logged; before, the whole ride was gone over from its start. Older moments still are. About 450 lists with 3000 numbers; keeping them takes a tenth of the time of one step of the ride, 1 step in 60.
 
-It is exact: put back, the same thumbs give the same ride to the last digit, for riders A and C, the wing, the surf foil and a paddled start (`tests/play/moments.test.mjs`). The sea needs nothing kept, it is a function of time. Not kept: the fall itself (its body and the way back out hold their state where it cannot be reached), the spray and wake that are only drawn, which hints have been shown, and the finger: if a button was held then, it counts as let go.
+It is exact: put back, the same thumbs give the same ride to the last digit, for the surfer, the wing, the surf foil and a paddled start (`tests/play/moments.test.mjs`). The sea needs nothing kept, it is a function of time. Not kept: the fall itself (its body and the way back out hold their state where it cannot be reached), the spray and wake that are only drawn, which hints have been shown, and the finger: if a button was held then, it counts as let go.
 
 ## Climbing back on
 

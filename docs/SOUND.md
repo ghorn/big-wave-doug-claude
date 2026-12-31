@@ -98,17 +98,19 @@ One thread, three voices, and a slide (`skid`) takes over from all of them:
 | from 0.65, full at 1; or his balance from 0.5, full at 0.9 | `chat`, the chatter of the rail |
 
 - **It does not ask for a push on the rail**, only for speed (1.5 to 4 m/s) and water under the board: near the end with little on the rail is just when it must be told.
-- **It follows** with 20 ms, all other voices with 60.
-- **Which number warns, and when.** By a program, tow, Expert, thumb out to 0.6 or all the way and held, 18 rides for each line; falls from the edge or the balance only. How long before the fall it was over the mark without a gap, s, middle one (a quarter had less than the first number in brackets); and how much of calm riding it is over it:
+- **It follows** the edge with 20 ms, all other voices with 60; the balance over 0.1 s.
+- **Which number warns, and when.** By a program, tow, Expert, eight seas at each place, thumb out to 0.6 or all the way and held, 24 rides for each line; falls from the edge or the balance only. How long before the fall it was over the mark without a gap, s, middle one, in brackets what a quarter had less than; and how much of calm riding it is over it:
 
 | | falls | edge over 0.6 | edge over 0.9 | balance over 0.6 | calm: edge, balance over 0.6 |
 | --- | --- | --- | --- | --- | --- |
-| Sunset, Bite | 15 | 1.4 (1.0) | 0.15 | 0.13 | 7, 4 % |
-| Steamer, Bite | 14 | 1.4 (1.1) | 0.4 | 0.13 | 3, 1 % |
-| Mavericks, Bite | 13 | 0.5 (0.2) | 0.07 | 0.2 | 19, 7 % |
-| Mavericks, Curve | 11 | 0.2 (0.2) | 0.07 | 0.5 (0.1) | 15, 6 % |
+| Sunset, Bite | 9 | 1.7 (0.9) | 0.26 | 0.4 (0.2) | 12, 9 % |
+| Sunset, Curve | 6 | 0.1 (0) | 0 | 0.2 (0.1) | 3, 6 % |
+| Steamer, Bite | 17 | 1.1 (1.0) | 0.17 | 0.1 (0.1) | 4, 4 % |
+| Mavericks, Bite | 23 | 0.3 (0.1) | 0 | 0.35 (0.2) | 4, 5 % |
+| Mavericks, Curve | 19 | 0.1 (0) | 0 | 0.24 (0.2) | 4, 5 % |
 
-So the tearing is plain from 0.6 and does not wait for the end, and the chatter goes by whichever is nearer to its own. On the giants the warning is short, whatever one listens to. A fall by the lip, the legs of a landing or the end of the wave has nothing to do with it, and it says nothing. A wider count by the makers of the numbers, six laws and 227 falls, most of them on giants, saw less of the edge: over 0.6 for 0 to 0.1 s before the fall.
+So the tearing is plain from 0.6 and does not wait for the end, and the chatter goes by whichever is nearer to its own. On the giants the warning is short, whatever one listens to. A fall by the lip or the end of the wave has nothing to do with it, and it says nothing. A wider count by the maker of the two numbers, six laws and 227 falls, most of them on giants, saw less of the edge: over 0.6 for 0 to 0.1 s before the fall.
+- **No rattle for nothing.** Rough water shakes the balance number. Raw, in calm riding at Nazare with no thumb (eight seas, 60 s), it brought up the chatter 1.1 times a second, 50 times for less than a tenth of a second. So the ear is told it over 0.1 s: 0.15 times a second, once so short, 3.5 % of the time. With a slow thumb of 0.3 there, 0.5 times a second and 11 % of the time: there he really is near it. Jaws 0.05 and 0.4, Mavericks 0.07 and 0.3, Sunset 0.07 and 0.13, Steamer 0.01 and 0.04 times a second. The price: a tenth of a second of the warning.
 - **How loud**, one ride at each place, the number led slowly from 0 to 1.2, against everything else, dB, middle of the moments:
 
 | used | Sunset | Mavericks | Steamer | from 1500 to 3500 Hz |

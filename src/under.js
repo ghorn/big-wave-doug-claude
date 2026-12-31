@@ -9,7 +9,14 @@ const AIRY = [0.1, 0.5], NIGH = [1.5, 4]; // how full of air the water is, 0 to 
 export const lost = (wild, deep) => wild >= AIRY[1] && deep <= NIGH[0];
 const step3 = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 export const full = (wild, deep) => step3(...AIRY, wild) * (1 - step3(...NIGH, deep)); // FULL below, for the engine: between 0 and 1 the surface is laid thinly over what is behind it
-const SEA = `uniform sampler2D uFoam;
+// The beams of the sun. sun: its light as it falls, sky: that of the sky, seen: how much of the sun the clouds leave, 0 to 1, pass: how much foam overhead lets through, air: how full of bubbles the water is. A beam is only as strong as the sun's share of all light down there, and a low sun is mostly thrown back at the surface (Fresnel).
+// Murky water: one sees only the near ones, so they are wide and soft and few. RAY: strength, m, m, fineness in clear and murky water [chosen by eye]
+const mix = (a, b, k) => a + (b - a) * k, RAY = [2.7, 0.6, 9, 12, 3], lum = c => 0.3 * c[0] + 0.5 * c[1] + 0.2 * c[2];
+export function rays(L, w, deep, seen, pass, air) {
+  const c = Math.max(L.sun[1], 0), r = Math.sqrt(1 - (1 - c * c) / 1.7769), a = (c - 1.333 * r) / (c + 1.333 * r), b = (1.333 * c - r) / (1.333 * c + r), S = lum(L.sunCol) * c * (1 - (a * a + b * b) / 2) * seen, sky = lum(L.zen) * 0.45 + lum(L.hor) * 0.55, loss = w.absorb[1] * 0.8 + w.murk * 0.7;
+  return [RAY[0] * S / (S + sky || 1) * step3(0.05, 0.5, seen) * step3(0.25, 0.9, pass) * (1 - step3(0, 0.25, air)), Math.min(RAY[2], RAY[1] / loss, 0.8 + 1.2 * deep), mix(RAY[3], RAY[4], step3(0.03, 0.22, w.murk))];
+}
+const SEA = `uniform sampler2D uFoam,uDet;uniform vec3 uRay; // beams: strength, how far from the eye, how fine
 uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uDeep,uScat,uAbs;uniform float uExp,uAir;uniform vec4 uSea; // murk, depth of the eye, time, L | how full of air the water is, 0 to 1: bubbles too small and too many to be seen one by one throw all light about, so it is white and one sees a few metres
 const vec3 GREEN=vec3(.75,1.,1.2); // what floats in murky water takes blue first
 vec3 down(float D){return (mix(uHor,uZen,.45)*.8+uSunCol*.8*uSun.y)*exp(-(uAbs+uSea.x*GREEN)*1.2*6.*(1.-exp(-max(D,0.)/6.)));} // daylight left at a depth; it levels off, or nothing could be seen under a big wave
@@ -17,8 +24,12 @@ vec3 sunIn(){return vec3(uSun.xz*.75,sqrt(1.-.5625*(1.-uSun.y*uSun.y))).xzy;}
 vec3 loss(){return uAbs*.8+uSea.x*GREEN*.7+uAir*.18;} // per metre along a line of sight
 vec3 murk(vec3 d){vec3 S=sunIn();float up=d.y*min(uSea.y,1./loss().g);return (uScat*1.15+uDeep*1.5+uSea.x*vec3(.30,.24,.17)+uAir*vec3(.20,.25,.25))*down(uSea.y-up)*mix(.74+.26*d.y+.9*pow(max(dot(d,S),0.),5.)+.10*exp(-9.*d.y*d.y),.95+.22*d.y+.35*max(dot(d,S),0.),uAir);} // brightest toward the sun, darkest straight down, a faint band at the level of the eye where one looks furthest
 float grain(){return (fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5)/200.;} // hides the steps of eight bits in the dark // water without end in direction d
-float shafts(vec3 d){vec3 S=sunIn(),X=normalize(cross(S,vec3(0,0,1))),Y=cross(S,X);float an=atan(dot(d,Y),dot(d,X))*.15915494; // beams spread from the sun's place
- return 1.+2.2*(texture(uFoam,vec2(an*2.,uSea.z*.012)).b*texture(uFoam,vec2(an*3.+.4,-uSea.z*.017)).b-.25)*max(dot(d,S),0.)*smoothstep(.0,.09,1.-dot(d,S))*exp(-.12*uSea.y);} // not in the middle, where all beams would meet in a star
+// Beams of the sun, straight lines in the water that meet at its place. How strong is told by rays() above: none under a closed sky. What a beam is, a bright line of the net on the bottom is too: the same ripples, looked up where the beam comes through still water, so it stands where it is while the eye goes by, and moves as they do.
+// Of all the beams along a line of sight two are read, those that pass uRay.y and .42 times that from the eye: where both ripples gather light there is a wide soft beam, along their crossing lines a fine one, hardly any in murky water, which blurs it. No beams through gaps in the foam, and the waves bend none.
+vec2 foot(vec3 u,float r,vec3 S){vec3 P=uEye+u*r;return P.xz-S.xz/S.y*P.y;}
+vec3 shafts(vec3 d){if(uRay.x<.004)return vec3(1);vec3 S=sunIn();float m=dot(d,S);vec3 u=d-S*m;float a=max(length(u),.02),s=uRay.y/a,D=max(uSea.y-d.y*s,0.),t=uSea.z;u/=a;
+ float g=texture(uDet,foot(u,uRay.y,S)*.055+vec2(.0155,.0085)*t).b,h=texture(uDet,foot(u,uRay.y*.42,S).yx*.0685-vec2(.0115,.0185)*t).b,b=g*h-.25+.075*uRay.z*g*(exp(-uRay.z*abs(g-h))-2./(uRay.z+1.2));
+ return 1.+uRay.x*b*(.25+.75*max(m,0.))*exp(-loss().g*(s-uRay.y)-.05*D)*uSunCol/dot(uSunCol,vec3(.3,.5,.2));}
 vec3 through(vec3 c,vec3 d,float dist){return mix(murk(d)*shafts(d),c,exp(-loss()*dist));}
 // Close under the surface where he is thrown about the water is full of air: a cloud, told by the direction alone. The surface itself is lost in it: its folds were flat panes with ruled edges. FULL: how much of the view it takes, 0 deeper down and in clear water
 #define FULL (smoothstep(${f1(AIRY[0])},${f1(AIRY[1])},uAir)*(1.-smoothstep(${f1(NIGH[0])},${f1(NIGH[1])},uSea.y)))
@@ -31,7 +42,7 @@ void main(){vec4 a=uInv*vec4(vP,1,1);vec3 d=normalize(a.xyz/a.w);vec3 c=murk(d)*
 // Where a tube has closed its roof lies on its floor, in the middle of the water: no air is left, so there is nothing to see. Drawn, the two hid whoever is held down behind flat grey panes. They are the columns from the tip of the lip to where it struck the water in front, and that place is the same all along a wave: here for each break, counted over whole waves. Beyond it the same sheet is the top of the water, so where it has not been counted it is a little less. From 1.8 time units after landing less than a hand of air is left; until then what is in there is real.
 export const SHUT = { teahupoo: 147, pipeline: 144, mavericks: 147.5, nazare: 146, jaws: 147.5, waimea: 144, sunset: 144, wedge: 146 }, shutOf = key => SHUT[key] || 142;
 export const CEIL_FS = `#version 300 es
-precision highp float;precision highp int;in vec3 vPos;in vec3 vN;in vec3 vT;in vec4 vUV;in vec4 vS;in vec4 vK;in vec4 vF;in vec4 vQ;out vec4 o;uniform highp sampler2D uEnv;uniform sampler2D uDet;uniform float uShut;
+precision highp float;precision highp int;in vec3 vPos;in vec3 vN;in vec3 vT;in vec4 vUV;in vec4 vS;in vec4 vK;in vec4 vF;in vec4 vQ;out vec4 o;uniform highp sampler2D uEnv;uniform float uShut;
 ${SEA}${TONE}${HEX_GLSL}
 const vec4 HALF=${MEAN.half};
 vec3 env(vec3 d,float lod){return textureLod(uEnv,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),lod).rgb;}
@@ -56,7 +67,7 @@ in vec3 aG;uniform mat4 uVP;uniform vec2 uPatch;out vec3 vPos;out vec3 vN;out ve
 void main(){vec2 p=uPatch+aG.xy;float e=aG.z,l=log2(e);vec4 g=floorRead(p,l);vN=vec3(g.x-floorRead(p+vec2(e,0),l).x,e,g.x-floorRead(p+vec2(0,e),l).x);vG=g;vPos=vec3(p.x,g.x,p.y);gl_Position=uVP*vec4(vPos,1);}`;
 // Near by the bottom has a grain of its own, below what the map and its tile hold: knobs and holes in the rock, ripples in the sand. Light only: nothing can touch it. It is read from the foam tile, whose cells make good coral heads, and fades out before it is finer than a pixel.
 export const BED_FS = `#version 300 es
-precision highp float;precision highp int;in vec3 vPos;in vec3 vN;in vec4 vG;out vec4 o;uniform sampler2D uDet;
+precision highp float;precision highp int;in vec3 vPos;in vec3 vN;in vec4 vG;out vec4 o;
 ${FLOOR_GLSL}${SEA}${TONE}${HEX_GLSL}
 const vec4 HALF=${MEAN.half},FOAM=${MEAN.foam};
 float knobs(vec2 p,out float fine){vec4 a=hex(uFoam,p*.085,FOAM),b=hex(uFoam,p.yx*.31+.3,FOAM);fine=b.a;return a.a*.62+b.a*.30+a.r*.10;}

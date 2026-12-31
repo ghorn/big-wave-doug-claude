@@ -11,3 +11,9 @@ for (const key of ['teahupoo', 'mavericks', 'pipeline', 'nazare']) test(`everybo
     assert.ok(crowd.all.every(s => s.show > 0 && Number.isFinite(s.y)), 'each on the water'); all = Math.max(all, crowd.all.length); }
   console.log(`# ${key}: ${all} at once`); assert.ok(all > CROWD.high / 2, `${all} of them`);
 });
+test('arms up only for one who rides by: not while he paddles or is towed, once, for a moment, and not all of them', () => {
+  const crowd = new Crowd(), men = Array.from({ length: 200 }, (_, i) => ({ seed: (i * 0.6180339) % 1 })), K = (o = {}) => ({ p: [0, 0, 0], v: [9, 0, 0], ...o }), go = (keep, from = 0, d = 20) => men.map(s => { let n = 0; for (let t = from; t < from + 20; t += 1 / 30) n += crowd.glad(s, d, t, keep); return n / 30; });
+  assert.ok(go(K()).every(s => s === 0), 'he paddles'); assert.ok(go(K({ rides: true, v: [1, 0, 1] })).every(s => s === 0), 'hardly moves'); assert.ok(go(K({ rides: true }), 0, 60).every(s => s === 0), 'far off');
+  const up = go(K({ rides: true })), some = up.filter(s => s > 0); assert.ok(some.length > 60 && some.length < 120, `${some.length} of 200`); assert.ok(some.every(s => s > 1 && s < 1.5), `${Math.max(...some)} s`);
+  assert.ok(go(K({ rides: true }), 30).every(s => s === 0), 'not twice'); assert.equal(go(K({ rides: true }), 0).filter(s => s > 0).length, some.length, 'the replay shows the same');
+});

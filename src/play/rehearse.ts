@@ -6,6 +6,8 @@
 // What is rehearsed at a part, for the text over the bar
 export const partOf = (p: number) => p <= 0.35 ? 'the start' : p <= 0.42 ? 'getting up' : p <= 0.64 ? 'every view' : p <= 0.86 ? 'the fall' : p <= 0.9 ? 'under water' : p <= 0.93 ? 'the end' : 'the replay';
 const H = 1 / 60, TOW = 14, UP = 0.9, SINK = 6; // s of the clock of the ride: a step; the longest until he stands; how long he rides; the longest until it has been under water
+// s of the ride that a whole rehearsal takes at the most
+export const LONGEST = Math.ceil(TOW + UP + SINK + 1.2);
 // What the page hands over
 export interface Acts { game: { begun: boolean; state: string; start(): void }; plunge: { readonly under: boolean }; engine: { under: boolean }; views: string[]; spot(): void; step(dt: number, draw?: boolean | 0): void; view(name?: string): void; pause(on: boolean): void; bail(): void; card(): void; film(on: boolean): void; spray(): void; under(): unknown; end(): void; brief?: boolean }
 export function* rehearsal({ game, plunge, engine, views, spot, step, view, pause, bail, card, film, spray, under, end, brief = false }: Acts): Generator<number, void> {

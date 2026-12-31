@@ -1,13 +1,13 @@
 // Written by tools/controls-report.mjs read. When "How the controls work" was last read against the code, and what the code was then.
 export const READ = {
- "at": "release 48",
- "from": "30a84be84f45",
+ "at": "release 48.1",
+ "from": "ae2b831d0db6",
  "sums": {
   "src/input/touch.js": "713af3ccac66",
   "src/input/controls.js": "85b63e7b9b4e",
   "src/input/assist.js": "e3c9d118a262",
   "src/input/schemes.js": "4bd0a3eb3e2a",
-  "src/ride/rider.js": "bfa4e8314dca",
+  "src/ride/rider.js": "fc23e41ef658",
   "src/ride/laws.js": "ebdd96e66bda",
   "src/ride/reflex.js": "0b8075128ea0",
   "src/ride/eyes.js": "9d88ae13089e",

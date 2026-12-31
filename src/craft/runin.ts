@@ -9,7 +9,7 @@ const WAY = [0, 8, 0.4, 0], SPEED = 3; // m/s: what the slowest of them does bef
 // Where the waves are slow enough to take a boat along and leave room to run. At the Wedge nearly all are over within 8 s, at the giants the wave mostly goes by under her or breaks on her
 const BREAKS = ['steamer', 'rincon', 'sunset'], BOATS = ['sail', 'skiff', 'cat']; // not the foiling dinghy: she rises, sails off the wave and falls
 export const runsAt = (key: string, use: string) => BOATS.includes(key) && BREAKS.includes(use);
-export const TIP = 'A wave comes up behind you. Right thumb: keep her pointed at the beach.'; // without a hand on the tiller the wave turns her side on
+export const TIP = 'A wave comes up behind you. Right thumb: keep her pointed at the beach. The wind stays from the sea until you change it in Pause.'; // without a hand on the tiller the wave turns her side on
 export class RunIn {
   declare off: TakeOff;
   constructor(field: Sea) { this.off = new TakeOff(field, WAY); }

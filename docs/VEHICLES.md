@@ -306,6 +306,12 @@ A boat that is caught goes at the wave's own speed, 11 to 12 knots, for up to 25
 
 Without a hand on the tiller the dinghy got none of 8: the longest was 2.7 s. In bigger waves the dinghy is left behind more often (Steamer: size 0.7 4 of 6, 1.3 and more 2 of 6). Most dinghy rides end with her turned side on in the foam and rolled over. Going along the face instead of straight in was worse (0.5 rad 3 of 6, 0.9 rad none). Not offered at the Wedge (over within 8 s in 14 of 15 starts), nor at Pipeline, Teahupoo, Waimea, Mavericks, Jaws and Nazaré, where the wave mostly goes by under her or, at Waimea and Nazaré, some starts lie in water that rolls her at once; Jaws did well (4 of 5 for skiff and catamaran) but is not a place to send a dinghy.
 
+### Rolled over in shallow water
+
+Until now only the keel line met the bottom. A dinghy that rolled over in 2 m went fully upside down with her masthead 2.6 to 4 m inside the sand. Now she stands on it (`props()` in src/craft/sail.ts), as boats do: masts stuck in the mud and bent at the stays are common in sailors' reports. The mast is a beam: E I = 9800 N m2 for dinghy, foiler and skiff (I = 14 cm4 measured on a Laser 2 mast of 64 by 52 mm [M: M. Croker, Mast Bending Characteristics, 2012, laser2sailing.org.uk; E 70 GPa]), 42 000 for the catamaran's bigger section [A]. Sideways its top gives way as the free end of a beam, held at the deck or by the stays; along itself it carries as much as Euler's column; past 1050 N m (catamaran 4400 [A]) it kinks and holds no more than that [T: 240 MPa in the outermost fibre]. Sand holds the end with friction 0.5 [A]; that it digs in and sticks is not in it.
+
+Steamer Lane and Sunset, 13 knots from the sea, after "Run in on a wave": the dinghy now lies 120 to 140 degrees over on her mast in 2 m of water at Steamer Lane, for 0.5 to 2 s at a time while the foam carries her in; the masthead "goes in" 0.3 to 1.8 m, which is its bend. Forces: dinghy 150 to 900 N, skiff up to 1900, catamaran 1500 to 3500. The force at which the metal kinks was reached in 5 of the dinghy's 13 capsizes, 3 of the skiff's 6, 1 of the catamaran's 6: a real mast would be bent for good after those. Here it springs back, and the drawn mast stays straight.
+
 ### The catamaran over her bows
 
 20 knots, one minute, 24 starts, a simulated hand that trims for the angle of the wind on the sail. The crew goes aft by itself as the sails push, 1.4 m at most: the middle of the two is then 0.6 m from the stern.

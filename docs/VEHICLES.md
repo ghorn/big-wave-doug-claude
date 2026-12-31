@@ -285,7 +285,7 @@ At Sunset it is not enough: the white water sweeps him off at any speed. In smal
 
 ### Running in on a wave
 
-Wind from the sea, for this trial only (the break has it off the land). Steamer Lane, size 1: the waves are 1.5 to 2.4 m high at the peak and come in at 12 knots. Started 15 m outside of the line, 165 degrees off the wind, sheet out, 8 starts of a minute.
+With the wind from the sea: the sailing boats' Pause sheet has "Wind from: the land, the side, the sea" at a break (src/craft/blows.ts). Off the land is the usual, the choice is kept and holds from the next start on. It turns the wind only, not its strength. The sea follows it by the laws it has for every break (src/shore.ts): from the sea the crest loses less spray, the wave breaks sooner and less hollow, and there is more chop: at Steamer Lane with 13 knots, as from 17 instead of 7. "The side" is square along the beach, from the left as one looks in from the sea [chosen, no day of any break]. Measured with it from the sea: Steamer Lane, size 1: the waves are 1.5 to 2.4 m high at the peak and come in at 12 knots. Started 15 m outside of the line, 165 degrees off the wind, sheet out, 8 starts of a minute.
 
 | | 13 knots: longest on one face, m | thrown | 18 knots | thrown |
 |---|---|---|---|---|

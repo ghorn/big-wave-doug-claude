@@ -10,11 +10,11 @@ Written by tools/pages.mjs from src/news.js.
 - Nazaré, Mavericks and Jaws, on the rope: he picks waves and places where you can stand without help. At Nazaré he stays up longer more often, though about a third still fall in the drop
 - The live view shows what the controller goes for: a new light blue line in the plots and in the scene, between what you ask and what he does
 - On an iPad held upright the plots lie below him, no longer over him
-- On an upright screen the view goes beside the jet ski: no ski or driver over the surfer any more, and he is larger
+- On the rope the view goes beside the jet ski, on every screen: no ski or driver over the surfer any more, and he is larger
 - Changing hands on the wing, his arm goes under his chin instead of through his face
 - The speed report in Settings: a new table shows whether it slows down as the device gets warm, after four minutes at one place
 - Behind the boat at Helped: the place he makes for follows your thumb smoothly and is drawn on the water
-- Experimental: the sailing boats hold their course when you only pull the sheet, and every one has an arrow for the wind. A capsized catamaran can be righted by her crew. The kayaker braces when he tips. The e-foil lets its motor run down softly. Arrows for motor, jet and paddle
+- Experimental: the sailing boats hold their course when you only pull the sheet, and every one has an arrow for the wind; the foiling one still falls over a lot on the open sea. A capsized catamaran can be righted by her crew. The kayaker braces when he tips. The e-foil lets its motor run down softly. Arrows for motor, jet and paddle
 
 ## Release 44, 2026-12-31 06:15 UTC
 

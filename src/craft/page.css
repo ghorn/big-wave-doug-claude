@@ -14,4 +14,4 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1d26; col
 .btn.red { background: #c92b24; border-color: transparent; color: #fff; }
 .pad .name { z-index: 1; } /* over the light about the thumb */
 .help { position: absolute; left: 0; top: 0; pointer-events: none; font-size: 14px; font-weight: 600; color: #ffd27a; text-shadow: 0 0 3px #04141d, 0 1px 2px #04141d; white-space: nowrap; }
-@media (min-width: 700px) { #gauges { max-width: calc(50% - 176px - var(--l)); } } /* beside the hint, not under it */
+@media (min-width: 700px) { #gauges { max-width: calc(50% - 176px - var(--l)); white-space: pre-wrap; } } /* beside the hint, not under it */

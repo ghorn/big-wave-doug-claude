@@ -2,7 +2,7 @@
 //   give camera() the screen's width / height as a fourth value: upright, the lens is then as much wider as in src/app.js, or the breaking lip is off the screen
 //   while riding, each frame: replay.push(t, pose, { c, z });   afterwards, for t from replay.start to replay.end: pose = replay.frame(t), cam = replay.camera('channel', pose, waveOf(field, t, pose)) => { eye, target, fov }
 import { createCinema, CINEMA, placeOf } from './cinema.js';
-const RATE = 30, MODES = ['stand', 'prone', 'kneel', 'tow', 'swim', 'fallen'], HUGS = [null, 'turtle', 'duck', 'up'], clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, f) => a + (b - a) * f;
+const RATE = 30, MODES = ['stand', 'prone', 'kneel', 'tow', 'swim', 'fallen', 'sit'], HUGS = [null, 'turtle', 'duck', 'up'], clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, f) => a + (b - a) * f;
 // [path, how many numbers, q for a rotation]
 const CORE = [['board.p', 3], ['board.q', 4, 'q'], ['rider.com', 3], ['rider.lean', 1], ['rider.crouch', 1], ['rider.twist', 1], ['rider.feet.0', 3], ['rider.feet.1', 3], ['wing.p', 3], ['wing.q', 4, 'q'], ['wing.sheet', 1], ['rider.arms', 3] /* last: the places of the others are read by number */];
 export const REPLAY_CAMERAS = { director: 'Film', heli: 'Helicopter', channel: 'Boat', cliff: 'Cliff', water: 'In the water', barrel: 'Inside the barrel', nose: 'Nose of the board' }; // camera() also knows drone and close
@@ -21,7 +21,7 @@ export function createReplay(seconds = 12, { extra = [] } = {}) {
   // Where he was, averaged over some time either way, so that the view does not shake with him
   const calm = (t, wide) => { const s = [0, 0, 0]; let sum = 0; for (let k = -4; k <= 4; k++) { const u = clamp(t + k / 4 * wide, replay.start, replay.end), i = find(u), a = slot(i), b = slot(Math.min(i + 1, n - 1)), f = T[b] > T[a] ? clamp((u - T[a]) / (T[b] - T[a]), 0, 1) : 0, w = 5 - Math.abs(k); for (let j = 0; j < 3; j++) s[j] += w * mix(D[a * size + 7 + j], D[b * size + 7 + j], f); sum += w; } return s.map(v => v / sum); };
   // When he fell: from then on, to the end, he is in the water. NaN when he did not.
-  const fell = () => { let i = n; while (i > 0 && M[slot(i - 1)] >= MODES.indexOf('swim')) i--; return i < n ? T[slot(i)] : NaN; };
+  const fell = () => { let i = n; while (i > 0 && (M[slot(i - 1)] === MODES.indexOf('swim') || M[slot(i - 1)] === MODES.indexOf('fallen'))) i--; return i < n ? T[slot(i)] : NaN; };
   // As near as he and the breaking part both have room in the picture, and never wider than most, the lens without this: on a phone he would be a dot. What breaks moves by leaps, so it is the mean of 1.2 s either way.
   const both = (eye, c, most, far, L, aspect, wing, p) => { // p: he himself, who may be ahead of c, his smoothed place
     if (!(aspect > 0)) aspect = 1.25; const f = [0, 1, 2].map(i => (c[i] - eye[i]) / far), l = Math.hypot(f[0], f[2]) || 1, r = [-f[2] / l, 0, f[0] / l], u = [-r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1]], least = Math.min(most, Math.max(0.35 * L + 1.4, (wing ? 3 : 2) / aspect) / far), low = aspect < 1.25 ? 0.45 : 0.05; /* so far below the middle he may be: the bar lies there, on a phone on its side over a third of the height */ let sum = 0, lens = 0, ax = 0, ay = 0;

@@ -1,7 +1,7 @@
 // The land behind each break, out to where it leaves the horizon: real heights and real ground colours, baked by tools/coast.py. See docs/COAST.md.
 // One grid per break, laid out in rings round the break: columns are compass directions, rows are distances that grow outward, so detail falls off with distance.
 // This file turns it into a mesh, joins that to the drawn seafloor map (src/ground.js) and answers heights. src/coast.glsl.js draws it. Nothing here needs WebGL.
-import { gunzip } from './atlas.js'; import { pull } from './pull.js'; import { paintPlants } from './plants.js'; import { finish, pace, rests } from './steps.js';
+import { BREAKS } from './breaks.js'; import { gunzip } from './atlas.js'; import { pull } from './pull.js'; import { paintPlants } from './plants.js'; import { finish, pace, rests } from './steps.js';
 import type { SeaFloor } from './floor.js';
 import type { Edge } from './ground.js';
 import type { Stand } from './plants.js';
@@ -49,6 +49,7 @@ export async function decodeCoast(info: { levels: number; max: number; breaks: R
   return { ...q, key, max: info.max, height, R, colour, plants: b.slice(2 * half) };
 }
 let table: Promise<Parameters<typeof decodeCoast>[0]> | null; export async function loadCoast(key: string, base = new URL('../data/', import.meta.url), nap?: () => Promise<unknown>, { tick, signal }: Getting = {}) {
+  if (BREAKS[key]?.made) return null as unknown as CoastData; // made by a machine on flat ground: no survey, no hills
   const get = async (f: string, tick?: Tick) => new Response(await pull(new URL(f, base), { tick, signal }));
   const files = Promise.all([table ||= get('coast.json').then(r => r.json()).catch(e => { table = null; throw e; }), get(`coast-${key}.bin.gz`, tick).then(r => r.arrayBuffer())]); files.catch(() => {}); // a failure is met below
   const rest = rests(nap); while (paintPlants()) await rest(); // the tree pictures, while the files are on their way

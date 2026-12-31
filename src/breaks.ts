@@ -90,7 +90,7 @@ export const BREAKS: Record<string, Break> = {
   wedge: { // The Wedge: a peak where the swell meets its own echo from the jetty, short and close to the sand. The ground: docs/WEDGE.md. The lip is its own, solved over its own slope with the backwash in front: docs/WEDGE-WAVE.md. Lengths are chosen
     name: 'The Wedge', place: 'California \u00b7 left \u00b7 beside the jetty', early: true, sec: ['wedge-a', 'wedge-b'],
     dir: -1, angle: 36, back: 0.2, peakWidth: 8, reach: 110, channel: 18, wrap: 0.0006, seaward: 70, ledge: [0.38, -3.8, -0.3], wedge: 0.27, wedgeWidth: 25, jetty: [142, -0.458, 0.3], arm: { height: 0.12, from: 31, speed: 6.9, wide: 16, grow: 30, fade: [80, 135], sea: [-45, -10], sand: [45, 64], deep: 4 }, // ledge: the tall corner. It runs left 1.36 m for every metre the wave comes in, so it is where the wave breaks, and the crest left of it is 0.4 as high. wedge: right of the peak 0.73. arm: the side wave. All read off our runs: docs/WEDGE-WAVE.md
-    crowd: [1.1, 0.8, 0.5, 0, 0.6], billows: { size: 0.15, cell: 0.3, roll: 1 }, curtain: 0.8 /* thick with sand and air: without it the lip was clear glass with white ribbons */, scale: 10.3, period: 16, setSize: 4, setDepth: 0.28, jitter: 0.14, hollow: 0.5, wind: 4,
+    crowd: [1.1, 0.8, 0.5, 0, 0.6], billows: { size: 0.15, cell: 0.3, roll: 1 }, curtain: 0.8 /* thick with sand and air: without it the lip was clear glass with white ribbons */, scale: 10.3, period: 16, setSize: 4, setDepth: 0.28, jitter: 0.14, hollow: 0.5, wind: 4, leak: 0.02, // leak: judgement, as at Jaws and Waimea: sand and air have torn holes in its lip. As a whole curtain it blew as hard as Pipeline: docs/WEDGE-WAVE.md
     chop: { knots: [6, 18], light: [0, 0.18, 0.11, 0.07], windy: [0, 0.4, 0.26, 0.13], face: 0.6 }, foamLife: 9, lies: 1, bed: 4.5, swash: 1, beach: [64, 0, 0], fringe: [0.12, 1.2, 0.7],
     water: { deep: [0.010, 0.036, 0.040], scatter: [0.022, 0.100, 0.088], absorb: [0.48, 0.11, 0.13], murk: 0.16 },
     sky: { sunAz: 101, sunEl: 51, zenith: [0.055, 0.155, 0.38], horizon: [0.24, 0.36, 0.54], sun: [1.0, 0.95, 0.86], haze: 0.28, cloud: 0.25, land: 'pillar' }, // half past nine in the morning, solar time, in the middle of August: over the jetty
@@ -107,11 +107,19 @@ export const BREAKS: Record<string, Break> = {
   rincon: { // Rincon Point, the long right over cobble. What has a source and what is chosen: docs/RINCON.md
     name: 'Rincon', place: 'California · right · cobble point', sec: ['rincon-a', 'rincon-b'], early: true, level: 'Intermediate', // level: the word on its card, in place of the one that easy gives
     dir: 1, angle: 45, back: -0.28, peakWidth: 12, reach: 300, channel: 40, wrap: 0.0004, seaward: 90, most: 57, easy: true, spill: 0.6, // reef line and angle: the 3.3 m line of the USGS map, 45 degrees within some 15 m for the first 250 m from the creek, then 60 into the cove
-    crowd: [1.1, 1.2, 0.8, 0.5, 0.15, 0, 0.3], billows: { size: 0.17, cell: 0.32, life: 0.65, run: 0.5, keep: 1, burst: -0.5, foot: 0.03 }, scale: 6, period: 15, setSize: 5, setDepth: 0.22, jitter: 0.12, hollow: 0.3, wind: 4,
+    crowd: [1.1, 1.2, 0.8, 0.5, 0.15, 0, 0.3], billows: { size: 0.17, cell: 0.32, life: 0.65, run: 0.5, keep: 1, burst: -0.5, foot: 0.03 }, scale: 6, period: 15, setSize: 5, setDepth: 0.22, jitter: 0.12, hollow: 0.3, wind: 4, leak: 0.03, // leak: an estimate, as at Sunset. Its lip falls in pieces with gaps between them. With the usual value, that of a whole curtain, it blew three times a wave like Pipeline, up to 15 m/s: docs/RINCON.md
     surge: { hold: 8, speed: 4.6, last: 20, edge: 1e4 },
     chop: { knots: [4, 18], light: [0, 0.10, 0.06, 0.04], windy: [0.1, 0.26, 0.18, 0.10], face: 0.5 }, foamLife: 9, bed: 3, swash: 0.7, beach: [138, 0.45, 0.9], fringe: [0.12, 0.9, 0.7], pieces: 1,
     water: { deep: [0.0185, 0.0295, 0.0305], scatter: [0.031, 0.048, 0.0455], absorb: [0.44, 0.16, 0.20], murk: 0.22 }, // dark grey-green without a glow, as in photographs of Little Rincon, the next point down the coast: by eye
     sky: { sunAz: 123, sunEl: 30, zenith: [0.060, 0.155, 0.37], horizon: [0.27, 0.37, 0.50], sun: [1.0, 0.92, 0.78], haze: 0.24, cloud: 0.12, land: 'pillar' }, // ten in the morning, solar time, in late November
+  },
+  ditch: { // Doug's Ditch: a wave pulled along a straight canal by a machine. One section, one height, one speed, no end: every slice is the same but later. See docs/DITCH.md
+    name: "Doug's Ditch", place: 'Salt flats, nowhere near the sea', sec: ['pipeline-a', 'pipeline-b'], early: true, made: true, set: { sets: 0, rough: 0, lull: 0 }, // made: no survey of the ground, no hills; the bottom is level and as deep for its size at every size
+    dir: 1, angle: 45, back: 1, peakWidth: 1, reach: 9000, channel: 40, wrap: 0, seaward: 0,
+    crowd: 0 as unknown as number[], billows: { size: 0.1, cell: 0.3, roll: 0.8 }, scale: 4, period: 900, setSize: 3, setDepth: 0, jitter: 0, hollow: 0.5, wind: 0,
+    chop: { knots: [6, 20], light: [0, 0, 0, 0], windy: [0, 0, 0, 0], face: 0 }, foamLife: 9, bed: 4, swash: 0, fringe: [0.12, 0.9, 0.7], glass: 1,
+    water: { deep: [0.004, 0.050, 0.062], scatter: [0.014, 0.095, 0.105], absorb: [0.30, 0.040, 0.036], murk: 0 },
+    sky: { sunAz: 330, sunEl: 40, zenith: [0.030, 0.115, 0.38], horizon: [0.25, 0.36, 0.55], sun: [1.0, 0.94, 0.82], haze: 0.15, cloud: -0.4, land: '' }, // cloud below 0: no heaped ones at all, and fewer of the thin streaks
   },
 };
 // The breaks people may choose. early: offered as an early look, and marked so. hidden: not offered yet; a link with ?break=<key> opens it all the same.
@@ -125,7 +133,7 @@ export interface Shelf { mark: number; share: number; windy: number; height: num
 export interface Chop { knots: number[]; light: number[]; windy: number[]; face: number; calm?: number; fine?: number }
 export interface Side { height: number; from: number; speed: number; wide: number; grow: number; fade: number[]; sea: [number, number]; sand: [number, number]; deep: number }
 export interface Break {
-  name: string; place: string; sec: string[]; dir: number; angle: number; back: number; peakWidth: number; reach: number; channel: number; most?: number; easy?: boolean; spill?: number; hidden?: boolean; trail?: number; wrap: number; lead?: number[]; seaward: number;
+  name: string; place: string; sec: string[]; dir: number; angle: number; back: number; peakWidth: number; reach: number; channel: number; most?: number; easy?: boolean; spill?: number; hidden?: boolean; made?: boolean; set?: Record<string, number>; trail?: number; wrap: number; lead?: number[]; seaward: number;
   billows: Billows; scale: number; period: number; setSize: number; setDepth: number; jitter: number; hollow: number; wind: number; wedge?: number; wedgeWidth?: number; feathers?: boolean; jetty?: [number, number, number]; arm?: Side; surge?: Surge; ledge?: number[]; slab?: { foam: number; torn: number; streaks: number; dark: number };
   chop: Chop; shelf?: Shelf; boils?: number[][]; plume?: { size: number; dense?: number }; crowd?: number[]; gaps?: number; pieces?: number; crowdEnd?: number; crowdNear?: number[]; leak?: number; foamLife: number; lies?: number; bed: number; swash: number; beach?: number[]; onward?: number; fine?: number[]; early?: boolean; level?: string; fringe: number[]; glass?: number; curtain?: number; veil?: number; fall?: number; spikes?: number; burst?: number;
   water: Water; sky: Sky;

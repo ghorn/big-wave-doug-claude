@@ -7,6 +7,7 @@ import { KELP } from './kelp.js';
 export const G = 9.81, CH = 8, SHORE = 30; const THIN = 22, LEAST = 30; // metres
 // The last lips off the end of the reef fall late (passing() below), so they have run further in by then, 30 to 90 m past the reef line at Pipeline. They shrink EARLY metres sooner before a beach than other waves, or they would be thrown onto the sand. Chosen, by measuring where they land.
 export const EARLY = 30;
+const FAR_OFF = 400, CLEAR = 60; // m along the reef; m of water left before the beach, and two wave lengths
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f;
 export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -137,7 +138,7 @@ export class WaveField {
     const { def: b, s } = this, n = b.setSize, ph = ((i % n) + n) % n, envAt = p => Math.sin(Math.PI * (p + 0.7) / (n + 0.4)), env = envAt(ph), all = Array.from({ length: n }, (_, p) => envAt(p)), mean = all.reduce((a, c) => a + c, 0) / n;
     const k = fair ? this.kinds[0] : this.pick(i, (env - mean) / Math.max(...all.map(e => Math.abs(e - mean)), 1e-9)), r = p => 0.5 + Math.min(1, Math.abs(s.sets)) * (fair ? 0.5 * hash(i, s.seed + p) : hash(i, s.seed + p) - 0.5), L = Math.max(fair ? this.L * (0.65 + 0.2 * hash(i, s.seed + 40)) : 0, this.L * (k.size ? mix(k.size[0], k.size[1], r(27)) : 1) * (1 - s.sets * b.setDepth * (1 - env) + s.sets * b.jitter * 0.5 * (hash(i, s.seed) - 0.5)));
     const kind = this.shape(k, L / b.scale, r), m = Math.round(clamp(s.hollow + kind.hollow + 0.5 * s.sets * (hash(i, s.seed + 9) - 0.5), 0, 1) * 48) / 48; // steps, so the renderer can keep a blended copy per wave
-    const due = i * s.period + s.sets * b.jitter * s.period * (hash(i, s.seed + 3) - 0.5); const zp = kind.at + s.sets * b.peakWidth * 1.3 * (hash(i, s.seed + 5) - 0.5); if (b.beach) kind.reach = this.ashore({ ...kind, L, zp }); w = { i, ...kind, due, T: due + kind.dx / this.C, L, tu: Math.sqrt(L / G), zp, m, seed: 6.283 * hash(i, s.seed + 7), td: mix(this.tda, this.tdb, m), shelf: null, at: NOWHERE }; w.lump = lumpsOf(this.lineup, b, s.seed, w, i); w.fair = fair; w.shelf = shelfOf(this.R, b, s, w, z => { const o = this.clock(w, z, 0); return o.xr - o.lump; }); if (w.shelf) w.shelf.l0 += this.clock(w, w.shelf.z0, 0).lump; w.at = NOWHERE; // what it is does not tell where it was last asked for
+    const due = i * s.period + s.sets * b.jitter * s.period * (hash(i, s.seed + 3) - 0.5); const zp = kind.at + s.sets * b.peakWidth * 1.3 * (hash(i, s.seed + 5) - 0.5); if (b.beach) kind.reach = this.ashore({ ...kind, L, zp }); if (b.onward) this.pastReef(kind, L, zp); w = { i, ...kind, due, T: due + kind.dx / this.C, L, tu: Math.sqrt(L / G), zp, m, seed: 6.283 * hash(i, s.seed + 7), td: mix(this.tda, this.tdb, m), shelf: null, at: NOWHERE }; w.lump = lumpsOf(this.lineup, b, s.seed, w, i); w.fair = fair; w.shelf = shelfOf(this.R, b, s, w, z => { const o = this.clock(w, z, 0); return o.xr - o.lump; }); if (w.shelf) w.shelf.l0 += this.clock(w, w.shelf.z0, 0).lump; w.at = NOWHERE; // what it is does not tell where it was last asked for
     if (!fair) { if (this.drawn.size > 2048) this.drawn.clear(); this.drawn.set(i, w); } return w;
   }
   // Waves that can matter at time t, shoreward first.
@@ -158,6 +159,8 @@ export class WaveField {
   shoreX(z) { const [x, k, turn] = this.def.beach, u = z - SHORE; return x + k * z + turn * 0.5 * (u + Math.sqrt(u * u + SHORE * SHORE)); }
   // How far along the reef a wave of this shape still finds water to break in. Its reef line runs in toward the beach, so it ends where the lip would be thrown closer than THIN to the waterline: over about 1.5 m of water at Pipeline for a wave of usual size.
   ashore(w) { const p = this.def.peakWidth; let d = 0; for (; d < w.reach; d += 2) { const z = w.zp + w.dir * d; if (w.dx + reefAt(w, Math.hypot(d, p) - p) * w.tan - this.bend(z) + 0.63 * w.L > this.shoreX(z) - THIN) break; } return Math.min(w.reach, Math.max(LEAST, d)); }
+  // A break with onward, past the end of its reef: there is no edge of a reef there for the line to follow, only sand, and the wave breaks at the beach. A steep line drawn on would run up the beach, and the wave with it, unbroken (the small ones at Waimea Bay, 65 degrees, from 260 m along). So past the reef it runs flat enough to stay seaward of the beach as far as FAR_OFF from the peak. On the reef nothing changes.
+  pastReef(w, L, zp) { const d = FAR_OFF - w.reach, z = zp + w.dir * FAR_OFF, own = Math.min(w.after, 1), room = this.shoreX(z) - CLEAR - 2 * L - w.dx + this.bend(z) - reefAt(w, w.reach) * w.tan, least = Math.max(0.05, room / (d * w.tan)); if (own > least && w.fast >= w.reach) { w.fast = w.reach; w.after = least; } }
   // Where a crest that would be at x, if it had kept its speed, stands over the shallows, and the way back: settle() for a place alone. Two steps toward the answer leave less than 2 m.
   slowed(x, z) { const S = this.surge, u = this.beyond(x, z); return S.on && u > 0 ? x + (S.rate - 1) * (u - SETTLE * (1 - Math.exp(-u / SETTLE))) : x; }
   unslowed(x, z) { const S = this.surge, u = this.beyond(x, z); if (!S.on || u <= 0) return x; const f = v => (u - (1 - S.rate) * SETTLE * (1 - Math.exp(-v / SETTLE))) / S.rate; return x - u + f(f(u / S.rate)); }
@@ -388,13 +391,15 @@ export class WaveField {
   }
   // Every water surface at (x, z), top first. One layer on open water; three where the lip overhangs.
   layers(x, z, t) { const n = this.cross(x, z, t), out = []; for (let i = 0; i < n; i++) { const h = hits[i]; out.push({ y: h.y, nx: h.nx, ny: h.ny, nz: h.nz, u: h.u, v: h.v, w: h.w, turbulence: h.turbulence, col: h.col, l: h.l, tau: h.tau, td: h.td, wave: h.wave, up: h.up }); } return out; }
+  // The same list with the heights alone, for whoever only looks where water is: a camera asks this for hundreds of places in one picture.
+  sheets(x, z, t) { const n = this.cross(x, z, t, 2), out = []; for (let i = 0; i < n; i++) out.push({ y: hits[i].y }); return out; }
   // Open water, off the ends of the section. D: how far this water has been moved, f: how much the bumps follow that instead of x.
   flat(x, z, t, D, o = {}, f = 0) {
     const R = this.R, q = clear(bump), g = gain; let h = 0, b = 0; g.g = g.b = 0; if (R.on) { h = this.waves(x, x + D, z, t, f, q); gains(R, x, z, -1, -99, 1, 1, 1, 0, g); b = g.b; if (R.still) { h = g.g * h + boil(R, x, z, t, q); b *= q.calm; } else h *= g.g; }
     const sx = g.g * q.l + q.bl + b * q.rl, sz = g.g * q.z + q.bz + b * q.rz, n = Math.sqrt(1 + sx * sx + sz * sz); o.nx = -sx / n; o.ny = 1 / n; o.nz = -sz / n; o.dx = 0; o.dy = h; o.ry = b * q.rh; o.y = h + o.ry; o.du = o.u = g.g * q.u; o.dv = g.g * q.v + q.bv; o.ru = o.fu = o.fv = 0; o.rv = b * q.rv; o.v = o.dv + o.rv; o.dw = g.g * q.w; o.bw = q.bw; o.w = o.dw + o.bw;
     o.turbulence = 0; o.col = -1; o.l = 0; o.tau = -99; o.td = 1; o.wave = null; o.up = true; return o;
   }
-  bottom(x, z) { return this.floor ? this.floor.height(x, z) : -this.def.bed; } // height of the ground. Give the field a SeaFloor (src/floor.js) as .floor for the surveyed one
+  bottom(x, z) { return this.floor ? this.floor.height(x, z) : -this.def.bed * (this.def.made ? Math.min(this.s.size, 0.75 + 0.25 * this.s.size) : 1); /* made: twice the face, from 2 m on 3 m and half the face, or nobody would see the floor. The wave does not ask for it */ } // height of the ground. Give the field a SeaFloor (src/floor.js) as .floor for the surveyed one
   // Surface seen from height y: the sheet directly under a body, plus any roof above it.
   // Metres of foam drawn on the outside of a surface found by layers() or contact(). Nothing floats on it: the surface itself is the water. See src/slab.js.
   foamOver(s, z) { const w = this.wave(s.wave); return w.limit > 2 ? foamOn(this.def.slab, w.L, w.seed, s.td, s.tau, s.col, z) : 0; }

@@ -59,10 +59,10 @@ export class HullWater {
   light(e, P, vp, cam) { const gl = e.gl, L = e.lit, u = P.u; gl.useProgram(P.p); gl.uniform3fv(u.uSunCol, L.sunCol); gl.uniform3fv(u.uZen, L.air.zen); gl.uniform3fv(u.uHor, L.air.hor); gl.uniform1f(u.uExp, e.exposure); gl.uniform3fv(u.uSun, L.sun || e.L.sun); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); return u; }
   draw(e, t, cam, vp, F, P) {
     if (!this.gl) this.build(e); const b = F.boat(t); if (b.v < 1.5 || e.under || e.cuts?.has('splash')) return; this.work(F, P, b, t); const { c, s } = F.run, gl = e.gl, X = this.gl; if (!this.weave(b, c, s)) return;
-    const on = gl.isEnabled(gl.CULL_FACE); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    gl.disable(gl.CULL_FACE); /* never ask gl whether it was on: on a phone the page then waits for the graphics chip. Whoever culls turns it on himself, and off again */ gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     const u = this.light(e, X.S, vp, cam); gl.uniform1f(u.uShade, 0); gl.bindVertexArray(X.sheet); gl.bindBuffer(gl.ARRAY_BUFFER, X.sb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.net); gl.drawElements(gl.TRIANGLES, X.n, gl.UNSIGNED_SHORT, 0);
     const n = this.scatter(b, c, s, t); if (n) { const u = this.light(e, X.D, vp, cam); gl.uniform2f(u.uPx, e.canvas.height / e.canvas.width, 1 / Math.tan(cam.fov * Math.PI / 360)); gl.bindVertexArray(X.drops); gl.bindBuffer(gl.ARRAY_BUFFER, X.db); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.pts, 0, n * V); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
-    gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null); if (on) gl.enable(gl.CULL_FACE);
+    gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
   }
   dispose(gl) { const X = this.gl; if (X) { [X.sheet, X.drops].forEach(a => gl.deleteVertexArray(a)); [X.sb, X.ib, X.db].forEach(b => gl.deleteBuffer(b)); } this.gl = null; }
 }

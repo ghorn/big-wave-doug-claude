@@ -23,7 +23,7 @@ From the console: `play.game.bail()` while he rides, or `play.game.bail('dive')`
 | water has his middle or his head within 0.35 s (from below, from the wall or from the lip) | ball: no time to turn over for a dive | No time to dive, tucked up |
 | else | by where he faces and where he goes, next part | |
 
-Out of control (`LOST`), any one of: 0.9 rad (52°) away from balance, turning over at 4 rad/s, 0.35 s without the board under him, board nearly on its edge. A fall he did not ask for is always a rag doll, from his true pose, speed and spin. If he asks for it when he is already out of control, he gets his hands to his head and no neat move.
+Out of control (`LOST`), any one of: 0.9 rad (52°) away from balance, turning over at 4 rad/s, 0.35 s without the board under him, board nearly on its edge. A fall he did not ask for has no move, see "A fall nobody asked for". If he asks for it when he is already out of control, he gets his hands to his head and no neat move.
 
 ## Where he faces and where he goes
 
@@ -106,6 +106,14 @@ What came out (`TABLE=1 node tests/play/ways.test.mjs`): eight ways to face, eig
 
 372 of 384 land as meant. The stars on flat water count eight times, once for each way he can face.
 
+## A fall nobody asked for
+
+He starts from his true pose, speed and spin, and tries what he can (`wishes` and `FALLS` in `src/play/bail.js`). All at once, each as strong as its reason: at first his arms reach out, further on the side he tips to; the sooner the water has him (within some 0.3 s), the more he covers his head; fast over deep water he makes himself small, where it is shallow he lies flat and wide. The angles of his joints are the mean of these wishes, so there is no moment at which one shape follows another. He is late by about 0.15 s, less when he was leaning over for a while and felt it coming. He has half of his strength at most, and half of that when he turns over at 5 rad/s: thrown hard, he does next to nothing. It moves only his limbs; his way and his turning stay what they were. In the water it fades into being tossed about, as before.
+
+Feet that are wet on a low deck are no landing: his trunk, head or hands have to be in. Before, 170 of 193 falls counted as fallen in at once for that reason, and in half of them everything was over after 0.01 s.
+
+Measured on 38 different falls of a surfboard, standing: depth 4.0 m in the mean, 6.9 s until he is up, blows from the board 5.1 N s in the mean, 1 of them over 15, near the board 0.22 s, 4 go in head down and none of these to the ground. He starts from where his feet stood one step before (`measure`): the ride has let go of him by then and has both his feet at one point under him, to swim. (Until then every fall and every bail began with his feet together, up to 0.46 m beside the middle of the board.) At that moment he turned by 40 degrees in the median and 71 at most; now by 4, and 10 at most. In pictures, before and after: `docs/bail-falls.jpg` for falls over the nose, `docs/bail-start.jpg` for the button. He does not push the board away yet. All numbers in `FALLS` are our own judgement.
+
 ## Where it comes from
 
 Read in full:
@@ -131,6 +139,7 @@ Fifteen points, held by bones of fixed length, with joint limits; weights of the
 - **Leaving.** One push with the legs, at most 2.8 m/s, over 0.2 s. His feet can only press on the deck and hold by rubbing. Straight down the water holds the board; along the deck nearly nothing does, so a hard push that way only shoots the light board off. He therefore mostly jumps up from it, and gets 0.3 to 1.4 m/s in all (seen on three waves). It may pass his middle by up to 0.35 m, which is all the turning he can make. His way and his spin come with him.
 - **In the air** only weight and a little drag. Tucking up speeds up a spin, by itself.
 - **In the water** every limb and both halves of the trunk have drag by the side they show, a blow when they get wet (added mass), lift by their volume, and the water's own speed and push. Foam carries less. A tucked body shields itself.
+- **A limb that cuts through the surface** is as wet as the part of it that is under water, and the water has hold of it there, not at its middle. (Before, a shin counted by its middle: ankles 10 cm deep felt nothing at any speed.) It drags a hollow of air behind it, so nothing sucks at its back: its coefficient is 0.5 (1 + g d / V²), d the depth of its lower end, and never more than under water, where it is about 1.4 for a shin; slow, nothing changes. Source: B. Perry, *Experiments on struts piercing the water surface*, Caltech E-55.1 (1954), eq. 9 and fig. 14: 0.49 to 0.59 on round struts 6 and 13 mm thick, upright, ventilated all the way down, 3.7 to 6.1 m/s. For thicker limbs at higher speed it is carried over [A]. With one thickness of water over its upper end the limb is under water and stays as it was, smoothly between [A]. Head and trunk are no struts and stay as they were. Measured on 183 different falls at all 11 places, the same falls before and after: head down 10 and 9, none of them on the ground; 3.6 m deep both; 6.6 and 6.5 s until he is up; carried 31 m both; 1.8 turns in the water both; blows from the board 6.1 N s both.
 - **Muscles** pull him toward a shape and can neither move nor turn him as a whole. A rag doll has 7 % of them, a quarter once he comes to.
 - **Hands and feet in the water** steer a little (at most 80 N m) and pull (at most 260 N). This is what brings him up, with his lift.
 - **The bottom** stops him. **The board** gets the opposite of his push and of every bump, shared by their weights (`extBoard` of the ride; at its middle, so it is not turned by it). The leash pulls on his ankle, on a bodyboard on his hand.

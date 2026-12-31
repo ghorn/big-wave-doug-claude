@@ -42,6 +42,21 @@ export const EFOIL = {
   *screw() { return yield* even(yield* calm(yield* water({ secs: 7.3, rate: RATE, seed: 467, a: 0.0003, b: 0.0018, many: 1200, bed: 0.55, f: 1500, low: 300, deep: 0.2, plumes: 3, plume: [15, 40], damp: 0.4 }))); }
 };
 export function* foils() { const o = {}; for (const k in EFOIL) { o[k] = [yield* EFOIL[k]()]; yield; } return o; }
+// An old steam locomotive at full work: Doug's Ditch, where one pulls the wave. Only made there, by trains() below, for the speed it runs at: a beat of steam is as long at every speed, only the gaps get shorter.
+//   Known: two cylinders blow four times a turn of the driving wheels (trains.com). Shares, colour and levels are guessed: no measurement of one was found that could be read.
+export const TRAIN = { turn: 5.34, /* m to a turn of its wheels, 0.85 m from the axle: src/life/ditch-things.js */ step: 1.25 }, paceOf = speed => TRAIN.step ** Math.round(Math.log(clamp(speed || 9, 3, 30)) / Math.log(TRAIN.step)); // the speed it is made for: the next of a row, 25 % apart
+// The blast: the steam of one stroke let out up the chimney. It opens in some ms, pushes, and dies away; the four of a turn are never quite alike, and a wheel turn is told by that
+function* blast(speed, secs = 5.9, seed = 487) {
+  const many = 4 * Math.round(secs * speed / TRAIN.turn), n = Math.round(many * TRAIN.turn / 4 / speed * RATE), x = new Float32Array(n), r = dice(seed), four = [1, 0.8, 0.93, 0.74], late = [0, 0.03, -0.02, 0.035], gap = n / many, len = Math.round(0.26 * RATE), T = clamp(0.45 * gap / RATE, 0.03, 0.075); let a = 0, b = 0, c = 0;
+  for (let i = 0; i < many; i++) { const at = Math.round((i + late[i & 3] + 0.03 * (r() - 0.5)) * gap + n) % n, k = four[i & 3] * (0.88 + 0.24 * r()), f = 62 + 14 * r(), p = 6.28 * r();
+    for (let j = 0; j < len; j++) { const t = j / RATE, up = 1 - Math.exp(-t / 0.007), w = 2 * r() - 1; a += 0.16 * (w - a); b += 0.05 * (a - b); c += 0.012 * (w - c); x[(at + j) % n] += k * up * ((a - b) * 1.5 * Math.exp(-t / T) + 5 * (c) * Math.exp(-t / (1.3 * T)) + 0.16 * Math.sin(TAU * f * t + p) * Math.exp(-t / (1.2 * T)) + 0.05 * w * Math.exp(-t / (0.5 * T))); } yield; }
+  return yield* even(x);
+}
+// What it does all the time: heavy wheels on the rails, and steam that gets out where it should not
+function* roll(secs = 7.1, seed = 491) {
+  const n = Math.round(secs * RATE), more = 4000, x = new Float32Array(n), r = dice(seed); let a = 0, b = 0, c = 0; for (let i = -more; i < n + more; i++) { const w = 2 * r() - 1; a += 0.035 * (w - a); b += 0.006 * (a - b); c += 0.4 * (w - c); const v = (a - b) + 0.035 * (w - c), k = i < 0 ? 0 : i >= n ? Math.cos(Math.PI / 2 * (i - n) / more) : i < more ? Math.sin(Math.PI / 2 * i / more) : 1; if (k) x[i % n] += k * v; if (i % PIECE === PIECE - 1) yield; } return yield* even(yield* calm(x));
+}
+export function* trains(speed = 9) { const o = {}; o.blast = [yield* blast(paceOf(speed))]; yield; o.roll = [yield* roll()]; return o; }
 // Takes most of the slow swing out of a loop, a third of a second at a time, all the way round so that it still closes
 const PIECE = 40000; // so many samples, then a pause, for the frames in between
 function* calm(x) { const n = x.length, m = Math.round(3 * n / RATE), w = n / m, e = new Float64Array(m); for (let i = 0; i < n; i++) { e[Math.min(m - 1, i / w | 0)] += x[i] * x[i]; if (i % PIECE === PIECE - 1) yield; } for (let i = 0; i < m; i++) e[i] = (e[i] / w + 1e-9) ** -0.4; for (let i = 0; i < n; i++) { const u = i / w - 0.5 + m, k = u | 0, f = u - k; x[i] *= e[k % m] * (1 - f) + e[(k + 1) % m] * f; if (i % PIECE === PIECE - 1) yield; } return x; }
@@ -65,6 +80,12 @@ export class Boat {
     if (this.d === this.d && dt > 0) this.v = Math.abs(d - this.d) > 5 ? 0 /* put back to its place for the next ride: no movement */ : this.v + (clamp((d - this.d) / dt, -20, 20) - this.v) * (1 - Math.exp(-dt / 0.3)); this.d = d; const load = 1 + 0.012 * Math.sin(this.t * 1.3) + 0.012 * Math.sin(this.t * 3.7 + 1) + 0.008 * Math.sin(this.t * 7.9), near = 9 / (9 + d), air = Math.exp(-d / 110);
     o.rate = clamp(this.rpm * load / 15 / FIRES8 * (1 - this.v / 340), 0.2, 2.1); o.engine = 0.46 * near * (0.35 + 0.65 * work); o.jet = 0.45 * near * clamp(go / 5, 0, 1.5) ** 1.2 * heavy ** 0.7; o.engineHz = 220 + 900 * air * (0.4 + 0.6 * work); o.jetHz = 450 + 3800 * air * clamp(0.3 + go / 7, 0, 1); o.pan = 0.7 * clamp(side, -1, 1) * Math.min(1, d / 5); return o;
   }
+}
+// The locomotive from moment to moment: it always works, so only its speed and how far off it is count. d: to its chimney. It is as big as a house: it carries farther than a boat, and loses its hiss on the way
+export class Train {
+  constructor() { this.out = { engine: 0, jet: 0, rate: 1, engineHz: 900, jetHz: 600, pan: 0, of: 'train' }; }
+  // load: how many engines pull. A bigger wave needs a longer row of them, 17.4 m from one to the next. The first is heard to beat; those behind it, each with a beat of its own, run together into one roar
+  step(dt, { d = 45, side = 0, speed = 9, load: many = 1 }) { let rest = 0; for (let i = 1; i < Math.min(many, 40); i++) rest += (25 / (25 + Math.hypot(d, 17.4 * i))) ** 2; const o = this.out, near = 25 / (25 + d), air = Math.exp(-d / 160); o.rate = clamp(speed / paceOf(speed), 0.8, 1.25); o.engine = 0.75 * near; o.jet = Math.hypot(0.12 * near * clamp(speed / 12, 0.4, 1.5), 0.3 * Math.sqrt(rest)); o.engineHz = 350 + 2600 * air; o.jetHz = 300 + 3500 * air; o.pan = 0.7 * clamp(side, -1, 1) * Math.min(1, d / 5); return o; }
 }
 // The e-foil from moment to moment. rpm, watts: as its motor has them; wet: how much of the screw is in water, 0 to 1. Deep under him next to nothing; when the screw comes up it draws air, races and is heard, and the water at it hisses.
 export class Foil {

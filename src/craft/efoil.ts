@@ -11,7 +11,7 @@ import type { Parts, Gear } from '../ride/gear.js';
 type Set = typeof EFOILS.easy & { set: string };
 interface EOptions extends Omit<Options, 'kind' | 'gear'> { kind?: string; gear?: string | Partial<Set> }
 export interface EFoil extends Record<'trigger' | 'eased' | 'push1' | 'short2' | 'gives' | 'takes' | 'volume' | 'lever', number> { motor: Motor; lessons: boolean; screw: number[]; stances?: Float64Array[]; leant_?: number; wish?: number; gear: Gear & { motor: string }; info: Info & Partial<Record<'thrust' | 'watts' | 'rpm' | 'screw' | 'battery' | 'trigger', number>> }
-export interface EFoilCraft { make(): void; ride: EFoil; hands: Controls; help?: number; info: EFoil['info'] & CraftInfo; told: Record<string, unknown>; over: string }
+export interface EFoilCraft { make(): void; ride: EFoil; hands: Controls; help?: number; info: EFoil['info'] & CraftInfo; told: Record<string, unknown>; over: string; stood: number; full: boolean }
 export const EFOILS = {
   // docs/VEHICLES.md. The battery lies in the board; its mass is in the board's
   easy: { board: { length: 1.75, beam: 0.76, nose: 0.09, tail: 0.02, thick: 0.15, mass: 24, tailWide: 0.8, low: 0.4 }, foil: { area: 0.17, aspect: 6, stab: 0.034, arm: 0.65, mast: 0.75, chord: 0.12, thick: 0.018, drag: 0.0012, mass: 7 }, motor: 'efoil' },
@@ -51,10 +51,13 @@ export function* practise({ gear }: { gear: string }) { const r = new EFoil({ ge
 export { known };
 // ---- as a craft (run.js): the left thumb is the trigger, the right one the same as on the surf foil, with the same Controls between thumb and body
 export class EFoilCraft {
-  static PADS = [{ name: 'Power', left: '', right: '', up: 'More', down: '' }, { name: 'Balance', left: 'Left', right: 'Right', up: 'Nose down', down: 'Nose up' }];
+  static PADS = [{ name: 'Power', left: '', right: '', up: '', down: 'Off', bar: 'trigger' }, { name: 'Balance', left: 'Left', right: 'Right', up: 'Nose down', down: 'Nose up' }];
+  static CHOICE = { x: 'Balance', y: 'Power', names: [], whole: true }; // the hand remote is held in the left or in the right hand
   constructor({ ocean, air, gear = 'easy', stance = 1 }: Setting) { this.make = () => { this.ride = new EFoil({ kind: 'surffoil', gear, ocean, air, stance }); this.hands = new Controls({ scheme: 'one', assist: 'ride', real: true }); this.help = undefined; this.info = this.ride.info as EFoilCraft['info']; }; this.make(); this.told = { kind: 'surffoil', heading: 0, speed: 0, stance, tack: 1, wave: null }; }
   // A new ride each time: one that is used again keeps traces of the last outing, some micrometres, and a replay has to be the same to the last bit
-  begin(s: Start) { this.make(); this.ride.reset({ ...s, start: 'prone', speed: 0 }); this.over = ''; }
+  begin(s: Start) { this.make(); this.ride.reset({ ...s, start: 'prone', speed: 0 }); this.over = ''; this.stood = 0; this.full = false; }
+  // What he could have done, for the card after the fall: full power just after he stood up lifts the board before he stands firm, and he goes over the nose, off the tail or out of the water
+  get lesson() { return this.full && this.stood > 0 && this.stood < 6 && ['nose', 'launch', 'tail'].includes(this.over) ? 'Less power until he stands steady.' : ''; }
   // What he does by himself, for helpmarks.js: his weight forward against the push of the screw, and the trigger he does not press as far as the thumb asks
   helps() { const R = this.ride, m = clamp(R.push1 || 0, -0.4, 0.4); return this.over || R.mode !== 'stand' ? [] : [{ word: 'leans into the push', at: [0, 1.15, 0], v: [2.5 * m, 0, 0], how: Math.abs(m) / HAND.steps }, { word: 'eases the power', at: [-0.3, -0.35, 0], v: [-1.2 * R.eased, 0, 0], how: 2 * R.eased }]; }
   // Seen with "Controls at work": the screw's push and what the foil carries; 2 m of arrow are the weight of board and rider
@@ -62,7 +65,7 @@ export class EFoilCraft {
   get deed() { return this.ride.deed; } get at() { return this.ride.X; }
   step(t: number, dt: number, [left, right]: Thumb[], deed: Deed | null, help: number) {
     const R = this.ride, c = this.told; c.heading = R.headingNow(); c.speed = R.info.speed || 0; c.water = R.info.waterSpeed; c.mode = R.mode; c.carries = R.info.carries; if (help !== this.help) { this.help = help; this.hands.use({ assist: help >= 0.5 ? 'ride' : 'expert' }, true); }
-    const I = this.hands.step(dt, [right as End, left as End], c as unknown as About); I.sheet = clamp(left.y, 0, 1); I.deed = deed; R.step(t, dt, I); if (!this.over && R.shown() === 'fallen') this.over = R.info.reason || 'water';
+    const I = this.hands.step(dt, [right as End, left as End], c as unknown as About); I.sheet = clamp(left.y, 0, 1); I.deed = deed; const up = R.mode === 'stand'; R.step(t, dt, I); if (up) this.stood += dt; else if (R.mode === 'prone') this.stood = 0; if (up) this.full = I.sheet > 0.85; if (!this.over && R.shown() === 'fallen') this.over = R.info.reason || 'water';
   }
   pose(o: Partial<Pose>) { return this.ride.pose((o.board ? o : Object.assign(o, blank())) as Pose); }
 }

@@ -1,0 +1,4 @@
+// How the jet ski's pads begin: gas with the steering, the lean alone, so that leaning cannot move the gas.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { SkiCraft } from '../../src/craft/ski.js'; import { padsAs, thumbsAs } from '../../src/craft/run.js';
+test('gas and steering under the left thumb, lean under the right one, and the ski reads them so', () => { const { x, y, square } = SkiCraft.CHOICE.starts, [a, b] = padsAs(SkiCraft.PADS, x, y, SkiCraft.CHOICE); assert.ok(square); assert.deepEqual([a.name, a.up, a.down, a.left, b.name, b.up, b.left], ['Gas and steering', 'Gas', 'Reverse', 'Steer left', 'Lean', 'Lean forward', 'Lean left']);
+  const thumbs = lean => thumbsAs([{ x: 0.2, y: 0.6 }, lean], x, y); for (const lean of [{ x: 0, y: 0 }, { x: 1, y: -0.4 }, { x: -1, y: 1 }]) { const [l, r] = thumbs(lean); assert.deepEqual([l.x, r.y, r.x, l.y], [0.2, 0.6, lean.x, lean.y]); } });

@@ -28,7 +28,7 @@ ride.step(t, dt, input.intent);                          // later: input.use('ba
 - The scales are those of the real ride (`fit.js`). For the stand-in pass `real: false`.
 - After `swim` or `fallen` the thumbs take hold over a quarter second.
 - `intent.deed`: his next deed, for one step, else null: `letGo`, `stand`, `lie`, `flag`, `grab`, `climb` or `bail` (`DEEDS` in `src/input/deed.js`). The ride says what he can do now in `ride.deed` (null while he is in the middle of one) and in `ride.bails` whether there is anything to bail from: a body surfer has no board, so he has no button at all while he rides. The game hands it on with `input.can(can(ride, mode))`. The button names only what the ride offers.
-- One button does his deeds: the round one, `input.press(true / false)`, Space, Enter, a gamepad's first button. The rope has no button: a touch anywhere lets it go once that works, and a line says so. Stand up and Get on happen at the touch; Lie down, Flag wing and Grab wing when a tap is let go. For 0.6 s after he let go or stood up by himself a press was still meant for that and does nothing. Bail has a button of its own, `input.bail(true / false)`, or B: one tap, at once, always in the same place, in the corner below the other. A tap that comes while he is halfway to his feet is remembered for 0.5 s. (Until release 20 the one button was held for it; in the slow first second of a ride that did nothing, and nobody knew why.)
+- One button does his deeds: the round one, `input.press(true / false)`, Space, Enter, a gamepad's first button. The rope has no button: a touch anywhere lets it go once that works, and a line says so. Stand up and Get on happen at the touch; Lie down, Sit down, Flag wing and Grab wing when a tap is let go. Once the board is slow the button says Sit down instead of Lie down, and it is there for a moment after a ride that ended well. For 0.6 s after he let go or stood up by himself a press was still meant for that and does nothing. Bail has a button of its own, `input.bail(true / false)`, or B: one tap, at once, always in the same place, in the corner below the other. A tap that comes while he is halfway to his feet is remembered for 0.5 s. (Until release 20 the one button was held for it; in the slow first second of a ride that did nothing, and nobody knew why.)
 - `intent.action` is 1 while held, as before, for a ride that knows no deeds (then its mode names the deed and there is no bail) and for the deeds at the touch.
 - In the phases `swim` and `fallen` the body is limp and only the action counts. A scheme that does not fit the board gives way to the board's first one and comes back later.
 - With several steps in one frame, pass each step's own time as the third argument of `update`, in ms on the page's clock.
@@ -251,6 +251,20 @@ Release 11, behind the ski, 40 rides a row, seeds 1 and 2. All 240 with a wish w
 
 The search takes longer for the rarer side: at Mavericks 2.7 s for a left against 0.8 s, on a computer, while the last ride is still going on. Jaws is not measured: it is hidden, and its wave is a stand-in.
 
+### The lessons of a surfboard, by who does what they say
+
+At Expert, six laws, thumbs of 0.5, 0.8 and all of the way, 0.4, 0.7 and 1 s after the line; tries of 54 in which the lesson was done. "Frame" is branch w17-frame (ff38c24) with "Edge as the hill allows" on, "before" is dev without either. One start each, so it tells about that start.
+
+| Lesson | before | frame |
+|---|---|---|
+| Up and down the wave | 34 | 34 |
+| Down the face | 21 | 40 |
+| Into the tube | 4 | 20 |
+| Out over the back | 18, and 38 once it asked only whether he got out | 18, 42 |
+| The long wall (rests) | 22 | 20 |
+
+Out over the back told no to who stood behind the crest, because his thumb had asked for 0.30 and more than that was wanted. Now a little is enough; a still thumb gets nobody out. All the way does it under each law, nobody fell in the frame, so it is offered again. The long wall rests on: 0.8 and more takes him out over the back under five laws of six. Into the tube came to its place 2.3 m beside it once the frame was in dev, and there only 16 of 54 did it; its start was ridden in again 0.6 s later on the wave (the best of nine places tried): 31 of 54, and 50 of 54 with thumbs it was not chosen by (0.6, 0.7 and 0.9 of the way, 0.3, 0.55 and 0.85 s late). Half a thumb is too little there under every law, and a still one never does it.
+
 ### When a lesson waits
 
 On a wave no lesson comes while the lip is less than 6 m behind him or has passed him, nor while he does less than 85 % of his mean speed over the last seconds; one that is up goes, and comes again later. Under a near lip the way is said instead. The lines about speed itself (pumping, pulling the wing in) are not held back. A player who does nothing the lines say, 24 rides, release 11, seconds of a lesson with the lip near, per ride: Mavericks 1.3 before, 0 now; Pipeline 0.7 before, 0 now. Who follows the lines had almost none before either, and learns as many as before (about 2 in 4 rides).
@@ -386,6 +400,8 @@ So the prize is the tube, and it is paid for in metres. Distance alone hardly re
 
 ## Balance
 
+**The edge that is shown (27).** Edge got, its plot, the arrow P and the ring at the thumb show the push of the water over .02 s (at .01 the names in the scene changed sides too often). They used to show the value the laws feel, over .1 s, and stood 100 ms behind the water; nobody was told. The laws still feel it over .1 s (`P` in the frame; the shown one is `Q`, and nothing in the ride reads it). In the strongest chop, 20 knots at Steamer and Nazare, the line is rougher but still readable, so there is no second, calmer line. The plot Load is what a law reads and stays at .1 s, as its text says.
+
 One upside-down pendulum for each axis (`balance.js`), measured from the net force, not from the deck. The reflex sees his own lean 0.1 s late. Four dials share the work:
 
 | Preset | G reflexes | B bank hold | H height hold | S wing trim |
@@ -395,6 +411,8 @@ One upside-down pendulum for each axis (`balance.js`), measured from the net for
 | Raw, surfboard | 0.125 (0.6) | 0 | 0.2 | 0 |
 | Raw, on a foil | 0.35 (0.96) | 0.3 | 0.2 | 0 |
 | Expert | 0 (0.4) | 0 | 0 | 0 |
+
+**A surfboard on a wave has only Expert** (`oneLevel` in assist.js), and nothing to choose: so there is one way of riding to get right. Until he stands, or lets go of the rope, everybody has Learn's help there, and it is gone 0.55 s later (`SAME` in game.js), however early he let go. Foils, the wing, the boat's wake, the lagoon and who rides lying down keep the two levels, and what was chosen there is kept while he is on a wave. Rides told below with Helped on a surfboard are from before.
 
 **Raw and Expert on the foils of the real ride**, tried in the game with its gusts, 16 seas or waves each, seconds he stands (median). "Human" is `tests/play/hand.mjs`: late, unsteady, a third of its decisions wrong. "Steady" never decides wrongly and decides more often. Both are programs.
 
@@ -430,6 +448,7 @@ Set by the owner on 31 December 2026: "I hope you're not scripting certain situa
 1. **No script.** No clock that starts at an event, no latch, no special case for a place on the wave or for a break. A feature is one law that is always on. Its weight is a smooth function of something that is measured now and that a surfer could feel (grip of the rail, slide, load, speed), and where it is not needed that weight leaves the law as it was.
 2. **No jump.** A tiny change of the state gives a tiny change of the answer. Whoever judges a feature sweeps its state and shows it.
 3. **Seen in 3D.** Every feature that touches the thumb's wish or his balance is drawn in the scene while it acts, as strongly as it acts. Without its drawing it does not go in.
+4. **Exactly the active controller.** Plots and 3D show every quantity the active law computes with, in its own frame, and nothing else: "nothing more, nothing less" (owner, 31 December 2026). Comparisons with older or other laws belong in tests and docs.
 4. What is really different in the world (lying, on the rope, standing, in the air) may differ, but the law passes from one to the other smoothly.
 
 ## What the thumb asks for on a surfboard, and what comes of it
@@ -482,9 +501,38 @@ The lines of the last three tries lie on the wave, the older two fainter (`Earli
 
 What a thumb to the side means is his choice, in Settings and, in the middle of a ride, by the button beside the clock: Bite (where it begins), Force, Line, Press, Lean or Curve (`src/ride/laws.js`, the list `src/play/lawlist.js`; the log keeps the number of the law in `asks`). All of them end in an edge, how far the board is laid over against the water; docs/RIDE.md, "Laws" and "The edge a rail is given". Without a thumb no law asks for anything.
 
+The circle of a full thumb in Curve is fixed before the ride: 2.7 s times the speed of the wave, 15 m at the least and behind the boat (`circleOf`). That is 18 m at Steamer Lane, 25 at Sunset, 41 at Mavericks and 46 at Nazaré, and asks for some 30 degrees of edge at the speed he usually has there; Settings and the live view ("full thumb, circle") say how large it is. Until release 48 it was 15 m everywhere: 60 degrees at the giants, where only the first tenth of the pad was of use. During the ride it never changes: the same thumb is the same circle at every speed.
+
 At Expert a full thumb asks for 37 degrees of edge in Bite and Press, and Line goes no further (52 until release 43). In Bite and Press the edge grows evenly from the middle of the pad to the rim; Force, Lean and Curve, and all six with help, keep `.6 u + .4 u^3` (`even`, `shape`). With help the most is what water and feet hold at that moment.
 
-**"Edge as the hill allows"** (`waits`), off by default, is a choice beside the laws and goes with each of them: Settings, and the last line of the list in a ride. Down a steep face he lays the board over with the hill, not ahead of it. It is kept like the law, stands in the log (64 more in `asks`), and fades out as the help grows.
+**How much a full thumb asks for: do not search there again.** Tried on the hull of 48.2, a step less and a step more, five starts, 60 waves. There is no best value: less asked is longer up and duller, more asked the reverse, evenly. How much he wants is for his thumb to say. (docs/audit/17.md has the bounds and the breaks.)
+
+| Full thumb | today | less: seconds up, whole turn | more: seconds up, whole turn |
+|---|---|---|---|
+| `MOST`, edge in Bite and Press | 37 deg | 31: +.23 s, -1 deg | 43: -.15 s, +1 deg |
+| `PULL`, share of what the rail can give, Force | 1 | .8: +.23 s, -2 deg | 1.2: -.15 s, +1 deg |
+| `TILT`, lean out of the face, Lean | 43 deg | 37: +.15 s, -1 deg | 49: -.14 s, +1 deg |
+
+**"Edge as speed and hill allow"** (`waits`), on unless he switches it off, is a choice beside the laws and goes with each of them: Settings, and the last line of the list in a ride. Down a steep face he lays the board over with the hill, not ahead of it. It is kept like the law, stands in the log (64 more in `asks`), and fades out as the help grows.
+
+### Which frame for what
+
+One frame is made in one place, `src/ride/frame.js`: square to the water under him (n, followed over 1.5 m of his way), his nose laid in the face (t), and to his right in the face (b). What the water really gives the board, in g, is measured in it (P, over .1 s). No law reads the plumb line, and none assumes one g.
+
+| What | Counted in | Zero means | Why there |
+|---|---|---|---|
+| Edge he has; Bite, Force, Press | n and b: atan2(P.b, P.n) | the water pushes square to itself | the same on every slope, light and heavy |
+| Load | P.n | as good as weightless | the lip and the pit show in it at once |
+| Turn in the face; Curve | P.b, and the slope beside it: g along b | straight on in the face | what the rail turns and what the slope turns stay apart |
+| Line | the angle in the face from straight down it | straight down | there the slope turns him by g along b / speed, exactly. On the map steep water was 13 degrees off that at the median |
+| Lean | n, about his way against the wave laid in the face | square to the face | the wave stands still there. Slower than some 1.5 m/s against it, that way turns into his nose, evenly |
+| Share of a rail the hill allows | slope across the board, speed | level across | it is about the bottom of the board and the water |
+| Speed | through the water | | rails and fins know no other |
+| Help: how far the wave carries him | from straight in | | it is about the whole wave, not the water under him |
+| Where his body stands (`aims()`) | n turned about t by the edge he goes for | square to the water | only the edge is a wish and comes over in his time; the water turning under him turns the aim with it at once |
+| **Only here a plumb line:** the table of reflexes | that same direction, told as an angle from upright | upright | the table was found that way. It is a way to say a direction, nothing is reckoned in it |
+
+The live view draws in the same frame: the marks of the six laws stand on n, t and b, from the numbers of that step (`law.nx` to `law.tz`, `law.head`, `law.way`). When a law changes its frame, its picture changes in the same commit.
 
 ## Back a few seconds, and on from there
 

@@ -34,9 +34,12 @@ A bench gives the ride the value after the curve of the pad, 0.35 a + 0.65 a^3 f
 | Controls memory is lost | Pass `parts: [controls]` in the input |
 | `G.pose` shows the previous run after `put` | Read `G.b` |
 | Full Learn help until `release`, gone .55 s later, when he stands (`learnt()`) | Take no moments before |
+| Off the rope before `plan.release` he has full help until then, at Expert too: a bench that let go at once compared 700 rides with full help and called it Expert | Every bench first prints the help in force (`ride.wise`) for one ride at each half second, and does not run if that is not the setting it is meant to measure |
 | Saves point to live objects | Between processes keep the recipe (`src/play/scenes.js`) |
 
 Steer through `new Controls({ scheme: 'one', real: true, assist: 'ride' or 'expert' }).step(...)`. Path = direction of `ride.V`; nose = `headingNow()`; edge = the board's side axis (`ride.R[2], R[5], R[8]`) against the water's normal. Never a law's own `asked` or `got`.
+
+**The change of rail**, measured and never asserted: `node tools/rails.mjs [law,law]`. At Sunset, Expert, from the same moments low, in the middle and high on the face: .8 s of a thumb of .6 to one side, then the same to the other for 1.6 s. It tells the edge of the board and how far his way has turned .5, .75, 1 and 1.5 s after the change, and how many are still on their feet, without and with "Edge as the hill allows". It is what a rider means by "a top turn throws him".
 
 ## 3. THE ASSERTED LIST
 

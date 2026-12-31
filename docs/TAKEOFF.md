@@ -18,6 +18,8 @@ So at Mavericks, the Wedge and Nazaré the right place is the harder one. At Naz
 
 **The wave is chosen more strictly since then.** Before each ride the game tries the start with a simulated rider. Behind the ski at the peak that rider now has the help for the rope only as long as the player has it, so a start that only the help survived is no longer taken; if none on this wave is good, up to three more waves are tried (`MORE` in `src/play/spots.js`). Mavericks begins with the peak itself (0 m) instead of 10 m along. The player gets no help from this. Expert, seeds 23 and 24, which were not used to choose, 288 rides: he stood for more than 2 s at Nazaré in 195 (152 before), at Mavericks in 265 (244), at Jaws in 240 (219), at Waimea in 264 (247); on the wall at Nazaré in 83 (49), at Mavericks in 46 (47); in the tube at Mavericks in 29 (9). The other six behind the ski are as they were (seed 23 only). The lip at Nazaré still comes about 5 s after he lets go: nearer to it he falls more. Now and then he lets a wave pass that he took before.
 
+**At Nazaré he lets go lower on the face** (`LOW` in `src/play/spots.js`): 0.65 of the way down instead of 0.45. Expert, seeds 33 to 37, 600 rides: he stood for more than 2 s in 447 (421 before), a second on the wall in 196 (175). With the ski at 0.97 of the speed that keeps him level with the crest instead of 1.05 as well it was 469 and 188, but then the word that he may let go never came, as it waits until he outruns the crest; at 1.02 it was 457 and 192 and the word was missing on some waves. What was tried because it works at Sunset, already angled and faster, is worse here: of 160 rides he stood in 113 as it was, in 91 with the ski at 1.27 times the wave, 52 at 1.52, 95 at 1.27 and 34 degrees off straight in, 64 at 46 degrees. Boards, 192 rides each: semi-gun 130, 9 foot gun 138, gun 123, tow board 119, long tow board 108. Without a thumb he gets down nine times in ten: he falls when he turns hard at once. With the lip nearer behind him (3 s instead of 5) he also falls more from there: 112 to 115 of 192 instead of 143. At Jaws lower and slower gave fewer tubes (39 for 52 of 480) for a few falls less: left as it was.
+
 **Jaws lets go later since then** (`most` 1.8 instead of 3.3): the lip comes 3 to 4.4 s after it, before 4.7 to 7.1, so the wave stands up behind him. Two seeds, 144 rides each: he stood in 93 and 87 (121 and 116 before), was on the wall in 43 and 33 (4 and 5), in the tube in 12 and 18 (0 and 3). With a still thumb he had fallen within 3 s in 3 of 60 before; measured on both sides of the new value, 7 (at 2.0) and 11 (at 1.6). At Nazaré the same was tried and not kept: later he is on the wall less often (14 for 20) and falls more (62 for 71 stood).
 
 ## The table
@@ -33,7 +35,7 @@ Ours: size 1, the start the page offers first, 4 waves, the suggested board, no 
 | Waimea | Paddle, at every size surfed. Ski not allowed along that shore | At the peak on the ledge; on the shoulder nobody gets in | Very steep, air-drops | 10'6" to 11'0" before towing; about 9'6" up | Tow. Peak 18 m (12 to 21) of a wall of 71, lip 2.9 s. Face 10.2 m (33 ft), 9.2 where he is | Right place, wrong start: not paddled yet |
 | Sunset | Paddle. No report of towing on Sunset proper | At the outside peak or a little to its shoulder; experts deeper | Early roll-in, or later and steeper; drop, bottom turn, long wall, inside bowl | 7'4" to 8'6" | Tow. Peak 23 m (22 to 24) of a wall of 286, lip 2.8 s. Face 4.8 m (16 ft), 3.9 where he is | Right place; paddling at the peak still to come |
 | Steamer Lane | Paddle. A ski is probably not allowed | Middle Peak: at the peak of an A-frame | "Heavy elevator drop", then a soft shoulder | longboard, shortboard; guns when big | Paddle. Peak 5 m (2 to 13) of a wall of 252, lip 1.6 s. Face 2.0 m (7 ft), 1.9 where he is | Right place, right start |
-| Rincon | Paddle | Three places: Indicator at the top, Rivermouth, top of the Cove | Can be soft at the top on small days | longboard to shortboard; 7'8" on the biggest day | Tow. Peak 23 m of a wall of 316, lip 3.4 s. Face 2.9 m (10 ft), 2.6 where he is | Right place (Rivermouth); paddling there still to come |
+| Rincon | Paddle | Three places: Indicator at the top, Rivermouth, top of the Cove | Can be soft at the top on small days | longboard to shortboard; 7'8" on the biggest day | Tow. Peak 23 m of a wall of 316, lip 3.4 s. Face 2.9 m (10 ft), 2.6 where he is | Right place (Rivermouth); paddling from the top of the Cove, as a choice that says so (`ROWED`, `FROM`) |
 | Jaws | Both. Wind, more than size, makes it a tow day | North Peak, for the run into the West Bowl; or late at the West Bowl | Early, aimed at the West Bowl. Late drops happen a lot | guns 9'8" to 10'6" | Tow. Peak 23 m (18 to 27) of a wall of 124, lip 4.0 s. Face 14.0 m (46 ft), 11.7 where he is | Right start, at the peak of our wave; which of the two peaks that is was not checked |
 | Nazaré | Both. The rope on big days; paddling is known up to about 40 ft. No number for the change | No fixed place: three peaks that move | Towed: early, a very long drop | none found | Tow. Peak 18 m (10 to 24) of a wall of 232, lip 5.9 s. Face 15.0 m (49 ft), 14.9 where he is | Right start, at the first peak; the hardest place of the ten |
 
@@ -69,7 +71,7 @@ Of release 41, before the starts went to the peak:
 
 Boards: behind the rope he stands on a semi-gun of 7'6" at all the big breaks, where the guns are 9'4" and longer (tow boards are short, so that is no fault there). Pushed: funboard 7'6" at Mavericks, semi-gun 7'6" at Waimea, step-up 6'8" at Pipeline and the Wedge.
 
-Behind the rope he is a third to half way up the face, on 10 to 18 degrees of slope; pushed, a quarter of the way up. Only Steamer Lane has a list in `paddles.js` that is used (`ROWED`) and stands him up high, .64.
+Behind the rope he is a third to half way up the face, on 10 to 18 degrees of slope; pushed, a quarter of the way up. The places in `ROWED` (`src/play/paddles.js`) have a list that starts at the peak and stands him up high: Steamer Lane .64, Rincon .68 (medians).
 
 ## Can he start at the peak?
 
@@ -104,7 +106,9 @@ With his arms alone, at 5 m from the peak, a quick look at size 1, ten to 32 way
 | Steamer, paddled, sizes .9 to 1.1 | New ways in, chosen for standing up soon and high and for a hand held at .6 at most (head of `paddles.js`) | ce5a7a0, release 41 | **From 40 to 130 m** past the usual start (medians of the list). At .7 and 1.2 the old list still holds: 59 and 48 m from the peak instead of 131 |
 | Steamer, paddled, every size, both boards | New list, `ROWED` | release 43 | **At the peak**: 5 to 10 m from it (medians of 8 waves at each of five sizes, longboard), standing at .50 to .71 of the height, 1.6 to 2.1 s before the lip. All 288 were ridden by two simulated steering hands at Expert |
 | The same, chosen anew so that it holds for a beginner too | The list of 43 was judged at Expert only: at Learn the wave left him after 3 to 4 s on four waves of nine | after 43 | 20 to 26 m from the peak (medians at .7, 1 and 1.45, longboard), about where the rope lets go, standing at .59 to .70 of the height. At Learn 6 s or more on all 286, no thumb or .3 held. Against the rope, seven waves at size 1, Learn: .3 held, 8.5 s against 6.2; no thumb at all, 7.8 s against 16.2 (medians) |
-| Rincon, paddled | Kept only if he stays up 8 s with the thumb held a quarter, half and three quarters along | 3cdec8e, release 35: the ways at 90 to 180 m and the list | 90 to 180 m past the usual start: 241 m from the peak, towed 107 |
+| Rincon, paddled from the peak, every size, both boards | New list, `ROWED`; on the board physics of release 46 | release 46 | **At the peak**: 0 to 34 m from it, median 17, standing at .55 to .83 of the height, median .68, .8 to 2.4 s before the lip. At Expert three simulated hands come round to 35, 40 and 50 degrees on all 305, after 2.6 s in the median, and still stand 1.5 s later; they ride about 6 s. **At Learn it is short:** 4 to 5.5 s in the median, some waves under 3. So the page begins on the rope there |
+| Rincon, paddled from the top of the Cove | New list; the one from the peak is gone: he rode 5 s (docs/RINCON.md) | after 47 | 225 to 257 m from the peak, named under Paddle in; the page begins on the rope, at the Rivermouth |
+| Rincon, paddled, the older list | Kept only if he stays up 8 s with the thumb held a quarter, half and three quarters along | 3cdec8e, release 35: the ways at 90 to 180 m and the list | 90 to 180 m past the usual start: 241 m from the peak, towed 107 |
 | Sunset, paddled | The same test; later one way for each wave | d2cff93, release 36; 64a1548 | 122 m from the peak, towed 38 |
 | Sunset, all | `AHEAD`: more of the wall before him. `NEAR`, on the rope: the same and nearer to the lip, from rides with the thumb held at .35, .6 and 1 | 3cdec8e, 9af4796 | *Toward* the peak |
 | Teahupo'o, Mavericks, Nazaré | `LONGER`: a start counts only if he stands 4.2 s without a thumb, before 2.2 | 005ffcd, d7f8249 | Hardly: with 2.2 s it is 56, 108 and 76 m instead of 62, 103 and 72 |
@@ -212,3 +216,31 @@ Quotes came through an automated page reader and were not checked by eye. **P**:
 **Choice, no source:** every number in metres from the peak and in seconds before the lip. Nobody gives any. Also every size at which the rope takes over, and what a "foot" is: most pages do not say whether it is the face or the smaller Hawaiian measure. "0 to 20 m" above is our reading of "at the peak".
 
 **Not looked at:** the ride after the start with somebody who steers; whether the peak of our waves lies where the real one lies on the reef; the other side at Pipeline, Mavericks, Jaws and Nazaré; foils and wings; the riders with boards of their own.
+
+## Angled take-offs, measured
+
+Release 47, before the frame (docs/FRAME.md). Size 1, Expert under Bite, simulated hands aiming at 45 degrees with at most .6 of the thumb. 8 waves at each place, 6 starts a wave for each angle, 0 to 20 m from the peak. The angle is the board's at the first stroke. Medians.
+
+| | 0° | 11° | 20° | 29° | 35° |
+|---|---|---|---|---|---|
+| Rincon, longboard: taken by the wave, of 48 | 48 | 48 | 47 | 31 | 18 |
+| lip after he stands, s | 1.4 | 1.5 | 1.6 | 1.7 | 1.8 |
+| ride, s | 1.7 | 4.8 | 2.3 | 1.3 | 1.3 |
+| Sunset, nine-foot gun: taken, of 48 | 47 | 47 | 44 | 39 | 32 |
+| lip after he stands, s | 1.9 | 2.1 | 2.3 | 2.4 | 2.5 |
+| ride, s | 2.0 | 2.3 | 2.6 | 2.3 | 1.5 |
+
+(35°: the thumb from standing only.) About 11° helps at Rincon, up to 20° a little at Sunset, more helps nowhere. It gives no full ride from the peak of Rincon: the best start of each wave, by the worst of three hands, lasts 5.1 to 6.4 s. The top of the Cove does (docs/RINCON.md).
+
+Coaches do not agree (advice, not measurements). Rapture Surfcamps, angling-take-off: 10 to 15 degrees while paddling, 20 to 30 or more on fast hollow waves; too much puts you on the flat shoulder. Ombe, how-to-angle-the-take-off: nose to the beach while paddling, the angle only in the glide.
+
+## Waimea and Pipeline by his arms: not yet
+
+Size 1, at the peak and 8 m along. Not one ride. Release 47, 6 waves each, 48 starts a wave, five hands: 2.2 s at the longest at Waimea (nine-foot gun), 4.4 s at Pipeline (semigun). Release 48.1, 4 waves each, 5 starts a wave: 2.1 and 4.5 s; with the hull that gives back what a small bump gave it: 2.2 and 5.3 s. The ten-foot gun at Waimea: 2.0 s. Angles, leaning back, more or less thumb: no better. At Waimea all five hands fall at about the same moment, the one with no thumb too.
+
+Why, as far as measured:
+- Waimea's wave runs at 14.4 m/s and he stands up with 12.0 (median of 35 starts). So it goes on lifting him; he hangs at .8 to .95 of the height until the lip is there, 1.0 to 1.3 s after he stands.
+- It is not steering, and not the nose held too high: along his nose he loses speed at Waimea in the first second whether the board lies flat to the water (-2.5 m/s², median) or more than 12 degrees above it (-.9). In Doug's Ditch, 3 and 4 m, weight a foot-length further forward gave .13 m/s at most in the first second, mostly under .1.
+- What takes his speed there is not known.
+
+Waimea is paddled in the world, so something is missing here. Until it is found both begin on the rope.

@@ -4,7 +4,7 @@ export const glass = { surface: (x, y, z, t, h, o) => Object.assign(o, { x, y: 0
 export const steady = knots => (x, y, z, t, o) => { o[0] = 0; o[1] = 0; o[2] = knots * KN * Math.log(Math.max(y, 0.05) / 2e-4) / Math.log(10 / 2e-4); };
 // The pilot: what his thumbs do. Works the sheet by the angle of the sail, lets it out when she leans too far, and steers under her as she tips (steers: how much of that, 0 none). course: radians from straight into the wind, side -1 or 1; into: the heading straight into the wind
 export function pilot(c, steers = 1, slow = {}) { slow.lh ??= 0; return (into, course, side) => { const H = c.hull, g = Math.sign(c.boom), lee = g * c.info.heel, under = steers * clamp(lee + 0.15 * g * H.W[0], -0.35, 0.35) * Math.min(1, c.info.knots / 8), e = turn(into + side * (course + under) - Math.atan2(H.R[6], H.R[0])), a = Math.abs(c.info.trim); slow.lh += (lee - slow.lh) / 25; const want = Math.max(0.02, 0.34 - 1.6 * Math.max(0, slow.lh - 0.12 + 0.18 * (c.flies || 0)) - 0.25 * Math.max(0, g * H.W[0]));
-  return [{ x: 0, y: course < 2.6 ? (Math.abs(want - a) > 0.01 ? clamp((want - a) * 4, -0.9, 0.8) : 0) : c.sheet < 1.35 ? -0.5 : 0 }, { x: clamp(2 * e + 0.8 * H.W[1], -1, 1), y: 0 }]; }; }
+  return [{ x: 0, y: course < 2.6 ? (Math.abs(want - a) > 0.01 ? clamp((a - want) * 4, -0.8, 0.9) : 0) : c.sheet < 1.35 ? 0.5 : 0 }, { x: clamp(2 * e + 0.8 * H.W[1], -1, 1), y: 0 }]; }; }
 // twa: degrees off the wind
 export function boat(Craft, knots, twa = 90, side = -1, { ocean = glass, steers = 1 } = {}) {
   const c = new Craft({ ocean, air: steady(knots) }), how = pilot(c, steers); c.begin({ x: 0, y: 0, z: 0, heading: UPWIND + side * twa * Math.PI / 180, t: 0 }); let t = 0;

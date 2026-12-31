@@ -91,11 +91,27 @@ Nothing was downloaded. He is sculpted in code on the bones he always had, and h
 
 | | Near | Ride | Far |
 |---|---|---|---|
-| Triangles, the whole man | 32 444 | 8 172 | 2 271 |
+| Triangles, the whole man | 32 444 | 8 172 | 2 199 |
 | Budget above | 30 000 | 8 000 | 2 000 |
 
 Download: 969 kB, of it the mesh 452 kB and the maps 516 kB. The budget above was 900 kB.
 
-Speed: measured only with a graphics chip imitated by the processor, where he costs about 1.4 times today's Doug at ride distance (9.3 m, where the near level is drawn: the next one begins at 13 m) and 1.2 times close up. That says little about a phone, which has to be measured: `figure-speed.html`, one tap, both in turn.
+Speed: measured only with a graphics chip imitated by the processor, where he costs about 1.4 times today's Doug at ride distance (9.3 m, where the near level is just still drawn: with the wide view of a ride the middle one begins at 9.3 m for Doug, 9.0 m for Ella, so a ride can show either) and 1.2 times close up. That says little about a phone, which has to be measured: `figure-speed.html`, one tap, both in turn.
 
-Open: over the budget by 8 % near, 2 % in the middle level, 14 % far and 8 % in the download; not tried on a phone or in Safari; the shapes of ukulele, strap, watch and collar are still the old ones, only the wood is new.
+Open: over the budget by 8 % near, 2 % in the middle level, 10 % far and 8 % in the download; not tried on a phone or in Safari; the shapes of ukulele, strap, watch and collar are still the old ones, only the wood is new.
+
+## Ella on trial, `?ella=new`
+
+Her face, hands, feet and the shape of her body are those of today: they wait for a real base, so that nothing is sculpted twice. New is what stays whatever the base is:
+
+- Hair on cards (`tools/models/cards.mjs`, `tools/models/ella.mjs`; light and colour in `src/play/locks.ts`): 136 long ones for the ponytail in layers round a thin core, 62 whole strips in two layers from the hairline to the band, laid on each other like tiles, closed but for the hairline and the ends of the tail, short ones at the edge, loose ones at the temples. The ponytail swings by the rule it had (`swing()` in `body.ts`).
+- The suit (`NEOPRENE` in `locks.ts`): flat seams with a zigzag thread, matt cloth, and creases that come with the bend of elbows, knees, waist and hips and end somewhere instead of running round. No map: nothing to fetch.
+- The slope from neck to shoulder is filled and the shoulder caps are smaller (`move()` in `ella.mjs`).
+
+| | Near | Middle, in most rides | Far |
+|---|---|---|---|
+| Triangles | 28 247 | 5 148 | 1 879 |
+
+Download 286 kB in place of 237. With a graphics chip imitated by the processor: 1.11 times today's Ella in a ride (middle level), 1.16 close up; `figure-speed.html?rider=ella` measures it on a phone.
+
+What the others need to use it [E]: **Thomas**: the suit as it is, his flag panels keep their colours; short hair on cards as Doug's `hairs()`. **Fabriel**: the suit; his low tail with the cards of the ponytail and his own middle line. **Savannah**: cards combed to her knot; the top is thin cloth, so creases at half the height. **Ryan**: cards that curl, which `cards.mjs` does not do yet; creases for his rash guard at half the height. **Brent**: cards for hair and beard, with a way of combing of their own; his shorts could take the folds of Doug's.

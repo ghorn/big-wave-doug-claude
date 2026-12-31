@@ -55,7 +55,7 @@ const deg = (v: number) => `${Math.round(v * D)}°`, ACT: Record<string, [see: s
   low: ['Press: an orange bar across the post', `His middle counts as at least ${Math.round(100 * PRESS.low)} cm high, however low he crouches.`],
   feels: ['Grey dashes from his feet, “water now”', 'How the water under him lies at this moment. He feels it over 1.5 m of his way, and every law reckons from what he feels.'],
   ahead: ['A green arc at his chest', `He leans for the slope that comes ${LEAD[0]} s ahead, by ${deg(LEAD[1])} at most.`],
-  late: ['A light blue mark, “goes for”', 'It is always there. He does not jump to your wish: from asked to this mark is the controller, from it to got is his body. In it are the time he takes to go into a lean, the change from one law to another, and the look ahead at the slope.'],
+  late: ['A light blue mark, “goes for”', 'It is always there. He does not jump to your wish: from asked to this mark is the controller, from it to got is his body. It follows by two poles of .2 s each, 63% after .43 s; the slope and the look ahead are not in it. The light blue between asked and it is what is still to come.'],
   past: ['An orange pole he does not pass', `He leans at most ${deg(PAST)} further than the edge that is allowed.`],
   aside: ['Green lines on the deck', 'He has stepped toward a rail, to press further out.'],
   hips: ['A green arrow at his hips', 'He throws them against his fall, and gives that back after it.'],

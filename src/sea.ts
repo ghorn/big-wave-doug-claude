@@ -102,6 +102,7 @@ export class OpenSea {
   bottom() { return -this.def.bed; }
   // ---- the same questions as WaveField answers, with the same answers' shape ----
   layers(x: number, z: number, t: number): Sheet[] { const o = this.at(x, z, t); return [{ y: o.y, nx: o.nx, ny: o.ny, nz: o.nz, u: o.u, v: o.v, w: o.w, turbulence: 0, col: -1, tau: -99, td: 1, wave: null, up: true }]; }
+  sheets(x: number, z: number, t: number) { return [{ y: this.at(x, z, t).y }]; } // its height alone, as in field.ts
   contact(x: number, y: number, z: number, t: number) { const layers = this.layers(x, z, t), s = layers[0]; s.depth = s.y - this.bottom(); return { surface: s, roof: null, layers, inside: false }; }
   contactMany(points: ArrayLike<number>, t: number, out = new Float64Array(Math.floor(points.length / 3) * CONTACT.stride), count = Math.floor(points.length / 3), slack = 0.5, flow: Float64Array | null = null) {
     if (count * 3 > points.length || count * CONTACT.stride > out.length || flow && count * FLOW.stride > flow.length) throw new RangeError('contactMany: array too short for ' + count + ' points');

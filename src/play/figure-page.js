@@ -17,6 +17,7 @@ export const POSES = {
   right: t => { const q = qaxis(X, 0.62); return { q, hips: deck(q, 0, 0.62, 0.02), feet: [deck(q, 0.34, 0, 0), deck(q, -0.36, 0, 0)], crouch: 0.6, twist: 0.25, mode: 'stand', effort: 0.7 }; },
   prone: t => ({ q: I, hips: [0, 0.13, 0], feet: [[-0.88, 0.07, -0.1], [-0.88, 0.07, 0.1]], mode: 'prone', effort: +get('effort', 1) }),
   kneel: t => ({ q: I, hips: [-0.1, 0.42, 0], feet: [[-0.42, 0.05, -0.12], [-0.42, 0.05, 0.12]], mode: 'kneel', crouch: 0.3 }),
+  sit: t => ({ q: I, hips: [-0.35, 0.11, 0], mode: 'sit' }),
   tow: t => { const m = ((STRAPS[0][0] + STRAPS[1][0]) / 2) + 0.01; return { q: I, hips: [m - 0.06, 0.72, 0], feet: STRAPS.map(s => [s[0], 0, 0]), hands: [[m + 0.54, 1.08, -0.055 * S.stance], [m + 0.54, 1.08, 0.055 * S.stance]], crouch: 0.3, mode: 'tow', effort: 0.6 }; },
   wing: t => ({ q: I, hips: [-0.04, 0.70, -0.08], feet: [[0.32, 0, 0], [-0.34, 0, 0]], hands: WINGAT.grips, bar: qrot(WINGAT.q, X), crouch: 0.35, mode: 'stand', effort: 0.5 }),
   swim: t => ({ q: I, hips: [0, 0.6, 0], mode: 'swim', effort: 0.8 }),

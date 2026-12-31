@@ -8,12 +8,12 @@ From the console: `play.game.bail()` while he rides, or `play.game.bail('dive')`
 
 No table of moves: `leaves` in `src/play/bail.js`. Each wish has a weight that grows from nothing with its reason, and what he does is their mean (`LEAVES`).
 
-- **Where to**: beside a wave toward the wave, so that the board is not between him and it; the faster he goes, the more against his way, so that the board runs on; without a wave where he looks. Always to a side of the board, the nearer one.
+- **Where to**: beside a wave toward the wave, so that the board is not between him and it; the faster he goes, the more off the back, so that the board runs on; without a wave where he looks. Where the wave and his look both count they may pull against each other: off the back is what is left then, and nothing flips from one side to the other. Always to a side of the board, the nearer one.
 - **How**: feet first, stretched, forearms at his head. Over 9 to 15 m/s more and more tucked up, to get in instead of skipping. Under 3.5 to 1.8 m of water flat and wide, on a face with his head to the wave. Head first only into a wall close by that he looks at, in deep water and not fast.
 - **On the way** he balances with open arms and soft legs, and is in the shape he goes in with about 0.12 s before the water.
 - **Out of control** there is no other move: the faster he turns over, the less he can do, half at 9 rad/s, and his push with it. What is short of time or grip comes out half done. A foot that hits his own board turns him over.
 
-Measured on 196 bails at eight breaks, before and now: on the sea side of his board 15 and 74 of 121 with a wave, on the beach side 97 and 18; trunk head down at the water 50 and 18; on the ground 15 and 0. Blows from the board 10.7 and 9.8 N s; near the board for more than 0.5 s 37 and 42, a little worse. He turns faster when he lands, 3.5 and 6.4 rad/s in the mean, for he tucks in later. Of 768 made up cases (four depths, two slopes, three speeds, 64 directions) none comes down head first on the ground. Pictures: [bail-button.png](bail-button.png), [bail-falls.png](bail-falls.png), in the game [bail-real.jpg](bail-real.jpg). The weights are our own judgement; what surfers do: [BAIL-PLAN.md](BAIL-PLAN.md).
+Measured on 188 bails at eight breaks, the same rides before and now: of 121 with a wave beside him 17 and 72 end on the sea side of his board, 94 and 14 on the beach side; trunk head down at the water 54 and 25; head down and on the ground 9 and 0. Blows from the board 10.6 and 9.6 N s in the mean, over 15 N s 4 and 4; near the board for more than 0.5 s 34 and 32. He turns faster when he lands, 3.4 and 6.0 rad/s in the mean, for he tucks in later, and is up after 8.8 s instead of 8.5. Of 1536 made up cases (four depths, two slopes, three speeds, 64 directions) 47 come down head down, none of them on the ground. Pictures: [bail-button.png](bail-button.png), [bail-falls.png](bail-falls.png), in the game [bail-real.jpg](bail-real.jpg). The weights are our own judgement; what surfers do: [BAIL-PLAN.md](BAIL-PLAN.md).
 
 He looks once, when he leaves. The lip only counts as a wall so far, not how long it still takes.
 
@@ -127,7 +127,7 @@ He starts from his true pose, speed and spin, and tries what he can (`wishes` an
 
 Feet that are wet on a low deck are no landing: his trunk, head or hands have to be in. Before, 170 of 193 falls counted as fallen in at once for that reason, and in half of them everything was over after 0.01 s.
 
-Measured on 193 falls (the ride before them is the same to the last digit, and all 291 bails with the button too): depth 3.3 m in the mean (3.4 before) and 7.1 s until he is up (7.2). Blows from the board are 6.9 N s in the mean against 6.1, and 31 instead of 17 are over 15: he does not push it away yet. All numbers in `FALLS` are our own judgement.
+Measured on 202 falls, the same rides before and now: depth 3.2 and 3.4 m in the mean, 6.0 and 6.5 s until he is up, blows from the board 5.6 and 5.7 N s, 16 and 17 of them over 15, near the board 0.40 and 0.34 s. He does not push it away yet. The 95 bails from foil and wing are the same as before. All numbers in `FALLS` are our own judgement.
 
 ## Where it comes from
 

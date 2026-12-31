@@ -1,0 +1,6 @@
+// On the rope the rim shows his place beside the ski, off it how hard he turns: two sets of marks, never one that turns into the other (27)
+import test from 'node:test'; import assert from 'node:assert/strict'; import { gauge } from '../../src/input/pads.js'; import { ThumbLog } from '../../src/play/thumbs.js';
+test('the gauge says which of the two it is', () => { assert.equal(gauge({ got: 0.4, ask: 0.5, full: 1, hold: null, place: true }).place, true); assert.equal(gauge({ got: 2, ask: 3, full: 5, hold: null }).place, false); });
+test('in the film the marks of the rope go while those of the turn come, each at its own place', () => {
+  const T = new ThumbLog(), P = [[true, -0.6, 0], [false, 0, 0]], rope = gauge({ got: -0.4, ask: 0, full: 1, hold: null, place: true }), turn = gauge({ got: 3, ask: -2, full: 5, hold: null }); for (let i = 0; i < 60; i++) T.push(i / 60, { P, G: i < 30 ? rope : turn });
+  assert.equal(T.at(0.4).last, null); let was = 1; for (const t of [0.5, 0.55, 0.6, 0.7]) { const s = T.at(t); assert.equal(s.G.place, false); assert.ok(Math.abs(s.G.got - turn.got) < 1e-9); assert.ok(s.last.G.place && Math.abs(s.last.G.got - rope.got) < 1e-9); assert.ok(s.last.share <= was && s.last.share > 0); was = s.last.share; } assert.ok(was < 0.3); assert.equal(T.at(0.9).last, null); });

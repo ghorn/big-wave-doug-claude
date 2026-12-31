@@ -243,6 +243,21 @@ Turned right up to the wind and let go, he held her there and she drifted backwa
 
 Full tiller at speed: 26 degrees of rudder at 13 knots turned the foiler at 96 degrees a second, more than 1 g sideways, and his weight balances about a third of that. The rudder's push on his hand would not stop him (about 40 N at the end of the tiller), skill does. So the faster she goes the less rudder he gives of what the thumb asks: half at 4.5 m/s, by v² / (1 + v²) [A], on all four boats, drawn as "spares the rudder". Wind 8, 12 and 15 knots, thumb at 0.3, 0.6 and 1 to either side for 4 s, 18 cases a boat; over before and after: dinghy 3 and 1, foiler 6 and 0, skiff 5 and 1, catamaran 0 and 0. Tacks take about half as long again (dinghy 4.6 to 6.8 s at 12 knots with the thumb at 0.6); the catamaran now gets through the wind where she stuck. Held at full tiller all the way through a tack from close to the wind, the foiler goes over; with 0.6 she gets round.
 
+## The tiller stays where it is left
+
+`sail.js`, `tiller.js`. Thumb gone, the rudder keeps the real angle it had; the thumb in the middle brings it back, no faster than an arm. The arrow keys move it for as long as they are held, both together bring it to the middle. The sign in the middle of the pad is the stern from above, at the true angle.
+
+On the pause page the player chooses: Stays (the default, on trial) or Holds the course. The choice is a field of the log.
+
+With Stays: nobody holds a course and nobody lets her fall off near the wind. While the thumb steers he still spares the rudder at speed and puts it over the other way when she goes backwards, both drawn; once it is let go neither touches it.
+
+What a tiller left alone does, heading after 60 s:
+- Flat water, steady wind of 8, 12 and 16 knots at 80, 90 and 120 degrees, one run each. At the angle that had held her, 0 to 2.4 degrees of rudder: dinghy and skiff within 2 degrees, catamaran within 17, foiler within 30 and over once in 9. In the middle: dinghy 5 to 45 degrees, skiff 18 to 57, catamaran 0 to 28, foiler 17 to 66 and over once in 9. Course held: 0 to 2.
+- Open sea with waves, 10 starts of 60 s, the middle one. In the middle from the start: dinghy 22, skiff 30, catamaran 23, foiler 68 degrees; none over. At the angle that had held her: 33, 39, 33 and 53; the foiler over in 5 of 10. Course held: 1 to 3, the foiler over in 2 of 10.
+- Let go after 1 s at full tiller: dinghy and catamaran none over, they turn round and stop. Skiff over 4 of 10 to one side and 3 to the other, foiler 4 and 8.
+
+So in waves she has to be steered. The foiler left alone comes off her foil: 2.9 knots, with the course held 12.2.
+
 ## The sheet stays where it is left
 
 A player asked for it: the sheet as in a cleat, and the thumb down to pull it in. How far the thumb is down is how fast he hauls, how far up how fast it runs, and in the middle or with no thumb it is cleated (src/craft/cleat.ts). Around the middle nothing happens, up to about 0.12 of the way to the rim, and from there it grows smoothly, so a thumb that leans sideways does not creep it. A first version moved the sheet by as much as the thumb moved; he then asked for the rate instead. The rope round the rim of the pad shows where the sheet stands: from its block at the top (all out) to a cam cleat at the bottom (all in), with a yellow whipping on it; the strands run and the jaws are open while it runs.

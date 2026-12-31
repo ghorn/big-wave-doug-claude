@@ -487,7 +487,7 @@ What a thumb to the side means is his choice, in Settings and, in the middle of 
 
 At Expert a full thumb asks for 37 degrees of edge in Bite and Press, and Line goes no further (52 until release 43). In Bite and Press the edge grows evenly from the middle of the pad to the rim; Force, Lean and Curve, and all six with help, keep `.6 u + .4 u^3` (`even`, `shape`). With help the most is what water and feet hold at that moment.
 
-**"Edge as the hill allows"** (`waits`), off by default, is a choice beside the laws and goes with each of them: Settings, and the last line of the list in a ride. Down a steep face he lays the board over with the hill, not ahead of it. It is kept like the law, stands in the log (64 more in `asks`), and fades out as the help grows.
+**"Edge as the hill allows"** (`waits`), on unless he switches it off, is a choice beside the laws and goes with each of them: Settings, and the last line of the list in a ride. Down a steep face he lays the board over with the hill, not ahead of it. It is kept like the law, stands in the log (64 more in `asks`), and fades out as the help grows.
 
 ### Which frame for what
 

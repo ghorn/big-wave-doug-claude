@@ -216,3 +216,30 @@ Quotes came through an automated page reader and were not checked by eye. **P**:
 **Choice, no source:** every number in metres from the peak and in seconds before the lip. Nobody gives any. Also every size at which the rope takes over, and what a "foot" is: most pages do not say whether it is the face or the smaller Hawaiian measure. "0 to 20 m" above is our reading of "at the peak".
 
 **Not looked at:** the ride after the start with somebody who steers; whether the peak of our waves lies where the real one lies on the reef; the other side at Pipeline, Mavericks, Jaws and Nazaré; foils and wings; the riders with boards of their own.
+
+## Angled take-offs, measured
+
+Release 47, before the frame (docs/FRAME.md). Size 1, Expert under Bite, simulated hands aiming at 45 degrees with at most .6 of the thumb. 8 waves at each place, 6 starts a wave for each angle, 0 to 20 m from the peak. The angle is the board's at the first stroke. Medians.
+
+| | 0° | 11° | 20° | 29° | 35° |
+|---|---|---|---|---|---|
+| Rincon, longboard: taken by the wave, of 48 | 48 | 48 | 47 | 31 | 18 |
+| lip after he stands, s | 1.4 | 1.5 | 1.6 | 1.7 | 1.8 |
+| ride, s | 1.7 | 4.8 | 2.3 | 1.3 | 1.3 |
+| Sunset, nine-foot gun: taken, of 48 | 47 | 47 | 44 | 39 | 32 |
+| lip after he stands, s | 1.9 | 2.1 | 2.3 | 2.4 | 2.5 |
+| ride, s | 2.0 | 2.3 | 2.6 | 2.3 | 1.5 |
+
+(35°: the thumb from standing only.) About 11° helps at Rincon, up to 20° a little at Sunset, more helps nowhere. It gives no full ride from the peak of Rincon: the best start of each wave, by the worst of three hands, lasts 5.1 to 6.4 s. The top of the Cove does (docs/RINCON.md).
+
+Coaches do not agree (advice, not measurements). Rapture Surfcamps, angling-take-off: 10 to 15 degrees while paddling, 20 to 30 or more on fast hollow waves; too much puts you on the flat shoulder. Ombe, how-to-angle-the-take-off: nose to the beach while paddling, the angle only in the glide.
+
+## Waimea and Pipeline by his arms: not yet
+
+Size 1, at the peak and 8 m along. Not one ride. Release 47, 6 waves each, 48 starts a wave, five hands: 2.2 s at the longest at Waimea (nine-foot gun), 4.4 s at Pipeline (semigun). Release 48.1, 4 waves each, 5 starts a wave: 2.1 and 4.5 s; with the hull that gives back what a small bump gave it: 2.2 and 5.3 s. The ten-foot gun at Waimea: 2.0 s. Angles, leaning back, more or less thumb: no better. At Waimea all five hands fall at about the same moment, the one with no thumb too.
+
+Why, as far as measured:
+- Waimea's wave runs at 14.4 m/s and he stands up with 12.0 (median of 35 starts). So it goes on lifting him; he hangs at .8 to .95 of the height until the lip is there, 1.0 to 1.3 s after he stands.
+- Where the nose is more than 12 degrees above the slope of the water he gains .4 m/s² at Waimea, .6 at Pipeline, .8 at Sunset; the slope alone would give more than 4. With the nose nearer to the water it is 2.9, 3.1 and 1.7. He passes this at 4 m/s through the water. Whether a real board ploughs as much there, or he should put his weight further forward as he gets up, is open.
+
+Waimea is paddled in the world, so something is missing here. Until it is found both begin on the rope.

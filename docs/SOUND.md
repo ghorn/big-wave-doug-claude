@@ -114,7 +114,23 @@ On tall waves the big piece was far too strong at first: 10.7 dB over the roar a
 | Mavericks | 3 in 19 s | 5 | 0.05, 0.06 |
 | Jaws | 2 in 4.7 s, up to 5.9 dB | 1 of 8.5 dB | 0.03, 0.06 |
 
-`tests/big-piece.test.mjs` keeps it there: it takes the samples, filters and gains the mixer really uses and works out each landing against the roar, at 5, 8 and 11 m of height, 4, 8 and 13 m away. One alone may be 5.5 dB over it at most; release 40 had 6.0, 7.8 and 8.4. In a ride several fall together, so the numbers above are higher.
+`tests/big-piece.test.mjs` keeps it there: it takes the samples, filters and gains the mixer really uses and works out each landing against the roar, 4, 8 and 13 m away. One alone may be 6 dB over it at most.
+
+Thunder (Waimea, Mavericks, Jaws, Nazaré) has more weight in it than a clap, and the first cure looked only at 8 and 11 m: at 3 to 6 m a landing still stood 7 to 9 dB over the roar. Now 5.8 at most from 3 m up.
+
+Waimea seemed to have no landings at all. It was the ride: he stayed over 30 m from the break. Within 12 to 15 m they stand out by 5.3 and 6.5 dB, the first lip among them.
+
+Do several fall together? By the sum of all of them over half a minute, at eight sizes of wave, the loudest moment is at most 0.3 dB over the loudest one alone: they need no gap. The 8.5 dB at Jaws above was not found again; its cause was not cleared up. In the last ride there it was 4.3.
+
+The first lip (`lip`) had been left out of all this: at the places of thunder it stood about 9 dB over the full roar and was pressed against the limiter. Now it too is reckoned from at least twice the height away, and thunder is 2.3 dB softer in it: 1.4 to 6.8 dB. Paddled starts, one ride each, nobody steering:
+
+| | loudest tenth of a second, dB | the second before | that second over -1.5 dB, % | whole ride, % |
+| --- | --- | --- | --- | --- |
+| Waimea | -4.4, now -7.0 | -18.0 | 6.2, now 1.0 | 0.75, now 0.12 |
+| Mavericks | -5.8, now -8.1 | -19.0 | 3.4, now 0.7 | 0.78, now 0.26 |
+| Jaws | -8.1, now -9.4 | -18.6 | 0.6, now 0.2 | 0.14, now 0.09 |
+
+In the same rides at Sunset and Pipeline nothing changed; 5 m from a clap it is up to 1.3 dB softer.
 
 ## A jet ski
 

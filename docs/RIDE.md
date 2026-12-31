@@ -75,7 +75,7 @@ The equations are solved implicitly in velocity, so stiff water forces stay stab
 | Part | Law | From |
 |---|---|---|
 | Planing lift | per lane, thin aerofoil of low aspect, angle read at a quarter of the wetted length from the tail, `C = ½π·AR/(1+AR)`; plus crossflow | flat plate against Savitsky 0.96 to 1.26; surfboard CFD at 6 m/s, before the dry deck: lift 0.93, drag 1.23 times theirs in the mean (patch 27); with it lift 1.33 |
-| Slam | rate of change of the added mass `ρπ/8·beam²`, with the part that comes from the board turning | von Karman, theory |
+| Slam | rate of change of the added mass `ρπ/8·beam²`, with the part that comes from the board turning. While the board presses into the water it works both ways: where the wet part grows more water is met, and where it grows shorter less, and the push falls by as much, at the most by all that the front edge meets at the board's speed, and never so far that the water pulls [A: open to the air at tail and rails]. Where the board moves away from the water there is no such term | von Karman, theory. Both signs as in [Zarnick 1978](https://www.archive.org/download/nonlinearmathema00zarn/nonlinearmathema00zarn_bw.pdf), app. A; none on the way out: tests of [Tveitnes 2001](https://theses.gla.ac.uk/2890/), 7.2 |
 | Rails | rounded, 6 cm, so a banked board has a shape to lie on | assumed |
 | Buoyancy | sunk volume × (g + acceleration of the water) | exact for gentle fields |
 | Drag at rest and paddling | `30 v²` surfboards; hump of 97 N at 2.9 m/s or 147 N at 2.3 m/s foil boards | reported 35 v²; reported model |
@@ -374,7 +374,7 @@ Sunset, 76 moments (32 at the foot, 24 half way up, 20 high), the same moments f
 - **After that, in the frame** (`src/ride/frame.js`, docs/CONTROLS.md "Which frame for what"; the table above is from before it): Force takes its load and Line its angle from the face, and Lean is a lean about his way against the wave. Falls within 2 s of 41 moments at Sunset, thumb .3, .6, 1 along the wave / the same down it, before -> after. Lean: 5, 7, 15 / 15, 20, 37 -> 5, 7, 12 / 10, 17, 24 (a full thumb down at the foot 13 -> 0 of 16). Force: 5, 7, 12 / 4, 19, 24 -> 5, 7, 14 / 9, 18, 24. Line: 5, 7, 10 / 16, 21, 23 -> 4, 6, 10 / 16, 20, 23. Curve: 5, 4, 12 / 2, 6, 22 -> 4, 4, 12 / 2, 9, 27: the load is told a tenth lower than before, truly, so it asks for more edge. Bite and Press do not read the frame and ride as before.
 - **On water of 45 to 75 degrees** (43 moments at Pipeline, Teahupo'o and Mavericks, chosen as still to be saved) 3 stay up for 2 s with no thumb, and no law does better. On an even hill of standing water he falls at 50 degrees within 1.5 s in nearly every case, at 60 and 70 in all. Such water does not rise to meet him as a wave does, so that says little about a wave.
 
-### The edge a rail is given (setting "Edge as the hill allows", on unless he switches it off)
+### The edge a rail is given (setting "Edge as speed and hill allow", on unless he switches it off)
 
 At Expert a thumb back down from high on the face threw nearly everybody. Followed force by force: coming off the climb the board still slides sideways down the face, 4 to 7 degrees against the water. The bottom meets the water at `trim cos e - slide sin e`, so that slide presses the old rail and starves the new one. He leaned for 1.1 g to the side, the water gave .1, the board was steered on under him and turned over. Not the cause: how far out his feet reach, how quickly he changes edge, shoulders first, weight by the thumb.
 
@@ -395,6 +395,23 @@ Sunset, Expert, starts at the peak, FIRM 4, falls in 2.5 s without and with it, 
 | Curve | 4, 6, 13 then 4, 2, 3 | 6, 9, 12 then 7, 5, 5 | 2, 26 then 1, 24 |
 
 High on the face most still fall at .6 and more; with FIRM 6 it was 9 of 17 at .6 with Bite. In chop, with the trim as he feels it, the edge given moves by .5 degree or less from picture to picture at Sunset and .9 at Nazare (95 of 100), the most 1.9 and 2.2; the board is no more restless than without at Nazare, a little more at Sunset. No source we found names this; it follows from the water of our model. `docs/rail-grip.svg` is one such moment, `tests/ride/slide.test.mjs` and `tests/play/railgrip.test.mjs` hold it.
+
+**Slow, the same rule (13; a study, not released).** A full thumb asked 37 degrees at every speed. Leaning so he stays up on a circle of `speed^2 / (g tan e)`: 2.2 m at 4 m/s, on a board of 2.8 m. It cannot come round so fast, and he fell inward before he had turned. On a smooth slope of 12 degrees, 2 s: longboard at 4 m/s, full thumb, down after .9 s, turned 4 degrees; at 8 m/s he held and turned 80. The rule above gets one more term:
+
+    1 / tan(given) = sqrt(1 / tan(wished)^2 + (ROUND g length / speed^2)^2) + FIRM slide / trim,   ROUND = 1.5
+
+A plain sum with 1 length holds everywhere too, but takes a third of the turn at 8 m/s; the square leaves 66 of the 80 there and 63 of 67 at 10. A gun of 3 m still throws him at a full thumb from 4 to 7 m/s. Real waves, Expert, Bite, thumb held from the moment he stands, never let go before 6 s; mean seconds on his feet, and the most he turned (median, degrees), without the term and with it. + is along the wave, - down it:
+
+| | starts, speed | thumb 1 | -1 | .5 | -.5 |
+|---|---|---|---|---|---|
+| Rincon, longboard, paddled | 7, 4.2 m/s | 1.19, 11 then 4.13, 75 | 1.20, 14 then 2.30, 58 | 4.55, 65 then 5.13, 71 | 2.14, 44 then 2.52, 44 |
+| Steamer, longboard, paddled | 9, 4.3 | 1.13, 22 then 3.02, 63 | 1.39, 20 then 2.24, 69 | 3.62, 51 then 4.14, 53 | 2.15, 58 then 2.84, 64 |
+| Rincon, gun, set on the wave | 40, 11.1 | 2.75, 60 then 2.93, 58 | 3.36, 109 then 3.48, 106 | 3.74, 48 then 3.78, 47 | 4.13, 108 then 4.25, 115 |
+| Steamer, gun, set on the wave | 40, 8.5 | 1.92, 61 then 2.41, 58 | 3.45, 126 then 3.67, 125 | 3.22, 50 then 3.31, 48 | 4.11, 120 then 4.27, 121 |
+
+The price: in the first second he turns less, the longboard at half a thumb 9 degrees for 12 and 10 for 15, the gun at a full one 1 to 3 less. With 2 lengths he stays up a little longer still and turns less at first. `ROUND` is assumed: see FRAME.md for what is measured. Few paddled starts, and none on the gun.
+
+**From lying to his feet (13, with 5).** A thumb held down while he got up did nothing for half a second, then asked for the whole edge, and late in the rise his raw weight followed it as well, as the help faded. Now the same law has the thumb from the moment his feet take him over (`rises` in `src/ride/rider.ts`): its edge comes in by how far he has straightened up, 0 lying to 1 at three quarters of the way, and he rises into that lean. Nothing else of the thumb moves him then. It is his posture and not a measured share of weight: hands and feet are one contact while he rises. Without a thumb every ride is the same as before. With one held from the first stroke his way is 3 to 6 degrees further round 1 s after he stands (full thumb along the wave: Rincon 17 for 14, Steamer 28 for 22, Sunset 21 for 18). Mean seconds of 4 on his feet, before and after: full 3.97 and 3.75, 3.20 and 2.99, 3.80 and 3.47; half 4.00 and 4.00, 3.99 and 3.88, 4.00 and 4.00; full down the wave 2.28 and 2.22, 1.12 and 1.88, 2.98 and 2.98 (7, 9 and 9 paddled starts). The view of the controls draws the law from then on.
 
 ### A thumb as a lean, and as a line along the wave
 

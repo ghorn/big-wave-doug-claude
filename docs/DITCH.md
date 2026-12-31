@@ -57,6 +57,8 @@ The sky has `cloud: -0.4`: below 0 there are no heaped clouds, and the thin stre
 
 ### Cost
 
+**Only the wave that is ridden is drawn.** The sea always holds the next waves too; here they are 900 s behind one another, kilometres off and below the banks. Their flat water, seen exactly from its edge, lay as a pale row one pixel high across the wave: in 14 of 140 frames with the software renderer (a real chip was not tried), in none since `src/engine.ts` leaves them out. From most places the picture is the same to the pixel.
+
 **The chalk line.** Where somebody got highest there is a line on both walls in red chalk with his name and the height, one for each size of the wave, every 22 m (`src/play/chalk.ts`). What counts is the middle of the board over still water while he stands; a replay and the rehearsal behind the menu count for nothing. It is drawn a second after the ride, never during one, and kept on the device. The words stand under the line where the wall ends too soon; who got higher than the wall has his line at its top and the true figure beside it. It says how high he got, no more: who goes out over the back gets the crest.
 
 Drawn only here. No new target, 2 pictures (256 x 256 salt, 512 x 1020 dial, sign and chalk), 4 programs. Counted: plain 3 draw calls and 11,900 triangles; full 12 and 76,700 at a face of 2 m, 14 and 146,500 at 12 m. Nothing was measured on a phone.

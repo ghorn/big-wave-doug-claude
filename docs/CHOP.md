@@ -32,6 +32,18 @@ How hard the water throws is not how hard he is thrown: the short waves throw ha
 
 **1. The water (9).** Height by wave length, .3 to 20 m, along his way, on the steep face and in front of it, for the wind of each place; and its acceleration as he meets it at his speed. Against: measured slopes of the sea by wind (Cox and Munk) and spectra of short waves (Elfouhaily and others). Also: is a steep face under offshore wind smoother or rougher than the open sea, and does the chop ride along with the big wave or stand still in it? *True if* the slope for its wind is within a third of the measured one at every length that throws him.
 
+**Answered for the open sea (9):** buoys, swell of 4 m or more and 13 s or more, wind 6 to 9 knots, significant height in waves of 6 to 12 m, m:
+
+| | measured (spectra) | ours, by 22 |
+|---|---|---|
+| 3 m buoys off California and Oregon | .21 (3013); wind off the land .20 (75) | |
+| Point Reyes | .25 (1039) | |
+| Nazaré | no buoy | .27 |
+| Pauwela, off Jaws | .29 (233) | .18 |
+| Waimea | .30 (332) | .16 |
+
+So the chop is not too rough: Nazaré about right, 8 to 35 % above the first two rows, Jaws and Waimea rather low. In 4.6 to 6 m alone the three single buoys have .11 to .14; ours for all of 3 to 6 m .14, .11 and .10. Even in a wind of 0 to 3 knots .17 to .23 is left. Length from frequency by the law of deep water. NOT covered: the steep face itself, for which no measurement was found; the lee of a cliff; Hawaii's wind is read on land. Sources: [NDBC spectra](https://www.ndbc.noaa.gov/data/historical/swden/) of 46012, 46013, 46014, 46022, 46026, 46029, 46042 and 46050, 2012 to 2023; [CDIP](https://thredds.cdip.ucsd.edu/thredds/dodsC/cdip/archive/187p1/187p1_historic.nc) 187p1, 106p1 and 029p1.
+
 **2. The board (9, with 13).** What a gun of 3 m passes on. A planing board does not rest on its length: at 16 m/s perhaps only the last metre is wet. Ride it at a held trim over single waves of 1 cm, lengths .3 to 10 m, 10 to 18 m/s: force up per cm, wet length. Is the water asked at places close enough, or does a short wave fall between them and come back as a long one? **Asked, and no:** the hull asks at 5 places along each rail (`GRID` in `src/ride/hull.ts`), .6 to .7 m apart, and 60 times a second (`WATER` in `src/ride/index.ts`), 29 cm of his way at Nazaré. Same starts, no thumb, Expert, time with the feet under .3 of his weight, and falls by 4 s:
 
 | | as it is | 15 places | 16 stations | both | asked 2 times as often | 4 times | 2 times, with both |
@@ -82,7 +94,7 @@ So his legs are NOT too stiff. They are softer than those of people who stand on
 | Jaws, 16 | 12.2 %, 2 | 29.6 %, 4 | 38.4 %, 13 |
 | Waimea, 24 | 4.7 %, 9 | 20.6 %, 11 | 36.6 %, 17 |
 
-With care: his reflexes were learnt with the soft legs, so part of these falls may be theirs. And people on a shaking floor stand still, while a surfer lets his legs give on purpose; no measurement of that is found yet. No reason, then, to make them softer still, and none here to make them stiffer. What is left is the water, and after it the board.
+With care: his reflexes were learnt with the soft legs, so part of these falls may be theirs. And people on a shaking floor stand still, while a surfer lets his legs give on purpose; no measurement of that is found yet. No reason, then, to make them softer still, and none here to make them stiffer. The open sea is as rough as ours, so what is left is the board, and the chop on the face itself.
 
 ## After it
 

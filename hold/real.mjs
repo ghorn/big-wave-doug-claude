@@ -1,0 +1,9 @@
+// node real.mjs checkout : Doug's Ditch driven through the page's own Controls, law Bite, no help; thumb held at x
+const W=(await import('node:path')).resolve(process.argv[2])+'/'; const { field, airOf } = await import(W+'tests/play/helpers.mjs'); const { Game } = await import(W+'src/play/game.js'); const { Controls } = await import(W+'src/input/controls.js');
+const UP=+(process.env.UP||1);let shown=false;const [,,,A='40,60',Fs='2,4',X='0,.1,.15,.2,.3',K='surf']=process.argv;
+for(const angle of A.split(',').map(Number))for(const face of Fs.split(',').map(Number))for(const x of X.split(',').map(Number)){
+ const f=field('ditch',{size:face/0.5/field('ditch').def.scale,near:2,angle,hollow:0}),g=new Game({field:f,air:airOf(f)});g.set({kind:K,start:'tow',stance:1});if(!g.ready()){console.log('not ready');continue}g.start();
+ const C=new Controls({scheme:'one',real:true,assist:'expert'}),off={on:false,x:0,y:0},th={on:true,x:0,y:0};let T=0,ys=[],bank=[];const D=g.plan.dir;
+ const input={intent:C.intent,parts:[C],update:(dt,c)=>{const on=c.mode==='stand'&&x>0;th.x=UP*x;return C.step(dt,on?[th,off]:[off,off],{...c,kind:K,asks:'bite'},false)}};
+ for(let i=0;i<5000&&T<25;i++){const d=g.advance(1/60,input);if(g.state!=='ride')break;if(g.mode==='stand'){T+=d;const q=g.pose.board.p,n=f.layers(q[0],q[2],g.t).reduce((a,c)=>Math.abs(c.y-q[1])<Math.abs(a.y-q[1])?c:a);ys.push([T,q[1]/face,Math.acos(Math.min(1,Math.abs(n.ny)))*57.3]);if(!shown&&T>1&&x>0){shown=true;const I=C.intent;console.log('intent: law',g.law??I.asks,'line',I.line,'roll',I.roll,'assist',JSON.stringify(I.assist),'dir',D)}}}
+ const late=ys.filter(v=>v[0]>4),r=a=>a.length?`${Math.min(...a).toFixed(2)}..${Math.max(...a).toFixed(2)}`:'-';console.log(`${K} ${angle}° ${face} m thumb ${x*UP}: stood ${T.toFixed(1)} ${g.state==='ride'?'STILL RIDING':g.cause}, after 4 s height ${r(late.map(v=>v[1]))} of the face, slope ${r(late.map(v=>v[2]))}`)}

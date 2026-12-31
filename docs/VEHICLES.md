@@ -95,6 +95,8 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 
 ## The surf kayak: our model
 
+At a break it has the four surfing views of the ride, by `src/play/surfeye.js`: that finds out which wave has him and hands it to the game's own `camera.js`. While none has him, on the way out or waiting, the view is the one from behind him. The choice is kept with that of the ride (`views.surf`). On open water it has the views of the other craft.
+
 `src/craft/kayak.js`, look in `src/craft/kayak-look.js`. Hull 9.5 kg of panels, 2.26 x 0.56 m, 210 l (the shop says about 189), paddler 75 kg.
 - Stroke: the blade is dragged from 0.78 m ahead to 0.30 m behind; hands pull 330 N at rest and nothing at 5.8 m/s [A], the water gives what area, drag coefficient and slip make of it. A blade in foam or air gives less or nothing.
 - Balance: hips turn the hull under the trunk with at most 90 N m, 0.06 s late [A]. The gains were found by a search for the least wobble, not measured on people.

@@ -40,7 +40,7 @@ What the frame alone does on waves, 48 rides at three breaks: the edge he gets w
 | racing skiff | yes: 5, 12 and 22 degrees off at 10, 20 and 30 |
 | foiling dinghy | yes, most of all: 24 degrees off at 10, over at 20 and 30. Standing on her hull, without wind; on the foils not tried |
 | catamaran | no: 2 degrees at 30 |
-| e-foil | rides with the surfer's own balance (src/ride). Flying, hands still, he settles 2 to 3 degrees off the slope at 10 and 20; on 30 he catches a rail as he stands up. Leaning, thumb .4, gives 3 to 4 degrees on level water and 0 to 1 on the slope |
+| e-foil | yes. It rides with the surfer's own balance (src/ride). While he takes off he turns by himself, 73 to 86 degrees, until he points up the slope, on level water not at all. Leaning, thumb .4: the board rolls 5 and 3 degrees toward it in 1.5 s at 10 and 20 degrees of slope, then it fades to under 2 and 1 within 4 s; on level water it goes to 4 and stays. On 30 he catches a rail as he stands up. tools/slope-efoil.mjs. (Until 18:10 UTC on 31 Dec this said 0 to 1 degree: read from the plumb line, wrong once he has turned) |
 
 **The sailing boats since then** (src/craft/sail.ts, hull.ts `senses`, tests/craft/frame.test.mjs). Whoever balances her counts her roll from the water she floats on, and carries his own weight along the pull he feels in the seat. On her foils she does not lie on the water, so there the slope counts only for the share the hull still carries. Left alone on the sliding slope, degrees off at 10 / 20 / 30:
 

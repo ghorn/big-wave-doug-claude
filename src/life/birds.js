@@ -10,9 +10,9 @@ export const KIND = {
   booby: { n: 2, beats: 3.4, air: 13, arm: [0.05, 0.38], rest: [0.08, -0.06], gap: 5.5, over: 1.3 }, frigate: { n: 2, beats: 2, air: 9.5, arm: [0.06, 0.45], rest: [0.17, -0.12] },
 };
 const ORDER = Object.keys(KIND), FIRST = {}; export const SLOTS = ORDER.reduce((n, k) => { FIRST[k] = n; return n + KIND[k].n; }, 0); // in the mesh one after the other, so that those of a place lie side by side
-// line: who flies along the wave, how many seconds from one flight to the next. round: who circles: how many, metres over the sea, radius. lion: seconds between two looks round.
+// line: who flies along the wave, how many seconds from one flight to the next. soon: s before it breaks that they leave a wave, if not SOON: at Rincon they flew on the shoulder of his own wave, between him and the eye out in front of him. round: who circles: how many, metres over the sea, radius. lion: seconds between two looks round.
 export const WHERE = {
-  rincon: { line: 'pelican', every: 82 },
+  rincon: { line: 'pelican', every: 82, soon: 7 },
   steamer: { line: 'pelican', every: 76, lion: 67 }, mavericks: { round: 'gull', n: 5, high: [24, 44], wide: [26, 46] }, nazare: { round: 'gull', n: 6, high: [28, 58], wide: [28, 52] },
   teahupoo: { line: 'booby', every: 90, round: 'frigate', n: 1, high: [62, 80], wide: [48, 60] }, pipeline: { line: 'booby', every: 110, round: 'frigate', n: 2, high: [55, 85], wide: [45, 62] }, jaws: { line: 'booby', every: 120, round: 'frigate', n: 2, high: [70, 95], wide: [48, 62] }, sunset: { line: 'booby', every: 110, round: 'frigate', n: 2, high: [55, 85], wide: [45, 62] }, waimea: { line: 'booby', every: 110, round: 'frigate', n: 2, high: [60, 90], wide: [45, 62] },
 };
@@ -23,8 +23,8 @@ const windAt = s => { const w = s.wind || 0, a = ((s.windDir ?? 180) + (w < 0 ? 
 // ---------- flight
 // One flight along the waves: when it begins and ends, how fast it goes along the crest, and when it changes from which wave to the next. Found once, from when each wave breaks where.
 export function flight(f, kind, j, every) {
-  const K = KIND[kind], dir = f.def.dir || 1, hop = f.C * f.s.period / (f.C + 5) /* s from one wave to the next, that comes to meet them */, w = f.wave(Math.round((j + 0.2 + 0.4 * rnd(j, 1)) * every / f.s.period)), v = Math.sqrt(Math.max(36, K.air ** 2 - f.C ** 2)), at = w.T - 5, from = at - BACK / v, to = at + Math.min(w.reach + 40, 330) / v, breaks = (k, t) => { const q = f.wave(k); return q.T + f.ride(q, Math.max(0, (t - at) * v)); }, hops = [];
-  let k = w.i - 3; while (breaks(k, from) - from < SOON + 1) k++; const first = k; for (let t = from; t < to; t += 0.25) if (breaks(k, t) - t < SOON) { hops.push(t); k++; t += hop; }
+  const K = KIND[kind], soon = WHERE[f.key]?.soon ?? SOON, dir = f.def.dir || 1, hop = f.C * f.s.period / (f.C + 5) /* s from one wave to the next, that comes to meet them */, w = f.wave(Math.round((j + 0.2 + 0.4 * rnd(j, 1)) * every / f.s.period)), v = Math.sqrt(Math.max(36, K.air ** 2 - f.C ** 2)), at = w.T - 5, from = at - BACK / v, to = at + Math.min(w.reach + 40, 330) / v, breaks = (k, t) => { const q = f.wave(k); return q.T + f.ride(q, Math.max(0, (t - at) * v)); }, hops = [];
+  let k = w.i - 3; while (breaks(k, from) - from < soon + 1) k++; const first = k; for (let t = from; t < to; t += 0.25) if (breaks(k, t) - t < soon) { hops.push(t); k++; t += hop; }
   return { kind, j, dir, v, at, from, to, hops, hop, first, zp: w.zp, marks: [], n: K.n - Math.floor(rnd(j, 2) * (K.n > 3 ? 3 : 1.6)) };
 }
 // Where bird i of it is every STEP seconds: x, y, z and how fast the water below comes up, m/s, as the air does with it. A smooth line drawn through these gives its weight: it does not follow each ripple. Kept with the flight, so most frames ask the wave nothing.

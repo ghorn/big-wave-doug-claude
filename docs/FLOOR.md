@@ -61,10 +61,12 @@ Axes are the wave's: +x shoreward, +y up, +z right facing shore, y = 0 still wat
 
 A solitary wave runs at sqrt(g (depth + height)); it is a yardstick, not a law for a breaking wave. The move alone gave Backdoor 3 m more wall and no more time. The rest comes from letting it run 95 m instead of 80 and close out 95 to 130 m along instead of 50 to 90 (`src/kinds.js`, chosen), which the beach did not allow before. Closing out sooner, at 60 to 110 m, gives nearly the same wall, but then the game's planner seldom finds a start on it.
 
+**Is Pipeline's wave too fast?** Hardly. Its crest runs at 9.7 m/s while the lip is thrown (0.94 to 0.96 of `C`, median of the breaking waves among 40), or 1.51 times sqrt(g depth) with the crest 0.81 of the depth high. A solver of our own, checked on published cases ([Varing, Filipot, Grilli et al.](https://par.nsf.gov/servlets/purl/10219137)), gives 1.45 to 1.49 at 0.82. That is 1 to 4 % fast, less than the doubt about depth and tide. `C` follows from the size of the wave alone, `sqrt(g L)`: to slow it for one place, the section would have to be solved again, as its water would outrun a slower crest.
+
 ### Mavericks: why the wave stands where it does
 
 - **Survey:** the ledge. Straight in from the peak the bottom climbs from about 16 to 9 m, and past 100 m to the right of it there is no ledge, only 16 m and more. Nothing in the map was moved.
-- **Solved wave:** its bed has a ledge too, and the lip belongs over it. Until release 48 the wave stood 150 m further out, over nearly level ground in 16 to 17 m, and grew from 7 to 12.5 m there with nothing in the survey to make it grow. An older note called that place checked against a published profile, without naming one; no source was found, so the note is gone.
+- **Solved wave:** its bed has a ledge too, and the lip belongs over it. Until release 48 the wave stood 150 m further out, over nearly level ground in 16 to 17 m, and grew from 7 to 12.5 m there with nothing in the survey to make it grow. An older note called that place checked against a published profile, without naming one; no source was found, so the note is gone: it could not be traced.
 - **Now:** survey and section together. No survey gives the peak itself, and it could stand some 20 m further in or out.
 - **Still wrong:** the solved bed climbs 1 in 2, the surveyed one 1 in 10 to 13. How a lip over the gentler climb would differ from ours was not compared.
 - **Beside map (0, 0)**, about 50 m from the peak now, lies a shoal of 7 m. It may be the one called the Cauldron; we have no source for its place.

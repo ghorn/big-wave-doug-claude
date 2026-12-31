@@ -267,12 +267,19 @@ Seven craft at Steamer Lane and at Sunset Beach, size 1, 13 knots off the land f
 In, the boats have to beat, for the wind is off the land: on the one tack they sail clear of the breakers, on the other they sail into them. What throws them is mostly the breaking crest, taken from the side. With this wind none of them runs in on a wave; for that see the next part.
 
 - Found and mended: a mast in the white water could blow the foiling dinghy up (3 of 24 starts), for the push on the sail there was held back as if it moved 7 kg. Now it is held to what stops boat and boom there in one step.
-- Found and mended: the catamaran at 41 knots. The breaker carried one hull, the board of the other stood in still water, and she sailed on the difference. A blade through the surface can draw air down its back. The hollow lasts at a lift coefficient over 5 / Fn2 with Fn over 3 (Bartesaghi, Provinciali, Lovato, "Kite Foil Mast Ventilation Study", MARINE 2021, equation 1, after Harwood, Young, Ceccio 2016, doi 10.1017/jfm.2016.373) [T]. That is not yet a way in: it begins at a great angle, 21 degrees with them, 15 to 21 here [A], or where the surface is broken, 10 to 30 parts of air in 100 [A; they say that a disturbed surface can set it off]. Then a plate with a hollow behind it is left (Kirchhoff) [T]. Nothing changes in whole water at the angles of ordinary sailing. The most now is 35 knots, once in 36 runs of the catamaran at Sunset: upright on the face, carried in at the wave's 8 m/s and going 15 m/s along it. The others stay under 31. Whether a real one gets to 35 that way is not known here.
+- Found and mended: the catamaran at 41 knots. The breaker carried one hull, the board of the other stood in still water, and she sailed on the difference. A blade through the surface can draw air down its back. The hollow lasts at a lift coefficient over 5 / Fn2 with Fn over 3 (Bartesaghi, Provinciali, Lovato, "Kite Foil Mast Ventilation Study", MARINE 2021, equation 1, after Harwood, Young, Ceccio 2016, doi 10.1017/jfm.2016.373) [T]. That is not yet a way in: it begins at a great angle, 21 degrees with them, 15 to 21 here [A], or where the surface is broken, 10 to 30 parts of air in 100 [A; they say that a disturbed surface can set it off]. Then a plate with a hollow behind it is left (Kirchhoff) [T]. Nothing changes in whole water at the angles of ordinary sailing. The most now is 35 knots, once in 36 runs of the catamaran at Sunset: upright at the front of the white water, one hull in it, carried in at the wave's 8 m/s and going 15 m/s along it. The others stay under 31. Whether a real one gets to 35 that way is not known here.
 - Found and mended: the ski's driver took a drop of 1 m sitting, with 0.12 m of way, and was thrown 12 of 12 times on the way out. In the air he stands up, 0.2 m [A], and lands on his legs.
 
 - Found and mended: the kayak was held under for up to 6.4 s at Sunset. A hull 2 to 3 m down was given the water of the surface over it (9 m/s ahead and sinking, 38 parts of air in 100) and not the water around it (3 m/s, rising, 10 parts). From 0.3 to 0.8 m down [A] it now goes over to the latter. The longest that anybody's head is under is 1.4 s, all craft, both breaks. The table is from after this.
 
-Not settled at the breaks: whether the e-foil falls as often as it should. The simulated hand is a plain one; 31 knots was its most, at Sunset on the way in.
+The e-foil's falls are of two kinds. Flying at 15 knots over a steep crest he is thrown up at 2 m/s, the foil comes out of the back of the wave, he drops and falls; or the white water has him while he is still getting up. A hand that worked the pitch against the height over the water did no better. What does is the way over with the board on the water, at 45 % of power and 6 knots:
+
+| of 6 without a fall | Steamer out | across | Sunset out | across | in |
+|---|---|---|---|---|---|
+| 70 %, flying | 1 | 0 | 0 | 2 | 3 |
+| 45 %, on the board | 6 | 6 | 2, one of them not there yet | 2 | 2 |
+
+At Sunset it is not enough: the white water sweeps him off at any speed. In smaller waves he flies out through the line (size 0.8 at Steamer, 70 %: 3 of 6; 0.45: 5 of 6). On open water in light wind he did not fall in 8 starts of half a minute at 45, 55 or 70 %. His most was 31 knots, at Sunset on the way in, on a wave.
 
 ### Running in on a wave
 

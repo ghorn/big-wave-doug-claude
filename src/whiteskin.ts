@@ -1,0 +1,100 @@
+// White water with a body of its own: a second, finer mesh over the broken part of a wave, pushed out by a picture of churned water and lit by a short shader. docs/WHITEWATER.md, design 1.
+// Drawing only: contact() and water() do not know it. All of it follows from the break clock, so the same moment is always the same picture. Off unless engine.whiteOn (the graphics switch "skin").
+// Two steps. BASE works out the water's own surface, the dear part, at a few thousand points, into a table. The mesh reads it: its corners are many but cheap.
+// The churn is a block, not a picture: the surface moves through it. So it has no seam and is stretched nowhere, whichever way a face looks, and it boils by itself as the water falls.
+import * as S from './shaders.js'; import { shadedVS, shadedFS, SKY_BASE } from './clouds.glsl.js'; import { HAZE } from './haze.js';
+import type { Prog, Target } from './draw.js';
+import type { Eye, WaveEngine } from './engine.js';
+import type { Wave } from './field.js';
+// Where along the wave the rows of the table lie, in steps of the finest: close together in the middle, twice and four times as far apart outside.
+const SEG = [[40, 1], [24, 2], [12, 4]] as const, HALF = SEG.reduce((n, [k]) => n + k, 0), ROWS = 2 * HALF + 1, MOST = 2; // MOST: waves that get a skin
+// Columns of the table: from behind the crest over the lip to its tip, then on from the foot. What lies between, the tube, has no outside.
+// The second number: in how many steps the mesh goes on to the next one. They follow the real distances, so that corners stand about 15 cm apart wherever lumps can.
+const COLS: [number, number][] = [[20, 4], [26, 4], [32, 4], [36, 4], [39, 4], [42, 3], [44, 3], [48, 3], [52, 3], [56, 3], [60, 3], [64, 3], [68, 3], [72, 3], [76, 2], [78, 1], ...Array.from({ length: 14 }, (_, i): [number, number] => [142 + i, 3]), [156, 6], [158, 6], [160, 7], [162, 7], [164, 7], [166, 7], [168, 8], [171, 8], [174, 0]];
+const COLUMNS = COLS.map(c => c[0]), K = COLUMNS.length;
+const FINE = 3; // rows of the mesh for each row of the table
+const SIDE = 96, TILE = 5; // the block of churn: texels, metres
+// How large the block is laid three times, and how each moves in the frame of the wave, m/s: the heaps slide down the front, the lumps on them fall faster and stay behind, the grain is stirred by both.
+const LAY: [number, number, number, number][] = [[TILE, 0.7, -1.5, 0.25], [TILE / 2.6, -0.9, -2.3, -0.4], [TILE / 7.7, 0.4, -3.1, 0.5]];
+// One slice of the block, which joins at all its sides: r = height, gba = its slopes. By formula: heaps that have been pulled about, with creases between them.
+const SLICE_FS = `#version 300 es
+precision highp float;precision highp int;in vec2 vP;out vec4 o;uniform float uZ;
+vec3 dir(ivec3 i,int n){uvec3 q=uvec3((i+n*4)%n)+uvec3(uint(n)*7u);uint h=q.x*1597334677u^q.y*3812015801u^q.z*2798796415u;h=(h^(h>>15))*2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;float z=float(h&65535u)/32767.5-1.,a=float(h>>16)*9.58738e-5,r=sqrt(max(1.-z*z,0.));return vec3(r*cos(a),r*sin(a),z);}
+float gn(vec3 u,int n){vec3 p=u*float(n),q=floor(p),f=p-q,w=f*f*f*(f*(f*6.-15.)+10.);ivec3 i=ivec3(q);vec4 a,b;for(int k=0;k<4;k++){ivec3 d=ivec3(k&1,k>>1,0);a[k]=dot(dir(i+d,n),f-vec3(d));d.z=1;b[k]=dot(dir(i+d,n),f-vec3(d));}a=mix(a,b,w.z);a.xy=mix(a.xz,a.yw,w.x);return 1.6*mix(a.x,a.y,w.y);}
+float churn(vec3 u){vec3 w=u+.045*vec3(gn(u+.13,6),gn(u.yzx+.57,6),gn(u.zxy+.31,6));
+ float s=.50*gn(w,5)+.34*(1.7*abs(gn(w+.17,9))-.5);w=mix(w,u,.4);return .5+.62*(s+.20*(1.7*abs(gn(w+.41,17))-.5)+.13*gn(w+.73,29)+.08*gn(u+.29,43));}
+void main(){vec3 u=vec3(vP*.5+.5,uZ);vec2 e=vec2(.6/${SIDE}.,0.);float h=churn(u);o=vec4(h,(vec3(churn(u+e.xyy),churn(u+e.yxy),churn(u+e.yyx))-h)/(e.x*${TILE}.)*.16+.5);}`;
+const f = (x: number) => Number.isInteger(x) ? x + '.0' : String(x);
+// The rows of this strip in place of the water's
+const ownRows = (s: string) => s.replace(/const float GRID_A=[^;]*;/, 'const float GRID_A=1.,GRID_B=0.,GRID_C=0.;').replace(/float rowAt\(float k\)\{[^\n]*\n/, `float rowAt(float k){float i=(k+1.)/uGrid.z-${HALF}.,n=abs(i);return uGrid.x+uGrid.y*uGrid.z*sign(i)*(${SEG.map(([k, d], q) => `${f(d)}*clamp(n-${f(SEG.slice(0, q).reduce((a, [m]) => a + m, 0))},0.,${f(k)})`).join('+')});}\n`);
+const ROW_WHITE = ownRows(S.ROW_FS), LINES = MOST * ROWS;
+// The water's own corner shader, run for each point of the table. 0: place, how much white water there is. 1: normal, clock since the landing. 2: slow parts of the light. The arc is filled in by the next step.
+export const BASE_FS = ownRows(S.WATER_ROWS).replace(/invariant gl_Position;[^\n]*/, '').replace('in vec2 aG;', 'vec2 aG;vec4 glP;uniform vec4 uTab;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;layout(location=2) out vec4 o2;const int COLS_[' + K + ']=int[' + K + '](' + COLUMNS.join() + ');').replace(/\bout (vec[234]|float) (v[A-Z][A-Za-z]*);/g, '$1 $2;').replace(/gl_Position/g, 'glP').replace('void main(){', () => 'void main(){aG=vec2(float(COLS_[int(gl_FragCoord.x)]),(gl_FragCoord.y-.5-uTab.x)*uGrid.z-1.);')
+  .replace('glP=uVP*vec4(pos,1);', () => `
+ float topY=j.meta.y*L*j.amp;vec2 jn=(p.p-vec2(j.crest+L*j.meta.z,L*j.amp*j.meta.w))/L;float joint=exp(-dot(jn,jn)/.010);
+ float m=body*(c<=TIP?ss(.25,1.1,post):ss(.0,.2,post))*(1.-ss(.86,1.,abs(k)));if(c<0.||post<=0.)m=0.;
+ o0=vec4(pos,m);o1=vec4(N,post);o2=vec4(joint,p.p.y/max(topY,.3),dx/L,j.life);return;`);
+// h: height and slopes of the churn at a place, in the frame of the wave. The second and third lie turned about, so that the copies do not line up.
+const TWO = `uniform mediump sampler3D uChurn;uniform vec4 uSkin;uniform vec3 uLay[3];const vec3 PER=vec3(${LAY.map(l => f(1 / l[0])).join()});
+float ss(float a,float b,float x){return smoothstep(a,b,x);}
+`;
+export const WHITE_VS = shadedVS(`#version 300 es
+precision highp float;precision highp int;in vec2 aG;uniform highp sampler2D uB0,uB1,uB2;uniform mat4 uVP;uniform float uLine;
+${TWO}out vec3 vPos;out vec3 vN;out highp vec3 vQ;out vec4 vX;
+vec4 at(highp sampler2D s,ivec2 q,vec2 w){return mix(mix(texelFetch(s,q,0),texelFetch(s,q+ivec2(1,0),0),w.x),mix(texelFetch(s,q+ivec2(0,1),0),texelFetch(s,q+ivec2(1),0),w.x),w.y);}
+void main(){vec2 g=min(floor(aG),vec2(${K - 2},${ROWS - 2})),w=aG-g;ivec2 q=ivec2(g)+ivec2(0,int(uLine));vec4 b0=at(uB0,q,w),b1=at(uB1,q,w),b2=at(uB2,q,w);float m=b0.w,post=b1.w;vec3 N=normalize(b1.xyz);
+ vQ=vec3(b0.x-uSkin.z,b0.y,b0.z);float lod=log2(max(uSkin.y*${f(SIDE / TILE)}/${f(FINE)},1.))+.6;
+ float h=textureLod(uChurn,vQ*PER.x+uLay[0],lod).r-.5+.60*(textureLod(uChurn,(vQ*PER.y+uLay[1]).zxy,lod+1.).r-.5);
+ float e=m*1.25+.75*h-.40,crest=exp(-pow(b2.z/.22,2.))*ss(.3,.9,b2.y);
+ float up=uSkin.x*mix(1.,1.35,crest)*max(.06,.42+2.1*h)*ss(-.05,.30,e)-.30*clamp(.04-e,0.,.6);
+ vec3 D=normalize(mix(N,vec3(.50,.86,0.),.75*b2.x)+vec3(.20,.25,0.)*crest);
+ vPos=b0.xyz+D*up;vN=normalize(mix(N,vec3(.45,.89,0.),.5*b2.x));vX=vec4(b2.x,b2.y,h,e);
+ gl_Position=e<-.45||post<=0.?vec4(2.,2.,2.,1.):uVP*vec4(vPos,1);}
+`, 'vPos.xz');
+export const WHITE_FS = shadedFS(`#version 300 es
+precision highp float;in vec3 vPos,vN;in highp vec3 vQ;in vec4 vX;out vec4 o;
+uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uScat;uniform float uExp;
+${TWO}${S.TONE}${SKY_BASE}${HAZE}
+void main(){
+ vec4 a=texture(uChurn,vQ*PER.x+uLay[0])-.5,b=texture(uChurn,(vQ*PER.y+uLay[1]).zxy)-.5;vec3 G=a.gba+1.2*b.bar; // the grain is stirred by the larger ones
+ vec4 d=texture(uChurn,(vQ*PER.z+uLay[2]+.10*G).yzx)-.5;float h=a.r+.60*b.r;G=(G+.95*d.abg)/.16;
+ vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec3 N=normalize(vN);G-=N*dot(G,N);vec3 n=normalize(N-uSkin.x*1.3*G);
+ float open=clamp(.58+.95*h+.75*d.r,.08,1.),S=open*mix(1.,.8,vX.x)*mix(.75,1.,ss(-.1,.6,vX.y));S*=.62+.38*n.y;S=max(S,.12);float in_=S/(1.-.80*(1.-S)); // white walls light each other: a hollow is never black
+ float l=dot(n,uSun),sun=(.5+.5*l)*ss(-.95,.5,l)*mix(.62,1.,open)*ss(-.45,.25,dot(N,uSun)+.5*h);
+ float thick=ss(-.10,.10,vX.w+.5*d.r);vec3 wet=mix(uScat*.7+vec3(.62,.68,.69),vec3(.93,.95,.96),thick);
+ vec3 sky=onFoam(mix(uHor,uZen,.45))*1.12;vec3 c=wet*mix(vec3(.84,.92,1.),vec3(1.),in_)*(sky*in_+uSunCol*(1.02*sun+.12*in_));
+ float gl=pow(max(dot(n,normalize(uSun+V)),0.),90.);c+=uSunCol*gl*.4*sun;
+ c=haze(c,V,dist,vPos.y);o=vec4(tone(c),1.);}`);
+export class WhiteSkin {
+  e: WaveEngine; P: Prog; R: Prog; B: Prog; rows: Target; base: { t: WebGLTexture[]; f: WebGLFramebuffer }; churn: WebGLTexture; vao: WebGLVertexArrayObject; n: number; list: Wave[] = []; grid: [number, number, number, number] = [0, 0, 0, 0]; out = 0; step = 0;
+  constructor(e: WaveEngine) {
+    this.e = e; const gl = e.gl; this.P = e.program(WHITE_VS, WHITE_FS, ['aG']); this.R = e.program(S.SKY_VS, ROW_WHITE, ['aP']); this.B = e.program(S.SKY_VS, BASE_FS, ['aP']);
+    const C = e.program(S.SKY_VS, SLICE_FS, ['aP']), fb = gl.createFramebuffer(), T = gl.TEXTURE_3D; this.churn = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(T, this.churn); gl.texStorage3D(T, 7, gl.RGBA8, SIDE, SIDE, SIDE); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(T, p, gl.REPEAT);
+    { const u = C.u; gl.useProgram(C.p); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, SIDE, SIDE); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(e.tri); for (let k = 0; k < SIDE; k++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.churn, 0, k); gl.uniform1f(u.uZ, (k + 0.5) / SIDE); gl.drawArrays(gl.TRIANGLES, 0, 3); } gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(T, this.churn); gl.generateMipmap(T); gl.deleteFramebuffer(fb); gl.deleteProgram(C.p); }
+    const nr = (ROWS - 1) * FINE + 1, at = COLS.flatMap(([, n], k) => n ? Array.from({ length: n }, (_, i) => k + i / n) : [k]), nc = at.length, v = new Float32Array(nr * nc * 2), x = new Uint32Array((nr - 1) * (nc - 1) * 6); for (let i = 0, q = 0; i < nr; i++) for (let k = 0; k < nc; k++) { v[q++] = at[k]; v[q++] = i / FINE; }
+    for (let i = 0, q = 0; i < nr - 1; i++) for (let k = 0; k < nc - 1; k++) { const a = i * nc + k, b = a + nc; for (const n of (i + k) & 1 ? [a, b, a + 1, a + 1, b, b + 1] : [a, b, b + 1, a, b + 1, a + 1]) x[q++] = n; } this.vao = e.vao([[0, v, 2]], x); this.n = x.length;
+    const table = (w: number, h: number, n: number, form: number) => { const fb = gl.createFramebuffer(), t = Array.from({ length: n }, (_, i) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, form, w, h); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0); return t; }); gl.drawBuffers(t.map((_, i) => gl.COLOR_ATTACHMENT0 + i)); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return { t, f: fb, w, h }; };
+    { const q = table(ROWS, MOST * S.ROW_TEXELS, 1, gl.RGBA32F); this.rows = { ...q, t: q.t[0] }; } this.base = table(K, LINES, 3, gl.RGBA32F);
+  }
+  // Before the canvas is bound: which waves get one, and their tables. Those that have landed and stand nearest to the eye.
+  plan(waves: Wave[], t: number, cam: Eye) {
+    const e = this.e, F = e.field, gl = e.gl, L = F.L; this.list = []; if (F.open || e.under) return; this.step = 0.042 * L; this.out = 0.62 * Math.sqrt(L / 10);
+    const unit = this.step * 4, z = Math.round(e.focusZ / unit) * unit; this.grid = [z, this.step * HALF, 1 / HALF, F.def.foamLife];
+    this.list = waves.filter(w => { const u = (t - w.T) / w.tu; return u > w.td && u < w.td + 26; }).map(w => ({ w, d: Math.abs(F.crestAt(w, z, t) - cam.eye[0]) })).sort((a, b) => a.d - b.d).slice(0, MOST).map(q => q.w); if (!this.list.length) return;
+    const start = (P: Prog, f: WebGLFramebuffer, w: number, h: number) => { gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, w, h); return P.u; }; gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.enable(gl.SCISSOR_TEST); gl.bindVertexArray(e.tri);
+    { const u = start(this.R, this.rows.f, ROWS, this.rows.h); e.bind(this.R, [['uA0', e.tex.a0, 1]]); e.breakUniforms(u, t); this.list.forEach((w, i) => { e.waveUniforms(u, w, t); gl.uniform4f(u.uGrid, ...this.grid); gl.uniform1i(u.uRow, i * S.ROW_TEXELS); gl.scissor(0, i * S.ROW_TEXELS, ROWS, S.ROW_TEXELS); gl.drawArrays(gl.TRIANGLES, 0, 3); }); }
+    { const u = start(this.B, this.base.f, K, LINES); e.bind(this.B, [['uA0', e.tex.a0, 1]]); gl.activeTexture(gl.TEXTURE0 + 17); gl.bindTexture(gl.TEXTURE_2D, this.rows.t); gl.uniform1i(u.uRows, 17); gl.uniformMatrix4fv(u.uVP, false, e.vp); gl.uniform3fv(u.uEye, cam.eye); e.breakUniforms(u, t); if (u.uFr) gl.uniform4f(u.uFr, 0, 1, 0, 0); if (u.uOuter) gl.uniform2f(u.uOuter, 0, 0); gl.uniform4f(u.uGrid, ...this.grid);
+      this.list.forEach((w, i) => { e.waveUniforms(u, w, t); gl.uniform1i(u.uRow, i * S.ROW_TEXELS); gl.uniform4f(u.uTab, i * ROWS, 0, 0, 0); gl.scissor(0, i * ROWS, K, ROWS); gl.drawArrays(gl.TRIANGLES, 0, 3); }); }
+    gl.disable(gl.SCISSOR_TEST);
+  }
+  // With the solid things, before the water.
+  draw(t: number, cam: Eye, vp: Float32Array) {
+    if (!this.list.length) return 0; const e = this.e, gl = e.gl, P = this.P, u = P.u; gl.useProgram(P.p); e.bind(P, [['uB0', this.base.t[0]], ['uB1', this.base.t[1]], ['uB2', this.base.t[2]]]);
+    gl.activeTexture(gl.TEXTURE0 + 17); gl.bindTexture(gl.TEXTURE_3D, this.churn); gl.uniform1i(u.uChurn, 17);
+    gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); e.sky(u, t); e.skyMap.cast(u); gl.uniform1f(u.uExp, e.exposure); gl.uniform3fv(u.uScat, e.field.def.water.scatter); gl.bindVertexArray(this.vao);
+    this.list.forEach((wv, i) => {
+      gl.uniform1f(u.uLine, i * ROWS); gl.uniform4f(u.uSkin, this.out, this.step, e.field.crestAt(wv, 0, t), 0); const q = t - wv.T, lay: number[] = []; for (const [size, ...v] of LAY) v.forEach((v, k) => { const x = wv.i * [0.317, 0.713, 0.549][k] - v * q / size; lay.push(x - Math.floor(x)); });
+      gl.uniform3fv(u['uLay[0]'] || u.uLay, lay); gl.drawElements(gl.TRIANGLES, this.n, gl.UNSIGNED_INT, 0);
+    }); return this.list.length * this.n / 3;
+  }
+}

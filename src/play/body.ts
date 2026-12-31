@@ -30,7 +30,7 @@ export type Moods = Record<'calm' | 'effort' | 'joy' | 'panic', Mood> & { glad?(
 type Places = (number[] | null | undefined)[] | null;
 interface Limbs { hand?: number[][]; foot?: number[][]; footQ?: number[][]; knee?: number[][]; elbow?: number[][]; palm?: number[] | number[][]; chest?: number[]; look?: number[]; twist?: number; fold?: number; shrug?: number; curl?: number; toes?: number }
 // What is asked of a figure; everything may be left out. far: true for the lighter mesh, or which mesh
-export interface Asked { banks?: number; beat?: number; rest?: number; /* s since the last picture, as the player sees it; for how many s nothing will be asked of him, drag.js */
+export interface Asked { soles?: (number[] | null)[] | null; banks?: number; beat?: number; rest?: number; /* s since the last picture, as the player sees it; for how many s nothing will be asked of him, drag.js */
   flies?: boolean; first?: string; square?: number[] | null; leant?: [Leant, number] | null; // on a foil
   rows?: number[] | null; // paddling: phase, how hard, and how far out the rail is, m: Gear.hips()
   deep?: boolean; told?: boolean; mode?: string; hips?: number[]; q?: number[]; t?: number; rise?: number; effort?: number; crouch?: number; twist?: number; feet?: Places; hands?: Places; limbs?: Limbs | null; style?: string | null; styles?: Record<Style, number>; wall?: Wall | null; touch?: number[] | null; look?: number; head?: number[] | null; arms?: number; chin?: number;
@@ -236,7 +236,7 @@ function squared(b: number[], X: number[], up: number[], F: number[], yc: number
 export function aim(rig: Rig, pose: Asked, stance = 1): Aim {
   const y0 = { ...WAY, ...rig.way }, mode = pose.mode || 'stand', q0 = qnorm(finite(pose.q, [0, 0, 0, 1])), hips = add(finite(pose.hips, [0, 0.9, 0]), scale(qrot(q0, [0, 1, 0]), num(pose.rise, rise(y0, mode)))), q = qnorm(finite(pose.q, [0, 0, 0, 1])), t = num(pose.t, 0), eff = clamp(num(pose.effort, 0), 0, 1), cr = clamp(num(pose.crouch, 0.3), 0, 1), tw = clamp(num(pose.twist, 0), -1.4, 1.4), s = stance < 0 ? -1 : 1;
   const X = qrot(q, [1, 0, 0]), Y = qrot(q, [0, 1, 0]), Z = qrot(q, [0, 0, 1]), F = scale(Z, s), front = s > 0 ? 'L' : 'R', rear = s > 0 ? 'R' : 'L', at = (o: number[], x: number, y: number, z: number) => add(o, add(scale(X, x), add(scale(Y, y), scale(Z, z)))), yaw = (a: number) => add(scale(F, Math.cos(a)), scale(X, Math.sin(a))); // yaw 0: across the board, pi/2: to the nose
-  const A = { hips, t, eff, R: {}, L: {} } as unknown as Aim, foot = [0, 1].map(i => pose.feet && pose.feet[i] ? finite(pose.feet[i], hips) : null), hand = [0, 1].map(i => pose.hands && pose.hands[i] ? finite(pose.hands[i], hips) : null), breath = Math.sin(t * 1.5) * (0.012 + 0.012 * eff);
+  const A = { hips, t, eff, R: {}, L: {} } as unknown as Aim, foot = [0, 1].map(i => { const f = pose.feet && pose.feet[i] ? finite(pose.feet[i], hips) : null, up = f && pose.soles && pose.soles[i]; return up ? add(f, finite(up, [0, 0, 0])) : f; }), hand = [0, 1].map(i => pose.hands && pose.hands[i] ? finite(pose.hands[i], hips) : null), breath = Math.sin(t * 1.5) * (0.012 + 0.012 * eff);
   for (const i of [0, 1]) A[i ? rear : front].set = !!foot[i];
   const legs = (i: number, o: Partial<Limb>) => Object.assign(A[i ? rear : front], o), arms = (i: number, o: Partial<Limb>) => Object.assign(A[i ? rear : front], o);
   if (mode === 'stand' || mode === 'tow' || mode === 'fallen') {

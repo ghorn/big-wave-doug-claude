@@ -2,7 +2,7 @@
 //   lawCards()     the cards;   lawFrame()   the same picture with everything in it named;   lawTable()   one still thumb in three places, worked out by calling the laws themselves
 // The moment in the picture: he goes along the wave to the right, the face rises on his right, and he turns up it. So the lean from straight up and the edge against the water are two angles, and one can see which of them a law means.
 // A law that is new and has no drawing yet gets the plain frame and its own words: it is never left out.
-import { INK, eq, svg, text, arrow, line, arc } from './report-draw.js'; import { man, ground, n1, D } from './report-pics.js'; import { LAWS, MOST, PULL, TILT, TIGHT, LINE, PRESS, SHAPE, shape } from '../ride/laws.js'; import { G } from '../ride/math.js'; import { ACTS, MOST_EDGE, LEAD, PAST } from './acts.js'; import { viewOf } from './lawview.js';
+import { INK, eq, svg, text, arrow, line, arc } from './report-draw.js'; import { man, ground, n1, D } from './report-pics.js'; import { LAWS, MOST, PULL, TILT, TIGHT, LINE, PRESS, SHAPE, shape } from '../ride/laws.js'; import { boatLaw } from '../input/asks.js'; import { G } from '../ride/math.js'; import { ACTS, MOST_EDGE, LEAD, PAST } from './acts.js'; import { viewOf } from './lawview.js';
 const RISE = 16, LEAN = 22, K = 58, small = { size: 11, ink: INK.dim }, b = (ink, o = {}) => ({ ink, bold: true, size: 13, ...o }), H = 176, BX = 84, BY = 138, TX = 246, TY = 108, NOSE = 52; // degrees: the water under him, his lean; px per m; the feet from behind, the board from above, the way he goes
 const up = (deg, r) => [BX + r * Math.sin(deg / D), BY - r * Math.cos(deg / D)], from = (deg, r, x = TX, y = TY) => [x + r * Math.sin(deg / D), y - r * Math.cos(deg / D)], dash = 'stroke-dasharray="3 4"';
 // Both views with nothing named. on: what the thumb sets here, one of the parts below
@@ -44,22 +44,41 @@ const reads = id => { const r = viewOf(id).reads.filter(q => q[0] !== 'law.most'
 const deg = v => `${Math.round(v * D)}°`, ACT = {
   holds: ['The end of what holds, and the rail in the water, in orange', 'Water and feet hold no more edge than this now. It lights up from 80% of it. Ask for more and he slips or tips.'],
   cap: [`An orange end at ${deg(MOST_EDGE)}`, `No law asks for more edge than ${deg(MOST_EDGE)}.`],
+  helped: ['An orange line, “without help”', 'Helped, and at Expert in the first seconds on his feet: the same thumb asks for this much when nobody takes anything away.'],
+  grip: ['Both rails, from green to orange, “grip”', 'How much water each rail has for the edge he wants. A board that slides toward a rail takes the water away there.'],
+  waits: ['A rail in outline that fills, an arrow on the water, and “given”', 'The board still slides sideways. The rail you want goes in as the slide dies, and his feet are given only this much of your wish.'],
   light: ['The weight at his feet goes orange', 'Light on the board, as at the lip: the rail finds little hold. Force and Curve take more edge for the same thumb.'],
+  pressed: ['The weight at his feet goes green, “pressed”', 'Pressed hard into the water, as at the bottom of a turn. Force and Curve take less edge for the same thumb.'],
   slow: ['Lean: the zero pole goes orange', 'Slower than 4 m/s against the wave his way says little, so Lean takes it more and more from his nose.'],
   low: ['Press: an orange bar across the post', `His middle counts as at least ${Math.round(100 * PRESS.low)} cm high, however low he crouches.`],
+  feels: ['Grey dashes from his feet, “water now”', 'How the water under him lies at this moment. He feels it over 1.5 m of his way, and every law reckons from what he feels.'],
   ahead: ['A green arc at his chest', `He leans for the slope that comes ${LEAD[0]} s ahead, by ${deg(LEAD[1])} at most.`],
   late: ['A thin blue mark, “goes for”', 'He does not jump to your wish. In this mark are the time he takes to go into a lean, the change from one law to another, and the look ahead at the slope.'],
   past: ['An orange pole he does not pass', `He leans at most ${deg(PAST)} further than the edge that is allowed.`],
   aside: ['Green lines on the deck', 'He has stepped toward a rail, to press further out.'],
   hips: ['A green arrow at his hips', 'He throws them against his fall, and gives that back after it.'],
+  folds: ['A green arrow at his chest, forward or back', 'He folds at the hips against a fall over nose or tail.'],
+  walks: ['A green arrow along the deck', 'Your thumb has sent his weight forward or back. Drawn twice as long.'],
+  catch: ['A green dot on the deck and an arrow from it', 'The dot: where a steady turn wants the pressure of his feet. The arrow: where he presses to catch himself, drawn three times as long.'],
+  skids: ['Orange strokes beside his feet', 'His feet slide on the deck: they hold no more than their grip.'],
+  braces: ['A bar beside his legs, “legs brace”', 'He sees a bump coming and puts more or less push into his legs for it, in percent of his weight.'],
+  strokes: ['A green arrow up or down behind his legs', 'His legs stretch or fold.'],
+  turns: ['A green line through his shoulders', 'They are turned against the board by so much. The thin line lies straight across his way.'],
+  steps: ['Two green arrows along the deck', 'His feet step to where this speed and your thumb want them.'],
+  stalls: ['Foil: its wing under water goes orange, “foil stalls”', 'Too slow or too steep. The water leaves the top of it and it lifts less.'],
+  airs: ['Foil: the same, “air on the foil”', 'It came too near the surface and drew air down.'],
+  pumps: ['Foil: a green arrow up and down at his legs', 'He pumps with his legs. His balance lets the board heave meanwhile.'],
+  hand: ['A green arrow back from his chest, “hand”', 'His trailing hand is in the wall and brakes him.'],
   reach: ['The rail on that side lights up orange', 'His feet should press further out than they can reach.'],
   slips: ['Orange strokes away from the rail', 'He uses more than holds him: the rail lets go.'],
   balance: ['An orange ring around his feet closes', 'So much of what his feet can catch is used up. Closed, he falls.']
 };
 export const lawActs = () => ACTS.map(q => [q.id, ...(ACT[q.id] || [])]);
-const acts = () => `<div class="wide"><p class="cap"><b>Between your wish and what comes of it</b> Expert too. Each is seen in the ride only while it acts, the strongest most.</p><div class="tab"><table><thead><tr><th>What you see</th><th>What acts</th></tr></thead><tbody>${lawActs().map(q => `<tr><td><b>${q[1]}</b></td><td>${q[2]}</td></tr>`).join('')}</tbody></table></div><p class="cap">Without a mark of its own: a flat board is felt smoothed over 1.5 m of water, the thumb is finer in its middle and dead at its very center, and he steps forward and back on the deck.</p></div>`;
+const acts = () => `<div class="wide"><p class="cap"><b>Between your wish and what comes of it</b> Expert too. Each is seen in the ride only while it acts, the strongest most.</p><div class="tab"><table><thead><tr><th>What you see</th><th>What acts</th></tr></thead><tbody>${lawActs().map(q => `<tr><td><b>${q[1]}</b></td><td>${q[2]}</td></tr>`).join('')}</tbody></table></div><p class="cap">Without a mark of its own: the thumb is finer in its middle and dead at its very center, and his legs give way under too great a load.</p></div>`;
 export const lawFrame = () => svg(340, H, frame('', true), 'The same moment from behind and from above, with the edge E, the lean, the push to the side a, the reach d, the radius R and the line across the wave');
-export const lawCards = () => LAWS.map(l => { const q = HOW[l.id]; return `<article class="card law" id="r-law-${l.id}"><h3>${l.name}</h3><p class="says">${l.says}</p>${svg(340, H, frame(q?.on), `${l.name}: ${q ? words[q.on] : l.says}`)}${q ? q.eq.map(e => eq(e)).join('') : ''}<p>${q?.same || ''}</p><p class="reads">${reads(l.id)}</p></article>`; }).join('') + acts();
+// Behind the boat: which laws are left there is asked of the input itself
+const boat = () => { const stays = LAWS.filter(l => boatLaw(l.id) === l.id), out = LAWS.filter(l => boatLaw(l.id) !== l.id), all = q => q.map(l => l.name).join(', ').replace(/, ([^,]*)$/, ' and $1'); return `<article class="card wide" id="r-law-boat"><h3>Behind the boat</h3><p>On the rope, and at Helped after it too, the thumb is his place on the wave and none of these laws runs.</p><p>At Expert the help fades within a second once he lets go of the rope. From then on the thumb is the edge, by the law you chose: ${all(stays)} work there as in the sea.</p><p>${all(out)} are not offered there. Both go by the way the waves come in from the sea, and the wave of a boat has none: it runs along with the boat. If you had chosen one of them, he rides by ${LAWS.find(l => l.id === boatLaw(out[0].id)).name}, and the button says so.</p><p>Nobody keeps his place for him there: without a thumb he falls some 5 s after the rope.</p></article>`; };
+export const lawCards = () => LAWS.map(l => { const q = HOW[l.id]; return `<article class="card law" id="r-law-${l.id}"><h3>${l.name}</h3><p class="says">${l.says}</p>${svg(340, H, frame(q?.on), `${l.name}: ${q ? words[q.on] : l.says}`)}${q ? q.eq.map(e => eq(e)).join('') : ''}<p>${q?.same || ''}</p><p class="reads">${reads(l.id)}</p></article>`; }).join('') + boat() + acts();
 // A half thumb, Expert, held still: what each law makes of it at once, in a few places. th: the lean of a flat board there; face: how steep, off: the nose off straight in, rad
 const PLACES = [['Flat, 6 m/s', { U: 6 }], ['Flat, 12 m/s', { U: 12 }], [`Along a ${20}° face, 12 m/s`, { U: 12, cross: -20 / D, hill: 20 / D, off: 1.3 }]], HALF = 0.5;
 const asked = (l, { U, cross = 0, hill = 0, off = 0 }) => { const c = { a: HALF, side: 1, U, h: 1 / 240, cross, hill, head: off, nose: off, most: MOST, other: MOST, helped: 0, carries: 9, edge: 0, bank: cross, load: 1, along: -hill * Math.sin(off), path: 0, want: 0, k: { ell: 0.85, U }, I: {} }, E = l.law(c), a = Math.tan(cross + E); return { E, a, R: U * U / G / Math.abs(a) }; };

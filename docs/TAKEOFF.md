@@ -6,6 +6,16 @@ For every break: where surfers really take off, whether they paddle or are towed
 
 **Decided (31 December, the owner):** the right place comes first. Every break starts where surfers take off, on the rope wherever paddling does not work there yet; real paddling follows. A paddled start far down the wall is no substitute, not even as a fallback.
 
+**Since release 43** the ride behind the ski, and the pushed one, begin at the peak (`PEAK` in `src/play/spots.js`): he lets go 4 to 29 m along the wave from where it breaks first, at every size and at all ten breaks. Nazaré has no source for one place; there it is where the wave of the game breaks first. At Rincon that is off the mouth of the creek, Rivermouth: the uppermost place where the wave of the game breaks. Indicator lies farther up and has no wave here; from the top of the Cove most of the wall is behind him. The waves are the first good ones that come, no longer those with the longest wall. Sunset, Steamer Lane and Rincon begin behind the ski until the lists for paddling in are found anew at the peak (`ROWED` in `src/play/paddles.js`).
+
+What simulated players make of it at Expert: 144 rides a break (seed 3, sizes .7, 1 and 1.2, 12 waves each, four thumbs: still, and three ways of turning along the wave). A second or more on the wall after the drop, before / at the peak; in brackets half a second or more in the tube:
+
+| Jaws | Mavericks | Nazaré | Pipeline | Rincon | Steamer Lane | Sunset | Waimea | Wedge |
+|---|---|---|---|---|---|---|---|---|
+| 6 / 4 | 52 / 20 (7 / 6) | 37 / 19 | 66 / 67 (14 / 24) | 77 / 82 | 56 / 51 | 96 / 98 | 43 / 51 (2 / 13) | 78 / 42 (19 / 24) |
+
+So at Mavericks, the Wedge and Nazaré the right place is the harder one. At Nazaré he often falls in the drop already: he stood for more than 2 s in 116 rides of 288, from the start of before in 174 (seeds 3 and 5). Nobody came out of a tube at Teahupo'o yet, from anywhere. The table below is of release 41, before all that.
+
 ## The table
 
 Ours: size 1, the start the page offers first, 4 waves, the suggested board, no thumb, at the moment he lets go of the rope or stands. *Peak*: metres along the crest from where this wave breaks first, toward the shoulder (mean, least to most). *Lip*: seconds until the lip is where he stands. *Face*: trough to crest, at the first breaking point and where he is.
@@ -73,6 +83,7 @@ With his arms alone, at 5 m from the peak, a quick look at size 1, ten to 32 way
 | Where | What | Commit | How far it moved him |
 |---|---|---|---|
 | Steamer, paddled, sizes .9 to 1.1 | New ways in, chosen for standing up soon and high and for a hand held at .6 at most (head of `paddles.js`) | ce5a7a0, release 41 | **From 40 to 130 m** past the usual start (medians of the list). At .7 and 1.2 the old list still holds: 59 and 48 m from the peak instead of 131 |
+| Steamer, paddled, every size, both boards | New list, `ROWED` | release 43 | **At the peak**: 5 to 10 m from it (medians of 8 waves at each of five sizes, longboard), standing at .50 to .71 of the height, 1.6 to 2.1 s before the lip. All 288 were ridden by two simulated steering hands at Expert |
 | Rincon, paddled | Kept only if he stays up 8 s with the thumb held a quarter, half and three quarters along | 3cdec8e, release 35: the ways at 90 to 180 m and the list | 90 to 180 m past the usual start: 241 m from the peak, towed 107 |
 | Sunset, paddled | The same test; later one way for each wave | d2cff93, release 36; 64a1548 | 122 m from the peak, towed 38 |
 | Sunset, all | `AHEAD`: more of the wall before him. `NEAR`, on the rope: the same and nearer to the lip, from rides with the thumb held at .35, .6 and 1 | 3cdec8e, 9af4796 | *Toward* the peak |
@@ -92,7 +103,7 @@ So the suspicion holds for paddling at Steamer, Rincon and Sunset. On the big br
 3. **Pipeline.** Start at the peak, 0 to 15 m. Begin with paddling. The rope only as a choice.
 4. **The Wedge.** Begin with paddling, 0 to 10 m from the peak. The rope could go.
 5. **Waimea.** Begin with paddling; the place is nearly right (0 to 15 m), but later: 2 to 3 s before the lip, not 4 to 6.
-6. **Steamer, sizes .9 to 1.1.** New paddle list within 0 to 30 m of the peak; the one of release 38 is much nearer.
+6. **Steamer.** Done for 43: every size starts at the peak.
 7. **Sunset.** Paddle list within 0 to 50 m of the outside peak, so that the long wall and the inside bowl lie before him.
 8. **Rincon.** Name the place (Indicator, or top of the Cove) and offer the top; now he is given the last quarter.
 9. **Jaws.** Leave the tow start; add paddling at size 1.

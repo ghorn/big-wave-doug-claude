@@ -18,7 +18,7 @@ interface Plate extends Thing { sail?: boolean; area?: number }
 export interface Shown { hips?: number[] | null; board?: Plate | null; rider?: { solved?: { hips: number[] } | null; shadow(gl: GL, u: Uniforms): void } | null; wing?: Plate | null; who?: string }
 // Of each thing, from one frame to the next
 interface Kept { t: number; c: number[]; s: number | null; sheet: Sheet | null; dark: number; turn: boolean }
-interface Spot { x: number; y: number; z: number; u: number; v: number; w: number; au: number; av: number; aw: number; nx: number; ny: number; nz: number; born: number; seen: number; k: number; gone: boolean; run: number; pw: number; cv: number; wd: number }
+interface Spot { far?: boolean; x: number; y: number; z: number; u: number; v: number; w: number; au: number; av: number; aw: number; nx: number; ny: number; nz: number; born: number; seen: number; k: number; gone: boolean; run: number; pw: number; cv: number; wd: number }
 export interface Trail { at: Spot[]; spare: Spot[]; head: Spot | null; own: Spot; t: number | null; next: number; run: number; w0: number; grow: number; wx: number; wy: number; wz: number; off?: number; speed?: number; slip: number }
 // The hull in the water, from wetted()
 export type Wet = Record<'l' | 'c' | 'r' | 'tail' | 'end' | 'half' | 'beam' | 'on', number> & { S?: Sheet | null; shade?: number; tips?: number[] };

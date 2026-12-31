@@ -1,7 +1,7 @@
 // Doug's Ditch, the place: a straight canal through a salt desert, and beside it a steam locomotive that pulls a plough through the water. docs/DITCH.md. Pictures only: nothing here touches the water or the ride, and it is loaded for this place alone.
 //   const D = new Ditch(engine); await D.ready();   engine.extras.push(D);   D.lie({ o, way, side, wide, edge, face, speed });   how it lies, once for each size;   D.at = t => s;   where the plough is, m along the canal, at time t
 // The canal's own frame: s along it, the way the engine runs; y up from still water; q across from the middle, + to the bank with the track.
-import { createAir } from './play/sea.js'; import { AIR, setAir } from './play/air.js'; import { linked } from './steps.js';
+import { createAir } from './play/sea.js'; import { AIR, setAir } from './play/air.js'; import { linked } from './steps.js'; import { layTiles } from './tiles.js';
 import { train, tail, palm, pole, plough, dialArt, PITCH } from './ditch-things.js';
 import type { Camera, Gpu, Prog } from './draw.js';
 import type { Thing } from './ditch-things.js';
@@ -63,7 +63,7 @@ export class Ditch {
   put(name: string, s: number, y: number, q: number, size = 1, yaw = 0, b = 0, c = 0, d = 0) { const m = this.M[name]; if (m.k < m.most) m.d.set([s, y, q, size, yaw, b, c, d], 8 * m.k++); }
   // How it lies. Called while loading or behind the strip of a new size, never in a ride: it makes meshes and a picture
   lie(L: Lie) {
-    this.L = L; this.needs = enginesFor(L.face, L.wide, L.speed); this.mesh('plough', plough(L), 1); const gl = this.e.gl; gl.bindTexture(gl.TEXTURE_2D, this.art); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, dialArt(this.needs)); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.L = L; layTiles('ditch', L.o, [Math.cos(L.way), Math.sin(L.way)]); this.needs = enginesFor(L.face, L.wide, L.speed); this.mesh('plough', plough(L), 1); const gl = this.e.gl; gl.bindTexture(gl.TEXTURE_2D, this.art); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, dialArt(this.needs)); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const w = L.wide / 2, h = L.edge, top = w + SLOPE * h, tr = top + COPE + TRACK, v: number[] = [], strip = (a: number[], b: number[], m: number, S = FAR) => v.push(-S, ...a, m, S, ...a, m, -S, ...b, m, S, ...a, m, S, ...b, m, -S, ...b, m); if (this.G) { gl.deleteVertexArray(this.G.vao); gl.deleteBuffer(this.G.buf); }
     for (const q of [1, -1]) { strip([-1.2, q * (w - 1.2 * SLOPE)], [h, q * top], 1, 4000); strip([h + 0.06, q * (top - 0.05)], [h + 0.06, q * (top + COPE)], 2, 4000); strip([h - 0.02, q * (top - 0.05)], [h + 0.06, q * (top - 0.05)], 2, 4000); }
     strip([h, -FAR], [h, -top - COPE], 0); strip([h, top + COPE], [h, tr - 2.6], 0); strip([h, tr - 2.6], [h + 0.32, tr - 1.7], 3, 4000); strip([h + 0.32, tr - 1.7], [h + 0.32, tr + 1.7], 3, 4000); strip([h + 0.32, tr + 1.7], [h, tr + 2.6], 3, 4000); strip([h, tr + 2.6], [h, FAR], 0);

@@ -1,5 +1,5 @@
 // The white water's own mesh: it only draws, it is off unless asked for, and its shader stays short.
-import { test } from 'node:test'; import assert from 'node:assert'; import { readFileSync, readdirSync } from 'fs'; import { WHITE_VS, WHITE_FS, BASE_FS, DROP_VS, DROP_FS } from '../src/whiteskin.js';
+import { test } from 'node:test'; import assert from 'node:assert'; import { readFileSync, readdirSync } from 'fs'; import { showOf, WHITE_VS, WHITE_FS, BASE_FS, DROP_VS, DROP_FS } from '../src/whiteskin.js';
 const count = (s, re) => (s.match(re) || []).length;
 test('few reads, no blending and nothing thrown away', () => { assert.ok(count(WHITE_FS, /texture\(uChurn/g) <= 3); assert.doesNotMatch(WHITE_FS, /discard|dFdx|dFdy|fwidth/); assert.ok(WHITE_VS.includes('texelFetch')); });
 test('the table is made by the water\'s own corner shader', () => { assert.match(BASE_FS, /void main\(\)\{aG=/); assert.doesNotMatch(BASE_FS, /gl_Position|\bin vec2 aG/); });
@@ -25,3 +25,9 @@ test('the block of lumps is asked for once a kind, and only where the skin stand
   const has = { ...all, white: { churns: { 0: {} } } }; assert.equal(whiteBlock(has, 'rincon'), null); assert.ok(whiteBlock(has, 'nazare')); has.white.churns[1] = {}; assert.equal(whiteBlock(has, 'nazare'), null);
 });
 test('the splash pictures get the block itself, not the function that makes it', async () => assert.match((await import('node:fs')).readFileSync(new URL('../src/burstcards.js', import.meta.url), 'utf8'), /TEXTURE_3D, skin\.churn\(/));
+test('a giant\'s skin is not there beside the rider nor eight wave heights away, whole from outside, and fades without a step', () => {
+  for (const near of [0, 0.6, 1.04, 1.1]) assert.equal(showOf(near), 0);
+  for (const seen of [1.6, 1.72, 3, 4.5]) assert.equal(showOf(seen), 1); // the follow camera at Jaws stands 1.72 heights off
+  for (const far of [6.5, 8.8, Infinity]) assert.equal(showOf(far), 0);
+  for (let d = 0; d < 8; d += 0.01) assert.ok(Math.abs(showOf(d + 0.01) - showOf(d)) < 0.04);
+});

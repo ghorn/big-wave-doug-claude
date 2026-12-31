@@ -122,10 +122,14 @@ export const DROP_FS = shadedFS(`#version 300 es
 precision highp float;in vec3 vPos;in vec2 vL,vR;in vec3 vS;out vec4 o;uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uScat;uniform float uExp;
 ${S.TONE}${SKY_BASE}${HAZE}
 void main(){vec3 V=uEye-vPos;float d=length(V);vec3 c=vec3(.93,.95,.96)*(mix(vS,onFoam(vS),.7)*1.05+uSunCol*.62)*vL.x;c=haze(c,V/d,d,vPos.y);o=vec4(tone(c),(.2+.8*vL.y)*(1.-smoothstep(.45,1.,length(vR))));}`);
+// How much of a giant's skin is there, by the distance of the lens from its white in wave heights. Beside the rider, with the lip over him, it hid behind the heads and nobody could tell it, but it cost a tenth of the picture; and a wave that broke long before, eight heights away, is a white line. So it grows out of the water between NEAR and lies down again at FAR, and what is not there is not worked out at all.
+const NEAR = [1.1, 1.6], FAR = [4.5, 6.5];
+export const showOf = (gap: number) => { const s = ([a, b]: number[]) => { const x = Math.min(Math.max((gap - a) / (b - a), 0), 1); return x * x * (3 - 2 * x); }; return s(NEAR) * (1 - s(FAR)); };
 // What a break's white water needs before it is on show, as a job; null when it is there or the place has none (src/boot.js, readyWater())
 export const whiteBlock = (e: { whiteOn?: boolean; whiteAll?: boolean; white?: WhiteSkin }, key: string) => { const puff = wideOf(BREAKS[key].scale) > 2; return e.whiteOn && (e.whiteAll || PLACES.has(key)) && !e.white?.churns[+puff] ? () => { (e.white ||= new WhiteSkin(e as WaveEngine)).churn(puff); } : null; };
 export class WhiteSkin {
-  e: WaveEngine; P: Prog; E: Prog; R: Prog; B: Prog; D: Prog; rows: Target; base: { t: WebGLTexture[]; f: WebGLFramebuffer }; churns: Record<string, WebGLTexture> = {}; meshes: Record<string, { vao: WebGLVertexArrayObject; row: number; body: number; all: number }> = {}; spills = false; parts: [number, number, number, boolean][] = []; list: Wave[] = []; grid: [number, number, number, number] = [0, 0, 0, 0]; out = 0; step = 0; wide = 1; comes: [number, number] = [0.7, 2]; // comes: from when to when after the landing it comes, s
+  e: WaveEngine; P: Prog; E: Prog; R: Prog; B: Prog; D: Prog; rows: Target; base: { t: WebGLTexture[]; f: WebGLFramebuffer }; churns: Record<string, WebGLTexture> = {}; meshes: Record<string, { vao: WebGLVertexArrayObject; row: number; body: number; all: number }> = {}; spills = false; parts: [number, number, number, boolean][] = []; list: Wave[] = []; shows: Record<number, number> = {}; // shows: how much of it is there, for each wave of a giant
+  grid: [number, number, number, number] = [0, 0, 0, 0]; out = 0; step = 0; wide = 1; comes: [number, number] = [0.7, 2]; // comes: from when to when after the landing it comes, s
   get grade() { return GRADE[this.e.q.name] || GRADE.high; }
   constructor(e: WaveEngine) {
     this.e = e; const gl = e.gl; this.P = e.program(WHITE_VS, WHITE_FS, ['aG']); this.E = e.program(EDGE_VS, EDGE_FS, ['aG']); this.D = e.program(DROP_VS, DROP_FS, []); this.R = e.program(S.SKY_VS, ROW_WHITE, ['aP']); this.B = e.program(S.SKY_VS, BASE_FS, ['aP']);
@@ -170,16 +174,18 @@ export class WhiteSkin {
     const unit = this.step * 4, z = Math.round(e.focusZ / unit) * unit; this.grid = [z, this.step * HALF, 1 / HALF, F.def.foamLife];
     // Broken somewhere on the stretch the mesh covers, and not long gone. The clock runs differently along the reef, so it is asked at five places.
     const o = {} as Joint, broken = (w: Wave) => [-1, -0.5, 0, 0.5, 1].some(k => { F.crestAt(w, z + k * this.grid[1], t, o); return o.te > this.from(w) && o.tau < 26; });
-    this.list = waves.filter(broken).map(w => ({ w, d: Math.abs(F.crestAt(w, z, t) - cam.eye[0]) })).sort((a, b) => a.d - b.d).slice(0, this.grade.waves).map(q => q.w); if (!this.list.length) return;
+    this.list = waves.filter(broken).map(w => ({ w, d: Math.abs(F.crestAt(w, z, t) - cam.eye[0]) })).sort((a, b) => a.d - b.d).slice(0, this.grade.waves).map(q => q.w); this.shows = {}; if (this.wide > 2) this.list = this.list.filter(w => (this.shows[w.i] = showOf(this.gap(w, t, cam.eye) / L)) > 0.02); if (!this.list.length) return;
     const start = (P: Prog, f: WebGLFramebuffer, w: number, h: number) => { gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, w, h); return P.u; }; gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.enable(gl.SCISSOR_TEST); gl.bindVertexArray(e.tri);
     { const u = start(this.R, this.rows.f, ROWS, this.rows.h); e.bind(this.R, [['uA0', e.tex.a0, 1]]); e.breakUniforms(u, t); this.list.forEach((w, i) => { e.waveUniforms(u, w, t); gl.uniform4f(u.uGrid, ...this.grid); gl.uniform1i(u.uRow, i * S.ROW_TEXELS); gl.scissor(0, i * S.ROW_TEXELS, ROWS, S.ROW_TEXELS); gl.drawArrays(gl.TRIANGLES, 0, 3); }); }
     { const u = start(this.B, this.base.f, K, LINES); e.bind(this.B, [['uA0', e.tex.a0, 1]]); gl.activeTexture(gl.TEXTURE0 + 17); gl.bindTexture(gl.TEXTURE_2D, this.rows.t); gl.uniform1i(u.uRows, 17); gl.uniform1fv(u.uCol, (this.spills ? SPILT : THROWN).map(c => c[0])); gl.uniformMatrix4fv(u.uVP, false, e.vp); gl.uniform3fv(u.uEye, cam.eye); e.breakUniforms(u, t); if (u.uFr) gl.uniform4f(u.uFr, 0, 1, 0, 0); if (u.uOuter) gl.uniform2f(u.uOuter, 0, 0); gl.uniform4f(u.uGrid, ...this.grid);
-      this.list.forEach((w, i) => { e.waveUniforms(u, w, t); gl.uniform1i(u.uRow, i * S.ROW_TEXELS); gl.uniform4f(u.uTab, i * ROWS, ...this.comes, 0); gl.scissor(0, i * ROWS, K, ROWS); gl.drawArrays(gl.TRIANGLES, 0, 3); }); }
+      this.list.forEach((w, i) => { e.waveUniforms(u, w, t); gl.uniform1i(u.uRow, i * S.ROW_TEXELS); gl.uniform4f(u.uTab, i * ROWS, ...this.comes, 1 - (this.shows[w.i] ?? 1)); gl.scissor(0, i * ROWS, K, ROWS); gl.drawArrays(gl.TRIANGLES, 0, 3); }); }
     gl.disable(gl.SCISSOR_TEST);
   }
   // Where the three layers of churn lie on a wave now
   // Along the reef: its middle, and how far from there it begins to thin and has ended; null for a wave that has none.
-  reach(w: Wave) { return this.list.some(o => o.i === w.i) ? [this.grid[0], this.along(HALF * 1.86) - this.grid[0], this.along(2 * HALF) - this.grid[0]] : null; }
+  reach(w: Wave) { const k = this.shows[w.i] ?? 1; return this.list.some(o => o.i === w.i) ? [this.grid[0], k * (this.along(HALF * 1.86) - this.grid[0]), k * (this.along(2 * HALF) - this.grid[0])] : null; }
+  // How far the lens is from the nearest broken place of a wave, seen from above, in metres
+  gap(w: Wave, t: number, eye: ArrayLike<number>) { const o = {} as Joint; let d = Infinity; for (let k = 0; k <= PARTS; k++) { const z = this.along(k * PART), x = this.e.field.crestAt(w, z, t, o); d = Math.min(d, Math.hypot(x - eye[0], z - eye[2]) + 2 * this.e.field.L * Math.min(Math.max(this.from(w) - o.te, 0), 1)); } return d; } // what is about to break counts more and more, or the skin would jump as the next piece lands
   // How high a landing lip throws the white water up, in metres; where the wave only crumbles, nothing is thrown.
   get heap() { return this.spills ? 0 : 1.8 * Math.sqrt(this.e.field.L / 10); }
   lay(wv: Wave, t: number) { return LAY.flatMap(([size, ...v]) => v.map((v, k) => { const x = wv.i * [0.317, 0.713, 0.549][k] - v * (t - wv.T) / size / Math.sqrt(this.wide); return x - Math.floor(x); })); }

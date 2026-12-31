@@ -2,7 +2,7 @@
 
 Written by tools/pages.mjs from src/news.js.
 
-## Release 48, 2026-12-31 13:50 UTC
+## Release 48, 2026-12-31 13:28 UTC
 
 - Steering, all six controls: edge, aim and balance are now worked out on the face of the wave instead of from upright. He answers sooner and stays up longer, most of all with a held thumb and in top turns
 - Edge as the hill allows, on by default: on a steep face he gives less edge than you ask, so the turn is gentler and he stays on his feet. The 3D view shows asked and given side by side. Settings, Controls turns it off

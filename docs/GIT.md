@@ -30,4 +30,4 @@ The repository is public. Nothing personal about anybody, no photographs or film
 
 ## A release
 
-`rel-NN` is cut from `dev`; work on `dev` goes on at once. Idle workers run on `rel-NN` at the same time: the tests in three parts, `tools/check.mjs --release`, and the site in the browser. What fails is cured on `rel-NN` and merged back; what is not ready waits for the next release and never holds this one up.
+`rel-NN` is cut from `dev`; work on `dev` goes on at once. Idle workers run on `rel-NN` at the same time: the tests in four parts (`node tools/test.mjs --part 1/4`), `tools/check.mjs --release`, and the site in the browser. What fails is cured on `rel-NN` and merged back; what is not ready waits for the next release and never holds this one up.

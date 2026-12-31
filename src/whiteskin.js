@@ -28,11 +28,11 @@ const f = x => Number.isInteger(x) ? x + '.0' : String(x);
 // The rows of this strip in place of the water's
 const ownRows = s => s.replace(/const float GRID_A=[^;]*;/, 'const float GRID_A=1.,GRID_B=0.,GRID_C=0.;').replace(/float rowAt\(float k\)\{[^\n]*\n/, `float rowAt(float k){float i=(k+1.)/uGrid.z-${HALF}.,n=abs(i);return uGrid.x+uGrid.y*uGrid.z*sign(i)*(${SEG.map(([k, d], q) => `${f(d)}*clamp(n-${f(SEG.slice(0, q).reduce((a, [m]) => a + m, 0))},0.,${f(k)})`).join('+')});}\n`);
 const ROW_WHITE = ownRows(S.ROW_FS), LINES = MOST * ROWS;
-// The water's own corner shader, run for each point of the table. 0: place, how much white water there is. 1: normal, clock since the landing. 2: slow parts of the light. The arc is filled in by the next step.
+// The water's own corner shader, run for each point of the table. 0: place, how much white water there is. 1: normal, clock since the landing. 2: slow parts of the light. The arc is filled in by the next step. Where a lip lands the first second belongs to the round heads, and it comes as they go: before that it stood as a beige slab beside the falling sheet.
 export const BASE_FS = ownRows(S.WATER_ROWS).replace(/invariant gl_Position;[^\n]*/, '').replace('in vec2 aG;', 'vec2 aG;vec4 glP;uniform vec4 uTab;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;layout(location=2) out vec4 o2;uniform float uCol[' + K + '];').replace(/\bout (vec[234]|float) (v[A-Z][A-Za-z]*);/g, '$1 $2;').replace(/gl_Position/g, 'glP').replace('void main(){', () => 'void main(){aG=vec2(uCol[int(gl_FragCoord.x)],(gl_FragCoord.y-.5-uTab.x)*uGrid.z-1.);')
   .replace('glP=uVP*vec4(pos,1);', () => `
  float topY=j.meta.y*L*j.amp;vec2 jn=(p.p-vec2(j.crest+L*j.meta.z,L*j.amp*j.meta.w))/L;float joint=exp(-dot(jn,jn)/.010);
- bool spills=uB2.z>0.;if(spills)joint=0.;float m=body*(spills?1.:c<=TIP?ss(.25,1.1,post):ss(.0,.2,post))*(1.-ss(.86,1.,abs(k)));if(c<0.||!spills&&post<=0.)m=0.;
+ bool spills=uB2.z>0.;if(spills)joint=0.;float m=body*(spills?1.:ss(.7,2.,post))*(1.-ss(.86,1.,abs(k)));if(c<0.||!spills&&post<=0.)m=0.;
  o0=vec4(pos,m);o1=vec4(N,spills?1.:post);o2=vec4(joint,p.p.y/max(topY,.3),dx/L,j.life);return;`);
 // h: height and slopes of the churn at a place, in the frame of the wave. The second and third lie turned about, so that the copies do not line up.
 export const TWO = `uniform mediump sampler3D uChurn;uniform vec4 uSkin;uniform vec3 uLay[4];uniform float uHeap;const vec3 PER=vec3(${LAY.slice(0, 3).map(l => f(1 / l[0])).join()});
@@ -127,7 +127,7 @@ export class WhiteSkin {
   seen(t, vp) {
     const F = this.e.field, L = F.L, from = this.from, o = {}, out = [], tall = 0.9 * L + 2; // with the drops above it
     this.list.forEach((w, n) => {
-      const ends = Array.from({ length: PARTS + 1 }, (_, k) => { const z = this.along(k * PART), x = F.crestAt(w, z, t, o); return { z, x, white: o.te > from(w) - 0.1, full: o.te > from(w) + 1.6 && o.te < from(w) + 5 && Math.abs(k * PART - HALF) < 0.84 * HALF }; });
+      const ends = Array.from({ length: PARTS + 1 }, (_, k) => { const z = this.along(k * PART), x = F.crestAt(w, z, t, o); return { z, x, white: o.te > from(w) - 0.1, full: o.te > from(w) + (this.spills ? 1.6 : 2.3) && o.te < from(w) + 5 && Math.abs(k * PART - HALF) < 0.84 * HALF }; });
       for (let k = 0; k < PARTS; k++) {
         const a = ends[k], b = ends[k + 1]; if (![k - 1, k, k + 1, k + 2].some(q => ends[q]?.white)) continue; /* one more on each side: the ragged edge of the white runs ahead of the clock */ const past = [0, 0, 0, 0, 0]; let q = 0;
         for (const e of [a, b]) for (const dx of [-1.9 * L - 2, 3.2 * L + 2]) for (const y of [-1, tall]) { const x = e.x + dx, z = e.z + (e === a ? -2 : 2), c = r => vp[r] * x + vp[4 + r] * y + vp[8 + r] * z + vp[12 + r], W = c(3), X = c(0), Y = c(1); past[0] += +(X < -W); past[1] += +(X > W); past[2] += +(Y < -W); past[3] += +(Y > W); past[4] += +(W < 0); q++; }

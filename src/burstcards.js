@@ -3,13 +3,19 @@
 import * as S from './shaders.js'; import { shadedVS, shadedFS, SKY_BASE } from './clouds.glsl.js'; import { HAZE } from './haze.js'; import { DOME, LAY, TWO, K, ROWS } from './whiteskin.js'; import { BOX, burstSteps, FLOW, FOOT, FROM, G, SHAPES, SIZE, SPREAD, STAGES, TO } from './bursts.js';
 export const SLOTS = 176, APART = 0.3; // places for a splash on each wave, and how many metres apart along the reef (more on a larger wave): those nearest to the eye. About half of them hold one at any time
 export const LANDS = 224; // so many more where a lip is thrown: that wave has two rows, along the crest and where the lip lands
-const f = x => Number.isInteger(x) ? x + '.0' : String(x), STEP = f((TO - FROM) / (STAGES - 1)), BORN = 0.12; // card time at which one comes out of the water
+export const f = x => Number.isInteger(x) ? x + '.0' : String(x), STEP = f((TO - FROM) / (STAGES - 1)), BORN = 0.12; // card time at which one comes out of the water
+// Where a place p of the picture at card time t was at time s, by free fall; and the corner of the card, cut to where the water of both pictures is now. k: which shape, t: card time
+export const WAS = `vec2 was(vec3 w,vec2 p,float t,float s){float v=(p.y-${f(FOOT)}+${f(G / 2)}*t*t)/t,a=p.x-.5-w.z*v*t,k=w.x*s/t+(1.-w.x)*(1.+w.y*s)/(1.+w.y*t);return vec2(.5+a*k+w.z*v*s,${f(FOOT)}+v*s-${f(G / 2)}*s*s);} // burstAt() of src/bursts.js`, LAID = `vec2 e;float j=clamp((t-${f(FROM)})/${STEP},0.,${f(STAGES - 1)}),l=min(floor(j),${f(STAGES - 2)});
+ {vec2 lo=vec2(1),hi=vec2(0);for(int q=0;q<2;q++){vec4 B=uBox[k*${STAGES}+int(l)+q];float s0=${f(FROM)}+(l+float(q))*${STEP};for(int c=0;c<4;c++){vec2 z=was(uFlow[k],vec2((c&1)>0?B.z:B.x,c>1?B.w:B.y),s0,t);lo=min(lo,z);hi=max(hi,z);}}e=mix(clamp(lo,0.,1.),clamp(hi,0.,1.),aQ*.5+.5);} // cut to where the water of both pictures is now
+ vU=vec4(was(uFlow[k],e,t,${f(FROM)}+l*${STEP}),was(uFlow[k],e,t,${f(FROM)}+(l+1.)*${STEP}));
+ {vec2 o=was(uFlow[k],vec2(0),t,.45);vD=vec4(was(uFlow[k],e,t,.45),was(uFlow[k],vec2(1,0),t,.45).x-o.x,.45/t);} // where this water is at one fixed time: the fine drops are numbered there
+`;
 export const CARD_VS = shadedVS(`#version 300 es
 precision highp float;precision highp int;in vec2 aQ;uniform highp sampler2D uB0,uB1,uB2;uniform mat4 uVP;uniform float uLine,uClock,uSeed;uniform vec3 uEye,uRate[3],uFlow[${SHAPES.length}];uniform vec4 uBox[${SHAPES.length * STAGES}];uniform vec4 uFly,uKeep;uniform vec4 uAlong; // metres along the reef in the middle of the table, and between its closest rows (SEG in src/whiteskin.js); metres between places, half their number
 ${TWO}out vec3 vPos;out vec4 vU,vD;flat out vec4 vL;out vec3 vS;
 ${DOME}vec4 rnd(uvec3 q){uint h=q.x*1597334677u^q.y*3812015801u^q.z*2798796415u;h=(h^(h>>15))*2246822519u;h^=h>>13;uint k=h*3266489917u;k^=k>>16;return vec4(h&65535u,h>>16,k&65535u,k>>16)/65535.;}
 vec4 at(highp sampler2D s,ivec2 q,vec2 w){return mix(mix(texelFetch(s,q,0),texelFetch(s,q+ivec2(1,0),0),w.x),mix(texelFetch(s,q+ivec2(0,1),0),texelFetch(s,q+ivec2(1),0),w.x),w.y);}
-vec2 was(vec3 w,vec2 p,float t,float s){float v=(p.y-${f(FOOT)}+${f(G / 2)}*t*t)/t,a=p.x-.5-w.z*v*t,k=w.x*s/t+(1.-w.x)*(1.+w.y*s)/(1.+w.y*t);return vec2(.5+a*k+w.z*v*s,${f(FOOT)}+v*s-${f(G / 2)}*s*s);} // burstAt() of src/bursts.js
+${WAS}
 void main(){gl_Position=vec4(2.,2.,2.,1.);vPos=vec3(0);vU=vec4(0);vL=vec4(0);vD=vec4(0);vS=vec3(0);
  int cell=int(floor(uAlong.x/uAlong.z))+gl_InstanceID-int(uAlong.w);uint i=uint(cell+65536),s=uint(uSeed)+17u,g=i/4u;vec4 a=rnd(uvec3(i,s,11u));bool lands=float(g%5u)<uFly.y;float size=(lands?mix(1.6,4.4,a.x*a.x):uFly.y>0.?mix(.9,3.,a.x*a.x):mix(.7,2.,a.x*a.x))*uFly.x,unit=sqrt(size*${f(G / 9.81)}),turn=(${f(TO - BORN)}+.5)*unit,q=uClock/turn+a.y,n=floor(q),age=(q-n)*turn,t=${f(BORN)}+age/unit;if(t>${f(TO)})return;
  uvec2 c=uvec2(uint(int(n)+4096),s);vec4 b=rnd(uvec3(i,c)),d=rnd(uvec3(i+977u,c)),m=rnd(uvec3(g+4001u,uint(int(floor((uClock-age)*.7))+4096),s)); // four stand near each other for a while: loose throws with gaps between them
@@ -19,11 +25,7 @@ void main(){gl_Position=vec4(2.,2.,2.,1.);vPos=vec3(0);vU=vec4(0);vL=vec4(0);vD=
  h=min(h,textureLod(uChurn,Q*PER.x+uLay[0],2.).r-.5+.60*(textureLod(uChurn,(Q*PER.y+uLay[1]).zxy,3.).r-.5)); // but it stands on the skin as it is now, or it would hang in the air where a lump has sunk
  float full=b0.w*1.25+.75*h-.40,crest=exp(-pow(b2.z/.22,2.))*ss(.3,.9,b2.y);vec3 N=normalize(b1.xyz),D=normalize(mix(N,vec3(.50,.86,0.),.75*b2.x)+vec3(.20,.25,0.)*crest),P=b0.xyz+D*(uSkin.x*mix(1.,1.35,crest)*max(.06,.42+2.1*h)+heap(Q,b1.w).x)*ss(-.05,.85,full)-vec3(0,.05*size,0),E=uEye-P;float dist=length(E); // on the skin as WHITE_VS lays it
  vec3 Y=normalize(vec3(.34,1.,0.)+.55*(d.xyz-.5)*vec3(1.,0.,1.)),X=normalize(cross(Y,E));Y=normalize(Y+.25*cross(E/dist,X)); // up, a little with the wave, and a little towards the eye
- int k=int(b.w*${f(SHAPES.length - 0.01)});vec2 e;float j=clamp((t-${f(FROM)})/${STEP},0.,${f(STAGES - 1)}),l=min(floor(j),${f(STAGES - 2)});
- {vec2 lo=vec2(1),hi=vec2(0);for(int q=0;q<2;q++){vec4 B=uBox[k*${STAGES}+int(l)+q];float s0=${f(FROM)}+(l+float(q))*${STEP};for(int c=0;c<4;c++){vec2 z=was(uFlow[k],vec2((c&1)>0?B.z:B.x,c>1?B.w:B.y),s0,t);lo=min(lo,z);hi=max(hi,z);}}e=mix(clamp(lo,0.,1.),clamp(hi,0.,1.),aQ*.5+.5);} // cut to where the water of both pictures is now
- vU=vec4(was(uFlow[k],e,t,${f(FROM)}+l*${STEP}),was(uFlow[k],e,t,${f(FROM)}+(l+1.)*${STEP}));
- {vec2 o=was(uFlow[k],vec2(0),t,.45);vD=vec4(was(uFlow[k],e,t,.45),was(uFlow[k],vec2(1,0),t,.45).x-o.x,.45/t);} // where this water is at one fixed time: the fine drops are numbered there
- vPos=P+(X*(e.x-.5)*mix(.8,1.2,d.w)*(a.z<.5?-1.:1.)+Y*(e.y-${f(FOOT)}))*size*grown;vL=vec4(float(k)*${f(STAGES)}+l,j-l,size*grown/dist*uFly.w*${f(4 * SPREAD / SIZE)},mix(.94,1.04,a.w));
+ int k=int(b.w*${f(SHAPES.length - 0.01)});${LAID} vPos=P+(X*(e.x-.5)*mix(.8,1.2,d.w)*(a.z<.5?-1.:1.)+Y*(e.y-${f(FOOT)}))*size*grown;vL=vec4(float(k)*${f(STAGES)}+l,j-l,size*grown/dist*uFly.w*${f(4 * SPREAD / SIZE)},mix(.94,1.04,a.w));
  vS=dome(N);gl_Position=uVP*vec4(vPos,1);}
 `, 'vPos.xz');
 // Two pictures, each where free fall has it now. A hard edge from the stored distance; white by the amount of water, thin it lets the sky behind it through.
@@ -37,12 +39,13 @@ float specks(){vec2 u=vU.xy,q=min(u,1.-u);if(min(q.x,q.y)<.01)return 0.;float px
  v*=smoothstep(.03,.42,mix(textureLod(uBurst,vec3(u,vL.x),3.6).r,textureLod(uBurst,vec3(vU.zw,vL.x+1.),3.6).r,vL.y));return float(h&65535u)>v*.55*65535.?0.:dot_;}
 void main(){vec4 a=texture(uBurst,vec3(vU.xy,vL.x)),b=texture(uBurst,vec3(vU.zw,vL.x+1.));vec2 p=min(vU.xy,1.-vU.xy),q=min(vU.zw,1.-vU.zw);if(min(p.x,p.y)<0.)a.r=0.;if(min(q.x,q.y)<0.)b.r=0.;vec4 m=mix(a,b,vL.y);
  float cut=(m.r-.5)*max(vL.z,1.)+.5;if(cut<CUT){cut=specks();if(cut<max(CUT,.02))discard;m.g=.7;}
- vec3 V=uEye-vPos;float d=length(V),w=smoothstep(.30,1.,m.g)*mix(.55,1.,smoothstep(0.,2.2,cut/max(vL.z,1.)*8.));vec3 c=mix(vec3(.46,.58,.68),vec3(.93,.955,.975),w)*(mix(vS,onFoam(vS),.7)*(.80+.25*w)+uSunCol*(.52+1.1*(m.a-.5)-.7*(m.b-.5)))*vL.w;c=haze(c,V/d,d,vPos.y);o=vec4(tone(c),clamp(cut,0.,1.));}`);
+ vec3 V=uEye-vPos;float d=length(V),w=smoothstep(.30,1.,m.g)*mix(.55,1.,smoothstep(0.,2.2,cut/max(vL.z,1.)*8.));vec3 c=mix(vec3(.46,.58,.68),vec3(.93,.955,.975),w)*(mix(vS,onFoam(vS),.7)*(.80+.25*w)+uSunCol*max(.52+1.1*(m.a-.5)-.7*(m.b-.5),.04))*vL.w;c=haze(c,V/d,d,vPos.y);o=vec4(tone(c),clamp(cut,0.,1.));}`);
 export class BurstCards {
   e; P; tex = null; steps;
   constructor(e) { this.e = e; this.P = e.program(CARD_VS, CARD_FS.replaceAll('CUT', e.samples > 1 ? '.02' : '.5'), ['aQ']); this.steps = burstSteps(e); }
   // Some ms of the work on their pictures; until they are there, none are drawn. all: to the end, for a picture that must not depend on the time it took
   make(ms = 5, all = false) { const end = performance.now() + ms; while (this.steps && (all || performance.now() < end)) { const r = this.steps.next(); if (r.done) { this.tex = r.value; this.steps = null; } } }
+  ready() { this.make(); return !!this.tex; }
   // With the solid things, after the skin they stand on
   draw(skin, t, cam, vp) {
     this.make(); if (!this.tex || !skin.list.length) return 0; const { e, P } = this, gl = e.gl, u = P.u, soft = e.samples > 1; gl.useProgram(P.p); e.bind(P, [['uB0', skin.base.t[0]], ['uB1', skin.base.t[1]], ['uB2', skin.base.t[2]], ['uBurst', this.tex, 1], ['uEnv', e.env.t]]); gl.activeTexture(gl.TEXTURE0 + 17); gl.bindTexture(gl.TEXTURE_3D, skin.churn); gl.uniform1i(u.uChurn, 17);

@@ -13,3 +13,8 @@ test('on the wave: two reads, two more only for the fine drops round it, two tri
   assert.equal((CARD_FS.match(/texture\(uBurst/g) || []).length, 2); assert.equal((CARD_FS.match(/textureLod\(uBurst/g) || []).length, 2); assert.doesNotMatch(CARD_FS, /dFdx|dFdy|fwidth/); assert.match(CARD_VS, /uClock/); assert.match(CARD_VS, /cell=int\(floor\(uAlong\.x/); assert.ok(SLOTS * APART > 40 && SLOTS <= 200);
   assert.doesNotMatch(readFileSync(new URL('../src/burstcards.js', import.meta.url), 'utf8'), /Math\.random|Date\.now/);
 });
+test('films at the hollow breaks: launched exactly as the crowd launches its heads, each in place of one', async () => {
+  const { FILM_VS, SHARE, FILMED } = await import('../src/films.js'), { CROWD_VS } = await import('../src/crowd.js'); assert.deepEqual([...FILMED].sort(), ['pipeline', 'teahupoo']);
+  for (const same of ['vec4 g=vec4(h11(s+7.7),h11(s+9.1),h11(s+11.9),h11(s+13.3));', 'float P=.80+.25*g.w,n=floor(j.tau/P+g.x),te=(n-g.x)*P,end=te+P;', 'p=lip?p0:p0+vt*age+(v0-vt)*e;']) { assert.ok(CROWD_VS.includes(same)); assert.ok(FILM_VS.includes(same)); } // the same clock, places and speeds
+  assert.ok(CROWD_VS.includes('if(jet&&h11(s+23.)<uFilm)return;')); assert.ok(FILM_VS.includes(`h11(s+23.)>=${SHARE})return;`)); assert.ok(FILM_VS.includes('if(!jet)return;')); assert.doesNotMatch(FILM_VS, /uFilm\)/);
+});

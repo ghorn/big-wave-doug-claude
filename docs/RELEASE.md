@@ -7,7 +7,7 @@ Every step must pass; a step that was skipped is written down with the reason.
 1. Cut `rel-NN` from `dev`, then `node tools/types.mjs back`, `node tools/pages.mjs`, `node tools/check.mjs --strict`: nothing wrong.
 2. News: first entry of `src/news.js` and `src/news.ts` (name, `at`, plain words). If the ride changed: say what the player will feel.
 3. **Controls report (Settings > Controls > How the controls work): is it still true?** Look at everything that changed in the control code since the last release (rider, mind, prone, index, reflex, foil, wing, input). Every diagram, equation, sign, frame and limit in the report that this touches is read again and mended; only then is its stamp renewed. `node tools/check.mjs --release` refuses a release whose control code is newer than the report. (Until the report is in: the same question for docs/CONTROLS.md, docs/RIDE.md and docs/LIMBS.md.)
-4. The live controls view (`?scope=steering`) shows the same names and signals as the report.
+4. The live controls view (`?scope=steering`) shows the same names and signals as the report. And every feature added to the controls since the last release keeps the rule in docs/CONTROLS.md: no timer, no latch, no jump, and it is seen in 3D while it acts; otherwise it stays out.
 5. `node tools/check.mjs --release`, and the tests of what changed (`node tools/test.mjs word word`).
 6. In the browser on the built site: a clean first visit of `play.html`; Ride, Next wave and the menu at Sunset Beach and Steamer Lane.
 7. Publish the site only (no tests, docs or tools) to `main`, then merge `rel-NN` back into `dev`. Then compare the live files with the built ones.

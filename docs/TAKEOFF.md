@@ -4,6 +4,8 @@ For every break: where surfers really take off, whether they paddle or are towed
 
 **In short.** On the big breaks he starts too far out on the shoulder. At Mavericks he lets go of the rope 103 m down the line from where the wave first breaks, with half of the wall already gone; at Pipeline 70 m, at Teahupo'o 62 m. Surfers take off at the peak. The reason is one rule: the search takes the place "from which the lip leaves him the longest run". And at Mavericks, Waimea, Pipeline, Teahupo'o and the Wedge the page begins with the rope, where surfers paddle.
 
+**Decided (31 December, the owner):** the right place comes first. Every break starts where surfers take off, on the rope wherever paddling does not work there yet; real paddling follows. A paddled start far down the wall is no substitute, not even as a fallback.
+
 ## The table
 
 Ours: size 1, the start the page offers first, 4 waves, the suggested board, no thumb, at the moment he lets go of the rope or stands. *Peak*: metres along the crest from where this wave breaks first, toward the shoulder (mean, least to most). *Lip*: seconds until the lip is where he stands. *Face*: trough to crest, at the first breaking point and where he is.

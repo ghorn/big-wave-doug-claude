@@ -93,3 +93,28 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 - Waves: a simple pilot, one wave at each of Steamer Lane, Rincon, Sunset and Pipeline, 12 starts each. Faster than 12 km/h for 3 s or more in 12 of the 48, less than 1.5 s in 23. The longest: 10 s and 60 m at Steamer Lane. Where he starts decides: near the peak and just inside he goes, down the line the wave passes under him.
 - He capsized in 16 of the 48, 44 times in all: in white water he often goes over again right after a roll.
 - Not looked at: going over the bow, a direct hit by the lip.
+
+## The dinghy: our model
+
+`src/craft/dinghy.js`, look in `src/craft/dinghy-look.js`. The size and weights of an ILCA 7, sailor 80 kg.
+- Sail: four strips by height. Each has the wind at its own height less its own way, with roll, pitch and the swing of the boom in it. Lift grows by theory for its shape [T] to 1.42 [near the ORC table], beyond about 20 degrees it goes over to a flat plate; below 7 degrees it flogs and gives little. Twist 0.2 rad from boom to top [A].
+- Boom: swings freely, 11 kg m2 [A], until the sheet is tight. The sail pushes at the mast, the sheet pulls at the boom. He hauls 260 N at most, three times that through the blocks [A].
+- Daggerboard 0.27 m2 and rudder 0.125 m2 [A: no measured areas found], lift by theory [T].
+- Balance: with the thumb in the middle he answers the push of the sail as he feels it over 0.6 s, and heel and roll 0.22 s late; gains found by a search [A]. His middle goes to 0.96 m at most [Day]. The thumb to a side puts him there.
+- Over 72 degrees of heel he falls in. The boat floats on its side on the sealed mast (18 l [A]), or turns over. With the button he swims to the board at 0.8 m/s [A], hangs himself on it with his weight, and climbs in when she lies calm: 10 s from her side, 13 s from upside down, in flat water.
+- Going straight ahead sends off none of the waves of a rocking hull here (`steady: 1` in hull.js); ski and kayak still have that in, it makes little drag too many at a crawl.
+
+| drag upright, knots | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|
+| ours, N | 16 | 34 | 56 | 83 | 113 | 145 | 196 | 225 |
+| measured, N | 7 | 16 | 33 | 68 | 115 | 157 | 187 | 221 |
+
+| made good upwind, knots, in wind of | 5 | 10 | 15 |
+|---|---|---|---|
+| ours, flat water | 1.5 | 3.5 | 4.5 |
+| model of Day | 2.3 | 3.6 | 3.8 |
+
+- Too slow in light wind, for the drag at a crawl is twice what was measured. Too fast upwind in 15 knots.
+- Across the wind in 15 knots: 9.5 knots. 32 trials of 20 s, flat and in 1.5 m of swell, 6 to 19 knots of wind, four courses: he never fell in. The pilot of the trials works the sheet all the time; a hand that forgets it capsizes.
+- Among breaking waves, 12 starts each: at Steamer Lane 1 capsize, at Rincon 2, at Pipeline 11; twice in the 36 the boat was carried off from him.
+- Left out: water in the cockpit, the boom hitting him, anything breaking, waves the boat makes.

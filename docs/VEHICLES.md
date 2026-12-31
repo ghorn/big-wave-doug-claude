@@ -1,4 +1,4 @@
-# Experimental craft: e-foil, jet ski, surf kayak, dinghy, foiling dinghy
+# Experimental craft: e-foil, jet ski, surf kayak, dinghy, foiling dinghy, racing skiff
 
 Behind `?craft=efoil|ski|kayak|sail`. Code in `src/craft/`; nothing of the surfing, foiling or loading of today knows of it. [M] measured, [C] maker's or shop's claim, [F] forum log, [T] textbook, [D] derived here, [A] chosen here.
 
@@ -34,6 +34,13 @@ Behind `?craft=efoil|ski|kayak|sail`. Code in `src/craft/`; nothing of the surfi
 - T-foil of a Moth in the towing tank [M: Day, Cocard, Troll 2019, strathprints.strath.ac.uk/67655]: span 0.988 m, chord 0.095, flap 35 %; at 4.5 m/s and 0.457 m deep lift area 0.036, 0.0445, 0.059, 0.0645, 0.071, 0.082 m2 at 0, 1, 3, 4, 5, 6 degrees; 0.10 m deep 0.036, and 0.047 with 6 degrees of flap. Formulas for what the surface takes away: there, after Daskovsky.
 - The wand sits at the foremost point, lies almost flat at rest (flap right down) and hangs when flying [T: MARINE 2021, Edinburgh].
 - Areas of the foils of the boat itself: the makers give none.
+
+### Racing skiff (size and weights of a 29er)
+- 4.40 to 4.45 m long, 1.70 to 1.77 wide, hull 74 kg, mast 6.25 m, sails upwind 12.5 to 13.2 m2, gennaker 15 to 16.8 m2, 120 to 140 kg of crew, one of the two on a trapeze [T: class pages, en.wikipedia.org/wiki/29er_(dinghy)]. Portsmouth number 902 against 1100 or so of an ILCA 7: a fifth faster round a course [T: RYA].
+- Speeds by wind and course: none found published.
+
+### Wind on hull, mast and crew, all sailing boats
+- As Day 2017 reckons it, after ORC, Hoerner, Dubois and Penwarden: hull topsides beam by freeboard from ahead, length by freeboard from the side; mast behind the sail 0.15 of its area, bare 0.8; a sailor's surface 0.0769 W^0.425 H^0.725 m2, of it 0.326 from the front and 0.219 from the side, with 1.075 and 0.954 less 10 %, and 20 % less for what the cockpit hides [T]. For 80 kg: 0.50 m2 from the front, 0.30 from the side. Two-man figures and stays reckoned the same way [A].
 
 ## How it is made
 
@@ -119,11 +126,12 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 
 | made good upwind, knots, in wind of | 5 | 10 | 15 |
 |---|---|---|---|
-| ours, flat water | 1.5 | 3.5 | 4.5 |
+| ours, flat water | 1.4 | 3.0 | 3.7 |
 | model of Day | 2.3 | 3.6 | 3.8 |
 
-- Too slow in light wind, for the drag at a crawl is twice what was measured. Too fast upwind in 15 knots.
-- Across the wind in 15 knots: 9.5 knots. 32 trials of 20 s, flat and in 1.5 m of swell, 6 to 19 knots of wind, four courses: he never fell in. The pilot of the trials works the sheet all the time; a hand that forgets it capsizes.
+- A hull at rest in still water is pushed backwards by 1 to 3 N, from rounding the wet share of panels at the waterline.
+- Too slow in light wind, for the drag at a crawl is twice what was measured. In 15 knots upwind it agrees since the wind drags on hull and sailor too.
+- Across the wind in 15 knots: 10 knots. The trials that follow are from before the wind dragged on hull and sailor: 32 trials of 20 s, flat and in 1.5 m of swell, 6 to 19 knots of wind, four courses: he never fell in. The pilot of the trials works the sheet all the time; a hand that forgets it capsizes.
 - Among breaking waves, 12 starts each: at Steamer Lane 1 capsize, at Rincon 2, at Pipeline 11; twice in the 36 the boat was carried off from him.
 - Left out: water in the cockpit, the boom hitting him, anything breaking, waves the boat makes.
 
@@ -139,18 +147,39 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 
 | speed in knots (height), wind | 45 degrees off | 60 | 90 | 110 | 130 | 150 |
 |---|---|---|---|---|---|---|
-| 6 | 2.1 | 2.3 | 2.6 | 2.4 | 2.2 | 1.8 |
-| 8 | 4.3 | 5.4 | 5.9 | 3.4 | 3.2 | 2.5 |
-| 10 | 6.8 | 8.7 (0.1 m) | 13.5 (0.5 m) | 6.8 | 5.2 | 3.7 |
-| 12 | 7.5 | 11.3 (0.5 m) | 16.1 (0.6 m) | 17.4 (0.6 m) | 6.4 | 4.6 |
-| 15 | 7.9 | 11.8 (0.5 m) | 17.1 (0.6 m) | 20.0 (0.9 m) | 20.8 (0.9 m) | 6.8 |
-| 20 | 7.5 | 10.3 (0.4 m) | 19.2 (0.9 m) | 22.0 (0.8 m) | 24.3 (0.9 m) | falls in |
+| 6 | 1.9 | 2.3 | 2.5 | 2.4 | 2.2 | 1.8 |
+| 8 | 3.7 | 4.9 | 5.3 | 3.3 | 3.2 | 2.6 |
+| 10 | 6.1 | 7.5 | 9.5 (0.2 m) | 6.5 | 5.1 | 3.7 |
+| 12 | 6.7 | 8.3 | 15.2 (0.6 m) | 16.5 (0.6 m) | 6.4 | 4.7 |
+| 15 | 7.1 | 7.9 | 16.4 (0.6 m) | 18.9 (0.6 m) | 19.2 (0.6 m) | 6.6 |
+| 20 | 7.2 | 7.9 | 8.7 (0.1 m) | 20.0 (0.8 m) | 21.6 (0.8 m) | falls in |
 
 - Flat water, the pilot of the tests (tests/craft/sailors.mjs). He steers under her as she tips, as one does; with a plain tiller she flies too, but on fewer courses. She lifts at about 8 knots through the water.
-- Upwind she is slower than told: 11 to 12 knots for 15 to 17, and at 45 degrees she does not fly. In less than 10 knots of wind she does not lift, the real one from about 7.
+- Upwind she does not lift off by herself. Taken off across the wind and then headed up, in 12 knots of wind she flies on at 11.4 knots at 60 degrees and 8 to 9.5 at 45, slower than the 15 to 17 told; in 16 knots of wind she comes down. She needs 10 knots of wind to lift, the real one about 7.
 - In waves, one minute each with 14 knots of wind on three courses: open sea 11 to 15 knots, one nose dive; Steamer Lane 10 to 15, no fall; Pipeline 11 to 17, one capsize.
 - She loses most of her way in a tack or gybe; nobody has foiled through one yet.
 - Left out: pumping her up with the body has not been tried; what a foil draws in when it comes out of the water; anything breaking.
+
+## The racing skiff: our model
+
+`src/craft/skiff.js`, look in `src/craft/skiff-look.js`.
+- Hull 94 kg with mast and foils [A: 74 and 20], main 8.9 m2, jib 3.7, gennaker 15.5. The jib tacks itself; it stands 11 degrees off the middle line and is eased with the boom [A].
+- Main and jib do not bend each other's wind; the gennaker takes 60 % of the jib's [A].
+- Two aboard are one weight in the reckoning, 138 kg, at most 1.43 m out: 1.05 m the one who hikes, 1.85 m the one on the wire. Alone: 78 kg, 1.80 m on the wire, no gennaker. The page asks for one or two while it is paused, or `crew=1` in the address.
+- The one on the wire sets the gennaker as the true wind comes from more than 106 to 123 degrees off the bow, less of it the more she leans, in 3.5 s; down in 2.5 s. The sheet follows the wind that meets the sail, half a second late, at 24 degrees [A].
+
+| speed in knots, two aboard, wind | 45 degrees off | 60 | 90 | 110 | 130 | 150 |
+|---|---|---|---|---|---|---|
+| 6 | 3.5 | 4.3 | 4.7 | 4.5 | 4.5 | 3.2 |
+| 8 | 5.0 | 6.1 | 6.4 | 6.3 | 6.3 | 4.4 |
+| 10 | 6.4 | 7.3 | 7.6 | 7.2 | 7.1 | 5.7 |
+| 12 | 7.6 | 9.9 | 10.0 | 9.9 | 9.8 | 6.9 |
+| 15 | 8.9 | 10.8 | 13.1 | 13.5 | 12.6 | 8.7 |
+| 20 | 9.7 | 12.1 | 16.0 | 17.5 | 17.7 | 12.2 |
+
+- Flat water, the pilot of the tests. Nothing measured to hold them against was found.
+- In waves, 14 knots of wind, a minute on each of three courses: open sea no fall; Steamer Lane one capsize and once the boat carried off from them; Pipeline over in all three.
+- Left out: sails bending each other's wind, the gennaker falling in, lines that can go wrong, water in the cockpit.
 
 ## What he does by himself is seen
 
@@ -163,7 +192,7 @@ Every helper is an amber arrow with its name in the scene, where it acts, only w
 | jet ski | his balance | how far he leans besides the thumb: into the turn, against the heel, against the rolling |
 | surf kayak | his hips | which edge his hips go for besides the thumb |
 | surf kayak | his wrist | how far he turns the held blade by how the boat rolls |
-| dinghy, foiling dinghy | his balance | how far out he sits besides the thumb |
-| dinghy, foiling dinghy | sits aft | his weight back as she begins to plane |
+| all sailing boats | his balance | how far out he sits besides the thumb |
+| all sailing boats | sits aft | his weight back as she begins to plane |
 
 Not drawn yet: the balance on the foil itself, which the e-foil has from the game's foil boards.

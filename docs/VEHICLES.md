@@ -248,6 +248,6 @@ Every helper is an amber arrow with its name in the scene, where it acts, only w
 | surf kayak | his wrist | how far he turns the held blade by how the boat rolls |
 | all sailing boats | his balance | how far out he sits besides the thumb |
 | all sailing boats | holds the course | the tiller, while the thumb is off it |
-| all sailing boats | sits aft | his weight back as she begins to plane |
+| all sailing boats | weight back | his weight back as she begins to plane |
 
 Not drawn yet: the balance on the foil itself, which the e-foil has from the game's foil boards.

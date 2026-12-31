@@ -28,10 +28,12 @@ void main(){gl_Position=vec4(2.,2.,2.,1.);vPos=vec3(0);vU=vec4(0);vL=vec4(0);vS=
 `, 'vPos.xz');
 // Two pictures, each where free fall has it now. A hard edge from the stored distance; white by the amount of water, thin it lets the sky behind it through.
 export const CARD_FS = shadedFS(`#version 300 es
-precision highp float;precision highp sampler2DArray;in vec3 vPos;in vec4 vU;flat in vec4 vL;in vec3 vS;out vec4 o;uniform sampler2DArray uBurst;uniform vec3 uEye,uSun,uSunCol,uZen,uHor;uniform float uExp;
+precision highp float;precision highp int;precision highp sampler2DArray;in vec3 vPos;in vec4 vU;flat in vec4 vL;in vec3 vS;out vec4 o;uniform sampler2DArray uBurst;uniform vec3 uEye,uSun,uSunCol,uZen,uHor;uniform float uExp;
 ${S.TONE}${SKY_BASE}${HAZE}
+// Fine drops round it, too small for the pictures: single specks, never a haze. How many, by how much water is near; each keeps its place in the flying water while its picture lasts, so they fly as it does.
+float specks(vec2 u,float layer,float part){vec2 q=min(u,1.-u);if(min(q.x,q.y)<.01)return 0.;float n=exp2(clamp(floor(log2(vL.z*${f(SIZE / (4 * SPREAD))}/1.1)),4.,8.)),v=smoothstep(.03,.42,textureLod(uBurst,vec3(u,layer),3.6).r)*part*smoothstep(1.5,6.,vL.z*${f(SIZE / (4 * SPREAD) / 16)});uvec3 k=uvec3(ivec3(u*n,layer));uint h=k.x*1597334677u^k.y*3812015801u^k.z*2798796415u;h=(h^(h>>15))*2246822519u;h^=h>>13;return float(h&65535u)<v*.34*65535.?1.:0.;}
 void main(){vec4 a=texture(uBurst,vec3(vU.xy,vL.x)),b=texture(uBurst,vec3(vU.zw,vL.x+1.));vec2 p=min(vU.xy,1.-vU.xy),q=min(vU.zw,1.-vU.zw);if(min(p.x,p.y)<0.)a.r=0.;if(min(q.x,q.y)<0.)b.r=0.;vec4 m=mix(a,b,vL.y);
- float cut=(m.r-.5)*max(vL.z,1.)+.5;if(cut<CUT)discard;
+ float cut=(m.r-.5)*max(vL.z,1.)+.5;if(cut<CUT){if(specks(vU.xy,vL.x,1.-vL.y)+specks(vU.zw,vL.x+1.,vL.y)<.5)discard;cut=.6;m.g=.55;}
  vec3 V=uEye-vPos;float d=length(V),w=smoothstep(.30,1.,m.g)*mix(.55,1.,smoothstep(0.,2.2,cut/max(vL.z,1.)*8.));vec3 c=mix(vec3(.46,.58,.68),vec3(.93,.955,.975),w)*(mix(vS,onFoam(vS),.7)*(.80+.25*w)+uSunCol*(.52+1.1*(m.a-.5)-.7*(m.b-.5)))*vL.w;c=haze(c,V/d,d,vPos.y);o=vec4(tone(c),clamp(cut,0.,1.));}`);
 export class BurstCards {
   e: WaveEngine; P: Prog; tex: WebGLTexture | null = null; steps: Generator<unknown, WebGLTexture> | null;

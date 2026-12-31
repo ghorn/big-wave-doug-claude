@@ -260,19 +260,32 @@ Seven craft at Steamer Lane and at Sunset Beach, size 1, 13 knots off the land f
 | jet ski | 5 | 3, two more ran aground | 6 | 5 | 3 | 6 |
 | kayak, capsizes not counted | none there yet after 60 s, 90 to 100 m at 4 knots | 6 | 6 | none there yet, two washed back | 6 | 6 |
 | dinghy | 6 | 3 | 5 | 1 | 2 | 3 |
-| foiling dinghy | 4 | 2 | 5 | 0 | 0 | 3 |
+| foiling dinghy | 4 | 1 | 5 | 1 | 0 | 3 |
 | racing skiff | 4 | 3 | 3 | 0 | 3 | 3 |
 | catamaran | 6 | 3 | 3 | 2 | 2 | 4 |
 
-In, the boats have to beat, for the wind is off the land: on the one tack they sail clear of the breakers, on the other they sail into them. What throws them is mostly the breaking crest, taken from the side. No boat was seen to catch a wave and run in on it; with this wind it was not to be expected, with wind from the sea it has not been tried.
+In, the boats have to beat, for the wind is off the land: on the one tack they sail clear of the breakers, on the other they sail into them. What throws them is mostly the breaking crest, taken from the side. With this wind none of them runs in on a wave; for that see the next part.
 
 - Found and mended: a mast in the white water could blow the foiling dinghy up (3 of 24 starts), for the push on the sail there was held back as if it moved 7 kg. Now it is held to what stops boat and boom there in one step.
-- Found and mended: the catamaran at 41 knots. The breaker carried one hull, the board of the other stood in still water, and she sailed on the difference. A blade through the surface draws air when it pulls hard at speed: lift coefficient over 5 / Fn2 at Fn over 3 [M for the strut of a kite foil, as a search summed the paper up, not read; on such cavities in general: Harwood, Young, Ceccio 2016, doi 10.1017/jfm.2016.373, summary read only]; then a plate with a hollow behind it is left (Kirchhoff) [T]. 25 knots now. Nothing changes at the angles of ordinary sailing.
+- Found and mended: the catamaran at 41 knots. The breaker carried one hull, the board of the other stood in still water, and she sailed on the difference. A blade through the surface can draw air down its back. The hollow lasts at a lift coefficient over 5 / Fn2 with Fn over 3 (Bartesaghi, Provinciali, Lovato, "Kite Foil Mast Ventilation Study", MARINE 2021, equation 1, after Harwood, Young, Ceccio 2016, doi 10.1017/jfm.2016.373) [T]. That is not yet a way in: it begins at a great angle, 21 degrees with them, 15 to 21 here [A], or where the surface is broken, 10 to 30 parts of air in 100 [A; they say that a disturbed surface can set it off]. Then a plate with a hollow behind it is left (Kirchhoff) [T]. Nothing changes in whole water at the angles of ordinary sailing. The most now is 35 knots, once in 36 runs of the catamaran at Sunset: upright on the face, carried in at the wave's 8 m/s and going 15 m/s along it. The others stay under 31. Whether a real one gets to 35 that way is not known here.
 - Found and mended: the ski's driver took a drop of 1 m sitting, with 0.12 m of way, and was thrown 12 of 12 times on the way out. In the air he stands up, 0.2 m [A], and lands on his legs.
 
 - Found and mended: the kayak was held under for up to 6.4 s at Sunset. A hull 2 to 3 m down was given the water of the surface over it (9 m/s ahead and sinking, 38 parts of air in 100) and not the water around it (3 m/s, rising, 10 parts). From 0.3 to 0.8 m down [A] it now goes over to the latter. The longest that anybody's head is under is 1.4 s, all craft, both breaks. The table is from after this.
 
 Not settled at the breaks: whether the e-foil falls as often as it should. The simulated hand is a plain one; 31 knots was its most, at Sunset on the way in.
+
+### Running in on a wave
+
+Wind from the sea, for this trial only (the break has it off the land). Steamer Lane, size 1: the waves are 1.5 to 2.4 m high at the peak and come in at 12 knots. Started 15 m outside of the line, 165 degrees off the wind, sheet out, 8 starts of a minute.
+
+| | 13 knots: longest on one face, m | thrown | 18 knots | thrown |
+|---|---|---|---|---|
+| dinghy | 69 | 1 of 8 | 96 | 2 |
+| racing skiff | 140 | 4 | 152 | 3 |
+| catamaran | 93 | 1 | 136 | 3 |
+| foiling dinghy | 13 | 6 | 18 | 8 |
+
+A boat that is caught goes at the wave's own speed, 11 to 12 knots, for up to 25 s; in most starts the wave goes by under her in 2 to 5 s. The dinghy's two long rides were nearly all in the white water. That a dinghy surfs and that surf throws one that lies across it is known from practice; no measurement was found to hold the lengths or the share of rides against. The foiling dinghy falls because the simulated hand lets the sheet right out, which throws her on flat water as well: that says little about her on a wave.
 
 ### The catamaran over her bows
 

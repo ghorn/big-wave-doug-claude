@@ -12,7 +12,7 @@ import type { Turn } from './pads.js';
 export interface Input {
   her: { tap: number; hold: number }; mirrored: boolean; loose: boolean; twice: boolean; onSure: ((again: boolean) => void) | null; sure(): boolean; readonly flip: number; picture(on: unknown): Input;
   intent: Intent; parts: (Controls | Press)[]; thumbs: Thumbs; controls: Controls; size: () => Required<Box>; kind: Kind; phase: string; mode: string; ends: Ends; pumps: number; beat: number;
-  readonly scheme: string; readonly swapped: boolean; readonly pull: Controls['pull']; readonly pads: (Pad | null)[]; readonly places: Places; readonly tooEarly: boolean; readonly keysLine: string; readonly lines: string[]; asks: import('../ride/laws.js').Way; waits?: boolean; carve?: Turn | null;
+  readonly scheme: string; readonly swapped: boolean; readonly pull: Controls['pull']; readonly pads: (Pad | null)[]; readonly places: Places; readonly tooEarly: boolean; readonly keysLine: string; readonly lines: string[]; asks: import('../ride/laws.js').Way; waits?: boolean; carve?: Turn | null; goes?: number /* what he goes for now, in the unit of carve: only while the controls are watched */;
   back(): Input; set(k?: Kind, p?: string): Input; use(id: string): Input; swap(on?: boolean): Input; assist(a: string | Partial<Help>): Input; setup(o?: Switches & { travel?: number; stance?: number; tack?: number }): Input;
   can(c: Can): Input; bail(on: boolean | null): Input; press(on: boolean): Input; update(dt: number, info?: Partial<About>, at?: number): Intent; sticks(): boolean; reset(): Input; drop(): Input; dispose(): void;
 }

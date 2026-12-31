@@ -2,15 +2,31 @@
 
 Written by tools/pages.mjs from src/news.js.
 
-## Release 45, 2026-12-31 08:25 UTC
+## Release 46, 2026-12-31 09:15 UTC
+
+- New board physics, checked against towing tank tests: a rail that bites, and a deck that stays dry at speed. Far fewer falls right after taking off at Sunset, longer rides at Expert
+- What comes with it: a narrow board that is nearly standing still tips over when you keep leaning. Ease the lean as he slows down
+- The same place on the pad now always asks for the same. Before, a thumb that had slid out past the circle and came back got less than one that pressed there
+- Paddling in: the line that says which way to push comes as he gets up, not a second later. At Expert once at each place
+- Two hidden steps forward that he did by himself at Helped are gone
+- The wing on a screen held upright: one plot between his hands, the others at a tap on it. Rider and wing are free
+- On the wing he changes feet and passes the wing over when the moment is right, not after a count
+- Doug's shirt has no black hole under the arm any more
+- Experimental: the foiling dinghy stays up on the open sea now, though not among breaking waves. The catamaran is faster downwind
+
+## Release 45, 2026-12-31 07:35 UTC
 
 - Edge as the hill allows: the board follows the hill calmly now, no longer every ripple. Once you have switched it, it stays as you set it
-- Steamer Lane, paddling in: new places at the peak. He stands up early and high, and the wave carries him about 8 to 10 seconds, at Expert too
+- Steamer Lane, paddling in, to choose beside the rope: new places at the peak, he stands up early and high. Turn along the wave at once here too
+- Sunset, paddling in, to choose beside the rope: from the peak now. If he first goes straight down, the lip is there before he is round
 - Nazaré, Mavericks and Jaws, on the rope: he picks waves and places where you can stand without help. At Nazaré he stays up longer more often, though about a third still fall in the drop
-- On an upright screen the view goes beside the jet ski: no ski or driver over the surfer any more, and he is larger
+- The live view shows what the controller goes for: a new light blue line in the plots and in the scene, between what you ask and what he does
+- On an iPad held upright the plots lie below him, no longer over him
+- On the rope the view goes beside the jet ski, on every screen: no ski or driver over the surfer any more, and he is larger
 - Changing hands on the wing, his arm goes under his chin instead of through his face
+- The speed report in Settings: a new table shows whether it slows down as the device gets warm, after four minutes at one place
 - Behind the boat at Helped: the place he makes for follows your thumb smoothly and is drawn on the water
-- Experimental: a capsized catamaran can be righted by her crew. The kayaker braces when he tips. The e-foil lets its motor run down softly. Arrows for motor, jet and paddle
+- Experimental: the sailing boats hold their course when you only pull the sheet, and every one has an arrow for the wind; the foiling one still falls over a lot on the open sea. A capsized catamaran can be righted by her crew. The kayaker braces when he tips. The e-foil lets its motor run down softly. Arrows for motor, jet and paddle
 
 ## Release 44, 2026-12-31 06:15 UTC
 

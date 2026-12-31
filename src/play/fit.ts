@@ -11,7 +11,7 @@
 const GOOD = 0.65, LEAST = 0.55, STAY = 0.9, TRIES = 40; // of the largest rectangle without any boxes: with this much left the larger sizes are kept; no box is worth more than this; and how much of the best one a place found before may lack and still stay [T, all three]; how many rectangles are tried of one size
 const hits = (a: Rect, x: number, y: number, w: number, h: number) => a.x < x + w && a.x + a.w > x && a.y < y + h && a.y + a.h > y;
 export interface Rect { x: number; y: number; w: number; h: number }
-export interface Fixed extends Rect { soft?: boolean; pad?: boolean }
+export interface Fixed extends Rect { soft?: boolean; pad?: boolean; said?: boolean /* words in the picture: no name goes over them (scopeview.js) */ }
 export interface Part { id: string; sizes: number[][]; at?: string[]; high?: boolean; must?: boolean }
 export interface Placed extends Rect { size: number }
 export interface Edge { t: number; r: number; b: number; l: number }

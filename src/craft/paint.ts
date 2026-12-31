@@ -1,9 +1,9 @@
 // What is painted on a craft, for each rider his own: sail, gennaker, hull and stern, in the colours of his boards and with the same drawing (wing.js, motifs.js, prints.js). It is drawn in the shader; the only picture is a small one with the number and the name.
 //   const art = artOf(rider); solid.patch(rows, { c: art ? p => [a, b, c] : '#eee', art: ON.hull }); createMesh(gl, solid, { art }) and draw(view, { ..., print: man.print })
 // A patch tells for each point its place in the painting instead of a colour:
-//   sail, jib, kite: across and up, in radii of the drawing from its middle, and the share of the height; hull: m along from the middle, share of the height from keel to edge, m across; deck: m along, m across, 0 plain, 1 to stand on, 2 the floor; stern: across and up, -1 to 1
+//   sail, jib, kite: across and up, in radii of the drawing from its middle, and the share of the height; hull: m along from the middle, share of the height from keel to edge, m across; deck: m along, m across, 0 plain, 1 to stand on, 2 the floor; stern: across and up, -1 to 1; top (a kayak seen from above): as the hull
 import { COLOURS } from '../play/wing.js'; import { MOTIF } from '../play/motifs.js'; import { DRAWN } from '../play/belgian.js'; import { paintCode } from '../play/body.js';
-export const ON = { sail: 1, jib: 2, kite: 3, hull: 4, deck: 5, stern: 6 };
+export const ON = { sail: 1, jib: 2, kite: 3, hull: 4, deck: 5, stern: 6, top: 7 };
 // In each: c, the colour so far; INK, FIELD, STRIPE, BONE of the rider; STEP(a, x): 1 from a on; BAND(a, b, x): 1 from a to b, both softened over a pixel; DRAW(v): his drawing; PRINT(u): the cloth of his shirt; WORD(q, line): 1 in the letters, line 0 the number, 1 the name
 // sail: v and h; kite: v and h; hull: x, h and z; deck: x, z, where he stands on it
 const foot = (a: string, b: string) => `c=mix(c,${a},STEP(-.055,-h));c=mix(c,${b},BAND(.066,.078,h));`, head = 'c=mix(c,FIELD,STEP(.70,h));c=mix(c,INK,BAND(.675,.70,h));c=mix(c,STRIPE,BAND(.655,.668,h));' + foot('INK', 'STRIPE');
@@ -74,6 +74,7 @@ vec3 painted(vec3 a,int on,bool front){vec3 c=BONE;float side=front?-1.:1.;
  else if(on==${ON.kite}){vec2 v=vec2(a.x*side,a.y);float h=a.z;${L.kite}}
  else if(on==${ON.hull}){float x=a.x,h=a.y,z=a.z;${L.hull}}
  else if(on==${ON.deck}){float x=a.x,z=a.y;if(a.z>1.5)c=vec3(.58,.60,.58);else if(a.z<.5)c=mix(BONE,vec3(1),.35);else{c=vec3(.045);${L.deck}}}
+ else if(on==${ON.top}){vec2 v=vec2(a.z,a.x-.63)/.16;float h=.5+a.x/2.26;if(a.y<.38){float x=a.x,z=a.z;h=a.y/.62;${L.hull}}else{{${L.kite}}vec2 q=vec2(a.z,a.x+.72),d=abs(q)-vec2(.135,.115);float e=max(d.x,d.y);c=mix(c,INK,STEP(-.012,-e));c=mix(c,BONE,STEP(0.,-e));c=mix(c,INK,max(WORD((q-vec2(0.,.035))/vec2(.14,.075),0.),WORD((q+vec2(0.,.068))/vec2(.13,.040),1.)));}}
  else{vec2 q=a.xy;c=mix(BONE,INK,WORD(q/vec2(.92,.62),1.));}
  return c;}
 `); }

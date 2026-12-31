@@ -9,7 +9,7 @@ Written by tools/pages.mjs from src/news.js.
 - Let go of the rope early and the help ends there too, so an early start on a big wave is harder than before
 - Behind the boat he answers sooner as well: a gentler thumb is enough
 - Waimea, paddled in: a thumb held down throws him a little more often than before
-- Jet ski: gas and steering under the left thumb, lean under the right one, on square pads. Pause changes it back
+- Jet ski: gas and steering under the left thumb, lean under the right one, on square pads. Keys: W gas, A and D steer, arrows lean. Pause changes it back
 - Doug’s Ditch: you hear the steam engine that pulls the wave
 - Doug and Laird: their own boards on the foil and wing cards
 

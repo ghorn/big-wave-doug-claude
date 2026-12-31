@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Big Wave Doug: other craft</title>
-<meta name="description" content="Experimental: an e-foil, a jet ski, a surf kayak and a dinghy on the waves of the wave engine.">
+<meta name="description" content="Experimental: an e-foil, a jet ski, a surf kayak and sailing boats on the waves of the wave engine.">
 <meta name="theme-color" content="#0b1d26"><link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="src/craft/page.css"><link rel="stylesheet" href="src/loading.css">
 </head>
@@ -12,7 +12,8 @@
 <canvas id="gl" role="img" aria-label="The water and who rides on it"></canvas>
 <div id="stage"></div>
 <div id="hud"><p id="speed"><b>0</b> <span>km/h</span></p><p id="gauges"></p><p id="tip" role="status"></p></div>
-<div id="tools"><a class="btn red" href="play.html?page=setup">Menu</a><button class="btn" id="view" type="button">View</button><button class="btn" id="pause" type="button">Pause</button></div>
+<button class="btn" id="atwork" type="button" aria-pressed="false" hidden>Controls at work</button>
+<div id="tools"><a class="btn red" href="play.html?page=setup&amp;tab=gear">Menu</a><button class="btn" id="view" type="button">View</button><button class="btn" id="pause" type="button">Pause</button></div>
 <button class="act" id="act" type="button" hidden></button>
 <section id="card" class="sheet" role="dialog" aria-label="After the ride" hidden><p class="tag">Experimental</p><h2></h2><p id="sums"></p><div class="foot"><button class="btn" id="look" type="button">Watch again</button><button class="btn go" id="anew" type="button">Again</button></div></section>
 <div id="loading" class="loading" data-steps="code:25 wave:40 build:10 land:5 rider:15 first:5"><div class="in"><p class="big"><b>Loading<i>.</i><i>.</i><i>.</i></b></p><p class="what">Fetching the craft</p></div></div>

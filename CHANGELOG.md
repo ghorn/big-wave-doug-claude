@@ -2,6 +2,71 @@
 
 Written by tools/pages.mjs from src/news.js.
 
+## Release 46, 2026-12-31 09:15 UTC
+
+- New board physics, checked against towing tank tests: a rail that bites, and a deck that stays dry at speed. Far fewer falls right after taking off at Sunset, longer rides at Expert
+- What comes with it: a narrow board that is nearly standing still tips over when you keep leaning. Ease the lean as he slows down
+- The same place on the pad now always asks for the same. Before, a thumb that had slid out past the circle and came back got less than one that pressed there
+- Paddling in: the line that says which way to push comes as he gets up, not a second later. At Expert once at each place
+- Two hidden steps forward that he did by himself at Helped are gone
+- The wing on a screen held upright: one plot between his hands, the others at a tap on it. Rider and wing are free
+- On the wing he changes feet and passes the wing over when the moment is right, not after a count
+- Doug's shirt has no black hole under the arm any more
+- Experimental: the foiling dinghy stays up on the open sea now, though not among breaking waves. The catamaran is faster downwind
+
+## Release 45, 2026-12-31 07:35 UTC
+
+- Edge as the hill allows: the board follows the hill calmly now, no longer every ripple. Once you have switched it, it stays as you set it
+- Steamer Lane, paddling in, to choose beside the rope: new places at the peak, he stands up early and high. Turn along the wave at once here too
+- Sunset, paddling in, to choose beside the rope: from the peak now. If he first goes straight down, the lip is there before he is round
+- Nazaré, Mavericks and Jaws, on the rope: he picks waves and places where you can stand without help. At Nazaré he stays up longer more often, though about a third still fall in the drop
+- The live view shows what the controller goes for: a new light blue line in the plots and in the scene, between what you ask and what he does
+- On an iPad held upright the plots lie below him, no longer over him
+- On the rope the view goes beside the jet ski, on every screen: no ski or driver over the surfer any more, and he is larger
+- Changing hands on the wing, his arm goes under his chin instead of through his face
+- The speed report in Settings: a new table shows whether it slows down as the device gets warm, after four minutes at one place
+- Behind the boat at Helped: the place he makes for follows your thumb smoothly and is drawn on the water
+- Experimental: the sailing boats hold their course when you only pull the sheet, and every one has an arrow for the wind; the foiling one still falls over a lot on the open sea. A capsized catamaran can be righted by her crew. The kayaker braces when he tips. The e-foil lets its motor run down softly. Arrows for motor, jet and paddle
+
+## Release 44, 2026-12-31 06:15 UTC
+
+- Full thumb no longer throws him at once: at Expert, Bite, Line and Press now ask for at most as much edge as the water can hold, spread evenly over the pad. Nearly full turns a little less than before
+- To try, at Expert: Edge as the hill allows. Down a steep face he lays the board over with the hill, not ahead of it. Far fewer falls from high on the face, but turns down start a little later. It is off: switch it on in the Steering list during a ride, or in Settings
+- At Expert the help from lying down is over the moment he stands. Before, it ended with a jerk in his first step. A full thumb right away throws him a little more often
+- Both are drawn in 3D: how much each rail grips, and where the hill pulls the board. The names around him are down to about four at a time
+- Wing: when it pulls too hard he lets it out, as far as it pulls. He falls less in strong wind and is a little slower
+- Wing and surf foil: the plots are at the top left, below the speed
+- The jet ski turns away before it opens the throttle
+- In the tube, seen from in front: you see more of him, and the view no longer jumps
+- Jaws: he lets go of the rope closer to the breaking part
+- Experimental: a foiling dinghy, a two-person racing skiff and a racing catamaran, with arrows for what sail and foils do (pause, then Controls at work)
+- Rincon: the pelicans no longer fly between you and the camera
+
+## Release 43, 2026-12-31 04:30 UTC
+
+- Every break starts where surfers really take off, at the peak, on the rope for now. Expect it to be harder at Mavericks, Nazaré and the Wedge, and more tubes at Pipeline
+- Steamer Lane, Rincon and Sunset start on the rope too for now. Paddle in is still there to choose: at Steamer he paddles in from the peak, elsewhere he gets a push for now
+- The controls at work, in 3D: everything he does by himself is marked while it acts, as strong as it acts. Both rails show how well they grip
+- Behind the boat: with Lean or Line chosen he now steers by Bite, as the button says
+- The wing gains height into the wind
+- Wing at Expert: your thumb is how far he leans. Let go and he comes upright
+- Experimental: try an e-foil, a jet ski, a surf kayak and a sailing dinghy. At the foot of Board
+- If he rides out over the back because you held on, the card says so
+- The view looks further ahead on the giants
+- While paused the water stands still and saves battery
+- Eleanor has rosy cheeks instead of rings under her eyes
+
+## Release 42.1, 2026-12-31 03:50 UTC
+
+- The views, slow motion and ways to steer are lists in one column that stay where they are. While one is open, time runs at a tenth. Tap to choose; steer, tap the button again or touch the water, and the list folds away and you ride on with your choice
+- No button to let go of the tow rope any more: a line says when a tap anywhere lets go
+- The thumb control no longer flashes yellow when you touch the screen beside it
+- Slow motion does not slow down paddling
+- The controls at work, in 3D: the names of the lean lines no longer jump to the bottom of the screen
+- Behind the boat: all boards are there, with the wakesurf board first. At Expert your thumb sets the edge there too, and you can choose how to steer
+- Behind the boat, Expert has full help until you let go of the rope. It is still hard: begin with Helped
+- The loose tow rope hangs in soft bows
+
 ## Release 42, 2026-12-31 03:00 UTC
 
 - The camera button slows time to a tenth and opens its menu. Tap a view and you see it at once; tap the button again and you ride on with that view

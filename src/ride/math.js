@@ -1,5 +1,7 @@
 // Small vector and matrix helpers for the vehicles. Vectors are [x, y, z]; quaternions [x, y, z, w] turn body axes into world axes.
 export const G = 9.81, RHO = 1000, AIR = 1.225, DEG = Math.PI / 180;
+// A choice between two sides that needs no clock and no switch: q rests at +1 or at -1, goes back there from a small push, and is carried over to the other by one of more than .385 that lasts. push: + toward +1; quick: s
+export const sides = (q, push, h, quick) => clamp(q + (q - q ** 3 + push) * h / quick, -1, 1);
 export const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f;
 export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.sqrt(dot(a, a));

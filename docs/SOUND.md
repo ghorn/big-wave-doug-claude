@@ -184,6 +184,16 @@ In a trough the game tells a wave of no height. Until step 17 the sea fell silen
 - Its two loops are made when the first boat is there, some 2 ms with each update, and nowhere else. The slowest update took 11 ms, once, early on.
 - When the boat is put back for the next ride there is no swoop: a jump of more than 5 m is no movement. If a ski is nearer than the boat, only the ski is heard.
 
+## The e-foil's motor
+
+`sound.motor({ d, speed, rpm, watts, wet }, 'efoil')`; `hum` in src/craft/efoil-look.js tells it. wet: how much of the screw is in water, 0 to 1.
+
+- **`whine`**: no notes but four narrow bands (3, 6, 12 and 24 a turn), each unsteady, so that it is a whirr and no tune sliding with the trigger. Its strongest line stands 10 dB over its surroundings, a pure tone 20.
+- **`screw`**: fine water at the screw and off the mast.
+- **Level**, the motor alone against wind and board on open water without waves: deep at 8 m/s 12 dB under, pulling hard 10 under, without power 17 under. While the screw draws air it races and stands 2 dB over: that is meant to be heard.
+- **From sources**: riders hear hardly more than the water off the mast when the motor sits on the shaft ([foil.zone](https://foil.zone/t/takuma-efoil-mods/7426/20)); the whine of an electric motor comes with the load ([Trek, on bicycles](https://trekbikes.com/gb/en_GB/electric-bike-motor-noise)). Both from a search's summary, not read in full. No level of an e-foil was found: orders and levels are guessed.
+- Made only where there is one, about 100 ms in all, in pieces of under 2 ms once the code is warm; in the first making single pieces took up to 8 ms (measured in Node on the test machine, not on a phone).
+
 ## What it costs
 
 Measured in the real page without drawing, Pipeline, the 20 s after a fall: 0.04 ms of the page's thread per picture, 0.5 ms at most (1.0 before `ahead` in sound.js). What a fall and the ski need is copied for the player beforehand, one piece with each update, about 4 s after the first touch; before that three pieces came in the pictures of the impact. The sound's own thread: 4 % of one core here on the title, 5 % in a ride, 10 % with everything at once. A phone is slower, by how much was not measured.

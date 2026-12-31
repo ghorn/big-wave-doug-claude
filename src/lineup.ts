@@ -59,20 +59,19 @@ export function lumpsOf(Q: Lineup, def: Break, seed: number, w: Wave, i: number)
   four(0, n => g * c.reef.a[n]); four(4, n => g * L * c.swell.a[n] * mix(0.7, 1.3, r(n))); four(8, n => TAU * r(4 + n)); four(12, n => LOBES[0] * g * L * c.finger.a[n]); four(16, n => TAU * r(8 + n));
   // the first drop, close to the peak, then sections that let go before the edge gets there, or hold on after it
   four(20, n => n ? w.zp + w.dir * w.reach * (n === 1 ? mix(0.2, 0.36, r(12)) : n === 2 ? mix(0.42, 0.62, r(13)) : mix(0.66, 0.9, r(14))) : w.zp + w.dir * L * mix(-0.1, 0.25, r(12))); const [lo, hi] = c.ahead;
-  four(24, n => 1 / (L * (n ? mix(lo[1], hi[1], r(14 + n)) : c.first[1]))); four(28, n => -Math.min(1, g) * L * (n ? mix(lo[0], hi[0], r(18 + n)) * (r(22 + n) < 0.3 ? -0.6 : 1) : c.first[0])); four(32, n => TAU * r(26 + n)); return { g: Math.min(1.3, g), d: D };
+  four(24, n => 1 / (L * (n ? mix(lo[1], hi[1], r(14 + n)) : c.first[1]))); four(28, n => -Math.min(1, g) * L * (n ? mix(lo[0], hi[0], r(18 + n)) * (r(22 + n) < 0.3 ? -0.6 : 1) : c.first[0])); four(32, n => TAU * r(26 + n)); return { g: Math.min(1.3, g), d: D, b: [0, 1, 2, 3].map(n => ss(Q.broad[0], Q.broad[1], 1 / (L * D[24 + n]))) /* how broad each of the four is */ };
 }
-// e, m and h of wave w at z. Memory of the last few places: a query asks for the same slice several times.
-const memo = Array.from({ length: 16 }, () => ({ w: null as Wave | null, z: 0, e: 0, m: 0, h: 1, q: 0 })); let turn = 0;
+// e, m and h of wave w at z. No memory of the last places: whoever asks for a slice several times keeps it (locate() in src/field.js), and in a ride and a fall not one of a hundred questions was asked twice.
 export function lumps<T extends Lump>(Q: Lineup, w: Wave, z: number, o: T) {
-  if (!w.lump) { o.e = o.q = 0; o.m = w.m; o.h = 1; return o; } for (const q of memo) if (q.w === w && q.z === z) { o.e = q.e; o.m = q.m; o.h = q.h; o.q = q.q; return o; }
+  if (!w.lump) { o.e = o.q = 0; o.m = w.m; o.h = 1; return o; }
   const f = 1 - ss(Q.far, 2 * Q.far, Math.abs(z)); let e = 0, m = w.m, h = 1, fast = 0;
   if (f > 0) {
-    const { K0, P0, K1, K2, M, H, c, broad } = Q, { d, g } = w.lump; let er = 0, es = 0, ew = 0, x = 0, dm = 0, dh = 0, eg = 0, gust = 0;
-    for (let n = 0; n < 4; n++) { const s = Math.sin(K1[n] * z + d[8 + n]), q = (z - d[20 + n]) * d[24 + n]; er += d[n] * Math.sin(K0[n] * z + P0[n]); es += d[4 + n] * s; dm += M[n] * s; dh += H[n] * s; { const r = Math.sin(K2[n] * z + d[16 + n]); x += d[12 + n] * (Math.sqrt(r * r + LOBE * LOBE) - LOBES[1]); } const p = q * q * q * q, v = p > 746 ? 0 : d[28 + n] * Math.exp(-p), b = ss(broad[0], broad[1], 1 / (w.L * d[24 + n])); ew += b * v; eg += (1 - b) * v; if (n === 2) gust = s; }
+    const { K0, P0, K1, K2, M, H, c } = Q, { d, g, b: B } = w.lump; let er = 0, es = 0, ew = 0, x = 0, dm = 0, dh = 0, eg = 0, gust = 0;
+    for (let n = 0; n < 4; n++) { const s = Math.sin(K1[n] * z + d[8 + n]), q = (z - d[20 + n]) * d[24 + n]; er += d[n] * Math.sin(K0[n] * z + P0[n]); es += d[4 + n] * s; dm += M[n] * s; dh += H[n] * s; { const r = Math.sin(K2[n] * z + d[16 + n]); x += d[12 + n] * (Math.sqrt(r * r + LOBE * LOBE) - LOBES[1]); } const p = q * q * q * q, v = p > 746 ? 0 : d[28 + n] * Math.exp(-p), b = B[n]; ew += b * v; eg += (1 - b) * v; if (n === 2) gust = s; }
     fast = f * (eg - (1 + 0.6 * gust) * x); e = f * (er + es + ew) + fast; dm = f * (g * dm - c.mr * er); dh = f * (g * dh - c.hr * er); h = 1 + dh / Math.sqrt(1 + dh * dh / 0.09);
     const room = dm > 0 ? BLEND[1] - w.m : w.m - BLEND[0]; m = room > 1e-6 ? w.m + dm / Math.sqrt(1 + dm * dm / (room * room)) : w.m;
   }
-  const q = memo[turn = turn + 1 & 15]; q.w = w; q.z = z; o.e = q.e = e; o.m = q.m = m; o.h = q.h = h; o.q = q.q = fast; return o;
+  o.e = e; o.m = m; o.h = h; o.q = fast; return o;
 }
 // Height factor of broken water at section time te, s seconds after the wave broke at its peak: heaps that swell, run into each other and sink, each at its own pace. 1 before the lip lands and once the foam is old.
 export function wall(Q: Lineup, w: Wave, z: number, te: number, s: number) {

@@ -82,12 +82,12 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 | | ours | measured |
 |---|---|---|
 | 0 to 48 km/h | 3.5 s | 2.4 to 3.6 s |
-| top | 90 km/h | 85 |
+| top | 86 km/h | 85 |
 | 50 to 5 mph, bucket | 4.9 s, 60 m | 4.8 to 5.3 s, 43 to 54 m |
-| 50 to 5 mph, coasting | 8.4 s, 93 m | 7.5 s, 76 m |
+| 50 to 5 mph, coasting | 7.8 s, 82 m | 7.5 s, 76 m |
 
 - Without gas full bars turn it about 10 degrees in 2.5 s, with gas about 53.
-- Without gas the pump stands in the way of the water that runs through it and takes 0.7 of its energy [A]: that brakes the ski. It still runs on about a second too long.
+- Without gas the pump stands in the way of the water that runs through it and takes 0.7 of its energy [A]: that brakes the ski. What sticks out under her (grate of the intake, plate behind it, sponsons) drags like 6 cm2 across the stream [A; no figure for a ski found, chosen by top speed and stopping]: without it she ran 91 km/h and coasted 8.0 s and 85 m. She still runs on a little too long; more of it would make her too slow.
 - Trials of 12 s, five ways to ride: every fall was at full gas over waves, by the landing (up to 16 g), over the bars, or over the side.
 - Bars thrown from stop to stop each second roll it to 17 degrees at a third of the gas and 30 at 0.6. It was 61 and 75: his own late balance fed the rolling. Now he also stands against it as fast as it rolls (0.35 of his reach per rad/s) [A]. Not measured on a real one.
 - White water: put 9 m before a front of 1.5 to 3.7 m, at Steamer Lane and Pipeline, bow, quarter, side or stern to it, 32 times. He stays on in 11: mostly with gas, or running before it. The others end by the ski going over, by him sliding off its side, or by being swept off. With 800 N across he sat on a ski that lay past 80 degrees, three times; with 600 never, and with 480 as many stay on.
@@ -191,7 +191,8 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 - 182 kg, main 17 m2, jib 4.15, gennaker 20, two boards of 0.19 m2 and two rudders of 0.115 [A]. Two aboard, 150 kg as one weight, at most 2.15 m out, both on the wire; at speed they go up to 0.95 m back [A].
 - Nothing tells her to lift a hull. It leaves the water when the sails heel her more than hull and crew hold down, from about 12 knots of wind upwind, at 8 to 12 degrees.
 - Sailed hard on a broad reach in 18 to 22 knots of wind she buries her bows and goes over them.
-- On her side they right her with their weight. Upside down they cannot, and the outing ends. The mast is sealed, 40 l [A].
+- On her side they right her with their weight, standing on the lower hull. Upside down it is up to the thumb: left or right sends them out on that hull (1.2 m from the middle, leaning out 0.85 m more on the line [A]), up and down of the right thumb along it. In the middle nothing happens, and after 90 s they give up. Righting needs up to some 890 N m before she lies on her side; two of them at that place have it, so she comes up in 5 to 14 s of standing there. In life it takes minutes; what is missing here is the trouble of getting on, and water in the mast. The way they stand, and the line round the beam ahead and over the upper hull, are after Hobie's own instructions for a 16-footer [T: hobie.com, sailboat righting, and the manual of the Hobie 16].
+- Righted, she would run off before the wind at 7 knots without them. They keep the line in their hands (two hold 600 N [A]); made fast ahead, it turns her bow to the wind, and along it they get to the stern. From upside down to sailing: 13 to 27 s up to 14 knots of wind; righted to the wrong side in much wind they lose her now and then, or she goes over again. The mast is sealed, 40 l [A].
 
 | speed in knots, wind | 45 degrees off | 60 | 90 | 110 | 130 | 150 |
 |---|---|---|---|---|---|---|
@@ -214,12 +215,21 @@ A stand-in for a person sailed each boat for five and a half minutes: 0.3 s late
 - The foiling dinghy came upright by herself and sailed away empty at almost 2 m/s. Now he keeps the sheet in his hand: a rope of 5 m that pulls at both, he hauls himself in to 2.7 m, above 300 N it is gone [A].
 - Climbing in over the stern he goes on his knees to the side that is up.
 - At the breaks the usual wind is 4 to 9 knots, good for surf and too little to sail. For the sailing boats the page takes 13 unless the address asks for another.
-- Left: in 13 knots at Pipeline that thumb goes over 3 to 10 or more times in the time, in the open sea up to 4 times. The catamaran sometimes ends upside down or carried off.
+- Left: in 13 knots at Pipeline that thumb goes over 3 to 10 or more times in the time, in the open sea up to 4 times. The catamaran is sometimes carried off.
 
 The same hand on the other three, 200 s each:
 - Kayak: after a roll his trunk swung on over the top and he went over the other side, again and again. Now he braces: when he feels himself fall (his lean 0.45 s ahead, from 0.3 rad on, smooth) he puts the blade flat on the water on that side, 0.95 m out, and holds himself up on what the water gives it, at most 280 N [A]. Rolls in 200 s: Steamer 20 before, 2 after; Pipeline 41 and 11; open sea 4 and none. Rolling up more gently, and snapping the hull upright with the hips while bracing, were tried and made it worse.
 - E-foil: errors in steering, pitch and course throw nobody off. Power does: a thumb that jumps between 40 and 90 % twice a second flips the push between 0 and some 365 N a metre under his feet, and he falls every 15 s or so; with jumps two fifths as large once in two minutes; with a steady thumb not at all. Left as it is. The motor now also runs down softly when the trigger is let go, in 0.6 s from full; builders of real ones set 0.4 to 1 s [T: forums of vesc-project.com and esk8.news]. It did not change the number of falls.
 - Jet ski: one fall in the open sea, none at Steamer, two at Pipeline.
+
+## Nothing but the sheet touched
+
+The case: 60 s, 8, 12 and 16 knots, sent off at 60, 90 and 120 degrees from the wind, both sides, the sheet held in and nobody at the tiller; 18 runs a boat. Before, dinghy and skiff kept their course in none of them: they bore away until they ran dead before the wind with the sail strapped in, at 2 to 4 knots. Three things were behind it:
+- The rudder met water that nothing had disturbed. In truth the board ahead has turned it aside, by 2 CL / (pi x aspect ratio) far behind a wing [T: lifting line theory]; the rudder then pushes the stern less to windward, and the bow falls off less. This is in now, and alone it brought 14 of 18.
+- Nobody held the course. Now the one at the helm does: where the thumb leaves her she stays, 0.25 s late, with at most 0.7 of the rudder [A]. While the thumb steers, this hand gives way.
+- A held thumb hauled the sail in until it stalled. Now he feels when it draws: from 18 degrees between wind and sail on (less as she leans) he hauls less, and from about 24 he gives sheet back [A]. With the wind from the side the boom is on he hauls it over, for the gybe.
+
+Now all 18 keep their course on dinghy, skiff and catamaran, at 7, 10 and 13 knots in the mean. The foiler keeps it in every run up to 12 knots; at 16 she goes over in up to 6 of 18 runs, most of all with the sheet hauled a little. The hand on the tiller is drawn ("holds the course"), as strong as it acts. The tables of speeds above were sailed before this; sailed again they came out within 0.4 knots, 0.7 for the foiler in 10 knots.
 
 ## The forces are seen
 
@@ -237,6 +247,7 @@ Every helper is an amber arrow with its name in the scene, where it acts, only w
 | surf kayak | his hips | which edge his hips go for besides the thumb |
 | surf kayak | his wrist | how far he turns the held blade by how the boat rolls |
 | all sailing boats | his balance | how far out he sits besides the thumb |
-| all sailing boats | sits aft | his weight back as she begins to plane |
+| all sailing boats | holds the course | the tiller, while the thumb is off it |
+| all sailing boats | weight back | his weight back as she begins to plane |
 
 Not drawn yet: the balance on the foil itself, which the e-foil has from the game's foil boards.

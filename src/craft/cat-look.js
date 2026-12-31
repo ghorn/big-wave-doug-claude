@@ -16,6 +16,6 @@ export function catSolid([white, bright, dark]) {
 }
 export async function createLook(engine, man) {
   const mate = await createFigure(engine.gl, { rider: man.rider === 'doug' ? 'laird' : 'doug', stance: -man.stance });
-  return sailLook(engine, man, { solid: catSolid, rig: RIG, cut: { head: 0.36, round: 0.70 }, jib: JIB, kite: KITE, mate, wire: { rail: [1.27, 0.45], hounds: [0.05, 6.5], share: [1, 1], at: 0.62, both: true }, hues: COLOURS, spare: SPARE, long: LONG, wide: WIDE, hinge: HINGE, till: TILL, tillY: BAR, seat: { low: 0.50, high: 0.56, edge: 1.15, foot: [0.42, 0.55], hikes: [1.0, 1.5] }, sheet: { block: [-1.42, 0.46, 0], mid: 2.0, end: 2.3, car: [-1.45, 0.46, 0.6], vang: 0.80 }, parts: [[HINGE, 0, APART], [HINGE, 0, -APART], [HINGE + TILL, BAR, 0]],
+  return sailLook(engine, man, { solid: catSolid, rig: RIG, cut: { head: 0.36, round: 0.70 }, line: true, jib: JIB, kite: KITE, mate, wire: { rail: [1.27, 0.45], hounds: [0.05, 6.5], share: [1, 1], at: 0.62, both: true }, hues: COLOURS, spare: SPARE, long: LONG, wide: WIDE, hinge: HINGE, till: TILL, tillY: BAR, seat: { low: 0.50, high: 0.56, edge: 1.15, foot: [0.42, 0.55], hikes: [1.0, 1.5] }, sheet: { block: [-1.42, 0.46, 0], mid: 2.0, end: 2.3, car: [-1.45, 0.46, 0.6], vang: 0.80 }, parts: [[HINGE, 0, APART], [HINGE, 0, -APART], [HINGE + TILL, BAR, 0]],
     moves: (pose, parts) => { const r = pose.rudder, q = qmul([0, Math.sin(r / 2), 0, Math.cos(r / 2)], [0, 0, 0, 1]); parts[1].q = parts[2].q = q; parts[3].p = [HINGE + TILL * Math.cos(r), BAR, -TILL * Math.sin(r)]; } });
 }

@@ -32,6 +32,7 @@ export const CRAFTS = {
 };
 export const LIES = { name: 'Kick in', about: '' };
 export const TOO_FAST = 'Tow only: this wave outruns his arms'; // on the card of a start that is shut, TOWED in spots.js
+export const NO_WAVE = 'Tow only on this board and size'; // the same card where no wave is known that he can paddle into: LISTED in paddles.js
 // Where he paddles in, if that is another place than where the rope lets him go. Shown under Paddle in, so that nobody is moved without being told
 export const FROM = { rincon: 'Top of the Cove' };
 export const STARTS = { prone: { name: 'Paddle in', about: '' }, tow: { name: 'Tow in', about: '' }, kneel: { name: 'From the knees', about: 'Experimental' }, stand: { name: 'Standing', about: '' }, wave: { name: 'Into a wave', about: 'Wind from behind, 15 knots' } };

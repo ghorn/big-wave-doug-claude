@@ -112,7 +112,7 @@ He starts from his true pose, speed and spin, and tries what he can (`wishes` an
 
 Feet that are wet on a low deck are no landing: his trunk, head or hands have to be in. Before, 170 of 193 falls counted as fallen in at once for that reason, and in half of them everything was over after 0.01 s.
 
-Measured on 202 falls, the same rides before and after: depth 3.2 and 3.4 m in the mean, 6.0 and 6.5 s until he is up, blows from the board 5.6 and 5.7 N s, 16 and 17 of them over 15, near the board 0.40 and 0.34 s. The ride before the fall and the bails with the button are the same as before. He does not push the board away yet. All numbers in `FALLS` are our own judgement.
+Measured on 38 different falls of a surfboard, standing: depth 4.0 m in the mean, 6.9 s until he is up, blows from the board 5.1 N s in the mean, 1 of them over 15, near the board 0.22 s, 4 go in head down and none of these to the ground. He starts from where his feet stood one step before (`measure`): the ride has let go of him by then and has both his feet at one point under him, to swim. (Until then every fall and every bail began with his feet together, up to 0.46 m beside the middle of the board.) At that moment he turned by 40 degrees in the median and 71 at most; now by 4, and 10 at most. In pictures, before and after: `docs/bail-falls.jpg` for falls over the nose, `docs/bail-start.jpg` for the button. He does not push the board away yet. All numbers in `FALLS` are our own judgement.
 
 ## Where it comes from
 

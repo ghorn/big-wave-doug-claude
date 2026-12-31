@@ -358,7 +358,7 @@ At Pipeline all four went over within a minute in more than half of the starts, 
 
 ## The forces are seen
 
-"Controls at work" on the page of the other craft, offered while the outing rests, draws thin green arrows on the sailing boats: sail or sails together, board or boards, on the foiling dinghy the foil and the tail foil. They are the forces the boat is moved by, gathered where they are pushed (`feel()` in sail.js) and a mean of a tenth of a second; an arrow of 4 m (2 m on the e-foil) is the weight of boat and crew. Not drawn: hull, rudder, wind on hull and crew. The other three have theirs: the jet of the ski, the blade of the kayak, screw and foil of the e-foil.
+"Controls at work" on the page of the other craft, a switch on its Pause sheet, draws thin green arrows on the sailing boats: sail or sails together, board or boards, on the foiling dinghy the foil and the tail foil. They are the forces the boat is moved by, gathered where they are pushed (`feel()` in sail.js) and a mean of a tenth of a second; an arrow of 4 m (2 m on the e-foil) is the weight of boat and crew. Not drawn: hull, rudder, wind on hull and crew. The other three have theirs: the jet of the ski, the blade of the kayak, screw and foil of the e-foil.
 
 ## What he does by himself is seen
 

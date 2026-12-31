@@ -1,0 +1,8 @@
+/* node hold.mjs path/of/checkout/ : how high he rides in Doug's Ditch, stepped without a page */ const W=(await import('node:path')).resolve(process.argv[2])+'/'; const { field, airOf } = await import(W+'tests/play/helpers.mjs'); const { Game } = await import(W+'src/play/game.js');
+const base={fore:0,crouch:.4,twist:0,look:null,sheet:0,action:0};
+for(const kind of ['surf','surffoil'])for(const face of [2,4])for(const [name,B] of [['rest, full help',{G:1,B:1,H:1,S:.6}],['rest, less help',{G:1,B:1,H:0,S:0}],['weaving',{G:1,B:1,H:1,S:.6}],['aims',{G:1,B:1,H:1,S:.6}]]){
+ const f=field('ditch',{size:face/0.5/field('ditch').def.scale,near:2,angle:40,hollow:0}),g=new Game({field:f,air:airOf(f)});g.set({kind,start:'tow',stance:1});if(!g.ready()){console.log(kind,face,'not ready');continue}g.start();let T=0,out=[],ys=[],last=null,want=null;
+ for(let i=0;i<3600&&T<30;i++){const b=g.pose?.board?.p;const y=b?b[1]:0,vy=last===null?0:(y-last)*60;last=y;if(name==='aims'&&T>4&&want===null)want=y;
+  let roll=0;if(g.mode==='stand'){if(name==='weaving')roll=.3*Math.sin(T*1.5);if(name==='aims'&&want!==null)roll=Math.max(-.6,Math.min(.6,-1*((want-y)*.8-vy*.5)))}
+  const d=g.advance(1/60,{update:()=>({...base,roll,assist:B})});if(g.state!=='ride')break;if(g.mode==='stand')T+=d;if(g.mode==='stand'){const q=g.pose.board.p,h=f.layers(q[0],q[2],g.t).reduce((a,c)=>Math.abs(c.y-q[1])<Math.abs(a.y-q[1])?c:a);ys.push([T,q[1],Math.acos(Math.min(1,Math.abs(h.ny)))*57.3])}}
+ const at=s=>ys.find(v=>v[0]>=s),show=[.5,1,2,3,5,8,12,16,20,25,29].map(at).filter(Boolean).map(v=>`${v[0].toFixed(0)}s ${v[1].toFixed(2)}m/${v[2].toFixed(0)}°`).join('  ');console.log(kind,face+'m',name,'| stood',T.toFixed(1),g.state,g.cause||'','|',show)}

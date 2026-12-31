@@ -5,7 +5,7 @@
 //   shown(q, law, set)   is it in the picture of this law, in this set?
 //   few(w)         of each name, how much of it is written: about four at one time
 //   weights(v)     what each is drawn with, 0 to 1: the strongest as it is, the others thinner. It goes over smoothly when another becomes the strongest
-import { PRESS, MOST } from '../ride/laws.js'; import { LONG } from '../ride/reflex.js'; import { atEdge } from './lawview.js'; import { slopeOf } from '../ride/frame.js';
+import { PRESS, MOST } from '../ride/laws.js'; import { LONG } from '../ride/reflex.js'; import { atEdge } from './lawview.js'; import { slopeOf } from '../ride/frame.js'; import { edgeOf } from '../ride/frame.js';
 export const FADE = 0.12; const D = 180 / Math.PI, up = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, NONE = [0, NaN], hold = (x, m) => Math.max(-m, Math.min(m, x));
 const law = f => c => c.l && c.h?.free && c.R.mode === 'stand' ? f(c.l, c.R, c) : NONE, stands = f => c => c.R.kind === 'surf' && !c.R.foil && c.R.mode === 'stand' ? f(c.R, c) : NONE, flies = f => c => c.R.foil && c.R.mode === 'stand' ? f(c.R) : NONE, only = (id, f) => law((l, R) => l.law.id === id ? f(l, R) : NONE);
 export const MOST_EDGE = 1.1; // EDGE.end in edged() of ../ride/rider.js
@@ -29,9 +29,9 @@ export const ACTS = [
   // What the law reads, where that changes what a thumb does
   { id: 'light', word: 'weight on the board', by: ['accel', 'curve'], of: law(l => { const n = l.c.load; return [1 - (l.law.id === 'curve' ? up(0.35, 0.75, n) : up(0.2, 0.4, n)), n]; }) }, // light, at the lip: Curve then takes more edge for the same thumb, and under .3 no rail steers, whatever the law
   { id: 'pressed', word: 'pressed', by: ['curve'], of: law(l => l.law.id === 'curve' ? [0.7 * up(1.2, 1.7, l.c.load), l.c.load] : NONE) }, // and the other way: pressed hard into the water, the same thumb is less edge in Curve
-  { id: 'slow', word: 'slow: from his nose', by: ['tilt'], of: only('tilt', (l, R) => { const v = Math.hypot(R.Vr[0] - R.crestC, R.Vr[2]); return [R.sight?.on ? 1 - up(1, 4, v) : 0, v]; }) }, // as good as still against the wave: which way he goes his nose tells
+  { id: 'slow', word: 'slow: from his nose', by: ['tilt'], of: only('tilt', (l, R) => { return [up(0.2, 0.6, 1 - l.c.clear), 100 * l.c.clear]; }) }, // as good as still against the wave: which way he goes his nose tells, the more so the slower he is; %, how far his way counts
   { id: 'low', word: 'no lower is reckoned', by: ['press'], of: only('press', l => { const h = l.c.k.ell; return [1 - up(PRESS.low - 0.02, PRESS.low + 0.03, h), 100 * PRESS.low]; }) },
-  { id: 'feels', word: 'water now', water: true, of: law((l, R, c) => { const n = c.w ? c.w.fall : NaN; return [n === n ? 0.7 * up(1.5, 5, Math.abs(n - l.c.cross) * D) : 0, n * D]; }) }, // he feels how the water lies over 1.5 m of his way, so behind a bump: every law reckons from what he feels
+  { id: 'feels', word: 'water now', water: true, of: law((l, R, c) => { const n = edgeOf(R.frame.now, R.frame); return [0.7 * up(1.5, 5, Math.abs(n) * D), n * D]; }) }, // he feels how the water lies over 1.5 m of his way, so behind a bump: every law reckons from what he feels
   { id: 'slope', word: 'slope turns him', water: true, of: law((l, R) => { const n = 9.81 * slopeOf(R.frame) / Math.max(3, R.U) * D; return [0.6 * up(3, 9, Math.abs(n)) * (1 - up(0.02, 0.15, l.c.a)), n]; }) }, // with no thumb: down the wave, so fast, deg/s, + to his right, as a weathervane that is pushed sideways: g.b / speed, the share of his weight that lies across his way in the face (../ride/frame.js)
   // How he does it, the same for all the laws
   { id: 'late', word: 'goes for', exact: true, of: law((l, R) => { const now = goesFor(l, R), off = Math.abs(now - l.raw) * D; return [0.6 * up(5, 11, off), l.law.id === 'line' ? now * D : atEdge(l, now)]; }) }, // the wish is not jumped to: this is what he goes for at this moment, in the law's own unit. In it is all that goes on top of the law in small: from one law to another, the thumb that is finer in its middle, how he goes into a lean

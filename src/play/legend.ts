@@ -11,7 +11,7 @@ type How = 'line' | 'dash' | 'arrow' | 'ring' | 'dots' | 'two';
 export interface Part { id: string; name: string; ink: string; how: How; now: number }
 const PALE = '#f5eddb', RECENT = 6, HZ = 60;
 // The marks of a law: [colour, words, line]. ask and got are the same for all
-const FRAME: Record<Mark, [string, string, How][]> = { fan: [['frame', 'Flat, and the most', 'line']], push: [['frame', 'No push, and his weight', 'arrow']], rays: [['frame', 'Compass, straight in', 'dash'], ['ref', 'His line without a thumb', 'dash']], reach: [['frame', 'Height of his middle', 'line']], poles: [['frame', 'Square to the wave', 'line'], ['ref', 'Board flat', 'line']], circle: [] };
+const FRAME: Record<Mark, [string, string, How][]> = { fan: [['frame', 'Flat, and the most', 'line']], push: [['frame', 'No push, and his weight', 'arrow']], rays: [['frame', 'Compass in the face, straight down', 'dash'], ['ref', 'His line without a thumb', 'dash']], reach: [['frame', 'Height of his middle', 'line']], poles: [['frame', 'Square to the wave', 'line'], ['ref', 'His way on the wave', 'line']], circle: [] };
 const LINES: Record<string, How> = { aside: 'line', walks: 'arrow', folds: 'arrow', hips: 'arrow', ahead: 'arrow', steps: 'arrow', turns: 'arrow', hand: 'arrow', catch: 'arrow', gives: 'arrow', pumps: 'arrow', beats: 'arrow', pressed: 'arrow', light: 'arrow', feels: 'dash', balance: 'ring', helped: 'dash' };
 const colour = (id: string) => id === 'late' ? INK.goes : id === 'feels' || id === 'slope' ? INK.ref : id === 'nose' ? PALE : HELP.has(id) ? INK.more : INK.less, big = (s: string) => s[0].toUpperCase() + s.slice(1);
 export function partsOf(S: Scope, i: number, set: string): Part[] {

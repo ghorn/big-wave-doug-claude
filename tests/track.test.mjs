@@ -1,7 +1,7 @@
 // The track a board leaves: long, broad and white at the pace of a big wave, short and thin at a slow one, none in the air, and always on the water that carries it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Trail, life, wide, power, MANY, LIFE, LONG } from '../src/play/marks.js';
+import { Trail, life, wide, spread, power, MANY, LIFE, LONG } from '../src/play/marks.js';
 import { field } from './helpers.mjs';
 const flat = { y: 0, nx: 0, ny: 1, nz: 0, u: 0, v: 0, w: 0 }, level = [0, 0, 0, 1];
 const ride = (speed, secs, { high = () => 0, kind = 'gun', look = () => flat, spec } = {}) => { const T = new Trail(); let x = 0; for (let i = 0; i <= secs * 60; i++) { T.put(look, i / 60, [x, high(i / 60), 0], level, kind, spec); x += speed / 60; } return T; };
@@ -12,6 +12,11 @@ test('fast: 5 to 7 s long, narrow at the tail, 1.8 m wide after a second, 2.8 m 
   const f = shown(fast), s = shown(slow); assert.ok(f.at(-1).age > 5 && f.at(-1).age < 7, `${f.at(-1).age}`); assert.ok(f[0].x - f.at(-1).x > 80);
   const w = t => 2 * f.reduce((p, q) => Math.abs(q.age - t) < Math.abs(p.age - t) ? q : p).half; assert.ok(2 * wide(0, 1, 0.15, 0.26) < 0.3, 'at the tail'); for (const [t, m] of [[1, 1.8], [3, 2.8]]) assert.ok(Math.abs(w(t) - m) < 0.15, `${w(t)} m after ${t} s`); { const W = f.map(p => p.half); assert.ok(W.every((h, i) => !i || h >= W[i - 1] - 1e-6), 'it only opens'); const end = 2 * W.at(-1); assert.ok(end > 3 && end < 3.8, `${end} m at its end`); } { const long = s.at(-1).age, W = Math.max(...s.map(p => p.half)); assert.ok(long > LIFE && long < f.at(-1).age / 2, `slow: ${long} s`); assert.ok(W < f.at(-1).half / 2, `slow: ${2 * W} m`); } assert.equal(shown(drawn(ride(2, 12))).length, 0, 'only pushed along');
   for (const p of [...fast, ...slow]) assert.ok(Math.abs(p.side - 1) < 1e-5); assert.equal(life(1), LONG); assert.equal(life(0), LIFE); assert.equal(power(2), 0); for (const v of [4.5, 5, 6.5]) assert.ok(Math.abs(power(v) - 0.35) < 1e-9, 'a board that planes at all leaves torn foam'); assert.equal(power(13.5), 1); assert.ok(wide(0, 1, 0.15, 0.26) <= 0.3);
+});
+test('behind a board that tells what it loses the track is as wide as that force makes it: a clean line, wider the harder he works, and it only opens', () => {
+  const at = lost => { const T = new Trail(); let x = 0; for (let i = 0; i <= 360; i++) { T.put(() => flat, i / 60, [x, 0, 0], level, 'gun', undefined, 0, null, lost); x += 14 / 60; } return drawn(T).filter(p => p.share < 1); };
+  const near = (a, t) => 2 * a.reduce((p, q) => Math.abs(q.age - t) < Math.abs(p.age - t) ? q : p).half, easy = at(7), hard = at(28); assert.ok(near(easy, 2) > 0.6 && near(easy, 2) < 1.1, `${near(easy, 2)} m`); assert.ok(near(hard, 2) > near(easy, 2) + 0.2); assert.ok(easy.every((p, i) => !i || p.half >= easy[i - 1].half - 1e-6));
+  assert.ok(Math.abs((spread(2, 8, 0) / spread(2, 1, 0)) - 2) < 1e-9, 'the third root of the force');
 });
 test('none in the air, none from standing still, and a thin one from the mast of a foil', () => {
   const T = ride(16, 5, { high: t => t > 3 ? 1.5 : 0 }), a = drawn(T); assert.ok(a.filter(p => p.age < 1.5).every(p => p.k < 0.05)); assert.ok(a.some(p => p.age > 2.2 && p.k > 0.9)); assert.equal(ride(0, 3).live, false);

@@ -7,7 +7,8 @@ From the lead and 28 workers to whoever goes on. "The owner" is the person this 
 - **Live:** see `src/news.js` on `main`'s site; https://ghorn.github.io/big-wave-doug-claude/play.html (`main` = the built site only, one commit per release).
 - **48.2** was live when this was written. **48.3** is finished on `dev`: news, report and stamp are in. What was still running: the whole suite and the page check. If the live site still says 48.2, section 5 says how to put it out.
 - **Next: 48.4**, section 4.
-- All workers have stopped. Their notes: `docs/handover/NN.md`, each on its own branch until joined (`git log --all --oneline -- docs/handover`).
+- All workers have stopped. Their notes: `docs/handover/NN.md`. Workers 5, 6, 7, 9, 16 and 22 could not push their last branches without the owner's word in their threads (`w05-handover`, `w06-wedge`, `w06-steamer`, `w07-buttons`, `w07-drift`, `w07-covered`, `w09-*`, `w16-keep`, `w22-judge`, `w22-look`): `git fetch` and look whether they have come.
+- History before 31 December 00:30 UTC is not on GitHub: its content is all in `dev`, and it holds words that must not be public.
 
 ## 2. What the owner wants (in force)
 
@@ -60,7 +61,7 @@ Join in this order, each with its tests; the branches are on GitHub unless the t
 | Force: text in the report; going back cuts the plots at once | `w28-force`, `w28-back` | yes. In a clash of report-stamp or types.json take either, then `controls-report.mjs read`, `types.mjs back` |
 | The edge is heard near its limit | `w26-rail` | yes; the owner should hear the level first (SILK, TEAR, CHAT in sound.js) |
 | Hand touches the wave | `w11-reach` + `w02-hand` | yes, after the hips of 11 |
-| Arms in the calm ride, leash hoop, hips and knee in the lowest crouch | worker 11, see its note | arms yes; the leash stands up behind his foot like a wire hoop and should trail on the water |
+| Arms in the calm ride, leash hoop, hips and knee in the lowest crouch | `w11-arms`, put it onto today's dev | arms yes; the leash stands up behind his foot like a wire hoop and should trail on the water |
 | Ring on the rope: two marks | `w27-twomarks` | yes; look at it on a phone |
 | New Ella and Doug | `w32-models` 8e39a4d | trial behind the switch until the owner says yes; then the other riders |
 | Look width by what he sees | worker 22, words in its note | wanted: removes the last number that knows the wave's size |

@@ -71,6 +71,19 @@ What his rail does, from the forces of the ride and never from what is pressed (
 
 Tow start, law Bite, a thumb that goes out to three quarters in 2.2 s: near rises to 0.7 and lasts 0.5 s at Sunset and at Rincon. There 12 to 15 dB under everything else, in its own range (400 to 2000 Hz) 9 to 12. With near 1 put into the same rides, over 0.6 g: 9 under, in its range 5 to 7. With a key, all at once: he tips over within some 0.3 s, before the rail carries anything, and it says nothing. A warning needs a load, or it would only repeat the thumb.
 
+With `law.near` itself (0.8 to 1.2 of what the rail holds, over 0.15 s), the same slow thumb, one ride each at Sunset and Rincon, Expert. "Warned": near over 0.5 with more than 0.1 g on the rail. The level is the middle of those moments, dB against everything else.
+
+| | warned, s | level |
+| --- | --- | --- |
+| Bite | 0.2, 0.4 | -15, -11 over 0.6 g |
+| Accel | 0.3, 0.3 | -20, -11 under 0.3 g |
+| Line | 0, 0.5 | Rincon: -16 under 0.3 g, -3 from 0.3 to 0.6 g |
+| Press | 0, 0.3 | Rincon: -14 over 0.6 g |
+| Tilt | 0.2, 0.3 | -15, -12 under 0.3 g; Rincon -4 from 0.3 to 0.6 g |
+| Curve | 0, 0 | near stayed 0 |
+
+So it stays a quiet sign and never covers the sea; the level is left as it was. In several rides near went to 1 with hardly anything on the rail: there it is silent, and he goes over without a warning.
+
 ## A wave takes him
 
 `heap` (carve.js, 0 to 1) is the water a board pushes before it between lying in the water and running on it, some 3 to 8 m/s. Most of it while he gathers speed, a fifth of it when he only rides slowly. It sounds through the voice of the rail (`press`), higher (up to 680 Hz). Thresholds and level by judgement; not with a foil.

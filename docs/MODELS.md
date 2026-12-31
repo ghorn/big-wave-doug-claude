@@ -134,9 +134,9 @@ New besides:
 
 | | Near | Middle, in most rides | Far |
 |---|---|---|---|
-| Triangles | 28 905 | 5 331 | 1 896 |
+| Triangles | 28 905 | 5 829 | 2 116 |
 
-Download 279 kB in place of 237. With a graphics chip imitated by the processor, before the newer hair and the head (5 % more triangles close up): 1.11 times today's Ella in a ride (middle level), 1.16 close up; `figure-speed.html` measures it on a phone.
+Download 284 kB in place of 237. With a graphics chip imitated by the processor, before the newer hair and the head (5 % more triangles close up): 1.11 times today's Ella in a ride (middle level), 1.16 close up; `figure-speed.html` measures it on a phone.
 
 What the others need to use it [E]: **Thomas**: the suit as it is, his flag panels keep their colours; short hair on cards as Doug's `hairs()`. **Fabriel**: the suit; his low tail with the cards of the ponytail and his own middle line. **Savannah**: cards combed to her knot; the top is thin cloth, so creases at half the height. **Ryan**: cards that curl, which `cards.mjs` does not do yet; creases for his rash guard at half the height. **Brent**: cards for hair and beard, with a way of combing of their own; his shorts could take the folds of Doug's.
 
@@ -150,3 +150,16 @@ What the others need to use it [E]: **Thomas**: the suit as it is, his flag pane
 - The program code of MakeHuman and MPFB is AGPL and GPL. None of it was run or copied; `human.mjs` is our own reader of two simple text formats.
 - The raw files are not in the repository. To make the head again: unpack `mpfb2-latest.zip`, `node tools/models/ella-head.mjs …/mpfb/data`; the hands: `node tools/models/hand.mjs …/mpfb/data`; the feet: `node tools/models/foot.mjs …/mpfb/data`; the body: `node tools/models/figure.mjs …/mpfb/data`.
 - `download.blender.org` and `extensions.blender.org` ask automatic readers, by name, to stay away (`robots.txt`, read only after the one download above). Nothing more is fetched from there by a program. `files.makehumancommunity.org` has no such rule but little bandwidth: take a file once.
+
+## What still looks cheap from the ride camera
+
+New Doug and new Ella, 9.3 m away in the middle level, low crouch and standing. Pictures: `drafts/models/ride-camera.webp`, against a plain sky; the foam behind the hair is a flat white put in by hand, not the game's. The worst first [the order is judged by eye]:
+
+1. **Ella: corners on the shoulders. Fixed.** The suit of the middle and far level was cut from coarser cloth of its own. Now it is the near suit with fewer triangles (`fewer()`), and shoulder, elbow and knee keep more of them.
+2. **Ella: the shoulders stand up when the arms hang**, close up as well; today's Ella has it too. Either the skin on top of the joint stays with the chest while the arm goes down, or the pose lifts the collarbones: not yet found out which. The first is a matter of the weights, the second of the pose, which is 11's.
+3. **Cuffs: the sleeve ends in a wide ring** round a thinner wrist. It should lie on it. Neck and ankles: no seam to be seen at this distance.
+4. **Doug's shorts in a low crouch**: the hem is thin and sharp like a blade and hangs away from the thigh, and between hip and knee the cloth is nearly flat. A thicker hem, and folds from the crotch that follow the bend of the hip more strongly.
+5. **Doug's sleeve in a low crouch**: the print breaks off at the shoulder seam and the light lining shows as a hard rim.
+6. **Hair on foam**: his is good, its broken edge is dark enough. Hers is nearly as bright as foam, so her head loses its outline; darker roots and a darker underside would give it one without another colour.
+7. **Stripes at Ella's elbows**: the fine creases are narrower than a point of the picture; they should fade out with distance.
+8. **Doug far off**: a dark wedge under the ear, from one large triangle that takes its colour from the wrong part of the map.

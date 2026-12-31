@@ -26,7 +26,7 @@ The table cannot say which of the three is to blame. By length, as a point meets
 | Sunset, 12.1 | .3, 1.2 g | .4, .6 g | .6, .3 g | 1.2, .1 g |
 | Rincon, 10.6 | .1, .35 g | .1, .2 g | .3, .1 g | 1.2, .04 g |
 
-So it is the short waves that would throw him, 6 mm high and a metre long, if board and legs passed them on. The long ones hardly could. How much of the short ones a board takes away is question 2.
+How hard the water throws is not how hard he is thrown: the short waves throw hardest here, but taken out they change nothing (the judge, below). The board does not pass them on. What throws him is 3 to 10 m long.
 
 ## Three questions, each with an answer that can be no
 
@@ -46,8 +46,46 @@ No false long waves, then: finer is not calmer, and asked twice as often a frame
 
 **The judge (22).** The same starts, no thumb, Expert, with ONE piece made ideal at a time: water without waves under 1 m, then under 3 m, then under 10 m; a board that feels its mean over 3 m; legs that pass on a tenth. Time under .3 weights, and falls by 2 and 4 s. This says which of the three is worth mending, so it comes first.
 
+**Answered (22):** tree of this branch, 10 waves a place, 4 moments of letting go, no thumb, Expert, help 0 from .6 s, semigun, from the rope at all three. Time under .3 weights, falls by 2 / 4 s of 36 to 40:
+
+| | Nazaré | Jaws | Waimea |
+|---|---|---|---|
+| as it is | 20.5 %, 13 / 14 | 6.7 % | 5.5 %, 4 / 4 |
+| without waves under 1 m | 21.2, 13 / 14 | 6.7 | 5.5, 4 / 4 |
+| under 3 m | 20.9, 12 / 16 | 7.3 | 5.1, 0 |
+| under 5 m | 15.9, 4 / 4 | 3.2 | 3.0, 0 |
+| under 7 m | 12.8, 0 | 1.8 | 0, 0 |
+| under 10 m | 10.2, 2 / 2 | .8 | 0, 0 |
+| no bumps at all | 0, 0 | 0 | 0, 0 |
+| board feels its mean over 3 m | 13.2, 4 / 4 | 2.5 | 1.9, 0 |
+| legs: a tenth of the damping | 17.1, 13 / 18 | 5.0 | 3.9, 4 / 5 |
+| legs: that and a quarter of the spring | 8.0, 17 / 25 | .2, 0 / 2 | 3.3, 14 / 15 |
+
+It is the wind chop of 3 to 10 m. The ten waves at Jaws are nearly one start.
+
+## The legs, answered as far as sources allow (13)
+
+*Measured people.* Force under the feet against the shaking of the floor is greatest at 5.5 Hz upright and at 2.75 Hz with bent legs, 12 people ([Matsumoto and Griffin](https://wbldb.lievers.net/10147247.html)); at about 3 Hz with 120 degrees at the knee ([Subashi and others, 2008](https://www.sciencedirect.com/science/article/abs/pii/S0022460X08002496)). Held knee bends give a damping ratio of .34 ([reflex stiffness in kneebends](https://www.sciencedirect.com/science/article/abs/pii/0021929079900563)). Read in abstracts and search results only, not in the papers: the share that reaches the hips at each frequency is still missing, so the test of question 3 is not done in full.
+
+*His legs* (`STIFF` 1 Hz, `DAMP` .25 in `src/ride/rider.ts`), on level water that goes up and down as a whole with .1 g, semigun, 16 m/s. Hips against deck:
+
+| Hz | .5 | 1 | 1.5 | 2 | 2.5 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|---|---|
+| his, 1 Hz | 1.43 | 1.21 | .62 | .35 | .25 | .19 | .14 | .10 |
+| tried: 2.75 Hz, .34 | 1.21 | 1.16 | .88 | .74 | .64 | .55 | .41 | .30 |
+
+So his legs are NOT too stiff. They are softer than those of people who stand on a shaking floor, and pass on a quarter of a shaking of 2.5 Hz. Nearer to the measured spring the same rides get worse. Time under .3 weights, falls by 4 s:
+
+| | as it is | 2 Hz, .3 | 2.75 Hz, .34 |
+|---|---|---|---|
+| Nazaré, 24 | 18.0 %, 6 | 43.3 %, 20 | 49.8 %, 19 |
+| Jaws, 16 | 12.2 %, 2 | 29.6 %, 4 | 38.4 %, 13 |
+| Waimea, 24 | 4.7 %, 9 | 20.6 %, 11 | 36.6 %, 17 |
+
+With care: his reflexes were learnt with the soft legs, so part of these falls may be theirs. And people on a shaking floor stand still, while a surfer lets his legs give on purpose; no measurement of that is found yet. No reason, then, to make them softer still, and none here to make them stiffer. What is left is the water, and after it the board.
+
 ## After it
 
 Only what is found untrue is mended, toward what was measured, and never to make a ride easier. If water, board and legs are all true, then a gun at 16 m/s in that wind is this hard, and the page says so. Whether the help still has to fade after the rope is decided then.
 
-Sources are named from memory here. Whoever takes a question reads the source and writes the number and the link in before using it.
+Sources without a link are named from memory. Whoever takes a question reads the source and writes the number and the link in before using it.

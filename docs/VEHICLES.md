@@ -238,7 +238,13 @@ Then the open sea, where the page begins: 12 starts for each of four sheet thumb
 
 Now she goes over in 1 of 48 and flies 0.6 m high at about 14 knots. Dinghy, skiff and catamaran: none of 144.
 
-Turned right up to the wind and let go, he held her there and she drifted backwards. Now, nearer than 49 degrees to the wind, the held course falls off by up to half a radian a second, less and less, until the sail draws. The foiler, turned up with full tiller at speed, still goes over.
+Turned right up to the wind and let go, he held her there and she drifted backwards. Now, nearer than 49 degrees to the wind, the held course falls off by up to half a radian a second, less and less, until the sail draws.
+
+Full tiller at speed: 26 degrees of rudder at 13 knots turned the foiler at 96 degrees a second, more than 1 g sideways, and his weight balances about a third of that. The rudder's push on his hand would not stop him (about 40 N at the end of the tiller), skill does. So the faster she goes the less rudder he gives of what the thumb asks: half at 4.5 m/s, by v² / (1 + v²) [A], on all four boats, drawn as "spares the rudder". Wind 8, 12 and 15 knots, thumb at 0.3, 0.6 and 1 to either side for 4 s, 18 cases a boat; over before and after: dinghy 3 and 1, foiler 6 and 0, skiff 5 and 1, catamaran 0 and 0. Tacks take about half as long again (dinghy 4.6 to 6.8 s at 12 knots with the thumb at 0.6); the catamaran now gets through the wind where she stuck. Held at full tiller all the way through a tack from close to the wind, the foiler goes over; with 0.6 she gets round.
+
+## Outside a break
+
+At Pipeline all four went over within a minute in more than half of the starts, never in broken water: side on, the swell just before it breaks is up to 25 to 29 degrees steep and rolls them. That is not mended with more help. They begin 60 m farther out than the other craft, where it is 16 to 22 degrees. 40 starts of 60 s, untouched tiller, sheet 0.4, over at 0 and at 60 m: foiler 23 and 13, dinghy 24 and 9, skiff 23 and 7, catamaran 28 and 12. At 150 and 250 m it is no better for the dinghy and hardly for the foiler (14, 11). Side on to a steep swell stays the wrong way to lie. And every craft now begins lying along the water's slope, not upright on it.
 
 ## The forces are seen
 
@@ -256,6 +262,7 @@ Every helper is an amber arrow with its name in the scene, where it acts, only w
 | surf kayak | his hips | which edge his hips go for besides the thumb |
 | surf kayak | his wrist | how far he turns the held blade by how the boat rolls |
 | all sailing boats | his balance | how far out he sits besides the thumb |
+| all sailing boats | spares the rudder | the part of the asked rudder that he keeps back at speed |
 | all sailing boats | holds the course | the tiller, while the thumb is off it |
 | foiling dinghy | eases the sail | sheet he gives out of his hand while she tips |
 | all sailing boats | weight back | his weight back as she begins to plane |

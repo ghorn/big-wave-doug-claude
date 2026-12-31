@@ -177,3 +177,12 @@ test('a tablet that stands upright: the plots lie in the water beside the pad, u
   }
   const c = arrange({ w: 402, h: 874, set: 'ride', kind: 'surf', law: 3, fixed: [{ x: 80, y: 540, w: 310, h: 310, pad: true }] }).col; assert.ok(c.y + c.h < 0.4 * 874);
 });
+test('two pads on a tablet that stands upright: one plot between his hands, under the pads and not over him, the others with a tap', async () => {
+  const { arrange } = await import('../../src/play/scopeview.js');
+  for (const [w, h] of [[820, 1180], [768, 1024]]) for (const kind of ['wing', 'surffoil']) for (const set of ['ride', 'fly', 'all']) { const y = h - 510, pads = [10, w - 340].map(x => ({ x, y, w: 330, h: 352, pad: true })), seen = new Set(); let n = 1;
+    for (let page = 0; page < n; page++) { const p = arrange({ w, h, k: 1.2, set, kind, page, fixed: pads }), c = p.col; n = p.pages; assert.ok(c.y >= y + 352 && c.y + c.h <= h && c.x > 100 && c.x + c.w < w - 100, `${w} ${kind} ${set}: ${JSON.stringify(c)}`); for (const b of p.boxes) seen.add(b.id); } assert.ok(n > 2 && seen.size === n, `${[...seen]}`); }
+});
+test('no name goes over words that stand in the picture', async () => {
+  const { drawNames, spots } = await import('../../src/play/scopeview.js'), pen = new Proxy({}, { get: (o, k) => k in o ? o[k] : k === 'measureText' ? t => ({ width: 7 * t.length }) : () => {}, set: (o, k, v) => (o[k] = v, true) }), vp = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], f = { x: 180, y: 380, w: 120, h: 40, soft: true, said: true };
+  const [q] = drawNames(pen, 390, 844, 1, [{ from: [-0.2, 0, 0], p: [0.1, 0.05, 0], text: 'edge 50%', ink: 'got', to: 1 }], vp, null, [f], { kept: spots(), now: 0 }); assert.ok(q.Y <= f.y || q.Y - 12 >= f.y + f.h || q.X + 28 <= f.x || q.X - 28 >= f.x + f.w, `${q.X} ${q.Y}`);
+});

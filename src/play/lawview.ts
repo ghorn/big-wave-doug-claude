@@ -1,17 +1,17 @@
 // What the view of the controls shows of each law of ../ride/laws.js: only what that law works with. The numbers are the law's own, from the step in which he stood on them: asked(), got() and law() themselves are called, nothing is reckoned a second time here.
 //   VIEW[id]
-//     reads   what the law really looks at besides the thumb: [[signal, word, unit, when], ...]. when: 'helped' or 'expert', only there
+//     reads   what the law really looks at besides the thumb: [[signal, word, unit], ...]. On a wave everybody rides at Expert, so this is what it reads there; what the help still takes in the first half second on his feet is told by `holds` and `helped` in acts.js
 //     marks   what is drawn in the scene, names of MARKS in scopescene.js. A law that does not know a circle gets no circle
 //     plots   its inputs over time, below its own plot
 //     zero    what 0 means in its unit; ref: the word for the grey line, where there is one; range: of its plot; note: what else must be said of the picture
 // The first set of plots and marks (Ride) is made from this. What comes after the edge, his feet, his weight, the roll of the board, is the same for all the laws and stands in the set Feet.
 export const VIEW: Partial<Record<LawId, View>> = {
-  bite: { reads: [['law.most', 'holds', '°', 'helped'], ['law.most', 'most', '°', 'expert']], marks: ['fan'], plots: ['holds'], zero: 'board flat on the water', range: 45 },
+  bite: { reads: [['law.most', 'most', '°']], marks: ['fan'], plots: ['holds'], zero: 'board flat on the water', range: 45 },
   accel: { reads: [['law.holds', 'holds', '°']], marks: ['push'], plots: ['holds', 'load'], zero: 'no push', range: 0.5 },
-  line: { reads: [['law.head', 'nose', '°'], ['law.soon', 'soon', '°'], ['law.free', 'without thumb', '°'], ['law.speed', 'speed', 'm/s'], ['law.most', 'holds', '°', 'helped'], ['law.most', 'most', '°', 'expert']], marks: ['rays'], plots: ['holds'], zero: 'straight down the wave', ref: 'wave carries', range: 90 },
-  press: { reads: [['law.high', 'height', 'cm'], ['law.most', 'holds', '°', 'helped']], marks: ['reach'], plots: ['high'], zero: 'over the board', range: 40, note: 'In the scene it is drawn three times as far.' },
-  tilt: { reads: [['law.way', 'nose off his way', '°'], ['law.most', 'holds', '°', 'helped']], marks: ['poles'], plots: ['off'], zero: 'square to the wave', range: 45 },
-  curve: { reads: [['law.speed', 'speed', 'm/s'], ['law.load', 'load', 'g'], ['law.most', 'holds', '°', 'helped']], marks: ['circle'], plots: ['flow', 'load'], zero: 'the slope alone', range: 3, note: 'In the scene the next 15 m of his way are drawn, five times as small.' }
+  line: { reads: [['law.head', 'nose', '°'], ['law.soon', 'soon', '°'], ['law.free', 'without thumb', '°'], ['law.speed', 'speed', 'm/s'], ['law.most', 'most', '°']], marks: ['rays'], plots: ['holds'], zero: 'straight down the wave', ref: 'wave carries', range: 90 },
+  press: { reads: [['law.high', 'height', 'cm']], marks: ['reach'], plots: ['high'], zero: 'over the board', range: 40, note: 'In the scene it is drawn three times as far.' },
+  tilt: { reads: [['law.way', 'nose off his way', '°']], marks: ['poles'], plots: ['off'], zero: 'square to the wave', range: 45 },
+  curve: { reads: [['law.circle', 'full thumb, circle', 'm'], ['law.speed', 'speed', 'm/s'], ['law.load', 'load', 'g']], marks: ['circle'], plots: ['flow', 'load'], zero: 'the slope alone', range: 3, note: 'In the scene the next 15 m of his way are drawn, five times as small.' }
 };
 const PLAIN: View = { reads: [], marks: [], plots: [], zero: 'nothing', range: 1 }; // a law that is new and not told of here yet: its own plot, and no mark that might be wrong
 export const viewOf = (id?: LawId): View => VIEW[id!] || PLAIN;
@@ -22,4 +22,4 @@ export const limits = (l: Told): [number, number] => { const c = l.c, id = l.law
 export const unhelped = (l: Told): number => l.c.a > 0 ? l.law.law({ ...l.c, helped: 0 }) : 0; // rad of edge: the same thumb with nobody to take anything away
 import type { LawId, Told } from '../ride/laws.js';
 export type Mark = 'fan' | 'push' | 'rays' | 'reach' | 'poles' | 'circle';
-export interface View { reads: [signal: string, word: string, unit: string, when?: 'helped' | 'expert'][]; marks: Mark[]; plots: string[]; zero: string; range: number; ref?: string; note?: string }
+export interface View { reads: [signal: string, word: string, unit: string][]; marks: Mark[]; plots: string[]; zero: string; range: number; ref?: string; note?: string }

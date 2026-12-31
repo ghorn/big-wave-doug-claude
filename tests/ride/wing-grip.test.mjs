@@ -8,5 +8,5 @@ test('an ordinary pull he holds, a hard one he lets out, without a jump', () => 
 });
 test('what acts is told as the law uses it, at Expert too', () => {
   for (const assist of [{ G: 1, B: 1, H: 1, S: 0.3 }, { G: 0.35, B: 0.3, H: 0.2, S: 0.3 }]) { const { L } = fly(14, assist); let n = 0; for (const { over, load, acts: a } of L) { if (a.pull === 0) continue; n++; assert.equal(a.out, over); assert.ok(Math.abs(a.pull - load) < 1e-6); assert.ok(Math.abs(a.grip - over / GRIP.out) < 1e-9 && a.grip <= 1); assert.ok(a.give >= 0 && a.give <= (assist.G === 1 ? 0 : 1)); } assert.ok(n > 100, `told ${n} times`); }
-  const still = fly(7, { G: 0.35, B: 0.3, H: 0.2, S: 0.3 }).L.at(-1).acts; assert.equal(still.grip < 1e-6, true);
+  const still = fly(7, { G: 0.35, B: 0.3, H: 0.2, S: 0.3 }).L.at(-1).acts; assert.equal(still.grip < 1e-6, true); assert.equal(Math.abs(still.flow), 0, 'flat water runs nowhere');
 });

@@ -82,12 +82,12 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 | | ours | measured |
 |---|---|---|
 | 0 to 48 km/h | 3.5 s | 2.4 to 3.6 s |
-| top | 90 km/h | 85 |
+| top | 86 km/h | 85 |
 | 50 to 5 mph, bucket | 4.9 s, 60 m | 4.8 to 5.3 s, 43 to 54 m |
-| 50 to 5 mph, coasting | 8.4 s, 93 m | 7.5 s, 76 m |
+| 50 to 5 mph, coasting | 7.8 s, 82 m | 7.5 s, 76 m |
 
 - Without gas full bars turn it about 10 degrees in 2.5 s, with gas about 53.
-- Without gas the pump stands in the way of the water that runs through it and takes 0.7 of its energy [A]: that brakes the ski. It still runs on about a second too long.
+- Without gas the pump stands in the way of the water that runs through it and takes 0.7 of its energy [A]: that brakes the ski. What sticks out under her (grate of the intake, plate behind it, sponsons) drags like 6 cm2 across the stream [A; no figure for a ski found, chosen by top speed and stopping]: without it she ran 91 km/h and coasted 8.0 s and 85 m. She still runs on a little too long; more of it would make her too slow.
 - Trials of 12 s, five ways to ride: every fall was at full gas over waves, by the landing (up to 16 g), over the bars, or over the side.
 - Bars thrown from stop to stop each second roll it to 17 degrees at a third of the gas and 30 at 0.6. It was 61 and 75: his own late balance fed the rolling. Now he also stands against it as fast as it rolls (0.35 of his reach per rad/s) [A]. Not measured on a real one.
 - White water: put 9 m before a front of 1.5 to 3.7 m, at Steamer Lane and Pipeline, bow, quarter, side or stern to it, 32 times. He stays on in 11: mostly with gas, or running before it. The others end by the ski going over, by him sliding off its side, or by being swept off. With 800 N across he sat on a ski that lay past 80 degrees, three times; with 600 never, and with 480 as many stay on.
@@ -222,6 +222,15 @@ The same hand on the other three, 200 s each:
 - E-foil: errors in steering, pitch and course throw nobody off. Power does: a thumb that jumps between 40 and 90 % twice a second flips the push between 0 and some 365 N a metre under his feet, and he falls every 15 s or so; with jumps two fifths as large once in two minutes; with a steady thumb not at all. Left as it is. The motor now also runs down softly when the trigger is let go, in 0.6 s from full; builders of real ones set 0.4 to 1 s [T: forums of vesc-project.com and esk8.news]. It did not change the number of falls.
 - Jet ski: one fall in the open sea, none at Steamer, two at Pipeline.
 
+## Nothing but the sheet touched
+
+The case: 60 s, 8, 12 and 16 knots, sent off at 60, 90 and 120 degrees from the wind, both sides, the sheet held in and nobody at the tiller; 18 runs a boat. Before, dinghy and skiff kept their course in none of them: they bore away until they ran dead before the wind with the sail strapped in, at 2 to 4 knots. Three things were behind it:
+- The rudder met water that nothing had disturbed. In truth the board ahead has turned it aside, by 2 CL / (pi x aspect ratio) far behind a wing [T: lifting line theory]; the rudder then pushes the stern less to windward, and the bow falls off less. This is in now, and alone it brought 14 of 18.
+- Nobody held the course. Now the one at the helm does: where the thumb leaves her she stays, 0.25 s late, with at most 0.7 of the rudder [A]. While the thumb steers, this hand gives way.
+- A held thumb hauled the sail in until it stalled. Now he feels when it draws: from 18 degrees between wind and sail on (less as she leans) he hauls less, and from about 24 he gives sheet back [A]. With the wind from the side the boom is on he hauls it over, for the gybe.
+
+Now all 18 keep their course on dinghy, skiff and catamaran, at 7, 10 and 13 knots in the mean. The foiler keeps it in every run up to 12 knots; at 16 she goes over in up to 6 of 18 runs, most of all with the sheet hauled a little. The hand on the tiller is drawn ("holds the course"), as strong as it acts. The tables of speeds above were sailed before this; sailed again they came out within 0.4 knots, 0.7 for the foiler in 10 knots.
+
 ## The forces are seen
 
 "Controls at work" on the page of the other craft, offered while the outing rests, draws thin green arrows on the sailing boats: sail or sails together, board or boards, on the foiling dinghy the foil and the tail foil. They are the forces the boat is moved by, gathered where they are pushed (`feel()` in sail.js) and a mean of a tenth of a second; an arrow of 4 m (2 m on the e-foil) is the weight of boat and crew. Not drawn: hull, rudder, wind on hull and crew. The other three have theirs: the jet of the ski, the blade of the kayak, screw and foil of the e-foil.
@@ -238,6 +247,7 @@ Every helper is an amber arrow with its name in the scene, where it acts, only w
 | surf kayak | his hips | which edge his hips go for besides the thumb |
 | surf kayak | his wrist | how far he turns the held blade by how the boat rolls |
 | all sailing boats | his balance | how far out he sits besides the thumb |
-| all sailing boats | sits aft | his weight back as she begins to plane |
+| all sailing boats | holds the course | the tiller, while the thumb is off it |
+| all sailing boats | weight back | his weight back as she begins to plane |
 
 Not drawn yet: the balance on the foil itself, which the e-foil has from the game's foil boards.

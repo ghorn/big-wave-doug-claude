@@ -33,3 +33,4 @@ test('nobody who lies on his board for good, flies or holds a wing is asked to s
 test('after a ride that ended well the button is his for as long as he stands, and a press too fast waits', () => {
   const g = { state: 'over', reason: 'end', mode: 'stand', ride: { seats: true }, field: {}, sitting: false }, may = o => Game.prototype.sitsAfter.call({ ...g, ...o }); assert.ok(may({})); for (const o of [{ state: 'ride' }, { reason: 'swept' }, { mode: 'swim' }, { sitting: true }, { ride: { seats: false } }, { field: { table: [] } }]) assert.ok(!may(o), JSON.stringify(o));
 });
+test('the page praises a ride that ends seated, the first time and then every fourth', async () => { const { seated } = await import('../src/play/words.js'); const L = [...Array(13).keys()].map(seated); assert.deepEqual(L.map(l => !!l), L.map((_, i) => i % 4 === 0)); assert.ok(new Set(L.filter(Boolean)).size > 2); for (const l of L) assert.ok(l.length <= 40, l); });

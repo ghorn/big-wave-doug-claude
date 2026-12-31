@@ -2,7 +2,7 @@
 
 Written by tools/pages.mjs from src/news.js.
 
-## Release 47.4, 2026-12-31 13:00 UTC
+## Release 47.4, 2026-12-31 12:50 UTC
 
 - Boats: Run in on a wave. At Steamer Lane, Rincon and Sunset one tap on the Pause page puts you in front of a breaking wave with the wind from the sea
 - Run everything also times the riders, today’s and the new ones

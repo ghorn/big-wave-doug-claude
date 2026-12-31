@@ -9,7 +9,7 @@ import type { Intent } from '../input/intent.js';
 import type { Ride } from '../ride/index.js';
 import type { LawInput, LawShown, Told } from '../ride/laws.js';
 // What the ride hands to k.tap: what the rider had in his head at this step, and what his feet were asked for and how far they reach, m
-export interface Head extends Record<'full' | 'most' | 'fall' | 'far' | 'round' | 'stays' | 'steep' | 'g' | 'thumb' | 'meant' | 'level' | 'trim' | 'nigh' | 'upper' | 'wish' | 'asked' | 'toward' | 'upward' | 'edge' | 'cross' | 'to', number> { on: boolean; foil: boolean; leans: boolean; free?: boolean; wish0?: number; wish2?: number; tops: [number, number]; law?: undefined }
+export interface Head extends Record<'full' | 'most' | 'fall' | 'far' | 'round' | 'stays' | 'steep' | 'g' | 'thumb' | 'nigh' | 'upper' | 'wish' | 'asked' | 'toward' | 'upward' | 'edge' | 'cross' | 'to', number> { on: boolean; foil: boolean; leans: boolean; free?: boolean; tops: [number, number]; law?: undefined }
 export type Feet = Record<'ax' | 'az' | 'back' | 'front' | 'left' | 'right', number> & { law?: undefined };
 // The lean, rad from the upright. free: the board runs free, and the thumb adds an edge; thumb: what it asks for alone, ask: what is asked in the end, lo, hi: the most he may ask for
 export interface Helps extends Record<'thumb' | 'ask' | 'lo' | 'hi', number> { free: boolean }

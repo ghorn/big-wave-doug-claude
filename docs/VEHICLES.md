@@ -60,7 +60,7 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 `src/craft/ski.js`. Hull 345 kg with half a tank, driver 80 kg, the lines of the ski that tows in the game.
 - Engine 45 kW into the jet of a nozzle of 57 cm2, from thrust = rho A v (v - U) and watts = 1/2 rho A v (v2 - U2). At most 2600 N, where the pump cavitates [derived from 0.31 to 0.55 g and the drag]. Out of the water or in foam it pushes nothing and runs up.
 - Nozzle 20 degrees each way; bars follow the thumb in 0.18 s [A]. Bucket: 0.45 of the jet forward [chosen by the stopping times].
-- He leans 0.34 m along and 0.30 m across [A]; by himself, with help, a little into the turn and out on the high side from 20 degrees on. Grip 900 N along, 800 N across, 700 N up, more with weight on the seat; legs to 7 times his weight [A].
+- He leans 0.34 m along and 0.30 m across [A]; by himself, with help, a little into the turn and out on the high side from 20 degrees on. Grip 900 N along, 600 N across, 700 N up, more with weight on the seat; legs to 7 times his weight [A].
 
 | | ours | measured |
 |---|---|---|
@@ -73,6 +73,7 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 - Without gas the pump stands in the way of the water that runs through it and takes 0.7 of its energy [A]: that brakes the ski. It still runs on about a second too long.
 - Trials of 12 s, five ways to ride: every fall was at full gas over waves, by the landing (up to 16 g), over the bars, or over the side.
 - Bars thrown from stop to stop each second roll it to 17 degrees at a third of the gas and 30 at 0.6. It was 61 and 75: his own late balance fed the rolling. Now he also stands against it as fast as it rolls (0.35 of his reach per rad/s) [A]. Not measured on a real one.
+- White water: put 9 m before a front of 1.5 to 3.7 m, at Steamer Lane and Pipeline, bow, quarter, side or stern to it, 32 times. He stays on in 11: mostly with gas, or running before it. The others end by the ski going over, by him sliding off its side, or by being swept off. With 800 N across he sat on a ski that lay past 80 degrees, three times; with 600 never, and with 480 as many stay on.
 
 ## The surf kayak: our model
 

@@ -8,7 +8,7 @@ export const SKIS = {
   usual: { mass: 345, inertia: [36, 300, 285], at: [-0.22, 0.02, 0], jet: { at: [-1.70, -0.10, 0], area: 0.0057, watts: 45000, most: 2600, turns: 20 * Math.PI / 180, back: 0.45, chokes: 0.7, up: 0.45, down: 1.25, intake: [-0.75, -0.22, 0] } },
 };
 // The driver: his mass, where his middle is when he sits still, how far he shifts it. body: he swings about 1.6 times a second on legs, arms and back, half damped (people on a shaking seat: 1.5 to 2 along and across, legs softer than a stiff back's 4 to 6) [A]; grip: what hands and knees can pull, N along, up, across [A, near the pull of two hands]; legs: 7 times his weight
-export const DRIVER = { mass: 80, own: [4.5, 4, 4.5], at: [-0.28, 0.95, 0], fore: 0.34, side: 0.30, body: { k: [8000, 8000, 8000], c: [900, 850, 900], fast: 1.0, grip: [900, 700, 800], press: 0.5, reach: [0.40, 0.42, 0.36], sink: 0.12, legs: 7 * 80 * G } };
+export const DRIVER = { mass: 80, own: [4.5, 4, 4.5], at: [-0.28, 0.95, 0], fore: 0.34, side: 0.30, body: { k: [8000, 8000, 8000], c: [900, 850, 900], fast: 1.0, grip: [900, 700, 600], press: 0.5, reach: [0.40, 0.42, 0.36], sink: 0.12, legs: 7 * 80 * G } };
 export const KEEPS = { turn: 0.3, roll: 0.2, rate: 0.35, from: 0.35, hard: 2.2 }; // what he does by himself, with `help`, inside the same reach: leans into the turn as far as the bars are turned, keeps upright, a little, and stands against its rolling as fast as it rolls; and from 20 degrees on he hangs himself out on the high side
 const BARS = 0.18, SIT = [-0.42, 0.74, 0]; // s in which his hands follow the thumb; the hips on the seat
 export class SkiCraft {

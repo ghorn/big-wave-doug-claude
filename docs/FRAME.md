@@ -21,6 +21,12 @@ THE PROPOSAL: one frame, made in ONE place (src/ride/frame.ts, pure, no memory),
  DIFFERENT FRAMES FOR DIFFERENT FEATURES, each written down: the rail and its slip: way through the WATER. What slope and load come next: way against the WAVE (there the wave stands still). Line: over the ground or along the wave, say which. Balance: P. Fore and aft: P in the plane t-n. Weathervane: g in the surface. Trim of the display and words like "left/right": heading.
  The laws then: Bite = edge about t from n. Force = Pb in g. Press = offset over the rail across P. Curve = the rail's part of the turn on the face per metre. Lean = the body from its own aim, not from the plumb line. Line = heading in its frame.
 
+ CHECKED WITH THE FORCES (worker 9, 31 Dec 09:12), and corrected:
+   In the player's top turn the code believes an edge of 7 to 12 deg, the hull's forces give 29 to 35; at 6.92 s it believes 0, true 21. atan2(Pb, Pn) follows the board's roll within 1 to 8 deg until the fall. Take the HULL'S force alone for P, not the whole acceleration (air).
+   Balance is NOT "body along P": the leg force runs along his body also while he falls. It is A = acceleration of the board under his feet - g, the weight he feels at his feet: 27 deg off his body just before he falls. The aim of the body, n turned by the wished edge, stands.
+   b to the right is t x n, so the text-book signs of bend and torsion turn round. Pn by curvature needs his speed against the WAVE and misses the wave's own growth; bend() in src/ride/index.ts has both.
+   The reflex table (c) was learned on level water at 1 g. It comes back from a push at .5, 1 and 1.6 g and on 40 deg; only 6 m/s together with 1.6 g grows. So the gains are not the fault, the target is.
+
 HOW WE KNOW IT IS RIGHT, before any ride: invariance. (1) Board flat on a plane of any tilt, let slide: edge 0, no wish to lean, at every tilt and load. (2) Tilt the plane AND gravity together: nothing he does may change. (3) Let water and rider be lifted or dropped with a steady acceleration, gravity changed to match: nothing may change. (4) Nose up, across, down the same slope: the same edge asked gives the same Pb / Pn. If any of these fails today, that is the fault, shown in a minute, without a thumb. Imperative properties, so they may stay as tests.
  Then the top turn from the player's film, 22's scenes, and bottom / middle / top alike: the same thumb must MEAN the same at all three.
 

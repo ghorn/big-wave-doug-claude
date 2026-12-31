@@ -50,7 +50,7 @@ const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i
 export function veiled(sun, cloud, dx, dz = 0) {
   if (dx.length) [dx, dz] = dx; /* SkyMap.at as it is */ const [X, Y, Z] = sun; if (Y < 0.012) return 0; const closed = ss(0.5, 0.72, cloud), q = 0.6 * Y + 0.12, x = X / q + dx, y = Z / q + dz;
   const a = 0.95 * x, b = 0.95 * y + 3; let h = 0.94 * a - 0.34 * b, i = 0.34 * a + 0.94 * b; const n1 = vn(h * 0.8 + 7, i * 0.8 + 7), n2 = vn(h * 1.9 + 2, i * 1.9 + 2); h += 0.5 * n1; i += 0.42 * n2;
-  const thin = ss(0.36, 1, (vn(h * 1.6, i * 3.6) * 0.5 + vn(h * 4.6, i * 10) * 0.3 + vn(h * 11, i * 27) * 0.2) * (0.5 + 0.8 * n1)) * 0.42 * ss(0.05, 0.3, Y) * (1 - closed);
+  const thin = ss(0.36, 1, (vn(h * 1.6, i * 3.6) * 0.5 + vn(h * 4.6, i * 10) * 0.3 + vn(h * 11, i * 27) * 0.2) * (0.5 + 0.8 * n1)) * 0.42 * ss(0.05, 0.3, Y) * (1 - closed) * Math.min(1, Math.max(0.3, 1 + cloud));
   const px = 1.5 * x, py = 1.5 * y; let u = px, v = py, n = 0.62 * vn(u, v), g = 0.24, t; for (let k = 0; k < 2; k++, g *= 0.5) { t = 1.7 * u - 1.1 * v; v = 1.1 * u + 1.7 * v; u = t; const p = 2 * vn(u * 0.9, v * 0.9) - 1; n += g * (1 - p * p); }
   let f = 0; u = 5 * px; v = 5 * py; g = 0.17; for (let k = 0; k < 4; k++, g *= 0.62) { f += g * (vn(u, v) - 0.5); t = 1.7 * u - 1.1 * v + 3.1; v = 1.1 * u + 1.7 * v + 3.1; u = t; }
   const w = vn(px * 0.23 + 4, py * 0.23 + 4), edge = 0.85 - mix(0.62, 1.02, closed) * cloud - 0.3 * (w - 0.5) * (1 - closed), k = ss(edge - 0.05, edge + mix(0.2, 0.5, closed), n + 0.03 + f) * ss(0.012, 0.1, Y) * 0.95 * (1 - Math.exp(-13 * Y) * 0.72 * (1 - 0.4 * closed));

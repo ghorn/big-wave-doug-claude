@@ -6,7 +6,7 @@
 // down (wings only): the heading the wind blows to, radians. water: speed through the water, m/s. Both may be missing.
 // tack (wings only): +1 with the wind from the right, -1 from the left; tackOf(pose, heading) reads it off the pose. real: false for the stand-in's scales.
 // heading (radians, as in the pose) is needed by "look", which holds a compass direction. host may contain buttons: touches on them are left alone, as is anything marked data-no-ride.
-import { WISH, Press } from './deed.js'; import { Thumbs, listen, TRAVEL, type Box, type Ends, type Listen, type Places } from './touch.js'; import { Controls, type Settings } from './controls.js'; import { boatLaw } from './asks.js'; import { SCHEMES, schemesFor, type About, type Pad, type Switches } from './schemes.js'; import { PRESETS, DIALS } from './assist.js'; export { presetsFor } from './assist.js'; import { lines, padsFor } from './lessons.js'; import { neutral, clamp, type Help, type Intent, type Kind } from './intent.js'; export { tackOf } from './fit.js';
+import { WISH, Press } from './deed.js'; import { Thumbs, listen, TRAVEL, type Box, type Ends, type Listen, type Places } from './touch.js'; import { Controls, type Settings } from './controls.js'; import { boatLaw } from './asks.js'; import { SCHEMES, schemesFor, type About, type Pad, type Switches } from './schemes.js'; import { PRESETS, DIALS } from './assist.js'; export { presetsFor, oneLevel } from './assist.js'; import { lines, padsFor } from './lessons.js'; import { neutral, clamp, type Help, type Intent, type Kind } from './intent.js'; export { tackOf } from './fit.js';
 import type { Can } from './deed.js';
 import type { Turn } from './pads.js';
 export interface Input {

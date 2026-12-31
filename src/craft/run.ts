@@ -20,7 +20,7 @@ export type Sea = WaveField | OpenSea;
 export interface Thumb { on?: boolean; x: number; y: number }
 export interface Asks { ends: Thumb[]; deed: Deed | null; help?: number; course?: number }
 export type Hands = (dt: number, ms?: number) => Asks;
-export interface Start { x: number; y: number; z: number; heading: number; t: number }
+export interface Start { x: number; y: number; z: number; heading: number; t: number; speed?: number /* m/s that it has already */; runs?: boolean /* a sailing boat that comes in with the wind from behind, sail out */ }
 export interface CraftInfo { speed: number; trigger?: number; [key: string]: number | undefined }
 // What a craft tells of itself for the picture; each has more of its own
 export interface Pose { p: number[]; q: number[]; mode: string; rider: { com: number[]; lean?: number }; board?: { p: number[]; q: number[] } }
@@ -36,7 +36,7 @@ export const squared = <T extends { x: number; y: number }>(p: T): T => { const 
 export const thumbsAs = <T extends { x: number; y: number }>([a, b]: T[], x: boolean, y: boolean): T[] => !x && !y ? [a, b] : [{ ...a, x: x ? b.x : a.x, y: y ? b.y : a.y }, { ...b, x: x ? a.x : b.x, y: y ? a.y : b.y }];
 export interface Told { dt: number; t: number; tow: null; wind: number[]; head: number[]; effort: number; mood: string; wet: number; why: string; ask: number; sea(x: number, y: number, z: number, near: number): number; waters(P: ArrayLike<number>, n: number, O: number[] | Float64Array): void }
 export interface Hum { who?: string; d: number; side: number; speed: number; gas?: number; air?: number; hits?: number; hit?: number; rpm?: number; watts?: number; wet?: number }
-export interface Look { kind: string; long: number; foil: boolean; mast: number; spec: unknown; wet: Wet | null; fresh(): void; update(pose: never, o: Told, info: CraftInfo): void; frame(e: WaveEngine, t: number, cam: Camera, vp: Float32Array): void; throws?(dt: number, effects: Effects, W: object): void; hum?(I: CraftInfo): Hum | null; dispose(): void }
+export interface Look { kind: string; long: number; wide?: number /* m, of a hull that goes under with its rider: its ends are shown there, found.js */; foil: boolean; mast: number; spec: unknown; wet: Wet | null; fresh(): void; update(pose: never, o: Told, info: CraftInfo): void; frame(e: WaveEngine, t: number, cam: Camera, vp: Float32Array): void; throws?(dt: number, effects: Effects, W: object): void; hum?(I: CraftInfo): Hum | null; dispose(): void }
 export type CreateLook = (engine: WaveEngine, man: Figure, craft: never) => Promise<Look>;
 type Value = number | string | boolean | null | undefined | number[] | Bag;
 interface Bag { [key: string]: Value | number[][] }

@@ -99,10 +99,10 @@ His head and clothes are sculpted in code. His forearms, hands, legs and feet ar
 
 | | Near | Ride | Far |
 |---|---|---|---|
-| Triangles, the whole man | 31 302 | 8 338 | 2 173 |
+| Triangles, the whole man | 31 302 | 8 338 | 2 313 |
 | Budget above | 30 000 | 8 000 | 2 000 |
 
-Download: 985 kB, of it the mesh 466 kB and the maps 519 kB. The budget above was 900 kB.
+Download: 988 kB, of it the mesh 468 kB and the maps 520 kB. The budget above was 900 kB.
 
 Speed: measured only with a graphics chip imitated by the processor, eight of him at ride size: about 1.15 times today's Doug (runs gave 1.14 to 1.24, each number is good to a tenth); it was 1.5. That says little about a phone, which has to be measured: `figure-speed.html`, one tap. He is one draw with one material, and one more each for his glasses and the slung ukulele, so nothing is won by joining parts: the cost is in the points of the picture. What helped: his own body's shade on the sky worked out at the corners, no shadow looked for where a face is turned from the sun, the slopes of the folds taken from neighbouring points, no grain in the cloth at ride distance. The middle level now begins at about 8.6 m in the wide view of a ride (`far: 12`), so a ride at 9.3 m always shows it; the views shoulder and close draw the near one. Close up it was 1.2 to 1.3 times before this work and has not been measured since.
 

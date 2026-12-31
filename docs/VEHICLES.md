@@ -49,7 +49,7 @@ Behind `?craft=efoil|ski|kayak|sail`. Code in `src/craft/`; nothing of the surfi
 ## How it is made
 
 - `craft.html?craft=efoil&place=steamer` (from `play.html?craft=…` one is sent there): a page of its own on the same engine, `src/craft/page.js`. The game fetches none of it. Address: `place` (a break, `open`, `flat`), `rider`, `stance`, `size`, `wind`, and the graphics settings of the game.
-- `run.js`: an outing without a screen. Fixed steps of 1/120 s; the two thumbs, the round button and the help go into a log, rounded, and the log alone gives the same outing again to the last bit (tests/craft/).
+- `run.js`: an outing without a screen. Fixed steps of 1/120 s; the two thumbs, the round button and the help go into a log, rounded, and the log alone gives the same outing again to the last bit (tests/craft/). `outing.js` writes it down as it is sent with Share, and `node tools/ride.mjs code.txt` rides it again.
 - `mesh.js` draws what is new, `view.js` is the eye, `crafts.js` the list. A craft is a class with `begin, step, pose, info, over, deed, at` and its words for the pads.
 - Power alone on a thumb is no pad but an upright strip (`src/input/throttle.js`): `bar: 'trigger'` in the craft's `PADS`, naming what of `info` the motor gives. Its height is the power, straight, nothing at the foot; a finger up to 44 px beside the room of the pad counts; it falls back to nothing when the finger lets go, as the trigger of a real hand remote does. The grip is what is asked, the light in the strip what is given. `CHOICE.whole`: the two thumbs change places, for a remote held in the right hand.
 

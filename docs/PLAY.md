@@ -118,7 +118,7 @@ All of it goes on after the end for as long as the player watches, up to 60 s (`
 
 Share opens a page (`sendsheet.js`), and the video begins at once, in the view chosen last.
 
-1. `film()` in `main.js` draws the ride again off the clock, one picture after the other, at the size of `sizeFor()`: at most 960 on the short side and 1600 on the long one.
+1. `filming.js` has the ride drawn again off the clock, one picture after the other, at the size of `sizeFor()`: at most 960 on the short side and 1600 on the long one.
 2. `heard.js` tells the same sounds to the same `sound.js` on an offline clock and codes them (AAC).
 3. `filmer.js` codes the pictures (H.264). What cannot be coded large is tried smaller; without a coder it is recorded while it plays, which takes as long as the ride and has no sound.
 4. The note comes last: `dress()` codes the first page alone and puts it before the pictures that are there already. Another note repeats this step only, another view repeats all. A recording cannot be put together afterwards: there the page with the note stands at the end and is asked for last, so what is typed meanwhile is in it.
@@ -132,6 +132,8 @@ A phone opens its share sheet only shortly after a tap, and every opening uses t
 
 If a video ever took the whole page with it, for want of memory, the next ones are small and none begins by itself, for a week or until a new release (`createCare`).
 
+An outing on another craft (`craft.html`) is shared with the same sheet and the same film. `filming.js` knows neither page: it is handed a stage, which begins, draws one picture further, and puts everything back at the end, and small functions for what is written on it. The ride's stand in `main.js`, those of a craft in `src/craft/send.js` and `page.js`. What the player saw and heard there is written down by the same `seenui.js`, `seenas.js`, `thumbs.js` and `heard.js`, put together in `src/craft/seen.js`, with the arrows of the helps and forces beside them.
+
 ## Looking into a ride
 
 "Copy dehydrated ride", in the sheet of Share, gives a text with the ride in it, and a video has the same inside.
@@ -140,6 +142,8 @@ If a video ever took the whole page with it, for want of memory, the next ones a
 node tools/ride.mjs code.txt            # rides it again and tells what happened
 node tools/ridefilm.mjs code.txt out    # pictures of it side by side; --film: the whole video
 ```
+
+`ride.mjs` also rides an outing on another craft again; `ridefilm.mjs` knows only the ride.
 
 Both say first whether the ride comes out the same. Use the release the ride names: another ocean or another ride gives another path. This is for finding faults, never a pass or fail test. The log names how long the device took for its last video, and its size (`made`).
 

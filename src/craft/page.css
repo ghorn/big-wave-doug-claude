@@ -27,3 +27,4 @@ body.paused.forces .help.force { visibility: visible; } body.paused.forces::befo
 body .ins-right { top: var(--t); } @media (orientation: landscape) and (max-height: 560px) { html body[data-state] .ins-right { top: var(--t); right: calc(var(--r) + 120px); } }
 @media (min-width: 600px) and (min-height: 600px) { #hint { top: calc(var(--t) + 150px); font-size: 20px; max-width: 400px; } }
 @media (max-width: 359px) and (orientation: portrait) { #hint { left: var(--l); transform: none; font-size: 15px; max-width: calc(100vw - 112px); } } /* with the power at the right the round buttons reach up beside it */
+#lesson:empty { display: none; }

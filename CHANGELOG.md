@@ -2,7 +2,11 @@
 
 Written by tools/pages.mjs from src/news.js.
 
-## Release 47.2, 2026-12-31 12:20 UTC
+## Release 47.3, 2026-12-31 12:12 UTC
+
+- Boats, kayak, e-foil and jet ski: after a fall the page with the reason and Again comes up as it should. It was stuck since 46.2
+
+## Release 47.2, 2026-12-31 12:01 UTC
 
 - Surfboards on waves are Expert only now. He is helped until he stands, then it is you. Helped is gone from the settings. Let go of the rope early and some help stays on for a few seconds: that goes next
 - Doug’s Ditch, an early look: a canal in the desert, a train, and perfectly smooth waves in the size you choose

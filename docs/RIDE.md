@@ -160,6 +160,8 @@ The first four lines have release 20's boards, the last three the true ones belo
 
 *Flaps.* Small flaps on the front wing (0.15 rad) and tail (0.3 rad), as on hydrofoils that steady themselves, hold height, pitch and roll with forces of the water. Real boards for surfing have none: this is help, not realism. He keeps his feet for balance meanwhile. They let go while he pumps, and on a wing board they wait for 1.0 to 1.2 times the lift-off speed. A flap brings the stall nearer by about half its angle (assumed), so it adds about 0.4 to the most the wing can lift, not 0.8.
 
+**The thumb on a surfboard (`src/ride/laws.js`).** One of six laws, his choice, turns the thumb into an edge against the water; feet, weight and water do the rest, the same for all. Bite: the edge itself. Force: the push of the rail to the side, in g. Line: the way across the wave. Press: how far his middle is out over the rail. Lean: how far he leans out of the face. Curve: turn for each metre of way. At Expert Bite, Press and Line ask for 37 degrees at most (`MOST`), whatever the water holds; with help the most is what it holds. No thumb is no edge in all six. What he is given of that edge down a steep face: "The edge a rail is given" below.
+
 **Falling** needs a physical failure that lasts: feet slipping, leg folded, thrown off, lean past 1.15 rad, board over, water taking him. `info.reason` names it: `nose`, `tail`, `rail`, `flip`, `slip`, `legs`, `launch`, `swept` or `none`, in words in `REASONS`.
 
 **Starts.** Lying down, he slides back as the board begins to plane, and his feet land where that speed needs them. He comes up in line with the force that carries him, not square to the board.
@@ -299,7 +301,7 @@ The board figures above were measured with all twelve points of the smooth patch
 
 Lying starts get to their feet in all 64 cases at `G` 1. With little help (`G` 0.125) the medians are 1.9 to 2.9 s towed at Mavericks, 1.3 to 1.9 at Nazaré, and 1.6 to 2.3 s from lying.
 
-**Where to start for a long ride.** The best place differs from wave to wave, mostly from 20 m on the far side of the peak to 25 m on the near side. For each point along the crest take the moment the break arrives there less the lead (8 s Mavericks, 11 Nazaré, 2 to 2.7 Pipeline, 2.6 to 3 Teahupo'o), move along at 9 to 12 m/s, and start where that lasts longest. Speed: the wave's divided by the cosine of a heading of 0.4 to 0.6. A pilot who holds the steepest part of the face then rides, until he falls or leaves the wave, 7 to 9 s on average at Mavericks, 5 to 7 at Nazaré, 5 to 5.5 at Pipeline, 5 to 6 at Teahupo'o (16 starts each); the longest were 17, 23, 9 and 10 s. At Mavericks and Nazaré most end over the back: with a drag of 0.36 to 0.39 of his weight at 16 m/s an early face of 0.3 does not carry him along fast enough. At the other two the lip catches him.
+**Where to start for a long ride.** Not where the game begins any more: since release 43 he starts at the peak, at every break (docs/TAKEOFF.md). This is the search for the longest run, as it was. The best place differs from wave to wave, mostly from 20 m on the far side of the peak to 25 m on the near side. For each point along the crest take the moment the break arrives there less the lead (8 s Mavericks, 11 Nazaré, 2 to 2.7 Pipeline, 2.6 to 3 Teahupo'o), move along at 9 to 12 m/s, and start where that lasts longest. Speed: the wave's divided by the cosine of a heading of 0.4 to 0.6. A pilot who holds the steepest part of the face then rides, until he falls or leaves the wave, 7 to 9 s on average at Mavericks, 5 to 7 at Nazaré, 5 to 5.5 at Pipeline, 5 to 6 at Teahupo'o (16 starts each); the longest were 17, 23, 9 and 10 s. At Mavericks and Nazaré most end over the back: with a drag of 0.36 to 0.39 of his weight at 16 m/s an early face of 0.3 does not carry him along fast enough. At the other two the lip catches him.
 
 Wings on waves (gear `fast`, wind 8.5 m/s along the crest, heading held, 12 starts, runs of 8 s), median time to the fall in s; the ranges are over sheet 0.25 to 1:
 
@@ -339,6 +341,25 @@ From the knees it takes a method: point 20 degrees below square to the wind, get
 
 Holding a course, steady wind 8 and 10 m/s, `easy` and `freeride`, half sheeted in: 75 degrees off the true wind he settles 6 to 8 degrees low, at 90 and 120 within 6, at 150 within 3 (10 m/s) to 18 (8 m/s, too slow to fly). Asked for 45 or 60 he sails at 81 to 86. (Up to release 25; since then see *Up into the wind*.) Without the limit of 80 degrees `freeride` and `easy` can be brought to about 60 to 75 for a while, then they lose their speed and fall. Real wing foilers are said to reach 50 to 60 (assumed, no measurement at hand). He makes 7.9 to 9.3 m/s square to the wind (patch 13: 6.1 to 7.3) and leans 15 to 25 degrees against the pull.
 
+### The six laws side by side (release 45, Expert)
+
+Sunset, 76 moments (32 at the foot, 24 half way up, 20 high), the same moments for all, thumb held 2 s; "small" is 55 % of the way to the rim, "large" 79 %. Nose: degrees more than with no thumb after 1 s, foot / half way up / high. Without the edge as the hill allows; "with it" where it says so.
+
+| | Bite | Press | Line | Force | Lean | Curve |
+|---|---|---|---|---|---|---|
+| nose, small thumb along the wave | 16 / 14 / 14 | 14 / 13 / 15 | 13 / 8 / 7 | 10 / 10 / 12 | 11 / 10 / 11 | 11 / 6 / 5 |
+| nose, large thumb along the wave | 26 / 22 / 20 | 20 / 19 / 20 | 19 / 15 / 16 | 17 / 17 / 19 | 19 / 16 / 19 | 17 / 10 / 8 |
+| edge asked, small thumb | 20 / 20 / 20 | 23 / 23 / 23 | 20 / 15 / 12 | 16 / 17 / 18 | 16 / 15 / 16 | 11 / 11 / 6 |
+| down from high, large thumb: thrown, of 15 who stay up with none | 13 | 14 | 13 | 14 | 15 | 5 |
+| the same with it | 8 | 8 | 8 | 9 | 9 | 1 |
+| unlike Bite: nose after 1 s, median of all | | 1.9 | 5.2 | 3.5 | 3.7 | 9.5 |
+
+- **The first half second is the same in all six.** The edge has moved 5 degrees after .3 s at the foot and .4 to .5 s higher up; the nose goes 2 to 7 degrees the wrong way first and is back after .65 to .75 s. That is the balance, he steers the board out from under himself to lean, and not the law.
+- **Letting go is the same too:** half of the edge is gone after .3 s. The nose stays 4 to 6 degrees off his path and he keeps the way he has; none of them swings him back down the wave.
+- **Force and Lean are nearly one ride** (1.3 degrees apart after 1 s), and so are Bite and Press (1.9), though Press asks for up to 17 degrees more or less as he crouches.
+- **A large thumb along the wave high up** ends 8 to 16 of 20 rides within 2 s, mostly over the crest and out, not in a fall; 5 of the 20 end with no thumb as well.
+- **On water of 45 to 75 degrees** (43 moments at Pipeline, Teahupo'o and Mavericks, chosen as still to be saved) 3 stay up for 2 s with no thumb, and no law does better. On an even hill of standing water he falls at 50 degrees within 1.5 s in nearly every case, at 60 and 70 in all. Such water does not rise to meet him as a wave does, so that says little about a wave.
+
 ### The edge a rail is given (setting "Edge as the hill allows", off by default)
 
 At Expert a thumb back down from high on the face threw nearly everybody. Followed force by force: coming off the climb the board still slides sideways down the face, 4 to 7 degrees against the water. The bottom meets the water at `trim cos e - slide sin e`, so that slide presses the old rail and starves the new one. He leaned for 1.1 g to the side, the water gave .1, the board was steered on under him and turned over. Not the cause: how far out his feet reach, how quickly he changes edge, shoulders first, weight by the thumb.
@@ -346,9 +367,9 @@ At Expert a thumb back down from high on the face threw nearly everybody. Follow
     1 / tan(given) = 1 / tan(wished) + FIRM slide / trim,   FIRM = 4
     slide = 0.2 s * g * sin(slope across the board toward that rail) / speed
 
-The slide is the one the hill gives the board in .2 s, not the one it has at this moment: counted with that one, the bottom turn from one rail to the other stood still at first. It counts toward the rail that is down. So at most a quarter of the water is lost to it, more thumb is always more edge, and the wish of the law stays as it is. The same line everywhere, for both rails, with no case, clock or memory (`givenOf` in `src/ride/rider.js`). How strong: from high on the face, 169 moments (Bite, thumb held, three boards) he gets 40 degrees round at a full thumb in 64 without it, 93, 113, 125, 137, 144, 146 with FIRM 1 to 6; it takes the gun 1.10 s, then 1.13 to 1.50 s. At .6 of the thumb it saves nobody more and costs .1 to .5 s. So 4. With help it fades out as the help grows; there his lean is held already.
+`trim` is what he feels of it, over the same metres of water as the slope (`k.trimF`), not every ripple. The slide is the one the hill gives the board in .2 s, not the one it has at this moment: counted with that one, the bottom turn from one rail to the other stood still at first. It counts toward the rail that is down. So at most a quarter of the water is lost to it, more thumb is always more edge, and the wish of the law stays as it is. The same line everywhere, for both rails, with no case, clock or memory (`givenOf` in `src/ride/rider.js`). How strong: from high on the face, 169 moments (Bite, thumb held, three boards) he gets 40 degrees round at a full thumb in 64 without it, 93, 113, 125, 137, 144, 146 with FIRM 1 to 6; it takes the gun 1.10 s, then 1.13 to 1.50 s. At .6 of the thumb it saves nobody more and costs .1 to .5 s. So 4. With help it fades out as the help grows; there his lean is held already.
 
-Sunset, Expert, starts at the peak, FIRM 4, falls in 2.5 s without and with it, thumb .3 / .6 / 1:
+Sunset, Expert, starts at the peak, FIRM 4, falls in 2.5 s without and with it, thumb .3 / .6 / 1 as the bench gives it, which is 55, 79 and 100 % of the way to the rim:
 
 | Law | down from half way up, of 20 (5 fall with no thumb) | down from high, of 17 (7 fall with no thumb) | bottom turn from the other rail, .6: degrees after 1 s and 1.8 s |
 |---|---|---|---|
@@ -359,7 +380,7 @@ Sunset, Expert, starts at the peak, FIRM 4, falls in 2.5 s without and with it, 
 | Force | 8, 18, 20 then 4, 5, 7 | 14, 17, 17 then 7, 14, 14 | 1, 29 then 1, 27 |
 | Curve | 4, 6, 13 then 4, 2, 3 | 6, 9, 12 then 7, 5, 5 | 2, 26 then 1, 24 |
 
-High on the face most still fall at .6 and more; with FIRM 6 it was 9 of 17 at .6 with Bite. In chop the edge given moves by up to 1 degree from picture to picture at Sunset and 2 at Nazare (95 of 100), the most 3 and 5; the board itself is no more restless than without. No source we found names this; it follows from the water of our model. `docs/rail-grip.svg` is one such moment, `tests/ride/slide.test.mjs` and `tests/play/railgrip.test.mjs` hold it.
+High on the face most still fall at .6 and more; with FIRM 6 it was 9 of 17 at .6 with Bite. In chop, with the trim as he feels it, the edge given moves by .5 degree or less from picture to picture at Sunset and .9 at Nazare (95 of 100), the most 1.9 and 2.2; the board is no more restless than without at Nazare, a little more at Sunset. No source we found names this; it follows from the water of our model. `docs/rail-grip.svg` is one such moment, `tests/ride/slide.test.mjs` and `tests/play/railgrip.test.mjs` hold it.
 
 ### A thumb as a lean, and as a line along the wave
 
@@ -419,7 +440,7 @@ In the ride (src/ride/hands.js, SHEETS):
 
 #### Pumping gets him up (LAUNCH)
 
-Guides tell him to pump with a strong amplitude, the back hand dosing the power [3], and with an in and out motion paired with a circular one; that is said to be worth about 3 knots [2]. In the ride, quick pulls and eases, both ways within a second or two, swing the wing by up to 24 degrees about a deeper hold [A], until the board has been up and faster than 5.4 m/s for 0.6 s. From then on each of them is a plain pull or ease, until he is slower than 3.5 m/s. The hand alone, by the plain law, did not lift him from rest in 12 or 15 knots.
+Guides tell him to pump with a strong amplitude, the back hand dosing the power [3], and with an in and out motion paired with a circular one; that is said to be worth about 3 knots [2]. In the ride, quick pulls and eases, both ways within a second or two, swing the wing by up to 24 degrees about a deeper hold [A], less and less from 4 to 6 m/s as the board rises 0.24 m clear; beyond that each of them is a plain pull or ease. Nothing is counted: until patch 46 0.6 s above 5.4 m/s switched the strokes off until he was slower than 3.5 m/s, so whoever went on pumping in a light wind rose and sank again. Now he stays up as long as he pumps, and rises in the same winds as before. The hand alone, by the plain law, did not lift him from rest in 12 or 15 knots.
 Tried and left out: drawing the whole wing in with both arms, 0.3 m a stroke. It kept him flying in 10 knots, but did not lift him from rest, and it moved the wing by a third of a metre each time.
 
 Sources, read 30 December 2026. [3] was read in part through a summary.
@@ -606,6 +627,8 @@ So it saves no falls, rather a few more; he goes more nearly where he is asked t
 | Helped, lagoon, 26 knots | 21 / 10 | 314 / 285 |
 
 The price is speed, 0.1 to 0.3 m/s, and up to 0.1 m/s of way to windward. At Expert in 20 and 26 knots 125 of 240 rides stayed up before and 135 now.
+
+*Two choices without a clock: the side of the wing, and the foot in front.* He passed the wing over in a gybe after a count of 0.1 or 0.3 s, and stepped over when seven conditions had held for a quarter of a second. Now each is a choice between two sides that rests where it is, until a push strong enough for long enough carries it over (`sides()` in math.js): for the wing the wind across his body, for the feet how good the moment is for a step (`GYBE`, `STEP`). Expert, open sea, 15.5 knots, a hand that sees 0.2 s late: of 576 rides (gybes, turns, bearing away) 416 stayed up before and 409 now, which is within chance; after 192 gybes the right foot was in front in 99 and is in 109. Two clocks are left: he draws the wing in again over 0.8 s, and carries it round with his own turn for 1.5 s. Without the first he came out of the gybe slower and pumping lifted him only in 0.1 m/s more wind; without the second he no longer bore away.
 
 *Where the speed goes* (flat water, 8 m/s, learn, pull 0.7, from 6.5 m/s). While the wing goes over, from 40 degrees before downwind to 40 after, it pulls with 10 to 20 N for some 2.2 s, for he runs with the wind. The foil drags with 70 to 85 N all the while: 95 kg lose about 1.6 m/s. The board does not touch, and the lean of 15 degrees costs little. So he comes out at 4.9 m/s, a quarter less than he went in with, by the wing thumb as by the board thumb. That is what a good rider loses. Two thirds he loses only when he drops below some 4.4 m/s: the foil then no longer carries him, the hull drags with 60 to 70 N more, and that is just what the wing pulls at 45 to 50 degrees off downwind. There he stays, at 2.5 to 3 m/s. It happens when he goes in slow, with little pull, or in waves.
 

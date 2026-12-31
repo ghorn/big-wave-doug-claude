@@ -82,12 +82,12 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 | | ours | measured |
 |---|---|---|
 | 0 to 48 km/h | 3.5 s | 2.4 to 3.6 s |
-| top | 90 km/h | 85 |
+| top | 86 km/h | 85 |
 | 50 to 5 mph, bucket | 4.9 s, 60 m | 4.8 to 5.3 s, 43 to 54 m |
-| 50 to 5 mph, coasting | 8.4 s, 93 m | 7.5 s, 76 m |
+| 50 to 5 mph, coasting | 7.8 s, 82 m | 7.5 s, 76 m |
 
 - Without gas full bars turn it about 10 degrees in 2.5 s, with gas about 53.
-- Without gas the pump stands in the way of the water that runs through it and takes 0.7 of its energy [A]: that brakes the ski. It still runs on about a second too long.
+- Without gas the pump stands in the way of the water that runs through it and takes 0.7 of its energy [A]: that brakes the ski. What sticks out under her (grate of the intake, plate behind it, sponsons) drags like 6 cm2 across the stream [A; no figure for a ski found, chosen by top speed and stopping]: without it she ran 91 km/h and coasted 8.0 s and 85 m. She still runs on a little too long; more of it would make her too slow.
 - Trials of 12 s, five ways to ride: every fall was at full gas over waves, by the landing (up to 16 g), over the bars, or over the side.
 - Bars thrown from stop to stop each second roll it to 17 degrees at a third of the gas and 30 at 0.6. It was 61 and 75: his own late balance fed the rolling. Now he also stands against it as fast as it rolls (0.35 of his reach per rad/s) [A]. Not measured on a real one.
 - White water: put 9 m before a front of 1.5 to 3.7 m, at Steamer Lane and Pipeline, bow, quarter, side or stern to it, 32 times. He stays on in 11: mostly with gas, or running before it. The others end by the ski going over, by him sliding off its side, or by being swept off. With 800 N across he sat on a ski that lay past 80 degrees, three times; with 600 never, and with 480 as many stay on.
@@ -161,7 +161,7 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 - Flat water, the pilot of the tests (tests/craft/sailors.mjs). He steers under her as she tips, as one does; with a plain tiller she flies too, but on fewer courses. She lifts at about 8 knots through the water.
 - Upwind she does not lift off by herself. Taken off across the wind and then headed up, in 12 knots of wind she flies on at 11.4 knots at 60 degrees and 8 to 9.5 at 45, slower than the 15 to 17 told; in 16 knots of wind she comes down. She needs 10 knots of wind to lift, the real one about 7.
 - In waves, one minute each with 14 knots of wind on three courses: open sea 11 to 15 knots, one nose dive; Steamer Lane 10 to 15, no fall; Pipeline 11 to 17, one capsize.
-- She loses most of her way in a tack or gybe; nobody has foiled through one yet.
+- Gybes, 45 of them in 12 to 16 knots of wind, turned evenly at 15 to 30 degrees a second with the sheet left alone, then sailed on for 10 s: he fell in in 42, for the turn throws both outward (0.1 g at 20 knots) and he only answered once she tipped. Now he leans into the turn as he feels it, 3 m per g [A; what the masses and heights ask for is about 2.5], and falls in about 10, most of them from 14 knots of wind on. She still comes off her foils and slows to 2 to 5 knots; nobody has foiled through one yet. Dinghy and catamaran gybe without this, the skiff goes over at 30 degrees a second and more in 15 knots. Tacks from the foils end slowly, without a fall.
 - Left out: pumping her up with the body has not been tried; what a foil draws in when it comes out of the water; anything breaking.
 
 ## The racing skiff: our model
@@ -174,12 +174,12 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 
 | speed in knots, two aboard, wind | 45 degrees off | 60 | 90 | 110 | 130 | 150 |
 |---|---|---|---|---|---|---|
-| 6 | 3.5 | 4.3 | 4.7 | 4.5 | 4.5 | 3.2 |
-| 8 | 5.0 | 6.1 | 6.4 | 6.3 | 6.3 | 4.4 |
-| 10 | 6.4 | 7.3 | 7.6 | 7.2 | 7.1 | 5.7 |
-| 12 | 7.6 | 9.9 | 10.0 | 9.9 | 9.8 | 6.9 |
-| 15 | 8.9 | 10.8 | 13.1 | 13.5 | 12.6 | 8.7 |
-| 20 | 9.7 | 12.1 | 16.0 | 17.5 | 17.7 | 12.2 |
+| 6 | 3.4 | 4.2 | 4.6 | 4.3 | 4.6 | 3.2 |
+| 8 | 4.8 | 6.0 | 6.4 | 6.2 | 6.4 | 4.5 |
+| 10 | 6.2 | 7.3 | 7.7 | 7.1 | 7.2 | 5.9 |
+| 12 | 7.4 | 9.8 | 10.1 | 9.7 | 10.0 | 6.9 |
+| 15 | 8.9 | 10.6 | 13.4 | 13.1 | 13.9 | 9.1 |
+| 20 | 9.7 | 12.0 | 16.0 | 18.4 | 19.3 | 13.0 |
 
 - Flat water, the pilot of the tests. Nothing measured to hold them against was found.
 - In waves, 14 knots of wind, a minute on each of three courses: open sea no fall; Steamer Lane one capsize and once the boat carried off from them; Pipeline over in all three.
@@ -196,15 +196,15 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 
 | speed in knots, wind | 45 degrees off | 60 | 90 | 110 | 130 | 150 |
 |---|---|---|---|---|---|---|
-| 6 | 5.0 | 6.1 | 6.2 | 5.9 | 5.6 | 3.5 |
-| 8 | 7.1 | 8.6 | 8.9 | 8.1 | 7.2 | 5.2 |
-| 10 | 9.9 | 11.6 | 12.2 | 11.5 | 10.3 | 6.6 |
-| 12 | 11.8 | 13.3 | 14.3 | 14.0 | 12.7 | 8.1 |
-| 15 | 12.4 | 14.5 | 15.9 | 16.0 | 15.3 | 10.6 |
-| 20 | 12.5 | 16.1 | 15.2 | over the bows | 15.9 | 14.2 |
+| 6 | 4.9 | 6.1 | 6.2 | 5.9 | 5.6 | 3.4 |
+| 8 | 6.9 | 8.5 | 8.9 | 7.9 | 7.3 | 5.3 |
+| 10 | 9.4 | 11.5 | 12.3 | 11.4 | 10.5 | 6.7 |
+| 12 | 11.7 | 13.3 | 14.5 | 14.0 | 13.2 | 8.1 |
+| 15 | 12.4 | 14.5 | 16.9 | 17.5 | 16.3 | 10.7 |
+| 20 | 12.3 | 15.0 | 18.0 | over the bows | 18.5 | 14.4 |
 
-- Flat water, the pilot of the tests. Upwind US Sailing tells 11 to 13 knots while racing, ours makes 12.4 in 15 knots of wind. Downwind it tells 18 to 20 (ussailing.org/one-design-profile/formula-18, no wind given); ours makes 15 to 16 in 15 to 20 knots of wind, so probably too slow. No measured speeds by wind and course were found; the class has a table (f18-international.org), its site did not let us read it.
-- Looked for the reason: the gennaker's largest lift, 1.05, is near ORC's 1.075 (VPP documentation 2023, table 5.7). Hull skin friction was too high, taken from the dinghy; now 0.0029, from the ITTC line at 14 knots, 0.00245, and a sixth more for form and roughness [A]; that gave about a knot. Flying a hull downwind does not help ours: one hull with all the weight drags only 1 to 7 % less than two up to 16 knots (reckoned with the old friction). What is left is not known.
+- Flat water, the pilot of the tests. Upwind US Sailing tells 11 to 13 knots while racing, ours makes 12.4 in 15 knots of wind. Downwind it tells 18 to 20 (ussailing.org/one-design-profile/formula-18, no wind given); ours makes 16 to 18.5 in 15 to 20 knots of wind. No measured speeds by wind and course were found; the class has a table (f18-international.org), its site did not let us read it.
+- Looked for the reason: the gennaker's largest lift, 1.05, is near ORC's 1.075 (VPP documentation 2023, table 5.7). Hull skin friction was too high, taken from the dinghy; now 0.0029, from the ITTC line at 14 knots, 0.00245, and a sixth more for form and roughness [A]; that gave about a knot. Flying a hull downwind does not help ours: one hull with all the weight drags only 1 to 7 % less than two up to 16 knots (reckoned with the old friction). Then the drag was taken apart: from 15 to 20 knots of wind the hull's went from 600 to 1500 N, for she put her bows down by 6.5 degrees. Two things were missing. A sail whose front edge leans back pushes square to that edge, so ahead and up; the gennaker's leans 23 degrees and lifts the bows (all sails of all boats have it now) [T: geometry]. And the crew stopped too far ahead: as the drive grows from 500 to 1000 N they now go up to 0.45 m farther back, to 0.6 m from the sterns [A]. She gained up to 2.5 knots downwind, and in 20 knots of wind her bows stay up on a broad reach at 130 and 140 degrees; at 110 she still goes over them. The twist of the sails was looked at too: every strip stands 15 to 20 degrees to its wind, so there is little to win.
 - In waves, 14 knots of wind, a minute on each of three courses: open sea and Steamer Lane no fall, Pipeline two, after one of them the boat was carried off.
 - Left out: the wind under the trampoline, one hull's waves on the other, sails bending each other's wind.
 
@@ -222,6 +222,30 @@ The same hand on the other three, 200 s each:
 - E-foil: errors in steering, pitch and course throw nobody off. Power does: a thumb that jumps between 40 and 90 % twice a second flips the push between 0 and some 365 N a metre under his feet, and he falls every 15 s or so; with jumps two fifths as large once in two minutes; with a steady thumb not at all. Left as it is. The motor now also runs down softly when the trigger is let go, in 0.6 s from full; builders of real ones set 0.4 to 1 s [T: forums of vesc-project.com and esk8.news]. It did not change the number of falls.
 - Jet ski: one fall in the open sea, none at Steamer, two at Pipeline.
 
+## Nothing but the sheet touched
+
+The case: 60 s, 8, 12 and 16 knots, sent off at 80, 90 and 120 degrees from the wind (asked for 60, but no start is nearer than 80), both sides, the sheet held in and nobody at the tiller; 18 runs a boat. Before, dinghy and skiff kept their course in none of them: they bore away until they ran dead before the wind with the sail strapped in, at 2 to 4 knots. Three things were behind it:
+- The rudder met water that nothing had disturbed. In truth the board ahead has turned it aside, by 2 CL / (pi x aspect ratio) far behind a wing [T: lifting line theory]; the rudder then pushes the stern less to windward, and the bow falls off less. This is in now, and alone it brought 14 of 18.
+- Nobody held the course. Now the one at the helm does: where the thumb leaves her she stays, 0.25 s late, with at most 0.7 of the rudder [A]. While the thumb steers, this hand gives way.
+- A held thumb hauled the sail in until it stalled. Now he feels when it draws: from 18 degrees between wind and sail on (less as she leans) he hauls less, and from about 24 he gives sheet back [A]. With the wind from the side the boom is on he hauls it over, for the gybe.
+
+Now all 18 keep their course on dinghy, skiff and catamaran, at 7, 10 and 13 knots in the mean. The foiler did up to 12 knots, and at 16 since he eases the sail (below). The hand on the tiller is drawn ("holds the course"), as strong as it acts. The tables of speeds above were sailed before this; sailed again they came out within 0.4 knots, 0.7 for the foiler in 10 knots.
+
+Then the open sea, where the page begins: 12 starts for each of four sheet thumbs, 60 s, wind 12 to 15 knots. The foiler went over in 36 of 48 and hardly flew. Three things were behind it:
+- She was sent off 145 degrees from the wind in a swell, where the sail no longer damps the rolling. Now she goes off with the wind between 80 and 100 degrees from ahead, turned as little as that takes. (At Steamer Lane and Pipeline she did already.)
+- The sail pushed with 300 to 400 N across, more than his weight can answer, and nobody eased it. Now he gives sheet out of his hand while she tips to leeward (up to 0.6 rad, by heel and 0.3 s of its rate, 0.12 s late [A]) and takes it back as she comes up; where the thumb has set the sheet stays. This brought most: with the sheet hauled 27 of 36 went over before it and one after. Only on the foiler; it is drawn ("eases the sail").
+- She is sent off with the sail drawing (0.3 rad); left at 0.9 she lay without a push and rolled over.
+
+Now she goes over in 1 of 48 and flies 0.6 m high at about 14 knots. Dinghy, skiff and catamaran: none of 144.
+
+Turned right up to the wind and let go, he held her there and she drifted backwards. Now, nearer than 49 degrees to the wind, the held course falls off by up to half a radian a second, less and less, until the sail draws.
+
+Full tiller at speed: 26 degrees of rudder at 13 knots turned the foiler at 96 degrees a second, more than 1 g sideways, and his weight balances about a third of that. The rudder's push on his hand would not stop him (about 40 N at the end of the tiller), skill does. So the faster she goes the less rudder he gives of what the thumb asks: half at 4.5 m/s, by v² / (1 + v²) [A], on all four boats, drawn as "spares the rudder". Wind 8, 12 and 15 knots, thumb at 0.3, 0.6 and 1 to either side for 4 s, 18 cases a boat; over before and after: dinghy 3 and 1, foiler 6 and 0, skiff 5 and 1, catamaran 0 and 0. Tacks take about half as long again (dinghy 4.6 to 6.8 s at 12 knots with the thumb at 0.6); the catamaran now gets through the wind where she stuck. Held at full tiller all the way through a tack from close to the wind, the foiler goes over; with 0.6 she gets round.
+
+## Outside a break
+
+At Pipeline all four went over within a minute in more than half of the starts, never in broken water: side on, the swell just before it breaks is up to 25 to 29 degrees steep and rolls them. That is not mended with more help. They begin 60 m farther out than the other craft, where it is 16 to 22 degrees. 40 starts of 60 s, untouched tiller, sheet 0.4, over at 0 and at 60 m: foiler 23 and 13, dinghy 24 and 9, skiff 23 and 7, catamaran 28 and 12. At 150 and 250 m it is no better for the dinghy and hardly for the foiler (14, 11). Side on to a steep swell stays the wrong way to lie. And every craft now begins lying along the water's slope, not upright on it.
+
 ## The forces are seen
 
 "Controls at work" on the page of the other craft, offered while the outing rests, draws thin green arrows on the sailing boats: sail or sails together, board or boards, on the foiling dinghy the foil and the tail foil. They are the forces the boat is moved by, gathered where they are pushed (`feel()` in sail.js) and a mean of a tenth of a second; an arrow of 4 m (2 m on the e-foil) is the weight of boat and crew. Not drawn: hull, rudder, wind on hull and crew. The other three have theirs: the jet of the ski, the blade of the kayak, screw and foil of the e-foil.
@@ -238,6 +262,9 @@ Every helper is an amber arrow with its name in the scene, where it acts, only w
 | surf kayak | his hips | which edge his hips go for besides the thumb |
 | surf kayak | his wrist | how far he turns the held blade by how the boat rolls |
 | all sailing boats | his balance | how far out he sits besides the thumb |
-| all sailing boats | sits aft | his weight back as she begins to plane |
+| all sailing boats | spares the rudder | the part of the asked rudder that he keeps back at speed |
+| all sailing boats | holds the course | the tiller, while the thumb is off it |
+| foiling dinghy | eases the sail | sheet he gives out of his hand while she tips |
+| all sailing boats | weight back | his weight back as she begins to plane |
 
 Not drawn yet: the balance on the foil itself, which the e-foil has from the game's foil boards.

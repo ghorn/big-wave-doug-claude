@@ -72,7 +72,7 @@ if (location.hash !== '#lab' && ![...new URLSearchParams(location.search).keys()
 <button id="update" class="btn" hidden>New version ready. Tap to update</button>
 <div id="fail" role="alert" hidden><p id="failText"></p><button id="reload" class="btn go">Reload</button></div>
 <div id="loading" class="loading" data-page="index.html" data-steps="code:15 wave:60 build:20 first:5"><div class="mark"><img class="logo" src="src/play/logo.svg" alt="Big Wave Doug"></div><div class="in"><p class="big"><b>Loading<i>.</i><i>.</i><i>.</i></b></p><p class="what">Fetching the game</p><div class="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div class="foot"><span></span><b aria-hidden="true">0%</b></div></div></div>
-<script id="stuck">window.RELEASE = 'release 48.2, a879fdc';
+<script id="stuck">window.RELEASE = 'release 48.2, c88f927';
 {
   const box = document.getElementById('loading'), sw = navigator.serviceWorker, KEY = 'doug-stalls', AGAIN = 'doug-again', SEEN = 8, CODE = 12, ASK = 25;
   const get = (s, k, or) => { try { return JSON.parse(s().getItem(k)) || or; } catch { return or; } }, set = (s, k, v) => { try { s().setItem(k, JSON.stringify(v)); } catch { /* private browsing, or full */ } }, local = () => localStorage;

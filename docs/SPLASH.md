@@ -28,3 +28,11 @@ Medium, 960 x 540, in screens of pixels that pass the depth test: [blended rims,
 | Teahupo'o, channel, t 35 | 0.10, 0.11 | 0.23 |
 
 The last column counts pixels stronger than 0.004 with a separate script. No time on a phone has been measured.
+
+## The hand in the water
+
+He puts his fingers to the water when it is near enough (`src/play/reach.js`, `gear.hand`), and the water answers. Only drawing, no force on him.
+
+- **The line** (`finger()` in `src/play/marks.js`): a dark groove between two torn white edges, some 0.2 m wide, drawn as the track of a ski but narrower. It lies in the water of the face and goes with that, not with him; it fades within 1.5 s. As strong as `on` says, so a short dip thins it and starts no second one.
+- **The drops** (`flick()` in `src/play/effects.js`): single thin drops, no swarms. Their number goes with the square of the speed and with how deep the fingers are in, how high they fly with the speed.
+- **Cost**: no program of its own, one draw of the board's track more, and drops out of the same 1300.

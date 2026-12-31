@@ -196,7 +196,7 @@ test('rider and board give each other equal and opposite push and turning: what 
     r.reset({ x: 0, y: 0, z: 0, heading: 0.3, speed: 10, start: 'stand' }); old = null; for (let i = 0; i < 24; i++) { if (i === 12) { r.W[0] += 2 * Math.sin(n * 2.4); r.W[1] += 2 * Math.sin(n * 1.7 + 1); r.W[2] += 2 * Math.sin(n * 3.1 + 2); } r.step(i / 60, 1 / 60, { roll: 0.6 * Math.sin(n), fore: 0.7 * Math.sin(n * 2), crouch: i < 12 ? 0.1 : 0.7, twist: 0, hip: 0, look: null, sheet: 0, action: 0, assist: { G: 1, B: 1, H: 1, S: 0.6 } }); }
   }
   const mid = a => a.sort((x, y) => x - y)[a.length >> 1]; assert.ok(push.length > 400, `only ${push.length} sub-steps`); assert.ok(Math.max(...push) < 1e-6, `push ${Math.max(...push)} N`);
-  const a = mid(turn), b = mid(size); assert.ok(a < 0.005 * b /* 0.009 before patch 39, 0.003 with it */, `turning: ${a.toFixed(2)} of ${b.toFixed(0)} N m comes from nowhere`);
+  const a = mid(turn), b = mid(size); assert.ok(a < 0.001 * b /* 0.005 until his trunk kept its swing in the world, his twist went about the leg and his moving feet were carried round with the board; 0.0004 with that */, `turning: ${a.toFixed(2)} of ${b.toFixed(0)} N m comes from nowhere`);
 });
 test('his reflexes are his own: with no help he still runs straight for ten seconds on smooth water that falls away, and with a fifth of them he does not', () => {
   const go = assist => ride({ gear: 'gun', ocean: slope({ angle: 0.35 }), at: { speed: 9 }, time: 10, intent: () => ({ assist }) }), whole = go({ G: 0, B: 0, H: 0, S: 0 }), fifth = go({ G: 0, B: 0, H: 0, S: 0, R: 0.2 }); assert.equal(whole.mode, 'stand', whole.reason); assert.notEqual(fifth.mode, 'stand', 'the share asked for counts');

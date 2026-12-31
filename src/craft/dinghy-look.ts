@@ -7,7 +7,7 @@ import type { Lit } from '../play/sea.js';
 import type { Engine as Below } from '../life/figures.js';
 import type { Asked, Figure } from '../play/body.js';
 import type { CraftInfo, Told } from './run.js';
-import type { DinghyPose } from './dinghy.js';
+import type { SailPose } from './sail.js';
 type Man = Figure & { rider?: string };
 const COLOURS = { doug: ['#eceae2', '#c9482a', '#1d4f63'], ella: ['#e6eef4', '#7fb4d8', '#8a4fb0'], savannah: ['#f1ece0', '#1fa59a', '#e06f7c'] }, SPARE = ['#ecebe4', '#e3a51f', '#24465c'];
 const WELL = [-1.72, -0.02], FLOOR = 0.06, HINGE = -2.13, TILL = 1.05, UP = 7, ALONG = 14;
@@ -34,7 +34,7 @@ export async function createLook(engine: WaveEngine, man: Man) {
   const gear = (boom: number, hand: number[], tip: number[], grip: number[]) => { T.v.length = 0; T.i.length = 0; const at = (l: number, y = 0) => [RIG.x - RIG.rake * 0.8 - l * Math.cos(boom), RIG.boom + y, l * Math.sin(boom)]; T.tube([at(0.03), at(RIG.foot + 0.03)], 0.027, { sides: 8, c: '#aab0b4', rough: 0.35, coat: 0.4 }); rod(T, at(0.75), [RIG.x - 0.05, 0.42, 0], 0.006, '#c9c4b4'); const block = [-0.62, 0.12, 0], A = at(1.55, -0.04), E = at(2.62, -0.04), car = [-1.98, 0.31, clamp(0.5 * E[2], -0.45, 0.45)]; rod(T, hand, block, 0.007, '#d8d2c0'); rod(T, block, A, 0.007, '#d8d2c0'); rod(T, A, E, 0.006, '#d8d2c0'); rod(T, E, car, 0.007, '#d8d2c0'); rod(T, [-1.98, 0.31, -0.5], [-1.98, 0.31, 0.5], 0.006, '#d8d2c0'); rod(T, tip, grip, 0.011, '#30343a'); return T; };
   sailSolid(S, 0, 0.5, trims, hues); const cloth = createMesh(gl, S, { moves: true, clear: 0.5 }), rig = createMesh(gl, gear(0.5, [-0.4, 0.5, 0.4], [-1.1, 0.37, 0], [-0.7, 0.5, 0.4]), { moves: true });
   return { kind: 'surf', long: LONG, foil: false, mast: 0, spec: null, wet: null, fresh() { air.forget(); to = null; off = 0; },
-    update(pose: DinghyPose, o: Told) {
+    update(pose: SailPose, o: Told) {
       B.p = pose.p; B.q = pose.q; const r = pose.rudder, k = clamp((o.dt || 0) / 0.09, 0, 1) || (to ? 0 : 1); B.parts[0].q = [0, Math.sin(r / 2), 0, Math.cos(r / 2)]; pose.trims.forEach((v, i) => { trims[i] += (clamp(v, -1, 1) - trims[i]) * k; }); const tip = [HINGE + TILL * Math.cos(r), 0.37, -TILL * Math.sin(r)]; let hand = [-0.62, 0.2, 0.05], grip = [tip[0] + 0.8, 0.30, 0.1]; const com = pose.rider.com, X = qrot(pose.q, [1, 0, 0]);
       if (pose.mode === 'sail') {
         off = 0; const [x, , z] = pose.sits, s = z < 0 ? -1 : 1, a = Math.abs(z), m = smooth(0.08, 0.42, a), lean = 1.05 * smooth(0.45, 0.98, a), hz = Math.min(0.62, a * 0.95), hips = [x, mix(0.26, 0.37, m), s * (hz + 0.06 * lean)], c = Math.cos(lean), n = Math.sin(lean), up = (dx: number, dy: number, dz: number) => [hips[0] + dx, hips[1] + dy * c - dz * n, hips[2] + s * (dy * n + dz * c)];

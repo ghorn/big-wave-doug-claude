@@ -2,6 +2,15 @@
 
 Written by tools/pages.mjs from src/news.js.
 
+## Release 45, 2026-12-31 08:25 UTC
+
+- Edge as the hill allows: the board follows the hill calmly now, no longer every ripple. Once you have switched it, it stays as you set it
+- Steamer Lane, paddling in: new places at the peak. He stands up early and high, and the wave carries him about 8 to 10 seconds, at Expert too
+- On an upright screen the view goes beside the jet ski: no ski or driver over the surfer any more, and he is larger
+- Changing hands on the wing, his arm goes under his chin instead of through his face
+- Behind the boat at Helped: the place he makes for follows your thumb smoothly and is drawn on the water
+- Experimental: a capsized catamaran can be righted by her crew. The kayaker braces when he tips. The e-foil lets its motor run down softly. Arrows for motor, jet and paddle
+
 ## Release 44, 2026-12-31 06:15 UTC
 
 - Full thumb no longer throws him at once: at Expert, Bite, Line and Press now ask for at most as much edge as the water can hold, spread evenly over the pad. Nearly full turns a little less than before

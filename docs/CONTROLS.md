@@ -251,6 +251,20 @@ Release 11, behind the ski, 40 rides a row, seeds 1 and 2. All 240 with a wish w
 
 The search takes longer for the rarer side: at Mavericks 2.7 s for a left against 0.8 s, on a computer, while the last ride is still going on. Jaws is not measured: it is hidden, and its wave is a stand-in.
 
+### The lessons of a surfboard, by who does what they say
+
+At Expert, six laws, thumbs of 0.5, 0.8 and all of the way, 0.4, 0.7 and 1 s after the line; tries of 54 in which the lesson was done. "Frame" is branch w17-frame (ff38c24) with "Edge as the hill allows" on, "before" is dev without either. One start each, so it tells about that start.
+
+| Lesson | before | frame |
+|---|---|---|
+| Up and down the wave | 34 | 34 |
+| Down the face | 21 | 40 |
+| Into the tube | 4 | 20 |
+| Out over the back | 18, and 38 once it asked only whether he got out | 18, 42 |
+| The long wall (rests) | 22 | 20 |
+
+Out over the back told no to who stood behind the crest, because his thumb had asked for 0.30 and more than that was wanted. Now a little is enough; a still thumb gets nobody out. All the way does it under each law, nobody fell in the frame, so it is offered again. The long wall rests on: 0.8 and more takes him out over the back under five laws of six. Into the tube came to its place 2.3 m beside it once the frame was in dev, and there only 16 of 54 did it; its start was ridden in again 0.6 s later on the wave (the best of nine places tried): 31 of 54, and 50 of 54 with thumbs it was not chosen by (0.6, 0.7 and 0.9 of the way, 0.3, 0.55 and 0.85 s late). Half a thumb is too little there under every law, and a still one never does it.
+
 ### When a lesson waits
 
 On a wave no lesson comes while the lip is less than 6 m behind him or has passed him, nor while he does less than 85 % of his mean speed over the last seconds; one that is up goes, and comes again later. Under a near lip the way is said instead. The lines about speed itself (pumping, pulling the wing in) are not held back. A player who does nothing the lines say, 24 rides, release 11, seconds of a lesson with the lip near, per ride: Mavericks 1.3 before, 0 now; Pipeline 0.7 before, 0 now. Who follows the lines had almost none before either, and learns as many as before (about 2 in 4 rides).
@@ -490,6 +504,14 @@ What a thumb to the side means is his choice, in Settings and, in the middle of 
 The circle of a full thumb in Curve is fixed before the ride: 2.7 s times the speed of the wave, 15 m at the least and behind the boat (`circleOf`). That is 18 m at Steamer Lane, 25 at Sunset, 41 at Mavericks and 46 at Nazaré, and asks for some 30 degrees of edge at the speed he usually has there; Settings and the live view ("full thumb, circle") say how large it is. Until release 48 it was 15 m everywhere: 60 degrees at the giants, where only the first tenth of the pad was of use. During the ride it never changes: the same thumb is the same circle at every speed.
 
 At Expert a full thumb asks for 37 degrees of edge in Bite and Press, and Line goes no further (52 until release 43). In Bite and Press the edge grows evenly from the middle of the pad to the rim; Force, Lean and Curve, and all six with help, keep `.6 u + .4 u^3` (`even`, `shape`). With help the most is what water and feet hold at that moment.
+
+**How much a full thumb asks for: do not search there again.** Tried on the hull of 48.2, a step less and a step more, five starts, 60 waves. There is no best value: less asked is longer up and duller, more asked the reverse, evenly. How much he wants is for his thumb to say. (docs/audit/17.md has the bounds and the breaks.)
+
+| Full thumb | today | less: seconds up, whole turn | more: seconds up, whole turn |
+|---|---|---|---|
+| `MOST`, edge in Bite and Press | 37 deg | 31: +.23 s, -1 deg | 43: -.15 s, +1 deg |
+| `PULL`, share of what the rail can give, Force | 1 | .8: +.23 s, -2 deg | 1.2: -.15 s, +1 deg |
+| `TILT`, lean out of the face, Lean | 43 deg | 37: +.15 s, -1 deg | 49: -.14 s, +1 deg |
 
 **"Edge as speed and hill allow"** (`waits`), on unless he switches it off, is a choice beside the laws and goes with each of them: Settings, and the last line of the list in a ride. Down a steep face he lays the board over with the hill, not ahead of it. It is kept like the law, stands in the log (64 more in `asks`), and fades out as the help grows.
 

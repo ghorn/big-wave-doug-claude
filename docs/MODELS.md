@@ -88,6 +88,9 @@ Nothing was downloaded. He is sculpted in code on the bones he always had, and h
 - His shirt lies nearer to him than that of doug.js (`hang`), so that one sees back, waist and seat. An ankle measures 23 cm round, a calf 40.
 - Each finger is unrolled on a chart of its own, and so has its nail, knuckles and creases; the web between two fingers is still a little ragged close up; every toe has a nail. Where the few triangles between two fingers look elsewhere than the fine surface, all colours of the light go by the fine one: red alone was lit there.
 - Colour of skin: the maps are redder than skin is (red to green 2.4 in the head, 2.8 in the body). `sculpt.ts` brings both to 2.1, and red to blue to about 3.2 [estimated for a tanned man], between the light skin (1.8, 2.4) and the dark skin (2.0, 3.0) of the ColorChecker chart, worked out from its usual sRGB values.
+- Hair: `grown()` in `doug-head.mjs` says where it grows, for the hairs and for what is painted under them: no straight edge, round at the temple, running out before the ear. One card in six stands off and breaks the outline. Grey, from nearly black to light [colours estimated]; it was close to white before.
+- Fright (`SCARES` in `doug.ts`) comes from the game or from what his body knows earlier: his balance nearly used up, the board shuddering. It comes at once and takes a second to go, since the game says it for a tenth of a second only. It moves the face alone. At the size of a ride a face is a few points wide: it is seen in the near views and in the film.
+- The inside of arms and legs is not drawn: at a bent knee it lay so close under the surface that it came through as light dots.
 - Under the shorts the thigh is drawn a little further off than it is, as the shorts are under the shirt; without that it came through the cloth in a ride.
 - His face at rest is a smile (`FRESH` in `doug.ts`). In a ride it goes from calm to strain by how hard he works just now, with a small slow life in brow, mouth and lids; joy and fright come from the game. His eyes are on the line, 12 m ahead. Under a raised arm the print is laid on where the cloth is, so it no longer smears; shorts under the shirt are drawn behind it.
 - `doug-props.mjs`: ukulele (round neck, frets, tuning pegs, strings to the head), padded strap, diver's watch, collar with a thickness and cut from another part of the cloth. The ukulele keeps the place and the measures of the old one, since `chord.ts` takes it from his back by them; a test looks after that.
@@ -95,10 +98,10 @@ Nothing was downloaded. He is sculpted in code on the bones he always had, and h
 
 | | Near | Ride | Far |
 |---|---|---|---|
-| Triangles, the whole man | 32 912 | 8 242 | 2 199 |
+| Triangles, the whole man | 32 680 | 8 254 | 2 199 |
 | Budget above | 30 000 | 8 000 | 2 000 |
 
-Download: 981 kB, of it the mesh 464 kB and the maps 517 kB. The budget above was 900 kB.
+Download: 970 kB, of it the mesh 462 kB and the maps 508 kB. The budget above was 900 kB.
 
 Speed: measured only with a graphics chip imitated by the processor, eight of him at ride size: about 1.15 times today's Doug (runs gave 1.14 to 1.24, each number is good to a tenth); it was 1.5. That says little about a phone, which has to be measured: `figure-speed.html`, one tap. He is one draw with one material, and one more each for his glasses and the slung ukulele, so nothing is won by joining parts: the cost is in the points of the picture. What helped: his own body's shade on the sky worked out at the corners, no shadow looked for where a face is turned from the sun, the slopes of the folds taken from neighbouring points, no grain in the cloth at ride distance. The middle level now begins at about 8.6 m in the wide view of a ride (`far: 12`), so a ride at 9.3 m always shows it; the views shoulder and close draw the near one. Close up it was 1.2 to 1.3 times before this work and has not been measured since.
 

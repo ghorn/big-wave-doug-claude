@@ -37,8 +37,8 @@ export const BASE_FS = ownRows(S.WATER_ROWS).replace(/invariant gl_Position;[^\n
 // h: height and slopes of the churn at a place, in the frame of the wave. The second and third lie turned about, so that the copies do not line up.
 export const TWO = `uniform mediump sampler3D uChurn;uniform vec4 uSkin;uniform vec3 uLay[4];uniform float uHeap;const vec3 PER=vec3(${LAY.slice(0, 3).map(l => f(1 / l[0])).join()});
 float ss(float a,float b,float x){return smoothstep(a,b,x);}
-// What a lip that lands throws up: a heap in lumps of several metres, highest soon after the landing, then it sinks into the roller. x: its height in metres, yzw: its slope.
-vec4 heap(vec3 Q,float post){float k=uHeap*ss(.0,.5,post)*mix(1.,.25,ss(1.,3.4,post));vec4 c=k>0.?textureLod(uChurn,Q*${f(1 / LAY[3][0])}+uLay[3],1.5)-.5:vec4(0);return vec4(k*max(.35+2.1*c.r,0.),k*2.1*${f(1.2 / 0.16 / LAY[3][0])}*c.gba);}
+// What a lip that lands throws up: a heap in lumps of several metres, highest soon after the landing, then it sinks into the roller. Its tops are rounded off, or they stood there as rocks. x: its height in metres, yzw: its slope.
+vec4 heap(vec3 Q,float post){float k=uHeap*ss(.0,.5,post)*mix(1.,.25,ss(1.,3.4,post));vec4 c=k>0.?textureLod(uChurn,Q*${f(1 / LAY[3][0])}+uLay[3],2.6)-.5:vec4(0);float x=max(.35+2.1*c.r,0.),r=exp(-1.4*x);return vec4(k*.85*(1.-r),k*2.5*r*${f(1.2 / 0.16 / LAY[3][0])}*c.gba);}
 `;
 // The sky as it is, clouds and sunset with it, from the side the water looks to: read once a corner, never for a pixel.
 export const DOME = `uniform highp sampler2D uEnv;vec3 dome(vec3 n){vec3 s=normalize(n+vec3(0,.9,0));return textureLod(uEnv,vec2(atan(s.z,s.x)*.15915494+.5,asin(clamp(s.y,-1.,1.))*.31830989+.5),6.5).rgb;}
@@ -53,7 +53,7 @@ void main(){vec2 g=min(floor(aG),vec2(${K - 2},${ROWS - 2})),w=aG-g;ivec2 q=ivec
  float e=m*1.25+(.75+.55*ss(0.,.2,m)*(1.-ss(.4,.8,m)))*h-.40,crest=exp(-pow(b2.z/.22,2.))*ss(.3,.9,b2.y);
  vec4 H=heap(vQ,post);vH=H.yzw;float up=(uSkin.x*mix(1.,1.35,crest)*max(.06,.42+2.1*h)+H.x)*ss(-.05,.85,e)*(1.-uKeep.w*(1.-ss(1.3,3.,distance(b0.xyz,uKeep.xyz+uLane*clamp(dot(b0.xyz-uKeep.xyz,uLane)/max(dot(uLane,uLane),1e-4),0.,1.)))))-.30*clamp(.04-e,0.,.6)-.9*(1.-ss(0.,.14,m)); // where it has no strength it dives: its last columns stand far apart, and it lay over the dip before the wave as a loose slab
  vec3 D=normalize(mix(N,vec3(.50,.86,0.),.75*b2.x)+vec3(.20,.25,0.)*crest);
- vPos=b0.xyz+D*up;vN=normalize(mix(N,vec3(.45,.89,0.),.5*b2.x));vX=vec4(b2.x,b2.y,uHeap>0.?H.x/uHeap-.35:0.,e);vS=dome(vN);
+ vPos=b0.xyz+D*up;vN=normalize(mix(N,vec3(.45,.89,0.),.5*b2.x));vX=vec4(b2.x,b2.y,uHeap>0.?H.x/uHeap-.30:0.,e);vS=dome(vN);
  gl_Position=e<-.45||post<=0.?vec4(2.,2.,2.,1.):uVP*vec4(vPos,1);
  // in the lane it lies as low as the old water: there it counts as a little nearer, or that shows through in smooth patches
  float lane=dot(uLane,uLane);if(lane>0.&&gl_Position.w>1.){vec3 a=b0.xyz-uKeep.xyz;float pull=.4*ss(1.,2.,length(a))*(1.-ss(3.,4.,distance(a,uLane*clamp(dot(a,uLane)/lane,0.,1.))))*ss(-.05,.3,e);vec4 q=uVP*vec4(vPos+pull*normalize(uKeep.xyz+uLane-vPos),1);gl_Position.z=q.z/q.w*gl_Position.w;}}

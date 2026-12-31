@@ -45,7 +45,7 @@ async function start() {
   begin(); run.advance(1 / 60, read, performance.now()); draws(1 / 60); first.ready(); panel(); pads.draw(true); marksSheet(true); page.ready = true;
   const frame = ms => {
     requestAnimationFrame(frame); if (page.hold || document.hidden || !graphics.due(ms)) return; const dt = Math.min(0.1, (ms - (last || ms)) / 1000); graphics.tick(ms - last); last = ms; if (thumbs.sticks(navigator.getGamepads?.())) thumbs.by ||= 'touch'; if (state === 'paused') return;
-    if (state === 'ride' || state === 'again' || run.wait < AFTER) { run.advance(dt, read, ms); if (ends?.some(e => e.on)) touched = Math.min(touched, run.t - run.start.t); draws(dt); if (run.over && run.wait > 1.6 && state !== 'over') over(); } if (ms - seen > 100) { seen = ms; panel(); } pads.draw(state === 'ride' && !run.over); marksSheet(state === 'ride' && !run.over);
+    if (state === 'ride' || state === 'again' || run.wait < AFTER) { run.advance(dt, read, ms); if (ends?.some(e => e.on)) touched = Math.min(touched, run.t - run.start.t); draws(dt); if (run.over && run.wait > 1.6 && state !== 'over') over(); } if (state !== 'again') run.craft.takesOff?.think(state === 'over' ? 6 : 1); /* the kayak's next wave, looked for a little at a time */ if (ms - seen > 100) { seen = ms; panel(); } pads.draw(state === 'ride' && !run.over); marksSheet(state === 'ride' && !run.over);
   };
   requestAnimationFrame(frame);
 }

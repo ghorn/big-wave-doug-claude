@@ -33,7 +33,7 @@ export class KayakCraft {
   // Seen with "Controls at work": what the water gives the blade, a mean of a tenth of a second; 4 m of arrow are the weight of boat and paddler
   forces(): Help[] { const W = this.hull.mass * G; return this.man ? [] : [{ word: 'blade', at: [...this.blade], v: this.felt.map(f => 4 * f / W), how: 6 * Math.hypot(...this.felt) / W, force: true }]; }
   begin(s: Start) { this.make(); this.own = this.turns = 0; this.hull.place({ ...s, sinks: 0.02 }); this.step(s.t, 0, [{ x: 0, y: 0 }, { x: 0, y: 0 }], null); }
-  get at() { return this.man ? this.man.p : this.hull.X; } get bails() { return !this.man; } get down() { return this.hull.R[4] < 0.25; } get deed() { return !this.man && this.down && !this.rolls && this.under > 0.4 ? 'stand' : null; }
+  get at() { return this.man ? this.man.p : this.hull.X; } get bails() { return !this.man; } get advice() { return this.takesOff && !this.man && !this.down && this.age < 7 && this.strokes < 1 ? 'wave' : ''; } get down() { return this.hull.R[4] < 0.25; } get deed() { return !this.man && this.down && !this.rolls && this.under > 0.4 ? 'stand' : null; }
   step(t: number, dt: number, [left, right]: Thumb[], deed: Deed | null, help = 1) {
     const H = this.hull, n = 4, h = dt / n; this.age += dt; if (!(this.turn++ & 1) || !dt) H.look(t);
     if (!this.man) { this.balance(dt, right, left, help); this.edge = right.x; this.paddles(t, dt, left, deed, help); this.wash(t); if (deed === 'bail') this.off('bail'); }

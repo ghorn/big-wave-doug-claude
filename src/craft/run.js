@@ -7,7 +7,7 @@
 //   info { speed, ... }, over ('' or what ended it), deed (what the round button offers now), at (his place), PADS (words)
 import { oceanFor } from '../ride/ocean.js'; import { DEEDS } from '../input/deed.js';
 // Where the driver may choose which thumb does what: x: the two thumbs change what they do sideways, y: up and down. Each by itself, so there are four ways. The words on the pads and what the craft gets go the same way
-export const padsAs = ([a, b], x, y, c) => { const [A, B] = x ? [b, a] : [a, b], [C, D] = y ? [b, a] : [a, b], one = (h, v) => ({ name: h === v ? h.name : c?.names[h === a ? 0 : 1] || h.name, left: h.left, right: h.right, up: v.up, down: v.down }); return [one(A, C), one(B, D)]; };
+export const padsAs = ([a, b], x, y, c) => { const [A, B] = x ? [b, a] : [a, b], [C, D] = y ? [b, a] : [a, b], one = (h, v) => ({ ...h === v && h.bar ? { bar: h.bar } : {}, name: h === v ? h.name : c?.names[h === a ? 0 : 1] || h.name, left: h.left, right: h.right, up: v.up, down: v.down }); return [one(A, C), one(B, D)]; };
 // A round pad asked as if it were square: along its rim the one axis stays full up to half way round to the other, so that he need not give up gas to lean. In the middle and along each axis nothing changes
 export const squared = p => { const m = Math.max(Math.abs(p.x), Math.abs(p.y)), k = m > 1e-6 ? Math.hypot(p.x, p.y) / m : 1, f = v => Math.max(-1, Math.min(1, v * k)); return { ...p, x: f(p.x), y: f(p.y) }; };
 export const thumbsAs = ([a, b], x, y) => !x && !y ? [a, b] : [{ ...a, x: x ? b.x : a.x, y: y ? b.y : a.y }, { ...b, x: x ? a.x : b.x, y: y ? a.y : b.y }];

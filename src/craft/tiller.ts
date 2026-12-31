@@ -4,11 +4,11 @@ import type { Craft } from './run.js';
 type End = { on: boolean; x: number; y: number };
 export const KEY = { fast: 1.5 }; // of full rudder per second that a held key moves the tiller, once its thumb on the pad is at the rim: it starts gently, and with Shift it is half [chosen]
 export function steers(end: End, keys: Set<string>, asks: number, dt: number): End { const L = keys.has('ArrowLeft'), R = keys.has('ArrowRight'); if (!L && !R) return { ...end, on: false, x: 0 }; const x = L && R ? asks - Math.sign(asks) * Math.min(Math.abs(asks), KEY.fast * dt) : Math.max(-1, Math.min(1, asks + end.x * KEY.fast * dt)); return { ...end, on: true, x }; }
-const KEPT = 'craft.tiller', WORDS = ['Stays', 'Holds the course'];
+const KEPT = 'craft.tiller', WORDS = ['Stays put', 'Holds course'];
 // A button for the pause page. course: 0 it stays, 1 the course is held
 export function createTillerChoice(box: HTMLElement) {
-  const b = box.appendChild(document.createElement('button')), n = b.appendChild(document.createElement('span')), w = b.appendChild(document.createElement('b')), o = { course: 0 }; b.className = 'btn'; b.type = 'button'; b.id = 'tiller'; n.textContent = 'Tiller, let go'; try { o.course = localStorage.getItem(KEPT) === 'course' ? 1 : 0; } catch { /* private browsing */ }
-  const says = () => { w.textContent = WORDS[o.course]; b.setAttribute('aria-label', `Tiller, let go: ${w.textContent}. Tap to change`); }; says(); b.onclick = () => { o.course = 1 - o.course; says(); try { localStorage.setItem(KEPT, o.course ? 'course' : 'stays'); } catch { /* private browsing */ } }; return o;
+  const b = box.appendChild(document.createElement('button')), n = b.appendChild(document.createElement('span')), w = b.appendChild(document.createElement('b')), o = { course: 0 }; b.className = 'btn'; b.type = 'button'; b.id = 'tiller'; n.textContent = 'Tiller'; try { o.course = localStorage.getItem(KEPT) === 'course' ? 1 : 0; } catch { /* private browsing */ }
+  const says = () => { w.textContent = WORDS[o.course]; b.setAttribute('aria-label', `Tiller when the thumb lets go: ${w.textContent}. Tap to change`); }; says(); b.onclick = () => { o.course = 1 - o.course; says(); try { localStorage.setItem(KEPT, o.course ? 'course' : 'stays'); } catch { /* private browsing */ } }; return o;
 }
 // The stern seen from above, bow up, in the middle of the pad: a varnished tiller and the rudder blade about their pin, at the true angle; the dotted line is the middle. The blade points to the side she turns to
 export function createTillerMark(root: HTMLElement) {

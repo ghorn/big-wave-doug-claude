@@ -6,10 +6,11 @@ Written by tools/pages.mjs from src/news.js.
 
 - Steering, all six controls: edge, aim and balance are now worked out on the face of the wave instead of from upright. He answers sooner and stays up longer, most of all with a held thumb and in top turns
 - Edge as the hill allows, on by default: on a steep face he gives less edge than you ask, so the turn is gentler and he stays on his feet. The 3D view shows asked and given side by side. Settings, Controls turns it off
+- On the pad, while the controls view is open: a light blue tick for the edge he is going for right now
 - Let go of the rope early and the help ends there too, so an early start on a big wave is harder than before
-- Behind the boat he answers sooner as well: a gentler thumb is enough
+- Behind the boat he answers sooner too: on its big wave at Expert, use a lighter thumb
 - Jet ski: gas and steering under the left thumb, lean under the right one, on square pads. Keys: W gas, A and D steer, arrows lean. Pause changes it back
-- Doug’s Ditch: you hear the steam engine that pulls the wave
+- Doug’s Ditch: sun and sky move on the water, a puff of steam for every beat, and you hear the steam engine that pulls the wave
 - At the end of a ride he keeps your steering with the thumb let go. Before, the old one took over in the middle of his last turn and tipped him in
 - Boats and the rest: a wave that only holds him under no longer counts as run aground
 - Doug and Laird: their own boards on the foil and wing cards

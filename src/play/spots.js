@@ -50,7 +50,8 @@ export const FIRST = {
 };
 // The next of them after wave last. Only in the sea they were chosen in: another period, swell or seed has other waves.
 export const firstOf = ({ key, s, def }, { kind, start, gear, side, deep }, last = -1) => kind === 'surf' && !side && !deep && s && s.seed === 1 && s.sets === 1 && !s.swell && s.period === def.period && s.angle === def.angle && s.hollow === def.hollow ? FIRST[`${key} ${start} ${gear}`]?.[Math.round(100 * s.size)]?.find(w => w > last) : undefined;
-export const carried = (ride, plan) => ride.U > PADDLE.glide && (ride.info.speed || 0) > PADDLE.caught * plan.crest; // the wave has him: from now on he can stand up
+export const EARLY = [0.7, 0.85]; // share of the wave's own speed at which he gets up at once, tried in this order before the start as it stands in the list. The sooner he stands the higher he is on the face (user, release 40: "standing on the upper part of the wave"). At Sunset .4 s after .85 he was at 29 % of its height 1.5 s after he stood, at once 54 %, and from .7 on 76 %
+export const carried = (ride, plan) => ride.U > PADDLE.glide && (ride.info.speed || 0) > (plan.caught ?? PADDLE.caught) * plan.crest; // the wave has him: from now on he can stand up
 export const PRONE = { speed: 0.88 }; // lying down he starts a little slower than the wave
 export const PACE = { limit: 2.05, least: 2.5, tall: 0.6 }; // fastest pace along the shore that a rider can follow, as speed over that of the crest; seconds of wall that make a wave worth going for; how high the crest must still be where it breaks, as a share of the peak's
 
@@ -158,7 +159,7 @@ export class Scout {
   // One way into the wave of the plan q, r what is read of it. null: he cannot lie there, or does not stay up.
   *paddleAs(q, r, [turn, before, back, along, late], trial) {
     const secs = PADDLE.secs, H = this.size, z = q.start.z + q.dir * along, tb = r.breaks(z), t0 = tb - before; if (!(t0 > 0)) return null; const x = r.crestAt(z) - before * r.C + back * before * (r.C - PADDLE.speed); yield; this.row(x, 0, 1, z, t0, false); if (out[CONTACT.roof] < 1e9 || flow[1] > 0.5 || out[CONTACT.depth] < 0.5 + 0.1 * H) return null;
-    const plan = { ...q, paddle: true, t: t0, release: tb, breaks: tb, lead: before, late, crest: r.C, start: { x, y: out[CONTACT.y], z, heading: q.dir * turn, speed: PADDLE.speed, start: 'prone' }, good: false, secs }, a = yield* trial(plan); plan.stood = a.stood; plan.kept = a.kept; plan.good = a.stood >= secs - 0.01; return plan.good ? plan : null;
+    const y = out[CONTACT.y]; for (const [caught, wait] of [...EARLY.map(c => [c, 0]), ...(late > 0 ? [[PADDLE.caught, late]] : [])]) { const plan = { ...q, paddle: true, t: t0, release: tb, breaks: tb, lead: before, late: wait, caught, crest: r.C, start: { x, y, z, heading: q.dir * turn, speed: PADDLE.speed, start: 'prone' }, good: false, secs }, a = yield* trial(plan); plan.stood = a.stood; plan.kept = a.kept; plan.good = a.stood >= secs - 0.01; if (plan.good) return plan; } return null;
   }
   *into(t, last) {
     const q = yield* this.plan(t + INTO.before, 'surffoil', 'tow', last, { short: true }); if (q.open) return yield* this.flat(t, 'wing', 'stand'); const s = q.start, e = q.release - q.t, a = q.dir * INTO.heading, r = INTO.pace * INTO.before;

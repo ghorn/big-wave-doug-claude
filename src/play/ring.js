@@ -41,8 +41,8 @@ export function ring({ W, H, at, edge, words = 0, map = true, column: C = { w: 1
 export const LITE = 3, lite = (W, H) => W > H && H < 561; // how many numbers there
 export function strip({ W, H, at, edge, bar = 52, line = 22, slam = null }) {
   const left = at.x < W / 2, B = main_({ W, H, at, edge, foot: H - edge.b, C: null }, left ? W - at.x : at.x, left ? edge.r : edge.l, left ? edge.l : edge.r), d = B.d, x = (left ? W - B.x : B.x) - d / 2;
-  const k = slam ? Math.min(0.62, 0.15 * H / slam.h, 0.4 * W / slam.w) : 0, title = slam && { x: edge.l, y: edge.t, w: slam.w * k, h: slam.h * k, k }, head = title ? title.h + 4 : 0, high = edge.t + head + line, foot = H - edge.b - bar;
-  return { left, big: { x, y: B.y - d / 2, w: d, h: d }, column: left ? { x: x + d + 16, w: W - edge.r - x - d - 16, y: foot } : { x: edge.l, w: x - 16 - edge.l, y: foot }, words: { x: edge.l, y: edge.t, w: W - edge.l - edge.r }, title, head, room: left ? [x + d, high, W, foot - 8] : [0, high, x, foot - 8] };
+  const k = slam ? Math.min(0.62, 0.15 * H / slam.h, 0.4 * W / slam.w) : 0, title = slam && { x: edge.l, y: edge.t, w: slam.w * k, h: slam.h * k, k }, head = title ? title.h + 4 : 0, high = edge.t + head + line, foot = H - edge.b - bar, under = foot - B.y - d / 2 >= 14 ? Math.round(d * 0.6) : 0; // under: so far the row at the foot may run on below the big button, where that is well above it
+  return { left, big: { x, y: B.y - d / 2, w: d, h: d }, column: left ? { x: x + d + 16 - under, w: W - edge.r - x - d - 16 + under, y: foot } : { x: edge.l, w: x - 16 - edge.l + under, y: foot }, words: { x: edge.l, y: edge.t, w: W - edge.l - edge.r }, title, head, room: left ? [x + d, high, W, foot - 8] : [0, high, x, foot - 8] };
 }
 
 // The few numbers of a ride, FEW at most: those worth telling of this one, a record before everything. [{ value, name, best: a record of all days, or his longest or farthest here, fresh: the best of today, worth: how much it is worth telling }]

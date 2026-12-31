@@ -55,16 +55,16 @@ vec4 heap(vec3 Q,float post){float k=uHeap*ss(.0,.5,post)*mix(1.,.25,ss(1.,3.4,p
 export const DOME = `uniform highp sampler2D uEnv;vec3 dome(vec3 n){vec3 s=normalize(n+vec3(0,.9,0));return textureLod(uEnv,vec2(atan(s.z,s.x)*.15915494+.5,asin(clamp(s.y,-1.,1.))*.31830989+.5),6.5).rgb;}
 `;
 export const WHITE_VS = shadedVS(`#version 300 es
-precision highp float;precision highp int;in vec2 aG;uniform highp sampler2D uB0,uB1,uB2;uniform mat4 uVP;uniform float uLine;uniform vec4 uKeep;uniform vec3 uLane;
+precision highp float;precision highp int;in vec2 aG;uniform highp sampler2D uB0,uB1,uB2;uniform mat4 uVP;uniform float uLine;uniform vec4 uKeep;uniform vec3 uLane,uEye;
 ${TWO}out vec3 vPos;out vec3 vN;out highp vec3 vQ;out vec4 vX;out vec4 vA;out vec3 vS;out vec3 vH;
 ${DOME}vec4 at(highp sampler2D s,ivec2 q,vec2 w){return mix(mix(texelFetch(s,q,0),texelFetch(s,q+ivec2(1,0),0),w.x),mix(texelFetch(s,q+ivec2(0,1),0),texelFetch(s,q+ivec2(1),0),w.x),w.y);}
 void main(){vec2 g=min(floor(aG),vec2(${K - 2},${ROWS - 2})),w=aG-g;ivec2 q=ivec2(g)+ivec2(0,int(uLine));vec4 b0=at(uB0,q,w),b1=at(uB1,q,w);float m=b0.w,post=b1.w;if(post<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 b2=at(uB2,q,w); // what is not drawn leaves before the dear part
 vec3 N=normalize(b1.xyz);
  vQ=vec3(b0.x-uSkin.z,b0.y,b0.z)*uWide;float lod=log2(max(uSkin.y*uWide*${f(SIDE / TILE)}*uSkin.w,1.))+.6;
  vA=textureLod(uChurn,vQ*PER.x+uLay[0],lod)-.5;float h=vA.r+.60*(textureLod(uChurn,(vQ*PER.y+uLay[1]).zxy,lod+1.).r-.5);
- if(uWide<.5)m*=ss(5.,9.,aG.x);
+ if(uWide<.5)m*=ss(5.,9.,aG.x)*ss(.25,.75,m)*ss(6.,20.,distance(b0.xyz,uEye)); // on a giant only where the white is closed, not on every streak of the face; and close to the lens, where its lumps are coarser than what one sees, it lies down on the water
  float e=m*1.25+(.75+.55*ss(0.,.2,m)*(1.-ss(.4,.8,m)))*h-.40,crest=exp(-pow(b2.z/.22,2.))*ss(.3,.9,b2.y);
- vec4 H=heap(vQ,post);vH=H.yzw;float up=(uSkin.x*mix(1.,uWide<.5?mix(.4,.8,ss(2.,5.,post)):1.35,crest)*max(.06,.42+2.1*h)+H.x*(uWide<.5?1.-.75*crest:1.))*ss(-.05,.85,e)*(1.-uKeep.w*(1.-ss(1.3,3.,distance(b0.xyz,uKeep.xyz+uLane*clamp(dot(b0.xyz-uKeep.xyz,uLane)/max(dot(uLane,uLane),1e-4),0.,1.)))))-.30*clamp(.04-e,0.,.6)-.2*(1.-ss(0.,.14,m));
+ vec4 H=heap(vQ,post);vH=H.yzw;float up=(uSkin.x*mix(1.,uWide<.5?mix(.4,.8,ss(2.,5.,post)):1.35,crest)*max(.06,.42+2.1*h)+H.x*(uWide<.5?1.-.75*crest:1.))*(uWide<.5?ss(.25,1.,e):ss(-.05,.85,e))*(1.-uKeep.w*(1.-ss(1.3,3.,distance(b0.xyz,uKeep.xyz+uLane*clamp(dot(b0.xyz-uKeep.xyz,uLane)/max(dot(uLane,uLane),1e-4),0.,1.)))))-.30*clamp(.04-e,0.,.6)-.2*(1.-ss(0.,.14,m));
  if(uWide<.5&&up>0.){float top=mix(.9,2.6,ss(.6,3.,post));up=top*(1.-exp(-up/top));} // lump on heap stood there five metres high, with a corner, a second after the landing: they rise over the first seconds, and never so high
  vec3 D=normalize(mix(N,vec3(.50,.86,0.),.75*b2.x)+vec3(.20,.25,0.)*crest);
  vPos=b0.xyz+D*up;vN=normalize(mix(N,vec3(.45,.89,0.),.5*b2.x));vX=vec4(b2.x,b2.y,uHeap>0.?H.x/uHeap-.30:0.,e);vS=dome(vN);
@@ -85,7 +85,8 @@ void main(){
  float open=clamp(mix(.66,.74,gi)+mix(1.2,.5,gi)*vX.z+.95*hs+f*(.8*d.r+.7*e.r),mix(.08,.22,gi),1.),S=open*mix(1.,.8,vX.x)*mix(.75,1.,ss(-.1,.6,vX.y));S=max(S*(.6+.4*air),.12);
  float warm=uSunCol.b/max(uSunCol.r,1e-3);vec3 sky=mix(vS,mix(uHor,uZen,.35),mix(.6*ss(.5,.8,warm),.85*ss(.38,.55,warm),big*(1.-weak)));sky=mix(sky,onFoam(sky),.7)*mix(.82,1.06,f); // by day the blue of the clear sky, or broken water in its own shade went the brown of the clouds; under a low sun the sky as it is
  const vec3 Y=vec3(.3,.5,.2);float ls=dot(sky,Y),lu=dot(uSunCol,Y),even=big*weak*ss(.5,.75,warm); // even: a weak sun by day, behind thin cloud, as at Sunset: the light comes from everywhere, no lump throws a shade, and what gives the pile its form is how much of the sky each place sees
- S*=mix(.62+.38*n.y,0.6+0.4*n.y,even);S*=mix(1.,mix(.55,1.08,ss(-.32,.18,h)),gi);S=clamp(S,.10,1.);float in_=S/(1.-mix(.72,0.4,even)*(1.-S));
+ sky=mix(sky,uSunCol*(ls/max(lu,1e-3)),.5*gi*ss(18.,55.,dist)*(1.-ss(.55,.85,warm))); // under a low sun the water round it goes gold, but for what is near; foam in the lilac of the clouds lay on it like something else
+ S*=mix(.62+.38*n.y,0.6+0.4*n.y,even);S*=mix(1.,mix(.55,1.08,ss(-.32,.18,h)),gi);S=clamp(S,mix(.10,mix(.85,.34,ss(.2,.9,vX.w)),gi),1.);float in_=S/(1.-mix(.72,0.4,even)*(1.-S));
  vec3 sc=mix(uSunCol,vec3(lu),.55*big*(1.-weak)*ss(.38,.55,warm)); // a high wave in a strong yellowish sun by day, as at Pipeline: the round heads beside it are pure white, and with the sun as it is the skin was beige plaster. Under a low sun it takes the colour of the sun
  float l=dot(n,uSun),sun=mix(ss(-.48,.90,l),ss(-.45,1.,l)*(.45+.55*max(l,0.)),.6+.4*f)*mix(.55,1.,open)*ss(-.45,.25,dot(N,uSun)+.5*h)*mix(1.,mix(.62,1.,ss(-.30,.10,h)),gi);
  float thin=(1.-air)*pow(max(dot(-V,uSun)*.5+.5,0.),3.); // light from behind comes through where it is thin
@@ -96,7 +97,7 @@ void main(){
 // Where there is no white yet, all of it would be thrown away, after all its reads and without hiding any water: at Pipeline that made the whole picture dearer than without the skin.
 export const EDGE_VS = WHITE_VS.replace('if(post<=0.)', 'if(post<=0.||m<.01)');
 // Where it thins out it ends as its own grain has it, in shreds, not where a triangle ends: that was the edge of torn paper. What is thrown away costs an Apple chip the sorting out of hidden things, so only the strips where it can thin out are drawn with this one. Just before it ends it is thin and wet, so the water shows through it and the end is no hard step. Only on a high wave: on the face of a small crumbling one it opened blue holes in the middle of the white. Its last centimetres cover a pixel only in part, by the samples of the antialiasing: nothing is blended.
-export const EDGE_FS = WHITE_FS.replace('/*edge*/', 'float t=vX.w-.22-mix(1.1,.8,gi)*d.r-.9*b.r-mix(.3,.9,gi)*e.r;if(t<0.)discard;r-=.7*big*(1.-ss(0.,.3,t));').replace('o=vec4(tone(c),1.);', 'o=vec4(tone(c),min(t/min(.05+.012*dist,mix(.35,.55,gi)),1.));');
+export const EDGE_FS = WHITE_FS.replace('/*edge*/', 'float t=vX.w-.22-mix(1.1,.8,gi)*d.r-.9*b.r-mix(.3,.9,gi)*e.r;if(t<0.)discard;r-=mix(.7*big*(1.-ss(0.,.3,t)),min(r+.1,0.),gi);').replace('o=vec4(tone(c),1.);', 'o=vec4(tone(c),min(t/min(.05+.012*dist,mix(.35,.55,gi)),1.));');
 // Water torn off the lumps: one small triangle each, of which the samples of the antialiasing keep a round drop with a soft rim (without them the triangle stays, and is smaller), in throws of twenty that leave the same place together and spread. They fly as thrown water flies, and where they are follows from the clock alone.
 const THROW = 20;
 export const DROP_VS = shadedVS(`#version 300 es

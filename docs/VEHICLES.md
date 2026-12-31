@@ -251,7 +251,7 @@ Drawn by the rope, not by a clock: the hand goes to the block and back once for 
 ## On her side
 
 - The dinghy came up by herself within 6 to 20 s in waves, 8 of 8 times. More drag of the sail in the water only delayed it. What was missing is the water on the sail (`LYING` in sail.js): it weighs nothing until the sail is lifted out, then all of it until it has run off. 1 cm of it, gone in 1.5 s [A: chosen, no measurement found]. With that dinghy, skiff and catamaran stay down, 4 starts of 60 s each; crews right the dinghy in 7 s, the skiff in 8, the catamaran in 13 to 20. With 3 cm the catamaran could not be righted.
-- The foiler's sailor climbs in over the stern. She drifts about as fast as he swims, and he hauled himself along the sheet only to 2.7 m: in 2 of 4 falls he never got there. Now he hauls himself up to the stern: 8 of 8 aboard after 6 to 27 s.
+- The foiler's sailor climbs in over the stern. She drifts about as fast as he swims, and he hauled himself along the sheet only to 2.7 m: in 2 of 4 falls he never got there. Now he hauls himself up to the stern: 8 of 8 aboard after 6 to 27 s. Most of that he spent beside the hull, and through it, swimming after a stern that drifted away from him. Now he takes hold of her side and goes aft hand over hand, 0.5 m/s along her [A], he and the boat pushing at each other with no more than his grip (450 N [A]): 10 of 10 falls, 5 to 10 s from the fall to sailing.
 
 ## Streamers
 

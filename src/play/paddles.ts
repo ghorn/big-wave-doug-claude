@@ -3,6 +3,7 @@
 // Rincon: from the top of the Cove, 225 to 255 m along from where the wave breaks first (docs/RINCON.md). From there up the point his arms alone get him in too late: he stands 1.5 s before the lip and rides 5 s; here he stands 2.2 s before it. Every start was ridden by five simulated hands for 6 s or more: at Expert, under Bite, as the hill allows, with the thumb at the rim and with gentler ones aiming at 35, 40 and 50 degrees, and at Learn with a still thumb
 // Rincon, funboard, size 100: in the same way.
 // Steamer, every size, both boards: from the peak or up to 30 m along from it, about where the rope lets go. Nine waves of each size, ridden by five simulated hands (tools/peakways.mjs). At Learn he stands 6 s or more on every one with a thumb that never moves (0 or .3 along the wave) and with one that steers; at Expert, under Bite, a hand that sees 0.27 to 0.33 s late and never goes over 0.6 of the thumb comes round to 40 and to 50 degrees and still stands 1.5 s later. Medians: he stands 22 m from where the wave breaks first, at .62 of its height, 2.2 s before the lip. Getting up 2.5 to 3 s before the lip at 15 to 45 m along looked better and was not: on most waves tried the wave left him behind after 2 to 3 s.
+// Steamer again, for release 48.3: at .7 and .75 and on six single waves (longboard 1 wave 7, 1.45 wave 13; funboard .8 wave 11, .85 wave 8, .95 wave 2, 1.3 wave 13) two thirds of the riders who turn within a second or so of standing fell inside 8 s. 18 ways were tried on each of these 42 waves; 30 waves got another one. Kept out: more than 30 m from the peak, and what brought fewer of 27 riders round at the foot. The small sizes stay the weakest: he comes round at the foot there half as often as behind the ski
 // WAYS: [rad along the wave, s before the lip, where he lies: 0 the crest is on him at once, 1 it reaches him just as it breaks, m along the wave from the usual start, s from when he has the wave until he gets up, at the latest: sooner is tried first, EARLY in spots.js] A sixth value, 1: from the peak instead of from the usual start, and then he need stand only PADDLE.gets s in the game's own trial, for a thumb that never moves is no judge there.
 export const WAYS = [[0.35, 6.5, 0.6, 40, 0.4], [0.35, 7, 0.6, 20, 0.4], [0.35, 6, 0.6, 20, 0], [0.35, 6, 0.6, 60, 0.5], [0.5, 6, 0.6, 40, 0.4], [0.35, 5.5, 0.6, 30, 0.4], [0.35, 6, 0.6, 50, 0.2], [0.35, 6, 0.6, 30, 0.3], [0.35, 6, 0.6, 20, 0.4], [0.35, 6, 0.75, 40, 0.4], [0.35, 6, 0.6, 40, 0.6], [0.2, 6, 0.6, 40, 0.4], [0.35, 6, 0.6, 0, 0.4], [0.2, 6, 0.6, 20, 0.4], [0.2, 6, 0.6, 130, 0], [0.35, 5, 0.6, 130, 0], [0.2, 5, 0.45, 130, 0.4], [0.2, 6, 0.6, 130, 0.4], [0.35, 6, 0.6, 130, 0.4], [0.35, 6, 0.45, 130, 0], [0.2, 5, 0.6, 180, 0], [0.35, 5, 0.6, 180, 0.4], [0.2, 7, 0.6, 180, 0.4], [0.2, 6, 0.45, 90, 0], [0.35, 5, 0.45, 90, 0], [0.35, 9, 0.75, 15, 0.2], [0.35, 11, 0.8, 0, 0.2], [0.35, 7, 0.65, 0, 0.2], [0.35, 7, 0.65, 15, 0.2], [0.35, 9, 0.75, 0, 0], [0.5, 7, 0.7, 0, 0.2], [0.35, 7, 0.65, -15, 0.2], [0.35, 9, 0.7, 0, 0.2], [0.5, 9, 0.75, 0, 0.2], [0.35, 6.5, 0.6, 170, 0], [0.35, 6.5, 0.6, 130, 0], [0.5, 5, 0.6, 130, 0] /* 34 to 36: also for a thumb only a quarter of the way out */,
   // Sunset, from here on: each was found for one wave, so that he stands high, 2.5 s or more before the lip, and has room for his first bottom turn
@@ -22,7 +23,9 @@ export const WAYS = [[0.35, 6.5, 0.6, 40, 0.4], [0.35, 7, 0.6, 20, 0.4], [0.35, 
   // Sunset from the peak: each was found for one wave with five simulated hands, and checked with others
   [0.34, 7, 0.61, 18, 0, 1], [0.39, 9.1, 0.74, 25, 0, 1], [0.29, 6.8, 0.56, 10, 0, 1], [0.45, 8.4, 0.73, 28, 0, 1], [0.15, 9, 0.64, 36, 0, 1], [0.45, 8.6, 0.74, 35, 0, 1], [0.4, 9.1, 0.66, 12, 0, 1], [0.35, 9.2, 0.75, 29, 0, 1], [0.39, 8.3, 0.68, 28, 0, 1], [0.31, 8.8, 0.61, 5, 0, 1], [0.29, 6.9, 0.63, 23, 0, 1],
   // Rincon from the top of the Cove, 225 to 255 m along from the peak
-  [0.35, 5, 0.6, 225, 0, 1], [0.35, 6, 0.6, 225, 0, 1], [0.2, 6, 0.6, 240, 0, 1], [0.2, 7, 0.6, 240, 0, 1], [0.35, 5, 0.6, 240, 0, 1], [0.35, 6, 0.6, 240, 0, 1], [0.35, 5, 0.6, 255, 0, 1], [0.35, 6, 0.6, 255, 0, 1]];
+  [0.35, 5, 0.6, 225, 0, 1], [0.35, 6, 0.6, 225, 0, 1], [0.2, 6, 0.6, 240, 0, 1], [0.2, 7, 0.6, 240, 0, 1], [0.35, 5, 0.6, 240, 0, 1], [0.35, 6, 0.6, 240, 0, 1], [0.35, 5, 0.6, 255, 0, 1], [0.35, 6, 0.6, 255, 0, 1],
+  // Steamer at .7 and .75, and single waves of other sizes: more towards the shoulder, still at most 30 m along from the peak
+  [0.5, 5, 0.6, 20, 0, 1], [0.6, 5, 0.55, 30, 0, 1], [0.35, 5, 0.5, 20, 0, 1], [0.2, 5, 0.5, 30, 0, 1], [0.5, 6, 0.6, 30, 0, 1]];
 // Sunset from the peak, honestly: a start is kept only where the lip is still at least 1.2 s from throwing over him when he reaches the foot of the face, in the middle of 27 simulated riders who do nothing until there. That is most of what can be had: of some 600 starts tried at size 1 none that he rode had 2 s, and behind the ski he has 2.6 to 3.4. So there is time for an early turn, seldom for a turn at the foot and the climb after it, and the page begins behind the ski
 // About 20 waves were looked at for each size, and those that are missing here were thrown out by these same riders, so they find the lists better than a stranger would. Weakest of those kept: 20 at 1.05, 27 at .95, 23 at 1.05. Ridden again with the frame for steering of release 48: all of them hold
 // by place and board, then by the size slider in hundredths: [wave, which way], and so on
@@ -35,13 +38,13 @@ export const LISTED: string[] = ['sunset', 'wedge', 'pipeline', 'teahupoo', 'wai
 export const LIST = {
   steamer: {
     longboard: {
-      70: [[2, 126], [3, 130], [6, 128], [7, 128], [8, 130], [10, 127], [11, 129], [12, 128], [13, 130]],
-      75: [[2, 128], [3, 125], [6, 130], [7, 130], [8, 130], [10, 127], [11, 128], [12, 128], [13, 130]],
+      70: [[2, 126], [3, 130], [6, 128], [7, 180], [8, 181], [10, 180], [11, 130], [12, 128], [13, 130]],
+      75: [[2, 130], [3, 155], [6, 182], [7, 130], [8, 181], [10, 155], [11, 183], [12, 128], [13, 184]],
       80: [[2, 130], [3, 127], [6, 130], [7, 130], [8, 127], [10, 120], [11, 130], [12, 128], [13, 128]],
       85: [[2, 127], [3, 129], [6, 126], [7, 130], [8, 127], [10, 125], [11, 127], [12, 130], [13, 128]],
       90: [[2, 130], [3, 125], [6, 125], [7, 126], [8, 130], [10, 129], [11, 130], [12, 130], [13, 127]],
       95: [[2, 130], [3, 125], [6, 127], [7, 130], [8, 130], [10, 122], [11, 128], [12, 130], [13, 128]],
-      100: [[2, 128], [3, 130], [6, 130], [7, 127], [8, 127], [10, 125], [11, 128], [12, 130], [13, 128]],
+      100: [[2, 128], [3, 130], [6, 130], [7, 130], [8, 127], [10, 125], [11, 128], [12, 130], [13, 128]],
       105: [[2, 128], [3, 130], [6, 130], [7, 129], [8, 130], [10, 125], [11, 128], [12, 129], [13, 129]],
       110: [[2, 127], [3, 130], [6, 130], [7, 130], [8, 128], [10, 125], [11, 128], [12, 127], [13, 130]],
       115: [[2, 120], [3, 130], [6, 130], [7, 130], [8, 128], [10, 130], [11, 128], [12, 128], [13, 125]],
@@ -50,21 +53,21 @@ export const LIST = {
       130: [[2, 128], [3, 124], [6, 124], [7, 124], [8, 125], [10, 124], [11, 128], [12, 128], [13, 124]],
       135: [[2, 128], [3, 120], [6, 125], [7, 125], [8, 128], [10, 124], [11, 128], [12, 120], [13, 124]],
       140: [[2, 130], [3, 126], [6, 125], [7, 128], [8, 129], [10, 124], [11, 128], [12, 128], [13, 127]],
-      145: [[2, 128], [3, 125], [6, 125], [7, 128], [8, 129], [10, 124], [11, 130], [12, 128], [13, 124]] },
+      145: [[2, 128], [3, 125], [6, 125], [7, 128], [8, 129], [10, 124], [11, 130], [12, 128], [13, 155]] },
     funboard: {
-      70: [[2, 126], [3, 130], [6, 125], [7, 128], [8, 127], [10, 125], [11, 128], [12, 127], [13, 129]],
-      75: [[2, 128], [3, 129], [6, 127], [7, 125], [8, 128], [10, 127], [11, 128], [12, 128], [13, 128]],
-      80: [[2, 127], [3, 128], [6, 125], [7, 130], [8, 127], [11, 124], [12, 128], [13, 128]],
-      85: [[2, 125], [3, 130], [6, 125], [7, 130], [8, 124], [10, 125], [11, 130], [12, 130], [13, 127]],
+      70: [[2, 181], [3, 130], [6, 125], [7, 130], [8, 184], [10, 184], [11, 184], [12, 180], [13, 129]],
+      75: [[2, 183], [3, 129], [6, 181], [7, 184], [8, 181], [10, 183], [11, 128], [12, 181], [13, 184]],
+      80: [[2, 127], [3, 128], [6, 125], [7, 130], [8, 127], [11, 184], [12, 128], [13, 128]],
+      85: [[2, 125], [3, 130], [6, 125], [7, 130], [8, 184], [10, 125], [11, 130], [12, 130], [13, 127]],
       90: [[2, 130], [3, 130], [6, 126], [7, 127], [8, 124], [10, 129], [11, 130], [12, 129]],
-      95: [[2, 125], [3, 129], [6, 130], [7, 130], [8, 125], [10, 122], [11, 128], [12, 129], [13, 128]],
+      95: [[2, 128], [3, 129], [6, 130], [7, 130], [8, 125], [10, 122], [11, 128], [12, 129], [13, 128]],
       100: [[2, 120], [3, 125], [6, 130], [7, 127], [8, 126], [10, 130], [11, 128], [12, 120], [13, 128]],
       105: [[2, 128], [3, 125], [6, 130], [8, 126], [10, 125], [11, 127], [12, 119], [13, 129], [16, 126]],
       110: [[2, 128], [3, 122], [6, 130], [7, 130], [8, 128], [10, 125], [11, 128], [12, 126], [13, 124]],
       115: [[2, 128], [3, 129], [6, 130], [7, 130], [8, 128], [10, 125], [11, 128], [12, 126], [13, 124]],
       120: [[2, 128], [3, 122], [6, 130], [8, 128], [10, 130], [11, 128], [12, 128], [13, 122]],
       125: [[2, 126], [3, 124], [6, 125], [8, 128], [10, 125], [11, 128], [12, 127], [13, 125]],
-      130: [[2, 126], [3, 122], [6, 122], [7, 124], [8, 128], [10, 124], [11, 128], [12, 127], [13, 124]],
+      130: [[2, 126], [3, 122], [6, 122], [7, 124], [8, 128], [10, 124], [11, 128], [12, 127], [13, 180]],
       135: [[2, 128], [3, 122], [6, 122], [7, 125], [8, 128], [10, 124], [11, 127], [12, 128], [13, 124]],
       140: [[2, 128], [3, 122], [6, 124], [7, 125], [8, 128], [10, 124], [11, 128], [12, 128], [13, 124]],
       145: [[2, 128], [3, 122], [6, 122], [7, 128], [8, 129], [10, 122], [11, 130], [12, 128], [13, 125]] } },

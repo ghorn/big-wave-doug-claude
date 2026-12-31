@@ -10,7 +10,7 @@ export const turnOf = (heading, to) => Math.round(wrap(to - heading) * DEG); // 
 
 // What he is doing, in a word. s: { mode, tow: the rope pulls him, foil, tube 0..1, gap: metres from the board to the water, height: of the hull, breach: hull height at which the foil comes out, ny: how level the water is, rise: his speed upward, white: turbulence m/s, sea: open water }
 export function doing(s) {
-  if (s.tow || s.mode === 'tow') return 'on the rope'; if (s.mode === 'prone' || s.mode === 'paddle') return 'paddling'; if (s.mode === 'mount') return 'climbing on'; if (s.mode === 'kneel') return 'on his knees'; if (s.mode === 'popup') return 'getting up'; if (s.mode === 'swim' || s.mode === 'fallen') return 'in the water';
+  if (s.tow || s.mode === 'tow') return 'on the rope'; if (s.mode === 'prone' || s.mode === 'paddle') return 'paddling'; if (s.mode === 'mount') return 'climbing on'; if (s.mode === 'kneel') return 'on his knees'; if (s.mode === 'sit') return 'sitting'; if (s.mode === 'popup') return 'getting up'; if (s.mode === 'swim' || s.mode === 'fallen') return 'in the water';
   if (s.tube > 0.5) return 'in the tube';
   if (s.foil) { if (s.height > 0.02) return s.breach > 0 && s.breach - s.height < NEAR ? 'foil coming out' : 'on foil'; return 'hull on the water'; }
   if (s.gap > 0.35) return 'in the air'; if (s.white > 1.5) return 'white water'; if (s.sea) return 'gliding'; if (s.ny > 0.975) return 'out in front';

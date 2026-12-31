@@ -12,6 +12,7 @@ export const FLOOR_LOOK = {
   sunset: [[0.52, 0.44, 0.31], [0.150, 0.130, 0.100], [0.105, 0.092, 0.052]],  // coarse yellow sand; old reef under brown turf
   wedge: [[0.42, 0.35, 0.24], [0.200, 0.185, 0.160], [0.070, 0.066, 0.036]], // tan quartz sand; grey stone of the jetty, weed below
   steamer: [[0.135, 0.122, 0.088], [0.150, 0.128, 0.098], [0.070, 0.064, 0.036]], // tan mudstone and sandstone under brown weed; the sand between the ledges is thin and dark with torn weed, by eye: paler, its patches lay in the water like cut paper
+  ditch: [[0.62, 0.60, 0.56], [0.40, 0.38, 0.34], [0.30, 0.30, 0.26]], // pale salt and packed clay: by eye
   rincon: [[0.215, 0.180, 0.128], [0.125, 0.112, 0.092], [0.066, 0.062, 0.034]], // tan sand, grey-brown sandstone cobble, brown weed on it: by eye
   nazare: [[0.40, 0.33, 0.21], [0.24, 0.20, 0.14], [0.10, 0.10, 0.05]],     // coarse tan sand
 };

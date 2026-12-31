@@ -8,3 +8,8 @@ test('lying down the wave the thumb turns every board to its side, the same both
 test('on still water it is his arms that turn him, and without strokes nothing does', () => {
   const a = go('longboard', flat(), 0, 1, 2), b = go('longboard', flat(), 0, -1, 2); assert.ok((a.headingNow() - b.headingNow()) * D > 10, `${a.headingNow() * D} ${b.headingNow() * D}`);
 });
+test('getting up he lets go of the turn he made lying, smoothly, and it is gone before he stands', async () => {
+  const { getsOn } = await import('../../src/ride/rider.js'), r = createRide({ kind: 'surf', ocean: slope({ angle: 0.2 }) }); r.reset({ start: 'prone', speed: 6, heading: 0 }); let was = null, most = 0, up = 0; const I = a => ({ line: 1, roll: 0, asks: 'bite', action: a, assist: { G: 0, B: 0, H: 0, S: 0 } });
+  for (let i = 0; i < 240 && r.mode !== 'stand'; i++) { r.step(i / 120, 1 / 120, I(i > 60 ? 1 : 0)); if (r.mode === 'popup') { up++; assert.ok(Math.abs(r.veer) <= getsOn(r) + 0.05); } if (was !== null && r.mode === 'popup') most = Math.max(most, Math.abs(r.veer - was)); was = r.veer; if (r.mode === 'popup' && getsOn(r) === 0) assert.ok(Math.abs(r.veer) < 0.05); }
+  assert.ok(up > 20, `he did not get up: ${r.mode}`); assert.ok(most < 0.08, `a step of ${most}`);
+});

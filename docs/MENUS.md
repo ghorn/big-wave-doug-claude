@@ -13,7 +13,7 @@ The ocean and the rider stay in sight in every menu. Nothing pauses behind a car
 |---|---|---|---|
 | Title | Ride | Surfer & spot, Settings, Hide menu | |
 | Paused | Resume | Surfer & spot, Settings, Same wave, Replay | Quit, solid red: it ends the ride |
-| Paused, the other craft | Resume | the same sheet (`pausesheet.ts`): Rider & spot, what the hands do, Controls at work, where the wind comes from (sailing boats at a break), Start again | Quit, solid red |
+| Paused, the other craft | Resume | the same sheet (`pausesheet.ts`): Rider & spot, what the hands do, round or square pads (jet ski), Controls at work, where the wind comes from and Run in on a wave (sailing boats at a break), Start again | Quit, solid red |
 | After a ride | Next wave | Surfer & spot, Settings, Same wave, Replay, Share | Main menu |
 | Surfer & spot | Ride | five tabs | Back, to where one came from |
 | Settings | | four tabs | Back, to where one came from |

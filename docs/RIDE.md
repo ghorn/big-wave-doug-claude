@@ -404,6 +404,18 @@ Tried and out. *A foot hung in the water*: at 6 m/s it cost 2 m/s and turned him
 
 Thumb held from the first stroke until he stands, waves on which he still rides 2 s after standing, none / half / full toward the open side / half / full away: Steamer 9, 9, 8, 9, 9 of 9; Sunset 9, 7, 6, 9, 9 of 9; Rincon and Waimea 16 of 16 each time, but there he lies for so short a time that it turns him under 1 degree.
 
+*Onto his feet (13, with 5).* One thumb, one owner at a time: lying it is where he points, standing it is his edge. In between the first goes out by how far he has straightened up (`getsOn`), and the second begins when he stands. The turn stopped in one picture before, a step of .16 to .25; now .04 at the most, and the rides are the same. The old line that leaned him by the thumb while he rose never ran and is gone.
+
+What arriving angled costs, thumb held to the open side and then let go or not, Expert, Bite, mean seconds of 4 on his feet (paddled; Rincon and Steamer on the longboard, 7, 9 and 9 starts). The slow board is the rule tried on branch `w13-slow`:
+
+| | none | lying, then let go: half, full | from standing on: half, full | all the way on: half, full | the same with the slow board's rule |
+|---|---|---|---|---|---|
+| Rincon, nose 7 then 22 and 27 deg | 4.00 | 3.40, 2.45 | 3.31, 1.14 | 2.00, 1.04 | 3.23, 2.13 |
+| Steamer, 18 then 25 and 30 | 4.00 | 4.00, 3.68 | 3.61, 1.11 | 3.07, 1.09 | 4.00, 2.70 |
+| Sunset, 16 then 28 and 33 | 4.00 | 3.28, 2.49 | 3.94, 1.97 | 1.94, .91 | 2.76, 1.92 |
+
+So pointing along before he stands is dear, most at full thumb, and dearer still if he keeps the thumb there.
+
 ### A thumb as a lean, and as a line along the wave
 
 `node`, the game's own starts and controls at Learn, 16 waves on four seeds that were not used for choosing the numbers. Median seconds on his feet; these figures belong to one state of the ocean and are no test. Thumb: off / short pushes toward the open side / held full.
@@ -868,12 +880,18 @@ Results, 17 kg on flat water: drag 0.16 to 0.21 of the weight from 2 to 10 m/s; 
 | `letGo` | on the rope | he opens his hands | at once |
 | `stand` | prone or kneeling | up onto his feet | 0.55 s from prone, 1.25 s from the knees |
 | `lie` | surfboard, or foil board not in flight, below 8 m/s | hands down, then his belly: his weight goes down and to where he lies | 1.05 s |
+| `sit` | surfboard, he stands, under 3.5 m/s through the water (again no more over 4.2), and once he is behind the crest under 7 (8); never in white water | down onto his seat, a leg to each side: "Sitting on the board" below. From his belly, once the wave has left him, the game says "Sit up" | 0.8 s, and 0.9 s from the belly |
 | `flag` | wing flying | from the handles to the handle at the front edge | 0.8 s |
 | `grab` | wing flagged | back again; the pull then builds as fast as he can lean against it | 0.8 s |
 | `climb` | swimming, at the rail of an upright board | onto the board, kneeling with a wing, else prone | 2.1 s |
 | `bail` | any time but swimming or climbing on | he pushes the board away ahead and to the side for 0.25 s with 220 N and jumps with half his weight; then he swims. `info.reason` is `bail`. With `ride.handsOver = true` (the game sets it) the ride does not jump: it lets him go in the same step, and the game's body does the one push (docs/BAIL.md) | 0.25 s, or one step |
 
 The times, the 8 m/s, the push and the jump are assumed [A]. None of the words is safe by itself: lying down at 6 to 7 m/s on a steep face throws him off a short board, as the weight goes down while the face still turns the board. What he gives the board in a jump he takes himself; the test checks that no momentum comes from nowhere.
+
+*Sitting on the board (SITS).* He bends his legs, a hand on the rail, and lets himself down. From then on he is a weight of 80 kg with its middle 0.24 m over the deck (Winter's segment masses), held by the same soft grip as when he lies, of limited strength; seat, thighs and trunk float as they go under (70 l), and so do the two shanks, which also brake (a cylinder across the flow, Hoerner). How deep he sits comes out of that: the deck of the gun and the longboard lies 0.1 m under water, that of the short board 0.2 m. What keeps him up: his weight, which he puts at most 0.25 m to the side, where his hands hold the rails, and 0.16 m along the board; his hips, which take up 0.7 of the board's tilt; his trunk, which he turns against the board with at most 250 N m on his feet and 150 on his seat; his feet against the water, at most 30 N m; and thighs and shanks, which make the light board slower to roll [A for all of these]. What swing his trunk takes from the board it gives back within 0.6 s, and it holds 30 N m s at most: without that account he sat twice as often after a hard kick-out, on a momentum that came from nowhere. Nothing pulls him upright from outside. Until his feet have left the deck a second press stands him up again.
+Measured on the hull of HULL51: 45 of 45 times he sat for a minute 60 m outside Steamer Lane, Rincon and Sunset, on a short board, a longboard and a gun, lifted by up to 5.4 m and rolling 19 degrees at most. 25 m inside, where it breaks, the water took him in 19 of 20 minutes at Rincon and Sunset. Asked for as he ran out on the shoulder he sat and stayed in 29 of 34 rides, at Steamer in 24 of 24 on a short board and a gun.
+*What is weak: right after a kick-out.* There he sat and stayed in 30 of 70 rides with half a thumb and 24 of 61 with a full one. It is not the sitting. Over the crest his board stands 45 to 60 degrees across its own way and skids at 3 to 5 m/s, and it trips over its rail; standing, without any press, he falls some 0.7 s after the ride has ended in nearly every one of them. That is why he may go down so early behind the crest: with 3.5 m/s and 1.2 s it was 9 of 61. The press costs him no clean end: of 96 kick-outs each, 65 ended clean with it and 62 without at half a thumb, 41 and 28 at a full one. Who never presses rides as before, to the last bit.
+In the game a ride over the back ends as before; for as long as he still stands there "Sit down" is over Next wave, and it changes nothing in the result. Pressed too fast for it, he sits down when the board has slowed. On the shoulder the ride ends 2.5 s after he has stopped, and well.
 
 *Flagged wing.* It trails 1 m behind the handle, turns into the wind he feels at the rate wind speed / length, and has no lift: 17, 30 and 48 N in a cross wind of 6, 10 and 14 m/s (5 m^2). The slack canopy adds a drag coefficient of 0.04 to the 0.05 of the polar [A]; no measured value was found. Riding a swell on the foil with the wing flagged lasts as long as with the wing held or without one. Pumping while flagged does not keep him up on `easy`, `freeride` and `fast`: these foils are not made for it.
 

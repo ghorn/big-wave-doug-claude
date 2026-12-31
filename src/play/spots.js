@@ -79,6 +79,7 @@ export const LOW = { at: ['nazare'], board: [[0.35, 0.65, 3.3], [0.35, 0.75, 3.3
 export const MORE = 3; // so many waves more are tried at the peak behind the ski when he does not get down the first
 export const PEELS = 2.5, FAIR = 0.3; // FAIR: as SMALL, for the wave that is taken at once; a smaller one only if there is no other
 export const MOST = 7; // waves read at most in one search
+export const MADE = { at: 40, near: 2, share: 0.75 }; // s after the start of the wave; clock units ahead of the lip, unless the player sets them; how far down the front he begins, 0 crest, 1 foot. All chosen
 export class Scout {
   constructor(field) { this.use(field); }
   use(field) { // call again after every change of place, size or wind
@@ -140,6 +141,7 @@ export class Scout {
   // room: seconds this wave gives someone who goes along it as fast as he can. So long, and no longer, the lip stays behind him.
   *plan(t, kind, start, last, { wish = 0, trial = null, deep = 0, secs = TRY.secs, short = false, strokes = '', shoulder = false, more = MORE } = {}) { const peak = !shoulder && kind === 'surf' && PEAK[this.f.key]; /* shoulder: the usual start of before, from which the ways of paddles.js are measured */
     { const list = strokes && trial && !this.open && this.f.wave && ROWED.includes(this.f.key) && LIST[this.f.key]?.[strokes]?.[Math.round(100 * this.f.s.size)]; if (list) { const P = (yield* this.paddle(list, t, kind, start, last, { wish, trial })) || (yield* this.paddle(list, 0, kind, start, -1, { wish, trial, tries: PADDLE.again })); if (P) return P; } } // after the last wave of the list the set begins again: the sea is the same every time. Who paddles is not given a start that already glides because the list has run out
+    if (this.f.def?.made && kind !== 'wing') return this.made(kind, start);
     if (kind === 'wing' && start === 'wave' && !this.open && this.f.wave) return yield* this.into(t, last);
     if (this.open || kind === 'wing' || !this.f.wave) return yield* this.flat(t, kind, start);
     const seen = this.seen = { waves: 0, tries: 0, wave: false }; /* how far this search is: waves read, starts ridden, and whether the wave is chosen */ let i = Math.floor(t / this.period) - 1, best = null, small = null, n = 0; const extra = (start === 'tow' && (short || HURRY.includes(this.f.key)) ? LEAD.short : (start === 'tow' && LEAD.own[this.f.key]) || LEAD[start]) || 0, run = start === 'tow' && kind === 'surf' ? RUN.secs : 0; while (this.f.wave(i).T < t + (this.most + 1) * this.tu + extra + run + 0.5 || i <= last) i++;
@@ -161,6 +163,11 @@ export class Scout {
     if (P) P.tested = tested;
     if (peak && start === 'tow' && trial && P && !P.good && more > 0) { const w = p => Math.min(p.stood, secs) + p.kept, Q = yield* this.plan(t, kind, start, r.i, { wish, trial, deep, secs, short, more: more - 1 }); if (!Q.open && w(Q) > w(P)) P = Q; } // nobody gets down this one: the next
     if (!P && start === 'tow' && !short && !HURRY.includes(this.f.key)) return yield* this.plan(t, kind, start, last, { wish, trial, deep, secs, short: true, shoulder }); /* a small wave has no face yet so early: then the short rope */ return P || (yield* this.flat(t, kind, start));
+  }
+  // A wave that a machine pulls (made in src/breaks.js) is the same everywhere and for ever, so nothing is searched and every start is alike: MADE.at s after the wave began, near clock units ahead of the lip, and just as fast and in the same direction as the shape itself runs along the canal. Whoever holds that has the whole picture stand still.
+  made(kind, start) {
+    const f = this.f, w = f.wave(1), run = f.C / f.tan /* m/s along the canal */, near = clamp(ok(f.s.near, MADE.near), 0.3, 8), t = w.T + MADE.at, tb = t + near * this.tu, z = w.zp + w.dir * run * (tb - w.T), c = this.crest(f.C * (t - w.T) + w.dx, z, t, 1.5 * this.size, 0.05 * this.size), x = this.place(c, z, t, MADE.share), height = this.top - this.low; this.row(x, 0, 1, z, t, true); const y = out[CONTACT.y];
+    return { open: false, deep: false, wave: 1, name: w.name, dir: w.dir, t, release: t, breaks: tb, room: 60, lead: tb - t, until: t + 0.8 * w.reach / run, crest: f.C, pace: f.C, hold: 60, height, peak: w.zp, end: w.zp + w.dir * w.reach, start: { x, y, z, heading: w.dir * Math.atan(1 / f.tan), speed: Math.hypot(f.C, run), start }, good: true, stood: 9, kept: 1, tested: 0, secs: TRY.secs };
   }
   // The next wave of the list; what his strokes make of it decides. null: none is left, or he gets into none of those tried.
   *paddle(list, t, kind, start, last = -1, { wish, trial, tries = PADDLE.tries }) {

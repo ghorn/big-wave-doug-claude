@@ -3,7 +3,7 @@ import { clamp, ss, noise, cells, tube, line } from './sculpt.mjs'; import { EYE
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), mul = (a, b) => a.map((v, i) => v * b[i]), G = (x, y, z, cx, cy, cz, rx, ry, rz) => Math.exp(-(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + ((z - cz) / rz) ** 2));
 const fbm = (x, y, z, f) => (noise(x * f, y * f, z * f) * 0.55 + noise(x * f * 2.1 + 9, y * f * 2.1, z * f * 2.1) * 0.3 + noise(x * f * 4.3, y * f * 4.3 + 5, z * f * 4.3) * 0.15);
 // how much a point is red of the lips: the bow above, the full one below
-export const lipRed = (x, y, z) => { const a = Math.abs(z), d = y - lipY(a), t = ss(27.5, 19, a), hi = (6.1 - 1.2 * Math.exp(-((a / 2.6) ** 2)) + 1.0 * Math.exp(-(((a - 6) / 4) ** 2))) * t + 0.3, lo = (8.2 - 0.0060 * a * a) * t + 0.3; return x < 62 ? 0 : (d > 0 ? ss(hi + 0.7, hi - 0.7, d) : ss(lo + 1.0, lo - 1.0, -d)) * ss(27.5, 25, a); };
+export const lipRed = (x, y, z) => { const a = Math.abs(z), d = y - lipY(a), t = ss(27.5, 19, a), hi = (4.7 - 1.2 * Math.exp(-((a / 2.6) ** 2)) + 1.0 * Math.exp(-(((a - 6) / 4) ** 2))) * t + 0.3, lo = (6.3 - 0.0045 * a * a) * t + 0.3; return x < 62 ? 0 : (d > 0 ? ss(hi + 0.7, hi - 0.7, d) : ss(lo + 1.0, lo - 1.0, -d)) * ss(27.5, 25, a); };
 // furrows of age: signed height in mm
 const LINES = [];
 for (const [y, w, o] of [[52, 0.62, 0], [61, 0.75, 1.7], [70.5, 0.7, 3.1], [79, 0.45, 4.4]]) LINES.push([line([-46, -30, -15, 0, 15, 30, 46].map((z, i) => [84 - 0.0085 * z * z - (y - 52) * 0.12, y + 2.2 * Math.cos(z / 21 + o * 0.3) - 0.0022 * z * z + 1.2 * Math.sin(i * 2.1 + o), z, 0]), 8), 1.5, w, false]);
@@ -17,7 +17,7 @@ export function relief(x, y, z) { const red = lipRed(x, y, z), nose = G(x, y, Ma
   if (red > 0) h -= red * 0.16 * (0.5 + 0.5 * Math.sin(Math.atan2(z, 40) * 95 + 2.4 * noise(z * 0.5, y * 0.35, 3))) * (0.5 + 0.5 * noise(z * 0.7, y * 0.2, 1)); return h; }
 // place, way the surface faces, light that reaches it (0..1), how bulging (+) or hollow (-): colour in sRGB 0..1, roughness 0..1, how thin 0..1
 export function paint(x, y, z, n, ao, bulge) {
-  const a = Math.abs(z), front = ss(5, 45, x), [ea, eb, en] = inEar(x, y, a), ear = ss(2, 7, ea) * ss(-40, -32, eb) * ss(42, 36, eb) * ss(-14, -4, en) * ss(48, 40, ea) * ss(61, 68, a);
+  const a = Math.abs(z), front = ss(5, 45, x), [ea, eb, en] = inEar(x, y, a), ear = ss(-1, 10, ea) * ss(-40, -32, eb) * ss(42, 36, eb) * ss(-14, -4, en) * ss(48, 40, ea) * ss(61, 68, a);
   let c = [0.700, 0.468, 0.370]; const v = fbm(x, y, z, 0.045), w = fbm(x + 40, y, z, 0.16); c = mul(c, [0.93 + 0.13 * v, 0.88 + 0.22 * v, 0.86 + 0.26 * v]); c = mul(c, [0.985 + 0.03 * w, 0.95 + 0.10 * w, 0.94 + 0.12 * w]);
   const tint = (m, k) => { c = mix(c, mul(c, m), clamp(k, 0, 1)); };
   tint([1.03, 0.80, 0.74], front * (0.75 * G(x, y, a, 70, -20, 40, 24, 17, 20) + 0.95 * G(x, y, a, 106, -18, 2, 13, 12, 13) + 0.4 * G(x, y, a, 92, -20, 14, 10, 9, 7) + 0.35 * G(x, y, a, 76, -92, 0, 16, 14, 18))); // blood: cheeks, nose, chin
@@ -34,7 +34,7 @@ export function paint(x, y, z, n, ao, bulge) {
   c = mul(c, mix([1, 1, 1], [0.86, 0.72, 0.68], clamp(-bulge, 0, 1) * 0.75)); c = mul(c, mix([1, 1, 1], [1.03, 1.05, 1.06], clamp(bulge, 0, 1) * 0.6)); { const h = wrinkle(x, y, z); tint([0.84, 0.70, 0.66], clamp(-h * 1.5, 0, 0.75)); }
   const [pc] = cells(x * 0.95, y * 0.95, z * 0.95); tint([0.88, 0.80, 0.78], ss(0.30, 0.05, pc) * (0.22 + 0.5 * G(x, y, a, 100, -14, 5, 14, 14, 14)));
   let rough = 0.50 - 0.10 * G(x, y, a, 100, -12, 0, 14, 22, 14) - 0.09 * ss(30, 60, y) * front - 0.11 * ss(80, 118, y) + 0.05 * jaw + 0.08 * (w - 0.5), thin = Math.max(ear * 0.95 * ss(0.4, 5, ea), 0.55 * G(x, y, a, 94, -21, 14, 7, 7, 5));
-  { const red = lipRed(x, y, z), t = Math.abs(y - lipY(a)); c = mix(c, mix([0.64, 0.39, 0.345], [0.70, 0.465, 0.405], noise(x * 0.4, y * 0.4, z * 0.4)), red * 0.62); tint([0.62, 0.42, 0.40], red * ss(1.6, 0.2, t)); rough = rough + (0.36 - rough) * red; }
+  { const red = lipRed(x, y, z), t = Math.abs(y - lipY(a)); c = mix(c, mix([0.64, 0.39, 0.345], [0.70, 0.465, 0.405], noise(x * 0.4, y * 0.4, z * 0.4)), red * 0.50); tint([0.62, 0.42, 0.40], red * ss(1.6, 0.2, t)); rough = rough + (0.36 - rough) * red; }
   if (x > 80 && y < -23 && y > -36 && a < 13) { tint([0.42, 0.27, 0.24], ss(0.55, 0.22, ao)); } // inside the nostrils
   { const ex = x - EYE[0], ey = y - EYE[1], ez = a - EYE[2], r = Math.hypot(ex, ey, ez); if (r < 22 && ex > -3) { const [hi, lo] = opening(ez), op = Math.min(hi - ey, ey - lo), k = ss(-19, -13, ez) * ss(18, 12, ez), rim = ss(-1.7, -0.3, op) * k * ss(R + 3.6, R + 1.6, r); c = mix(c, [0.76, 0.46, 0.41], rim * 0.75); rough += (0.20 - rough) * rim * ss(-1.2, 0, op); c = mix(c, [0.70, 0.36, 0.33], ss(-0.2, 0.8, op) * k); if (op > 0) rough = 0.16; if (ey > 0) c = mix(c, [0.40, 0.26, 0.22], ss(-1.5, -0.5, op) * ss(0.5, -0.5, op) * k * 0.55); } }
   // grey hair, cropped: what is seen of it between and under the hairs

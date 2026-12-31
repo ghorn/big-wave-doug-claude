@@ -26,14 +26,14 @@ export function sculpted([vs, fs], { eye, size, iris }) {
 float lobe(float nh,float nl,float nv,float r){float a=r*r,a2=a*a,d=nh*nh*(a2-1.)+1.,k=r*r*.5;return a2/(3.1416*d*d)/(4.*(nl*(1.-k)+k)*(nv*(1.-k)+k));}
 vec3 mirror(vec3 r,vec3 SK,vec3 GR){return mix(GR,SK*(1.+.35*ss(.0,.35,r.y)*ss(1.,.3,r.y)),ss(-.12,.22,r.y));} // sky and water in it, brightest over the horizon
 void sculpt(){
- vec3 N=normalize(vN),V=normalize(uEye-vP),SC=uSunCol,SK=uSky,GR=uGround;light(vP,SC,SK,GR);if(dot(N,uSun)>-.3)SC*=veil(vP,uSun);float dp=damp(vP),gloss=shine(vP),wt=max(uWet,dp)*step(.5,gloss),sh=shade(vP+N*.012,uSun),nr=near(vP,N);vec3 c,col;
+ vec3 N=normalize(vN),V=normalize(uEye-vP),SC=uSunCol,SK=uSky,GR=uGround;light(vP,SC,SK,GR);if(dot(N,uSun)>-.3)SC*=veil(vP,uSun);float dp=damp(vP),gloss=shine(vP),wt=max(uWet,dp)*step(.5,gloss),sh=shade(vP+(vM==13?N+uSun*1.3:N)*.012,uSun),nr=near(vP,N);vec3 c,col;
  if(vM==13){ // skin
   vec3 L=texture(uMapLight,vUV).rgb;col=texture(uMapSkin,vUV).rgb;vec3 T=texture(uMapNormal,vUV).xyz*2.-1.,G=normalize(vRot*T);float px=length(fwidth(vR)),fine=1.-ss(.00012,.0005,px),R=L.g,ao=L.r*max(nr,.62); /* the head in its own shade is in the map already */
   if(fine>0.){vec3 q=vR*2600.;float a=noise(q),b=noise(q+vec3(3.1,0,0)),d=noise(q+vec3(0,3.7,0));G=normalize(G+vRot*vec3(a-.5,b-.5,d-.5)*.16*fine);} // finer than the map
   col*=1.-.25*wt;R=mix(R,min(R,.25),wt);
   // light goes in and comes out a little further on, red the furthest: each colour sees a surface as smooth as its light travels far, and red creeps past the edge of the shade
   vec3 S=normalize(mix(G,N,.55)),M=normalize(mix(G,N,.22));vec3 nl=vec3(dot(S,uSun),dot(M,uSun),dot(G,uSun)),w=vec3(.30,.11,.06)*(1.+.5*L.b);vec3 dif=clamp((nl+w)/(1.+w),0.,1.);dif=dif*dif*(3.-2.*dif)*.25+dif*.75;
-  float ng=dot(N,uSun);sh*=ss(-.22,.10,ng);vec3 so=pow(vec3(sh*mix(1.,ss(.05,.55,L.r),.75)),vec3(.70,1.05,1.15));dif*=so;
+  float ng=dot(N,uSun);if(L.b>.2)sh=max(sh,shade(vP+uSun*.03,uSun)*ss(.2,.5,L.b)); /* an ear stands off the head, which is a capsule here */ sh*=ss(-.22-1.1*L.b,.10,ng);vec3 so=pow(vec3(sh*mix(1.,ss(.05,.55,L.r),.75)),vec3(.70,1.05,1.15));dif*=so;
   vec3 am=mix(GR,SK,.5+.5*vec3(S.y,M.y,G.y))*pow(vec3(ao),vec3(.72,1.05,1.12));c=col*(SC*dif+am);
   c+=col*vec3(1.,.42,.26)*SC*L.b*(.26*max(0.,-dot(G,uSun))+.08)*(.35+.65*pow(max(0.,dot(-V,uSun)),2.))*mix(.5,1.,sh); // through the ear and the wings of the nose
   vec3 H=normalize(uSun+V);float nv=max(dot(G,V),.03),nh=max(dot(G,H),0.),l=max(dot(G,uSun),0.),f=.028+.972*pow(1.-max(dot(V,H),0.),5.);c+=gloss*SC*sh*l*f*min(7.,mix(lobe(nh,l,nv,R),lobe(nh,l,nv,max(.16,R*.55)),.22+.5*wt));

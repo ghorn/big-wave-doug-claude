@@ -77,13 +77,15 @@ Doug, head and shoulders. He is the first rider everybody sees, has little hair,
 
 Seen only with `?doug=new` in the address of play.html or figure.html; the game's own Doug is unchanged. `figure-heads.html` turns today's and the new head together. Picture: `drafts/models/doug-head-before-after.webp`.
 
+If a file of the new Doug does not load, today's Doug comes in his place.
+
 Nothing was downloaded: the head is sculpted in code (`tools/models/doug-head.mjs`), and its mesh and maps are made from that by `node tools/models/doug.mjs`, in about a minute. `node tools/models/doug.mjs check 5` counts the triangles that find the wrong place on the maps.
 
 | | Near | Ride | Far |
 |---|---|---|---|
-| Triangles, the whole man | 37 242 | 6 372 | 3 565 |
+| Triangles, the whole man | 30 698 | 6 372 | 3 335 |
 | Budget above | 30 000 | 8 000 | 2 000 |
 
-Download: mesh 455 kB, colour 62 kB, normals 182 kB, shade 16 kB, 715 kB together.
+Download: mesh 389 kB, colour 62 kB, normals 180 kB, shade 16 kB, 647 kB together.
 
-Open: near and far are over the budget; small dark dashes at the lobe of the ear; collar, shirt and body are still the old ones; if the maps do not load there is nothing in their place; speed not measured, and not tried on a phone or in Safari.
+Open: near is a little and far a good deal over the budget, which the new body has to mend; collar, shirt and body are still the old ones; speed not measured, and not tried on a phone or in Safari.

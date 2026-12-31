@@ -6,7 +6,7 @@
 import { ACTS, shown } from './acts.js'; import { LAWS } from '../ride/laws.js'; import { viewOf } from './lawview.js'; import { INK } from './scopeview.js'; import { beside, press } from './slowmenu.js'; import { HELP } from './scopescene.js';
 const PALE = '#f5eddb', RECENT = 6, HZ = 60;
 // The marks of a law: [colour, words, line]. ask and got are the same for all
-const FRAME = { fan: [['frame', 'Flat, and the most', 'line']], push: [['frame', 'No push, and his weight', 'arrow']], rays: [['frame', 'Compass in the face, straight down', 'dash'], ['ref', 'His line without a thumb', 'dash']], reach: [['frame', 'Height of his middle', 'line']], poles: [['frame', 'Square to the wave', 'line'], ['ref', 'His way on the wave', 'line']], circle: [] };
+const FRAME = { fan: [['frame', 'Flat, and the most', 'line']], push: [['frame', 'No push, and his weight', 'arrow']], rays: [['frame', 'Compass in the face, straight down', 'dash'], ['ref', 'His line without a thumb', 'dash']], reach: [['frame', 'Height of his middle', 'line']], poles: [['frame', 'Square to the wave', 'line'], ['ref', 'His way on the wave', 'line']], circle: [['frame', 'A full thumb, a bar each 5\u00a0m', 'line'], ['ref', 'The same by his speed right now', 'line']] };
 const LINES = { aside: 'line', walks: 'arrow', folds: 'arrow', hips: 'arrow', steps: 'arrow', turns: 'arrow', hand: 'arrow', catch: 'arrow', gives: 'arrow', pumps: 'arrow', beats: 'arrow', pressed: 'arrow', light: 'arrow', feels: 'line', balance: 'ring', helped: 'dash' };
 const colour = id => id === 'late' ? INK.goes : id === 'feels' || id === 'slope' ? INK.ref : id === 'nose' ? PALE : HELP.has(id) ? INK.more : INK.less, big = s => s[0].toUpperCase() + s.slice(1);
 export function partsOf(S, i, set) {

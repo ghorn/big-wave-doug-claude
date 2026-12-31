@@ -52,14 +52,15 @@ export const WHITE_VS = shadedVS(`#version 300 es
 precision highp float;precision highp int;in vec2 aG;uniform highp sampler2D uB0,uB1,uB2;uniform mat4 uVP;uniform float uLine;uniform vec4 uKeep;uniform vec3 uLane;
 ${TWO}out vec3 vPos;out vec3 vN;out highp vec3 vQ;out vec4 vX;out vec4 vA;out vec3 vS;out vec3 vH;
 ${DOME}vec4 at(highp sampler2D s,ivec2 q,vec2 w){return mix(mix(texelFetch(s,q,0),texelFetch(s,q+ivec2(1,0),0),w.x),mix(texelFetch(s,q+ivec2(0,1),0),texelFetch(s,q+ivec2(1),0),w.x),w.y);}
-void main(){vec2 g=min(floor(aG),vec2(${K - 2},${ROWS - 2})),w=aG-g;ivec2 q=ivec2(g)+ivec2(0,int(uLine));vec4 b0=at(uB0,q,w),b1=at(uB1,q,w),b2=at(uB2,q,w);float m=b0.w,post=b1.w;vec3 N=normalize(b1.xyz);
+void main(){vec2 g=min(floor(aG),vec2(${K - 2},${ROWS - 2})),w=aG-g;ivec2 q=ivec2(g)+ivec2(0,int(uLine));vec4 b0=at(uB0,q,w),b1=at(uB1,q,w);float m=b0.w,post=b1.w;if(post<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 b2=at(uB2,q,w); // what is not drawn leaves before the dear part
+ vec3 N=normalize(b1.xyz);
  vQ=vec3(b0.x-uSkin.z,b0.y,b0.z);float lod=log2(max(uSkin.y*${f(SIDE / TILE)}*uSkin.w,1.))+.6;
  vA=textureLod(uChurn,vQ*PER.x+uLay[0],lod)-.5;float h=vA.r+.60*(textureLod(uChurn,(vQ*PER.y+uLay[1]).zxy,lod+1.).r-.5);
  float e=m*1.25+(.75+.55*ss(0.,.2,m)*(1.-ss(.4,.8,m)))*h-.40,crest=exp(-pow(b2.z/.22,2.))*ss(.3,.9,b2.y);
  vec4 H=heap(vQ,post);vH=H.yzw;float up=(uSkin.x*mix(1.,1.35,crest)*max(.06,.42+2.1*h)+H.x)*ss(-.05,.85,e)*(1.-uKeep.w*(1.-ss(1.3,3.,distance(b0.xyz,uKeep.xyz+uLane*clamp(dot(b0.xyz-uKeep.xyz,uLane)/max(dot(uLane,uLane),1e-4),0.,1.)))))-.30*clamp(.04-e,0.,.6)-.2*(1.-ss(0.,.14,m));
  vec3 D=normalize(mix(N,vec3(.50,.86,0.),.75*b2.x)+vec3(.20,.25,0.)*crest);
  vPos=b0.xyz+D*up;vN=normalize(mix(N,vec3(.45,.89,0.),.5*b2.x));vX=vec4(b2.x,b2.y,uHeap>0.?H.x/uHeap-.30:0.,e);vS=dome(vN);
- gl_Position=e<-.45||post<=0.?vec4(2.,2.,2.,1.):uVP*vec4(vPos,1);
+ gl_Position=e<-.45?vec4(2.,2.,2.,1.):uVP*vec4(vPos,1);
  // in the lane it lies as low as the old water: there it counts as a little nearer, or that shows through in smooth patches
  float lane=dot(uLane,uLane);if(lane>0.&&gl_Position.w>1.){vec3 a=b0.xyz-uKeep.xyz;float pull=.4*ss(1.,2.,length(a))*(1.-ss(3.,4.,distance(a,uLane*clamp(dot(a,uLane)/lane,0.,1.))))*ss(-.05,.3,e);vec4 q=uVP*vec4(vPos+pull*normalize(uKeep.xyz+uLane-vPos),1);gl_Position.z=q.z/q.w*gl_Position.w;}}
 `, 'vPos.xz');
@@ -85,7 +86,7 @@ void main(){
  float gl=pow(max(dot(n,normalize(uSun+V)),0.),70.);c+=uSunCol*gl*mix(.7,.2,air)*sun*f;
  c=haze(c,V,dist,vPos.y);o=vec4(tone(c),1.);}`);
 // Where there is no white yet, all of it would be thrown away, after all its reads and without hiding any water: at Pipeline that made the whole picture dearer than without the skin.
-export const EDGE_VS = WHITE_VS.replace('e<-.45||post<=0.?', 'e<-.45||post<=0.||m<.01?');
+export const EDGE_VS = WHITE_VS.replace('if(post<=0.)', 'if(post<=0.||m<.01)');
 // Where it thins out it ends as its own grain has it, in shreds, not where a triangle ends: that was the edge of torn paper. What is thrown away costs an Apple chip the sorting out of hidden things, so only the strips where it can thin out are drawn with this one. Just before it ends it is thin and wet, so the water shows through it and the end is no hard step. Only on a high wave: on the face of a small crumbling one it opened blue holes in the middle of the white. Its last centimetres cover a pixel only in part, by the samples of the antialiasing: nothing is blended.
 export const EDGE_FS = WHITE_FS.replace('/*edge*/', 'float t=vX.w-.22-1.1*d.r-.9*b.r-.3*e.r;if(t<0.)discard;r-=.7*big*(1.-ss(0.,.3,t));').replace('o=vec4(tone(c),1.);', 'o=vec4(tone(c),min(t/min(.05+.012*dist,.35),1.));');
 // Water torn off the lumps: one small triangle each, of which the samples of the antialiasing keep a round drop with a soft rim (without them the triangle stays, and is smaller), in throws of twenty that leave the same place together and spread. They fly as thrown water flies, and where they are follows from the clock alone.
@@ -98,13 +99,14 @@ vec4 at(highp sampler2D s,ivec2 q,vec2 w){return mix(mix(texelFetch(s,q,0),texel
 void main(){uint i=uint(gl_VertexID/3),g=i/${THROW}u;int c=gl_VertexID%3;vec4 a=rnd(uvec3(g,7u,1u));float life=mix(.35,.95,a.x)*uFly.x,q=uClock/life+a.y,n=floor(q),age=(q-n)*life;
  vec4 b=rnd(uvec3(g,uint(int(n)+4096),2u)),d=rnd(uvec3(i,uint(int(n)+4096),3u)),d2=rnd(uvec3(i,uint(int(n)+4096),5u));
  vec2 w=vec2(b.x<.60?mix(4.,uFly.z,b.y):mix(uFly.z,${K - 2}.,b.y*b.y),(float(g/uPer)+b.z)*${PART}.+d.x-.5);w=clamp(w+vec2(.5*(d2.x-.5),0.),vec2(0),vec2(${K - 2},${ROWS - 2}));ivec2 t=ivec2(w);w=fract(w);t.y+=int(uLine);
- vec4 b0=at(uB0,t,w),b1=at(uB1,t,w),b2=at(uB2,t,w);vec3 Q=vec3(b0.x-uSkin.z,b0.yz);float h=textureLod(uChurn,Q*PER.x+uLay[0],1.).r-.5+.60*(textureLod(uChurn,(Q*PER.y+uLay[1]).zxy,2.).r-.5);
+ vec4 b0=at(uB0,t,w);if(b0.w<.35){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 b1=at(uB1,t,w);if(b1.w<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}vec3 Q=vec3(b0.x-uSkin.z,b0.yz);float h=textureLod(uChurn,Q*PER.x+uLay[0],1.).r-.5+.60*(textureLod(uChurn,(Q*PER.y+uLay[1]).zxy,2.).r-.5);
+ if(h<-.12+.10*b.w){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 b2=at(uB2,t,w); // most drops end before here
  vec3 D=normalize(mix(normalize(b1.xyz),vec3(.45,.89,0.),.45+.5*b2.x)+.75*(b.wyx-.5)+.42*(d.yzw-.5)),v=(D*(.2+(1.1+3.*b.w*b.w)*(.25+.95*d2.y))+vec3(.4,.8,0.))*uFly.y;
  vec3 P=b0.xyz+D*(uSkin.x*max(.06,.42+2.1*h)+heap(Q,b1.w).x)+v*age-vec3(0,4.905*age*age,0);vec3 V=v-vec3(0,9.81*age,0),E=uEye-P;float dist=length(E);
  float z2=d2.z*d2.z,size=mix(.003,.020,z2*z2)*(1.-.4*age/life),least=dist*uFly.w,seen=min(size/least,1.);bool gone=seen<.3*fract(d.z*57.);size=max(size,least*mix(.75,1.15,d.x)); // what is smaller than a pixel is drawn as one, but only as strong as it would show: many of those together are mist. Nothing larger: a piece of a hand's width drawn as one triangle was confetti
  vec3 Y=normalize(cross(E,V)+1e-5),X=normalize(V)*min(size*2.2,size+length(V)*.004);
  vR=uRound*(c==0?vec2(-1.,-1.733):c==1?vec2(-1.,1.733):vec2(2.,0.));vPos=P+X*vR.x+Y*size*vR.y;vL=vec2(.72+.28*d2.w,seen);vS=dome(D);
- gl_Position=gone||dist<1.2||b0.w<.35||b1.w<=0.||h<-.12+.10*b.w?vec4(2.,2.,2.,1.):uVP*vec4(vPos,1);}
+ gl_Position=gone||dist<1.2?vec4(2.,2.,2.,1.):uVP*vec4(vPos,1);}
 `, 'vPos.xz');
 export const DROP_FS = shadedFS(`#version 300 es
 precision highp float;in vec3 vPos;in vec2 vL,vR;in vec3 vS;out vec4 o;uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uScat;uniform float uExp;

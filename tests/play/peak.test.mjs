@@ -15,5 +15,5 @@ test('behind the ski a wave nobody gets down is left for the next one, and only 
 test('the help of the trial goes once he has let go', () => {
   const f = field('nazare'), G = new Game({ field: f, air: airOf(f) }); G.set({ kind: 'surf', start: 'tow', aid: 'ride' }); const P = run(G.scout.plan(30, 'surf', 'tow', -1, {})); assert.ok(P.bold);
   const seen = [], g = G.trial(P); let r; do { r = g.next(); if (G.probe && G.calm) seen.push([G.probe.t - P.release, Math.max(...Object.values(G.calm.assist))]); } while (!r.done);
-  assert.ok(seen.filter(s => s[0] < 0).every(s => s[1] > 0.5), 'on the rope he has it'); const late = seen.filter(s => s[0] > 0.65 /* SAME in game.js: gone after 0.55 s */); assert.ok(late.length && late.every(s => s[1] === 0), 'then not');
+  assert.ok(seen.filter(s => s[0] < 0).every(s => s[1] > 0.5), 'on the rope he has it'); const after = seen.filter(s => s[0] > 0.65), late = seen.filter(s => s[0] > 1.1); assert.ok(after.length && after.every(s => s[1] < 0.1), 'as he feels that the rope is gone the help goes'); assert.ok(late.length && late.every(s => s[1] === 0), 'then it is gone');
 });

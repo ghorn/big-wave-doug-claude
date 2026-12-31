@@ -33,7 +33,7 @@ A bench gives the ride the value after the curve of the pad, 0.35 a + 0.65 a^3 f
 | `Game.put()` does not restore a fall | Set `G.state = 'ride'` after it |
 | Controls memory is lost | Pass `parts: [controls]` in the input |
 | `G.pose` shows the previous run after `put` | Read `G.b` |
-| Full Learn help until `release`, gone .55 s later, when he stands (`learnt()`) | Take no moments before |
+| Full Learn help as long as he lies or holds the rope; it goes as he straightens up, and within half a second after the rope (`learnt()`, `ride.gets`) | Take no moments before |
 | Saves point to live objects | Between processes keep the recipe (`src/play/scenes.js`) |
 
 Steer through `new Controls({ scheme: 'one', real: true, assist: 'ride' or 'expert' }).step(...)`. Path = direction of `ride.V`; nose = `headingNow()`; edge = the board's side axis (`ride.R[2], R[5], R[8]`) against the water's normal. Never a law's own `asked` or `got`.

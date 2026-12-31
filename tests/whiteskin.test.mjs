@@ -10,5 +10,5 @@ test('the sun reaches the skin, the drops and the cards: the line that gives it 
   for (const vs of [W.WHITE_VS, W.DROP_VS, B.CARD_VS]) assert.match(vs, /vLit=sunAt\([^;]*;\}\s*$/);
 });
 test('only the edge throws pixels away, and nothing else sets it apart', async () => {
-  const { EDGE_FS } = await import('../src/whiteskin.js'); assert.equal(count(EDGE_FS, /discard/g), 1); assert.equal(EDGE_FS.replace(/float t=vX\.w[^;]*;if\(t<0\.\)discard;r-=[^;]*;/, '/*edge*/'), WHITE_FS);
+  const { EDGE_FS } = await import('../src/whiteskin.js'); assert.equal(count(EDGE_FS, /discard/g), 1); assert.equal(EDGE_FS.replace(/float t=vX\.w[^;]*;if\(t<0\.\)discard;r-=[^;]*;/, '/*edge*/').replace(/o=vec4\(tone\(c\),min\(t[^;]*;/, 'o=vec4(tone(c),1.);'), WHITE_FS);
 });

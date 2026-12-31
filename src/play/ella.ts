@@ -40,7 +40,7 @@ const more = (put: Put, { fine, tiny }: Tools) => { const H = { tag: () => 'head
 M.tail = 11; M.band = 13; M.lock = 15; M.lash = 16;
 const legs = tights(BODY), top = rash(BODY, HEAD, { over: legs.field, low: 0.962, collar: 1.502, side: 0.034, thick: 0.0048 });
 const made = maker({ BODY, HEAD, hairline, eye: FACE.eye, deep: -0.0030, teeth: [-0.0430, -0.0533, 9], wide: 0.0200, front: FACE, nape: 780, face: FACE.face, seed: 9, brows: null, top, legs, more, hair: { field: hairField, box: [[-0.125, 0.130], [1.555, 1.775], 0.100], comb: p => norm(sub(h(TIE[0], TIE[1], 0), p)), lit: 0.80, tips: 30, tip: 0.008, step: 0.0105, most: [1210, 240] } });
-export const { build, solid, LEVELS } = made; export { BODY, HEAD, FACE };
+export const { build, solid, LEVELS } = made; export { BODY, HEAD, FACE, TIE, LONG, middle, thick, ponytail, hairField, hairline };
 // Her cape (cape.js), if it is asked for: the line over her shoulders it hangs on, from the middle of the back to the clasp in front, and rods for what the figure's own leave out: the seat, the thighs above and, last, her back between the shoulders.
 export const CAPE: import('./cape.js').Caped = { hues: HUES, body: BODY, line: [[-0.105, 1.440, 0], [-0.095, 1.445, 0.050], [-0.060, 1.462, 0.095], [-0.015, 1.462, 0.115], [0.030, 1.435, 0.110]], rods: [['pelvis', [-0.060, 0.895, 0.070], [-0.060, 0.895, -0.070], 0.094], ['thighR', [-0.004, 0.86, 0.102], [0.006, 0.60, 0.120], 0.094], ['thighL', [-0.004, 0.86, -0.102], [0.006, 0.60, -0.120], 0.094], ['chest', [-0.034, 1.385, -0.130], [-0.034, 1.385, 0.130], 0.062]] };
 const { HCG, SHG, AXG, WRG } = PLACES, U = HUES;

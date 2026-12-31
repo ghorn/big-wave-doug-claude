@@ -7,7 +7,7 @@ import { ACTS, shown } from './acts.js'; import { LAWS } from '../ride/laws.js';
 const PALE = '#f5eddb', RECENT = 6, HZ = 60;
 // The marks of a law: [colour, words, line]. ask and got are the same for all
 const FRAME = { fan: [['frame', 'Flat, and the most', 'line']], push: [['frame', 'No push, and his weight', 'arrow']], rays: [['frame', 'Compass, straight in', 'dash']], reach: [['frame', 'Height of his middle', 'line']], poles: [['frame', 'Square to the wave', 'line'], ['ref', 'Board flat', 'line']], circle: [] };
-const LINES = { aside: 'line', walks: 'arrow', folds: 'arrow', hips: 'arrow', ahead: 'arrow', steps: 'arrow', turns: 'arrow', hand: 'arrow', catch: 'arrow', gives: 'arrow', pumps: 'arrow', pressed: 'arrow', light: 'arrow', feels: 'dash', balance: 'ring', helped: 'dash' };
+const LINES = { aside: 'line', walks: 'arrow', folds: 'arrow', hips: 'arrow', ahead: 'line', loads: 'line', steps: 'arrow', turns: 'arrow', hand: 'arrow', catch: 'arrow', gives: 'arrow', pumps: 'arrow', pressed: 'arrow', light: 'arrow', feels: 'line', balance: 'ring', helped: 'dash' };
 const colour = id => id === 'late' ? INK.goes : id === 'feels' ? INK.ref : HELP.has(id) ? INK.more : INK.less, big = s => s[0].toUpperCase() + s.slice(1);
 export function partsOf(S, i, set) {
   const v = id => S.v(i, id), all = [], add = (id, name, ink, how = 'line', now = 1) => all.push({ id, name, ink, how, now }), has = id => v(id) === v(id), most = id => { let m = 0; for (let j = i; j > Math.max(S.from, i - RECENT * HZ); j--) m = Math.max(m, S.v(j, id) || 0); return m; };

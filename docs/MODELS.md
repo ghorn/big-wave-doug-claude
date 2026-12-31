@@ -118,7 +118,8 @@ Head, hands, feet and the shape of the body are modelled, from a human base mesh
 - Her hands: `tools/models/hand.mjs` lays the hand of the base into the hold our riders' hands have at rest, finger bone by finger bone, by the base's own table of which skin goes with which bone (spread along the skin at the knuckles, where it changed too suddenly). At the wrist it becomes the forearm under the sleeve. Our own bones move it: all four fingers together, the thumb by itself.
 - Her feet: `tools/models/foot.mjs` puts the foot of the base where our riders' foot stands, sole flat on the deck, 14 % wider than the base [estimated]. Its ankle is slimmer than ours was, so the hem of the suit is fitted to it (`hem()` in `ella.mjs`), and the shins inside the suit are gone.
 - The shape of her body: `tools/models/figure.mjs` lays the body of the base on our joints, limb by limb, and moves the trunk 2 to 5 cm back over the hips, where our riders carry it [estimated]. It is never drawn; `fit()` in `ella.mjs` moves every corner of the suit so that it keeps its distance from the skin, but from this skin. The old skin inside the suit is gone.
-- Open: a pale streak in the armpit, larger than today's; the ends of the ponytail poke through her when she lies or crouches; small gaps at the collar of the far figure.
+- Her ponytail lies on her shoulders (`RESTS` in `ella-new.ts`, the rule of `swing()` that Fabriel already used); it used to fall through them. Under the arm the suit mirrors no sky.
+- Open: small gaps at the collar of the far figure.
 - The middle and the far head, hands and feet come from the near ones: `fewer()` in `tools/models/mesh.mjs` takes away the edges that are missed least, so nose, lips and lids keep their shape with 540 triangles.
 - Her eyes: 15.8 mm from middle to edge [estimated; a real one has about 12, the base 14.6]; they sit 6 mm further back than the others'.
 

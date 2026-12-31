@@ -28,3 +28,19 @@ Behind `?craft=efoil|ski|kayak|sail`. Code in `src/craft/`; nothing of the surfi
 - Sail, lift and viscous drag by apparent wind angle 0, 7, 9, 12, 28, 60, 90, 120, 150, 180 degrees: CL 0, .862, 1.052, 1.164, 1.347, 1.239, 1.125, .838, .296, -.112; CD .043, .026, .023, .023, .033, .113, .383, .969, 1.316, 1.345 [T: ORC, used by Day]; induced drag on top.
 - Hiking 704 to 740 N m held by one sailor [M: Lancaster 2018]; his weight at most about 0.96 m from the middle line [Day]. Made good upwind 2.3, 3.6 and 3.8 knots in 5, 10 and 15 knots of wind [model: Day].
 - Areas of daggerboard and rudder, and how it lies upside down: not found.
+
+## How it is made
+
+- `craft.html?craft=efoil&place=steamer` (from `play.html?craft=…` one is sent there): a page of its own on the same engine, `src/craft/page.js`. The game fetches none of it. Address: `place` (a break, `open`, `flat`), `rider`, `stance`, `size`, `wind`, and the graphics settings of the game.
+- `run.js`: an outing without a screen. Fixed steps of 1/120 s; the two thumbs, the round button and the help go into a log, rounded, and the log alone gives the same outing again to the last bit (tests/craft/).
+- `mesh.js` draws what is new, `view.js` is the eye, `crafts.js` the list. A craft is a class with `begin, step, pose, info, over, deed, at` and its words for the pads.
+
+## The e-foil: our model
+
+The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Added is one force at the place of the screw, 0.10 m over the fuselage and 0.11 m behind the mast, along the board.
+- Screw of 0.15 m, thrust and torque falling in straight lines with the advance; motor with a limit of torque, 10.5 N m, of power, 4 kW, and of revolutions; battery of 2 kWh. The revolutions are a state of their own, so in the air it runs up and pulls nothing, and grips again when it is wet. Foam pulls less by its share of air.
+- Set by the measured one: 405 N standing (398), 1.31 kW at 22.9 km/h (1.33 at 23.2), 1.94 kW at 27.2, top 38 km/h (37.8 to 40.5). At 31 km/h it needs about a third more than was measured: the wing here is large and made for slow flight.
+- What the rider does about it is his: he feels the change of the thrust after a quarter of a second and puts his weight forward against it, up to 0.28 m; with help he presses the trigger no faster than he can lean. Nothing holds him up besides. Lying he does not paddle.
+- Take-off as the makers teach it: lying to about 20 km/h, then up. The button offers it from 5.5 m/s on, chosen by trials: at 3 m/s he fell in 10 of 20 starts.
+- Trials of 25 s at power 0.6, 0.75 and 1, straight and in turns: no fall in 18 on the lagoon and none in 18 on the open ocean, 4 of 18 at Pipeline and at Steamer Lane, each with its cause. Kept among the breaking waves for 45 s he falls in 11 of 12 at Pipeline and Mavericks, 12 of 12 at the Wedge, 5 of 12 at Steamer Lane.
+- Left out: the wash of the screw on the rear wing, the turning moment of the motor on roll (about 2 N m at cruise), a folding screw.

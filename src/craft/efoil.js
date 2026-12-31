@@ -27,7 +27,7 @@ export class EFoil extends Ride {
   tidy(i) { const o = super.tidy(i); this.wish = Number.isFinite(i?.sheet) ? clamp(i.sheet, 0, 1) : 0; return o; }
   // In his reckoning (rider.js) thrust and drag cancel, as he learned it. What the thrust is over or under the drag he adds, in g; `short` is the place for it there: what he feels besides.
   sub(I) {
-    if (this.lessons) return super.sub(I); if (this.volume >= this.weight) this.bad.slow = 0; /* a board that floats him carries him standing still too */
+    if (this.lessons) return super.sub(I); this.rests = 1; /* he has a motor: lying, his hands hold the rail and the remote and do not paddle */ if (this.volume >= this.weight) this.bad.slow = 0; /* a board that floats him carries him standing still too */
     { const low = this.mode === 'stand' ? 1 : this.mode === 'swim' || this.mode === 'mount' ? 0 : 1 - I.assist.G * (1 - HAND.low[0] - (HAND.low[1] - HAND.low[0]) * smooth(2, 4, this.U || 0)), to = Math.min(this.wish || 0, low); const over = this.push1 > HAND.steps * I.assist.G + 9 * (1 - I.assist.G); this.trigger = over ? Math.max(0, Math.min(to, this.trigger - HAND.squeeze * this.h)) : Math.max(Math.min(to, this.trigger), Math.min(to, this.trigger + HAND.squeeze * this.h)); }
     this.push1 = (this.gives - this.takes) * this.lever / (this.mr * G); const fwd = clamp(this.push1, -0.3, 0.3), fore = I.fore; if (this.n % this.every === 0) this.stand0(this.mode === 'stand' ? fwd : 0); if (this.mode !== 'stand') I.fore = clamp(fore + fwd / 0.2, -1.7, 1.7);
     const M = (this.mr + this.mb) * G, more = clamp((this.gives - this.takes) / M, -0.4, 0.4), was = this.short2 + more; this.short = was; super.sub(I); I.fore = fore; this.short2 = (this.short2 + (this.short - was) + more * this.h) * (this.mode === 'stand' ? 1 : 0); this.short2 = clamp(this.short2, -0.2, 0.2);
@@ -41,8 +41,9 @@ export { known };
 // ---- as a craft (run.js): the left thumb is the trigger, the right one the same as on the surf foil, with the same Controls between thumb and body
 export class EFoilCraft {
   static PADS = [{ name: 'Power', left: '', right: '', up: 'More', down: '' }, { name: 'Balance', left: 'Left', right: 'Right', up: 'Nose down', down: 'Nose up' }];
-  constructor({ ocean, air, gear = 'easy' }) { this.ride = new EFoil({ kind: 'surffoil', gear, ocean, air }); this.hands = new Controls({ scheme: 'one', assist: 'ride', real: true }); this.told = { kind: 'surffoil', heading: 0, speed: 0, stance: 1, tack: 1, wave: null }; this.info = this.ride.info; }
-  begin(s) { this.hands.reset(); this.ride.reset({ ...s, start: 'prone', speed: 0 }); this.over = ''; }
+  constructor({ ocean, air, gear = 'easy', stance = 1 }) { this.make = () => { this.ride = new EFoil({ kind: 'surffoil', gear, ocean, air, stance }); this.hands = new Controls({ scheme: 'one', assist: 'ride', real: true }); this.help = undefined; this.info = this.ride.info; }; this.make(); this.told = { kind: 'surffoil', heading: 0, speed: 0, stance, tack: 1, wave: null }; }
+  // A new ride each time: one that is used again keeps traces of the last outing, some micrometres, and a replay has to be the same to the last bit
+  begin(s) { this.make(); this.ride.reset({ ...s, start: 'prone', speed: 0 }); this.over = ''; }
   get deed() { return this.ride.deed; } get at() { return this.ride.X; }
   step(t, dt, [left, right], deed, help) {
     const R = this.ride, c = this.told; c.heading = R.headingNow(); c.speed = R.info.speed || 0; c.water = R.info.waterSpeed; c.mode = R.mode; c.carries = R.info.carries; if (help !== this.help) { this.help = help; this.hands.use({ assist: help >= 0.5 ? 'ride' : 'expert' }, true); }

@@ -14,7 +14,7 @@ const copy = v => Array.isArray(v) || v instanceof Float32Array ? Array.from(v, 
 export const OUT = [25, 5]; // how far outside of where the wave first throws he waits: m, and sizes of the wave
 export const AFTER = 6; // s that he is looked at once it is over
 export class Run {
-  constructor({ craft: Craft, field, air, gear }) { this.field = field; this.craft = new Craft({ ocean: oceanFor(field), air, field, gear }); this.log = new Float32Array(N * 120 * 60); this.a = {}; this.b = {}; this.pose = {}; this.count = 0; this.over = ''; this.replay = null; this.row = new Float32Array(N); this.ends = [{ on: false, x: 0, y: 0 }, { on: false, x: 0, y: 0 }]; }
+  constructor({ craft: Craft, field, air, gear, stance }) { this.field = field; this.craft = new Craft({ ocean: oceanFor(field), air, field, gear, stance }); this.log = new Float32Array(N * 120 * 60); this.a = {}; this.b = {}; this.pose = {}; this.count = 0; this.over = ''; this.replay = null; this.row = new Float32Array(N); this.ends = [{ on: false, x: 0, y: 0 }, { on: false, x: 0, y: 0 }]; }
   // Where he begins. On open water in the middle; at a break outside of it, in front of the peak, on the side the wave leaves open: from there he goes in among the waves or stays out.
   spot(t = 0) { const F = this.field; if (F.open || !F.wave) return { x: 0, z: 0, heading: 0, t }; const w = F.wave(Math.floor(t / F.s.period) + 1), size = F.def.scale * F.s.size, z = w.zp + (w.dir || F.def.dir || 1) * 0.3 * w.reach; return { x: F.crestX(w, w.zp, w.T) - OUT[0] - OUT[1] * size, z, heading: 0, t }; }
   ashore() { const p = this.craft.at; return !this.field.open && p[1] - this.field.bottom(p[0], p[2]) < 0.45; }

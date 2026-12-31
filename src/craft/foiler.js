@@ -23,8 +23,12 @@ export function tfoil(F, a, flap, h, V, o) {
 export class FoilerCraft extends SailCraft {
   static PADS = [{ name: 'Sail and weight', left: 'Lean left', right: 'Lean right', up: 'Sail out', down: 'Sail in' }, { name: 'Steering', left: 'Left', right: 'Right', up: 'Weight forward', down: 'Weight back' }];
   constructor(o) { super(o, BOAT); }
-  begin(s) { this.flap = WAND.low; this.stick = WAND.flat; this.flies = this.deep = 0; this.hint = [0, 1, 0]; this.on = false; this.lo = { l: 0, d: 0 }; super.begin(s); }
-  step(t, dt, thumbs, deed, help = 1) { this.wand(t, dt); this.tilts = smooth(1.5, 4, this.hull.Vo[0]); this.light = this.flies; super.step(t, dt, thumbs, deed, help); this.info.flap = this.flap * 57.3; this.info.height = this.flies ? Math.max(0, -MAIN.y - this.deep - 0.135) : 0; }
+  begin(s) { this.flap = WAND.low; this.stick = WAND.flat; this.flies = this.deep = 0; this.hint = [0, 1, 0]; this.on = false; this.lo = { l: 0, d: 0 }; this.ran = this.blame = 0; this.lee = 1; this.dumped = false; super.begin(s); }
+  // He let the sail out, its push went while he hung out, and she tipped to windward; from there she goes on over, or, with him gone across to hold her, back and over the other way. What the words after such a fall go by. ran: m of sheet let out lately, forgotten in 1.5 s; lee: the side the sail was on while she stood; blame: 1 as she tips, forgotten in 4 s
+  tells(dt) { const H = this.hull; if (this.does !== 'sail') return; this.ran = Math.max(0, this.ran - Math.min(0, this.runs) * dt) * Math.exp(-dt / 1.5); this.blame *= Math.exp(-dt / 4); if (H.R[4] > 0.85 && Math.abs(this.boom) > 0.05) this.lee = Math.sign(this.boom); if (this.ran > 0.2 && H.R[5] * this.lee > 0.26) this.blame = 1; }
+  falls(why) { this.dumped = why === 'heel' && this.blame > 0.3; this.ran = this.blame = 0; super.falls(why); }
+  get advice() { return this.dumped && this.does === 'swim' && this.wait < 6 ? 'dumped' : super.advice; }
+  step(t, dt, thumbs, deed, help = 1) { this.wand(t, dt); this.tilts = smooth(1.5, 4, this.hull.Vo[0]); this.light = this.flies; this.tells(dt); super.step(t, dt, thumbs, deed, help); this.info.flap = this.flap * 57.3; this.info.height = this.flies ? Math.max(0, -MAIN.y - this.deep - 0.135) : 0; }
   // Where the stick meets the water it trails: the higher the bow, the more it hangs down
   wand(t, dt) {
     const H = this.hull, W = WAND, p = H.world([W.x, W.y, 0], H.t1), q = this.ocean.surface(p[0], p[1], p[2], t, this.on ? this.hint : null, this.o); this.on = true; this.hint[0] = q.nx; this.hint[1] = q.ny; this.hint[2] = q.nz; const along = Math.max(0.2, H.R[4]), a = Math.acos(clamp(q.d / along / W.long, 0, 1)) - Math.asin(clamp(H.R[3], -1, 1));

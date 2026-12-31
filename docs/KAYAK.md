@@ -131,7 +131,19 @@ So rides are about as long as they were (6.4 s over all six, 6.6 before), and he
 
 Both together, six times 24 waves: capsizes 376 (376 with the arm alone), longest ride 5.4 s (5.6), on the wave 1171 s (1207). So neither helps on a wave.
 
+**The lost turn was none.** Spell by spell, edge held for a second or more, he turns 10 to 15 degrees a second on the waves at Rincon and Steamer Lane, on level water 10; and he holds at least half the edge asked for 76 % of the time, on level water 67. The table by parts above mixed in the moments in which he is only thrown about. What is short is the time: over 6 m/s through the water, in green water and with the thumb over, he is for some 2 s a wave. Then he has run out in front of it, where it is 3 to 14 degrees steep, and slows down.
+
+**Taking off at an angle.** 24 waves each, edge alone, steered while he paddles; longest ride in the mean / s on the wave / capsizes:
+
+| pointed toward the open side | Rincon | Steamer Lane | Sunset |
+|---|---|---|---|
+| straight in | 4.0 s / 165 / 33 | 8.5 s / 241 / 69 | 3.7 s / 163 / 46 |
+| 17 degrees | 5.5 s / 192 / 36 | 9.0 s / 258 / 62 | 4.2 s / 184 / 38 |
+| 34 degrees | 2.9 s / 139 / 33 | 6.2 s / 196 / 41 | 3.4 s / 154 / 21 |
+
+A hand that hardly steers while he paddles, straight in: 4.8 s / 204 / 82, 7.9 / 216 / 63, 3.9 / 176 / 45.
+
 ## Next
 
-1. Why he turns less on a wave than on level water with the same edge: the fins are not it. Then the first capsize in white water.
+1. Longer on the face: the start at an angle, for the player to see and to find. Then the first capsize in white water.
 2. The jet ski's lean: it still counts from the plumb line.

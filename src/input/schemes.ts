@@ -6,7 +6,7 @@ import { clamp, mix, wrap, type Kind, type Help, type Intent } from './intent.js
 import type { End } from './touch.js';
 export interface Wave { dir: number; speed: number; open: number }
 // What a scheme and the help may know of the ride: see the top of index.ts
-export interface About { kind: Kind; heading: number; speed: number; stance: number; tack?: number; mode?: string; wave?: Wave | null; down?: number; water?: number; carries?: number; flagged?: boolean; behind?: boolean; steers?: boolean; learn?: number; asks?: import('../ride/laws.js').Way }
+export interface About { kind: Kind; heading: number; speed: number; stance: number; tack?: number; mode?: string; wave?: Wave | null; down?: number; water?: number; carries?: number; flagged?: boolean; behind?: boolean; steers?: boolean; learn?: number; asks?: import('../ride/laws.js').Way; waits?: boolean }
 // All that any scheme remembers. Each uses a few of them.
 export interface Memory { hold?: number; x?: number; y?: number; s?: number; v?: number; arm?: number; two?: number; solo?: number; base?: number; hip?: number; held?: boolean; kept?: number; slid?: number; at?: number[] | null }
 type Moved = 'x' | 'y' | 's' | 'v';

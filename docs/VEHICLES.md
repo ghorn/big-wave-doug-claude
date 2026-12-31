@@ -191,20 +191,39 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 - 182 kg, main 17 m2, jib 4.15, gennaker 20, two boards of 0.19 m2 and two rudders of 0.115 [A]. Two aboard, 150 kg as one weight, at most 2.15 m out, both on the wire; at speed they go up to 0.95 m back [A].
 - Nothing tells her to lift a hull. It leaves the water when the sails heel her more than hull and crew hold down, from about 12 knots of wind upwind, at 8 to 12 degrees.
 - Sailed hard on a broad reach in 18 to 22 knots of wind she buries her bows and goes over them.
-- On her side they right her with their weight. Upside down they cannot, and the outing ends. The sealed mast (40 l [A]) mostly keeps her from getting there.
+- On her side they right her with their weight. Upside down they cannot, and the outing ends. The mast is sealed, 40 l [A].
 
 | speed in knots, wind | 45 degrees off | 60 | 90 | 110 | 130 | 150 |
 |---|---|---|---|---|---|---|
-| 6 | 4.7 | 5.8 | 5.9 | 5.7 | 5.2 | 3.4 |
-| 8 | 6.7 | 8.1 | 8.4 | 7.5 | 6.6 | 4.9 |
-| 10 | 9.0 | 10.6 | 11.3 | 10.6 | 8.7 | 6.4 |
-| 12 | 11.3 | 12.7 | 13.4 | 12.7 | 11.7 | 7.8 |
-| 15 | 11.9 | 14.0 | 15.1 | 14.9 | 14.2 | 10.2 |
-| 20 | 12.1 | 15.3 | 14.5 | over the bows | 15.2 | 13.5 |
+| 6 | 5.0 | 6.1 | 6.2 | 5.9 | 5.6 | 3.5 |
+| 8 | 7.1 | 8.6 | 8.9 | 8.1 | 7.2 | 5.2 |
+| 10 | 9.9 | 11.6 | 12.2 | 11.5 | 10.3 | 6.6 |
+| 12 | 11.8 | 13.3 | 14.3 | 14.0 | 12.7 | 8.1 |
+| 15 | 12.4 | 14.5 | 15.9 | 16.0 | 15.3 | 10.6 |
+| 20 | 12.5 | 16.1 | 15.2 | over the bows | 15.9 | 14.2 |
 
-- Flat water, the pilot of the tests. Downwind too slow: 14 to 15 knots where over 20 are told. The reason is not known.
-- In waves, 14 knots of wind, a minute on each of three courses: open sea and Steamer Lane no fall, Pipeline two capsizes, after one of them the boat was carried off.
+- Flat water, the pilot of the tests. Upwind US Sailing tells 11 to 13 knots while racing, ours makes 12.4 in 15 knots of wind. Downwind it tells 18 to 20 (ussailing.org/one-design-profile/formula-18, no wind given); ours makes 15 to 16 in 15 to 20 knots of wind, so probably too slow. No measured speeds by wind and course were found; the class has a table (f18-international.org), its site did not let us read it.
+- Looked for the reason: the gennaker's largest lift, 1.05, is near ORC's 1.075 (VPP documentation 2023, table 5.7). Hull skin friction was too high, taken from the dinghy; now 0.0029, from the ITTC line at 14 knots, 0.00245, and a sixth more for form and roughness [A]; that gave about a knot. Flying a hull downwind does not help ours: one hull with all the weight drags only 1 to 7 % less than two up to 16 knots (reckoned with the old friction). What is left is not known.
+- In waves, 14 knots of wind, a minute on each of three courses: open sea and Steamer Lane no fall, Pipeline two, after one of them the boat was carried off.
 - Left out: the wind under the trampoline, one hull's waves on the other, sails bending each other's wind.
+
+## Sailed by a clumsy thumb
+
+A stand-in for a person sailed each boat for five and a half minutes: 0.3 s late, two to three decisions a second, with errors, new course every 40 s with tacks and gybes. It found what the good pilot of the tables never met; each was mended in the behaviour of the sailor, not in the forces:
+- Head to wind the catamaran lay still for 153 of 330 s. Now whoever has the jib holds it out to the other side while she is slow, near the wind and the tiller is over, all three smooth [numbers A], and going backwards the helm is put over the other way, for the pad says where she is to turn. With the sail let out every boat gets free, to the side asked, in 6 to 18 knots of wind (the foiling dinghy from 12); hauled tight the foiling dinghy and the catamaran stay, as real ones do, and the page says what to do.
+- The foiling dinghy came upright by herself and sailed away empty at almost 2 m/s. Now he keeps the sheet in his hand: a rope of 5 m that pulls at both, he hauls himself in to 2.7 m, above 300 N it is gone [A].
+- Climbing in over the stern he goes on his knees to the side that is up.
+- At the breaks the usual wind is 4 to 9 knots, good for surf and too little to sail. For the sailing boats the page takes 13 unless the address asks for another.
+- Left: in 13 knots at Pipeline that thumb goes over 3 to 10 or more times in the time, in the open sea up to 4 times. The catamaran sometimes ends upside down or carried off.
+
+The same hand on the other three, 200 s each:
+- Kayak: after a roll his trunk swung on over the top and he went over the other side, again and again. Now he braces: when he feels himself fall (his lean 0.45 s ahead, from 0.3 rad on, smooth) he puts the blade flat on the water on that side, 0.95 m out, and holds himself up on what the water gives it, at most 280 N [A]. Rolls in 200 s: Steamer 20 before, 2 after; Pipeline 41 and 11; open sea 4 and none. Rolling up more gently, and snapping the hull upright with the hips while bracing, were tried and made it worse.
+- E-foil: errors in steering, pitch and course throw nobody off. Power does: a thumb that jumps between 40 and 90 % twice a second flips the push between 0 and some 365 N a metre under his feet, and he falls every 15 s or so; with jumps two fifths as large once in two minutes; with a steady thumb not at all. Left as it is. The motor now also runs down softly when the trigger is let go, in 0.6 s from full; builders of real ones set 0.4 to 1 s [T: forums of vesc-project.com and esk8.news]. It did not change the number of falls.
+- Jet ski: one fall in the open sea, none at Steamer, two at Pipeline.
+
+## The forces are seen
+
+"Controls at work" on the page of the other craft, offered while the outing rests, draws thin green arrows on the sailing boats: sail or sails together, board or boards, on the foiling dinghy the foil and the tail foil. They are the forces the boat is moved by, gathered where they are pushed (`feel()` in sail.js) and a mean of a tenth of a second; an arrow of 4 m (2 m on the e-foil) is the weight of boat and crew. Not drawn: hull, rudder, wind on hull and crew. The other three have theirs: the jet of the ski, the blade of the kayak, screw and foil of the e-foil.
 
 ## What he does by himself is seen
 

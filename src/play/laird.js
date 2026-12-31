@@ -2,7 +2,6 @@
 import { sub, add, scale, dot, cross, norm, mixv } from '../math.js';
 import { MOODS, Shape, skin, thin, clip, lines, gradient, pack, clamp, ss, qaxis } from './body.js';
 import { RIG, J, HC, h, EYE, EYE_R, PAINT, MAT, limbs, smin, shortsField, inShorts, faceOf, merge, hem, tube, box, tips, seeded, curl, watch, HCG, EYEG } from './doug.js';
-import { createPan } from './theirs.js';
 const M = { ...MAT, band: 10, rubber: 11 };
 // He stands like a man on his own quarterdeck: chest out, head high, arms wide, slow. Calm is proud and amused.
 export const way = { deep: 0.85, quick: 0.6, tall: 0.45, back: 0.13, out: 0.075, high: 0.03, fwd: 0.03, knees: 0.38, low: 0.025, lie: 0.095, pace: 0.6, chin: 0.09, easy: { front: [0.13, -0.10, 0.47], rear: [-0.04, -0.11, 0.48], bow: -0.07 } }; // his arms hang, a little away from the belly: he has stood here before
@@ -92,4 +91,3 @@ void look(int m,vec3 p,vec3 n,float px,bool front,inout Surf s){vec3 q=p-${HCG},
  else lookDoug(m,p,n,px,front,s);
 }`;
 export const LEVELS = async (wait = () => new Promise(r => setTimeout(r))) => { const o = []; for (const a of [[true], [false], [false, true]]) { o.push(pack(RIG, await build(a[0], wait, a[1]), face, solid)); await wait(); } return o; };
-export const keep = gl => createPan(gl);

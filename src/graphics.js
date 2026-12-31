@@ -26,7 +26,7 @@ export function createGraphics({ canvas, usual = 'high', low = false, game = fal
   let s = asked && named ? preset(base, size()) : kept.own ? clean(kept.own, preset(base, size())) : preset(base, size()); if (low && !asked) { base = 'low'; s = preset('low', size()); } if (q.has('dpr')) s = clean({ res: q.get('dpr') }, s); if (q.get('aa') === '0') s.aa = false; s = clean(parse(q.get('gfx')), s); aaNow = s.aa; let ref = preset(base, size()); // the preset as it was made for this window; turning the phone later changes no setting
   const G = {
     get s() { return s; }, get dpr() { return s.res; }, get name() { return same(s, ref) ? base : 'custom'; }, get cuts() { return NAMES.filter(k => !s[k]); }, get base() { return base; }, get address() { return link(s, ref, base); }, get aa() { return aaNow; },
-    get look() { return look(); }, // what the programs depend on
+    get look() { return look(); }, get origin() { const k = store(KEY); return asked ? `${G.name}, set by the address` : low && base === 'low' ? `low this once${G.why ? `, because it said: ${G.why}` : ''}` : k ? `${G.name}, kept on this device` : `${G.name}, the usual one for this device`; }, // where his settings come from, in words // what the programs depend on
     get pixels() { return [canvas.width, canvas.height]; }, all: ALL, game,
     // What the engine is made with, and later told whenever something changes. Only what did change is made anew.
     start() { return { quality: { name: s.mesh, ...QUALITY[s.mesh], lean: QUALITY[s.light].lean, aniso: QUALITY[s.light].aniso }, antialias: s.aa, cuts: G.cuts }; },
@@ -49,7 +49,7 @@ export function createGraphics({ canvas, usual = 'high', low = false, game = fal
     readout(on) { if (on && !box) { box = document.createElement('div'); box.className = 'gfx-read'; box.setAttribute('aria-hidden', 'true'); document.body.append(box); G.gaps = []; G.sum = 0; } else if (!on && box) { box.remove(); box = null; } store(FULL, !!on); show(); }, get reading() { return !!box; },
     // It started on the preset low this once: says so by name, why, what comes back next time, and offers that at once. Only ever one of the presets, and never in the middle of a visit.
     lowered(why) {
-      if (!low || asked) return; const own = !!kept.own, was = LEVELS.includes(kept.base) ? kept.base : usual, name = own ? 'Custom (your own settings)' : say(was), n = el('div', { className: 'gfx-note' }), bye = () => n.remove(); n.setAttribute('role', 'status');
+      G.why = why; if (!low || asked) return; const own = !!kept.own, was = LEVELS.includes(kept.base) ? kept.base : usual, name = own ? 'Custom (your own settings)' : say(was), n = el('div', { className: 'gfx-note' }), bye = () => n.remove(); n.setAttribute('role', 'status');
       const back = () => { bye(); if (!own) return G.choose(was); base = was; ref = preset(was, size()); s = clean(kept.own, ref); G.keep(); };
       if (!own && was === 'low') return; n.append(el('div', {}, el('b', { textContent: 'Graphics are on Low this time' }), el('p', { textContent: `${why} So it started on the Low preset. Next time it is ${name} again.` })), el('button', { type: 'button', className: 'other', textContent: own ? 'Back to Custom' : `Back to ${say(was)}`, onclick: back }), el('button', { type: 'button', textContent: 'OK', onclick: bye })); document.body.append(n);
     },

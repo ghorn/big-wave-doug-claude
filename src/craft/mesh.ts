@@ -36,7 +36,7 @@ void main(){vec2 M=vM;vec3 C=vC;${art ? 'if(vM.x<0.){int on=int(vM.y+.02);M=vec2
  float nl=max(dot(N,S),0.),nh=max(dot(N,normalize(S+V)),0.),a=max(r*r*r*r,2e-4),d=nh*nh*(a-1.)+1.,F=f0+(1.-f0)*pow(1.-max(dot(N,V),0.),5.)*(1.-r),through=uClear*max(dot(-N,S),0.);
  c=c*(SC*(nl+.75*through)+mix(GR,SK,.5+.5*N.y))+(min(SC*nl*a/(3.14*d*d)*f0*.3,vec3(6.))+mix(GR,SK*1.1,smoothstep(-.12,.12,L.y))*F*(1.-.9*r))*mix(.35,1.,coat);
  c=far(shore(c,vP,vR,SK*1.1+SC*(.26+.62*nl)),vP,uEye);c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);o=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1);}`;
-export const meshCode = (art?: string | null) => [VS, FS(art ? artCode(art) : '')];
+export const meshCode = (art?: string | null): [vs: string, fs: string] => [VS, FS(art ? artCode(art) : '')];
 const programs = new WeakMap<WebGL2RenderingContext, { made: Record<string, ReturnType<typeof compile>>; words: Record<string, WebGLTexture> }>(), REST = { p: [0, 0, 0], q: [0, 0, 0, 1] };
 // moves: its points are told anew by set(v), a Float32Array of the same length; clear: how much light comes through from behind, as in a sail; art: the rider whose painting is on it, from artOf()
 export function createMesh(gl: WebGL2RenderingContext, solid: Solid, { moves = false, clear = 0, art = null }: { moves?: boolean; clear?: number; art?: string | null } = {}) {

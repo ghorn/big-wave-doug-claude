@@ -6,6 +6,11 @@
 //   pose(out)                                       { p, q (board or hull), com (his middle), mode, ... } in the world, numbers only
 //   info { speed, ... }, over ('' or what ended it), deed (what the round button offers now), at (his place), PADS (words)
 import { oceanFor } from '../ride/ocean.js'; import { DEEDS } from '../input/deed.js';
+// Where the driver may choose which thumb does what: x: the two thumbs change what they do sideways, y: up and down. Each by itself, so there are four ways. The words on the pads and what the craft gets go the same way
+export const padsAs = ([a, b], x, y, c) => { const [A, B] = x ? [b, a] : [a, b], [C, D] = y ? [b, a] : [a, b], one = (h, v) => ({ name: h === v ? h.name : c?.names[h === a ? 0 : 1] || h.name, left: h.left, right: h.right, up: v.up, down: v.down }); return [one(A, C), one(B, D)]; };
+// A round pad asked as if it were square: along its rim the one axis stays full up to half way round to the other, so that he need not give up gas to lean. In the middle and along each axis nothing changes
+export const squared = p => { const m = Math.max(Math.abs(p.x), Math.abs(p.y)), k = m > 1e-6 ? Math.hypot(p.x, p.y) / m : 1, f = v => Math.max(-1, Math.min(1, v * k)); return { ...p, x: f(p.x), y: f(p.y) }; };
+export const thumbsAs = ([a, b], x, y) => !x && !y ? [a, b] : [{ ...a, x: x ? b.x : a.x, y: y ? b.y : a.y }, { ...b, x: x ? a.x : b.x, y: y ? a.y : b.y }];
 export const STEP = 1 / 120, LONGEST = 0.1, FINE = 4096, FIELDS = ['lx', 'ly', 'rx', 'ry', 'on', 'deed', 'help'], N = FIELDS.length; // on: 1 the left thumb is down, 2 the right one
 const round = v => Math.round(v * FINE) / FINE + 0, lerp = (a, b, f) => a + (b - a) * f;
 // Between two poses: numbers and lists of numbers by a straight line, four numbers as a turn; the rest as in the later one
@@ -16,7 +21,9 @@ export const AFTER = 6; // s that he is looked at once it is over
 export class Run {
   constructor({ craft: Craft, field, air, gear, stance, crew }) { this.field = field; this.craft = new Craft({ ocean: oceanFor(field), air, field, gear, stance, crew }); this.log = new Float32Array(N * 120 * 60); this.a = {}; this.b = {}; this.pose = {}; this.count = 0; this.over = ''; this.replay = null; this.row = new Float32Array(N); this.ends = [{ on: false, x: 0, y: 0 }, { on: false, x: 0, y: 0 }]; }
   // Where he begins. On open water in the middle; at a break outside of it, in front of the peak, on the side the wave leaves open: from there he goes in among the waves or stays out.
-  spot(t = 0) { const F = this.field; if (F.open || !F.wave) return { x: 0, z: 0, heading: 0, t }; const w = F.wave(Math.floor(t / F.s.period) + 1), size = F.def.scale * F.s.size, z = w.zp + (w.dir || F.def.dir || 1) * 0.3 * w.reach; return { x: F.crestX(w, w.zp, w.T) - OUT[0] - OUT[1] * size, z, heading: 0, t }; }
+  // Where an outing begins; a craft that cannot go off on every heading (a sailing boat) says on which
+  spot(t = 0) { const s = this.place(t); return this.craft.heads ? { ...s, heading: this.craft.heads(s) } : s; }
+  place(t) { const F = this.field; if (F.open || !F.wave) return { x: 0, z: 0, heading: 0, t }; const w = F.wave(Math.floor(t / F.s.period) + 1), size = F.def.scale * F.s.size, z = w.zp + (w.dir || F.def.dir || 1) * 0.3 * w.reach; return { x: F.crestX(w, w.zp, w.T) - OUT[0] - OUT[1] * size - (this.craft.clear || 0), z, heading: 0, t }; }
   ashore() { const p = this.craft.at; return !this.field.open && p[1] - this.field.bottom(p[0], p[2]) < 0.45; }
   height(x, z, t) { return this.field.contact(x, 1e3, z, t).surface.y; }
   begin(s) { this.start = { ...s, y: this.height(s.x, s.z, s.t) }; this.t = s.t; this.count = 0; this.left = 0; this.over = ''; this.wait = 0; this.craft.begin(this.start); this.craft.pose(this.b); this.a = copy(this.b); this.pose = copy(this.b); this.metres = 0; this.top = 0; return this; }

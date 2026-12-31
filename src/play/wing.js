@@ -2,9 +2,9 @@
 // Origin at its middle, x to the leading edge, y away from the rider (the way it pulls), z the span; the grips lie at x = 0.30 and -0.32, y = -0.20. Drawn for 5 m2 on a span of 3.45 m, as src/ride/gear.js has it.
 // Sizes as is usual for wings of 4 to 6 m2 (chosen, not taken from one maker's sheet): leading edge 20 cm thick in the middle and 7 at the tips, strut 15 to 9 cm, tips 0.4 m higher than the middle (they rise away from him: seen from the front it is a flat V, so that he looks out under it).
 import { sub, add, scale, cross, norm } from '../math.js';
-import { compile, paintCode, qrot, SHADOW, SHADOW_IN } from './body.js'; import { AIR, WATER, setAir } from './air.js'; import { HALF, AREA, X0, X1, OUTLINE } from './outline.js'; export { HALF, AREA, OUTLINE }; import { MOTIF, UPRIGHT } from './motifs.js'; import { polar } from './parts.js';
+import { compile, paintCode, qrot, SHADOW, SHADOW_IN } from './body.js'; import { AIR, WATER, setAir } from './air.js'; import { HALF, AREA, X0, X1, OUTLINE } from './outline.js'; export { HALF, AREA, OUTLINE }; import { STREAMER, STREAMER_DYE } from './streamers.js'; import { MOTIF, UPRIGHT } from './motifs.js'; import { polar } from './parts.js';
 const CLOTH = 0, TUBE = 1, STRUT = 2, GRIP = 6, CORD = 7, RIBBON = 8;
-// Streamers on the trailing edge, long ones at the tips, that lie in the wind past the wing and hang when there is none. Green, whoever's wing it is, as the wind he feels is on the dial of the instruments; the true wind is white, there and in breeze.js: [place along the span, length in m]
+// Streamers on the trailing edge, long ones at the tips, that lie in the wind past the wing and hang when there is none. How they lie: streamers.js. [place along the span, length in m]
 export const RIBBONS = [[-0.985, 0.95], [-0.70, 0.6], [-0.36, 0.6], [0.36, 0.6], [0.70, 0.6], [0.985, 0.95]];
 // the leading edge: place of the middle of the tube, and its radius. s: -1 to 1 along the span
 export const edge = s => { const a = Math.abs(s); return [X0 - 1.40 * a ** 3.0, 0.40 * a ** 1.7, HALF * s]; }, thick = s => 0.103 - 0.067 * Math.abs(s) ** 1.5, tail = s => { const a = Math.abs(s); return X1 + 0.42 * a + 0.10 * Math.sin(Math.PI * a) + 0.19 * a ** 10; };
@@ -41,9 +41,9 @@ export const tint = art => { const C = COLOURS[art] || COLOURS.doug; return [0, 
 const VS = `#version 300 es
 precision highp float;layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aT;uniform mat4 uVP;uniform vec3 uAt,uEye;uniform vec4 uQ;uniform vec3 uFlow;uniform float uSize,uPix;${WATER}
 ${FORM}
+${STREAMER}
 out vec3 vP,vR,vN;out vec3 vS;flat out int vK;vec3 turn(vec3 v){return v+2.*cross(uQ.xyz,cross(uQ.xyz,v)+uQ.w*v);}
-void main(){vK=int(aT.x);vec3 p=aP,n=aN;vS=vec3(0,0,aT.y);if(vK==${CLOTH}){float s=aP.x,c=aP.y,e=.012;p=cloth(s,c);n=normalize(cross(cloth(s+e,c)-cloth(s-e,c),cloth(s,min(1.,c+e))-cloth(s,max(0.,c-e))));if(n.y<0.)n=-n;vS=vec3(s,c,0);}else if(vK==${RIBBON}){float u=aP.y,L=aT.y,v=length(uFlow),go=smoothstep(.5,4.,v);vec3 down=vec3(-2.*(uQ.x*uQ.y+uQ.w*uQ.z),-(1.-2.*(uQ.x*uQ.x+uQ.z*uQ.z)),-2.*(uQ.y*uQ.z-uQ.w*uQ.x)),d=normalize(uFlow+down*2.2*mix(1.,.35+.65*u,go)),A=normalize(cross(d,abs(d.y)<.9?vec3(0,1,0):vec3(1,0,0))),B=cross(A,d);
-  float f=aN.x*1.9,q=u*(5.+3.*L)-uWind.w,r=u*go*L;p=cloth(aP.x,1.)+vec3(.012,0,0)+d*u*L*(1.-.06*go)+B*r*(.085*sin(q+f)+.040*sin(1.7*q+2.*f))+A*r*(.060*sin(q+1.3+f)+.030*sin(1.7*q+f));float tw=.7*sin(u*3.+f)+go*u*.8*sin(q+f+.6);vec3 W=cos(tw)*B+sin(tw)*A;n=cross(d,W);float wide=.021*(1.-.45*u*u),px=.75*uPix*distance(uEye,uAt),W0=max(wide,px);p+=W*aP.z*W0;vS=vec3(aN.x,u,wide/W0);}else if(vK==${TUBE}){float a=min(1.,abs(aP.z)/${HALF});p.y+=flex(a);vS.x=aP.z/${HALF};}
+void main(){vK=int(aT.x);vec3 p=aP,n=aN;vS=vec3(0,0,aT.y);if(vK==${CLOTH}){float s=aP.x,c=aP.y,e=.012;p=cloth(s,c);n=normalize(cross(cloth(s+e,c)-cloth(s-e,c),cloth(s,min(1.,c+e))-cloth(s,max(0.,c-e))));if(n.y<0.)n=-n;vS=vec3(s,c,0);}else if(vK==${RIBBON}){float bold;streamer(cloth(aP.x,1.)+vec3(.012,0,0),aP.y,aP.z,aT.y,aN.x,uWind.w,uFlow,uQ,.75*uPix*distance(uEye,uAt),p,n,bold);vS=vec3(aN.x,aP.y,bold);}else if(vK==${TUBE}){float a=min(1.,abs(aP.z)/${HALF});p.y+=flex(a);vS.x=aP.z/${HALF};}
  if(vK!=${GRIP}&&vK!=${RIBBON})p=vec3(p.x*uSize,p.y,p.z*uSize);else if(vK==${RIBBON}){vec3 at=cloth(aP.x,1.);p+=vec3(at.x,0,at.z)*(uSize-1.);}vR=p;vP=uAt+turn(p);vN=turn(n);gl_Position=seen(uVP,vP,uEye,0.);}`;
 const FS = (C, art) => `#version 300 es
 precision highp float;in vec3 vP,vR,vN,vS;flat in int vK;out vec4 o;uniform vec3 uEye,uSun,uSunCol,uSky,uGround;uniform vec4 uQ;uniform float uExp,uSize,uUp;uniform vec4 uMan;${SHADOW_IN}
@@ -78,7 +78,7 @@ void main(){vec3 SC=uSunCol,SK=uSky,GR=uGround;light(vP,SC,SK,GR);vec3 N=normali
   float under_=beam?0.:q.y-rise(s)-flex(s);c*=1.-.35*line(d,.008);if(!beam)c=mix(c,INK,ss(-.35*bulk(s),-.40*bulk(s),under_)*.9);float fine=1.-ss(.004,.014,aa);vec3 D=turn(vec3(beam?1.:-.5*s,0.,beam?0.:sign(vS.x)));N=normalize(N+fine*D*(sin(atan(q.y,q.z+q.x)*22.)*.05*exp(-d*22.)+.10*(noise(vec2(u*14.,q.y*30.))-.5)));c*=.96+.08*noise(vR.xz*300.)*ss(.003,.001,aa);
   if(beam&&q.y<0.)for(int j=0;j<4;j++){float x=j==0?.435:j==1?.165:j==2?-.185:-.455;c=mix(c,vec3(.012),ss(.050+aa,.050-aa,length(vec2(q.x-x,q.z*1.2))));}
   vec4 h=roof(q+back(N)*.01,L);if(q.y<rise(s)+flex(s)+.8*bulk(s)*(beam?.6:1.)){SC*=mix(vec3(1),h.rgb*.34,h.a);}}
- else if(vK==${RIBBON}){c=mix(vec3(.20,.90,.18),INK,ss(.955,.965,vS.y));thru=.55;r=.45;alpha=sqrt(vS.z);}
+ else if(vK==${RIBBON}){c=${STREAMER_DYE('vS.y', 'INK')};thru=.55;r=.45;alpha=sqrt(vS.z);}
  else{c=vK==${GRIP}?vec3(.016,.017,.019):INK*.6+.01;if(vK==${GRIP})c*=.75+.5*ss(.2,.8,fract(q.x*110.))*ss(.003,.001,aa);r=.72;f0=.03;vec4 h=roof(q,L);SC*=mix(vec3(1),h.rgb*.34,h.a);}
  vec3 M=reflect(-V,N);float nl=max(dot(N,uSun),0.),bl=max(-dot(N,uSun),0.),nh=max(dot(N,normalize(uSun+V)),0.),a=max(r*r*r*r,2e-4),d=nh*nh*(a-1.)+1.,F=f0+(1.-f0)*pow(1.-max(dot(N,V),0.),5.)*(1.-r),g=shine(vP),on=pow(max(dot(-V,uSun),0.),5.);
  F*=g;f0*=g;vec3 sky=mix(GR,SK,.5+.5*N.y),other=mix(GR,SK,.5-.5*N.y),glow=pow(c,vec3(1.12))*vec3(1.06,1.,.90)*thru;

@@ -7,7 +7,7 @@
 // The first set of plots and marks (Ride) is made from this. What comes after the edge, his feet, his weight, the roll of the board, is the same for all the laws and stands in the set Feet.
 export const VIEW = {
   bite: { reads: [['law.most', 'holds', '°', 'helped'], ['law.most', 'most', '°', 'expert']], marks: ['fan'], plots: ['holds'], zero: 'board flat on the water', ref: 'straight', range: 20 },
-  accel: { reads: [['law.load', 'weight on the board', '\u00d7'], ['law.most', 'holds', '°', 'helped']], marks: ['push'], plots: ['load'], zero: 'no push', ref: 'straight', range: 0.5 },
+  accel: { reads: [['law.holds', 'holds', '°']], marks: ['push'], plots: ['load'], zero: 'no push', ref: 'straight', range: 0.5 },
   line: { reads: [['law.head', 'nose', '°'], ['law.soon', 'soon', '°'], ['law.free', 'without thumb', '°'], ['law.most', 'holds', '°', 'helped'], ['law.most', 'most', '°', 'expert']], marks: ['rays'], plots: ['holds'], zero: 'straight in', ref: 'wave carries', range: 90 },
   press: { reads: [['law.high', 'height', 'cm'], ['law.most', 'holds', '°', 'helped']], marks: ['reach'], plots: ['high'], zero: 'over the board', ref: 'straight', range: 40, note: 'In the scene it is drawn three times as far.' },
   tilt: { reads: [['law.along', 'face', '°'], ['law.most', 'holds', '°', 'helped']], marks: ['poles'], plots: ['lies'], zero: 'square to the wave', ref: 'board flat', range: 45 },

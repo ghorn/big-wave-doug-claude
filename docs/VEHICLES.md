@@ -161,7 +161,7 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 - Flat water, the pilot of the tests (tests/craft/sailors.mjs). He steers under her as she tips, as one does; with a plain tiller she flies too, but on fewer courses. She lifts at about 8 knots through the water.
 - Upwind she does not lift off by herself. Taken off across the wind and then headed up, in 12 knots of wind she flies on at 11.4 knots at 60 degrees and 8 to 9.5 at 45, slower than the 15 to 17 told; in 16 knots of wind she comes down. She needs 10 knots of wind to lift, the real one about 7.
 - In waves, one minute each with 14 knots of wind on three courses: open sea 11 to 15 knots, one nose dive; Steamer Lane 10 to 15, no fall; Pipeline 11 to 17, one capsize.
-- Gybes, 45 of them in 12 to 16 knots of wind, turned evenly at 15 to 30 degrees a second with the sheet left alone, then sailed on for 10 s: he fell in in 42, for the turn throws both outward (0.1 g at 20 knots) and he only answered once she tipped. Now he leans into the turn as he feels it, 3 m per g [A; what the masses and heights ask for is about 2.5], and falls in 9, most of them from 15 knots of wind on. She still comes off her foils and slows to 2 to 5 knots; nobody has foiled through one yet. Dinghy and catamaran gybe without this, the skiff goes over at 30 degrees a second and more in 15 knots. Tacks from the foils end slowly, without a fall.
+- Gybes, 45 of them in 12 to 16 knots of wind, turned evenly at 15 to 30 degrees a second with the sheet left alone, then sailed on for 10 s: he fell in in 42, for the turn throws both outward (0.1 g at 20 knots) and he only answered once she tipped. Now he leans into the turn as he feels it, 3 m per g [A; what the masses and heights ask for is about 2.5], and falls in about 10, most of them from 14 knots of wind on. She still comes off her foils and slows to 2 to 5 knots; nobody has foiled through one yet. Dinghy and catamaran gybe without this, the skiff goes over at 30 degrees a second and more in 15 knots. Tacks from the foils end slowly, without a fall.
 - Left out: pumping her up with the body has not been tried; what a foil draws in when it comes out of the water; anything breaking.
 
 ## The racing skiff: our model
@@ -229,7 +229,16 @@ The case: 60 s, 8, 12 and 16 knots, sent off at 60, 90 and 120 degrees from the 
 - Nobody held the course. Now the one at the helm does: where the thumb leaves her she stays, 0.25 s late, with at most 0.7 of the rudder [A]. While the thumb steers, this hand gives way.
 - A held thumb hauled the sail in until it stalled. Now he feels when it draws: from 18 degrees between wind and sail on (less as she leans) he hauls less, and from about 24 he gives sheet back [A]. With the wind from the side the boom is on he hauls it over, for the gybe.
 
-Now all 18 keep their course on dinghy, skiff and catamaran, at 7, 10 and 13 knots in the mean. The foiler keeps it in every run up to 12 knots; at 16 she goes over in up to 6 of 18 runs, most of all with the sheet hauled a little. The hand on the tiller is drawn ("holds the course"), as strong as it acts. The tables of speeds above were sailed before this; sailed again they came out within 0.4 knots, 0.7 for the foiler in 10 knots.
+Now all 18 keep their course on dinghy, skiff and catamaran, at 7, 10 and 13 knots in the mean. The foiler did up to 12 knots, and at 16 since he eases the sail (below). The hand on the tiller is drawn ("holds the course"), as strong as it acts. The tables of speeds above were sailed before this; sailed again they came out within 0.4 knots, 0.7 for the foiler in 10 knots.
+
+Then the open sea, where the page begins: 12 starts for each of four sheet thumbs, 60 s, wind 12 to 15 knots. The foiler went over in 36 of 48 and hardly flew. Three things were behind it:
+- Every craft was sent off on the same heading, for a sailing boat 145 degrees from the wind in a swell, where the sail no longer damps the rolling. Now she goes off with the wind between 65 and 100 degrees from ahead, turned as little as that takes.
+- The sail pushed with 300 to 400 N across, more than his weight can answer, and nobody eased it. Now he gives sheet out of his hand while she tips to leeward (up to 0.6 rad, by heel and 0.3 s of its rate, 0.12 s late [A]) and takes it back as she comes up; where the thumb has set the sheet stays. This brought most: with the sheet hauled 27 of 36 went over before it and one after. Only on the foiler; it is drawn ("eases the sail").
+- She is sent off with the sail drawing (0.3 rad); left at 0.9 she lay without a push and rolled over.
+
+Now she goes over in 1 of 48 and flies 0.6 m high at about 14 knots. Dinghy, skiff and catamaran: none of 144.
+
+Turned right up to the wind and let go, he held her there and she drifted backwards. Now, nearer than 49 degrees to the wind, the held course falls off by up to half a radian a second, less and less, until the sail draws. The foiler, turned up with full tiller at speed, still goes over.
 
 ## The forces are seen
 
@@ -248,6 +257,7 @@ Every helper is an amber arrow with its name in the scene, where it acts, only w
 | surf kayak | his wrist | how far he turns the held blade by how the boat rolls |
 | all sailing boats | his balance | how far out he sits besides the thumb |
 | all sailing boats | holds the course | the tiller, while the thumb is off it |
+| foiling dinghy | eases the sail | sheet he gives out of his hand while she tips |
 | all sailing boats | weight back | his weight back as she begins to plane |
 
 Not drawn yet: the balance on the foil itself, which the e-foil has from the game's foil boards.

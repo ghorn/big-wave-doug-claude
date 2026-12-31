@@ -399,7 +399,7 @@ export class WaveField {
     const sx = g.g * q.l + q.bl + b * q.rl, sz = g.g * q.z + q.bz + b * q.rz, n = Math.sqrt(1 + sx * sx + sz * sz); o.nx = -sx / n; o.ny = 1 / n; o.nz = -sz / n; o.dx = 0; o.dy = h; o.ry = b * q.rh; o.y = h + o.ry; o.du = o.u = g.g * q.u; o.dv = g.g * q.v + q.bv; o.ru = o.fu = o.fv = 0; o.rv = b * q.rv; o.v = o.dv + o.rv; o.dw = g.g * q.w; o.bw = q.bw; o.w = o.dw + o.bw;
     o.turbulence = 0; o.col = -1; o.l = 0; o.tau = -99; o.td = 1; o.wave = null; o.up = true; return o;
   }
-  bottom(x, z) { return this.floor ? this.floor.height(x, z) : -this.def.bed * (this.def.made ? this.s.size : 1); } // height of the ground. Give the field a SeaFloor (src/floor.js) as .floor for the surveyed one
+  bottom(x, z) { return this.floor ? this.floor.height(x, z) : -this.def.bed * (this.def.made ? Math.min(this.s.size, 0.75 + 0.25 * this.s.size) : 1); /* made: twice the face, from 2 m on 3 m and half the face, or nobody would see the floor. The wave does not ask for it */ } // height of the ground. Give the field a SeaFloor (src/floor.js) as .floor for the surveyed one
   // Surface seen from height y: the sheet directly under a body, plus any roof above it.
   // Metres of foam drawn on the outside of a surface found by layers() or contact(). Nothing floats on it: the surface itself is the water. See src/slab.js.
   foamOver(s, z) { const w = this.wave(s.wave); return w.limit > 2 ? foamOn(this.def.slab, w.L, w.seed, s.td, s.tau, s.col, z) : 0; }

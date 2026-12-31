@@ -3,7 +3,7 @@
 export const TILES = { ditch: [0, 0, 0, 0, 1, 0, 0, 0] };
 export const layTiles = (key, at, way, depth) => { TILES[key] = [at[0], at[1], 0, way[0], way[1], depth, 0, 0]; };
 // The bottom is level and goes on for ever: no map is read for it, and none ends
-export const tiled = fs => [['floorAlbedo(g,q,lod)', 'tiles(q,lod)'], ['floorPast(floorMap(vPos.xz))', '0.'], ['floorBroad(floorMap(vPos.xz)).x', '(-uKp[1].y)'], ['floorRead(q,lod)', 'vec4(-uKp[1].y,0.,1.,0.)']].reduce((s, [a, b]) => { if (s.split(a).length !== 2) throw new Error('the water shader has changed: ' + a); return s.replace(a, b); }, fs);
+export const tiled = fs => [['floorAlbedo(g,q,lod)', 'tiles(q,lod)'], ['(V.xz*.75/mv-n.xz*.3)', '(V.xz*.75/mv-normalize(N-calm*rs1.x*relDense(ck)*vT-calm*rs1.y*Tz).xz*(back?-.3:.3))'] /* bent by the ripples a board feels, not by the finest: those tore the edges of the lanes to pixels */, ['floorPast(floorMap(vPos.xz))', '0.'], ['floorBroad(floorMap(vPos.xz)).x', '(-uKp[1].y)'], ['floorRead(q,lod)', 'vec4(-uKp[1].y,0.,1.,0.)']].reduce((s, [a, b]) => { if (s.split(a).length !== 2) throw new Error('the water shader has changed: ' + a); return s.replace(a, b); }, fs);
 // Pale tiles of half a metre; dark lanes along the canal every 6 m and a dark row across every 10 m, by which one sees depth and speed. wide: metres to a pixel; what is finer than that goes over into its mean
 export const TILES_GLSL = `
 float tileLine(float x,float every,float half_,float wide){x=abs(fract(x/every+.5)-.5)*every;return mix(clamp((half_+.5*wide-x)/wide,0.,1.)*min(1.,2.*half_/wide),2.*half_/every,ss(.35,.8,wide/every));}

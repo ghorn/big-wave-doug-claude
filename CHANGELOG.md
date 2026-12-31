@@ -2,21 +2,21 @@
 
 Written by tools/pages.mjs from src/news.js.
 
-## Release 46, 2026-12-31 09:15 UTC
+## Release 46, 2026-12-31 09:05 UTC
 
-- New board physics, checked against towing tank tests: a rail that bites, and a deck that stays dry at speed. Far fewer falls right after taking off at Sunset, longer rides at Expert
-- What comes with it: a narrow board that is nearly standing still tips over when you keep leaning. Ease the lean as he slows down
 - On a phone the thumb circle is clear in the middle: a thin line, the wave behind it
 - After a fall the >> button is in the lower corner, out of the picture
 - The button Same wave with another steering is gone from the page after a ride
-- Jet ski: Pause, then choose which thumb steers and which has the gas
+- Jet ski: full gas stays full while the thumb slides sideways to lean. And at Pause you choose which thumb steers and which has the gas
+- The plots on a phone stand right under the speed, with the same left edge
+- The sound goes out quietly when you switch to another app and comes back by itself. That should end the beep; please listen on the iPhone
 - The same place on the pad now always asks for the same. Before, a thumb that had slid out past the circle and came back got less than one that pressed there
 - Paddling in: the line that says which way to push comes as he gets up, not a second later. At Expert once at each place
-- Two hidden steps forward that he did by himself at Helped are gone
 - The wing on a screen held upright: one plot between his hands, the others at a tap on it. Rider and wing are free
 - On the wing he changes feet and passes the wing over when the moment is right, not after a count
 - Doug's shirt has no black hole under the arm any more
-- Experimental: the foiling dinghy stays up on the open sea now, though not among breaking waves. The catamaran is faster downwind
+- Experimental: the foiling dinghy stays up on the open sea now, though not among breaking waves. All sailing boats turn less wildly at speed
+- The wing in a light wind: he stays up as long as you keep pumping it
 
 ## Release 45, 2026-12-31 07:35 UTC
 

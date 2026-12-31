@@ -98,3 +98,9 @@ On the wave his nose points out by about a quarter of a radian, so to go in he h
 ## From the finger to the ride
 
 Behind the boat there is no wave of the plan (`plan.open`), so `c.wave` is null, and the controls make `line` only when there is one. `c.behind` tells them that there is a wave to steer on all the same; without it the thumb does nothing here with the help on, as it was until release 31.2. `line` is then the way of the thumb squared, half way 0.23, and src/play/pocket.js takes the root again. The settings were found with just that. A test that puts `line` in by hand sees nothing of all this: at least one has to go through src/input/controls.js (tests/boatwake.test.mjs, "the thumb itself"), and once per change a finger on the page.
+
+## A held thumb, with help: one smooth law (after release 44)
+
+Until then a thumb held for `waits` s (0.5 to 1.1) made his place travel on, and there were two switches: a thumb under 0.3 did nothing, and after a push out one inward did nothing for a while. Now the place follows the thumb twice softened (`felt()` in pocket.js): a part of the way out sets the place itself, near the whole way it travels on. Measured through the controls, 9 cases of a thumb on three boards, three sizes and both sides, as a mark from 0 to 1 (stays with a still, a half and a swung thumb; goes as far in 3 s as before; a full thumb held ends the ride after 7 to 13 s): on the starts it was fitted on 0.939, before 0.912; on four others 0.933, 0.927, 0.895, 0.922, before 0.909, 0.925, 0.899, 0.916. So level, a little better with a full thumb swung out and in, a little slower to go in. Not ridden by a person.
+
+In the view of the controls (Ride) the place he makes for is drawn on the water, a blue line from his board: the further he is from it, the stronger.

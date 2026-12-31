@@ -7,16 +7,16 @@ import type { Prog, Target } from './draw.js';
 import type { Eye, WaveEngine } from './engine.js';
 import type { Joint, Wave } from './field.js';
 // Where along the wave the rows of the table lie, in steps of the finest: close together in the middle, twice and four times as far apart outside.
-const SEG = [[40, 1], [24, 2], [12, 4]] as const, HALF = SEG.reduce((n, [k]) => n + k, 0), ROWS = 2 * HALF + 1, MOST = 2; // MOST: waves that get a skin
+const SEG = [[40, 1], [24, 2], [12, 4]] as const, HALF = SEG.reduce((n, [k]) => n + k, 0), MOST = 2; export const ROWS = 2 * HALF + 1; // MOST: waves that get a skin
 // Columns of the table: from behind the crest over the lip to its tip, then on from the foot. What lies between, the tube, has no outside. The second number: in how many steps the mesh goes on to the next one, by the real distances, so that corners stand about 15 cm apart wherever lumps can.
 const THROWN: [number, number][] = [[20, 4], [26, 4], [32, 4], [36, 4], [39, 4], [42, 3], [44, 3], [48, 3], [52, 3], [56, 3], [60, 3], [64, 3], [68, 3], [72, 3], [76, 2], [78, 1], ...Array.from({ length: 14 }, (_, i): [number, number] => [142 + i, 3]), [156, 6], [158, 6], [160, 7], [162, 7], [164, 7], [166, 7], [168, 8], [171, 8], [174, 0]];
 // A wave that spills throws nothing: there what lies between is its front, and it is white from the crest long before a lip would have landed.
 const SPILT: [number, number][] = [[20, 4], [26, 4], [32, 4], [36, 4], [39, 4], [42, 3], [44, 3], [49, 3], [54, 3], [59, 3], [64, 3], [69, 3], [74, 3], [79, 3], [84, 3], [89, 3], [94, 3], [99, 3], [104, 3], [109, 3], [114, 3], [119, 3], [124, 3], [129, 3], [134, 3], [138, 3], [142, 3], [145, 3], [148, 3], [151, 3], [154, 3], [157, 4], [160, 4], [162, 4], [164, 4], [166, 4], [168, 5], [171, 5], [174, 0]];
-const K = THROWN.length;
+export const K = THROWN.length;
 const FINE = 3; // rows of the mesh for each row of the table
 const SIDE = 96, TILE = 5; // the block of churn: texels, metres
 // How large the block is laid three times, and how each moves in the frame of the wave, m/s: the heaps slide down the front, the lumps on them fall faster and stay behind, the grain is stirred by both.
-const LAY: [number, number, number, number][] = [[TILE, 0.7, -1.5, 0.25], [TILE / 2.6, -0.9, -2.3, -0.4], [TILE / 7.7, 0.4, -3.1, 0.5]];
+export const LAY: [number, number, number, number][] = [[TILE, 0.7, -1.5, 0.25], [TILE / 2.6, -0.9, -2.3, -0.4], [TILE / 7.7, 0.4, -3.1, 0.5]];
 // One slice of the block, which joins at all its sides: r = height, gba = its slopes. By formula: heaps that have been pulled about, with creases between them.
 const SLICE_FS = `#version 300 es
 precision highp float;precision highp int;in vec2 vP;out vec4 o;uniform float uZ;
@@ -36,7 +36,7 @@ export const BASE_FS = ownRows(S.WATER_ROWS).replace(/invariant gl_Position;[^\n
  bool spills=uB2.z>0.;if(spills)joint=0.;float m=body*(spills?1.:c<=TIP?ss(.25,1.1,post):ss(.0,.2,post))*(1.-ss(.86,1.,abs(k)));if(c<0.||!spills&&post<=0.)m=0.;
  o0=vec4(pos,m);o1=vec4(N,spills?1.:post);o2=vec4(joint,p.p.y/max(topY,.3),dx/L,j.life);return;`);
 // h: height and slopes of the churn at a place, in the frame of the wave. The second and third lie turned about, so that the copies do not line up.
-const TWO = `uniform mediump sampler3D uChurn;uniform vec4 uSkin;uniform vec3 uLay[3];const vec3 PER=vec3(${LAY.map(l => f(1 / l[0])).join()});
+export const TWO = `uniform mediump sampler3D uChurn;uniform vec4 uSkin;uniform vec3 uLay[3];const vec3 PER=vec3(${LAY.map(l => f(1 / l[0])).join()});
 float ss(float a,float b,float x){return smoothstep(a,b,x);}
 `;
 export const WHITE_VS = shadedVS(`#version 300 es
@@ -112,6 +112,8 @@ export class WhiteSkin {
       this.list.forEach((w, i) => { e.waveUniforms(u, w, t); gl.uniform1i(u.uRow, i * S.ROW_TEXELS); gl.uniform4f(u.uTab, i * ROWS, 0, 0, 0); gl.scissor(0, i * ROWS, K, ROWS); gl.drawArrays(gl.TRIANGLES, 0, 3); }); }
     gl.disable(gl.SCISSOR_TEST);
   }
+  // Where the three layers of churn lie on a wave now
+  lay(wv: Wave, t: number) { return LAY.flatMap(([size, ...v]) => v.map((v, k) => { const x = wv.i * [0.317, 0.713, 0.549][k] - v * (t - wv.T) / size; return x - Math.floor(x); })); }
   // With the solid things, before the water.
   draw(t: number, cam: Eye, vp: Float32Array) {
     if (!this.list.length) return 0; const e = this.e, gl = e.gl, M = this.meshes[+this.spills], size = Math.sqrt(e.field.L / 10);
@@ -120,7 +122,7 @@ export class WhiteSkin {
       gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); e.sky(u, t); e.skyMap.cast(u); gl.uniform1f(u.uExp, e.exposure); if (u.uScat) gl.uniform3fv(u.uScat, e.field.def.water.scatter); gl.bindVertexArray(drops ? e.tri : M.vao);
       if (drops) gl.uniform4f(u.uFly, Math.sqrt(size), size ** 0.5, (this.spills ? SPILT : THROWN).findIndex(c => c[0] >= 60), 0.55 / (Math.abs(vp[5] || 1) * gl.drawingBufferHeight / 2)); // the last: half a pixel at one metre, or a far drop would flicker
       this.list.forEach((wv, i) => {
-        const q = t - wv.T, lay: number[] = []; for (const [size, ...v] of LAY) v.forEach((v, k) => { const x = wv.i * [0.317, 0.713, 0.549][k] - v * q / size; lay.push(x - Math.floor(x)); });
+        const q = t - wv.T, lay = this.lay(wv, t);
         gl.uniform1f(u.uLine, i * ROWS); gl.uniform4f(u.uSkin, this.out, this.step, e.field.crestAt(wv, 0, t), 0); gl.uniform3fv(u.uLay, lay); if (drops) { gl.uniform1f(u.uClock, q); gl.drawArrays(gl.TRIANGLES, 0, 3 * DROPS); } else gl.drawElements(gl.TRIANGLES, M.n, gl.UNSIGNED_INT, 0);
       });
     }

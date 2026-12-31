@@ -240,6 +240,7 @@ Size 1, at the peak and 8 m along. Not one ride. Release 47, 6 waves each, 48 st
 
 Why, as far as measured:
 - Waimea's wave runs at 14.4 m/s and he stands up with 12.0 (median of 35 starts). So it goes on lifting him; he hangs at .8 to .95 of the height until the lip is there, 1.0 to 1.3 s after he stands.
-- Where the nose is more than 12 degrees above the slope of the water he gains .4 m/s² at Waimea, .6 at Pipeline, .8 at Sunset; the slope alone would give more than 4. With the nose nearer to the water it is 2.9, 3.1 and 1.7. He passes this at 4 m/s through the water. Whether a real board ploughs as much there, or he should put his weight further forward as he gets up, is open.
+- It is not steering, and not the nose held too high: along his nose he loses speed at Waimea in the first second whether the board lies flat to the water (-2.5 m/s², median) or more than 12 degrees above it (-.9). In Doug's Ditch, 3 and 4 m, weight a foot-length further forward gave .13 m/s at most in the first second, mostly under .1.
+- What takes his speed there is not known.
 
 Waimea is paddled in the world, so something is missing here. Until it is found both begin on the rope.

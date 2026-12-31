@@ -26,7 +26,7 @@ x, in the wave's axes, where the water first gets shallower than so many metres,
 | 12 m | -43 | -38 | 5 | -9 | 31 | 17 | 36 | 224 | 230 | 258 | 242 |
 | 16 m | -145 | -131 | -53 | -84 | -69 | -43 | -17 | 2 | 37 | 35 | 17 |
 
-- The reef off the point ends in a ledge, nearly level across the wave, and stops 105 to 125 m to the right of the peak. Beside it lie 14 to 15 m of water over sand: the wave goes fat there. `reach: 125`, `channel: 40`.
+- The reef off the point ends in a ledge, nearly level across the wave, and stops 105 to 125 m to the right of the peak. Beside it lie 14 to 15 m of water over sand: the wave goes fat there. `reach: 125`, `channel: 40`. The reef line ends there too: past it a steep line is laid flatter, so that it stays seaward of the beach (`pastReef()` in `src/field.js`, for Jaws as well). Before, the line of the small waves, 62 to 68 degrees as the survey has it, was drawn on in a straight line and reached the sand 260 m from the peak: from there on they ran up the beach unbroken. Now they break 17 to 37 m from the waterline. With the slider for the peel angle at 60 and more a small wave's line still meets the beach within the reef, or nearly.
 - In the model the biggest waves break first at the peak and to its left, and 4 to 5 s later at the ledge's end: about 28 to 32 degrees. `angle: 32`.
 - Smaller waves pass the ledge and break further in, left of z = 50.
 - Beyond the ledge the 16 m line runs level across the whole bay: waves large enough for that close it out. That is the kind `closeout`: about one wave in forty at 100 %, one in four at 145 %.

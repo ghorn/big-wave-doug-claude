@@ -16,3 +16,7 @@ test('it stands only at the breaks where it won, and these are known', async () 
   const { PLACES } = await import('../src/whiteskin.js'), { BREAKS } = await import('../src/breaks.js'); for (const k of PLACES) assert.ok(BREAKS[k], k); for (const k of ['pipeline', 'nazare', 'waimea', 'mavericks', 'jaws']) assert.ok(!PLACES.has(k), k);
   assert.match(readFileSync(new URL('../src/engine.js', import.meta.url), 'utf8'), /PLACES\.has\(this\.field\.key\)/);
 });
+test('lumps grow with the wave on the giants only: up to Teahupo\'o they are as they were, and nowhere is there a step', async () => {
+  const { wideOf } = await import('../src/whiteskin.js'), { BREAKS } = await import('../src/breaks.js'); for (const [k, b] of Object.entries(BREAKS)) assert.equal(wideOf(b.scale) > 1, ['waimea', 'mavericks', 'jaws', 'nazare'].includes(k), k);
+  for (let L = 2; L < 40; L += 0.1) { const d = wideOf(L + 0.1) - wideOf(L); assert.ok(d >= 0 && d < 0.08, `${L}: ${d}`); }
+});

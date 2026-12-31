@@ -14,8 +14,8 @@ const THROWN: [number, number][] = [[20, 4], [26, 4], [32, 4], [36, 4], [39, 4],
 const SPILT: [number, number][] = [[20, 4], [26, 4], [32, 4], [36, 4], [39, 4], [42, 3], [44, 3], [49, 3], [54, 3], [59, 3], [64, 3], [69, 3], [74, 3], [79, 3], [84, 3], [89, 3], [94, 3], [99, 3], [104, 3], [109, 3], [114, 3], [119, 3], [124, 3], [129, 3], [134, 3], [138, 3], [142, 3], [145, 3], [148, 3], [151, 3], [154, 3], [157, 4], [160, 4], [162, 4], [164, 4], [166, 4], [168, 5], [171, 5], [174, 0]];
 // The breaks where it stands: those where it looked better than the round heads and the smooth old water. Where a lip is thrown it is not there yet: at Sunset it changes next to nothing, at Pipeline the hump behind is too smooth, on the giants it is domes like spotted snow. engine.whiteAll shows it everywhere, to look at.
 export const PLACES: ReadonlySet<string> = new Set(['steamer', 'rincon']);
-// How many times as large all lumps and grain are as on a wave a man can stand beside. The largest eddies in broken water are about as large as the wave is high; with lumps of one size a wave of 20 m looked like crusted snow on one of two. What is large moves faster, by the root of its size. 1 up to 8 m.
-export const wideOf = (L: number) => Math.max(1, L / 8);
+// How many times as large all lumps and grain are as on a wave a man can stand beside. The largest eddies in broken water are about as large as the wave is high; with lumps of one size a wave of 20 m looked like crusted snow on one of two. What is large moves faster, by the root of its size. 1 up to 14 m (Teahupo'o has 12.5), the full size from 20 on: Waimea 2.6, Mavericks 3, Jaws 3.1, Nazare 3.7.
+export const wideOf = (L: number) => { const k = Math.min(Math.max((L - 14) / 6, 0), 1); return 1 + (L / 8 - 1) * k * k * (3 - 2 * k); };
 export const K = THROWN.length;
 // By the setting of the mesh. fine: rows of it for each row of the table, and so many thirds of the steps between columns; drops: thousands for a wave; waves: how many get a skin. Coarser corners read a softer churn, and the rest of it stays in the light.
 const GRADE: Record<string, { fine: number; drops: number; waves: number }> = { low: { fine: 1, drops: 5, waves: 1 }, medium: { fine: 2, drops: 15, waves: 2 }, high: { fine: 3, drops: 30, waves: 2 } };
@@ -62,6 +62,7 @@ void main(){vec2 g=min(floor(aG),vec2(${K - 2},${ROWS - 2})),w=aG-g;ivec2 q=ivec
  vec3 N=normalize(b1.xyz);
  vQ=vec3(b0.x-uSkin.z,b0.y,b0.z)*uWide;float lod=log2(max(uSkin.y*uWide*${f(SIDE / TILE)}*uSkin.w,1.))+.6;
  vA=textureLod(uChurn,vQ*PER.x+uLay[0],lod)-.5;float h=vA.r+.60*(textureLod(uChurn,(vQ*PER.y+uLay[1]).zxy,lod+1.).r-.5);
+ if(uWide<.5)m*=mix(ss(1.6,3.2,post),1.,ss(3.,7.,aG.x));
  float e=m*1.25+(.75+.55*ss(0.,.2,m)*(1.-ss(.4,.8,m)))*h-.40,crest=exp(-pow(b2.z/.22,2.))*ss(.3,.9,b2.y);
  vec4 H=heap(vQ,post);vH=H.yzw;float up=(uSkin.x*mix(1.,uWide<.5?mix(.45,1.,ss(.8,2.4,post)):1.35,crest)*max(.06,.42+2.1*h)+H.x)*ss(-.05,.85,e)*(1.-uKeep.w*(1.-ss(1.3,3.,distance(b0.xyz,uKeep.xyz+uLane*clamp(dot(b0.xyz-uKeep.xyz,uLane)/max(dot(uLane,uLane),1e-4),0.,1.)))))-.30*clamp(.04-e,0.,.6)-.2*(1.-ss(0.,.14,m));
  vec3 D=normalize(mix(N,vec3(.50,.86,0.),.75*b2.x)+vec3(.20,.25,0.)*crest);
@@ -77,7 +78,7 @@ ${TWO}${S.TONE}${SKY_BASE}${HAZE}
 void main(){
  vec3 p=vQ*vec3(1.,.75,1.),V=uEye-vPos;float big=ss(.48,.60,uSkin.x),gi=1.-ss(.4,.67,uWide),weak=1.-ss(.85,1.15,dot(uSunCol,vec3(.3,.5,.2))),dist=length(V),f=mix(mix(1.,.45,gi),mix(.5,mix(.22,0.6,weak),big),ss(10.-3.*big,26.,dist));V/=dist; // drawn out a little the way it falls | f: how much of strands and bubbles one sees. From some way off they melt into one bright white, and what shows is the light on the lumps | big: sooner and brighter on a high wave; the same at Rincon was white without any shape
  vec4 a=vA,b=texture(uChurn,(vQ*PER.y+uLay[1]).zxy)-.5;vec3 G=a.gba+1.2*b.bar;
- vec4 d=texture(uChurn,(p*PER.z+uLay[2]+.06*G).yzx)-.5,e=texture(uChurn,(4.*p*PER.z+4.*uLay[2]+.10*d.gba).xzy)-.5;float h=a.r+.60*b.r,r=f*(d.r+.8*e.r)+.40*b.r;/*edge*/G=(mix(.9*a.gba+.7*b.bar,G,f)+f*(1.3*d.abg+1.7*e.gab))/.16;
+ vec4 d=texture(uChurn,(p*PER.z+uLay[2]+.06*G).yzx)-.5,e=texture(uChurn,(mix(4.,11.,gi)*p*PER.z+4.*uLay[2]+.10*d.gba).xzy)-.5;float h=a.r+.60*b.r,r=f*(d.r+.8*e.r)+.40*b.r;/*edge*/G=(mix(.9*a.gba+.7*b.bar,G,f)+f*(1.3*d.abg+1.7*e.gab))/.16;
  vec3 N=normalize(vN);G=uSkin.x*uWide*mix(1.3,1.2,gi)*G+vH*mix(1.,.8,gi);G-=N*dot(G,N);vec3 n=normalize(N-G);
  float hs=h*mix(1.,.7,gi),w=r+.5*hs+.5*(vX.w-.45)+mix(.12,.26,big)*(1.-f),air=ss(-.46,.02,w),deep=.5*(1.-ss(-.55,-.26,w)); // how much air is in it: white, then wet and grey, and only in the deepest holes the green of the water itself
  float open=clamp(mix(.66,.74,gi)+mix(1.2,.5,gi)*vX.z+.95*hs+f*(.8*d.r+.7*e.r),mix(.08,.22,gi),1.),S=open*mix(1.,.8,vX.x)*mix(.75,1.,ss(-.1,.6,vX.y));S=max(S*(.6+.4*air),.12);
@@ -94,7 +95,7 @@ void main(){
 // Where there is no white yet, all of it would be thrown away, after all its reads and without hiding any water: at Pipeline that made the whole picture dearer than without the skin.
 export const EDGE_VS = WHITE_VS.replace('if(post<=0.)', 'if(post<=0.||m<.01)');
 // Where it thins out it ends as its own grain has it, in shreds, not where a triangle ends: that was the edge of torn paper. What is thrown away costs an Apple chip the sorting out of hidden things, so only the strips where it can thin out are drawn with this one. Just before it ends it is thin and wet, so the water shows through it and the end is no hard step. Only on a high wave: on the face of a small crumbling one it opened blue holes in the middle of the white. Its last centimetres cover a pixel only in part, by the samples of the antialiasing: nothing is blended.
-export const EDGE_FS = WHITE_FS.replace('/*edge*/', 'float t=vX.w-.22-1.1*d.r-.9*b.r-.3*e.r;if(t<0.)discard;r-=.7*big*(1.-ss(0.,.3,t));').replace('o=vec4(tone(c),1.);', 'o=vec4(tone(c),min(t/min(.05+.012*dist,.35),1.));');
+export const EDGE_FS = WHITE_FS.replace('/*edge*/', 'float t=vX.w-.22-mix(1.1,.8,gi)*d.r-.9*b.r-mix(.3,.9,gi)*e.r;if(t<0.)discard;r-=.7*big*(1.-ss(0.,.3,t));').replace('o=vec4(tone(c),1.);', 'o=vec4(tone(c),min(t/min(.05+.012*dist,mix(.35,.55,gi)),1.));');
 // Water torn off the lumps: one small triangle each, of which the samples of the antialiasing keep a round drop with a soft rim (without them the triangle stays, and is smaller), in throws of twenty that leave the same place together and spread. They fly as thrown water flies, and where they are follows from the clock alone.
 const THROW = 20;
 export const DROP_VS = shadedVS(`#version 300 es

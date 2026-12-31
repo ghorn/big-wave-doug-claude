@@ -73,19 +73,26 @@ Two checks, both against the tree before the change:
 
 Doug, head and shoulders. He is the first rider everybody sees, has little hair, and his glasses are kind to the eyes, so it is skin and bone that are tried. Then Ella's head: hair and a young face are the hard part. Bodies after two heads are good.
 
-## The pilot: Doug's head
+## The new Doug
 
-Seen only with `?doug=new` in the address of play.html or figure.html; the game's own Doug is unchanged. `figure-heads.html` turns today's and the new head together. Picture: `drafts/models/doug-head-before-after.webp`.
+On trial: seen only with `?doug=new` in the address of play.html or figure.html; the game's own Doug is unchanged. If one of his files does not load, today's Doug comes in his place. Pictures, today beside new: `drafts/models/doug-head-before-after.webp`, `doug-body-before-after.webp`, `doug-ride-distance.webp`.
 
-If a file of the new Doug does not load, today's Doug comes in his place.
+- `figure-heads.html` turns both heads together.
+- `figure-speed.html` draws each of the two for a minute, in the size of a phone's screen, and shows the milliseconds.
 
-Nothing was downloaded: the head is sculpted in code (`tools/models/doug-head.mjs`), and its mesh and maps are made from that by `node tools/models/doug.mjs`, in about a minute. `node tools/models/doug.mjs check 5` counts the triangles that find the wrong place on the maps.
+Nothing was downloaded. He is sculpted in code on the bones he always had, and his meshes and maps are made from that by `node tools/models/doug.mjs`, in about three minutes (`mesh`, `head`, `limbs`, `cloth` make only a part):
+
+- `doug-head.mjs`, `paint-doug.mjs`: the head.
+- `doug-body.mjs`, `paint-limb.mjs`: arms and legs, each one surface with its hand or foot. Left and right share their maps.
+- `doug-body.mjs`, `paint-shirt.mjs`, `paint-pants.mjs`: shirt and shorts with folds. The print is still drawn by doug.js. The folds are fixed to the cloth; they do not change with the pose.
 
 | | Near | Ride | Far |
 |---|---|---|---|
-| Triangles, the whole man | 30 698 | 6 372 | 3 335 |
+| Triangles, the whole man | 32 169 | 7 532 | 2 248 |
 | Budget above | 30 000 | 8 000 | 2 000 |
 
-Download: mesh 389 kB, colour 62 kB, normals 180 kB, shade 16 kB, 647 kB together.
+Download: 968 kB, of it the mesh 448 kB and the maps 520 kB. The budget above was 900 kB.
 
-Open: near is a little and far a good deal over the budget, which the new body has to mend; collar, shirt and body are still the old ones; speed not measured, and not tried on a phone or in Safari.
+Speed: measured only with a graphics chip imitated by the processor, where he costs about 1.3 times today's Doug at both distances. That says little about a phone, which has to be measured.
+
+Open: a little over the budget near, far and in the download; not tried on a phone or in Safari; ukulele, strap, glasses and watch are still the old ones.

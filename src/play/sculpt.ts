@@ -2,9 +2,9 @@
 // Nothing here moves him: bones, moods and poses are those of body.js.
 import type { Uniforms } from '../draw.js';
 export interface Maps { use(u: Uniforms): void; dispose(): void }
-// 13 skin with maps, 14 the ball of the eye, 16 hair on cards, 17 lashes on cards
-export const SCULPTED = { skin: 13, eye: 14, hair: 16, lash: 17 };
-const UNITS = [4, 5, 6, 7]; // of the graphics chip: 0 is his print
+// 13 skin of the head with maps, 15 of arms and legs, which share theirs left and right, 14 the ball of the eye, 16 hair on cards, 17 lashes on cards
+export const SCULPTED = { skin: 13, eye: 14, limb: 15, hair: 16, lash: 17 };
+const UNITS = [4, 5, 6, 7, 8, 9, 10, 11, 12]; // of the graphics chip: 0 is his print
 // The hairs of a card: four cards side by side, across and from root to tip. Drawn here, in a few ms, so that nothing has to be fetched for it.
 export function strands(w = 256, h = 64): Uint8Array<ArrayBuffer> {
   const o = new Uint8Array(w * h); let s = 5; const rnd = () => { s = Math.imul(s ^ s >>> 15, 2246822519) + 0x6d2b79f5 | 0; return ((s ^ s >>> 14) >>> 0) / 4294967296; }, q = w / 4;
@@ -14,30 +14,30 @@ export function strands(w = 256, h = 64): Uint8Array<ArrayBuffer> {
 const texture = (gl: WebGL2RenderingContext, wrap: number) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, wrap], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
 // name: the beginning of the names of his three pictures in data/
 export async function fetchMaps(gl: WebGL2RenderingContext, name: string): Promise<Maps> {
-  const pics = await Promise.all(['skin', 'normal', 'light'].map(async k => { const r = await fetch(new URL(`../../data/${name}-${k}.webp`, import.meta.url)); if (!r.ok) throw new Error(`${name}-${k}: HTTP ${r.status}`); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }));
-  const unit = gl.getParameter(gl.ACTIVE_TEXTURE); gl.activeTexture(gl.TEXTURE0 + UNITS[0]); const e = gl.getExtension('EXT_texture_filter_anisotropic'), T = pics.map((p, i) => { const t = texture(gl, gl.REPEAT); gl.texImage2D(gl.TEXTURE_2D, 0, i ? gl.RGBA8 : gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, p); gl.generateMipmap(gl.TEXTURE_2D); if (e) gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, 4); p.close(); return t; });
-  const h = texture(gl, gl.CLAMP_TO_EDGE), was = gl.getParameter(gl.UNPACK_ALIGNMENT); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 64, 0, gl.RED, gl.UNSIGNED_BYTE, strands()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, was); gl.generateMipmap(gl.TEXTURE_2D); T.push(h); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(unit);
-  return { use(u) { [u.uMapSkin, u.uMapNormal, u.uMapLight, u.uMapHair].forEach((at, i) => { gl.activeTexture(gl.TEXTURE0 + UNITS[i]); gl.bindTexture(gl.TEXTURE_2D, T[i]); gl.uniform1i(at, UNITS[i]); }); gl.activeTexture(gl.TEXTURE0); }, dispose() { for (const t of T) gl.deleteTexture(t); } };
+  const pics = await Promise.all(['skin', 'normal', 'light', 'body-skin', 'body-normal', 'body-light', 'cloth-normal', 'cloth-light'].map(async k => { const r = await fetch(new URL(`../../data/${name}-${k}.webp`, import.meta.url)); if (!r.ok) throw new Error(`${name}-${k}: HTTP ${r.status}`); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }));
+  const unit = gl.getParameter(gl.ACTIVE_TEXTURE); gl.activeTexture(gl.TEXTURE0 + UNITS[0]); const T = pics.map((p, i) => { const t = texture(gl, gl.REPEAT); gl.texImage2D(gl.TEXTURE_2D, 0, i % 3 || i > 5 ? gl.RGBA8 : gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, p); gl.generateMipmap(gl.TEXTURE_2D); p.close(); return t; });
+  const h = texture(gl, gl.CLAMP_TO_EDGE), was = gl.getParameter(gl.UNPACK_ALIGNMENT); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 64, 0, gl.RED, gl.UNSIGNED_BYTE, strands()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, was); gl.generateMipmap(gl.TEXTURE_2D); T.splice(3, 0, h); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(unit);
+  return { use(u) { [u.uMapSkin, u.uMapNormal, u.uMapLight, u.uMapHair, u.uLimbSkin, u.uLimbNormal, u.uLimbLight, u.uClothNormal, u.uClothLight].forEach((at, i) => { gl.activeTexture(gl.TEXTURE0 + UNITS[i]); gl.bindTexture(gl.TEXTURE_2D, T[i]); gl.uniform1i(at, UNITS[i]); }); gl.activeTexture(gl.TEXTURE0); }, dispose() { for (const t of T) gl.deleteTexture(t); } };
 }
 const swap = (s: string, a: string, b: string) => { if (s.split(a).length !== 2) throw new Error('sculpt.js: the shader of body.js has changed at ' + a.slice(0, 40)); return s.replace(a, () => b); };
 // The shaders of body.js with skin, eyes and hair of a sculpted rider added. eye: place and size of the right eye; iris: two colours, linear
 export function sculpted([vs, fs]: [string, string], { eye, size, iris }: { eye: number[]; size: number; iris: [number[], number[]] }): [string, string] {
   const v3 = (v: number[]) => `vec3(${v.map(x => x.toFixed(5)).join()})`;
   const V = swap(swap(vs, 'out vec3 vP,', 'layout(location=6)in vec2 aUV;out vec2 vUV;out mat3 vRot;out vec3 vP,'), 'vP=P;vN=N;', 'vUV=aUV;vRot=mat3(vec3(r0.x,r1.x,r2.x),vec3(r0.y,r1.y,r2.y),vec3(r0.z,r1.z,r2.z));vP=P;vN=N;');
-  let F = swap(fs, 'in vec3 vP,', 'in vec2 vUV;in mat3 vRot;uniform sampler2D uMapSkin,uMapNormal,uMapLight,uMapHair;uniform float uLid;in vec3 vP,');
+  let F = swap(fs, 'in vec3 vP,', 'in vec2 vUV;in mat3 vRot;uniform sampler2D uMapSkin,uMapNormal,uMapLight,uMapHair,uLimbSkin,uLimbNormal,uLimbLight,uClothNormal,uClothLight;uniform float uLid;in vec3 vP,');
   F = swap(F, 'void main(){vec3 N=normalize(vN),V=normalize(uEye-vP);', `
 // a highlight: how much of the sun a surface of roughness r throws to the eye
 float lobe(float nh,float nl,float nv,float r){float a=r*r,a2=a*a,d=nh*nh*(a2-1.)+1.,k=r*r*.5;return a2/(3.1416*d*d)/(4.*(nl*(1.-k)+k)*(nv*(1.-k)+k));}
 vec3 mirror(vec3 r,vec3 SK,vec3 GR){return mix(GR,SK*(1.+.35*ss(.0,.35,r.y)*ss(1.,.3,r.y)),ss(-.12,.22,r.y));} // sky and water in it, brightest over the horizon
 void sculpt(){
- vec3 N=normalize(vN),V=normalize(uEye-vP),SC=uSunCol,SK=uSky,GR=uGround;light(vP,SC,SK,GR);if(dot(N,uSun)>-.3)SC*=veil(vP,uSun);float dp=damp(vP),gloss=shine(vP),wt=max(uWet,dp)*step(.5,gloss),sh=shade(vP+(vM==13?N+uSun*1.3:N)*.012,uSun),nr=near(vP,N);vec3 c,col;
- if(vM==13){ // skin
-  vec3 L=texture(uMapLight,vUV).rgb;col=texture(uMapSkin,vUV).rgb;vec3 T=texture(uMapNormal,vUV).xyz*2.-1.,G=normalize(vRot*T);float px=length(fwidth(vR)),fine=1.-ss(.00012,.0005,px),R=L.g,ao=L.r*max(nr,.62); /* the head in its own shade is in the map already */
+ vec3 N=normalize(vN),V=normalize(uEye-vP),SC=uSunCol,SK=uSky,GR=uGround;light(vP,SC,SK,GR);if(dot(N,uSun)>-.3)SC*=veil(vP,uSun);float dp=damp(vP),gloss=shine(vP),wt=max(uWet,dp)*step(.5,gloss),sh=shade(vP+(vM==13||vM==15?N+uSun*1.3:N)*.012,uSun),nr=near(vP,N);vec3 c,col;
+ if(vM==13||vM==15){bool lb=vM==15; // skin
+  vec3 L,T;/* one triangle has one vM, so reading inside the branches is safe */if(lb){L=texture(uLimbLight,vUV).rgb;col=texture(uLimbSkin,vUV).rgb;T=texture(uLimbNormal,vUV).xyz*2.-1.;if(vR.z<0.)T.z=-T.z;}else{L=texture(uMapLight,vUV).rgb;col=texture(uMapSkin,vUV).rgb;T=texture(uMapNormal,vUV).xyz*2.-1.;}vec3 G=normalize(vRot*T);float px=length(fwidth(vR)),fine=1.-ss(.00012,.0005,px),R=L.g,ao=L.r*max(nr,lb?.25:.62); /* the head in its own shade is in the map already */
   if(fine>0.){vec3 q=vR*2600.;float a=noise(q),b=noise(q+vec3(3.1,0,0)),d=noise(q+vec3(0,3.7,0));G=normalize(G+vRot*vec3(a-.5,b-.5,d-.5)*.16*fine);} // finer than the map
   col*=1.-.25*wt;R=mix(R,min(R,.25),wt);
   // light goes in and comes out a little further on, red the furthest: each colour sees a surface as smooth as its light travels far, and red creeps past the edge of the shade
   vec3 S=normalize(mix(G,N,.55)),M=normalize(mix(G,N,.22));vec3 nl=vec3(dot(S,uSun),dot(M,uSun),dot(G,uSun)),w=vec3(.30,.11,.06)*(1.+.5*L.b);vec3 dif=clamp((nl+w)/(1.+w),0.,1.);dif=dif*dif*(3.-2.*dif)*.25+dif*.75;
-  float ng=dot(N,uSun);if(L.b>.2)sh=max(sh,shade(vP+uSun*.03,uSun)*ss(.2,.5,L.b)); /* an ear stands off the head, which is a capsule here */ sh*=ss(-.22-1.1*L.b,.10,ng);vec3 so=pow(vec3(sh*mix(1.,ss(.05,.55,L.r),.75)),vec3(.70,1.05,1.15));dif*=so;
+  float ng=dot(N,uSun);if(!lb&&L.b>.2)sh=max(sh,shade(vP+uSun*.03,uSun)*ss(.2,.5,L.b)); /* an ear stands off the head, which is a capsule here */ sh*=ss(-.22-1.1*L.b,.10,ng);vec3 so=pow(vec3(sh*mix(1.,ss(.05,.55,L.r),.75)),vec3(.70,1.05,1.15));dif*=so;
   vec3 am=mix(GR,SK,.5+.5*vec3(S.y,M.y,G.y))*pow(vec3(ao),vec3(.72,1.05,1.12));c=col*(SC*dif+am);
   c+=col*vec3(1.,.42,.26)*SC*L.b*(.26*max(0.,-dot(G,uSun))+.08)*(.35+.65*pow(max(0.,dot(-V,uSun)),2.))*mix(.5,1.,sh); // through the ear and the wings of the nose
   vec3 H=normalize(uSun+V);float nv=max(dot(G,V),.03),nh=max(dot(G,H),0.),l=max(dot(G,uSun),0.),f=.028+.972*pow(1.-max(dot(V,H),0.),5.);c+=gloss*SC*sh*l*f*min(7.,mix(lobe(nh,l,nv,R),lobe(nh,l,nv,max(.16,R*.55)),.22+.5*wt));
@@ -60,5 +60,8 @@ void sculpt(){
  }
  o=vec4(tone(far(shore(c,vP,vR,SK*1.1+SC*(.26+.62*max(dot(N,uSun),0.))),vP,uEye)),1);}
 void main(){if(vM>=13&&vM<=17){sculpt();return;}vec3 N=normalize(vN),V=normalize(uEye-vP);`);
+  // folds of the cloth: the way it faces, and the shade in them
+  F = swap(F, 'Surf s=Surf(vec3(.5),.6,.04,0.,0.,0.,1.,vec3(0,-1,0));', 'float fold=1.;{if(vM==1||vM==2){vec3 T=texture(uClothNormal,vUV).xyz*2.-1.;float f=texture(uClothLight,vUV).r;if(vUV.x+vUV.y>0.)fold=f,N=normalize(vRot*T)*(gl_FrontFacing?1.:-1.);}}Surf s=Surf(vec3(.5),.6,.04,0.,0.,0.,1.,vec3(0,-1,0));');
+  F = swap(F, 'float ao=(vM==', 'float ao=mix(.35,1.,fold)*(vM==');
   return [V, F];
 }

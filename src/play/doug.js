@@ -53,7 +53,7 @@ const MW = 0.0250, lipY = z => -0.0650 + 2.2 * Math.min(z * z, 9e-4);
 const wear = H => (x, y, z) => { const X = x - HC[0], Y = y - HC[1], Z = Math.abs(z), a = ss(1.53, 1.57, y); let d = H.d(x, y - 0.0006 * a * Math.sin(z * 40), z + 0.0010 * a * Math.sin((y - 1.6) * 28)); // no face is quite the same on both sides
   if (Y > -0.06 && Z > 0.03) d -= 0.0014 * ss(-0.002, 0.016, crop(X, Y, Z)); if (X > 0.05 && Math.abs(Y + 0.063) < 0.012) d += 0.0006 * Math.exp(-(((Y - lipY(z)) / 0.0015) ** 2)) * ss(MW + 0.004, MW - 0.004, Z);
   if (y > 1.548) return d; const b = BODY.d(x, y, z), s = smin(d, b, 0.025); return y > 1.502 ? d + (s - d) * ss(1.548, 1.502, y) : y > 1.476 ? s : b + (s - b) * ss(1.44, 1.476, y); }, warp = wear(HEAD);
-const bodyField = (x, y, z) => { const d = BODY.d(x, y, z); if (y > 1.44 && Math.abs(z) < 0.2) return d + (smin(HEAD.d(x, y, z), d, 0.025) - d) * ss(1.44, 1.476, y); if (y > 0.05) return d; const e = 0.0005 - y, k = Math.max(0.006 - Math.abs(d - e), 0) / 0.006; return Math.max(d, e) + k * k * 0.0015; }; // the sole is flat
+export const bodyField = (x, y, z) => { const d = BODY.d(x, y, z); if (y > 1.44 && Math.abs(z) < 0.2) return d + (smin(HEAD.d(x, y, z), d, 0.025) - d) * ss(1.44, 1.476, y); if (y > 0.05) return d; const e = 0.0005 - y, k = Math.max(0.006 - Math.abs(d - e), 0) / 0.006; return Math.max(d, e) + k * k * 0.0015; }; // the sole is flat
 
 const curl = (x, y, z, f) => Math.sin(x * 310 * f + 3 * Math.sin(z * 90)) * Math.sin(y * 120 * f + z * 170 * f) * 0.0011; // hair that is a solid of its own. Doug's is cropped to the skin and painted: see crop in the skin below
 
@@ -64,10 +64,10 @@ export const shirtField = (x, y, z) => { const Z = Math.abs(z), a = Math.atan2(z
 const AD = norm(sub(J.elbow, J.shoulder)), along = (x, y, z) => (x - J.shoulder[0]) * AD[0] + (y - J.shoulder[1]) * AD[1] + (Math.abs(z) - J.shoulder[2]) * AD[2];
 const HEM = 0.905, neckline = (x, y, z) => { const Z = Math.abs(z); return Math.hypot((x + 0.014) / 0.088, Z / 0.092) - 1; };
 const frontEdge = y => -0.012 + Math.min(0.082, 1.25 * Math.max(0, y - 1.375)) + 0.040 * ss(0.985, 0.90, y); // half the opening down the front: an open neck, shut over the chest, the last button undone
-const inShirt = (x, y, z) => { const Z = Math.abs(z), arm = along(x, y, z); return Math.min(arm > 0.1 && Z > 0.25 ? 1 : y - HEM - 0.022 * Math.cos(Math.atan2(Z, x) * 2) * 1, 0.215 - (Z > 0.2 && Math.hypot(x - J.shoulder[0] - AD[0] * arm, y - J.shoulder[1] - AD[1] * arm, Z - J.shoulder[2] - AD[2] * arm) < 0.125 ? arm : 0), y > 1.36 ? neckline(x, y, z) * 0.085 + 0.0 : 1, x > 0.02 && y < 1.54 ? Z - frontEdge(y) : 1); };
+export const inShirt = (x, y, z) => { const Z = Math.abs(z), arm = along(x, y, z); return Math.min(arm > 0.1 && Z > 0.25 ? 1 : y - HEM - 0.022 * Math.cos(Math.atan2(Z, x) * 2) * 1, 0.215 - (Z > 0.2 && Math.hypot(x - J.shoulder[0] - AD[0] * arm, y - J.shoulder[1] - AD[1] * arm, Z - J.shoulder[2] - AD[2] * arm) < 0.125 ? arm : 0), y > 1.36 ? neckline(x, y, z) * 0.085 + 0.0 : 1, x > 0.02 && y < 1.54 ? Z - frontEdge(y) : 1); };
 const LEGS = b => new Shape().ball([-0.008, 0.965, 0], [0.128, 0.115, 0.176], 0.05).ball([b, 1.03, 0], [0.128, 0.10, 0.156], 0.05).ball([-0.066, 0.89, 0.078], [0.094, 0.10, 0.094], 0.05).cone([-0.002, 0.875, 0.100], [0.006, 0.56, 0.121], 0.106, 0.094, 0.05);
 const shorts = L => (x, y, z) => { const Z = Math.abs(z), a = Math.atan2(Z - 0.115, x), low = ss(0.86, 0.6, y); return L.d(x, y, z) - 0.006 + 0.0055 * Math.sin(a * 7 + y * 11) * low + 0.0022 * Math.sin(y * 48 + 30 * x) * ss(0.95, 0.88, y) * ss(0.74, 0.84, y) * ss(0.04, 0.09, Z); };
-export const shortsField = shorts(LEGS(0.030)); const shortsOn = shorts(LEGS(0.012)); // over a belly; over Doug's
+export const shortsField = shorts(LEGS(0.030)); export const shortsOn = shorts(LEGS(0.012)); // over a belly; over Doug's
 const WAIST = (x, z) => 0.992 - 0.022 * ss(0, 0.13, x), CUFF = 0.585, inShorts = (x, y, z) => Math.min(WAIST(x, z) - y, y - CUFF);
 
 // ---------- building
@@ -120,7 +120,7 @@ export function watch(BODY, fine) {
 }
 const seeded = s => () => { s = s + 0x6d2b79f5 >>> 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 // The collar is a second layer over the shirt around the neck: narrow behind, with a point on each side of the open front.
-const collarField = (x, y, z) => shirtField(x, y, z) - 0.0120 - 0.002 * ss(0.05, 0.0, neckline(x, y, z) * 0.085), inCollar = (x, y, z) => { const Z = Math.abs(z), f = ss(0.0, 0.075, x), d = Math.min(neckline(x, y, z) * 0.085, x > 0.02 ? Z - frontEdge(y) : 1); return y < 1.3 ? -1 : Math.min(d + 0.001, 0.046 + 0.010 * f - d, x > 0.02 ? y - 1.428 + 0.62 * Z + (x < 0.045 ? 4 * (0.045 - x) : 0) : 1); };
+export const collarField = (x, y, z) => shirtField(x, y, z) - 0.0120 - 0.002 * ss(0.05, 0.0, neckline(x, y, z) * 0.085), inCollar = (x, y, z) => { const Z = Math.abs(z), f = ss(0.0, 0.075, x), d = Math.min(neckline(x, y, z) * 0.085, x > 0.02 ? Z - frontEdge(y) : 1); return y < 1.3 ? -1 : Math.min(d + 0.001, 0.046 + 0.010 * f - d, x > 0.02 ? y - 1.428 + 0.62 * Z + (x < 0.045 ? 4 * (0.045 - x) : 0) : 1); };
 // All parts of the man, finely or coarsely. rest: a function the caller may await between parts, so that the page stays alive.
 export async function buildDoug(fine = true, rest = () => {}, tiny = false) { // tiny: for riders seen at 30 m and more
   const parts = [], put = (mat, mesh, f, o = {}) => { if (tiny && (mat === MAT.eye || mat === MAT.mouth)) return mesh; if (tiny && f && mesh.tri.length > 90) thin(mesh, f, Math.round((o.most || mesh.tri.length / 3) * 0.2), 0.3); else if (o.most) thin(mesh, f, o.most, o.long); parts.push({ mat, mesh, f, ...o }); return mesh; }, g = fine ? 1 : 2.35, level = tiny ? 2 : fine ? 0 : 1;

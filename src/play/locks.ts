@@ -48,5 +48,5 @@ void neoprene(vec3 p,vec3 n,float px,bool front,vec3 c,inout Surf s){vec3 a=vec3
  if(z>.085&&al<.06&&p.y<1.30||p.y<.96&&z>.13)e+=seam(p.x+.014,p.y,px);if(p.y<.80&&z<.115)e+=seam(p.x-.006,p.y,px);
  if(al>.05&&z>.21)e+=seam(dot(a-${SHG}-${AXG}*al,vec3(1,0,0)),al,px)*step(n.y,0.);}
  s.h+=h*ss(.02,.006,px)+e.x*mid;float d=ss(-.0002,-.0022,h);
- s.col=c*(.93+.10*noise(p*60.))*(1.-.34*d)*(1.+.30*e.y)+e.y*.035;s.ao*=1.-.42*d;s.rough=.60;s.f0=.028;s.h+=.00004*(sin(p.y*4200.+2.*sin(z*2100.)))*fine;if(!front)s.col*=.5;}
+ s.col=c*(.93+.10*noise(p*60.))*(1.-.34*d)*(1.+.30*e.y)+e.y*.035;s.ao*=1.-.42*d;s.rough=.60;s.f0=.028;s.h+=.00004*(sin(p.y*4200.+2.*sin(z*2100.)))*fine;float pit=bell(length(vec2((a.y-1.29)*.8,a.z-.165))/.062);s.ao*=1.-.75*pit;s.rough=mix(s.rough,1.,pit);s.f0*=1.-pit;if(!front)s.col*=.5;} // under the arm there is no sky to mirror
 `;

@@ -4,7 +4,7 @@ import { norm } from '../math.js';
 import { M, maker, rash, lids, ears, neck, bodyWith, browOf, local, h, HC, smin, PLACES, TOOLS, skinPaint, eyePaint, teethPaint, strands, lycra } from './person.js';
 import { createStrip } from './theirs.js';
 // Light on his feet, leaning in, elbows a little out, quicker than Doug.
-export const way = { deep: 1.3, quick: 1.5, tall: 0.10, back: -0.02, out: 0.03, high: 0.02, fwd: 0.05, knees: 0.06, low: 0.02, pace: 1.12, chin: 0.02, easy: { front: [0.38, 0.12, 0.44], rear: [-0.14, 0.10, 0.52], turn: 0.10, bow: 0.16 } }; // bent forward and keen, the front hand where he wants to go
+export const way = { deep: 1.3, quick: 1.5, tall: 0.10, back: -0.02, out: 0.03, high: 0.02, fwd: 0.05, knees: 0.06, low: 0.02, lie: -0.009, pace: 1.12, chin: 0.02, easy: { front: [0.38, 0.12, 0.44], rear: [-0.14, 0.10, 0.52], turn: 0.10, bow: 0.16 } }; // bent forward and keen, the front hand where he wants to go
 export const moods = { calm: { ...MOODS.calm, in: 0.62, smile: 0.42, lid: 0.30, out: 0.08 } };
 const trunk = s => s.group([0, 1.2, 0.05], 0.52).ball([-0.012, 1.295, 0], [0.114, 0.205, 0.166], 0.05).cone([-0.03, 1.400, 0], [-0.016, 1.412, 0.156], 0.080, 0.066, 0.06)
   .ball([0.062, 1.335, 0.074], [0.052, 0.056, 0.084], 0.045).ball([0.014, 1.100, 0], [0.098, 0.150, 0.138], 0.09).cone([-0.062, 1.34, 0.100], [-0.045, 1.14, 0.082], 0.062, 0.056, 0.06).cone([-0.02, 1.33, 0.135], [-0.01, 1.17, 0.112], 0.055, 0.045, 0.06).ball([-0.010, 0.962, 0], [0.106, 0.110, 0.158], 0.07);

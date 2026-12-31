@@ -224,7 +224,7 @@ The same hand on the other three, 200 s each:
 
 ## Nothing but the sheet touched
 
-The case: 60 s, 8, 12 and 16 knots, sent off at 60, 90 and 120 degrees from the wind, both sides, the sheet held in and nobody at the tiller; 18 runs a boat. Before, dinghy and skiff kept their course in none of them: they bore away until they ran dead before the wind with the sail strapped in, at 2 to 4 knots. Three things were behind it:
+The case: 60 s, 8, 12 and 16 knots, sent off at 80, 90 and 120 degrees from the wind (asked for 60, but no start is nearer than 80), both sides, the sheet held in and nobody at the tiller; 18 runs a boat. Before, dinghy and skiff kept their course in none of them: they bore away until they ran dead before the wind with the sail strapped in, at 2 to 4 knots. Three things were behind it:
 - The rudder met water that nothing had disturbed. In truth the board ahead has turned it aside, by 2 CL / (pi x aspect ratio) far behind a wing [T: lifting line theory]; the rudder then pushes the stern less to windward, and the bow falls off less. This is in now, and alone it brought 14 of 18.
 - Nobody held the course. Now the one at the helm does: where the thumb leaves her she stays, 0.25 s late, with at most 0.7 of the rudder [A]. While the thumb steers, this hand gives way.
 - A held thumb hauled the sail in until it stalled. Now he feels when it draws: from 18 degrees between wind and sail on (less as she leans) he hauls less, and from about 24 he gives sheet back [A]. With the wind from the side the boom is on he hauls it over, for the gybe.
@@ -232,7 +232,7 @@ The case: 60 s, 8, 12 and 16 knots, sent off at 60, 90 and 120 degrees from the 
 Now all 18 keep their course on dinghy, skiff and catamaran, at 7, 10 and 13 knots in the mean. The foiler did up to 12 knots, and at 16 since he eases the sail (below). The hand on the tiller is drawn ("holds the course"), as strong as it acts. The tables of speeds above were sailed before this; sailed again they came out within 0.4 knots, 0.7 for the foiler in 10 knots.
 
 Then the open sea, where the page begins: 12 starts for each of four sheet thumbs, 60 s, wind 12 to 15 knots. The foiler went over in 36 of 48 and hardly flew. Three things were behind it:
-- Every craft was sent off on the same heading, for a sailing boat 145 degrees from the wind in a swell, where the sail no longer damps the rolling. Now she goes off with the wind between 65 and 100 degrees from ahead, turned as little as that takes.
+- She was sent off 145 degrees from the wind in a swell, where the sail no longer damps the rolling. Now she goes off with the wind between 80 and 100 degrees from ahead, turned as little as that takes. (At Steamer Lane and Pipeline she did already.)
 - The sail pushed with 300 to 400 N across, more than his weight can answer, and nobody eased it. Now he gives sheet out of his hand while she tips to leeward (up to 0.6 rad, by heel and 0.3 s of its rate, 0.12 s late [A]) and takes it back as she comes up; where the thumb has set the sheet stays. This brought most: with the sheet hauled 27 of 36 went over before it and one after. Only on the foiler; it is drawn ("eases the sail").
 - She is sent off with the sail drawing (0.3 rad); left at 0.9 she lay without a push and rolled over.
 

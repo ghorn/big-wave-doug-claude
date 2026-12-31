@@ -26,12 +26,16 @@ export function tfoil(F: Foil, a: number, flap: number, h: number, V: number, o:
   const ar = F.span / F.chord, n = Math.max(0, h) / F.chord, K = (16 * n * n + 1) / (16 * n * n + 2), s = 1 / (1 + 12 * Math.max(0, h) / F.span), near = (1 + 2 / ar) / (1 + 2 * K * (1 + s) / ar) * smooth(0, 0.7, n), raw = (F.lift0 + F.slope * a + F.flap * flap), l = raw / (1 + Math.max(0, Math.abs(raw) / F.most) ** 8) ** 0.125, lost = Math.abs(raw - l), fr = V / Math.sqrt(G * F.chord), wave = l * l / (2 * Math.max(0.3, fr * fr)) * Math.exp(-((2 * n) ** 2) / Math.max(0.1, fr * fr));
   o.l = l * near; o.d = (F.least + F.grows * l * l * (1 + s) / 1.15 + wave * near + 0.9 * lost * Math.min(1, Math.abs(a) + 0.1)) * smooth(-0.2, 0.3, n); return o;
 }
-export interface FoilerCraft extends Record<'flap' | 'stick' | 'flies' | 'deep', number> { hint: number[]; on: boolean; lo: { l: number; d: number } }
+export interface FoilerCraft extends Record<'flap' | 'stick' | 'flies' | 'deep' | 'ran' | 'lee' | 'blame', number> { hint: number[]; on: boolean; dumped: boolean; lo: { l: number; d: number } }
 export class FoilerCraft extends SailCraft {
   static PADS = [{ name: 'Sail and weight', left: 'Lean left', right: 'Lean right', up: 'Sail out', down: 'Sail in' }, { name: 'Steering', left: 'Left', right: 'Right', up: 'Weight forward', down: 'Weight back' }];
   constructor(o: Setting) { super(o, BOAT); }
-  begin(s: Start) { this.flap = WAND.low; this.stick = WAND.flat; this.flies = this.deep = 0; this.hint = [0, 1, 0]; this.on = false; this.lo = { l: 0, d: 0 }; super.begin(s); }
-  step(t: number, dt: number, thumbs: Thumb[], deed: Deed | null, help = 1) { this.wand(t, dt); this.tilts = smooth(1.5, 4, this.hull.Vo[0]); this.light = this.flies; super.step(t, dt, thumbs, deed, help); this.info.flap = this.flap * 57.3; this.info.height = this.flies ? Math.max(0, -MAIN.y - this.deep - 0.135) : 0; }
+  begin(s: Start) { this.flap = WAND.low; this.stick = WAND.flat; this.flies = this.deep = 0; this.hint = [0, 1, 0]; this.on = false; this.lo = { l: 0, d: 0 }; this.ran = this.blame = 0; this.lee = 1; this.dumped = false; super.begin(s); }
+  // He let the sail out, its push went while he hung out, and she tipped to windward; from there she goes on over, or, with him gone across to hold her, back and over the other way. What the words after such a fall go by. ran: m of sheet let out lately, forgotten in 1.5 s; lee: the side the sail was on while she stood; blame: 1 as she tips, forgotten in 4 s
+  tells(dt: number) { const H = this.hull; if (this.does !== 'sail') return; this.ran = Math.max(0, this.ran - Math.min(0, this.runs) * dt) * Math.exp(-dt / 1.5); this.blame *= Math.exp(-dt / 4); if (H.R[4] > 0.85 && Math.abs(this.boom) > 0.05) this.lee = Math.sign(this.boom); if (this.ran > 0.2 && H.R[5] * this.lee > 0.26) this.blame = 1; }
+  falls(why: string) { this.dumped = why === 'heel' && this.blame > 0.3; this.ran = this.blame = 0; super.falls(why); }
+  get advice(): string | null { return this.dumped && this.does === 'swim' && this.wait < 6 ? 'dumped' : super.advice; }
+  step(t: number, dt: number, thumbs: Thumb[], deed: Deed | null, help = 1) { this.wand(t, dt); this.tilts = smooth(1.5, 4, this.hull.Vo[0]); this.light = this.flies; this.tells(dt); super.step(t, dt, thumbs, deed, help); this.info.flap = this.flap * 57.3; this.info.height = this.flies ? Math.max(0, -MAIN.y - this.deep - 0.135) : 0; }
   // Where the stick meets the water it trails: the higher the bow, the more it hangs down
   wand(t: number, dt: number) {
     const H = this.hull, W = WAND, p = H.world([W.x, W.y, 0], H.t1), q = this.ocean.surface(p[0], p[1], p[2], t, this.on ? this.hint : null, this.o as Found); this.on = true; this.hint[0] = q.nx; this.hint[1] = q.ny; this.hint[2] = q.nz; const along = Math.max(0.2, H.R[4]), a = Math.acos(clamp(q.d / along / W.long, 0, 1)) - Math.asin(clamp(H.R[3], -1, 1));

@@ -274,7 +274,7 @@ So in waves she has to be steered. The foiler left alone comes off her foil: 2.9
 
 The foiler with a simulated player who only steers, sees 0.3 s late and gives at most 0.6 of the tiller, open sea, 10 starts of 60 s:
 - Wind of 10, 11, 13, 15 knots: she flies 23, 49, 86 and 81 % of the time and goes over 0, 0, 0 and 2 times. 13 knots is what the page sets. A sail of 5.5 m2 instead of 8.2 at 12 knots: flies 22 %, over 4 times. So she begins with neither less wind nor less sail.
-- At 13 knots, sail pulled in for 0.15, 0.3, 0.6 and 1.5 s: over 2, 0, 0 and 1 times. Let out 0.6 of the way for 0.15 s: 9 times, while that let half a metre run. With the rope paid out gently (above) 2 times, for 0.3 s 5, for 0.6 s 7; the whole sheet dropped: 10. The push of the sail goes while he hangs out, and she comes over on top of him to windward; the count of the last side she lay on had said leeward, wrongly.
+- At 13 knots, sail pulled in for 0.15, 0.3, 0.6 and 1.5 s: over 2, 0, 0 and 1 times. Let out 0.6 of the way for 0.15 s: 9 times, while that let half a metre run. With the rope paid out gently (above) 2 times, for 0.3 s 5, for 0.6 s 7; the whole sheet dropped: 10. The push of the sail goes while he hangs out, and she tips to windward, up to 45 degrees. With the whole sheet dropped she goes on over, on top of him, 8 of 8 times; let out half a metre he has gone across to hold her, and in 6 of 8 she rolled back and over to leeward with him on the wrong side. After either the words name the sheet, and after no other fall.
 
 ## The sheet stays where it is left
 

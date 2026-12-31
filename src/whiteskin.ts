@@ -66,17 +66,18 @@ precision highp float;in vec3 vPos,vN;in highp vec3 vQ;in vec4 vX;in vec4 vA;in 
 uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uScat;uniform float uExp;
 ${TWO}${S.TONE}${SKY_BASE}${HAZE}
 void main(){
- vec3 p=vQ*vec3(1.,0.75,1.); // drawn out a little the way it falls
+ vec3 p=vQ*vec3(1.,.75,1.),V=uEye-vPos;float big=ss(.48,.60,uSkin.x),dist=length(V),f=mix(1.,.22,ss(10.-3.*big,26.,dist));V/=dist; // drawn out a little the way it falls | f: how much of strands and bubbles one sees. From some way off they melt into one bright white, and what shows is the light on the lumps | big: sooner and brighter on a high wave; the same at Rincon was white without any shape
  vec4 a=vA,b=texture(uChurn,(vQ*PER.y+uLay[1]).zxy)-.5;vec3 G=a.gba+1.2*b.bar;
- vec4 d=texture(uChurn,(p*PER.z+uLay[2]+.06*G).yzx)-.5,e=texture(uChurn,(4.*p*PER.z+4.*uLay[2]+.10*d.gba).xzy)-.5;float h=a.r+.60*b.r,r=d.r+.40*b.r+0.8*e.r;/*edge*/G=(G+1.3*d.abg+1.7*e.gab)/.16;
- vec3 V=uEye-vPos;float dist=length(V);V/=dist;vec3 N=normalize(vN);G=uSkin.x*1.3*G+vH;G-=N*dot(G,N);vec3 n=normalize(N-G);
- float w=r+.5*h+.5*(vX.w-.45),air=ss(-0.46,0.02,w),deep=0.5*ss(-.26,-.55,w); // how much air is in it: white, then wet and grey, and only in the deepest holes the green of the water itself
- float open=clamp(.62+.55*vX.z+.95*h+.8*d.r+.7*e.r,.08,1.),S=open*mix(1.,.8,vX.x)*mix(.75,1.,ss(-.1,.6,vX.y));S*=.62+.38*n.y;S=max(S*(.6+.4*air),.12);float in_=S/(1.-.72*(1.-S));
- float l=dot(n,uSun),sun=ss(-.45,1.,l)*(.45+.55*max(l,0.))*mix(.55,1.,open)*ss(-.45,.25,dot(N,uSun)+.5*h);
+ vec4 d=texture(uChurn,(p*PER.z+uLay[2]+.06*G).yzx)-.5,e=texture(uChurn,(4.*p*PER.z+4.*uLay[2]+.10*d.gba).xzy)-.5;float h=a.r+.60*b.r,r=f*(d.r+.8*e.r)+.40*b.r;/*edge*/G=(mix(.65*a.gba+.38*b.bar,G,f)+f*(1.3*d.abg+1.7*e.gab))/.16;
+ vec3 N=normalize(vN);G=uSkin.x*1.3*G+vH;G-=N*dot(G,N);vec3 n=normalize(N-G);
+ float w=r+.5*h+.5*(vX.w-.45)+mix(.28,.45,big)*(1.-f),air=ss(-.46,.02,w),deep=.5*ss(-.26,-.55,w); // how much air is in it: white, then wet and grey, and only in the deepest holes the green of the water itself
+ float open=clamp(.66+1.2*vX.z+.95*h+f*(.8*d.r+.7*e.r),.08,1.),S=open*mix(1.,.8,vX.x)*mix(.75,1.,ss(-.1,.6,vX.y));S*=.62+.38*n.y;S=max(S*(.6+.4*air),.12);float in_=S/(1.-.72*(1.-S));
+ float l=dot(n,uSun),sun=mix(ss(-.48,.90,l),ss(-.45,1.,l)*(.45+.55*max(l,0.)),f)*mix(.55,1.,open)*ss(-.45,.25,dot(N,uSun)+.5*h);
  float thin=(1.-air)*pow(max(dot(-V,uSun)*.5+.5,0.),3.); // light from behind comes through where it is thin
- vec3 wet=mix(mix(vec3(.50,.57,.61),uScat*1.2+vec3(.12,.16,.17),deep),vec3(.90,.915,.92),air);
- vec3 sky=mix(vS,onFoam(vS),.7)*.98;vec3 c=wet*mix(vec3(.80,.90,1.),vec3(1.),in_)*(sky*in_+uSunCol*(1.12*sun+.10*in_))+uSunCol*uScat*thin*.8;
- float gl=pow(max(dot(n,normalize(uSun+V)),0.),70.);c+=uSunCol*gl*mix(.7,.2,air)*sun;
+ vec3 wet=mix(mix(vec3(.52,.62,.68),uScat*1.2+vec3(.12,.16,.17),deep),vec3(.90,.915,.92),air);
+ vec3 sky=mix(vS,mix(uHor,uZen,.45),.8*ss(.5,.8,uSunCol.b/max(uSunCol.r,1e-3)));sky=mix(sky,onFoam(sky),.7)*mix(.82,1.06,f); // by day the blue of the clear sky, or broken water in its own shade went the brown of the clouds; under a low sun the sky as it is
+ vec3 c=wet*mix(vec3(.60,.81,1.03),vec3(1.),in_)*(sky*in_+uSunCol*(mix(mix(1.35,1.75,big),1.12,f)*sun+.10*in_))+uSunCol*uScat*thin*.8;
+ float gl=pow(max(dot(n,normalize(uSun+V)),0.),70.);c+=uSunCol*gl*mix(.7,.2,air)*sun*f;
  c=haze(c,V,dist,vPos.y);o=vec4(tone(c),1.);}`);
 // Where it thins out it ends as its own grain has it, in shreds, not where a triangle ends: that was the edge of torn paper. What is thrown away costs an Apple chip the sorting out of hidden things, so only the strips where it can thin out are drawn with this one.
 export const EDGE_FS = WHITE_FS.replace('/*edge*/', 'if(vX.w<.22+1.1*d.r+.9*b.r+.3*e.r)discard;');

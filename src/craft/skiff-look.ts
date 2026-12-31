@@ -4,7 +4,7 @@ import { ring, half, keel, sheer, LONG, WIDE, RIG, JIB, KITE, BOARD, RUDDER } fr
 import type { WaveEngine } from '../engine.js';
 import type { Man } from './sail-look.js';
 import type { SkiffCraft } from './skiff.js';
-const COLOURS = { doug: ['#f0eee6', '#e4552d', '#17324a'], ella: ['#eef2f8', '#8f7fd6', '#3a86bf'], savannah: ['#f4efe4', '#22a39a', '#c93f5b'] }, SPARE = ['#efeee7', '#e0a21c', '#20465c'], TILL = 1.0, HINGE = RUDDER.x + 0.08, FLOOR = 0.10, WELL = 0.35;
+const SPARE = ['#efeee7', '#e0a21c', '#20465c'], TILL = 1.0, HINGE = RUDDER.x + 0.08, FLOOR = 0.10, WELL = 0.35;
 const MATES: Record<string, string> = { doug: 'laird' }; // who goes with whom; with everybody else Doug
 export function skiffSolid([white, bright, dark]: string[], art?: string | null) {
   const s = new Solid(), X: number[] = []; for (let i = 0; i <= 60; i++) X.push(-LONG / 2 + LONG * i / 60 * 0.999); X.push(WELL - 0.005, WELL + 0.005); X.sort((a, b) => a - b);
@@ -18,5 +18,5 @@ export function skiffSolid([white, bright, dark]: string[], art?: string | null)
 }
 export async function createLook(engine: WaveEngine, man: Man, craft: SkiffCraft) {
   const two = !!craft.set.kite, name = MATES[man.rider!] || 'doug', mate: Man | undefined = two ? await createFigure(engine.gl, { rider: RIDERS[name] ? name : 'doug', stance: -man.stance }) : undefined;
-  return sailLook(engine, man, { art: true, solid: skiffSolid, rig: RIG, cut: { head: 0.30, round: 0.75 }, jib: JIB, kite: two ? KITE : undefined, mate, wire: { rail: [0.83, 0.32], hounds: [0.42, 4.6], share: two ? [1.05 / 1.43, 1.85 / 1.43] : [1, 0], at: 0.62 }, hues: COLOURS, spare: SPARE, long: LONG, wide: WIDE, hinge: HINGE, till: TILL, tillY: 0.44, seat: { low: 0.36, high: 0.44, edge: 0.80, foot: [0.14, 0.32], hikes: [0.60, 1.05] }, sheet: { block: [-0.55, 0.16, 0], mid: 1.2, end: 1.9, car: [-1.9, 0.33, 0.4], vang: 0.40 } });
+  return sailLook(engine, man, { art: true, solid: skiffSolid, rig: RIG, cut: { head: 0.30, round: 0.75 }, jib: JIB, kite: two ? KITE : undefined, mate, wire: { rail: [0.83, 0.32], hounds: [0.42, 4.6], share: two ? [1.05 / 1.43, 1.85 / 1.43] : [1, 0], at: 0.62 }, spare: SPARE, long: LONG, wide: WIDE, hinge: HINGE, till: TILL, tillY: 0.44, seat: { low: 0.36, high: 0.44, edge: 0.80, foot: [0.14, 0.32], hikes: [0.60, 1.05] }, sheet: { block: [-0.55, 0.16, 0], mid: 1.2, end: 1.9, car: [-1.9, 0.33, 0.4], vang: 0.40 } });
 }

@@ -244,6 +244,19 @@ Turned right up to the wind and let go, he held her there and she drifted backwa
 
 Full tiller at speed: 26 degrees of rudder at 13 knots turned the foiler at 96 degrees a second, more than 1 g sideways, and his weight balances about a third of that. The rudder's push on his hand would not stop him (about 40 N at the end of the tiller), skill does. So the faster she goes the less rudder he gives of what the thumb asks: half at 4.5 m/s, by v² / (1 + v²) [A], on all four boats, drawn as "spares the rudder". Wind 8, 12 and 15 knots, thumb at 0.3, 0.6 and 1 to either side for 4 s, 18 cases a boat; over before and after: dinghy 3 and 1, foiler 6 and 0, skiff 5 and 1, catamaran 0 and 0. Tacks take about half as long again (dinghy 4.6 to 6.8 s at 12 knots with the thumb at 0.6); the catamaran now gets through the wind where she stuck. Held at full tiller all the way through a tack from close to the wind, the foiler goes over; with 0.6 she gets round.
 
+## His hands on the sheet
+
+Drawn by the rope, not by a clock: the hand goes to the block and back once for every 0.65 m that come in [A], rests while the sheet is held, and gives way with what his arm eases. The two jaws at the block are open while rope runs and shut on it when it is held. Only drawing; the force of his hands is in `HANDS`.
+
+## On her side
+
+- The dinghy came up by herself within 6 to 20 s in waves, 8 of 8 times. More drag of the sail in the water only delayed it. What was missing is the water on the sail (`LYING` in sail.js): it weighs nothing until the sail is lifted out, then all of it until it has run off. 1 cm of it, gone in 1.5 s [A: chosen, no measurement found]. With that dinghy, skiff and catamaran stay down, 4 starts of 60 s each; crews right the dinghy in 7 s, the skiff in 8, the catamaran in 13 to 20. With 3 cm the catamaran could not be righted.
+- The foiler's sailor climbs in over the stern. She drifts about as fast as he swims, and he hauled himself along the sheet only to 2.7 m: in 2 of 4 falls he never got there. Now he hauls himself up to the stern: 8 of 8 aboard after 6 to 27 s. Most of that he spent beside the hull, and through it, swimming after a stern that drifted away from him. Now he takes hold of her side and goes aft hand over hand, 0.5 m/s along her [A], he and the boat pushing at each other with no more than his grip (450 N [A]): 10 of 10 falls, 5 to 10 s from the fall to sailing.
+
+## Streamers
+
+The hand wing's own (play/streamers.js), at the leech of every sail: three on the big one, two each on jib and gennaker. They lie in the wind less the boat's own speed, seen where the boat is; how the sail bends the air is not in them.
+
 ## The tiller stays where it is left
 
 `sail.js`, `tiller.js`. Thumb gone, the rudder keeps the real angle it had; the thumb in the middle brings it back, no faster than an arm. The arrow keys move it for as long as they are held, both together bring it to the middle. The sign in the middle of the pad is the stern from above, at the true angle.
@@ -261,7 +274,7 @@ So in waves she has to be steered. The foiler left alone comes off her foil: 2.9
 
 The foiler with a simulated player who only steers, sees 0.3 s late and gives at most 0.6 of the tiller, open sea, 10 starts of 60 s:
 - Wind of 10, 11, 13, 15 knots: she flies 23, 49, 86 and 81 % of the time and goes over 0, 0, 0 and 2 times. 13 knots is what the page sets. A sail of 5.5 m2 instead of 8.2 at 12 knots: flies 22 %, over 4 times. So she begins with neither less wind nor less sail.
-- At 13 knots, sail pulled in for 0.15, 0.3, 0.6 and 1.5 s: over 2, 0, 0 and 1 times. Let out for 0.05 s: 1, for 0.15 s: 9 times, always to leeward. Not explained yet.
+- At 13 knots, sail pulled in for 0.15, 0.3, 0.6 and 1.5 s: over 2, 0, 0 and 1 times. Let out 0.6 of the way for 0.15 s: 9 times, while that let half a metre run. With the rope paid out gently (above) 2 times, for 0.3 s 5, for 0.6 s 7; the whole sheet dropped: 10. The push of the sail goes while he hangs out, and she tips to windward, up to 45 degrees. With the whole sheet dropped she goes on over, on top of him, 8 of 8 times; let out half a metre he has gone across to hold her, and in 6 of 8 she rolled back and over to leeward with him on the wrong side. After either the words name the sheet, and after no other fall.
 
 ## The sheet stays where it is left
 
@@ -270,7 +283,7 @@ A player asked for it: the sheet as in a cleat, and the thumb down to pull it in
 How fast, in metres of rope (`roped`, `hauls`, HANDS in sail.js):
 - Rope for each radian of the boom: the way between the block below and the one on the boom, times the number of falls. Dinghy 3 falls 2.45 m out: 8.5 m through the hands, 12.9 m in all with 2.5 m of tail; shops sell 13.5 m for a Laser [M: sailingchandlery.com, velasailingsupply.com]. Skiff 3 falls 1.15 m out: 2.5 m, 7.0 m in all; shops sell 8 m for a 29er [M: sailingchandlery.com, westcoastsailing.net]. Catamaran 10 falls [M: Harken sells 10:1 to 12:1 for the Nacra 17 and F18] after a traveller 1.1 m to a side with 3 [A]: 16.4 m. Foiler 2 falls [A: nothing found]: 3.3 m.
 - Hand: 260 N at most. 17 Laser sailors pulled a sheet with 25 to 28 kg on a hiking bench [M: Tuncel and others 2024, doi 10.5152/rss.2024.24008]; on the water a club sailor's sheet had 111 N in the mean and 289 N at the peak [M: J. Sci. Med. Sport 1999, summary only read].
-- Speed: 1.8 m/s hand over hand with nothing on the rope [A: no measurement found], less as it pulls by Hill's law for muscle, a/F0 0.3 [T]: 0.44 m/s at 111 N. Out through the open hand 6 m/s [A].
+- Speed: 1.8 m/s hand over hand with nothing on the rope [A: no measurement found], less as it pulls by Hill's law for muscle, a/F0 0.3 [T]: 0.44 m/s at 111 N. Out: paid out through the fingers near the middle of the pad, 3 m/s times the thumb (foiler 1: her sheet is short, and half a metre at once throws her), and running through the open hand at the rim, 6 m/s, with the cube of the thumb between [A].
 - From nearly all out to 0.35 rad across a wind of 4, 10 and 16 knots: dinghy 4.1, 4.6, 5.7 s; skiff 1.3, 2.0 s, and at 16 he cannot; foiler 1.6, 2.1, 2.6 s; catamaran 7.8, 9.7, 16.5 s. Out again to 1 rad in 0.2 to 1.5 s.
 - What he eases by himself as she tips is an armful at most, 1 m of rope at up to 4 m/s [A], and comes back only as fast as the pull lets him.
 

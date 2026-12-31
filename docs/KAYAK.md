@@ -117,7 +117,12 @@ Not everywhere better: along the wave at Rincon the longest ride fell from 5.4 t
 
 So rides are about as long as they were (6.4 s over all six, 6.6 before), and he gets nearer to the course in five of six. What got worse is Rincon with the blade held all the time: at 8 m/s it brakes with 150 N and pushes the stern outward with 230 N, and the foam behind catches him in 19 of 24 rides. That is what a held blade does; it is left so. The open fault is another: at 8 to 10 m/s down the face he has 5 to 16 degrees of edge where 22 are asked, and even with 16 the boat hardly turns, where on level water it would.
 
+**Why he hardly turns on a face, tried and not mended.** Running straight down still water that is level, 10, 20 or 30 degrees steep, or hollow (radius 15 and 30 m), at 6 and 9 m/s, he answers the thumb alike everywhere: so neither the slope nor its curve holds him. He is slow. On level water at 8 m/s the edge asked comes after 3 to 4 s, rocking on the way, and the nose stands still for the first second; a ride lasts 4 to 8.
+- *The body following the edge he has, not the one asked* (the surfer's cure): wrong for one who sits. He can put the hull on edge only with his weight going first. With the whole of it he falls to the other side, with half of it a second and more passes before anything happens.
+- *A softer balance* (d .25, p 1.5, k 700): on level water the edge comes half again as fast, and at 10 m/s he rocks 15 degrees a second instead of 68. On waves it is worse: he paddles 1.35 m/s instead of 1.99 and loses the wave (longest ride at Rincon 4.0 s, 5.6 before). Only while riding: 5.2 at Rincon and 4.1 at Sunset, 5.6 and 4.5 before. Not taken.
+- Seen on the way: paddling hard on calm water he rocks 6 degrees (9 at most) and the nose swings 18 degrees a second, on waves 11 to 12 degrees; so he begins every ride out of balance. Whether a real one rocks so much is not looked up yet.
+
 ## Next
 
-1. Why he hardly turns on his edge while he runs down a face at 8 to 10 m/s. Then the first capsize in white water.
+1. The rocking at the paddle, and the second in which the nose stands still. Then the first capsize in white water.
 2. The jet ski's lean: it still counts from the plumb line.

@@ -23,3 +23,4 @@ body.sending .under { display: none; }
 .send .with { display: grid; gap: 7px; } .send .with b { font-size: var(--t1); font-weight: 620; } /* what of the screen goes into the video: in plain sight, on every device */
 /* A low tablet on its side: his picture small and beside the words, so that all the choices stand in sight without scrolling */
 @media (min-width: 900px) and (min-height: 561px) and (max-height: 815px) and (orientation: landscape) { .send .in { grid-template-columns: 1.4fr 1fr; } .send .now { grid-template-columns: auto minmax(0, 1fr); text-align: left; } .send .look { max-width: 130px; max-height: 120px; } .send .shows button { flex: 1 1 40%; } }
+.send .in:has(> .film[hidden]) { grid-template-columns: minmax(0, 1fr); } /* no video here: what is left has the whole width */

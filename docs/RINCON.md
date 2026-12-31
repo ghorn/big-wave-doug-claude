@@ -33,7 +33,9 @@ The step up from Steamer Lane: a long right point over cobble between Santa Barb
 | | 180 | 2.1 | 10.5 |
 | | 240 | 2.2 | 13.6 |
 
-  Up to 120 m along he never stood sooner than 2.9 s before the lip (330 starts). The list (`src/play/paddles.js`): 376 starts, both boards, every size, 10 to 12 waves each. All were ridden by those three hands and by a still thumb at Learn, 6 s or more each; at Expert more than half of the rides were still going at 16 s, at Learn the median is 8.4 s. He stands at .67 of the height.
+  Those numbers are from before the frame (docs/FRAME.md). Up to 120 m along he never stood sooner than 2.9 s before the lip (330 starts).
+  The list (`src/play/paddles.js`) was searched on release 48.1: 378 starts, both boards, every size, 10 to 12 waves each. Five hands ride every one of them for 6 s or more, all but one with the thumb down from the first stroke: at Expert, "as the hill allows" on, the thumb right at the rim until he points 45 degrees along; three gentler ones aiming at 35, 40 and 50; and a still thumb at Learn. He stands at .67 of the height, 2.3 s before the lip (medians).
+  Hands that had no part in the search, on 93 of these starts (both boards at 70, 100, 125 and 145%), 6 s or more: aiming at 30 degrees 93; at the rim until 60 degrees 86; at the rim, but only .6 s after he stands, 54; at Learn with no thumb at all 36. Before the rule for a slow, long board the thumb at the rim held in 33 of 90.
 
 ## Riding it
 Seconds he stands, at most 30 were counted, at 100% with help at Learn, a computer's thumb. Towed: 36 waves, tools/steer.mjs. Paddled: 20 waves, half a thumb held along the wave.

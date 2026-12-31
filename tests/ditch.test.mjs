@@ -13,3 +13,10 @@ test('the dials run from end to end', () => { for (const d of Object.values(DIAL
 test('the breaking point runs along the middle of the canal', () => {
   for (const angle of [30, 60]) { const F = field('ditch', set({ size: 2, angle })), Q = canal(F), w = F.wave(1); for (const t of [30, 200]) { const s = Q.s(w.T + t), x = Q.at[0] + s * Q.ahead[0], z = Q.at[1] + s * Q.ahead[1]; assert.ok(Math.abs(F.clock(w, z, w.T + t).tau) < 0.05, 'the lip lets go there'); assert.ok(Math.abs(x - F.C * t) < 1e-6); } assert.ok(F.clock(w, Q.at[1] + Q.s(w.T + 30) * Q.ahead[1] + 20 * Q.side[1], w.T + 30).tau > 0, 'broken toward side'); }
 });
+test('60 degrees at first, also for who only moved another slider when it was 40; his own angle stays', async () => {
+  const was = ['location', 'localStorage'].map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)]), put = (k, value) => Object.defineProperty(globalThis, k, { value, configurable: true, writable: true }); let n = 0;
+  const open = async (kept, search = '') => { put('location', { search }); put('localStorage', { getItem: () => kept && JSON.stringify(kept) }); return (await import(`../src/play/ditch.js?first=${n++}`)).dialled; };
+  try { assert.equal((await open(null)).angle, 60); const d = await open({ face: 7, near: 2, angle: 40, hollow: 0 }); assert.deepEqual([d.face, d.angle], [7, 60]); assert.equal((await open({ angle: 40.2 })).angle, 40.2); assert.equal((await open({ angle: 50 }, '?angle=40')).angle, 40, 'the address says so');
+    for (let i = 0; i <= 100; i++) assert.notEqual(+at(DIALS.angle, i / 100).toFixed(2), 40, 'no step of the slider is 40'); }
+  finally { for (const [k, d] of was) if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; }
+});

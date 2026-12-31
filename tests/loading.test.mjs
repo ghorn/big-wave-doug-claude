@@ -23,3 +23,4 @@ test('the quiet line says the newest thing, asked only when it is drawn; a start
   const { Game } = await import('../src/play/game.js'), { field } = await import('./helpers.mjs'), { windFor } = await import('../src/wind.js'), f = field('mavericks'), g = new Game({ field: f, air: windFor(f) }), seen = new Set(); g.set({ kind: 'surf', start: 'tow' }); assert.equal(g.tries, ''); while (!g.think(2)) if (g.tries) seen.add(g.tries);
   const last = [...seen].map(x => +/^simulated (\d+\.\d\d) s · wave \d+$/.exec(x)[1]); assert.ok(last.length > 1, 'the clock moves'); assert.ok(last.every(s => s >= 0 && s < 40));
 });
+test('no touch goes through the loading screen, also in the moment before it is seen', () => { const css = readFileSync(new URL('src/loading.css', root), 'utf8'), rule = /^#loading\.loading \{ position: fixed;[^}]*\}/m.exec(css)[0]; assert.match(rule, /pointer-events: auto/); assert.match(css, /\.ready\.gone \{ opacity: 0; pointer-events: none; \}/); });

@@ -6,7 +6,7 @@ import { M, maker, lids, ears, neck, bodyWith, browOf, onHead, shortsField, inSh
 import type { Mesh, V3 } from './body.js';
 import type { Put, Tools } from './person.js';
 // Easy and loose, chest open.
-export const way = { tall: 0.16, back: 0.02, out: 0.02, high: -0.02, fwd: 0.01, knees: 0.10, low: 0.0, pace: 0.9, chin: 0.05 };
+export const way = { tall: 0.16, back: 0.02, out: 0.02, high: -0.02, fwd: 0.01, knees: 0.10, low: 0.0, lie: -0.015, pace: 0.9, chin: 0.05 };
 export const moods = { calm: { ...MOODS.calm, in: 0.25, out: 0.20, smile: 0.85, lid: 0.30 } };
 const trunk = (s: Shape) => s.group([0, 1.2, 0.05], 0.54).ball([-0.012, 1.300, 0], [0.118, 0.205, 0.170], 0.05).cone([-0.03, 1.400, 0], [-0.016, 1.412, 0.158], 0.082, 0.068, 0.06)
   .ball([0.068, 1.335, 0.078], [0.050, 0.052, 0.080], 0.032).ball([0.022, 1.100, 0], [0.108, 0.152, 0.144], 0.09).cone([-0.062, 1.34, 0.100], [-0.045, 1.14, 0.086], 0.064, 0.058, 0.06).cone([-0.02, 1.33, 0.137], [-0.01, 1.17, 0.116], 0.056, 0.046, 0.06).ball([-0.010, 0.962, 0], [0.110, 0.110, 0.160], 0.07);

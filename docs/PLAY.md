@@ -31,7 +31,7 @@ From the moment of the fall a round Again lies where the steering thumb's pad wa
 
 Slow motion: the pause sheet has 1, 0.75, 0.5 and 0.25 times the speed (`pick.pace`, also `?pace=0.5`), for the ride, the fall and the replay. Only the clock is slower; the steps of the ride stay as long, so the physics is the same. The title and a measurement always run at full speed.
 
-`after.js` shows the fall for 1.5 s (a ride that just ends: 0.7 s), then a small card: what happened, one line of advice, and at most three numbers from `score.js`: time in the tube (from 0.3 s), how close he came to the lip (under 5 m), and the metres along the wave from where he stood up, counted the way it runs. On open water it is the metres of his path and the time in the air. The seconds on his feet stand small below. If the next wave is not found yet, Again says so and the card stays until it is. The buttons are Again, Replay, Share (Copy where the phone has no share sheet) and Menu. Again takes the next wave; the same wave once more is in the pause menu. The advice is for the player and is left out of what is shared.
+`after.js` shows the fall for 1.5 s (a ride that just ends: 0.7 s), then a small card: what happened, one line of advice, and at most three numbers from `score.js`: time in the tube (from 0.3 s), how close he came to the lip (under 5 m), and the metres along the wave from where he stood up, counted the way it runs. On open water it is the metres of his path and the time in the air. The seconds on his feet stand small below. If the next wave is not found yet, Again says so and the card stays until it is. The buttons are Again, Replay, Share (Copy where the phone has no share sheet) and Menu. Again takes the next wave; the same wave once more is in the pause menu. In Doug's Ditch with the level line on, how well he kept to it stands in place of the advice (`orElse` in holdline.js). The advice is for the player and is left out of what is shared.
 
 `replay.js` keeps the last 12 s of the drawn pose, up to the moment the card comes. While it is shown the game's own clock stands still, so the ride, the fall and the camera go on from the same place afterwards. `gear.keep()` and `gear.again()` put aside what is told of him, or he would fall a second time. On open water there is no wave to ask about, so the two replay views take a fixed size there. The best numbers are kept in the browser, for each vehicle and place.
 
@@ -134,7 +134,7 @@ If a video ever took the whole page with it, for want of memory, the next ones a
 
 ## Looking into a ride
 
-"Copy for Claude" gives a text with the ride in it, and a video has the same inside.
+"Copy dehydrated ride", in the sheet of Share, gives a text with the ride in it, and a video has the same inside.
 
 ```
 node tools/ride.mjs code.txt            # rides it again and tells what happened
@@ -157,5 +157,6 @@ node tests/play/filmsound.browser.mjs    # 90 s with sound: ffmpeg codes it and 
 ## Known limits of this part
 
 - The time and the memory a video takes on a phone are not measured here. The browser of the tests draws without a graphics card.
+- The film's copy of the page has no `box-shadow` (`flat` in src/play/seenui.ts): Safari draws it beside its box there, a dark field with straight edges. Hard rings become outlines, the soft shadow of the thumb pad is a gradient (`PAD`: change it when the shadow of `.pad` changes), other soft ones are left out. The tests have only Chromium, which never showed the fault.
 - The browser of the tests has no AAC. `filmsound` puts ffmpeg in its place; Safari's own coder is not tried.
 - At 320 x 568 the middle of the page of Share scrolls.

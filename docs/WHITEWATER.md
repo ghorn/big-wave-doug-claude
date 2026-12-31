@@ -1,5 +1,7 @@
 # White water and spray: what is wrong, what others do, what to build
 
+**What goes in** (owner, 31 December): new white water that looks better, judged blind, and costs no more goes in. If it costs more and one cannot tell the difference, it stays out. Every branch brings both: the blind result, and the cost before and after on the same picture.
+
 Review of 31 December: five readers (games, science, nature, phones, our own code), two designers, one judge who checked them against the code. Nothing was timed on a phone. "Picture 1 to 3": a close bore at Pipeline that looks like puffy clouds with a stepped white patch; a wide one with a bare lip curtain; a small bore that is paint on a mesh.
 
 Order of importance in the game: controls and physics first. No release waits for this.
@@ -385,3 +387,30 @@ Teardown of our own drawing from the code and the three pictures. Nothing was ru
 - point: SMALLER LAYERS: torn rim of the lip (src/fringe.ts, pixel-cut from the foam tile, the best looking edge we have); spray of rider and jet ski (src/play/effects.ts, up to 1300 drops plus sheets that tear into threads); splash of a fall (src/play/splash.ts, 960 drops in strands of eight, .5 to 1.9 cm radius, 14 % of them mist, with full gravity); old foam and lace in WATER_FS (flat, no height). useForUs: play/splash.ts and play/effects.ts already do what the big splash lacks: drops of centimetres, strands, full gravity, sheets that go to threads and then drops. The look can be borrowed for the landing. url: src/fringe.ts:25-39; src/play/effects.ts:1-7, :119-131; src/play/splash.ts:16, :27-36; src/shaders.ts:453-455 kind: read in our code cost: Not listed separately in docs/COST.md or docs/RESULTS.md.
 - point: COST. docs/COST.md gives no share for spray at all; it counts reads of the water only (12.7 before relief, 21.8 high, 18.6 medium, 17.7 low). docs/RESULTS.md, last phone breakdown, medium after high runs, in ms: Teahupo'o 26.0 total, water shading 18.4, spray 1.7; Pipeline 27.0, 18.3, 3.3; Mavericks 43.6, 34.1, 3.1; Nazare 33.5, 24.9, 2.0. So spray is 6 to 12 % and water shading 68 to 78 %. It is a lab test of 27 December, and the crowd first shows up in git history on 28 December, so it may not contain today's splash. No phone figure for the splash exists (docs/SPLASH.md says so). useForUs: For battery the lever is water shading, not spray. All splash is drawn after the water, at full canvas resolution, so the dearest shader also runs for water that solid heads then hide. If heads stay, drawing their solid middles before the water would save those water pixels (.07 to .17 screens at full water cost). A new splash should be measured on a phone before and after; use shares, as the phone's state changes ms by 2 to 3 times. url: docs/COST.md:19, docs/RESULTS.md:16-21, docs/SPLASH.md:19-30, src/engine.ts:356-369 (order: water, sky, then spray) kind: read in our documents; percentages computed; the saving is an estimate, not measured cost: As stated.
 - point: A pattern in the comments of all these files: each fault ('balls of cotton', 'coal smoke', 'plaster wall', 'cut paper', 'stones') was met with another mask, shade or fade for one break. WATER_FS now has about 25 such shading corrections for white water alone (lines 519 to 555), and the crowd's visibility line has over ten factors. useForUs: Further tuning of the heads is unlikely to change the verdict: the unit (a metre-wide lit ball) and the surface (a closed mesh with cover 1) stay. Two structural changes would answer the two complaints: spray as fine, velocity-stretched, thinning matter in a small order-independent buffer; and a broken, displaced outer skin on lip and bore. Several masks could then go, which would also save shader time. url: src/shaders.ts:514-555; src/crowd.ts:36-46 kind: judgement from reading the code cost: Could lower the cost of white-water pixels; not measured.
+- draft, not built in: PIXEL-STEPPED EDGES in the middle of the splash. Cause: the solid middles of the heads are drawn first with depth, but heads are ordered by their place along the wave; where the depth says otherwise, a soft rim stops dead at the solid middle of its neighbour. Cure tried: in CROWD_VS, with uCore, write the depth of the middle as if it stood .35 L + 1.5 r further from the eye. Pipeline: steps gone by eye; blended area .31 of a screen instead of .09, 609.5 ms (30 pictures) against 595.5 (24) at 480x360 on medium, software renderer. Teahupo'o: only partly cured and .65 blended, over the limit of .5. Left out for its cost.
+- tried, given up: THIN SHEETS by repainting thrown heads. As a film with holes: glass or torn paper. As threads along the flight: today's picture won 7 to 3 before blind lookers, 2 ties. Laid over the jets only: no visible change.
+
+## How fast the white water goes, by depth: ours against measured (31 December)
+
+Asked because of a fall at Jaws: one bore carried him 218 m in 15 s, his chest 0.5 to 3 m deep, at 13 to 15 m/s. Too fast that deep? No: ours falls off earlier with depth than measured. Nothing was changed.
+
+**Measured.** Govender, Mukaro and Mocke 2023, Coastal Engineering 180, 104254 ([text](https://digitalknowledge.cput.ac.za/bitstream/11189/9673/1/Laboratory_measurements_mean_turbulence.pdf)): strong plunging breakers from the crest to the bed, inside the foam too. Speed of the water under the crest over sqrt(g h), at the stations h/hb = 0.54 and 0.44, mean current added back. H: wave height. Read off figures 10, 12 and 13 by eye, about 10 %.
+
+| below the crest | 0.3 H | 0.6 H | 0.9 H | 1.1 H | 1.4 H | 1.7 H |
+|---|---|---|---|---|---|---|
+| h/hb 0.54 | 1.4 | | 1.0 | 0.5 | 0.25 | |
+| h/hb 0.44 | | 1.6 | | 0.9 | 0.45 | 0.15 |
+
+Bores run at about 1.14 times linear speed (Martins et al. 2018, [FLOW.md](FLOW.md)); divide by that for shares of the speed of the front. A twentieth of a period behind the crest, at 0.54: about 1.0 at 0.2 H, 0.85 at 0.75 H, 0.6 at 1 H.
+
+**Ours.** `oceanFor(field).water()` without eddies, under the crest, over the speed of the front; median over 71 to 88 moments of three waves each.
+
+| below the crest | 0.1 H | 0.3 H | 0.5 H | 0.7 H | 0.9 H | flow through the column / (front speed x crest height) |
+|---|---|---|---|---|---|---|
+| Jaws | 0.89 | 0.90 | 0.47 | 0.33 | 0.31 | 1.17 |
+| Mavericks | 0.99 | 1.01 | 0.61 | 0.41 | 0.39 | 1.34 |
+| Nazaré | 0.83 | 0.87 | 0.54 | 0.43 | 0.41 | 1.43 |
+
+**Why not deeper, then.** The last column is 1 where as much water comes in as goes back. It is over that already, so a thicker roller would need slower water under it.
+
+**Not known.** The waves of the laboratory are 6 to 19 cm high, H/h about 0.9; ours at Jaws are at 0.3 to 0.5, so that depth goes with H is an inference. No measurement was found of how long a body stays with one bore: the 15 s are neither confirmed nor refuted.

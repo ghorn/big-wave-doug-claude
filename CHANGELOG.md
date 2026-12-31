@@ -2,7 +2,18 @@
 
 Written by tools/pages.mjs from src/news.js.
 
-## Release 47.5, 2026-12-31 12:58 UTC
+## Release 48, 2026-12-31 13:45 UTC
+
+- Steering, all six controls: edge, aim and balance are now worked out on the face of the wave instead of from upright. He answers sooner and stays up longer, most of all with a held thumb and in top turns
+- Edge as the hill allows, on by default: on a steep face he gives less edge than you ask, so the turn is gentler and he stays on his feet. The 3D view shows asked and given side by side. Settings, Controls turns it off
+- Let go of the rope early and the help ends there too, so an early start on a big wave is harder than before
+- Behind the boat he answers sooner as well: a gentler thumb is enough
+- Waimea, paddled in: a thumb held down throws him a little more often than before
+- Jet ski: gas and steering under the left thumb, lean under the right one, on square pads. Pause changes it back
+- Doug’s Ditch: you hear the steam engine that pulls the wave
+- Doug and Laird: their own boards on the foil and wing cards
+
+## Release 47.5, 2026-12-31 12:49 UTC
 
 - Sit down: when the ride runs out, slow on the shoulder or over the back of the wave, a button sits him on his board. He does it with his own strength, so after a hard kick out he may still tip in
 - Falls: he reaches out, covers his head and tucks up, as far as he has time for it

@@ -77,6 +77,7 @@
 "tests/play/page-history.test.mjs": 29,
 "tests/play/people.test.mjs": 35,
 "tests/play/place.test.mjs": 56,
+"tests/play/thumb-expert.test.mjs": 200,
 "tests/play/replay.test.mjs": 14,
 "tests/play/rests.test.mjs": 21,
 "tests/play/restview.test.mjs": 71,

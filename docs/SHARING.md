@@ -28,7 +28,7 @@ Water, coast, sea bed, wind, places and settings of the sea; the riders and thei
 |---|---|---|---|---|
 | **Menu** | below Pause and after the ride. | below Pause as in the ride, and in the corner on the card after the outing. It leaves the page, so nothing can be opened over the water | the corner goes when the card after the ride is shared | with that | – |
 | **After the ride** | the ride: word, numbers, map, a ring of buttons (`after.ts`, `ring.ts`, `score.ts`). Craft: a card with two numbers | share the ring's layout and buttons, with the craft's own numbers. `after.ts` asks for a score, a wave and a map; those must first become optional | L | medium |
-| **Watching it again** | the ride keeps poses and has cameras and a scrubber (`replay.ts`). The craft page rides the log of the thumbs again, so there is no going back and no choice of camera beyond View | first give the bar of the ride a source it can ask for "the pose at t"; the craft's log can fill it. Cameras with a wave in them (barrel, cliff) stay with the ride | L | medium |
+| **Watching it again** | shared: the bar with back and forth, the speeds and the views is `replaybar.ts`, the poses are kept by `replay.ts`, and `src/craft/tape.ts` keeps a craft's with it. The page says which views there are. From the card (Watch again) and from Pause (Replay) | film and sharing are still only the ride's | done | – |
 | **Film and sharing** | only the ride | comes nearly for nothing after the replay is shared, not before | M after that | small |
 | **Hints** | `hints.ts` watches what the thumbs do and shows a line until it is done. Craft: a line when he first sits, stands or sails, gone after some seconds | share the box and its place; leave who decides what is said, the lessons are about surfing | S | small |
 | **Controls at work (3D)** | two drawings of one idea: `atwork.ts`, `scopescene.ts` for the board, `helpmarks.ts` for the craft. | one legend and one set of colours for both now; one kept choice (off, 3D only, all). Not one module: the numbers behind them have nothing in common. Worker 28 is at it | S | small |
@@ -47,7 +47,7 @@ Water, coast, sea bed, wind, places and settings of the sea; the riders and thei
 
 1. Done: graphics memory (`taken.ts`), pausing when he leaves, units, size of the pads, kept choices (`kept.ts`), and with them the instruments, the map and the wind (`instruments.ts`, `windmark.ts`, `breeze.ts`).
 2. One Pause sheet, with Menu (done, `pausesheet.ts`), sound and picture (open) in it. This is what makes the two pages feel like one game. Worker 24 has the menus.
-3. The bar of the replay with a source of poses, then film and sharing.
+3. The bar of the replay with a source of poses (done, `replaybar.ts`, `src/craft/tape.ts`), then film and sharing.
 4. The ring after the ride.
 
 Every step is a change of the ride's own files too, and is worth it only if the ride's file gets shorter by it. A rule for the next: a part that both pages need knows nothing of `game`, `pick` or `run`, it is handed small functions.

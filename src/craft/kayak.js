@@ -15,12 +15,12 @@ export const ROLL = { long: 1.3, out: 1.10, sweep: 2.4, pace: 3 }; // s, m from 
 const K = 0.5 * RHO * PADDLE.area, lerp = (a, b, f) => a + (b - a) * f;
 export class KayakCraft {
   static PADS = [{ name: 'Paddle', left: 'Hold left', right: 'Hold right', up: 'Stroke', down: 'Back' }, { name: 'Body', left: 'Edge left', right: 'Edge right', up: 'Lean forward', down: 'Lean back' }];
-  constructor({ ocean, air, field, gear = 'surf' }) { this.ocean = ocean; this.free = field ? oceanFor(field) : ocean; this.air = air; this.set = KAYAKS[gear] || KAYAKS.surf; this.info = { speed: 0 }; this.far = 6.5; this.names = { stand: 'Roll up' }; this.make(); }
+  constructor({ ocean, air, field, gear = 'surf' }) { this.ocean = ocean; this.free = field ? oceanFor(field) : ocean; this.air = air; this.set = (KAYAKS)[gear] || KAYAKS.surf; this.info = { speed: 0 }; this.far = 6.5; this.names = { stand: 'Roll up' }; this.make(); }
   make() {
     const S = this.set; this.hull = new Hull({ rings: STATIONS.map(ring), mass: S.mass, inertia: S.inertia, at: S.at, beam: 0.56, long: LONG, rider: { ...PADDLER }, rough: 0.0036, waves: 0.3, looks: { x: [-1.05, -0.35, 0.35, 1.05], z: [-0.25, 0.25], y: 0 }, keel: [[-1.0, -0.09, 0], [0, -0.095, 0], [0.9, 0.05, 0]], probes: [{ p: [0.75, 0.22, 0], area: 0.12 }, { p: [-0.75, 0.16, 0], area: 0.10 }] }, this);
     this.to = [...PADDLER.at]; this.turn = 0; this.side = 1; this.last = 0; this.edge = 0; this.tilt = 0.5; this.sideUp = 1; this.pushes = []; this.pulls = false; this.rest = 0; this.blade = [PADDLE.ahead, 0.2, PADDLE.out]; this.held = 0; this.rolls = 0; this.wait = 0; this.air0 = PADDLER.breath; this.under = 0; this.roll = 0; this.rate = 0; this.theta = 0; this.omega = 0; this.man = null; this.over = ''; this.f = 0; this.strokes = 0; this.wets = PADDLER.blobs.map(() => 0); this.age = 0; this.power = 0; this.d = [0, 0, 1]; this.c = [0.36, 0.42, 0]; this.mode = 'sit';
   }
-  begin(s) { this.make(); this.hull.place({ ...s, sinks: 0.02 }); this.step(s.t, 0, [{ x: 0, y: 0 }, { x: 0, y: 0 }]); }
+  begin(s) { this.make(); this.hull.place({ ...s, sinks: 0.02 }); this.step(s.t, 0, [{ x: 0, y: 0 }, { x: 0, y: 0 }], null); }
   get at() { return this.man ? this.man.p : this.hull.X; } get bails() { return !this.man; } get down() { return this.hull.R[4] < 0.25; } get deed() { return !this.man && this.down && !this.rolls && this.under > 0.4 ? 'stand' : null; }
   step(t, dt, [left, right], deed, help = 1) {
     const H = this.hull, n = 4, h = dt / n; this.age += dt; if (!(this.turn++ & 1) || !dt) H.look(t);

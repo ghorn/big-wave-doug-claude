@@ -22,7 +22,7 @@ export function sailSolid(s, t, boom, trims, [white, bright, dark]) {
 }
 const rod = (s, a, b, r, c, sides = 6) => s.tube([a, b], r, { sides, c, rough: 0.5, ends: false });
 export async function createLook(engine, man) {
-  const gl = engine.gl, hues = COLOURS[man.rider] || SPARE, boat = createMesh(gl, dinghySolid(hues)), S = new Solid(), T = new Solid(), air = createAir(engine), marks = createMarks(engine), seat = createSeat(man), out = { mode: 'swim' }, B = { p: [0, 0, 0], q: [0, 0, 0, 1], parts: [{ p: [HINGE, 0, 0], q: [0, 0, 0, 1] }] }, trims = [0.3, 0.3, 0.3, 0.3], put = (m, s) => { const v = m.buf?.length === s.v.length ? m.buf : m.buf = new Float32Array(s.v.length); v.set(s.v); m.set(v); }; let to = null, off = 0, heading = 0, last = 0; man.suit?.(HUES[man.rider] || HUES.doug);
+  const gl = engine.gl, hues = (COLOURS)[man.rider] || SPARE, boat = createMesh(gl, dinghySolid(hues)), S = new Solid(), T = new Solid(), air = createAir(engine), marks = createMarks(engine), seat = createSeat(man), out = { mode: 'swim' }, B = { p: [0, 0, 0], q: [0, 0, 0, 1], parts: [{ p: [HINGE, 0, 0], q: [0, 0, 0, 1] }] }, trims = [0.3, 0.3, 0.3, 0.3], put = (m, s) => { const v = m.buf?.length === s.v.length ? m.buf : m.buf = new Float32Array(s.v.length); v.set(s.v); m.set(v); }; let to = null, off = 0, heading = 0, last = 0; man.suit?.(HUES[man.rider] || HUES.doug);
   const gear = (boom, hand, tip, grip) => { T.v.length = 0; T.i.length = 0; const at = (l, y = 0) => [RIG.x - RIG.rake * 0.8 - l * Math.cos(boom), RIG.boom + y, l * Math.sin(boom)]; T.tube([at(0.03), at(RIG.foot + 0.03)], 0.027, { sides: 8, c: '#aab0b4', rough: 0.35, coat: 0.4 }); rod(T, at(0.75), [RIG.x - 0.05, 0.42, 0], 0.006, '#c9c4b4'); const block = [-0.62, 0.12, 0], A = at(1.55, -0.04), E = at(2.62, -0.04), car = [-1.98, 0.31, clamp(0.5 * E[2], -0.45, 0.45)]; rod(T, hand, block, 0.007, '#d8d2c0'); rod(T, block, A, 0.007, '#d8d2c0'); rod(T, A, E, 0.006, '#d8d2c0'); rod(T, E, car, 0.007, '#d8d2c0'); rod(T, [-1.98, 0.31, -0.5], [-1.98, 0.31, 0.5], 0.006, '#d8d2c0'); rod(T, tip, grip, 0.011, '#30343a'); return T; };
   sailSolid(S, 0, 0.5, trims, hues); const cloth = createMesh(gl, S, { moves: true, clear: 0.5 }), rig = createMesh(gl, gear(0.5, [-0.4, 0.5, 0.4], [-1.1, 0.37, 0], [-0.7, 0.5, 0.4]), { moves: true });
   return { kind: 'surf', long: LONG, foil: false, mast: 0, spec: null, wet: null, fresh() { air.forget(); to = null; off = 0; },
@@ -39,7 +39,7 @@ export async function createLook(engine, man) {
       sailSolid(S, o.t, pose.boom, trims, hues); put(cloth, S); put(rig, gear(pose.boom, hand, tip, grip)); last = o.t;
     },
     frame(e, t, cam, vp) {
-      if (!to) return; const v = air.view(t, cam, vp), body = air.at(v, to.hips, {}), hull = air.at(v, B.p, { p: B.p, q: B.q, kind: 'longboard', half: [2.1, 0.68], who: 'board' }), lit = s => e.under ? sunk(e, v, cam)(s) : s; man.place?.(to); marks.shadow(body, { rider: man }); air.lap(body, { rider: man }); boat.draw(lit(hull), B); man.draw(lit(body), to); rig.draw(lit(hull), B); cloth.draw(lit(hull), B);
+      if (!to) return; const v = air.view(t, cam, vp), body = air.at(v, to.hips, {}), hull = air.at(v, B.p, { p: B.p, q: B.q, half: [2.1, 0.68], who: 'board' }), lit = s => e.under ? (sunk(e, v, cam))(s) : s; man.place?.(to); marks.shadow(body, { rider: man }); air.lap(body, { rider: man }); boat.draw(lit(hull), B); man.draw(lit(body), to); rig.draw(lit(hull), B); cloth.draw(lit(hull), B);
     },
     dispose() { boat.dispose(); cloth.dispose(); rig.dispose(); air.dispose?.(); marks.dispose?.(); } };
 }

@@ -14,6 +14,6 @@ export async function createLook(engine, man, craft) {
   return { gear, kind: 'surffoil', long: S.L, foil: true, mast: S.mast, get spec() { return gear.spec; }, get wet() { return gear.wet; },
     fresh() { gear.fresh = true; air.forget(); },
     update(pose, o, info) { gear.update(pose, o); spin = (spin + (o.dt || 0) * Math.min(12, (info.rpm || 0) / 60) * 2 * Math.PI) % (2 * Math.PI); /* drawn no faster than 12 turns a second: more would only flicker */ turn.q[0] = Math.sin(spin / 2); turn.q[3] = Math.cos(spin / 2); seen = pose; },
-    frame(e, t, cam, vp) { gear.frame(e, t, cam, vp); if (!seen) return; const D = seen.board.deck, q = seen.board.q, o = local(q, at), v = air.view(t, cam, vp), lit = air.at(v, D, { p: D, q }); pod.draw(engine.under ? sunk(engine, v, cam)(lit) : lit, { p: [D[0] + o[0], D[1] + o[1], D[2] + o[2]], q, parts: [turn] }); },
+    frame(e, t, cam, vp) { gear.frame(e, t, cam, vp); if (!seen) return; const D = seen.board.deck, q = seen.board.q, o = local(q, at), v = air.view(t, cam, vp), lit = air.at(v, D, { p: D, q }); pod.draw(engine.under ? (sunk(engine, v, cam))(lit) : lit, { p: [D[0] + o[0], D[1] + o[1], D[2] + o[2]], q, parts: [turn] }); },
     dispose() { pod.dispose(); } };
 }

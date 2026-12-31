@@ -15,7 +15,7 @@ export async function createLook(engine, man) {
     throws(dt, effects, W) { effects.ski(dt, K, W); }, // the water it throws aside: as for the one that tows
     hum: I => ({ d: 3, side: 0, speed: I.speed, gas: I.trigger, air: I.air, hits: I.hits, hit: I.hit }),
     frame(e, t, cam, vp) {
-      if (!to) return; const v = air.view(t, cam, vp), body = air.at(v, to.hips, {}), hull = air.at(v, B.p, { p: B.p, q: B.q, kind: 'ski', half: [2.1, 0.6], who: 'ski' }), lit = s => e.under ? sunk(e, v, cam)(s) : s; man.place?.(to); marks.shadow(body, { rider: man }); marks.shadow(hull, { board: { p: B.p, q: B.q, kind: 'ski' }, who: 'ski' }); air.lap(body, { rider: man }); man.draw(lit(body), to); ski.draw(lit(hull), B);
+      if (!to) return; const v = air.view(t, cam, vp), body = air.at(v, to.hips, {}), hull = air.at(v, B.p, { p: B.p, q: B.q, half: [2.1, 0.6], who: 'ski' }), lit = s => e.under ? (sunk(e, v, cam))(s) : s; man.place?.(to); marks.shadow(body, { rider: man }); marks.shadow(hull, { board: { p: B.p, q: B.q, kind: 'ski' }, who: 'ski' }); air.lap(body, { rider: man }); man.draw(lit(body), to); ski.draw(lit(hull), B);
     },
     dispose() { ski.dispose(); air.dispose?.(); marks.dispose?.(); } };
 }

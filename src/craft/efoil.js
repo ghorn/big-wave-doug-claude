@@ -9,12 +9,12 @@ const THROUGH = { at: 0.11 /* m behind the mast, the disc */, up: 0.10 /* m over
 // How he deals with the motor. knows: s in which he feels a change of the thrust; feels: and of the drag. squeeze: share of the trigger per s: the controllers of real ones ramp up softly too. steps: m, so far forward he can put his weight against a push at the foot of the mast, and with help he presses the trigger no harder than that.
 // low: with help, lying or kneeling he presses it no further than to the first, and to the second once he planes: more lifts the nose off the water before he is on his feet. rise: he keeps the board on the water up to so many times the least speed at which the foil carries him. stands: m/s from which on he is offered to stand up, with help: at 3 he fell in 10 of 20 starts, at 5 in 2, at 6 in none; makers give 20 km/h for the take-off. All chosen by trials
 export const HAND = { knows: 0.25, feels: 0.3, squeeze: 0.8, steps: 0.28, low: [0.5, 1], rise: 1.2, stands: 5.5 };
-export const efoilOf = g => { const s = EFOILS[typeof g === 'string' ? g : g?.set] || EFOILS.easy; return { set: 'easy', ...s, ...(typeof g === 'object' ? g : null) }; };
+export const efoilOf = g => { const s = (EFOILS)[(typeof g === 'string' ? g : g?.set)] || EFOILS.easy; return { set: 'easy', ...s, ...(typeof g === 'object' ? g : null) }; };
 export class EFoil extends Ride {
   constructor(o) { const { trained = true, later = false } = o, own = efoilOf(o.gear); super({ ...o, kind: 'surffoil', gear: own, trained: false, later: true }); this.gear.motor = own.motor; this.motor = new Motor(MOTORS[own.motor]); this.trigger = this.push1 = 0; this.short2 = this.gives = this.takes = 0; this.lessons = !trained;
     const f = this.foil, d = f.f.mast, x = f.mastX - THROUGH.at, y = f.at[1] + THROUGH.up, apply = f.apply.bind(f); this.screw = [x, y]; this.volume = this.hull.volume * RHO * G;
     f.apply = (k, dt) => { apply(k, dt); this.thrusts(dt); };
-    this.lever = this.deck - y; if (trained) { const t = learn(this, EFoil), own = L => Object.assign(L.map(e => ({ ...e, at: e.at.map(a => Float64Array.from(a)) })), { rise: L.rise * HAND.rise, foot: L.foot, low: L.low, ...(L.cross && { cross: own(L.cross) }) }); this.table = own(t); this.stances = [this.table, this.table.cross].flatMap(L => (L || []).flatMap(e => e.at)); } if (!later) this.reset({}); }
+    this.lever = this.deck - y; if (trained) { const t = learn(this, EFoil), own = L => Object.assign(L.map(e => ({ ...e, at: e.at.map(a => Float64Array.from(a)) })), { rise: (L).rise * HAND.rise, foot: (L).foot, low: (L).low, ...((L).cross && { cross: own((L).cross) }) }); this.table = own(t); this.stances = [this.table, this.table.cross].flatMap(L => (L || []).flatMap(e => e.at)); } if (!later) this.reset({}); }
   *resetting(o) { this.motor?.reset(); this.trigger = this.short2 = this.gives = this.takes = 0; this.stand0(0); if (o?.speed > 2 && (o.start === 'stand' || o.start === 'kneel' || o.start === 'ride')) { this.trigger = 0.45; this.motor.n = Math.min(this.motor.m.top, o.speed / (0.8 * this.motor.m.D * this.motor.m.J0)); this.gives = this.takes = 150; } /* who starts under way has the motor running */ return yield* super.resetting(o); }
   // The screw: along the board, at its own depth. While he learns, the motor always gives just what holds the speed: a steady run is one with the power on.
   thrusts(dt) {
@@ -49,6 +49,6 @@ export class EFoilCraft {
     const R = this.ride, c = this.told; c.heading = R.headingNow(); c.speed = R.info.speed || 0; c.water = R.info.waterSpeed; c.mode = R.mode; c.carries = R.info.carries; if (help !== this.help) { this.help = help; this.hands.use({ assist: help >= 0.5 ? 'ride' : 'expert' }, true); }
     const I = this.hands.step(dt, [right, left], c); I.sheet = clamp(left.y, 0, 1); I.deed = deed; R.step(t, dt, I); if (!this.over && R.shown() === 'fallen') this.over = R.info.reason || 'water';
   }
-  pose(o) { return this.ride.pose(o.board ? o : Object.assign(o, blank())); }
+  pose(o) { return this.ride.pose((o.board ? o : Object.assign(o, blank()))); }
 }
 const v3 = () => [0, 0, 0], blank = () => ({ board: { p: v3(), q: [0, 0, 0, 1], deck: v3() }, rider: { com: v3(), lean: 0, crouch: 0, twist: 0, feet: [v3(), v3()] }, wing: null, mode: 'prone' });

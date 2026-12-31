@@ -19,7 +19,7 @@ export function paddleSolid(bright = '#d8542a') {
   return s;
 }
 export async function createLook(engine, man) {
-  const gl = engine.gl, hues = COLOURS[man.rider] || SPARE, boat = createMesh(gl, kayakSolid(hues)), paddle = createMesh(gl, paddleSolid(hues[1])), air = createAir(engine), marks = createMarks(engine), seat = createSeat(man), out = { mode: 'swim' }, B = { p: [0, 0, 0], q: [0, 0, 0, 1] }, S = { p: [0, 0, 0], q: [0, 0, 0, 1] }; let to = null, off = 0, heading = 0, trail = null; man.suit?.(HUES[man.rider] || HUES.doug);
+  const gl = engine.gl, hues = (COLOURS)[man.rider] || SPARE, boat = createMesh(gl, kayakSolid(hues)), paddle = createMesh(gl, paddleSolid(hues[1])), air = createAir(engine), marks = createMarks(engine), seat = createSeat(man), out = { mode: 'swim' }, B = { p: [0, 0, 0], q: [0, 0, 0, 1] }, S = { p: [0, 0, 0], q: [0, 0, 0, 1] }; let to = null, off = 0, heading = 0, trail = null; man.suit?.(HUES[man.rider] || HUES.doug);
   return { kind: 'surf', long: LONG, foil: false, mast: 0, spec: null, wet: null, fresh() { air.forget(); to = null; off = 0; },
     update(pose, o) {
       B.p = pose.p; B.q = pose.q; const at = v => qrot(pose.q, v).map((x, i) => x + pose.p[i]), { c, d } = pose.shaft; const swimming = pose.mode === 'swim'; if (swimming) { if (!off) { const x = qrot(pose.q, [1, 0, 0]); heading = Math.atan2(x[2], x[0]); off = 1; trail = null; } to = swims(out, o.t, pose.rider.com, heading, 0.6); if (!trail) { trail = [...S.p]; } S.p = [trail[0], o.sea ? o.sea(trail[0], pose.p[1], trail[2], pose.p[1]) : pose.p[1], trail[2]]; S.q = [0, 0.3, 0, 0.954]; return; } off = 0;
@@ -29,7 +29,7 @@ export async function createLook(engine, man) {
       to = seat.sit(o.t, pose, { hips: [HIPS[0] + 0.3 * pose.sits[0], HIPS[1], HIPS[2]], fore: 0.16 + 2.2 * pose.sits[0], side: pose.trunk, twist: turn, back: 0.1, right: leg(1), left: leg(-1), look: pose.down ? null : o.head, mood: pose.down ? 'effort' : o.mood, effort: o.effort });
     },
     frame(e, t, cam, vp) {
-      if (!to) return; const v = air.view(t, cam, vp), body = air.at(v, to.hips, {}), hull = air.at(v, B.p, { p: B.p, q: B.q, kind: 'longboard', half: [1.15, 0.28], who: 'board' }), lit = s => e.under ? sunk(e, v, cam)(s) : s; man.place?.(to); marks.shadow(body, { rider: man }); air.lap(body, { rider: man }); man.draw(lit(body), to); boat.draw(lit(hull), B); paddle.draw(lit(body), S);
+      if (!to) return; const v = air.view(t, cam, vp), body = air.at(v, to.hips, {}), hull = air.at(v, B.p, { p: B.p, q: B.q, half: [1.15, 0.28], who: 'board' }), lit = s => e.under ? (sunk(e, v, cam))(s) : s; man.place?.(to); marks.shadow(body, { rider: man }); air.lap(body, { rider: man }); man.draw(lit(body), to); boat.draw(lit(hull), B); paddle.draw(lit(body), S);
     },
     dispose() { boat.dispose(); paddle.dispose(); air.dispose?.(); marks.dispose?.(); } };
 }

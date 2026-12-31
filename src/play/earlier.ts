@@ -8,7 +8,7 @@ import { CONTACT } from '../field.js'; import { inTurn, later } from '../boot.js
 import type { BootGpu } from '../boot.js';
 import type { Camera, Gpu, Prog } from '../draw.js';
 interface Line { t0: number; n: number; d: Float32Array; tube: number; far: number }
-interface Spot { x: number; y: number; z: number; up: boolean }
+interface Spot { far?: boolean; x: number; y: number; z: number; up: boolean }
 interface Water { contactMany(points: Float64Array, t: number, out: Float64Array<ArrayBuffer>, n: number, side: number): unknown }
 interface Made { vao: WebGLVertexArrayObject; b: WebGLBuffer; Q?: Prog }
 export type Show = 'last' | 'best' | 'off';

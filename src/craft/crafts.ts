@@ -2,7 +2,7 @@
 // name, line: as on its card. make: the physics, a class as run.js says; look: how it is drawn, a function (engine, rider, craft) as in efoil-look.js. gauges: what the panel shows beside the speed: [key of info, unit, how it is written]. tips: said while mode is so, for the first rides
 const watts = (v: number) => (v / 1000).toFixed(1), share = (v: number) => Math.round(100 * v);
 import type { CraftClass, CreateLook } from './run.js';
-export interface Kind { name: string; line: string; make(): Promise<CraftClass>; look(): Promise<CreateLook>; gauges: [key: string, unit: string, say: (v: number) => string | number][]; tips: Record<string, string> }
+export interface Kind { name: string; line: string; hidden?: boolean; make(): Promise<CraftClass>; look(): Promise<CreateLook>; gauges: [key: string, unit: string, say: (v: number) => string | number][]; tips: Record<string, string> }
 export const CRAFTS: Record<string, Kind> = {
   efoil: { name: 'E-foil', line: 'A foil board with a motor. No wave needed', make: () => import('./efoil.js').then(m => m.EFoilCraft as unknown as CraftClass), look: () => import('./efoil-look.js').then(m => m.createLook as unknown as CreateLook), gauges: [['watts', 'kW', watts], ['battery', '% battery', share]],
     tips: { prone: 'Lie on the board and give it power. From about 20 km/h he can stand up.', kneel: 'Halfway up', stand: 'Balance with the other thumb. Power off lets him down softly.', swim: 'He swims back to the board' } },

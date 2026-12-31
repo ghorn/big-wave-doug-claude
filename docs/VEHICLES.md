@@ -40,7 +40,7 @@ Behind `?craft=efoil|ski|kayak|sail`. Code in `src/craft/`; nothing of the surfi
 The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Added is one force at the place of the screw, 0.10 m over the fuselage and 0.11 m behind the mast, along the board.
 - Screw of 0.15 m, thrust and torque falling in straight lines with the advance; motor with a limit of torque, 10.5 N m, of power, 4 kW, and of revolutions; battery of 2 kWh. The revolutions are a state of their own, so in the air it runs up and pulls nothing, and grips again when it is wet. Foam pulls less by its share of air.
 - Set by the measured one: 405 N standing (398), 1.31 kW at 22.9 km/h (1.33 at 23.2), 1.94 kW at 27.2, top 38 km/h (37.8 to 40.5). At 31 km/h it needs about a third more than was measured: the wing here is large and made for slow flight.
-- What the rider does about it is his: he feels the change of the thrust after a quarter of a second and puts his weight forward against it, up to 0.28 m; with help he presses the trigger no faster than he can lean. Nothing holds him up besides. Lying he does not paddle.
+- What the rider does about it is his: he feels the change of the thrust after a quarter of a second and puts his weight forward against it, up to 0.28 m; with help he presses the trigger no faster than he can lean: near the end of his reach he squeezes slower, holds, then lets go, by how near he is. Nothing holds him up besides. Lying he does not paddle.
 - Take-off as the makers teach it: lying to about 20 km/h, then up. The button offers it from 5.5 m/s on, chosen by trials: at 3 m/s he fell in 10 of 20 starts.
 - Trials of 25 s at power 0.6, 0.75 and 1, straight and in turns: no fall in 18 on the lagoon and none in 18 on the open ocean, 4 of 18 at Pipeline and at Steamer Lane, each with its cause. Kept among the breaking waves for 45 s he falls in 11 of 12 at Pipeline and Mavericks, 12 of 12 at the Wedge, 5 of 12 at Steamer Lane.
 - Left out: the wash of the screw on the rear wing, the turning moment of the motor on roll (about 2 N m at cruise), a folding screw.
@@ -60,25 +60,27 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 `src/craft/ski.js`. Hull 345 kg with half a tank, driver 80 kg, the lines of the ski that tows in the game.
 - Engine 45 kW into the jet of a nozzle of 57 cm2, from thrust = rho A v (v - U) and watts = 1/2 rho A v (v2 - U2). At most 2600 N, where the pump cavitates [derived from 0.31 to 0.55 g and the drag]. Out of the water or in foam it pushes nothing and runs up.
 - Nozzle 20 degrees each way; bars follow the thumb in 0.18 s [A]. Bucket: 0.45 of the jet forward [chosen by the stopping times].
-- He leans 0.34 m along and 0.30 m across [A]; by himself, with help, a little into the turn and out on the high side from 20 degrees on. Grip 900 N along, 800 N across, 700 N up, more with weight on the seat; legs to 7 times his weight [A].
+- He leans 0.34 m along and 0.30 m across [A]; by himself, with help, a little into the turn and out on the high side from 20 degrees on. Grip 900 N along, 600 N across, 700 N up, more with weight on the seat; legs to 7 times his weight [A].
 
 | | ours | measured |
 |---|---|---|
 | 0 to 48 km/h | 3.5 s | 2.4 to 3.6 s |
 | top | 90 km/h | 85 |
 | 50 to 5 mph, bucket | 4.9 s, 60 m | 4.8 to 5.3 s, 43 to 54 m |
-| 50 to 5 mph, coasting | 9.7 s, 110 m | 7.5 s, 76 m |
+| 50 to 5 mph, coasting | 8.4 s, 93 m | 7.5 s, 76 m |
 
 - Without gas full bars turn it about 10 degrees in 2.5 s, with gas about 53.
-- It runs on too long without gas; the drag at the hump is too small. Not mended by hand.
+- Without gas the pump stands in the way of the water that runs through it and takes 0.7 of its energy [A]: that brakes the ski. It still runs on about a second too long.
 - Trials of 12 s, five ways to ride: every fall was at full gas over waves, by the landing (up to 16 g), over the bars, or over the side.
-- Bars thrown from stop to stop at walking pace roll it to nearly 60 degrees. More than we would expect of so wide a ski; not measured.
+- Bars thrown from stop to stop each second roll it to 17 degrees at a third of the gas and 30 at 0.6. It was 61 and 75: his own late balance fed the rolling. Now he also stands against it as fast as it rolls (0.35 of his reach per rad/s) [A]. Not measured on a real one.
+- White water: put 9 m before a front of 1.5 to 3.7 m, at Steamer Lane and Pipeline, bow, quarter, side or stern to it, 32 times. He stays on in 11: mostly with gas, or running before it. The others end by the ski going over, by him sliding off its side, or by being swept off. With 800 N across he sat on a ski that lay past 80 degrees, three times; with 600 never, and with 480 as many stay on.
 
 ## The surf kayak: our model
 
 `src/craft/kayak.js`, look in `src/craft/kayak-look.js`. Hull 9.5 kg of panels, 2.26 x 0.56 m, 210 l (the shop says about 189), paddler 75 kg.
 - Stroke: the blade is dragged from 0.78 m ahead to 0.30 m behind; hands pull 330 N at rest and nothing at 5.8 m/s [A], the water gives what area, drag coefficient and slip make of it. A blade in foam or air gives less or nothing.
 - Balance: hips turn the hull under the trunk with at most 90 N m, 0.06 s late [A]. The gains were found by a search for the least wobble, not measured on people.
+- The roll: the blade sweeps from 0.1 to 2.3 rad from the bow, 1.1 m out, at 2.1 m/s through the water (about 220 N) [A], slower the faster he comes up. How far the roll is, is how far he has pulled the blade; no clock runs. Upside down 24 times, flat water and swell: up at the first try in 23, a later one in the other.
 - Held blade: a flat plate behind him, at most 280 N [A]. He turns the wrist by how the boat rolls, as late as his hips are [A]. With the blade at one fixed angle its lift threw him over in 6 of 24 trials in flat water, with the wrist in none.
 - Roll: the blade sweeps from the bow outward, he pulls himself up on what the water gives, at most 280 N, and pulls less when he comes up fast [A]. In foam it often fails, for want of water to push on.
 - 14 s without air, then he gets out and swims [A].
@@ -118,3 +120,19 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 - Across the wind in 15 knots: 9.5 knots. 32 trials of 20 s, flat and in 1.5 m of swell, 6 to 19 knots of wind, four courses: he never fell in. The pilot of the trials works the sheet all the time; a hand that forgets it capsizes.
 - Among breaking waves, 12 starts each: at Steamer Lane 1 capsize, at Rincon 2, at Pipeline 11; twice in the 36 the boat was carried off from him.
 - Left out: water in the cockpit, the boom hitting him, anything breaking, waves the boat makes.
+
+## What he does by himself is seen
+
+Every helper is an amber arrow with its name in the scene, where it acts, only while it acts, as long and as clear as it acts (`helps()` of each craft, `src/craft/helpmarks.js`).
+
+| craft | arrow | what it is |
+|---|---|---|
+| e-foil | leans into the push | his weight forward against the push of the screw, m |
+| e-foil | eases the power | he squeezes the trigger slower than the thumb asks, near the end of his reach |
+| jet ski | his balance | how far he leans besides the thumb: into the turn, against the heel, against the rolling |
+| surf kayak | his hips | which edge his hips go for besides the thumb |
+| surf kayak | his wrist | how far he turns the held blade by how the boat rolls |
+| dinghy | his balance | how far out he sits besides the thumb |
+| dinghy | sits aft | his weight back as she begins to plane |
+
+Not drawn yet: the balance on the foil itself, which the e-foil has from the game's foil boards.

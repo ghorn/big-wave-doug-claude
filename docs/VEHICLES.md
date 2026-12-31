@@ -222,6 +222,15 @@ The same hand on the other three, 200 s each:
 - E-foil: errors in steering, pitch and course throw nobody off. Power does: a thumb that jumps between 40 and 90 % twice a second flips the push between 0 and some 365 N a metre under his feet, and he falls every 15 s or so; with jumps two fifths as large once in two minutes; with a steady thumb not at all. Left as it is. The motor now also runs down softly when the trigger is let go, in 0.6 s from full; builders of real ones set 0.4 to 1 s [T: forums of vesc-project.com and esk8.news]. It did not change the number of falls.
 - Jet ski: one fall in the open sea, none at Steamer, two at Pipeline.
 
+## Nothing but the sheet touched
+
+The case: 60 s, 8, 12 and 16 knots, sent off at 60, 90 and 120 degrees from the wind, both sides, the sheet held in and nobody at the tiller; 18 runs a boat. Before, dinghy and skiff kept their course in none of them: they bore away until they ran dead before the wind with the sail strapped in, at 2 to 4 knots. Three things were behind it:
+- The rudder met water that nothing had disturbed. In truth the board ahead has turned it aside, by 2 CL / (pi x aspect ratio) far behind a wing [T: lifting line theory]; the rudder then pushes the stern less to windward, and the bow falls off less. This is in now, and alone it brought 14 of 18.
+- Nobody held the course. Now the one at the helm does: where the thumb leaves her she stays, 0.25 s late, with at most 0.7 of the rudder [A]. While the thumb steers, this hand gives way.
+- A held thumb hauled the sail in until it stalled. Now he feels when it draws: from 18 degrees between wind and sail on (less as she leans) he hauls less, and from about 24 he gives sheet back [A]. With the wind from the side the boom is on he hauls it over, for the gybe.
+
+Now all 18 keep their course on dinghy, skiff and catamaran, at 7, 10 and 13 knots in the mean. The foiler keeps it in every run up to 12 knots; at 16 she goes over in up to 6 of 18 runs, most of all with the sheet hauled a little. The hand on the tiller is drawn ("holds the course"), as strong as it acts. The tables of speeds above were sailed before this; sailed again they came out within 0.4 knots, 0.7 for the foiler in 10 knots.
+
 ## The forces are seen
 
 "Controls at work" on the page of the other craft, offered while the outing rests, draws thin green arrows on the sailing boats: sail or sails together, board or boards, on the foiling dinghy the foil and the tail foil. They are the forces the boat is moved by, gathered where they are pushed (`feel()` in sail.js) and a mean of a tenth of a second; an arrow of 4 m (2 m on the e-foil) is the weight of boat and crew. Not drawn: hull, rudder, wind on hull and crew. The other three have theirs: the jet of the ski, the blade of the kayak, screw and foil of the e-foil.
@@ -238,6 +247,7 @@ Every helper is an amber arrow with its name in the scene, where it acts, only w
 | surf kayak | his hips | which edge his hips go for besides the thumb |
 | surf kayak | his wrist | how far he turns the held blade by how the boat rolls |
 | all sailing boats | his balance | how far out he sits besides the thumb |
+| all sailing boats | holds the course | the tiller, while the thumb is off it |
 | all sailing boats | sits aft | his weight back as she begins to plane |
 
 Not drawn yet: the balance on the foil itself, which the e-foil has from the game's foil boards.

@@ -2,6 +2,7 @@
 // Stateless like all spray: each head is launched again and again, and every launch is worked out from the break clock. Drawn from the far end of the wave to the near one, so that nearer heads cover further ones without sorting.
 import { SURFACE, NOISE, TONE } from './shaders.js'; import { LM } from './layout.js';
 export const CELLS = 96, HEADS = { high: 36, medium: 22, low: 14 }; // cells along the reef line; heads in each
+export const LANDED = '.55'; // how long after the lip has landed, on the wave's clock, a jet may be a film of src/films.js
 export const CROWD_VS = `#version 300 es
 ${SURFACE}
 ${NOISE}
@@ -21,7 +22,7 @@ void main(){
  int col=k01<.35*ss(.25,.9,a)*(uB2.y<0.?1.1:1.)?int(CREST)-4+int(28.*k01/.35):int(uB2.y<0.?mix(147.,mix(152.,163.,ss(.15,.7,a)),k01):mix(mix(mix(149.,140.,uC.w),144.,ss(.3,1.2,a)),163.+(uSl.x>0.?7.*ss(.7,1.6,a):0.)-uC.w*mix(20.,7.,ss(.1,1.3,a)),k01)); // where it only crumbles the lip lands high on the face, and its heads run down with the white (WATER_FS)
  if(lip)col=int(TIP)-11+int(12.*h.x);float rq=clamp((j.tau-te)/P,0.,1.),rc=CREST-2.+9.*h.x+5.*rq;if(rim)col=int(rc);
  float alone=!lip&&k01<.35*ss(.25,.9,a)?(uB2.y<0.?1.-ss(.3,1.1,a):1.-ss(1.2,2.6,a)):0.; // on the crest, soon after the landing, there are few of them yet
- bool jet=!lip&&g.y<mix(.30,.36,uTorn)*mix(fresh,1.-ss(1.2,3.6,a),uTorn);if(jet&&h11(s+23.)<uFilm)return; /* a torn film flies here instead: src/films.js */ float big=h.y*h.y,size=(jet?mix(.022,.070,big):mix(uB2.y<0.?.070:.045,.150,big))*uC.z*mix(1.2,1.,ss(.4,.9,j.tau-v.z)),life=(.45+.5*h.z)*sqrt(L/10.)*(jet?1.25:1.);
+ bool jet=!lip&&g.y<mix(.30,.36,uTorn)*mix(fresh,1.-ss(1.2,3.6,a),uTorn);if(jet&&te<v.z+${LANDED}&&h11(s+23.)<uFilm)return; /* a torn film flies here instead: src/films.js */ float big=h.y*h.y,size=(jet?mix(.022,.070,big):mix(uB2.y<0.?.070:.045,.150,big))*uC.z*mix(1.2,1.,ss(.4,.9,j.tau-v.z)),life=(.45+.5*h.z)*sqrt(L/10.)*(jet?1.25:1.);
  float raw=jet||lip?0.:(1.-uC.w)*(1.-ss(.8,2.1,a))*(1.-.5*alone),fly=raw*ss(uThick,uThick+.35,g.w); // what the landing throws up is water in flight, no cloud that stands there: for a while after it most heads leave small, are drawn out along their way, tear at the rim and fall; the rest stay thick and low and cover the lip that lies under them: breaks.js, crowd, seventh number
  size*=1.-.5*alone;float fast=h.z*h.z;if(jet)size*=1.-.45*fast;size*=1.-.5*ss(4.5,9.5,a);vec3 v0=jet?vec3((.10+.65*k01+.25*h.w)*sp,(.30+.45*fast)*burst*sp,(g.w-.5)*(.4+1.2*uNear.z)*sp):vec3((.15+.45*k01)*sp,(.06+.26*h.z)*sp,(g.w-.5)*.3*sp);v0*=1.-.5*uC.w;if(uC.w>0.)size*=mix(.3,1.,ss(.8,2.,a));if(lip){size=rim?mix(.022,.055,big):mix(.025,.055,big);v0=vec3(0);} // soft: the crumbling front keeps its lumps to itself; low down on the flat they lay about like stones: gone there (vR.y); and small while the lip comes down, when few of them stand under it, or they hung there as round lumps
  float age=(j.tau-te)*w.z;life=jet?min(life,(end-te)*w.z):(end-te)*w.z;if(age<0.||age>life)return;float on=jet?te:j.tau,row=rowOf(on,v.z);vec4 at=atlas0(col,row,j.m);float xm=blendXY(META,row,j.m).x;float x0=j.xr+behind(j,on);vec3 p0=vec3(x0+L*(xm+at.x),L*j.amp*at.y,z);

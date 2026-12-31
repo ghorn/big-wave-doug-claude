@@ -1,15 +1,15 @@
 // Torn films of water that a landing lip throws up, at the hollow breaks: the baked splashes of src/bursts.js on the paths of thrown heads of src/crowd.js, each in the place of one of them. Drawing only, and only with the graphics switch "skin".
-import { shadedVS } from './clouds.glsl.js'; import { BORN, CARD_FS, f, LAID, WAS } from './burstcards.js'; import { BOX, FLOW, FOOT, G, SHAPES, SIZE, SPREAD, STAGES, TO } from './bursts.js'; import { CELLS, CROWD_VS, headsOf } from './crowd.js';
-export const FILMED = new Set(['pipeline', 'teahupoo']), SHARE = 0.4; // where; and how many of the thrown jets are films
+import { shadedVS } from './clouds.glsl.js'; import { BORN, CARD_FS, f, LAID, WAS } from './burstcards.js'; import { BOX, FLOW, FOOT, G, SHAPES, SIZE, SPREAD, STAGES, TO } from './bursts.js'; import { CELLS, CROWD_VS, headsOf, LANDED } from './crowd.js';
+export const FILMED = new Set(['pipeline']), SHARE = 0.4; // where; and how many of the jets thrown within LANDED of the lip's landing are films. Higher up the pile they stood like fingers of paint, and at Teahupo'o they were torn paper before dark water
 // The launch of a head, word for word as the crowd has it: clock, place and speed. What cannot be a film is left at once.
 const cut = (a, b) => { const i = CROWD_VS.indexOf(a), j = CROWD_VS.indexOf(b, i); if (i < 0 || j < 0) throw new Error('films: the launch in crowd.js has moved'); return CROWD_VS.slice(i, j + b.length); };
-const HEAD = CROWD_VS.slice(0, CROWD_VS.indexOf('void main(){')), LAUNCH = cut('float i=float(gl_InstanceID)', 'p=lip?p0:p0+vt*age+(v0-vt)*e;').replace(/\/\*[^]*?\*\/|\/\/[^\n]*/g, '').replace('vec4 w=uW[1]', `if(g.y>=.36||h11(s+23.)>=${f(SHARE)})return;vec4 w=uW[1]`).replace('if(jet&&h11(s+23.)<uFilm)return;', 'if(!jet)return;');
+const HEAD = CROWD_VS.slice(0, CROWD_VS.indexOf('void main(){')), LAUNCH = cut('float i=float(gl_InstanceID)', 'p=lip?p0:p0+vt*age+(v0-vt)*e;').replace(/\/\*[^]*?\*\/|\/\/[^\n]*/g, '').replace('vec4 w=uW[1]', `if(g.y>=.36||h11(s+23.)>=${f(SHARE)})return;vec4 w=uW[1]`).replace(`if(jet&&te<v.z+${LANDED}&&h11(s+23.)<uFilm)return;`, `if(!jet||te>=v.z+${LANDED})return;`);
 export const FILM_VS = shadedVS(`${HEAD}out vec3 vPos;out vec4 vU,vD;flat out vec4 vL;uniform vec3 uFlow[${SHAPES.length}];uniform vec4 uBox[${SHAPES.length * STAGES}],uKeep;uniform float uPx;
 ${WAS}
 void main(){gl_Position=vec4(2.,2.,2.,1.);vQ=aQ;vA=vB=vec4(0);vH=0.;vR=vP=vec2(1);vPos=vec3(0);vU=vL=vD=vec4(0);vS=vZ=vec3(0);
  ${LAUNCH}
  {vec4 b=vec4(h11(s+n*2.9+31.),h11(s+n*4.1+32.),h11(s+n*6.7+33.),h11(s+n*8.3+34.));float hard=mix(1.3,2.1,b.x*b.x),top=hard*hard*v0.y*v0.y/19.62,S=min(1.4*top,.42*L),unit=sqrt(S*${f(G / 9.81)}),t=${f(BORN)}+age/unit,left=(end-te)*w.z;if(t>${f(TO)}||S<.09*L)return; // hard: a film leaves faster than the round heads, it is the water that the lip itself throws up. As large as it flies high, so that its water falls as fast as all water
- vec3 P=vec3(p.x,p0.y+.05*S,p.z),E=uEye-P;float d=length(E),fade=(1.-ss(.8,1.,age/left))*ss(1.1,2.,d/S)*(uKeep.w>0.?ss(0.,.5,distance(P,uKeep.xyz)-max(3.,1.5+S)):1.);if(fade<=0.)return;
+ vec3 P=vec3(p.x,p0.y+.05*S,p.z),E=uEye-P;float d=length(E),fade=(1.-ss(.8,1.,age/left))*ss(2.4,3.8,d/S)*(uKeep.w>0.?ss(0.,.5,distance(P,uKeep.xyz)-max(3.,1.5+S)):1.);if(fade<=0.)return;
  vec3 Y=normalize(vec3(.6*v0.x/max(v0.y,1.),1.,.6*v0.z/max(v0.y,1.))),X=normalize(cross(Y,E));Y=normalize(Y+.2*cross(E/d,X));int k=int(b.y*${f(SHAPES.length - 0.01)});
 ${LAID} vec3 o=(X*(e.x-.5)*(b.z<.5?-1.:1.)+Y*(e.y-${f(FOOT)}))*S*fade;
  vPos=P+o;vL=vec4(float(k)*${f(STAGES)}+l,j-l,S*fade/d*uPx*${f(4 * SPREAD / SIZE)},mix(.94,1.04,b.w));vec3 er=E/d;vS=.5*(foamSky(.5*(skyOf(normalize(vec3(er.x,.22,er.z)))+skyOf(normalize(vec3(uSun.x,.22,uSun.z)))))+foamSky(skyOf(vec3(0,1,0))))*vec3(.94,1.,1.07);gl_Position=uVP*vec4(vPos,1);}}

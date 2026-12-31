@@ -2,7 +2,7 @@
 
 Written by tools/pages.mjs from src/news.js.
 
-## Release 45, 2026-12-31 08:25 UTC
+## Release 45, 2026-12-31 07:35 UTC
 
 - Edge as the hill allows: the board follows the hill calmly now, no longer every ripple. Once you have switched it, it stays as you set it
 - Steamer Lane, paddling in, to choose beside the rope: new places at the peak, he stands up early and high. Turn along the wave at once here too

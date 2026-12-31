@@ -10,3 +10,5 @@ export class HoldLine {
   read() { if (!this.at.length) return null; let held = 0, m = 0; for (const [d, dt] of [...this.at].sort((a, b) => a[0] - b[0])) { held += dt; m = d; if (held >= SHARE * this.secs - 1e-9) break; } return { secs: this.secs, cm: 100 * m, slope: this.steep / this.secs }; }
   said(feet = false) { const r = this.read(); return r && r.secs >= 1 ? `Line: ${Math.round(r.secs)} s, within ${feet ? `${Math.round(r.cm / 2.54)} in` : `${Math.round(r.cm)} cm`}, ${Math.round(r.slope)}\u00b0 steep` : null; }
 }
+// What the card says after what happened: how he kept to the line, else the advice, else nothing. One of them only, so that the card grows no taller
+export const orElse = (line, advice) => { const one = line || advice; return one ? [one] : []; };

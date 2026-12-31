@@ -83,6 +83,7 @@ With his arms alone, at 5 m from the peak, a quick look at size 1, ten to 32 way
 | Where | What | Commit | How far it moved him |
 |---|---|---|---|
 | Steamer, paddled, sizes .9 to 1.1 | New ways in, chosen for standing up soon and high and for a hand held at .6 at most (head of `paddles.js`) | ce5a7a0, release 41 | **From 40 to 130 m** past the usual start (medians of the list). At .7 and 1.2 the old list still holds: 59 and 48 m from the peak instead of 131 |
+| Steamer, paddled, every size, both boards | New list, `ROWED` | release 43 | **At the peak**: 5 to 10 m from it (medians of 8 waves at each of five sizes, longboard), standing at .50 to .71 of the height, 1.6 to 2.1 s before the lip. All 288 were ridden by two simulated steering hands at Expert |
 | Rincon, paddled | Kept only if he stays up 8 s with the thumb held a quarter, half and three quarters along | 3cdec8e, release 35: the ways at 90 to 180 m and the list | 90 to 180 m past the usual start: 241 m from the peak, towed 107 |
 | Sunset, paddled | The same test; later one way for each wave | d2cff93, release 36; 64a1548 | 122 m from the peak, towed 38 |
 | Sunset, all | `AHEAD`: more of the wall before him. `NEAR`, on the rope: the same and nearer to the lip, from rides with the thumb held at .35, .6 and 1 | 3cdec8e, 9af4796 | *Toward* the peak |
@@ -102,7 +103,7 @@ So the suspicion holds for paddling at Steamer, Rincon and Sunset. On the big br
 3. **Pipeline.** Start at the peak, 0 to 15 m. Begin with paddling. The rope only as a choice.
 4. **The Wedge.** Begin with paddling, 0 to 10 m from the peak. The rope could go.
 5. **Waimea.** Begin with paddling; the place is nearly right (0 to 15 m), but later: 2 to 3 s before the lip, not 4 to 6.
-6. **Steamer, sizes .9 to 1.1.** New paddle list within 0 to 30 m of the peak; the one of release 38 is much nearer.
+6. **Steamer.** Done for 43: every size starts at the peak.
 7. **Sunset.** Paddle list within 0 to 50 m of the outside peak, so that the long wall and the inside bowl lie before him.
 8. **Rincon.** Name the place (Indicator, or top of the Cove) and offer the top; now he is given the last quarter.
 9. **Jaws.** Leave the tow start; add paddling at size 1.

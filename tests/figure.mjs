@@ -1,0 +1,3 @@
+// A rider's figure without a picture: its bones, its moods and what it carries, for tests that ask where its limbs are.
+import { Figure, MOODS, BI } from '../src/play/body.js'; import { RIG } from '../src/play/doug.js';
+export async function figureFor(name) { const R = await import(`../src/play/${name}.js`), way = R.way || null, f = Object.create(Figure.prototype); Object.assign(f, { gl: null, rig: way ? { ...(way.small || R.RIG || RIG), way } : RIG, moods: { ...MOODS, ...R.moods }, stance: 1, eye: [0.06, 1.67, 0.03], m: new Float32Array(BI.heldL * 12 + 12), ca: new Float32Array(400), cb: new Float32Array(300), mood: { ...MOODS.calm }, last: null, falls: { size: 1 } }); return f; }

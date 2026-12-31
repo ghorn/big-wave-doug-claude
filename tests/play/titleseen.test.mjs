@@ -1,0 +1,4 @@
+// The ride behind the title (show.js) ends before white water covers the one who rides
+import test from 'node:test'; import assert from 'node:assert/strict'; import { field, airOf } from './helpers.mjs'; import { createShow } from '../../src/play/show.js';
+for (const key of ['pipeline', 'teahupoo']) test('Eleanor is above the water to the end of the title: ' + key, () => { const f = field(key), s = createShow({ field: f, air: airOf(f) }); s.use(f, airOf(f), { kind: 'surf', start: 'tow', stance: 1, side: 1, gear: 'boogie' }); for (let i = 0; i < 9000 && !s.done; i++) s.think(20); const B = s.best; assert.ok(B && B.long > 5, 'a ride worth showing');
+  let under = 0; for (let t = B.from; t <= B.to; t += 1 / 30) { const c = B.tape.frame(t).rider.com, w = f.water(c[0], c[1], c[2], t, {}); if (!w.air && w.depth > 0.35) under++; } assert.ok(under < 4, `under water in ${under} pictures`); });

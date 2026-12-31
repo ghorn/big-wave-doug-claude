@@ -1,0 +1,4 @@
+// One air for all: the near ground, the hills, the water, the open sea and the sea that the sky draws beyond them take their haze from src/haze.js, and it does not depend on the size of the wave.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, readdirSync } from 'fs';
+const src = f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+test('no shader has a haze of its own', () => { for (const f of readdirSync(new URL('../src/', import.meta.url)).filter(f => f.endsWith('.js') && f !== 'haze.js')) assert.ok(!/float fog=|[^\w.]layer\(/.test(src(f)), f); for (const f of ['ground.js', 'coast.glsl.js', 'shaders.js']) assert.match(src(f), /haze\(c,V,dist,/); for (const f of ['open.glsl.js', 'shaders.js']) assert.match(src(f), /clearness\(/); });

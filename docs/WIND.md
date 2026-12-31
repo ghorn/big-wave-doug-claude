@@ -22,9 +22,11 @@ Make a new one after `setBreak()` or `field.set()`: the old one throws, and so d
 
 - **Height.** Log profile over a sea whose roughness follows the wind (Charnock). At 10 m/s: 5.9 at 0.1 m, 8.6 at 2 m, 11.5 at 50 m.
 - **Gusts.** 34 waves of air, 5 to 1500 m long, carried downwind at the 10 m speed. A big patch takes a minute or more to pass. Near the water, large eddies fade and small ones remain.
+- **The wind picks up and dies down.** 12 slower waves of air, 3 to 60 minutes long, are added by `windFor()` (`slow: 0` leaves them out; `makeWind()` has them only if asked). The water shows the same gusts: [Open water](SEA.md).
+- **Open water.** With an `OpenSea` as the field, the air follows the waves near the surface and there is no shelter or tube.
 - **The wave moves the air, even with no wind.** What counts is wind minus wave speed. Waves here travel at 8 to 19 m/s, so an ordinary onshore wind is still slower than the wave and the face still meets air head-on. Air climbs the face, runs back over the crest, and is slow at the foot. Wind that keeps pace with the wave is hardly bent.
 - **Shelter.** Past a steep or breaking crest the air lets go and travels with the wave for up to six crest heights, with extra turbulence. With offshore wind that is behind the wave; with onshore wind faster than the wave it is in front, over the face and trough.
-- **In the tube** the air moves with the tube, down the line. This follows from volume if the tube keeps its shape. No spit when it closes.
+- **In the tube** the air moves with the tube, down the line. This follows from volume if the tube keeps its shape. Once the lip has landed the tube shrinks, and the air is driven out of its open ends at the speed the lost volume asks for, up to 45 m/s: a rider in the opening feels the [spit](SPIT.md).
 - **At the water** the air takes on the water's own motion, so nothing flows through and there is no slip.
 
 Air along the wave, m/s, as the face goes vertical, no gusts, two peak-widths down the line (u: minus is offshore):
@@ -40,18 +42,18 @@ Air along the wave, m/s, as the face goes vertical, no gusts, two peak-widths do
 
 - Mean at 10 m within 2%; spread within 10% of the ISO sea value; average 3 s gust in 10 minutes within 0.06 of the ISO factor. Up-and-down spread is half the along-wind spread, sideways 0.8.
 - Flow through the surface, 2 cm off exposed water. Until the lip lands: 95% of points under 0.3 m/s, 99% under 0.8. After: 95% under 0.9. Single points in the closing tube reach 20 m/s.
-- No jumps in x, y, z or t: about 100,000 half-metre paths, each searched down to its steepest step, on this atlas and on one baked with changed shapes. Change is still fast near thin water: up to 16 m/s in 5 cm, above 3 m/s in under 0.1% of steps.
-- Against exact 2D flow of still air pushed by the same wave (`node tests/wind-exact.mjs`), from the crest forward: typical error 14 to 16% while the swell is smooth, 19 to 33% as it steepens, 39 to 61% from vertical to landing. **Just over the lip the updraught is then about twice too strong**: 10.5 for 4 m/s at Mavericks, 8 for 4 at Nazaré. Flow over a hill of known shape matches.
+- No jumps in x, y, z or t: 400,000 half-metre paths on this atlas, each searched down to its steepest step, and before that some on one baked with changed shapes. Three things once made one path in 14,000 jump, by up to 15 m/s: lumps of whitewater that stood out further than the nearest water was looked for, water that changed speed in a step at each stored moment of a section, and lumps on the face read in a copy that was not there. Change is still fast near thin water: up to 16 m/s in 5 cm, above 3 m/s in under 0.1% of steps.
+- Against exact 2D flow of still air pushed by the same wave (`node tests/wind-exact.mjs`), from the crest forward: typical error 14 to 16% while the swell is smooth, 19 to 33% as it steepens, 39 to 61% from vertical to landing. **Just over the lip the updraught is then about twice too strong**: 8 for 4 m/s at Nazaré, 4.5 for 2.1 at Mavericks. Flow over a hill of known shape matches. At Mavericks the error is already 26% early on: the wave grows as it stands up on its ledge, wind.js lifts the air with it, and leaves out the sideways part of that growth. The Mavericks row of the table above is from before that ledge.
 - Divergence, typical point: 1% of the velocity gradient in open air, 4 to 8% within 0.15 wave units of the water. A few outliers dominate the RMS, 5 to 36% and 13 to 61% depending on the sample. Gusts alone have none.
 - Cost, JavaScript, busy 2.1 GHz Xeon: 0.9 µs with no wave, 4 to 6 µs above a wave, **17 to 23 µs right by the water**, 15 µs far out at Nazaré (finding the wave is the cost). `contact()` takes 3 to 4. First use of a break builds two tables: 60 to 360 ms and 2.7 MB; after that a new wind costs 1 ms. Not timed on a phone.
 
 **Not tested against any measurement:** speeds over an actual breaking wave. The crest speed-up is small-slope theory with a thin-wing correction, used well past its proper range; shelter size and strength are judgement, guided by the papers below.
 
-**Left out:** pressure on the water and wave growth, stability and thermals, cliffs and headlands, wakes of riders, spit, shear stress (gusts up and along are uncorrelated), and any speed limit: settings beyond the sliders can give hundreds of m/s.
+**Left out:** pressure on the water and wave growth, stability and thermals, cliffs and headlands, wakes of riders, the pull of the spit on the air around it, shear stress (gusts up and along are uncorrelated), and any speed limit: settings beyond the sliders can give hundreds of m/s.
 
 ## Typical wind (`TYPICAL`, `SHOREWARD`)
 
-Shoreward bearings (Teahupo'o 47, Pipeline 112, Mavericks 90, Nazaré 100) come from the axes of the seafloor survey. Published best-wind directions, good to about 20 degrees, agree: 45 and 125 at the first two. Speeds marked * are my judgement. All pages were read except where marked excerpt.
+Shoreward bearings (Teahupo'o 47, Pipeline 112.35, Mavericks 90.3, Nazaré 100) come from the axes of the seafloor survey. Published best-wind directions, good to about 20 degrees, agree: 45 and 125 at the first two. Speeds marked * are my judgement. All pages were read except where marked excerpt.
 
 | Break | Winds | Source |
 |---|---|---|

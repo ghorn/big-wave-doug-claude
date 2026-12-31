@@ -1,0 +1,12 @@
+// Changing feet with a wing, on flat water in a steady wind. No ocean of the game is used.
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { createRide } from '../../src/ride/index.js'; import { flat, steady } from '../../src/ride/synthetic.js'; import { Controls } from '../../src/input/controls.js';
+const D = 1 / 60, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+// The wind blows to +z. side 1: it comes from his left, and his left foot is in front. The board thumb is held toward downwind from 3 s on, for `hold` s.
+const run = (side, hold, secs = 16, wrong = false) => { const down = Math.PI / 2, stance = wrong ? -side : side, r = createRide({ kind: 'wing', gear: 'easy', ocean: flat(), air: steady(0, 0, 10), stance }); r.reset({ x: 0, y: null, z: 0, heading: down - side * Math.PI / 3, speed: 7, start: 'stand', t: 0 });
+  const C = new Controls({ scheme: 'three', assist: 'learn', real: true, moves: true, stance }), ends = [{ on: false, x: 0, y: 0 }, { on: true, x: 0, y: 0.6 }], at = [], pose = {}; let was = stance, least = 1; C.use({}, true);
+  for (let j = 0; j < 60 * secs && r.mode === 'stand'; j++) { const I = r.info, on = j >= 180 && j < 180 + 60 * hold; ends[0].on = on; ends[0].x = on ? side : 0; r.step(j * D, D, C.step(D, ends, { kind: 'wing', heading: I.heading, speed: I.speed, water: I.waterSpeed, stance: r.stance, tack: I.tack, mode: r.mode, wave: false, flagged: false }, false)); if (r.stance !== was) { at.push({ t: j * D, on, tack: r.info.tack, off: Math.abs(wrap(r.headingNow() - down)) }); was = r.stance; } r.pose(pose); if (r.steps > 0) least = Math.min(least, Math.abs(r.u[1]) / r.side); assert.equal(pose.rider.front, r.stance); }
+  return { r, at }; };
+test('after a gybe he puts the other foot in front, once, and not while the thumb is held', () => { for (const side of [1, -1]) { const { at, r } = run(side, 4); assert.equal(at.length, 1, `side ${side}: ${JSON.stringify(at)}`); assert.ok(!at[0].on && at[0].off > 0.4); assert.equal(r.stance, -side); } });
+test('with the wind from the side of his front foot he leaves his feet alone', () => { for (const side of [1, -1]) assert.equal(run(side, 0, 10).at.length, 0); });
+test('who starts with the wrong foot in front changes it too', () => { for (const side of [1, -1]) { const { at, r } = run(side, 0, 8, true); assert.equal(at.length, 1); assert.equal(r.stance, side); } });

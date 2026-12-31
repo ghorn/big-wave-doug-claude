@@ -1,0 +1,12 @@
+// On flat water in a steady wind, full help: what the board thumb does with a wing. No ocean of the game is used.
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { createRide } from '../../src/ride/index.js'; import { flat, steady } from '../../src/ride/synthetic.js'; import { Controls } from '../../src/input/controls.js';
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), D = 1 / 60;
+// The wind blows to +z (heading 90 degrees). side 1: he runs with the wind from his left. toward 1: the thumb to downwind. Returns the angle from downwind, before, at letting go and later, always counted on his own side.
+const run = (side, toward, hold, more = 4) => { const down = Math.PI / 2, h0 = down - side * Math.PI / 3, stance = side, r = createRide({ kind: 'wing', gear: 'easy', ocean: flat(), air: steady(0, 0, 9), stance }); r.reset({ x: 0, y: null, z: 0, heading: h0, speed: 7, start: 'stand', t: 0 });
+  const C = new Controls({ scheme: 'three', assist: 'learn', real: true, moves: true, stance }), ends = [{ on: false, x: 0, y: 0 }, { on: true, x: 0, y: 0.4 }], at = []; C.use({}, true);
+  for (let j = 0; j < 60 * (3 + hold + more) && r.mode === 'stand'; j++) { const I = r.info, on = j >= 180 && j < 180 + 60 * hold; ends[0].on = on; ends[0].x = on ? toward * side : 0; r.step(j * D, D, C.step(D, ends, { kind: 'wing', heading: I.heading, speed: I.speed, water: I.waterSpeed, stance, tack: I.tack, mode: r.mode, wave: false, flagged: false }, false)); at.push(-side * wrap(r.headingNow() - down) * 57.3); }
+  return { up: r.mode === 'stand', at, was: at[179], go: at[Math.min(at.length - 1, 179 + 60 * hold)], end: at.at(-1) }; };
+test('held toward downwind the board thumb turns him on and on, to both sides alike', () => { for (const side of [1, -1]) { const a = run(side, 1, 2, 0), b = run(side, 1, 4, 0); assert.ok(a.was - a.go > 20, `2 s: ${a.was} ${a.go}`); assert.ok(b.was - b.go > a.was - a.go + 25, `4 s: ${b.go} after ${a.go}`); } });
+test('held up into the wind it turns him up, and he does not run on through the wind', () => { for (const side of [1, -1]) { const a = run(side, -1, 3, 2); assert.ok(a.up && Math.max(...a.at.slice(180, 420)) - a.was > 10, `${a.was} ${a.go}`); assert.ok(Math.max(...a.at) < 115, `${Math.max(...a.at)}`); } });
+test('let go, he keeps the course he has, and does not swing back to where he was', () => { for (const side of [1, -1]) { const a = run(side, 1, 1.5, 5); assert.ok(a.was - a.end > 20, `${a.was} ${a.go} ${a.end}`); } });

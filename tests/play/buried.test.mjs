@@ -1,0 +1,7 @@
+// A board under the foam moves against the water where it is, not against that on top. src/ride/index.js, buried()
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { createRide } from '../../src/ride/index.js';
+// Still flat water at y = 0. Under 0.1 m it comes up at `up` m/s, on top it lies still and is 40 % air
+const pool = up => ({ surface(x, y, z, t, hint, o) { return Object.assign(o, { d: y, x, y: 0, z, nx: 0, ny: 1, nz: 0, u: 0, v: 0, w: 0, ax: 0, ay: 0, az: 0, air: 0.4, rough: 0 }); }, water(x, y, z, t, o) { return Object.assign(o, { d: y, wet: y < 0, u: 0, v: y < -0.1 ? up : 0, w: 0, air: y < -0.1 ? 0.1 : 0.4, rough: 0 }); }, bed: () => -20, height: () => 0, size: 10 });
+const asked = (deep, up) => { const k = createRide({ kind: 'surf', gear: 'boogie', ocean: pool(up), air: (x, y, z, t, o) => { o[0] = o[1] = o[2] = 0; return o; } }); k.reset({ x: 0, y: 0, z: 0, heading: 0, speed: 0, start: 'prone', time: 0 }); k.X[1] = -deep - k.org[1]; k.V.fill(0); k.W.fill(0); k.R.set?.([1, 0, 0, 0, 1, 0, 0, 0, 1]); k.sample(k.pa, k.wa, k.aa, 0, 0, false); return k.pa[4]; };
+test('deep under it feels the water that comes up there, with its own share of air', () => { const p = asked(0.6, 2); assert.ok(p.ok); assert.ok(Math.abs(p.u[1] - 2) < 1e-9, `${p.u}`); assert.ok(Math.abs(p.air - 0.1) < 1e-9); });
+test('on top nothing is changed', () => { const p = asked(0.02, 2); assert.equal(p.u[1], 0); assert.equal(p.air, 0.4); });

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Balance test</title>
+<meta name="description" content="Try the touch controls for surfing, surf foiling and wing foiling.">
+<meta name="theme-color" content="#0a2f3b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Balance test"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png"><link rel="stylesheet" href="src/input/playtest.css">
+</head>
+<body>
+<canvas id="view" role="img" aria-label="A rider on a board. Drag with your thumbs to move him."></canvas>
+<header id="hud">
+  <button id="open" class="btn" aria-haspopup="dialog"><svg viewBox="0 0 18 14" width="18" height="14" aria-label="Menu"><path d="M1 1h16M1 7h16M1 13h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b id="nowBoard"></b><span id="nowRest"></span></button>
+  <button id="again" class="btn" aria-label="Start again">Restart</button>
+</header>
+<div id="goal"><p id="task"></p><p id="count"></p><p id="fly"></p><ol id="teach" hidden></ol></div>
+<div id="middle" role="status" hidden><strong id="say"></strong><span id="why"></span></div>
+<div id="after" hidden><button id="next" class="btn go">Next task</button></div>
+<p id="physics"></p>
+<section id="setup" role="dialog" aria-labelledby="setupTitle" hidden>
+  <div class="inner">
+    <h1 id="setupTitle">Balance test</h1>
+    <h2 id="h-kind">Board</h2><div class="row" id="kinds" role="radiogroup" aria-labelledby="h-kind"></div>
+    <h2 id="h-task">Task</h2><div class="row wrap" id="tasks" role="radiogroup" aria-labelledby="h-task"></div>
+    <h2 id="h-assist">How much he balances by himself</h2><div class="cards two" id="assists" role="radiogroup" aria-labelledby="h-assist"></div>
+    <h2 id="h-scheme">Controls</h2><div class="cards two" id="schemes" role="radiogroup" aria-labelledby="h-scheme"></div>
+    <details id="more"><summary>More settings</summary>
+      <label class="opt">Swap thumbs, left and right<input type="checkbox" id="swap"></label>
+      <label class="opt" id="riseRow">On a foil, thumb up flies higher<input type="checkbox" id="rise"></label>
+      <label class="opt" id="gasRow">Wing: thumb up is power<input type="checkbox" id="gas"></label>
+      <label class="opt">Right foot in front<input type="checkbox" id="goofy"></label>
+      <label class="opt">Thumb travel<select id="travel"><option value="54">Short</option><option value="72" selected>Normal</option><option value="92">Long</option></select></label>
+      <label class="opt" id="realRow" hidden>Real ride instead of the stand-in<input type="checkbox" id="real"></label>
+      <button id="tips" class="btn">Show the tips again</button>
+    </details>
+  </div>
+  <div class="foot"><button id="results" class="btn">Your opinion</button><button id="ride" class="btn go">Ride</button></div>
+</section>
+<section id="report" role="dialog" aria-labelledby="reportTitle" hidden>
+  <div class="inner">
+    <h1 id="reportTitle">Your opinion</h1><p id="about"></p>    <div id="asks"></div>
+    <label class="note">Anything else<textarea id="note" rows="3"></textarea></label>
+    <details><summary>Numbers</summary><dl id="numbers"></dl></details>
+    <p id="copied" role="status"></p><textarea id="text" rows="6" readonly hidden aria-label="Results as text"></textarea>
+  </div>
+  <div class="foot"><button id="back" class="btn">Back</button><button id="copy" class="btn go">Copy results</button></div>
+</section>
+<noscript><p id="noscript">This page needs JavaScript.</p></noscript>
+<script type="module">
+  // The real ride if it is there, else the stand-in. Loaded here so that nothing under src/ imports it.
+  try { globalThis.realRide = (await import('./src/ride/index.js')).createRide; } catch { /* the stand-in rides */ }
+  await import('./src/input/play.js');
+</script>
+</body>
+</html>

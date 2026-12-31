@@ -1,0 +1,32 @@
+// Eight ways to face, eight ways to go, three speeds, flat water and a face: what he does, and that it is honest. docs/BAIL.md
+// TABLE=1 node tests/play/ways.test.mjs prints the table of the docs.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { slope } from '../../src/ride/synthetic.js'; import { createBail, seaOf, PUSH } from '../../src/play/bail.js'; import { rot } from '../../src/play/rag.js';
+const DT = 1 / 120, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], hyp = v => Math.hypot(...v), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = v => v.map(x => x / hyp(v)), mix = (a, k, b) => a.map((v, i) => v + k * b[i]), RAD = Math.PI / 180;
+export const WAYS = ['ahead', 'ahead right', 'right', 'back right', 'back', 'back left', 'left', 'ahead left'], LOOKS = ['down', 'down right', 'right', 'up right', 'up', 'up left', 'left', 'down left'];
+// look: where his chest points, seen from straight down the face (deg, + to the right of that). way: where he goes, seen from his chest. steep: degrees; the face rises toward -x.
+export function start({ look, way, speed, steep = 0, stance = 1, spin = 0 }) {
+  const n = [Math.sin(steep * RAD), Math.cos(steep * RAD), 0], level = a => [Math.cos(a * RAD), 0, Math.sin(a * RAD)], on = d => unit(mix(d, -dot(d, n), n)), chest = look, nose = chest - stance * 41.3 /* he stands half turned to the nose */, X = on(level(nose)), Z = cross(X, n), mid = [0, 0, 0], v = on(level(chest + way)).map(x => x * speed), up = unit(mix(n, 1, [0, 1, 0]));
+  return { kind: 'surf', mode: 'stand', stance, size: 1, gentle: false, com: mix(mix(mid, 0.1, n), 1.0, up), v, w: [0, spin, 0], feet: [mix(mix(mid, 0.1, n), 0.35, X), mix(mix(mid, 0.1, n), -0.35, X)], X, Y: n, Z, deck: mix(mid, 0.1, n), tilt: 0, air: 0, tip: 1, leash: false, spin: Math.abs(spin), mass: 80, board: 5, vest: 0, wing: null };
+}
+const quat = (X, Y, Z) => { const w = Math.sqrt(Math.max(0, 1 + X[0] + Y[1] + Z[2])) / 2; if (w > 0.05) return [(Y[2] - Z[1]) / (4 * w), (Z[0] - X[2]) / (4 * w), (X[1] - Y[0]) / (4 * w), w]; const y = Math.sqrt(Math.max(0, 1 - X[0] + Y[1] - Z[2])) / 2; return [(Y[0] + X[1]) / (4 * y), y, (Z[1] + Y[2]) / (4 * y), (Z[0] - X[2]) / (4 * y)]; };
+export function run(o, each = () => {}) {
+  const s = start(o), sea = seaOf(slope({ angle: (o.steep || 0) * RAD, bed: -60 })), P = { p: [...s.deck], v: [...s.v] }, q = quat(s.X, s.Y, s.Z), at0 = { com: s.com, v: s.v }, b = createBail({ state: s, sea, t: 0 }), first = { jump: hyp(mix(b.com, -1, at0.com)), speed: hyp(mix(b.v, -1, at0.v)) }; let hit = null, lost = 0, far = 0, fast = 0;
+  for (let i = 0; i < 2500 && !b.done; i++) {
+    const before = [...b.body.vel]; b.step(i * DT, DT, { p: [...P.p], deck: P.p, q, v: [...P.v], w: [0, 0, 0], long: 1.9, wide: 0.5 });
+    if (b.phase === 'push' && b.body.under < -0.5) { const gain = mix(mix(b.body.vel, -1, before), 9.81 * DT, [0, 1, 0]).map(x => x * s.mass); lost = Math.max(lost, hyp(mix(gain, 1, b.back))); }
+    // the empty board: takes what he gives it, the water bears it and slows it, sideways much sooner
+    P.v = mix(P.v, 1 / s.board, b.back); P.v = mix(P.v, -dot(P.v, s.Y), s.Y); P.v = mix(P.v, -DT / 1.5 * dot(P.v, s.X), s.X); P.v = mix(P.v, -DT / 0.3 * dot(P.v, s.Z), s.Z); P.p = mix(P.p, DT, P.v);
+    fast = Math.max(fast, hyp(b.v)); if (!hit && b.hit >= 0) hit = { t: b.u, up: rot(b.body.q, [0, 1, 0]), front: rot(b.body.q, [1, 0, 0]), com: [...b.com] }; each(b, P, q);
+  }
+  return { s, b, hit, lost, first, fast };
+}
+// What each move means when the water has him. a: up axis of his trunk along his way (1: head first that way), h: up axis against the sky, side: his way seen from his chest (1 right, -1 left).
+export function meant({ b, hit }) { if (!hit) return 'never landed'; const g = b.saw.run, a = dot(hit.up, g), h = hit.up[1], f = dot(hit.front, g), head = dot(hit.up, b.saw.go);
+  const c = Math.abs(dot(hit.front, b.saw.go));
+  return { dive: head > 0.35 && h < 0.45, shoulder: head > 0.35 && h < 0.45 && c < 0.75, hip: head < 0.1 && h > 0.1 && c < 0.75, seat: a < 0.45 && h > 0.35 && f < 0, ball: a < 0.3, back: h > 0.1, flat: Math.abs(h) < 0.6 && hit.front[1] > 0.3, feet: h > 0.6, rag: true }[b.move] ? '' : `${b.move}: along ${a.toFixed(2)}, up ${h.toFixed(2)}, chest ${f.toFixed(2)}`; }
+const FALLS = [[0, [3, 8, 14]], [35, [3, 8, 14]]], all = () => { const out = []; for (const [steep, speeds] of FALLS) for (const speed of speeds) for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const o = { look: i * 45, way: j > 4 ? j * 45 - 360 : j * 45, speed, steep, stance: 1 }; out.push({ o, i, j, ...run(o) }); } return out; };
+const L = all();
+if (process.env.TABLE) { for (const [steep, speeds] of FALLS) for (const speed of speeds) { console.log(`\n${steep ? 'A face of 35 degrees' : 'Flat water'}, ${speed} m/s\n\n| chest | ${WAYS.join(' | ')} |\n|${'---|'.repeat(9)}`); for (let i = 0; i < (steep ? 8 : 1); i++) console.log(`| ${steep ? LOOKS[i] : 'any'} | ${L.filter(r => r.o.steep === steep && r.o.speed === speed && r.i === i).map(r => r.b.move + (meant(r) ? ' *' : '')).join(' | ')} |`); } const bad = L.filter(meant); console.log(`\nas meant ${L.length - bad.length} of ${L.length}`); for (const r of bad) console.log(JSON.stringify(r.o), meant(r)); console.log('lost', Math.max(...L.map(r => r.lost)), 'down', Math.max(...L.map(r => r.b.hit))); }
+test('he starts from where he is, as fast as he is, and gives the board what he takes', () => { for (const r of L) { const n = JSON.stringify(r.o); assert.ok(r.first.jump < 0.02, `${n} jumps ${r.first.jump} m`); assert.ok(r.first.speed < 0.02, `${n} jumps ${r.first.speed} m/s`); assert.ok(r.lost < 1, `${n} loses ${r.lost} N s in a step`); assert.ok(hyp(r.b.gave) <= PUSH.most + 1e-9, n); assert.ok(r.fast < r.o.speed + 7, `${n} ${r.fast} m/s`); } });
+test('he lands as meant nearly always, and always comes up', () => { const bad = L.filter(meant); assert.ok(bad.length <= L.length * 0.05, bad.map(r => JSON.stringify(r.o) + ' ' + meant(r)).join('\n')); for (const r of L) assert.ok(r.b.done && r.b.hit < 14, JSON.stringify(r.o)); });
+test('on flat water only the angle between chest and way counts', () => { for (const speed of [3, 8, 14]) for (let j = 0; j < 8; j++) { const m = new Set(L.filter(r => !r.o.steep && r.o.speed === speed && r.j === j).map(r => r.b.move)); assert.equal(m.size, 1, `${speed} ${WAYS[j]} ${[...m]}`); } });

@@ -1,0 +1,10 @@
+// After a fall he turns his board level first and only then climbs on, and it stays level under him while he does.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { Ride, neutral } from '../src/ride/index.js'; import { flat, steady } from '../src/ride/synthetic.js';
+const DT = 1 / 60;
+for (const [kind, gears] of [['surf', ['gun', 'funboard', 'longboard', 'lounger', 'boogie']], ['surffoil', ['easy', 'swift', 'freeride']], ['wing', ['school', 'easy', 'freeride']]]) for (const gear of gears) test(`${kind} ${gear}: back on, however it lies in the water`, () => { for (const roll of [-2, 2, 3.1, 1, -1.2]) {
+  const r = new Ride({ kind, gear, ocean: flat(), air: steady() }), I = neutral(); r.reset({ x: 0, z: 0, heading: 0, t: 0, start: 'swim', speed: 0 }); r.leash = false; r.step(0, DT, neutral()); r.Q = [Math.sin(roll / 2), 0, 0, Math.cos(roll / 2)]; I.action = 1; let on = 0, least = 1, lies = 0;
+  for (let i = 1; i < 60 * 15 && !lies; i++) { r.step(i * DT, DT, I); if (r.mode === 'mount') { on ||= i * DT; least = Math.min(least, r.R[4]); } if (r.mode === 'prone' || r.mode === 'kneel') lies = i * DT; }
+  assert.ok(lies, `rolled ${roll}: never on it`); assert.ok(least > 0.85, `rolled ${roll}: on after ${on} s, board at ${least}`); } });
+for (const gear of ['easy', 'swift', 'freeride']) test(`surffoil ${gear}: he pulls himself on ahead of the middle, and the small board does not dive`, () => { for (const ahead of [0.2, 0.38]) {
+  const r = new Ride({ kind: 'surffoil', gear, ocean: flat(), air: steady() }), I = neutral(); r.reset({ x: 0, z: 0, heading: 0, t: 0, start: 'swim', speed: 0 }); r.leash = false; r.step(0, DT, neutral()); r.Xr[0] = r.X[0] + r.footX() + ahead; r.since = 1; I.action = 1; let steep = 0, lies = 0; r.near = true;
+  for (let i = 1; i < 60 * 15 && !(lies && i * DT > lies + 2); i++) { r.step(i * DT, DT, I); if (r.mode === 'mount' || r.mode === 'prone') steep = Math.max(steep, Math.abs(Math.asin(r.R[3])) * 57.3); if (r.mode === 'prone') lies ||= i * DT; } assert.ok(lies, 'never on it'); assert.ok(steep < 15, `${ahead} m ahead: ${steep} degrees`); } });

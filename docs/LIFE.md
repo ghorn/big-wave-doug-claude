@@ -1,0 +1,55 @@
+# Birds and a sea lion
+
+`src/life/birds.js`. Who lives where is from sources; how many, how often and exactly where is chosen by eye.
+
+| Place | Who | Known from |
+| --- | --- | --- |
+| Steamer Lane | California brown pelicans in a file along the wave; now and then the head of a California sea lion | Plunge-diving pelicans and gulls along West Cliff [1]; sea lions on the rock off the point [2]; a sea lion taken in at Steamer Lane [3] |
+| Mavericks | Gulls, as western gulls look | Western gulls and brown pelicans at Pillar Point [4] |
+| Nazaré | Gulls, as yellow-legged gulls look | Recorded for the coast Aveiro to Nazaré [5] |
+| Pipeline, Waimea, Jaws | Great frigatebirds high up, a female with a white breast among them; one or two brown boobies low over the waves | Both on a list from Mokulē'ia on the same shore of O'ahu [6]; frigatebirds soar along Hawai'i's coasts [7]. For Jaws no list was found: the same birds as the state's |
+| Teahupo'o | One great frigatebird, one or two brown boobies | Both breed on Tetiaroa, and boobies from there were followed feeding round Tahiti and Mo'orea [8]. Nothing was found for Teahupo'o itself |
+| Open water | Nobody | Nothing was looked up |
+
+## How they fly
+
+Pelicans off California follow the crest of waves just outside the surf, over the steep part of the front where the water pushes the air up. They keep from a few centimetres to about two metres above it and hardly beat their wings; as the wave begins to break they peel off upwards and glide down to the next one [9]. So it is here:
+
+- The place is on the front, 0.68 of the wave's length scale before its crest, about 1 m above the water. The water is only read, never moved.
+- 3.2 s before the wave breaks there, they rise and glide out to the next one.
+- How fast the water below them comes up, wave speed times slope, is the lift they have. From 1 m/s up they hold their wings still, below 0.45 m/s they beat and glide in turn, as described in [10]. The two limits are estimates, a glide ratio of about 15 at that speed; that the beating runs down the file is by eye.
+- Speed through the air 13.4 m/s, the cheapest one for the distance in [9]; the wave's own speed is part of it.
+- Boobies are flown the same way. That they use waves so was not found in a source; that they fly low over the sea near shore was [7].
+- Gulls and frigatebirds go round a closed line at a steady speed through the air, so they are fast over the ground with the wind and slow against it. All lean as far as the turn takes: tan(lean) = sideways acceleration / g.
+
+Beats a second follow Pennycuick's rule from weight, span and wing area [11]: pelican 2.5, gull 3.3, booby 3.4, frigatebird 2. An old count for the brown pelican, 2.3 to 2.5, is quoted in [12] (also seen only in a search extract, without its unit).
+
+Spans, tip to tip: pelican 2.1 m [9], gull 1.4 m (western 1.2 to 1.44 [13], yellow-legged 1.2 to 1.55 [14]), booby 1.5 m (1.32 to 1.55, seen only in a search extract; the page could not be opened [15]), frigatebird 2.2 m [7]. Wing areas other than the pelican's, colours and the shapes of the bodies are by eye.
+
+## Cost
+
+One mesh for all, one draw call. A bird is 276 to 278 triangles, a pelican or the sea lion 364; at most some 2,900 are sent at once. Everything is a pure function of the time and the wave: the same moment shows the same birds, and nothing is stored but what can be found again. The path is a smooth line through points 0.6 s apart, so most frames ask the wave nothing.
+
+The program and the mesh are made a piece a frame, one bird at a time, while the picture already moves, before the first bird is seen. Nothing at low quality, under water, over open water, or with "Birds and a sea lion" off in the graphics options (`?gfx=-birds`).
+
+## Not there
+
+No shadows or mirror images on the water, no diving, no landing, no calls. They do not flee from a rider; one that would fly through him goes over him. The sea lion does not know where surfers sit.
+
+## Sources
+
+1. [Santa Cruz Bird Club: Municipal Wharf and West Cliff Drive](https://santacruzbirdclub.org/birding-in-santa-cruz/birding-guide-to-santa-cruz-county/mid-county-coast/santa-cruz-municipal-wharf-and-west-cliff-drive/)
+2. [California State Parks: Lighthouse Field](https://www.parks.ca.gov/?page_id=550)
+3. [Marine Mammal Center: a patient from Steamer Lane](https://www.marinemammalcenter.org/patients/csl-17342)
+4. [Audubon California: Pillar Point](https://ca.audubon.org/node/17546), [Bay Nature](https://baynature.org/?p=141713)
+5. [BirdLife: Aveiro to Nazaré](https://datazone.birdlife.org/site/factsheet/aveiro--nazaré-iba-portugal)
+6. [eBird: Mokulē'ia](https://ebird.org/region/L1391036/bird-list?yr=cur)
+7. [Hawai'i Birding Trails: great frigatebird](https://hawaiibirdingtrails.hawaii.gov/bird/great-frigatebird/), [Hawai'i DLNR: brown booby](https://dlnr.hawaii.gov/wildlife/birds/a-brown-booby/)
+8. [Tetiaroa seabird survey, 2009](https://www.stat.auckland.ac.nz/~jrussell/files/rep/Tetiaroa_Jul09_en.pdf), [Tetiaroa Society](https://www.tetiaroasociety.org/programs/research/baseline-seabird-studies)
+9. [Stokes and Lucas 2021, Wave-slope soaring of the brown pelican](https://pmc.ncbi.nlm.nih.gov/articles/PMC7983403/)
+10. [Hainsworth 1988, Induced drag savings from ground effect and formation flight in brown pelicans](https://cob.silverchair.com/jeb/article/135/1/431/5448/Induced-Drag-Savings-From-Ground-Effect-and)
+11. [Pennycuick 1996, Wingbeat frequency of birds in steady cruising flight](https://cob.silverchair.com/jeb/article-pdf/199/7/1613/3391219/jexbio_199_7_1613.pdf)
+12. [The Condor 50: 148](https://sora.unm.edu/sites/default/files/journals/condor/v050n04/p0148-p0151.pdf)
+13. [All About Birds: western gull](https://allaboutbirds.org/guide/Western_Gull/id)
+14. [Earthpedia: yellow-legged gull](https://earthpedia.earth.com/animal-encyclopedia/chordata/laridae/larus-michahellis)
+15. [Encyclopedia of Life: brown booby](https://api.eol.org/pages/45509072/articles)

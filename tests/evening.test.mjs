@@ -1,0 +1,4 @@
+// The light on riders with a low sun: warm, as the sky round them is; and by day as it was.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { skyLight } from '../src/play/sea.js'; import { BREAKS } from '../src/breaks.js';
+test('the evening is warm, and the day is as it was', () => { for (const k in BREAKS) { const s = BREAKS[k].sky, L = { hor: s.horizon, zen: s.zenith, sunCol: [1.365, 0.984, 0.617], p: [s.haze, 0.35] }, at = deg => skyLight({ ...L, sun: [0, Math.sin(deg * Math.PI / 180), 0] }); assert.deepEqual(at(17), skyLight(L), k); let was = 0; for (let d = 17; d >= 2; d -= 0.5) { const [r, , b] = at(d); assert.ok(r / b >= was, `${k} ${d}`); was = r / b; } assert.ok(was > 1.4, `${k} ${was}`); } });
+test('no break has a sun by day so low that this changes it', () => { for (const k in BREAKS) assert.ok(BREAKS[k].sky.sunEl >= 16, k); });

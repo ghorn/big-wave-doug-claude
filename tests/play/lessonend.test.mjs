@@ -1,0 +1,8 @@
+// A line for one who lies goes when the wave has let her go; a fall in a lesson is told, and gives time to read it. Without a browser.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { createHints } from '../../src/play/hints.js'; import { Loop, REST, READ } from '../../src/play/loop.js';
+const el = () => { const set = new Set(), e = { dataset: {}, kids: [], append: (...k) => e.kids.push(...k), replaceChildren: (...k) => { e.kids = k; }, setAttribute() {}, classList: { toggle: (c, on) => on ? set.add(c) : set.delete(c), contains: c => set.has(c) } }; return e; };
+test('lying down: told which way while the wave carries her, and nothing once she only washes in', () => {
+  globalThis.document = { createElement: el }; const page = el(), h = createHints(page, { store: { getItem: () => null, setItem() {} } }), box = page.kids[0]; let t = 0; h.ride('lie', 'one', { dir: -1, now: true });
+  const go = (secs, speed) => { for (let i = 0; i < secs * 60; i++) h.frame(t += 1 / 60, { roll: 0, fore: 0, crouch: 0.35, twist: 0, look: null, sheet: 0 }, { mode: 'stand', heading: 0, height: 0, lip: NaN, speed, asked: { roll: 0, fore: 0, look: null, sheet: 0 } }); return box.classList.contains('on') ? box.kids[1].kids[0] : ''; };
+  assert.match(go(1.5, 8.5), /thumb left$/); assert.equal(go(0.1, 3), ''); assert.equal(go(8, 1.5), ''); });
+test('after a fall a lesson waits longer than a loop', () => { const l = new Loop(); l.set(0, 6); assert.ok(l.due({ t: 1, state: 'over', wait: REST })); l.how = {}; assert.ok(!l.due({ t: 1, state: 'over', wait: REST })); assert.ok(l.due({ t: 1, state: 'over', wait: READ })); });

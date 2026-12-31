@@ -1,0 +1,5 @@
+// The seven properties every steering law must have, at both levels: docs/EVALUATE.md, part 3. A red one says "this law is broken"; a green one does not say that the law is good. What may differ from law to law stands in tools/steercard.mjs and is never red.
+// A new row needs a moment in surfing in which breaking it is wrong for every law. A narrow failure: watch the ride before you touch the law or the limit.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { LAWS } from '../../src/ride/laws.js'; import { judge, LEVELS, ROWS, shown, tell } from './hill.mjs';
+for (const law of LAWS) for (const level of LEVELS) { let R; const all = () => R ||= judge(law.id, level);
+  for (const row of ROWS) if (!row.level || row.level === level) test(`steering ${row.n}, ${law.id} at ${level === 'ride' ? 'Helped' : 'Expert'}: ${row.says}`, t => { const r = all()[row.id]; t.diagnostic(tell(r)); if (!shown(r) && row.across) return t.skip('not shown: the hand could not hold him there'); assert.ok(shown(r), `not shown: ${tell(r)}`); assert.equal(r.bad, 0, tell(r)); }); }

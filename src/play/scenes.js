@@ -1,6 +1,6 @@
 // Named moments of a ride, to begin in the middle of it: a place, its sea, a wave, what he stands on, and what the thumbs did from the start of the ride up to there. No page in here.
 // A scene is plain data (JSON), the ones of the game (scenes.data.js) and the ones a player keeps alike:
-//   { v: 1, key, name, say,                          key: only those of the game have one. say: one line on what to try; the words are for whoever writes the lessons
+//   { key, name, say, release,                      key: only those of the game have one; release: only the others, the number of the game it was kept in: in no other does it come to the same place. say: one line on what to try; the words are for whoever writes the lessons
 //     place, size, wind,                             the place by its key, and the size and the wind as in the menu, null for those of the place
 //     kind, start, gear, stance, parts,        as Game.choice
 //     plan, n, hands, at: [x, y, z],                 the start as the scout found it; steps of the ride up to the moment; the thumbs; where the board is then
@@ -13,8 +13,8 @@
 //   arrives(s, p)                                  is the board, at p, where it was? false: the sea or the ride have been changed since
 //   await linkText(s), await fromLink(text)        for ?scene=...; null for what is none
 // The hands and not the state, because they fit into a link and still say what to do when a detail of the ride changes. What they lead to is then slightly another moment; NEAR says how much of that is taken.
-export const NEAR = 1.5, SECS = 6, VERSION = 1, TOLS = [4e-3, 1e-3, 0]; // m; s; how exactly the thumbs are kept, first the shortest that will do
-const HELD = new Set(['action', 'deed', 'hand', 'G', 'B', 'H', 'S', 'R', 'asks']), same = (a, b) => a === b || a !== a && b !== b, num = v => typeof v === 'number' && Number.isFinite(v);
+export const NEAR = 1.5, SECS = 6, TOLS = [4e-3, 1e-3, 0]; // m; s; how exactly the thumbs are kept, first the shortest that will do
+const HELD = new Set(['action', 'deed', 'hand', 'asks']), same = (a, b) => a === b || a !== a && b !== b, num = v => typeof v === 'number' && Number.isFinite(v);
 function thin(v, tol, held) { // the steps that are enough
   const n = v.length, keep = new Set([0]); let a = 0; const line = (a, b) => { const wait = [[a, b]]; while (wait.length) { const [i, j] = wait.pop(); let far = tol, at = -1; for (let k = i + 1; k < j; k++) { const d = Math.abs(v[k] - (v[i] + (v[j] - v[i]) * (k - i) / (j - i))); if (d > far) { far = d; at = k; } } if (at > 0) { keep.add(at); wait.push([i, at], [at, j]); } } };
   if (held) { for (let k = 1; k < n; k++) if (!same(v[k], v[k - 1])) keep.add(k); } else for (let k = 1; k <= n; k++) if (k === n || Number.isNaN(v[k]) !== Number.isNaN(v[a])) { if (!Number.isNaN(v[a]) && k - 1 > a) { keep.add(k - 1); line(a, k - 1); } if (k < n) keep.add(k); a = k; }
@@ -33,10 +33,10 @@ export function logOf(s, fields, n = s.n) {
 const floats = r => { const s = atob(r.log), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); return new Float32Array(b.buffer); };
 export function keepScene(r, { n = r.steps, at, name = '', tol, secs = SECS, size = null, wind = null, ...more } = {}) {
   const c = r.choice, { film, ...plan } = r.plan;
-  return JSON.parse(JSON.stringify({ v: VERSION, name, ...more, place: r.place?.key, size, wind, kind: c.kind, start: c.start, gear: c.gear, stance: c.stance, parts: c.parts || undefined, plan, n, hands: handsOf(floats(r), r.fields, n, tol), at: [...at].map(v => +v.toFixed(2)), secs }));
+  return JSON.parse(JSON.stringify({ name, ...more, place: r.place?.key, size, wind, kind: c.kind, start: c.start, gear: c.gear, stance: c.stance, parts: c.parts || undefined, plan, n, hands: handsOf(floats(r), r.fields, n, tol), at: [...at].map(v => +v.toFixed(2)), secs }));
 }
 // Anything can stand in a link or be left in the storage
-export const isScene = s => !!s && s.v === VERSION && [s.place, s.kind, s.start, s.gear].every(v => typeof v === 'string' && v.length < 40) && [s.size, s.wind].every(v => v === null || num(v)) && Number.isInteger(s.n) && s.n > 1 && s.n < 28800 && Array.isArray(s.at) && s.at.length === 3 && s.at.every(num) && !!s.plan && num(s.plan.t) && num(s.plan.release) && !!s.plan.start && ['x', 'y', 'z', 'heading', 'speed'].every(k => num(s.plan.start[k])) && !!s.hands && Object.values(s.hands).every(p => Array.isArray(p) && p.length > 1 && p.length % 2 === 0 && p[0] === 0 && p.every((v, i) => i % 2 ? v === null || num(v) : Number.isInteger(v) && v < s.n && (!i || v > p[i - 2])));
+export const isScene = s => !!s && [s.place, s.kind, s.start, s.gear].every(v => typeof v === 'string' && v.length < 40) && [s.size, s.wind].every(v => v === null || num(v)) && Number.isInteger(s.n) && s.n > 1 && s.n < 28800 && Array.isArray(s.at) && s.at.length === 3 && s.at.every(num) && !!s.plan && num(s.plan.t) && num(s.plan.release) && !!s.plan.start && ['x', 'y', 'z', 'heading', 'speed'].every(k => num(s.plan.start[k])) && !!s.hands && Object.values(s.hands).every(p => Array.isArray(p) && p.length > 1 && p.length % 2 === 0 && p[0] === 0 && p.every((v, i) => i % 2 ? v === null || num(v) : Number.isInteger(v) && v < s.n && (!i || v > p[i - 2])));
 export const arrives = (s, p) => Math.hypot(p[0] - s.at[0], p[1] - s.at[1], p[2] - s.at[2]) < NEAR;
 const pipe = async (b, S) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(S)).arrayBuffer()), MOST = 2e5;
 export async function linkText(s) {

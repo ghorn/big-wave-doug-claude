@@ -1,0 +1,5 @@
+// The fort at Nazaré on a big day: people behind its parapet and on the headland, all on firm ground, within the triangles the other places use.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { propMesh } from '../src/ground.js';
+const land = { key: 'nazare', height: (x, z) => z > 300 || x < 870 ? -3 : 29 + 0.5 * Math.sin(x * 0.05) }; // a plain headland, in place of the survey, so that the test needs no data
+test('the fort has its crowd, no more than 4600 triangles, the same each time', () => { const m = propMesh(land), n = m.length / 27; assert.ok(n < 4600 && m.every(Number.isFinite), `${n}`); assert.deepEqual(propMesh(land), m);
+  const top = land.height(902, 284) + 10; let roof = 0, out = 0; for (let i = 0; i < m.length; i += 9) { const [x, y, z] = m.slice(i, i + 3), inside = Math.abs(x - 902) < 16.5 && Math.abs(z - 284) < 11.5; if (inside && y > top + 1.55 && y < top + 1.95 && z < 278) roof++; if (!inside && Math.hypot(x - 902, z - 284) > 22 && y > land.height(x, z) + 1.55 && y < land.height(x, z) + 1.95) { out++; assert.ok(z < 300 && x > 870); } } assert.ok(roof > 15 * 24 && out >= 44 * 24, `${roof} ${out}`); });

@@ -1,0 +1,60 @@
+// A jet ski, heard: its engine and the water its jet throws. Pure numbers, no browser needed. docs/SOUND.md.
+// Four cylinders, four strokes: two firings a turn, rpm / 30 of them in a second. What one hears is no note but a row of dull knocks through water: the exhaust ends under the waterline.
+//   Guessed, not measured: every rpm, share and level below.
+import { dice, gusts, water } from './surf.js';
+import type { Making, Samples } from './surf.js';
+export const RATE = 32000, FIRES = 110, FIRES8 = 190; // firings a second in the loop as it is made: the ski's, the boat's
+const TAU = 6.283185307, clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
+export const MOTOR = {
+  // One knock for each firing. No two alike: the four cylinders differ, each comes a little early or late, and the outlet dips under and comes free.
+  *engine(secs = 4.7, seed = 401): Making<Samples> {
+    const n = Math.round(secs * RATE), x = new Float32Array(n), r = dice(seed), many = 4 * Math.round(secs * FIRES / 4), cyl = [1, 0.74, 0.92, 0.66], dips = gusts(secs, 0.35, r), late = [0, 0.05, -0.03, 0.04]; let l = 0, slow = 0;
+    for (let i = 0; i < many; i++) { slow += 0.12 * (2 * r() - 1 - slow); const at = Math.round((i + late[i & 3] + 0.34 * (r() - 0.5) + 0.5 * slow * Math.sin(Math.PI * i / many)) / many * n + n) % n, k = cyl[i & 3] * (0.65 + 0.7 * r()) * dips[Math.floor(at / n * dips.length)], f = 150 + 90 * r(), f2 = 330 + 260 * r(), len = Math.round(0.022 * RATE);
+      for (let j = 0, a = 0; j < len; j++) { const t = j / RATE, up = Math.min(1, j / 40); a += 0.3 * (2 * r() - 1 - a); x[(at + j) % n] += k * up * (0.55 * Math.sin(TAU * f * t) * Math.exp(-t / 0.0035) + 0.3 * Math.sin(TAU * f2 * t) * Math.exp(-t / 0.002) + 2.1 * a * Math.exp(-t / 0.004)); } if (i % 20 === 19) yield; }
+    for (let q = 0; q < 2; q++) { for (let i = 0; i < n; i++) { l += 0.28 * (x[i] - l); if (q) x[i] = l; } yield; } return even(calm(x));
+  },
+  // The jet: water full of air, torn to spray, with the hull slapping through it. At a steady gas it is steady: its slow swells, 12 dB from a quarter of a second to the next, were heard as gas given and taken
+  *jet(): Making<Samples> { return even(calm(yield* water({ secs: 5.9, rate: RATE, seed: 419, a: 0.0003, b: 0.003, many: 1300, bed: 0.75, f: 1100, low: 160, deep: 0.5, plumes: 5, plume: [40, 110], damp: 0.45 }))); }
+};
+// A boat for wakesurfing: a big V8 inboard, its two outlets under the stern, and the water it leaves behind. It is only made where there is a boat, by boats() below.
+//   Guessed, not measured: 3000 turns a minute at the speed they surf behind it, some 5 m/s; every share and level.
+export const BOAT = {
+  // Eight cylinders, four firings a turn, but not evenly from one side and the other: it burbles. Heavier and lower than the ski, through more water
+  *boat(secs = 5.3, seed = 431): Making<Samples> {
+    const n = Math.round(secs * RATE), x = new Float32Array(n), r = dice(seed), many = 8 * Math.round(secs * FIRES8 / 8), cyl = [1.1, 0.66, 0.8, 1, 0.62, 0.95, 1.15, 0.7], late = [0, 0.1, -0.06, 0.05, 0.12, -0.08, 0.03, -0.05], dips = gusts(secs, 0.25, r); let l = 0, slow = 0, a = 0;
+    for (let i = 0; i < many; i++) { slow += 0.1 * (2 * r() - 1 - slow); const at = Math.round((i + late[i & 7] + 0.4 * (r() - 0.5) + 0.6 * slow * Math.sin(Math.PI * i / many)) / many * n + n) % n, k = cyl[i & 7] * (0.55 + 0.9 * r()) * dips[Math.floor(at / n * dips.length)], f = 85 + 60 * r(), f2 = 210 + 190 * r(), len = Math.round(0.03 * RATE);
+      for (let j = 0; j < len; j++) { const t = j / RATE, up = Math.min(1, j / 50); a += 0.2 * (2 * r() - 1 - a); x[(at + j) % n] += k * up * (0.6 * Math.sin(TAU * f * t) * Math.exp(-t / 0.006) + 0.3 * Math.sin(TAU * f2 * t) * Math.exp(-t / 0.003) + 2.4 * a * Math.exp(-t / 0.006)); } if (i % 16 === 15) yield; }
+    for (let q = 0; q < 2; q++) { for (let i = 0; i < n; i++) { l += 0.2 * (x[i] - l); if (q) x[i] = l; } yield; } return even(x);
+  },
+  // Its wash: a hole in the water that closes behind the stern, heavy and full of air, and the wake that rolls off to the sides. At a steady speed it is steady: surf comes and goes, this does not
+  *wash(): Making<Samples> { return even(calm(yield* water({ secs: 7.7, rate: RATE, seed: 443, a: 0.0005, b: 0.006, many: 1500, bed: 0.85, f: 620, low: 110, deep: 0.6, plumes: 7, plume: [30, 80], damp: 0.45 }))); }
+};
+export function* boats(): Making<Record<string, Samples[]>> { const o: Record<string, Samples[]> = {}; for (const k in BOAT) { o[k] = [yield* BOAT[k as keyof typeof BOAT]()]; yield; } return o; }
+// Takes most of the slow swing out of a loop, a third of a second at a time, all the way round so that it still closes
+const calm = (x: Samples) => { const n = x.length, m = Math.round(3 * n / RATE), w = n / m, e = new Float64Array(m); for (let i = 0; i < n; i++) e[Math.min(m - 1, i / w | 0)] += x[i] * x[i]; for (let i = 0; i < m; i++) e[i] = (e[i] / w + 1e-9) ** -0.4; for (let i = 0; i < n; i++) { const u = i / w - 0.5 + m, k = u | 0, f = u - k; x[i] *= e[k % m] * (1 - f) + e[(k + 1) % m] * f; } return x; };
+const even = (x: Samples) => { let s = 0; for (const v of x) s += v * v; const k = 0.2 / Math.sqrt(s / x.length || 1); for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * k); return x; };
+export function* motors(): Making<Record<string, Samples[]>> { const o: Record<string, Samples[]> = {}; for (const k in MOTOR) { o[k] = [yield* MOTOR[k as keyof typeof MOTOR]()]; yield; } return o; }
+// One ski from moment to moment. d: m to the ear, side: -1 left to 1, speed: m/s, gas: 0 to 1, air: s since it left the water, 0 on it. In the air the pump has nothing to hold: the engine races, its outlet is free, the jet is gone; back in the water it is caught at once. The engine has weight: it takes a moment to turn faster, and longer to calm down.
+export class Ski {
+  constructor() { this.rpm = 0; this.d = NaN; this.v = 0; this.t = 0; this.dry = 0; this.bite = 9; this.out = { engine: 0, jet: 0, rate: 1, engineHz: 600, jetHz: 2000, pan: 0, of: 'ski' }; }
+  step(dt: number, { d = 20, side = 0, speed = 0, gas = 0, air: up = 0 }: Going) {
+    const o = this.out; this.t += dt; const flies = up > 0.1; if (flies) this.bite = 0; else this.bite += dt; this.dry += (flies as unknown as number - this.dry) * (1 - Math.exp(-dt / 0.07)); const want = 1500 + 3900 * clamp(gas, 0, 1) ** 0.7 + (flies ? 2400 * clamp(gas, 0, 1) : 60 * clamp(speed, 0, 25)); this.rpm = this.rpm ? this.rpm + (want - this.rpm) * (1 - Math.exp(-dt / (want > this.rpm ? flies ? 0.15 : 0.3 : this.bite < 0.5 ? 0.15 : 0.6))) : want;
+    if (this.d === this.d && dt > 0) this.v += (clamp((d - this.d) / dt, -30, 30) - this.v) * (1 - Math.exp(-dt / 0.2)); this.d = d; // coming nearer it sounds a little higher, going away lower
+    const load = 1 + 0.02 * Math.sin(this.t * 5.1) + 0.03 * Math.sin(this.t * 1.7 + 1) + 0.015 * Math.sin(this.t * 11.3), near = 4 / (4 + d), air = Math.exp(-d / 90); // the pump bites, slips and bites again
+    o.rate = clamp(this.rpm * load / 30 / FIRES * (1 - this.v / 340), 0.4, 2.2); o.engine = 0.64 * near * (0.3 + 0.7 * clamp(gas, 0, 1)) * (1 + 0.4 * this.dry); o.jet = near * clamp(speed / 14, 0, 1.3) * (0.45 + 0.55 * clamp(gas, 0, 1)) * (1 - 0.92 * this.dry); o.engineHz = 250 + 1100 * air * (0.35 + 0.65 * clamp(gas, 0, 1)) * (1 + 0.6 * this.dry); o.jetHz = 500 + 4500 * air; o.pan = 0.8 * clamp(side, -1, 1) * Math.min(1, d / 3); return o;
+  }
+}
+export interface Ski { dry: number; bite: number; rpm: number; d: number; v: number; t: number; out: Heard }
+export interface Boat { rpm: number; v: number; d: number; t: number; out: Heard }
+// What is told of a ski, and what is heard of it
+export interface Going { air?: number; hits?: number; hit?: number; d?: number; side?: number; speed?: number; gas?: number; load?: number }
+export type Heard = Record<'engine' | 'jet' | 'rate' | 'engineHz' | 'jetHz' | 'pan', number> & { of: 'ski' | 'boat' };
+// The boat from moment to moment, told as the ski is. d: m from him to its stern. gas may be left out: then the speed says how hard it works. A hull with much water on board drags a big wake: it needs power long before it is fast.
+export class Boat {
+  constructor() { this.rpm = 0; this.v = 0; this.d = NaN; this.t = 0; this.out = { engine: 0, jet: 0, rate: 1, engineHz: 600, jetHz: 2000, pan: 0, of: 'boat' }; }
+  step(dt: number, { d = 6, side = 0, speed = 0, gas = NaN, load: weight = 1.2 }: Going) {
+    const o = this.out, heavy = clamp(weight, 0.4, 2) / 1.2 /* its weight against the usual one: at the same speed the engine has that much more to push aside, and leaves a deeper hole */, go = clamp(speed, 0, 14), work = gas === gas ? clamp(gas, 0, 1) : clamp(go / 8 * heavy, 0, 1), want = 700 + 460 * go * (0.7 + 0.3 * work) + 500 * work; this.t += dt; this.rpm = this.rpm ? this.rpm + (want - this.rpm) * (1 - Math.exp(-dt / (want > this.rpm ? 0.6 : 0.9))) : want;
+    if (this.d === this.d && dt > 0) this.v = Math.abs(d - this.d) > 5 ? 0 /* put back to its place for the next ride: no movement */ : this.v + (clamp((d - this.d) / dt, -20, 20) - this.v) * (1 - Math.exp(-dt / 0.3)); this.d = d; const load = 1 + 0.012 * Math.sin(this.t * 1.3) + 0.012 * Math.sin(this.t * 3.7 + 1) + 0.008 * Math.sin(this.t * 7.9), near = 9 / (9 + d), air = Math.exp(-d / 110);
+    o.rate = clamp(this.rpm * load / 15 / FIRES8 * (1 - this.v / 340), 0.2, 2.1); o.engine = 0.46 * near * (0.35 + 0.65 * work); o.jet = 0.45 * near * clamp(go / 5, 0, 1.5) ** 1.2 * heavy ** 0.7; o.engineHz = 220 + 900 * air * (0.4 + 0.6 * work); o.jetHz = 450 + 3800 * air * clamp(0.3 + go / 7, 0, 1); o.pan = 0.7 * clamp(side, -1, 1) * Math.min(1, d / 5); return o;
+  }
+}

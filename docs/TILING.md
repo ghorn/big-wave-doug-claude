@@ -22,8 +22,12 @@ Read as abstracts and summaries, not in full. The code is our own.
 |---|---|---|
 | Fine ripples, and the net of light they throw on the bottom | 6 m | hexagons |
 | Ripples a board feels | 24 m | hexagons, the same on the CPU (`src/rough.js`), with the slope of the weights included |
+| Lumps on the crest and face, 1 to 10 m | 32 m | the same cells with round patches, as straight weights would leave creases (`src/relief.js`) |
 | Foam, streaks, torn lip, whitewater | 4 to 80 m | hexagons |
 | Rock, sand and forest on land | 23 to 170 m | hexagons |
+| Open water: ripples a board feels | 16 m | hexagons, the same on the CPU (`src/sea.js`); before, two grids turned apart, which came back every 16 m |
+| Open water: finest ripples | 1.2 and 0.43 m | hexagons, and a grid with bent rows |
+| Open water: streaks, foam | 33 x 2.3 m, 2 to 5 m | a grid with bent rows, no read more; it comes back after 64 tiles. The streaks are bent more across, or they came back every 33 m |
 | Smallest bubbles in the foam | 2 m | plain |
 | Seafloor bumps | 128 m | plain, with a turned second copy in the colour; the height is part of the physics |
 | Gullies, cloud shadows | 780 m, 7300 m | plain |

@@ -1,0 +1,8 @@
+// When the driver of the ski gives up: not after so many seconds, but when he has lost sight of the man for a long time, or sees him stand where no ski can come. On flat water made up here, so that only the rule is tested.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { CONTACT, FLOW } from '../src/field.js'; import { createFetch } from '../src/play/fetch.js';
+const sea = (high = () => 0, deep = () => 10) => ({ contactMany(p, t, o, n, r, f) { for (let i = 0; i < n; i++) { const a = i * CONTACT.stride, x = p[3 * i], z = p[3 * i + 2]; o.fill(0, a, a + CONTACT.stride); o[a] = high(x, z); o[a + CONTACT.depth] = deep(x, z); o[a + CONTACT.ny] = 1; o[a + CONTACT.roof] = 1e9; f?.fill(0, i * FLOW.stride, (i + 1) * FLOW.stride); } } });
+const gives = (field, y, secs) => { const F = createFetch(field, 1), him = { p: [0, y, 0], floats: false /* he never has his breath: the driver cannot take him */, eye: null }; for (let i = 0; i < secs * 120; i++) { F.step(1 / 120, i / 120, him); if (F.gives) return [F.gives, i / 120]; } assert.ok(F.p); return ['', secs]; };
+test('as long as he sees him he stays', () => assert.deepEqual(gives(sea(), -0.3, 240), ['', 240]));
+test('nobody to be seen for a minute: he gives up', () => { const [why, t] = gives(sea(), -5, 240); assert.equal(why, 'lost'); assert.ok(t > 55 && t < 75, `${t}`); });
+test('a ridge of water between them hides him', () => assert.equal(gives(sea((x, z) => { const d = Math.hypot(x, z); return d > 4 && d < 12 ? 4 : 0; }), -0.3, 240)[0], 'lost'));
+test('he stands where no ski can come: he can do without', () => assert.equal(gives(sea(undefined, (x, z) => Math.hypot(x, z) < 8 ? 0.6 : 10), -0.3, 240)[0], 'stands'));

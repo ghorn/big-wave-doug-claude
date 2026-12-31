@@ -1,0 +1,4 @@
+// Paddling in with less than full help he stands up at a tap. When the wave has him the page says so, and the search for a start goes by the same measure.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { carried } from '../../src/play/spots.js'; import { HELP } from '../../src/play/words.js';
+test('the wave has him when he goes nearly as fast as it and glides through the water, not when he only rises with it', () => { const P = { crest: 10 }, at = (U, speed) => carried({ U, info: { speed } }, P); assert.ok(at(5, 9)); assert.ok(!at(5, 8)); assert.ok(!at(2, 9)); assert.ok(!at(1.5, 1.5)); assert.ok(!carried({ U: 5, info: {} }, P)); });
+test('nothing is said while he paddles, he stands up by himself', () => { assert.equal(HELP.paddle, undefined); assert.equal(HELP.now, undefined); });

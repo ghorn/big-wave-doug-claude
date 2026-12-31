@@ -28,7 +28,7 @@ Gust patches are averages over about 30 pixels, since one pixel covers several m
 
 ## Compass
 
-Bearings come from the survey: `floor.def.x` (compass bearing of the data's own +x) plus the wave's `turn`. That gives 47, 112, 90 and 100 degrees for +x at Teahupo'o, Pipeline, Mavericks and Nazaré, and swell from 227 and 292 at the first two, as in docs/FLOOR.md. `SHOREWARD` in `src/wind.js` holds the same numbers.
+Bearings come from the survey: `floor.def.x` (compass bearing of the data's own +x) plus the wave's `turn`. All from true north: a survey laid out on a UTM grid has the grid's own small turn added, 0.35 degrees at Pipeline, 0.3 at Mavericks and 0.6 at Steamer Lane. That gives 47, 112.35, 90.3 and 100 degrees for +x at Teahupo'o, Pipeline, Mavericks and Nazaré, and swell from 227 and 292 at the first two, as in docs/FLOOR.md. `SHOREWARD` in `src/wind.js` holds the same numbers.
 
 ## A new place
 

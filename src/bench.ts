@@ -1,0 +1,81 @@
+// Frame timing on whatever device opens the page: every break in every graphics mode.
+// Gaps are animation-frame callbacks, not confirmed screen presentations, and cannot beat the display's refresh rate.
+// "cost" gets past that ceiling: it draws frames back to back and reads a pixel after each, which makes the GPU finish.
+import { BREAKS, listed } from './breaks.js'; import { needAtlas, hasAtlas } from './atlas.js'; import { ownFloor } from './floor.js'; import { KINDS } from './kinds.js'; import { QUALITY } from './engine.js'; import { gpuBreakdown } from './profile.js'; import { sustained } from './sustain.js';
+import type { Atlas } from './atlas.js';
+import type { Orbit, Shot } from './cameras.js';
+import type { DebugGpu, Views } from './debug.js';
+import type { Level } from './draw.js';
+import type { FloorData } from './floor.js';
+import type { WaveField } from './field.js';
+import type { WindViz } from './windviz.js';
+export interface Stats { tris: number; particles: number; mist: number; cpuMs: number; gpuMs: number | null; waves: number; width: number; height: number }
+// The engine as the wave lab uses it. prof: ms of script by stage while it is an object; only: draw a part of the frame; quiet: no debug views
+export interface Engine extends DebugGpu { waves: { all: Atlas }; floorData?: FloorData | null;
+  stats: Stats; prof: Record<string, number> | null; only: object | null; onGpu: ((ms: number) => void) | null; extras: object[]; quiet?: boolean; shownT: number; vp: Float32Array;
+  maxDpr(w: number, h: number): number; setQuality(q: string | Level): void; setBreak(key: string, settings: object): void; resize(w: number, h: number, dpr?: number): void; render(t: number, cam: Shot): void;
+}
+// The page: its engine, what it shows and at what time, and how it looks at a wave. hold: draw nothing by itself
+export interface Lab { engine: Engine; state: { key: string; set: object; t: number }; view(field: WaveField, cam: string, t: number, focus?: number, orbit?: Orbit): Shot; hold?: boolean; graphics?: { name: string; json: object }; lastReport?: Report; views?: Views; air?: WindViz | null; readout?: (now: number) => void }
+export type Made = [phase: string, frame: number, call: string, times: number];
+export interface Run {
+  mode: string; key: string; w: number; h: number; frames: number; fps: number; p50: number | null; p95: number; max: number; late: number; cost: number; costFrames: number; cpu50: number | null; cpu95: number | null; gpu50: number | null; js: Record<string, number>; first: number; tris: number; spray: number; ms: number[]; script: number[]; made: Made[];
+}
+interface Again { key: string; mode: string; cost: number; costFrames: number }
+type Apart = Awaited<ReturnType<typeof gpuBreakdown>> & { key: string; mode: string };
+export interface Report { test: string; graphics?: object; renderer: string; agent: string; installed: boolean; screen: number[]; dpr: number; cores: number; refresh: number; cam: string; version: string; took: number; long?: Awaited<ReturnType<typeof sustained>>; seconds?: number; order?: string[]; caps?: number[]; runs: Run[]; again: Again[]; parts: Apart[] }
+// What is told while it runs
+export interface News { phase: string; progress: number; runs: Run[]; total?: number; count?: number; gaps: number[]; breaking?: boolean; mode?: string; key?: string; index?: number; refresh?: number; stats?: Stats; elapsed?: number; fps?: number; cost?: number }
+export interface Ask { seconds?: number; breakdown?: string[]; control?: string; rounds?: number; modes?: string[]; keys?: string[]; cam?: string; warm?: number; costFrames?: number; frames?: number; long?: number; leg?: number; signal?: AbortSignal; onUpdate?: (news: News) => void }
+declare global { interface Navigator { standalone?: boolean } }
+type Arg = number & { byteLength?: number };
+type Calls = Record<string, (...a: Arg[]) => unknown>;
+export const MODES = ['low', 'medium', 'high'];
+const fixed = (key: string) => ({ kind: KINDS[key].kinds[0].key }); // every wave of the main kind, so runs can be compared
+const pct = (a: number[], p: number) => a.length ? [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(p * a.length))] : null, mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length, r2 = (v: number | null | undefined) => v == null ? null : +v.toFixed(2);
+// What the engine makes while it is being timed. A program, texture, buffer or picture made late costs a frame or more, so a slow stretch can be told from a chip that has slowed down. Gives [phase, frame, call, how many times], in order.
+const MAKERS = ['linkProgram', 'createTexture', 'texStorage2D', 'texImage2D', 'renderbufferStorage', 'renderbufferStorageMultisample', 'createFramebuffer', 'createVertexArray', 'bufferData', 'generateMipmap', 'getProgramParameter'];
+function watch(gl: Calls) {
+  const W = { phase: 'first', frame: 0, list: [] as Made[], stop() { for (const [k, f] of had) if (f) gl[k] = f; else delete gl[k]; } }, had = MAKERS.map(k => [k, Object.hasOwn(gl, k) && gl[k]] as [string, Calls[string] | false]); // src/watch.js has its own there
+  for (const k of MAKERS) { const f = gl[k]; gl[k] = function (...a) { if (k !== 'bufferData' || (a[1]?.byteLength ?? a[1]) > 0) { const e = W.list.at(-1); if (e && e[0] === W.phase && e[1] === W.frame && e[2] === k) e[3]++; else W.list.push([W.phase, W.frame, k, 1]); } return f.apply(gl, a); }; } return W;
+}
+export async function benchmark(wave: Lab, { seconds = 3.5, breakdown = ['medium', 'high'], control = 'medium', rounds = 5, modes = MODES, keys = Object.keys(listed()), cam = 'follow', warm = 24, costFrames = 24, frames = 4, long = 0, leg = 15, signal, onUpdate = () => {} }: Ask = {}): Promise<Report> {
+  const { engine: e, state } = wave, gl = e.gl, saved = { q: e.q, key: state.key, set: { ...state.set }, t: state.t }, old = e.onGpu, runs: Run[] = [], parts: Apart[] = [], again: Again[] = []; let total = modes.length * keys.length, extra = 0, all = 1;
+  let made = null as ReturnType<typeof watch> | null, hidden = false; const hide = () => { if (document.hidden) hidden = true; }; document.addEventListener('visibilitychange', hide);
+  const tick = async () => { const t = await new Promise<number>(requestAnimationFrame); if (signal?.aborted) throw new DOMException('Stopped', 'AbortError'); if (hidden) throw new Error('The app went to the background, so the timings would be wrong. Run it again and leave it open.'); return t; };
+  let lock: WakeLockSentinel | null = null; try { lock = await navigator.wakeLock?.request('screen'); } catch { /* the screen may dim; harmless for a one-minute run */ }
+  const version = async () => { try { return (await caches.keys()).find(k => k.startsWith('wave-lab-')) || 'uncached'; } catch { return 'uncached'; } };
+  const about = () => { const x = gl.getExtension('WEBGL_debug_renderer_info'); return { test: 'wave-lab-bench-5', graphics: wave.graphics?.json, renderer: x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER), agent: navigator.userAgent, installed: !!(navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches), screen: [innerWidth, innerHeight], dpr: devicePixelRatio, cores: navigator.hardwareConcurrency }; };
+  wave.hold = true; let began = performance.now();
+  try {
+    // Places with files of their own are fetched first, so that nothing is fetched while frames are timed. One that cannot be had is left out, and its row stays empty.
+    for (const key of long ? Object.keys(listed()) : keys) if (!hasAtlas(e.waves.all, key)) { const told = (what: string) => (n: number, of: number) => onUpdate({ phase: `Fetching ${what} of ${BREAKS[key].name}, ${Math.round(n / 1000).toLocaleString('en')} of ${Math.round(of / 1000).toLocaleString('en')} kB`, progress: Math.min(1, n / of), runs, total, gaps: [] });
+      try { await needAtlas(e.waves.all, key, { tick: told('the wave'), signal }); if (e.floorData) await ownFloor(e.floorData, key, undefined, { tick: told('the sea bed'), signal }); } catch (x) { if (signal?.aborted) throw new DOMException('Stopped', 'AbortError'); console.warn('not measured:', key, x); } }
+    keys = keys.filter(k => hasAtlas(e.waves.all, k)); total = modes.length * keys.length; extra = keys.length * (breakdown.length * 0.8 + (control ? 0.25 : 0)); all = total + extra; began = performance.now();
+    onUpdate({ phase: 'Checking the display', progress: 0, runs, total, gaps: [] });
+    const idle: number[] = []; let l = await tick(); for (let i = 0; i < 40; i++) { const n = await tick(); if (i > 8) idle.push(n - l); l = n; } const refresh = 1000 / mean(idle);
+    // The back-to-back cost of a frame: draws in bursts of four, waiting for the GPU after each frame.
+    const costOf = async (draw: (t: number) => unknown, finish: () => void, t0: number, on: (part: number, ms: number) => void = () => {}) => { let spent = 0, n = 0; const limit = Math.min(900, seconds * 400); while (n < costFrames && spent < limit) { await tick(); const c = performance.now(); for (let i = 0; i < 4 && n < costFrames; i++, n++) { draw(t0 + 1.5 + n / 60); finish(); } spent += performance.now() - c; on(n / costFrames, spent / n); } return [spent / n, n]; };
+    if (long) { const px = new Uint8Array(4); return { ...about(), refresh: r2(refresh)!, cam, long: await sustained(wave, { minutes: long, leg, mode: saved.q, cam, tick, refresh, onUpdate, began, finish: () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px) }), version: await version(), took: r2((performance.now() - began) / 1000)!, runs: [], again: [], parts: [] }; }
+    for (const mode of modes) { e.setQuality(mode); for (const key of keys) {
+      made?.stop(); made = watch(gl as unknown as Calls); e.setBreak(key, fixed(key)); const F = e.field, w = F.wave(2), t0 = w.T, gaps: number[] = [], cpu: number[] = [], gpu: number[] = [], base = runs.length, at = (f: number, live: Partial<News> = {}) => onUpdate({ phase: `${BREAKS[key].name} · ${mode}`, mode, key, index: base + 1, progress: (base + f) / all, runs, total, refresh, gaps, stats: e.stats, elapsed: (performance.now() - began) / 1000, ...live });
+      const draw = (t: number) => { const c = performance.now(); e.resize(e.canvas.clientWidth, e.canvas.clientHeight); const m = wave.view(F, cam, t, w.i); if (e.prof) e.prof.camera = (e.prof.camera || 0) + performance.now() - c; e.render(t, m); return performance.now() - c; };
+      at(0); const f0 = performance.now(); draw(t0); const px = new Uint8Array(4), finish = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); finish(); const first = performance.now() - f0; made.phase = 'warm'; for (let i = 1; i < warm; i++) { await tick(); made.frame = i; draw(t0 + i / 60); } made.phase = 'run';
+      e.onGpu = v => gpu.push(v); const s = await tick(), prof: Record<string, number> = e.prof = {}; let last = s, now = s, ui = 0;
+      while (now - s < seconds * 1000) { made.frame = gaps.length; cpu.push(draw(t0 + (now - s) / 1000)); now = await tick(); gaps.push(now - last); last = now; if (now - ui > 100) { ui = now; at(0.1 + 0.75 * Math.min(1, (now - s) / (seconds * 1000)), { fps: 1000 / mean(gaps.slice(-45)) }); } }
+      e.onGpu = null; e.prof = null; delete prof.at; made.phase = 'cost'; made.frame = 0; const [cost, n] = await costOf(draw, finish, t0, (f, v) => at(0.85 + 0.15 * f, { fps: 1000 / mean(gaps), cost: v }));
+      runs.push({ mode, key, w: e.canvas.width, h: e.canvas.height, frames: gaps.length, fps: r2(1000 / mean(gaps))!, p50: r2(pct(gaps, .5)), p95: r2(pct(gaps, .95))!, max: r2(Math.max(...gaps))!, late: gaps.filter(g => g > 1.5 * 1000 / refresh).length, cost: r2(cost)!, costFrames: n, cpu50: r2(pct(cpu, .5)), cpu95: r2(pct(cpu, .95)), gpu50: r2(pct(gpu, .5)), js: Object.fromEntries(Object.entries(prof).map(([k, v]) => [k, +(v / gaps.length).toFixed(3)])), first: r2(first)!, tris: e.stats.tris, spray: e.stats.particles, ms: gaps.map(Math.round), script: cpu.map(Math.round), made: made.list }); made.stop(); made = null; // ms, script: every frame of the run
+    } }
+    const late = (o: Partial<News>, name: string, mode: string, i: number, done: number) => onUpdate({ ...o, phase: name, mode, breaking: true, index: i + 1, count: keys.length, progress: (total + done) / all, runs, total, refresh, gaps: [], stats: e.stats, elapsed: (performance.now() - began) / 1000 });
+    // Control: one mode's cost again, now that the device has been through the heaviest one. If it rose, the device had slowed down and later numbers are inflated.
+    if (control) { e.setQuality(control); for (const [i, key] of keys.entries()) { e.setBreak(key, fixed(key)); const F = e.field, w = F.wave(2), px = new Uint8Array(4), draw = (t: number) => { e.resize(e.canvas.clientWidth, e.canvas.clientHeight); e.render(t, wave.view(F, cam, t, w.i)); }, finish = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); for (let f = 0; f < warm; f++) { await tick(); draw(w.T + f / 60); } finish(); const [cost, n] = await costOf(draw, finish, w.T); again.push({ key, mode: control, cost: r2(cost)!, costFrames: n }); late({ key }, `${BREAKS[key].name}, ${control} again`, control, i, 0.25 * (i + 1)); } }
+    for (const [b, mode] of breakdown.entries()) { e.setQuality(mode); for (const [i, key] of keys.entries()) { e.setBreak(key, fixed(key)); const w = e.field.wave(2); parts.push({ key, mode, ...await gpuBreakdown(wave, { cam, w, rounds, frames, tick, onRound: f => late({ key }, `Taking ${BREAKS[key].name} apart, ${mode}`, mode, i, (control ? 0.25 : 0) * keys.length + 0.8 * (b * keys.length + i + f)) }) }); } }
+    return { ...about(), version: await version(), refresh: r2(refresh)!, seconds, took: r2((performance.now() - began) / 1000)!, cam, order: modes, caps: modes.map(m => QUALITY[m as 'high'].dpr), runs, again, parts };
+  } finally { made?.stop(); e.prof = e.only = null; document.removeEventListener('visibilitychange', hide); lock?.release().catch(() => {}); e.onGpu = old; e.setQuality(saved.q); e.setBreak(saved.key, saved.set); state.t = saved.t; wave.hold = false; }
+}
+// What gets pasted back: a table people can read, then the full numbers on one line.
+export function report(r: Report) {
+  if (r.long) { const c = (v: number | string | undefined, n: number) => String(v ?? '-').padStart(n), L = r.long; return `Big Wave Doug long test, ${L.mode}\n${r.renderer} · ${r.screen.join('x')} at ${r.dpr}x · display ${r.refresh.toFixed(0)} Hz · ${r.installed ? 'home screen app' : 'browser'} · ${r.version}\n\nround  minute     fps  p95 ms    late   max ms  cost ms\n${L.table.map(x => c(x.round, 5) + c(x.minute.toFixed(1), 8) + c(x.fps.toFixed(1), 8) + c(x.p95.toFixed(1), 8) + c(x.late, 8) + c(x.max.toFixed(0), 9) + c(x.cost?.toFixed(1), 9)).join('\n')}\n\nbreak      cost ms by round\n${Object.keys(listed()).map(k => k.padEnd(10) + L.legs.filter(x => x.key === k).map(x => c(x.cost?.toFixed(1), 7)).join('')).join('\n')}\n\n${JSON.stringify(r)}`; }
+  const c = (v: number | string, n: number) => String(v).padStart(n), rows = r.runs.map(x => `${x.key.padEnd(10)}${x.mode.padEnd(8)}${c(x.fps.toFixed(1), 6)}${c(x.p95.toFixed(1), 8)}${c(x.late, 6)}${c(x.cost.toFixed(1), 9)}   ${x.w}x${x.h}`);
+  return `Big Wave Doug benchmark\n${r.renderer} · ${r.screen.join('x')} at ${r.dpr}x · display ${r.refresh.toFixed(0)} Hz · ${r.installed ? 'home screen app' : 'browser'} · ${r.version}\n\nbreak     mode       fps  p95 ms  late  cost ms   canvas\n${rows.join('\n')}\n${r.parts.length ? `\nwhere a frame goes, ms\nbreak     mode      total   shape  shading   spray    sky   fixed   half-res total\n${r.parts.map(p => p.key.padEnd(10) + p.mode.padEnd(8) + [p.total, p.shape, p.shading, p.spray, p.sky, p.fixed, p.halfTotal].map((v, i) => c(v.toFixed(1), [7, 8, 9, 8, 7, 8, 17][i])).join('')).join('\n')}\n\n${r.again.length ? `${r.again[0].mode} again after high, cost ms (before > after)\n${r.again.map(a => `${a.key.padEnd(10)}${r.runs.find(x => x.key === a.key && x.mode === a.mode)?.cost.toFixed(1) ?? '-'} > ${a.cost.toFixed(1)}`).join('\n')}\n\n` : ''}main thread per frame, ms (medium)\n${r.runs.filter(x => x.mode === 'medium').map(x => x.key.padEnd(10) + Object.entries(x.js).map(([k, v]) => `${k} ${v.toFixed(2)}`).join('  ')).join('\n')}\n` : ''}\n${JSON.stringify(r)}`;
+}

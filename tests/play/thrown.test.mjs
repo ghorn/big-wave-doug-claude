@@ -1,0 +1,7 @@
+// The push of the water goes the way its pressure falls: up in still water, square to a face that gathers speed, and nowhere in water that falls freely.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { Rag, shape } from '../../src/play/rag.js';
+const G = 9.81, DT = 1 / 120, goes = a => { const at = t => a.map(k => k * t), way = t => a.map(k => k * t * t / 2), sea = { sheets: (x, y, z, t) => { const u = at(t); return [{ y: 50, nx: 0, ny: 1, nz: 0, u: u[0], v: u[1], w: u[2] }]; }, water: (x, y, z, t, o) => { [o.u, o.v, o.w] = at(t); o.air = o.rough = 0; o.wet = true; return o; }, bed: () => -500 };
+  const r = new Rag({ ...sea }); r.set(shape({}), [0, 0, 0]); const c = [...r.com]; let t = 0; for (; t < 1.5; t += DT) r.step(t, DT); const w = way(t); return { rises: r.com.map((x, k) => x - c[k] - w[k]), r }; };
+test('still water lifts him, straight up', () => { const { rises, r } = goes([0, 0, 0]); assert.ok(rises[1] > 0.15, `${rises}`); assert.ok(Math.abs(rises[0]) < 0.1); assert.equal(r.hurled(), false); });
+test('water that falls freely does not lift him: he falls with it', () => { const { rises, r } = goes([0, -G, 0]); assert.ok(Math.abs(rises[1]) < 0.08, `${rises}`); assert.equal(r.hurled(), true); });
+test('water that gathers speed sideways pushes him that way too', () => { const { rises } = goes([G, 0, 0]); assert.ok(rises[0] > 0.1 && rises[1] > 0.1, `${rises}`); }); // less far than up: that way he is broad, upward he is slim

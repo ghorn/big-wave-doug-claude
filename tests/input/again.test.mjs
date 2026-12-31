@@ -1,0 +1,5 @@
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { createAgain, AGAIN as A } from '../../src/input/again.js';
+const go = (at, len, mv = 0) => { const g = createAgain(); g.fall(1000); const now = g.down(1000 + at, 50, 50, 7); g.move(50 + mv, 50, 7); return now ? 'down' : g.up(1000 + at + len, 7) ? 'up' : ''; };
+test('soon after the fall only a short, still tap is Again, later any touch at once', () => { assert.equal(go(A.first - 1, 80), ''); assert.equal(go(A.first, 80), 'up'); assert.equal(go(A.first, A.tap + 1), ''); assert.equal(go(A.first, 80, A.still + 1), ''); assert.equal(go(A.sure, 2000, 40), 'down'); });
+test('a thumb that was down before the fall and goes up, or another finger, is not Again', () => { const g = createAgain(); g.fall(0); assert.equal(g.up(600, 1), false); g.down(600, 0, 0, 1); assert.equal(g.up(650, 2), false); assert.ok(g.pressed); g.cancel(1); assert.equal(g.up(660, 1), false); assert.equal(g.down(700, 0, 0, 3), false); g.fall(720); assert.equal(g.up(730, 3), false); });
+test('before any fall nothing counts', () => { const g = createAgain(); assert.equal(g.down(1e6), false); });

@@ -1,0 +1,3 @@
+// The test of the test: laws broken on purpose must fail the rows made for them. If one gets through, tests/ride/steer.test.mjs proves nothing.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { BROKEN, judge, ROWS, shown, tell } from './hill.mjs';
+for (const [id, b] of Object.entries(BROKEN)) test(`steering, broken on purpose: ${b.says}`, () => { const R = judge(id, 'ride'); for (const n of b.fails) { const rows = ROWS.filter(r => r.n === n && R[r.id]); assert.ok(rows.some(r => R[r.id].bad > 0 || !shown(R[r.id]) && !r.across), `row ${n} did not see it: ${rows.map(r => `${r.id}: ${tell(R[r.id])}`).join('; ')}`); } });

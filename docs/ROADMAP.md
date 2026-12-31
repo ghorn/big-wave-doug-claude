@@ -4,12 +4,13 @@ Not started. Four breaks come first: Teahupo'o, Pipeline, Mavericks and Nazaré.
 
 ## Confirmed
 
-Maui is confirmed as a place; which spot is undecided.
+Maui has two separate entries. The surf break is decided: Pe'ahi (Jaws). The open-water spot for wingfoiling and downwind is a different decision, still open.
 
 | Spot | Kind | What the engine needs that it lacks |
 |---|---|---|
-| Pe'ahi (Jaws) | Big reef right | New solved sections, reef and landmarks |
-| The Wedge | Shore-break peak | A second wave reflected off the jetty that crosses the first. Nazaré's crossing peaks need the same thing |
+| Maui surf break: Pe'ahi (Jaws) | Big reef right, some lefts | New solved sections, reef and cliff. A wide lip that drops in several large teeth at once, and a clear curtain that stays in view above the splash |
+| Waimea Bay, O'ahu | Big-wave right off a point | New solved sections, reef and bay. Mostly a drop: a wide, tall face, a heavy clear curtain and a white wall close behind the riders, then deep water. Clean-up sets that break farther out, and a shore break inside |
+| The Wedge | Shore-break peak | A second wave reflected off the jetty that crosses the first (Nazaré's crossing peaks need the same thing), and backwash off the steep beach that runs out, meets the next wave and bursts upward |
 | San Diego: Black's, Swami's | Beach peak; reef point right | Ordinary-size, softer waves; longer rides |
 | Santa Cruz: Steamer Lane | Point break | Long point-break peel over several sections |
 | San Francisco: Ocean Beach | Beach break | Shifting sandbar peaks |
@@ -17,8 +18,8 @@ Maui is confirmed as a place; which spot is undecided.
 | Shipstern Bluff, Tasmania | Reef slab right | Large steps that rise up the face; builds on the shelves planned for Mavericks |
 | Crissy Field, 3rd Avenue | Open water, wingfoil | A wind-driven sea with no breaking wave, strong wind, tidal current |
 | Hood River, Oregon | Open water, wingfoil | River wind against current, which steepens the swell; river banks instead of open sea |
-| Maui north shore, **undecided** | Open water, wingfoil and downwind | Trade wind and swell, outer reef; see below |
-| Maui channel, **undecided** | Open water, downwind | Large open-ocean wind swell travelling with the rider |
+| Maui open water, north shore, **undecided** | Open water, wingfoil and downwind | Trade wind and swell, outer reef; see below |
+| Maui open water, channel, **undecided** | Open water, downwind | Large open-ocean wind swell travelling with the rider |
 
 ## Possible, not confirmed
 
@@ -33,7 +34,7 @@ Ideas only. Do not start these without a decision.
 
 ## Shared work
 
-Shared pieces, in useful order: the wind field, water velocity below the surface, an open-water sea made of many wave trains, then crossing waves.
+Shared pieces, in useful order: the wind field, water velocity below the surface, an open-water sea made of many wave trains, then crossing waves. The first three are built: [Open water](SEA.md) takes a place as data, with fetch, swells and a stream.
 
 ## Seeing the place and the physics
 
@@ -44,7 +45,7 @@ Asked for, and being built for the first four breaks. Every later spot needs the
 - **Wind you can see.** Particles carried by the same wind function the wing will feel.
 - **Debug views.** Arrows for water and wind velocity, on the surface and in a slice through the wave; mesh, seafloor and contact points. They draw the numbers the physics returns, not a copy, so a wrong number is visible.
 
-## Maui: undecided
+## Maui open water: undecided
 
 Candidates, all on the same stretch of north shore: Kanaha (one of the island's most popular wingfoil beaches), Ho'okipa (reef waves, best known for windsurfing) and Kahului Harbor (surf and wingfoil). The Maliko run is a downwind course of about 9.5 to 10 miles along that coast, ending at Kanaha or the harbour, so one long course might cover several of them. A Maui channel crossing would be a separate map. Not checked yet: exact positions, and whether one map can hold them at a useful scale.
 

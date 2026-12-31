@@ -1,0 +1,6 @@
+// The names in the live view keep their places when two marks lie almost on each other (user, release 40: they changed places many times a second), and still go past each other when one is clearly beyond the other.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { steady } from '../../src/play/scopeview.js';
+const row = (key, o) => steady(key, Object.keys(o).map(n => ({ n, x: o[n] })), q => q.n, q => q.x, 16).map(q => q.n).join(' ');
+test('two marks that tremble about each other keep their order', () => { for (let i = 0; i < 200; i++) assert.equal(row('a', { water: 0, got: 100 + (i % 2 ? 9 : -5), asked: 100 }), 'water got asked'); });
+test('clearly beyond the other it goes past it, once, and stays there', () => { row('b', { got: 100, asked: 110 }); assert.equal(row('b', { got: 130, asked: 110 }), 'asked got'); assert.equal(row('b', { got: 105, asked: 110 }), 'asked got'); assert.equal(row('b', { got: 80, asked: 110 }), 'got asked'); });
+test('a new name comes in at its place, one that is gone leaves none, and rows do not mix', () => { row('c', { got: 100, asked: 110 }); assert.equal(row('c', { got: 100, asked: 110, water: 104 }), 'got water asked'); assert.equal(row('c', { water: 104, asked: 110 }), 'water asked'); assert.equal(row('d', { asked: 1, got: 2 }), 'asked got'); });

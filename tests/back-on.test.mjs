@@ -1,0 +1,21 @@
+// Getting back on after a fall, and going under a wave with the board: nothing goes through the back of the lounger, and with the hand wing the hands push off the deck first and then hold both handles.
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { Figure, BONES, NC, qaxis, MOODS } from '../src/play/body.js'; import { RIG } from '../src/play/doug.js'; import { createClimb } from '../src/play/falls.js'; import { Gear } from '../src/play/gear.js'; import { way as hers } from '../src/play/savannah.js';
+const figure = way => Object.assign(Object.create(Figure.prototype), { rig: way?.small ? { ...way.small, way } : { ...RIG, way }, moods: MOODS, stance: 1, eye: [0, 0, 0], m: new Float32Array(BONES.length * 12), ca: new Float32Array(NC * 4), cb: new Float32Array(NC * 3), mood: { ...MOODS.calm }, last: null, falls: {} });
+const level = qaxis([0, 1, 0], 0), gap = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])), DT = 1 / 60;
+for (const side of [1, -1]) test(`onto the lounger from the ${side > 0 ? 'right' : 'left'}: ahead of its back and its arms, and the legs come over the edge`, () => {
+  const f = figure(hers), c = createClimb({ hips: [-1, -0.3, side], rests: 'lounge', size: 0.965 }); let t = 0, P;
+  while (!c.done) { t += DT; P = c.step(DT, { water: -0.05 }); const s = f.pose({ ...P, t }); if (c.u < 1) continue; for (const j of [s.joints.R, s.joints.L]) for (const p of [j.hip, j.knee, j.ankle]) assert.ok(p[0] > 0.1 || Math.abs(p[2]) > 0.36, `through the back at ${c.u.toFixed(2)}: ${p.map(v => v.toFixed(2))}`); assert.ok(P.hands, 'she holds on until she is up'); }
+  for (let i = 0; i < 70; i++) { t += DT; const s = f.pose({ mode: 'lounge', hips: [0.42, 0.16, 0], q: level, t }); if (i > 12) for (const j of [s.joints.R, s.joints.L]) for (const p of [j.knee, j.ankle]) if (Math.abs(p[2]) < 0.3 && p[0] < 0.8) assert.ok(p[1] > -0.02, `through the deck, ${i}: ${p.map(v => v.toFixed(2))}`); }
+});
+test('up from the belly with the wing: hands on the deck until he kneels, then on both handles', () => {
+  const f = figure(null), hands = [[0.33, 0.97, -0.11], [-0.21, 0.97, -0.41]]; let t = 0; for (let i = 0; i < 30; i++) f.pose({ mode: 'prone', hips: [0, 0.13, 0], q: level, t: t += DT });
+  for (let i = 0; i < 120; i++) { const s = f.pose({ mode: 'kneel', hips: [0, 0.13 + 0.29 * Math.min(1, i / 30), 0], q: level, hands: hands.map(v => [...v]), bar: [0.87, 0, 0.5], t: t += DT }), w = [s.joints.R.wrist, s.joints.L.wrist]; if (i > 14 && i < 25) for (const p of w) assert.ok(p[1] < 0.30, `hand in the air, ${i}: ${p.map(v => v.toFixed(2))}`); if (i > 90) for (const h of hands) assert.ok(Math.min(gap(h, s.joints.R.grip), gap(h, s.joints.L.grip)) < 0.03, 'a hand misses its handle'); }
+});
+for (const [how, turned, com] of [['rolled over, he hangs below it', Math.PI, [-0.45, -0.60, 0.20]], ['pressed under, he lies on it', 0, [-0.35, 0.02, 0]]]) test(`under with the board, ${how}: both hands at its rails and nothing of his trunk through it`, () => {
+  const f = figure(null), g = new Gear({ kind: 'surf', gear: 'long', stance: 1 }), q = qaxis([1, 0, 0], turned), at = v => [v[0], v[1] * Math.cos(turned) + v[2] * Math.sin(turned), v[2] * Math.cos(turned) - v[1] * Math.sin(turned)]; let s, t = 0; g.man = null;
+  const pose = holds => ({ mode: 'swim', board: { p: [0, 0, 0], q, deck: [0, 0, 0] }, rider: { com, lean: 0, crouch: 0, twist: 0, holds, feet: [[0, 0, 0], [0, 0, 0]] } });
+  for (let i = 0; i < 90; i++) { g.update(pose(1), { dt: DT, t: t += DT, sea: () => 0.3 }); s = f.pose({ ...g.to, hips: [...g.to.hips], hands: g.to.hands?.map(h => [...h]) }); }
+  assert.ok(g.to.hands, 'he holds the board'); for (const h of g.to.hands) assert.ok(Math.min(gap(h, s.joints.R.grip), gap(h, s.joints.L.grip)) < 0.12, 'a hand is off its rail'); for (const p of [s.hips, s.joints.R.shoulder, s.joints.L.shoulder, s.head]) assert.ok(at(p)[1] > 0.08, `in the board: ${at(p).map(v => v.toFixed(2))}`);
+  g.update(pose(0), { dt: DT, t: t += DT }); assert.ok(g.to.hands, 'he keeps it until he lies on it'); g.update({ ...pose(0), board: { p: [9, 0, 0], q, deck: [9, 0, 0] } }, { dt: DT, t: t += DT }); assert.equal(g.to.hands, null, 'torn away, he swims');
+});

@@ -2,7 +2,7 @@
 // node tools/floor.mjs --peel      prints the real depth under each authored peel line, as in docs/FLOOR.md
 // SOURCES holds seafloor-us/, seafloor-us/raw_pipeline/ and seafloor-world/grids/; each file must match its hash below. Everything made by hand is in the four functions named after the breaks.
 import { readFileSync, writeFileSync, existsSync } from 'fs'; import { gzipSync, gunzipSync, inflateSync } from 'zlib'; import { createHash } from 'crypto'; import { join } from 'path';
-import { decodeFloor, SeaFloor, FLOORS } from '../src/floor.js';
+import { decodeFloor, addFloor, OWN, SeaFloor, FLOORS } from '../src/floor.js';
 const DATA = new URL('../data/', import.meta.url), DETAIL = 0.02, COARSE = 4;
 const SAND = 0, ROCK = 1, ALGAE = 2, CORAL = 3, SURVEYED = 0, INTERPOLATED = 1, ESTIMATED = 2, HANDMADE = 3;
 const FILES = {
@@ -64,7 +64,7 @@ function mavericks(src) {
   const rough = rms(minus(m, blur(m, 5)), 8), raised = new Set(rock);
   const kind = (x, z) => { const k = clamp(Math.round(z - G.z0), 0, G.h - 1) * G.w + clamp(Math.round(x - G.x0), 0, G.w - 1), e = m.d[k], o = raised.has(k) ? HANDMADE : gap.d[k] ? INTERPOLATED : SURVEYED; return (!gap.d[k] && rough.d[k] < 0.09 && e < 3 ? SAND : e < 0.3 && e > -12 ? ALGAE : ROCK) + 4 * o; };
   const main = mean(m, -602, -598, 4, 320, 269), miss = lost(m, main, 8), rocks = grid(296.5, -210.5, 1, 185, 171, (x, z) => near(m, x, z));
-  return { place: 'Mavericks', zero: 'mean sea level', cell: '1 m map from 2 m sonar and lidar', x: 90, growth: 'algae', tile: { style: 'ledges', grain: 31, seed: 3 }, source: 'usgs',
+  return { place: 'Mavericks', zero: 'mean sea level', cell: '1 m map from 2 m sonar and lidar', x: 90.302, growth: 'algae', tile: { style: 'ledges', grain: 31, seed: 3 }, source: 'usgs',
     layers: [layer('reef', main, kind, (x, z) => Math.min(0.6, at(miss, x, z)), { step: 0.1 }), layer('rocks', rocks, kind, (x, z) => (kind(x, z) & 3) === SAND ? -0.02 : 0.08, { blend: 8 })], check: { fine: m, raw, gap } };
 }
 
@@ -85,7 +85,7 @@ function lonLat(E, N, lon0) { // from UTM metres north of the equator (GRS80), g
 function pipeline(src) {
   const G = grid(-1079.5, -559.5, 1, 1300, 1200), raw = { ...G, d: src('pipeline', Float32Array) }, m = { ...raw, d: raw.d.slice() }, hole = new Uint8Array(m.d.length);
   // The prepared grid was cut from a window that ended too early, so its shoreward-left corner is empty. The survey does cover it: read it from the original tiles.
-  const tiles = [1, 2, 3, 4].map(n => geotiff(src('pipelineTile' + n, Uint8Array))), B = 129 * Math.PI / 180, c = Math.cos(B), s = Math.sin(B); // +x bears 129
+  const tiles = [1, 2, 3, 4].map(n => geotiff(src('pipelineTile' + n, Uint8Array))), B = 129 * Math.PI / 180, c = Math.cos(B), s = Math.sin(B); // +x bears 129 on the UTM grid; x below is from true north
   for (let j = 0, k = 0; j < G.h; j++) for (let i = 0; i < G.w; i++, k++) if (Number.isNaN(raw.d[k]) && G.x0 + i > -500) { const x = G.x0 + i, z = G.z0 + j, [lon, lat] = lonLat(597930 + s * x + c * z, 2396045 + c * x - s * z, -159); for (const t of tiles) { const e = t(lon, lat); if (!Number.isNaN(e)) { raw.d[k] = m.d[k] = e; break; } } }
   // Beyond the tiles, which is outside the shipped map: mirror each column along the shore, only so that the filters below have something to read.
   for (let i = 0; i < G.w; i++) { let j = 0; while (Number.isNaN(raw.d[j * G.w + i])) j++; if (!j) continue; j += 2; for (let q = 0; q < j; q++) { m.d[q * G.w + i] = raw.d[(2 * j - q) * G.w + i]; hole[q * G.w + i] = 1; } }
@@ -93,20 +93,28 @@ function pipeline(src) {
   const wide = blur(m, 14), rough = rms(minus(m, blur(m, 4)), 7);
   const kind = (x, z) => { const k = clamp(Math.round(z - G.z0), 0, G.h - 1) * G.w + clamp(Math.round(x - G.x0), 0, G.w - 1), e = m.d[k], sand = e > -0.4 || (e > -1.3 && x > 60) || e < wide.d[k] - 0.55 || (rough.d[k] < 0.045 && e < -9) || (x > 40 && rough.d[k] < 0.05); return (sand ? SAND : ALGAE) + 4 * (hole[k] ? ESTIMATED : SURVEYED); };
   const main = mean(m, -481.5, -381.5, 3, 232, 278), miss = lost(m, main, 7);
-  return { place: 'Pipeline', zero: 'mean sea level', cell: '1 m lidar', x: 129, growth: 'algae', tile: { style: 'pits', grain: 0, seed: 5 }, source: 'usace',
+  return { place: 'Pipeline', zero: 'mean sea level', cell: '1 m lidar', x: 129.35, growth: 'algae', tile: { style: 'pits', grain: 0, seed: 5 }, source: 'usace',
     layers: [layer('reef', main, kind, (x, z) => kind(x, z) === SAND && x > 60 ? 0.02 : Math.min(0.3, at(miss, x, z)))], check: { fine: m, raw } };
 }
 
 function teahupoo(src) {
   const G = grid(-1000, -1000, 10, 201, 201), raw = { ...G, d: src('teahupoo', Float32Array) }, est = src('teahupooEstimated', Uint8Array), rim = distance(raw, v => v < -3), wob = noise(21, 45, 120), hand = new Uint8Array(raw.d.length);
-  // By hand: the survey leaves the platform at sea level, and other sources say anything from dry to 3 m. Use 0.3-1 m of water at the rim and 1-2 m inside. Land is left alone; the map's 2.7 m islet near (250, -200) goes, because satellite pictures show none.
+  // By hand: the survey leaves the platform at sea level, and other sources say anything from dry to 3 m. Use 0.3-1 m of water at the rim and 1-2 m inside; deepen() below then lowers the outer part. Land is left alone; the map's 2.7 m islet near (250, -200) goes, because satellite pictures show none.
   const m = like(raw, (x, z, k) => { const e = raw.d[k], deep = mix(0.65, 1.5, smooth(15, 170, rim.d[k])) + 0.22 * clamp(wob(x, z), -1.5, 1.5), v = Math.min(e, mix(-deep, e, x > 500 ? smooth(0.8, 1.5, e) : 0)); hand[k] = v < e - 0.02; return v; });
   const steep = (x, z) => Math.hypot(at(m, x + 15, z) - at(m, x - 15, z), at(m, x, z + 15) - at(m, x, z - 15)) / 30;
   const kind = (x, z) => { const i = clamp(Math.round(x / 10) + 100, 0, 200), j = clamp(Math.round(z / 10) + 100, 0, 200), k = j * 201 + i, e = m.d[k], pass = z < -150 && e < -14 && steep(x, z) < 0.22; return (e > 0.3 || pass || (x > 450 && e < -4) ? SAND : CORAL) + 4 * (est[k] ? ESTIMATED : hand[k] ? HANDMADE : SURVEYED); };
   // By hand: ridges and grooves from the rim down to about 15 m, taken from general reef descriptions. No survey here resolves them.
   const detail = (x, z) => { const e = at(m, x, z); if ((kind(x, z) & 3) === SAND) return -0.04; return e > -2.2 ? -0.12 : e > -15 ? mix(0.42, 0.3, smooth(-4, -14, e)) : mix(0.3, -0.5, smooth(-15, -40, e)); }; // minus: low lumps instead of grooves
   const box = [-700, -700, 10, 171, 151]; return { place: "Teahupo'o", zero: 'mean sea level', cell: '21 m survey grid', x: 35, growth: 'coral', tile: { style: 'grooves', grain: 0, seed: 7 }, source: 'shom',
-    layers: [layer('reef', grid(...box, (x, z) => at(m, x, z)), kind, detail, { step: 0.1 })], check: { fine: m, raw } };
+    layers: [deepen(layer('reef', grid(...box, (x, z) => at(m, x, z)), kind, detail, { step: 0.1 }))], check: { fine: m, raw } };
+}
+// By hand: the outer 130 m of the platform, 2.9 m deep at the rim and shoaling to 1.3 m. Sources say anything from dry to 3 m; this is the deep end of that. With 0.3-1 m the trough of a breaking wave, 1.5 to 3 m below still water, laid 50 m of reef dry
+// in front of the lip, which films of the place do not show: there is always dark water. Only deepens, and leaves land and what is deeper alone, so it can be laid on a map that has it already.
+// Up the reef from the peak, z 8 to 175, up to 1.3 m more, but nowhere deeper than those 3 m: there the trough runs over the plate before the wave breaks and is at its deepest, 3.6 m below still water. In the biggest waves some reef still falls dry there for a few seconds.
+const DEEPEST = 3;
+export function deepen(l) {
+  const more = i => { const x = l.x0 + i % l.w * l.cell, z = l.z0 + Math.floor(i / l.w) * l.cell; return 1.3 * smooth(8, 32, z) * (1 - smooth(135, 175, z)) * (1 - smooth(50, 100, x)); }, rim = distance(l, v => v < -DEEPEST - 0.05); // what this deepens itself never counts as the rim, or a second run would dig on
+  for (let i = 0; i < l.d.length; i++) { const x = l.x0 + i % l.w * l.cell, far = rim.d[i], e = l.d[i]; if (e > -0.15 || far > 150) continue; const on = (1 - smooth(130, 150, far)) * (1 - smooth(420, 500, x)); l.d[i] = Math.min(e, -on * Math.min(DEEPEST, mix(2.9, 1.3, Math.min(1, far / 130)) + more(i))); } return l;
 }
 
 // Nazaré, map coordinates. Read off the 2 m shaded relief (positions good to about 5 m): water's edge, the headland, the stack below the fort, and the foot of the cliff with its boulders.
@@ -159,7 +167,7 @@ export function build(folder) {
   for (const [k, { layers, check, ...def }] of Object.entries(made)) breaks[k] = { ...def, layers: layers.map(l => { const b = pack(l); parts.push(b); console.log(k.padEnd(10), l.name.padEnd(6), `${l.w} x ${l.h} at ${l.cell} m`.padEnd(20), (gzipSync(b, { level: 9 }).length / 1000).toFixed(1), 'kB'); return { name: l.name, x0: l.x0, z0: l.z0, cell: l.cell, w: l.w, h: l.h, step: l.step, ...(l.blend && { blend: l.blend }) }; }) };
   const bin = Buffer.concat(parts); return { made, bin, info: { version: 1, detail: DETAIL, coarse: COARSE, warning: 'Not for navigation.', inputs: Object.fromEntries(Object.values(FILES)), sources: SOURCES, breaks } };
 }
-export const readFloor = () => { const b = gunzipSync(readFileSync(new URL('floor.bin.gz', DATA))); return decodeFloor(JSON.parse(readFileSync(new URL('floor.json', DATA))), b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
+export const readFloor = () => { const read = n => { const b = gunzipSync(readFileSync(new URL(n + '.bin.gz', DATA))); return [JSON.parse(readFileSync(new URL(n + '.json', DATA))), b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)]; }, d = decodeFloor(...read('floor')); for (const k of OWN) addFloor(d, ...read('floor-' + k)); return d; }; // with the places that have a file of their own (tools/steamer.py)
 
 // Where the crest stands when the lip starts to throw (te = 0), every step metres along the reef, for an average wave.
 export function peelLine(field, step = 25) {
@@ -175,6 +183,9 @@ async function peel() {
 }
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
   if (process.argv[2] === '--peel') await peel();
-  else if (!process.argv[2] || !existsSync(process.argv[2])) { console.error('usage: node tools/floor.mjs SOURCES | --peel'); process.exit(1); }
+  else if (process.argv[2] === '--deepen') { // the last step of teahupoo() on the map as it is, for those who do not have the surveys
+    const info = JSON.parse(readFileSync(new URL('floor.json', DATA))), bin = gunzipSync(readFileSync(new URL('floor.bin.gz', DATA))), g = readFloor().breaks.teahupoo.layers[0], n = g.w * g.h, l = { ...g, d: Float32Array.from({ length: n }, (_, i) => g.data[i * 4]), kind: { d: g.kind }, detail: { d: new Float32Array(n) } };
+    if (Object.keys(info.breaks)[0] !== 'teahupoo') throw new Error('not the first map'); pack(deepen(l)).copy(bin, 0, 0, 3 * n); const z = gzipSync(bin, { level: 9 }); writeFileSync(new URL('floor.bin.gz', DATA), z); console.log(`data/floor.bin.gz ${(z.length / 1000).toFixed(1)} kB`); }
+  else if (!process.argv[2] || !existsSync(process.argv[2])) { console.error('usage: node tools/floor.mjs SOURCES | --peel | --deepen'); process.exit(1); }
   else { const { bin, info } = build(process.argv[2]), z = gzipSync(bin, { level: 9 }); writeFileSync(new URL('floor.bin.gz', DATA), z); writeFileSync(new URL('floor.json', DATA), JSON.stringify(info, null, 1) + '\n'); console.log(`data/floor.bin.gz ${(z.length / 1000).toFixed(1)} kB`); }
 }

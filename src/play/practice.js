@@ -10,11 +10,12 @@
 // stage: what the page does for it
 //   go(place) async, set(scene), rest(plan) async, begin(scene) -> on the start of the wave, still; loop(scene, ok, how); leave(); say(text)
 import { Game, FIELDS, STEP } from './game.js'; import { SCENES } from './scenes.data.js'; import { isScene, keepScene, logOf, arrives, linkText, fromLink, TOLS } from './scenes.js'; import { wait, screen, shown, pieces } from '../loading.js';
-export const AGO = 3, KEPT = 20, STORE = 'wave-lab:scenes', CHANGED = 'The sea or the ride has changed since this moment was kept. He starts at the beginning of the wave.'; // s; how many of his own; where
+export const AGO = 3, KEPT = 20, STORE = 'wave-lab:scenes', CHANGED = 'This moment did not come. He starts at the beginning of the wave.'; // s; how many of his own; where
+const NOW = /^release ([\w.]+)/.exec(globalThis.RELEASE || '')?.[1] || '', ours = s => isScene(s) && s.release === NOW; // what was kept in another release is left out
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 const WAY = [['wave', 15], ['water', 10], ['sea', 5], ['learn', 5], ['make', 15], ['it', 35], ['way', 15]]; // what the way into a scene is made of, and about how long each takes; what is there already is passed over
 export function createPractice({ game, field, air, places, storage, points, stage, loop }) {
-  let own = [], busy = false; try { own = (JSON.parse(storage.getItem(STORE)) || []).filter(isScene); } catch { /* none, or no store */ }
+  let own = [], busy = false; try { own = (JSON.parse(storage.getItem(STORE)) || []).filter(ours); } catch { /* none, or no store */ }
   const store = () => { try { storage.setItem(STORE, JSON.stringify(own)); return true; } catch { return false; } }, steps = () => game.state === 'over' ? game.stop : game.state === 'ride' ? game.count : 0;
   const ride = (w, id, job) => { let r = {}; return pieces(w, id, ms => { const end = performance.now() + ms; do r = job.next(); while (!r.done && performance.now() < end); return r.done; }, () => ({ part: r.value || 0, text: 'Riding up to that moment' })).then(() => r.value === true); };
   const P = {
@@ -32,11 +33,11 @@ export function createPractice({ game, field, air, places, storage, points, stag
     async keep(name = '') {
       if (!P.may()) return null; const G = game, n = Math.max(2, Math.min(steps() - 1, Math.round(((loop.on ? loop.a : G.state === 'over' ? G.plan.t + (steps() * STEP) - AGO : Infinity) - G.plan.t) / STEP))), t = G.plan.t + n * STEP, L = points(), i = L.findIndex(p => p.t >= t), a = L[i - 1] || L[i], b = L[i] || L.at(-1); if (!b) return null;
       const f = b.t > a?.t ? (t - a.t) / (b.t - a.t) : 0, at = a ? [a.x + (b.x - a.x) * f, 0, a.z + (b.z - a.z) * f] : [b.x, 0, b.z], rec = G.record(), choice = { ...G.choice }, sea = field(), place = places.find(p => p.key === rec.place.key), w = wait('Keeping this moment'); busy = true;
-      try { for (const tol of TOLS) { const s = keepScene(rec, { n, at, tol, name: name || `${place?.name || rec.place.key}, ${(n * STEP).toFixed(1)} s into the ride`, size: rec.place.size ?? null, wind: rec.place.wind ?? null }), g = new Game({ field: sea, air }); g.set(choice); if (!await ride(w, 'it', g.lead(s.plan, logOf(s, FIELDS), n))) continue; s.at[1] = +g.b.board.p[1].toFixed(2); if (!isScene(s) || !arrives(s, g.b.board.p)) continue; own.push(s); if (own.length > KEPT) own.shift(); store(); return s; } return null; } finally { w.finish(); busy = false; }
+      try { for (const tol of TOLS) { const s = keepScene(rec, { n, at, tol, release: NOW, name: name || `${place?.name || rec.place.key}, ${(n * STEP).toFixed(1)} s into the ride`, size: rec.place.size ?? null, wind: rec.place.wind ?? null }), g = new Game({ field: sea, air }); g.set(choice); if (!await ride(w, 'it', g.lead(s.plan, logOf(s, FIELDS), n))) continue; s.at[1] = +g.b.board.p[1].toFixed(2); if (!isScene(s) || !arrives(s, g.b.board.p)) continue; own.push(s); if (own.length > KEPT) own.shift(); store(); return s; } return null; } finally { w.finish(); busy = false; }
     },
     drop(i) { own.splice(i, 1); store(); },
     link: async s => `${location.origin}${location.pathname}?scene=${s.key && SCENES.some(q => q.key === s.key) ? s.key : await linkText(s)}`,
-    asked: async text => SCENES.find(s => s.key === text) || await fromLink(text),
+    asked: async text => SCENES.find(s => s.key === text) || await fromLink(text).then(s => ours(s) ? s : null),
     // What stands on the sheet "Practice" (kit.css, docs/MENUS.md)
     panel(box, { leave = () => {}, tune = null } = {}) {
       const line = (text, fn, small = '', cls = 'line go-on') => el('button', { type: 'button', className: cls, onclick: fn }, el('span', {}, text, ...(small ? [el('small', { textContent: small })] : []))), group = (...kids) => el('div', { className: 'group' }, ...kids);

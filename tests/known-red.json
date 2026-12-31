@@ -1,0 +1,4 @@
+[
+ { "file": "tests/broken.test.mjs", "test": "the splash rises just ahead of the place where the lip landed", "why": "Sunset's second splash was baked too narrow; needs a new bake", "who": "worker 8", "since": "2026-12-30" },
+ { "file": "tests/shorebreak.test.mjs", "test": "beside the reef every wave runs on unbroken", "why": "a true fault: small waves at Waimea never break far along the reef since the new sea bottom", "who": "worker 4, after 41", "since": "2026-12-30" }
+]

@@ -1,0 +1,8 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { field, KEYS } from './helpers.mjs'; import { WaveEngine, CUTS } from '../src/engine.js'; import { rowZ as zAt } from '../src/shaders.js';
+const G = 25;
+test('no falling lip is drawn without its torn rim, to the last one before the channel', () => {
+  const groups = Array.from({ length: G }, (_, i) => ({ r0: i, r1: i + 1, parts: Array.from({ length: CUTS.length - 1 }, (_, p) => ({ start: p * G + i, n: 1 })) })), all = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1e9], o = {}; let falling = 0, rims = 0, blocks = 0;
+  for (const k of KEYS) for (const s of [{}, { period: 9, size: 1.45, sets: 1 }]) { const F = field(k, s), e = { __proto__: WaveEngine.prototype, field: F }, inner = Math.max(F.def.reach * 1.25, 10 * F.L);
+    for (const i of [1, 2, 5, 7, 10]) { const w = F.wave(i); for (let t = w.T - 3; t < w.T + 28; t += 0.7) { const runs = e.visible(w, { groups }, t, all, 0, inner, false, false), torn = new Set(runs.filter(r => r.rim).flatMap(r => Array.from({ length: r.n }, (_, q) => (r.start + q) % G))); rims += torn.size; blocks += G;
+      for (let g = 0; g < G; g++) for (let f = 0.02; f < 1; f += 0.08) { const z = zAt((g + f) / G * 2 - 1, 0, inner), c = F.clock(w, z, t, o) || o; if (!(o.te > 0 && o.te < w.td && o.open < 0.95)) continue; falling++; assert.ok(torn.has(g), `${k} wave ${i} ${(t - w.T).toFixed(1)} s after the first, z ${z.toFixed(0)}: te ${o.te.toFixed(2)}`); } } } }
+  assert.ok(falling > 2000 && rims < 0.5 * blocks, 'some fall, most do not'); console.log(`# ${falling} falling places looked at, rim on ${(100 * rims / blocks).toFixed(0)}% of the blocks`); });

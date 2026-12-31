@@ -2,7 +2,7 @@
 //   const H = new Heard();  H.push(t, state)           beside the pictures the replay keeps, by the clock of the player: a sound is as long in slow motion as ever;  H.now = t: when the one-off sounds of this picture are heard;  sound = H.over(createSound())     writes down the one-off sounds too, and hands everything on
 //   const { left, right, rate } = await H.mix({ from, secs, lead }, createSound)      lead: s of quiet before it, for the first card
 //   const bytes = await aac(mix)  => [Uint8Array], packets of 1024 samples, or null when this browser cannot code them
-const ROOM = 120 * 30 + 2, KEYS = ['speed', 'wind', 'height', 'inTube', 'under', 'spray', 'carve', 'rail', 'slip', 'heap', 'place', 'shake', 'luff', 'pull', 'buds', 'pace'], WAVE = ['height', 'dist', 'breaking', 'side', 'fall'], HELD = ['deep', 'churn', 'near']; export const RATE = 48000, FRAME = 1024;
+const ROOM = 120 * 30 + 2, KEYS = ['speed', 'wind', 'height', 'inTube', 'under', 'spray', 'carve', 'rail', 'slip', 'near', 'heap', 'place', 'shake', 'luff', 'pull', 'buds', 'pace'], WAVE = ['height', 'dist', 'breaking', 'side', 'fall'], HELD = ['deep', 'churn', 'near']; export const RATE = 48000, FRAME = 1024;
 // Seen from outside, from a boat or from the air, nobody is under water with him: what only he hears is left out, and the world does not go dull. The word after the fall stands in no replay either
 const HIS = new Set(['heart', 'bubble', 'gasp', 'thud']), WORD = new Set(['word', 'good']), HUSH = { wave: { height: 0 }, wind: 0 }, name = q => q.k === 'event' ? q.a[0] : q.k, outer = (s, out) => out && s.under > 0 ? { ...s, under: 0, held: null } : s;
 export class Heard {

@@ -1,0 +1,6 @@
+// The sign before a fall (body.js): his body answers to a board that shudders, and to nothing else.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { answers, shaken, SHAKES } from '../../src/play/body.js';
+const run = (roll, secs, dt = 1 / 60) => { let o = null, most = 0; const f = new Array(12).fill(0); for (let t = 0; t < secs; t += dt) { f[7] = roll(t); o = answers(o, f, dt); most = Math.max(most, shaken(o)); } return { most, last: shaken(o) }; };
+test('a board that rolls to and fro makes him go wide, within a second, and it leaves him again', () => { const w = t => 0.5 * Math.sin(2 * Math.PI * 1.5 * t); assert.ok(run(w, 1).last > 0.8); assert.ok(run(t => t < 2 ? w(t) : 0, 5).last < 0.05); });
+test('small bumps, a level board and a held turn do not', () => { assert.equal(run(() => 0, 3).most, 0); assert.equal(run(t => 0.08 * Math.sin(12 * t), 5).most, 0); assert.equal(run(t => 0.6 * Math.min(1, t / 1.5), 6).last, 0); });
+test('the same at any frame rate, and to both sides', () => { const w = t => 0.22 * Math.sin(9 * t), a = run(w, 3).last; for (const dt of [1 / 120, 1 / 30]) assert.ok(Math.abs(run(w, 3, dt).last - a) < 0.12); assert.ok(Math.abs(run(t => -w(t), 3).last - a) < 1e-9); assert.ok(SHAKES.from < SHAKES.full); });

@@ -9,7 +9,7 @@ from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 Image.MAX_IMAGE_PIXELS=None
-KEYS=['teahupoo','pipeline','mavericks','nazare']; REPO=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+KEYS=['teahupoo','pipeline','mavericks','nazare','steamer','jaws','waimea','wedge','rincon','sunset']; REPO=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if len(sys.argv)<2: sys.exit('usage: python3 tools/coast.py WORK [break ...]')
 WORK=os.path.abspath(sys.argv[1]); keys=sys.argv[2:] or KEYS; w_=lambda f:os.path.join(WORK,f); os.makedirs(w_('cache'),exist_ok=True)
 REFF=7433e3 # earth's radius with ordinary refraction; src/coast.js has the same
@@ -70,9 +70,14 @@ class Cog:
 A=6378137.0; FL=1/298.257223563; E2=FL*(2-FL)
 SITES={ # map origin and the true bearing of the map's +x axis; UTM origins are converted below
  'teahupoo':dict(ll=(-149.25309,-17.86625),brg=35.0),
+ 'rincon':dict(ll=(-119.4770,34.3725),brg=27.0),
+ 'sunset':dict(ll=(-158.041132,21.681968),brg=150.0),
  'pipeline':dict(utm=(597930,2396045,4),brg=129.0),
  'mavericks':dict(utm=(543795,4149545,10),brg=90.0),
- 'nazare':dict(ll=(-9.09462669210479,39.608668501178094),brg=100.0)}
+ 'nazare':dict(ll=(-9.09462669210479,39.608668501178094),brg=100.0),
+ 'steamer':dict(utm=(586830,4089770,10),brg=340.0), # tools/steamer.py has the same
+ 'jaws':dict(utm=(780945,2318374,4),brg=139.0), # and tools/jaws.py
+ 'waimea':dict(utm=(596510,2393727,4),brg=125.0), 'wedge':dict(utm=(418191,3717463,11),brg=10.0)} # and tools/waimea.py, tools/wedge.py
 n=FL/(2-FL); AA=A/(1+n)*(1+n**2/4+n**4/64); al=[n/2-2/3*n**2+5/16*n**3,13/48*n**2-3/5*n**3,61/240*n**3]; be=[n/2-2/3*n**2+37/96*n**3,n**2/48+n**3/15,17/480*n**3]; de=[2*n-2/3*n**2-2*n**3,7/3*n**2-8/5*n**3,56/15*n**3]
 def utm(lon,lat,zone,south=False):
     p=np.radians(lat); l=np.radians(lon-(zone*6-183)); s=np.sin(p); c=2*np.sqrt(n)/(1+n); t=np.sinh(np.arctanh(s)-c*np.arctanh(c*s)); x=np.arctan2(t,np.cos(l)); e=np.arctanh(np.sin(l)/np.sqrt(1+t*t))
@@ -115,14 +120,17 @@ def part(url,lon0,lon1,lat0,lat1,level=0):
     w=c.window(a,e,b-a,f-e,level)[...,0].astype('f4'); w[w<-1000]=0; return (w,X0+a*sc,Y0-e*sc,sc)
 def box(site,R): lo,la=site.ll; dy=R/110900; dx=dy/np.cos(np.radians(la)); return lo-dx,lo+dx,la-dy,la+dy
 GLO={'teahupoo':['S18_00_W150_00','S18_00_W151_00'],'pipeline':['N21_00_W159_00','N21_00_W158_00'],'mavericks':['N37_00_W123_00','N37_00_W122_00','N38_00_W123_00'],'nazare':['N39_00_W010_00','N39_00_W009_00','N40_00_W009_00']}
-US={'pipeline':['n22w159','n22w158'],'mavericks':['n38w123','n38w122','n39w123']}
+US={'pipeline':['n22w159','n22w158'],'mavericks':['n38w123','n38w122','n39w123'],'steamer':['n37w123','n37w122','n38w123','n38w122'],'jaws':['n21w157','n21w156','n22w157'],'waimea':['n22w159','n22w158'],'wedge':['n34w118']}; ZERO={'steamer':.905,'wedge':.79} # the map's zero above that of the heights
+GLO={'rincon':['N34_00_W120_00','N34_00_W119_00','N33_00_W120_00','N33_00_W121_00','N34_00_W121_00'],'sunset':['N21_00_W159_00','N21_00_W158_00'],'teahupoo':['S18_00_W150_00','S18_00_W151_00'],'pipeline':['N21_00_W159_00','N21_00_W158_00'],'mavericks':['N37_00_W123_00','N37_00_W122_00','N38_00_W123_00'],'nazare':['N39_00_W010_00','N39_00_W009_00','N40_00_W009_00']}
+US={'rincon':['n35w120','n35w119','n34w120'],'sunset':['n22w159','n22w158'],'pipeline':['n22w159','n22w158'],'mavericks':['n38w123','n38w122','n39w123']}
 def glo(site,R=70e3): return Ras([p for t in GLO[site.key] if (p:=part('https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_%s_DEM/Copernicus_DSM_COG_10_%s_DEM.tif'%(t,t),*box(site,R)))])
 def usgs(site,R,level): return Ras([p for t in US[site.key] if (p:=part(USGS%(t,t),*box(site,R),level))])
 def fill(d,*o): # first, else the next where it has no data
     for q in o: m=np.isnan(d); d[m]=q[m]
     return np.nan_to_num(d)
 
-FLOOR='''import{writeFileSync}from'fs';const[repo,key,out]=process.argv.slice(1),{readFloor}=await import(repo+'/tools/floor.mjs'),{SeaFloor}=await import(repo+'/src/floor.js'),F=new SeaFloor(readFloor(),key,{at:[0,0],turn:0,tide:0}),l=F.base,w=Math.floor((l.w-1)*l.cell/5)+1,h=Math.floor((l.h-1)*l.cell/5)+1,a=new Float32Array(w*h);
+FLOOR='''import{writeFileSync,readFileSync,existsSync}from'fs';import{gunzipSync}from'zlib';const[repo,key,out]=process.argv.slice(1),{readFloor}=await import(repo+'/tools/floor.mjs'),{SeaFloor,addFloor}=await import(repo+'/src/floor.js'),D=readFloor(),own=repo+'/data/floor-'+key;if(existsSync(own+'.json')){const b=gunzipSync(readFileSync(own+'.bin.gz'));addFloor(D,JSON.parse(readFileSync(own+'.json')),b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength))}
+const F=new SeaFloor(D,key,{at:[0,0],turn:0,tide:0}),l=F.base,w=Math.floor((l.w-1)*l.cell/5)+1,h=Math.floor((l.h-1)*l.cell/5)+1,a=new Float32Array(w*h);
 for(let j=0;j<h;j++)for(let i=0;i<w;i++)a[j*w+i]=F.height(l.x0+5*i,l.z0+5*j);writeFileSync(out,a);console.log(JSON.stringify({x0:l.x0,z0:l.z0,w,h,x1:l.x0+(w-1)*5,z1:l.z0+(h-1)*5}))'''
 def seafloor(key): # the near map's own heights every 5 m, to join on to
     q=json.loads(subprocess.run(['node','--input-type=module','-e',FLOOR,REPO,key,w_(f'floor_{key}.f32')],check=True,capture_output=True,text=True).stdout); return np.fromfile(w_(f'floor_{key}.f32'),'<f4').reshape(q['h'],q['w']),q
@@ -134,22 +142,25 @@ class Height:
     def __init__(s,key):
         s.site=S=Site(key); s.key=key
         if key=='teahupoo': s.near=s.far=Tahiti(); s.alt=None
-        elif key in US: s.near=usgs(S,7e3,0); s.far=usgs(S,60e3,2); s.alt=glo(S,65e3)
+        elif key in US: s.near=usgs(S,7e3,0); s.far=usgs(S,60e3,2); s.alt=glo(S,65e3) if key in GLO else None
         else: s.near=s.far=glo(S,65e3); s.alt=None
         s.fl=seafloor(key)
     def src(s,X,Z,near):
-        lon,lat=s.site.lonlat(X,Z); d=(s.near if near else s.far)(lon,lat); return fill(d,s.alt(lon,lat)) if s.alt else np.nan_to_num(d)
+        lon,lat=s.site.lonlat(X,Z); d=(s.near if near else s.far)(lon,lat); return fill(d,s.alt(lon,lat)) if s.alt else np.nan_to_num(d)-ZERO.get(s.key,0)
+        lon,lat=s.site.lonlat(X,Z); d=(s.near if near else s.far)(lon,lat); d=fill(d,s.alt(lon,lat)) if s.alt else np.nan_to_num(d); return d-ZERO.get(s.key,0)
     def floor(s,X,Z): # clamped to the map's edge, with the distance outside it
         a,q=s.fl; u=np.clip((X-q['x0'])/5,0,q['w']-1.001); v=np.clip((Z-q['z0'])/5,0,q['h']-1.001); i=u.astype(int);j=v.astype(int);f=u-i;g=v-j; d=np.hypot(np.maximum(0,np.maximum(q['x0']-X,X-q['x1'])),np.maximum(0,np.maximum(q['z0']-Z,Z-q['z1']))); return (a[j,i]*(1-f)+a[j,i+1]*f)*(1-g)+(a[j+1,i]*(1-f)+a[j+1,i+1]*f)*g,d
 
 # ---- pictures: clear Sentinel-2 scenes and land cover ----
 def scenes():
     out={}
-    for k,R in [('teahupoo',45e3),('pipeline',45e3),('mavericks',60e3),('nazare',45e3)]:
+    for k,R in [('teahupoo',45e3),('pipeline',45e3),('mavericks',60e3),('nazare',45e3),('steamer',45e3),('jaws',42e3),('waimea',42e3),('wedge',42e3)]:
+        if k not in keys: continue
+    for k,R in [('teahupoo',45e3),('pipeline',45e3),('mavericks',60e3),('nazare',45e3),('rincon',52e3),('sunset',48e3)]:
         s=Site(k); la,lo=s.ll[1],s.ll[0]; dy=R/111e3; dx=dy/np.cos(np.radians(la)); fs=[]; tok=None
         for yr in ['2022-01-01T00:00:00Z/2023-12-31T00:00:00Z','2024-01-01T00:00:00Z/2025-12-31T00:00:00Z']:
           for cc in (12 if k!='teahupoo' else 45,):
-            q={"collections":["sentinel-2-l2a"],"bbox":[lo-dx,la-dy,lo+dx,la+dy],"datetime":yr,"query":{"eo:cloud_cover":{"lt":cc}},"limit":200,"sortby":[{"field":"properties.eo:cloud_cover","direction":"asc"}]}
+            q={"collections":["sentinel-2-l2a"],"bbox":[lo-dx,la-dy,lo+dx,la+dy],"datetime":yr,"query":{"eo:cloud_cover":{"lt":cc}},"limit":int(os.environ.get('SCENES','200')),"sortby":[{"field":"properties.eo:cloud_cover","direction":"asc"}]}
             r=json.load(urllib.request.urlopen(urllib.request.Request('https://earth-search.aws.element84.com/v1/search',json.dumps(q).encode(),{'content-type':'application/json','User-Agent':'python'}),timeout=90)); fs+=r['features']
         out[k]=[dict(id=f['id'],p={a:b for a,b in f['properties'].items() if a in('datetime','eo:cloud_cover','view:sun_elevation','view:sun_azimuth','proj:code','proj:epsg','earthsearch:boa_offset_applied','s2:nodata_pixel_percentage','grid:code')},a={b:(f['assets'][b]['href'],f['assets'][b]['proj:transform']) for b in('red','green','blue','nir','scl')}) for f in fs]
         c={}
@@ -157,7 +168,8 @@ def scenes():
         print(k,len(fs),{a:len(b) for a,b in c.items()},out[k][0]['p'])
     json.dump(out,open(w_('stac.json'),'w'))
 
-WC={'teahupoo':['S18W150','S18W153'],'pipeline':['N21W159'],'mavericks':['N36W123'],'nazare':['N39W012','N39W009']}
+WC={'teahupoo':['S18W150','S18W153'],'pipeline':['N21W159'],'mavericks':['N36W123'],'steamer':['N36W123'],'jaws':['N18W159','N18W156','N21W159'],'waimea':['N21W159'],'wedge':['N33W120'],'nazare':['N39W012','N39W009']}
+WC={'rincon':['N33W120','N33W123'],'sunset':['N21W159'],'teahupoo':['S18W150','S18W153'],'pipeline':['N21W159'],'mavericks':['N36W123'],'nazare':['N39W012','N39W009']}
 def landcover(k):
     s=Site(k)
     for w,R,cell,L in(('near',6000,10,0),('far',{'mavericks':50e3}.get(k,44e3),40,2)):
@@ -169,17 +181,37 @@ def landcover(k):
             a=c.window(u[m].min(),v[m].min(),u[m].max()-u[m].min()+1,v[m].max()-v[m].min()+1,L)[...,0]; o[m]=a[v[m]-v[m].min(),u[m]-u[m].min()]
         np.save(w_(f'wc_{k}_{w}.npy'),o); print(k,w,dict(zip(*[q.tolist() for q in np.unique(o,return_counts=True)])))
 
+def offset(c): # some scenes still hold the 1000 that ESA adds since 2022, others do not, and the catalogue's own flag for it is wrong for many: a scene with it has no dark pixel at all
+    t=c.ifd[-1]; a=c.window(0,0,t[256][0],t[257][0],len(c.ifd)-1); a=a[a>0]; return 1000 if a.size and np.percentile(a,1)>800 else 0
+
+KINDLY={'wedge'}; LEAN={'waimea','wedge'} # built with few downloads: only the one square of the satellite's map that shows most of it, and far off only what can be seen from the water; the rest gets the middle colour of its kind of land cover
 def picture(key,which): # near: 10 m squares to 6 km; far: 40 m
+    if key in KINDLY and which=='far': # no far picture: every kind of land has the middle colour it has in the near one
+        o=np.load(w_(f's2_{key}_near.npy')).astype('f4'); a=np.load(w_(f'wc_{key}_near.npy')); c=np.load(w_(f'wc_{key}_far.npy')); out=np.empty(c.shape+(4,),'f2'); out[:]=np.median(o[a!=80],0)
+        for k in np.unique(c):
+            m=a==k
+            if m.sum()>50: out[c==k]=np.median(o[m],0)
+        np.save(w_(f's2_{key}_{which}.npy'),out); json.dump([],open(w_(f's2_{key}_{which}.json'),'w')); return
     s=Site(key); S=json.load(open(w_('stac.json')))[key]
+    R,cell,lev,N={'near':(6000,10,0,{'steamer':3,'jaws':5,'waimea':4,'wedge':1}.get(key,9)),'far':({'mavericks':50e3}.get(key,44e3),40,2,{'steamer':2,'jaws':2,'waimea':2,'wedge':1}.get(key,5))}[which]
+    months={'mavericks':(1,2,3,4),'steamer':(1,2,3,4),'jaws':(1,2,3,4,11,12),'waimea':(1,2,3,4,11,12),'wedge':(5,6,7,8,9,10),'nazare':(1,2,3,4,11,12)}.get(key,range(1,13))
     R,cell,lev,N={'near':(6000,10,0,9),'far':({'mavericks':50e3}.get(key,44e3),40,2,5)}[which]
-    months={'mavericks':(1,2,3,4),'nazare':(1,2,3,4,11,12)}.get(key,range(1,13))
+    months={'rincon':(8,9,10,11),'mavericks':(1,2,3,4),'nazare':(1,2,3,4,11,12)}.get(key,range(1,13))
     n=int(2*R/cell)+1; ax=np.linspace(-R,R,n); X,Z=np.meshgrid(ax,ax); lon,lat=s.lonlat(X,Z); del X,Z
     tiles={}
     for f in S:
         m=int(f['p']['datetime'][5:7])
         if m in months: tiles.setdefault(f['p']['grid:code'],[]).append(f)
     used=[]
-    acc=[[] for _ in range(4)]
+    acc=[[] for _ in range(4)]; todo=None
+    if key in LEAN:
+        todo=np.ones((n,n),bool)
+        if which=='far':
+            q=np.load(w_(f'polar_{key}.npz')); v=visible(q)&(q['h']>0); aa,rr=np.meshgrid(q['A'],q['r']); x=q['C'][0]+rr[v]*np.cos(aa[v]); z=q['C'][1]+rr[v]*np.sin(aa[v]); m=np.maximum(abs(x),abs(z))>4700; todo[:]=False; i=np.round((x[m]+R)/cell).astype(int); j=np.round((z[m]+R)/cell).astype(int)
+            for a in range(-3,4):
+                for b in range(-3,4): todo[np.clip(j+a,0,n-1),np.clip(i+b,0,n-1)]=True
+        def share(g): t=tiles[g][0]['a']['scl'][1]; ep=tiles[g][0]['p']['proj:epsg']; e,m=utm(lon,lat,ep%100,ep//100==327); return ((e>=t[2])&(e<t[2]+109800)&(m<=t[5])&(m>t[5]-109800)&todo).sum()
+        g=max(tiles,key=share); tiles={g:tiles[g]}; whole=todo.sum()
     for g,fs in tiles.items():
         zone=int(g[5:-3]); ep=fs[0]['p']['proj:epsg']; zone=ep%100; sth=ep//100==327
         E,Nn=utm(lon,lat,zone,sth); got=0
@@ -187,7 +219,9 @@ def picture(key,which): # near: 10 m squares to 6 km; far: 40 m
         for f in sorted(fs,key=lambda f:f['p']['eo:cloud_cover']+(0 if f['p']['view:sun_elevation']>38 else 12)):
             if got>=N: break
             href,t=f['a']['scl']; r=t[0]; u=(E-t[2])/r; v=(t[5]-Nn)/r; inside=(u>=0)&(v>=0)&(u<5490)&(v<5490)
-            if inside.mean()<.02: break
+            if todo is not None:
+                inside&=todo
+            elif inside.mean()<.02: break
             i0,i1,j0,j1=int(u[inside].min()),int(u[inside].max())+1,int(v[inside].min()),int(v[inside].max())+1
             try:
                 c=Cog(href); L=0 if which=='near' else 1; k=2**L; a=c.window(i0//k,j0//k,(i1-i0)//k+2,(j1-j0)//k+2,L)[...,0]
@@ -198,7 +232,7 @@ def picture(key,which): # near: 10 m squares to 6 km; far: 40 m
                 for b in ('red','green','blue','nir'):
                     href,t=f['a'][b]; c=Cog(href); k=2**lev; r=10; uu=(E-t[2])/r/k-.5; vv=(t[5]-Nn)/r/k-.5; W,H=c.ifd[lev][256][0],c.ifd[lev][257][0]
                     i0,i1=max(0,int(uu[inside].min())),min(W,int(uu[inside].max())+2); j0,j1=max(0,int(vv[inside].min())),min(H,int(vv[inside].max())+2); a=c.window(i0,j0,i1-i0,j1-j0,lev)[...,0].astype('f4')
-                    nod=a==0; a=(a-(0 if f['p'].get('earthsearch:boa_offset_applied') else 1000))/1e4; a[nod]=np.nan
+                    nod=a==0; a=(a-offset(c))/1e4; a[nod]=np.nan
                     q=np.clip(uu[ok]-i0,0,a.shape[1]-1.001); w=np.clip(vv[ok]-j0,0,a.shape[0]-1.001); i=q.astype(int); j=w.astype(int); fu=(q-i).astype('f4'); fv=(w-j).astype('f4')
                     o=np.full(u.shape,np.nan,'f4'); o[ok]=(a[j,i]*(1-fu)+a[j,i+1]*fu)*(1-fv)+(a[j+1,i]*(1-fu)+a[j+1,i+1]*fu)*fv; cols.append(o)
             except Exception as e: print('skip',f['id'],e); continue
@@ -210,11 +244,17 @@ def picture(key,which): # near: 10 m squares to 6 km; far: 40 m
         for j in range(0,n,200): # 40th percentile of the clear looks: sorted, blanks last
             B=np.sort(A[:,j:j+200].astype('f4'),0); c=np.isfinite(B).sum(0); f=np.maximum(c-1,0)*.4; i=f.astype(int); f=(f-i)[None]; g=lambda k:np.take_along_axis(B,np.minimum(k,np.maximum(c-1,0))[None],0); out[j:j+200,:,q]=(g(i)*(1-f)+g(i+1)*f)[0]
         acc[q]=None
+    if todo is not None:
+        no=np.isnan(out).any(-1); c=np.load(w_(f'wc_{key}_{which}.npy')); yes=~no; print('filled by kind of land',round(float((no&todo).sum()/whole)*100,1),'% of what is wanted')
+        for k in np.unique(c[no]): m=yes&(c==k); out[no&(c==k)]=np.median(out[m if m.sum()>50 else yes&(c!=80)].astype('f4'),0)
     np.save(w_(f's2_{key}_{which}.npy'),out); json.dump(used,open(w_(f's2_{key}_{which}.json'),'w'))
 
 # ---- one surface per break, then the polar grid ----
-CENTRE={'teahupoo':(-41,-8),'pipeline':(0,0),'mavericks':(-203,35),'nazare':(0,0)}; TIDE={'nazare':2}
-RMAX={'teahupoo':46e3,'pipeline':46e3,'mavericks':48e3,'nazare':42e3}; NA,NR=1025,513
+CENTRE={'teahupoo':(-41,-8),'pipeline':(0,0),'mavericks':(-203,35),'nazare':(0,0),'steamer':(70,0),'jaws':(-275,20),'waimea':(-25,-20),'wedge':(-20,-90)}; TIDE={'nazare':2}
+RMAX={'teahupoo':46e3,'pipeline':46e3,'mavericks':48e3,'nazare':42e3,'steamer':44e3,'jaws':40e3,'waimea':44e3,'wedge':44e3}; NA,NR=1025,513
+ZERO={'rincon':.807} # mean sea level above the zero of the source's heights: NOAA station 9411340, Santa Barbara
+CENTRE={'rincon':(0,0),'sunset':(0,0),'teahupoo':(-41,-8),'pipeline':(0,0),'mavericks':(-203,35),'nazare':(0,0)}; TIDE={'nazare':2}
+RMAX={'rincon':48e3,'sunset':46e3,'teahupoo':46e3,'pipeline':46e3,'mavericks':48e3,'nazare':42e3}; NA,NR=1025,513
 def blur(a,s):
     r=int(3*s+1); k=np.exp(-.5*(np.arange(-r,r+1)/s)**2); k/=k.sum(); 
     for ax in (0,1):
@@ -236,12 +276,23 @@ def bil(a,X,Z,R,cell):
     u=np.clip((X+R)/cell,0,a.shape[1]-1.001); v=np.clip((Z+R)/cell,0,a.shape[0]-1.001); i=u.astype(int);j=v.astype(int);f=(u-i).astype('f4');g=(v-j).astype('f4')
     if a.ndim==3: f=f[...,None];g=g[...,None]
     return (a[j,i]*(1-f)+a[j,i+1]*f)*(1-g)+(a[j+1,i]*(1-f)+a[j+1,i+1]*f)*g
+ISLES={'rincon':(30e3,75e3,130,260)} # islands behind the break: from, to, and the compass bearings to look between
+def isles(key): # their outline against the sky, every quarter degree: the point that stands highest seen from 2 m up, with its true height and distance
+    H=glo(Site(key),80e3); S=Site(key); R0,R1,b0,b1=ISLES[key]; b=np.arange(b0,b1+.01,.05); r=np.arange(R0,R1,40.); B,RR=np.meshgrid(np.radians(b),r); e,n=RR*np.sin(B),RR*np.cos(B); q=np.radians(S.brg); lon,lat=S.lonlat(e*np.sin(q)+n*np.cos(q),e*np.cos(q)-n*np.sin(q)); h=np.nan_to_num(H(lon,lat)); a=np.where(h>3,(h-RR**2/2/REFF-2)/RR,-9); j=a.argmax(0); top=a.max(0); hh=h[j,np.arange(len(b))]; rr=r[j]
+    k=len(b)//5; g=lambda v:v[:k*5].reshape(k,5); m=g(top).argmax(1); I=np.arange(k); T=g(top)[I,m]; hh=g(hh)[I,m]; rr=g(rr)[I,m]; on=T>.0002; out=[]; i=0
+    while i<k:
+        if not on[i]: i+=1; continue
+        j=i
+        while j<k and on[j]: j+=1
+        if j-i>2: out.append(dict(a=round(float(b0+i*.25+.1-S.brg),3),da=.25,h=[round(float(v)) for v in hh[i:j]],r=[round(float(v)/1e3,2) for v in rr[i:j]]))
+        i=j
+    return out
 def surface(key): # shaped land on two grids: sea below zero, a clean waterline
     H=Height(key); out={}
     for w,R,cell in(('near',6000,10.),('far',{'mavericks':50e3}.get(key,44e3),40.)):
         ax=np.arange(-R,R+1,cell); X,Z=np.meshgrid(ax,ax); h=H.src(X,Z,w=='near')+TIDE.get(key,0); c=np.load(w_(f'wc_{key}_{w}.npy')); T=TIDE.get(key,0)
         wet=((c==80)|(c==0))&(h<T+(4 if key!='teahupoo' else 2)); n=len(ax); edge=np.arange(n)*n if key!='mavericks' else np.concatenate([np.arange(n)*n,np.arange(n),(n-1)*n+np.arange(n)]); sea=flood(wet,edge)
-        land=~sea; big=flood(land,np.concatenate([np.arange(n)*n+n-1,np.arange(n)[n//2:]])); small=land&~big
+        land=~sea; big=flood(land,np.concatenate([np.arange(n)*n+n-1,np.arange(n)[n//2:]]) if key!='jaws' else [n*(n//2)+n//2+int(700/cell)]); small=land&~big
         if small.any(): land=big
         q=blur(land.astype('f4'),1.3 if w=='near' else .9); h=np.maximum(h,T+.9); s=(q-.5)*2; f=np.where(s>0,T+(h-T)*s,T+6*s); out[w]=(f.astype('f4'),R,cell); print(key,w,'land share',round(float(land.mean()),3),'islets dropped',int(small.sum()))
     H.out=out; return H
@@ -249,7 +300,7 @@ def heights(H,X,Z,r): # map-frame metres
     (n,Rn,cn),(f,Rf,cf)=H.out['near'],H.out['far']; m=np.maximum(np.abs(X),np.abs(Z)); k=np.clip((m-4800)/900,0,1); a=bil(n,X,Z,Rn,cn); b=bil(f,X,Z,Rf,cf); b=np.where(m>Rf-60,-6,b); h=a*(1-k)+b*k; fl,d=H.floor(X,Z); w=np.clip(d/160,0,1); w=w*w*(3-2*w); return fl*(1-w)+h*w
 
 def polar(key):
-    H=surface(key); [np.save(w_(f'surfh_{key}_{v}.npy'),H.out[v][0]) for v in('near','far')]; C=CENTRE[key]; T=TIDE.get(key,0); d0,k=7.,.007; R=RMAX[key]; S=np.log(1+k*R/d0)/k; r0={'pipeline':90.}.get(key,300.); s0=np.log(1+k*r0/d0)/k
+    H=surface(key); [np.save(w_(f'surfh_{key}_{v}.npy'),H.out[v][0]) for v in('near','far')]; C=CENTRE[key]; T=TIDE.get(key,0); d0,k=7.,.007; R=RMAX[key]; S=np.log(1+k*R/d0)/k; r0={'pipeline':90.,'steamer':90.}.get(key,300.); s0=np.log(1+k*r0/d0)/k
     # rows: r = d0/k (e^(k s) - 1), s evenly from s0 to S
     s=np.linspace(s0,S,NR); r=d0/k*(np.exp(k*s)-1);
     A=np.radians(np.linspace(-135,135,1081)); a,rr=np.meshgrid(A,r,indexing='ij'); h=heights(H,C[0]+rr*np.cos(a),C[1]+rr*np.sin(a),rr); e=((h-T-1.5)-rr*rr/2/REFF-2)/rr; on=(e>.0004).any(1); lo,hi=np.degrees(A[on][0]),np.degrees(A[on][-1]); print(key,'land azimuths',lo,hi,'top',np.degrees(np.arctan(e.max())))
@@ -314,15 +365,16 @@ def bands(shape,L): # coarse to fine
     for l in range(L-1,-1,-1): H,W=S[l]; h,w=S[l+1]; o+=[(0,h,w,W),(h,H,0,w),(h,H,w,W)]
     return o
 
-def clean(a,h,T): # surface reflectance, with the scenes' own light and shade taken down where plants grow
+def clean(a,h,T,cell=0): # surface reflectance, with the scenes' own light and shade taken down where plants grow
     a=np.nan_to_num(a.astype('f4')); rgb=np.maximum(a[...,:3],.004); nir=a[...,3]; Y=rgb@np.array([.3,.6,.1],'f4'); nd=(nir-a[...,0])/np.maximum(nir+a[...,0],.02); land=h>T+.5
     veg=np.clip((nd-.45)/.25,0,1); good=land&(nir>.12)&(Y>.022)&(Y<.13)&(nd>.5); med=np.median(rgb[good],0); mY=med@np.array([.3,.6,.1]); gain=max(1,.043/mY)
     dark=np.clip((.034-Y)/.016,0,1)*land; veg=np.maximum(veg,dark*(nir<.2)) # deep shade tells us nothing
+    if cell: gz,gx=np.gradient(h,cell); steep=blur((np.clip((np.hypot(gx,gz)-.35)/.35,0,1)*land).astype('f4'),1.); steep=np.clip(1.6*steep,0,1); Y=np.where(land,np.maximum(Y,steep*.9*mY),Y); dark=np.maximum(dark,steep*np.clip((.05-rgb.max(-1))/.02,0,1)) # a cliff that faces north lies in shade whenever the satellite passes: it gets the light of the plants around it
     ch=rgb/Y[...,None]; mc=med/mY; k=np.maximum(dark,.25*veg)[...,None]; ch=ch*(1-k)+mc*k; p=1-.62*veg; Y2=np.where(land,mY**(1-p)*Y**p,Y); Y2=np.where(veg>0,np.clip(Y2,.02,None),Y2); return ch*(Y2*(1+(gain-1)*veg))[...,None]
 def albedo(key):
     q=np.load(w_(f'polar_{key}.npz')); A,r,C,T=q['A'],q['r'],q['C'],float(q['T']); s={}
     for w,R,cell in(('near',6000,10.),('far',{'mavericks':50e3}.get(key,44e3),40.)):
-        ax=np.arange(-R,R+1,cell); X,Z=np.meshgrid(ax,ax); a=np.load(w_(f's2_{key}_{w}.npy')); h=np.load(w_(f'surfh_{key}_{w}.npy')); s[w]=(clean(a,h,T),R,cell)
+        ax=np.arange(-R,R+1,cell); X,Z=np.meshgrid(ax,ax); a=np.load(w_(f's2_{key}_{w}.npy')); h=np.load(w_(f'surfh_{key}_{w}.npy')); s[w]=(clean(a,h,T,cell if key=='jaws' else 0),R,cell)
     aa,rr=np.meshgrid(A,r); o=0; da=A[1]-A[0]; dr=np.gradient(r)[:,None]
     for i in(-.25,.25):
         for j in(-.25,.25): a=aa+i*da; R=rr+j*dr; X=C[0]+R*np.cos(a); Z=C[1]+R*np.sin(a); m=np.maximum(abs(X),abs(Z)); k=np.clip((m-4800)/900,0,1)[...,None]; o=o+(bil(s['near'][0],X,Z,*s['near'][1:])*(1-k)+bil(s['far'][0],X,Z,*s['far'][1:])*k)/4
@@ -338,21 +390,22 @@ def pack(keys):
     p=os.path.join(REPO,'data/coast.json'); J=json.load(open(p)) if os.path.exists(p) else {}
     J.update(version=1,levels=L,max=AMAX,warning='Not for navigation.'); J.setdefault('breaks',{})
     for key in keys:
-        QY,QC=(.04,.088) if key=='nazare' else (.03,.066) # towns and fields take more bytes than forest
+        QH,QY,QC={'nazare':(2.,.04,.088),'steamer':(2.9,.056,.125),'jaws':(2.4,.044,.1),'waimea':(2.4,.044,.1),'wedge':(3.,.072,.17)}.get(key,(2.,.03,.066)) # towns and fields take more bytes than forest
         o,q=albedo(key); h,A,r,C,T=q['h'],q['A'],q['r'],q['C'],float(q['T']);
         v=visible(q); np.save(w_(f'vis_{key}.npy'),v); keep=v&(h>T-4); u=(U0+U1*r)[:,None]; f=pushpull(h,keep|((h<=T-4)&v)); hi,lo=[],[]; parts=(hi,lo); n=quant(fwd((f-T)/u,L),QH); stream(n,parts); dec=inv(n*QH,L)*u+T
         g=np.clip(o/AMAX,0,1)**(1/2.2); k2=v&(h>T-.5)&~((h<T+9)&(o[...,2]>o[...,0]*.93));  # wash and shallows in the satellite's pixels are not sand
         f=np.stack([pushpull(g[...,c],k2) for c in range(3)],-1); Y=f@np.array([.25,.5,.25]); Cg=f[...,1]-(f[...,0]+f[...,2])/2; Co=f[...,0]-f[...,2]; half=lambda x:np.pad(blur(x,.7),((0,1),(0,1)),'edge')[0:-1:2,0:-1:2]; means=[round(float(x.mean()),4) for x in(Y,Co,Cg)]
         for x,t,m in((Y,QY,means[0]),(half(Co),QC,means[1]),(half(Cg),QC,means[2])): stream(quant(fwd(x-m,L),t),parts)
         cv=cover(key,C,h); hb=np.concatenate(hi).tobytes(); lb=np.concatenate(lo).tobytes(); z=gzip.compress(hb+lb+cv.tobytes(),9,mtime=0); open(os.path.join(REPO,f'data/coast-{key}.bin.gz'),'wb').write(z)
-        J['breaks'][key]=dict(at=[float(c) for c in C],tide=T,w=len(A),h=len(r),a0=round(float(A[0]),8),da=float(A[1]-A[0]),d0=7,k=.007,s0=float(np.log(1+.007*r[0]/7)/.007),s1=float(np.log(1+.007*r[-1]/7)/.007),unit=[U0,U1],step=[QH,QY,QC],mean=means,cover=[COVER,10],bearing=round(Site(key).brg,3),bytes=len(z)); e=(dec-h)[keep&(r[:,None]<8000)]; print(key,len(z),'colour from',len(gzip.compress(lb[1025*513:],9)),'cover',len(gzip.compress(cv.tobytes(),9)),'rms m within 8 km',round(float(np.sqrt((e**2).mean())),2))
+        J['breaks'][key]=dict(at=[float(c) for c in C],tide=T,w=len(A),h=len(r),a0=round(float(A[0]),8),da=float(A[1]-A[0]),d0=7,k=.007,s0=float(np.log(1+.007*r[0]/7)/.007),s1=float(np.log(1+.007*r[-1]/7)/.007),unit=[U0,U1],step=[QH,QY,QC],mean=means,cover=[COVER,10],bearing=round(Site(key).brg,3),bytes=len(z),**({'isles':isles(key)} if key in ISLES else {})); e=(dec-h)[keep&(r[:,None]<8000)]; print(key,len(z),'colour from',len(gzip.compress(lb[1025*513:],9)),'cover',len(gzip.compress(cv.tobytes(),9)),'rms m within 8 km',round(float(np.sqrt((e**2).mean())),2))
     json.dump(J,open(p,'w'),indent=1)
 
 # ---- raw source heights for the test: 60 random places that can be seen, and named tops ----
-PK={'teahupoo':[("Mont Orohena",-149.4833,-17.6217,1500),("Mont Ronui",-149.2000,-17.8300,2500)],'pipeline':[("Mount Ka'ala",-158.1430,21.5070,1500),("Konahuanui",-157.7870,21.3490,1500)],'mavericks':[("Montara Mountain",-122.4670,37.5630,1500),("Scarper Peak",-122.4250,37.5290,1500),("Pillar Point",-122.4990,37.4985,400)],'nazare':[("Sitio cliff top",-9.0750,39.6050,400)]}
+PK={'teahupoo':[("Mont Orohena",-149.4833,-17.6217,1500),("Mont Ronui",-149.2000,-17.8300,2500)],'pipeline':[("Mount Ka'ala",-158.1430,21.5070,1500),("Konahuanui",-157.7870,21.3490,1500)],'mavericks':[("Montara Mountain",-122.4670,37.5630,1500),("Scarper Peak",-122.4250,37.5290,1500),("Pillar Point",-122.4990,37.4985,400)],'steamer':[("Loma Prieta",-121.8440,37.1110,1500),("Ben Lomond Mountain",-122.1500,37.1000,2500)],'jaws':[("Haleakalā",-156.2533,20.7097,1500),("Puʻu Kukui",-156.5861,20.8900,1500)],'wedge':[("Santiago Peak",-117.5340,33.7105,1500)],'waimea':[("Mount Ka'ala",-158.1430,21.5070,1500)],'nazare':[("Sitio cliff top",-9.0750,39.6050,400)]}
+PK={'rincon':[],'sunset':[("Mount Ka'ala",-158.1430,21.5070,1500)],'teahupoo':[("Mont Orohena",-149.4833,-17.6217,1500),("Mont Ronui",-149.2000,-17.8300,2500)],'pipeline':[("Mount Ka'ala",-158.1430,21.5070,1500),("Konahuanui",-157.7870,21.3490,1500)],'mavericks':[("Montara Mountain",-122.4670,37.5630,1500),("Scarper Peak",-122.4250,37.5290,1500),("Pillar Point",-122.4990,37.4985,400)],'nazare':[("Sitio cliff top",-9.0750,39.6050,400)]}
 def samples():
-    out={}; rng=np.random.default_rng(4)
-    for k in SITES:
+    p=os.path.join(REPO,'tests/coast-samples.json'); out=json.load(open(p)) if os.path.exists(p) else {}; rng=np.random.default_rng(4)
+    for k in keys:
         H=Height(k); C=CENTRE[k]; T=TIDE.get(k,0); pts=[]; q=np.load(w_(f'polar_{k}.npz')); A=q['A']; R1=q['r'][-1]
         a=rng.uniform(A[0]+.03,A[-1]-.03,6000); r=np.exp(rng.uniform(np.log(600),np.log(26e3),6000)); X=C[0]+r*np.cos(a); Z=C[1]+r*np.sin(a); h=np.where(np.maximum(abs(X),abs(Z))<5000,H.src(X,Z,True),H.src(X,Z,False))+T; f,d=H.floor(X,Z); V=np.load(w_(f'vis_{k}.npy')); ia=np.clip(((a-A[0])/(A[1]-A[0])).round().astype(int),0,1024); sr=np.log(1+.001*r)/.007; s0=np.log(1+.001*q['r'][0])/.007; s1=np.log(1+.001*R1)/.007; ir=np.clip(((sr-s0)/(s1-s0)*512).round().astype(int),0,512); ok=(d>200)&(h>T+6)&V[ir,ia]; i=np.where(ok)[0][:60]; pts=[[round(float(X[j]),1),round(float(Z[j]),1),round(float(h[j]),1)] for j in i]
         pk=[]
@@ -369,4 +422,4 @@ if __name__=='__main__':
         need(f'wc_{k}_far.npy',lambda:landcover(k)); need(f'polar_{k}.npz',lambda:polar(k))
         for v in('near','far'): need(f's2_{k}_{v}.npy',lambda:picture(k,v))
     pack(keys)
-    if all(os.path.exists(w_(f'vis_{k}.npy')) for k in KEYS): samples()
+    if all(os.path.exists(w_(f'vis_{k}.npy')) for k in keys): samples()

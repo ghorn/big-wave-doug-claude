@@ -7,6 +7,8 @@
 // On a rope the rope gives a part of it (s.rope, m/s2), and that is taken off: beside the ski it pulls him in with some 170 N, and it is the water at his rail that holds him out there. So he throws it toward the ski for as long as he stands there, though his way is straight.
 const G = 9.81, clamp = (x, a, b) => x < a ? a : x > b ? b : x, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export const MASS = 85, SHARE = 0.35, TAU = 0.11, TURNED = [24, 68], RISE = [0.14, 1.05]; // kg; -; s over which the acceleration is averaged; degrees; radians, least and most
+// How close the rail is to letting go, 0 to 1. law: what the ride tells of the thumb's law (ride.info.carve.law). near, where it is told; else from `use`, the edge he asks for as a share of what water and feet hold: over 1 it will not last
+export const nearly = law => !law ? 0 : Number.isFinite(law.near) ? Math.min(1, Math.max(0, law.near)) : Number.isFinite(law.use) ? ss(0.7, 1.1, law.use) : 0;
 export class Carve {
   constructor() { this.dir = [1, 0, 0]; this.out = [0, 0, 1]; this.n = [0, 1, 0]; this.throw = [0, 0, 0]; this.a = [0, 0, 0]; this.v = [0, 0, 0]; this.c = [0, 0, 0]; this.rel = [0, 0, 0]; this.reset(); }
   // side, load: push of the water across his way and square to the surface, in g; side is + to his right. bank: how far the board leans over against the water, + right rail down. U: speed through the water.

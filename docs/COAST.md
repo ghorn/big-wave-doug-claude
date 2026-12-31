@@ -3,28 +3,32 @@
 Real hills, in their true directions and at their true heights, from the edge of the [seafloor map](FLOOR.md) out to 42-48 km, where the last of them sink below the horizon. Ground colours are satellite measurements. Trees and houses stand where a land cover map has them, but each one is invented. The painted ridges are gone. **Not for navigation.**
 
 ```js
-import { loadCoast } from './src/coast.js';
-engine.addCoast(await loadCoast('teahupoo'));    // after setFloor(); once per break, any time
+import { loadCoast } from './src/coast.js'; import { ready } from './src/ready.js';
+const coast = await loadCoast('teahupoo'); await ready(engine, floor, coast); // optional: avoids a stall while frames are drawn
+engine.addCoast(coast);                          // after setFloor(floor); once per break, any time
 engine.field.coast.height(x, z);                 // ground above still water past the seafloor map, wave axes
 ```
 
-The app fetches one break's file after the first frames and after the seafloor, and the others when they are picked. If a file does not load, the ground ends at the seafloor map's edge. In the single-file build it is `window.WAVE_COAST(key)`.
+The app fetches one break's file alongside the seafloor, once the wave moves, and the others when they are picked. If a file does not load, the ground ends at the seafloor map's edge. In the single-file build it is `window.WAVE_COAST(key)`.
 
 ## Size and cost
 
-| | Teahupo'o | Pipeline | Mavericks | Nazaré |
-|---|---|---|---|---|
-| Download, kB | 101 | 111 | 97 | 139 |
-| Triangles, whole land: high / medium / low | 52k / 35k / 21k | 67k / 33k / 15k | 47k / 21k / 9k | 35k / 12k / 4k |
-| Most in one 42 degree view, medium | 20k | 21k | 11k | 7k |
-| Trees and bushes (2 triangles each): high / medium / low | 2082 / 1448 / 634 | 4771 / 3477 / 1569 | 722 / 439 / 89 | 2600 / 1820 / 780 |
-| Buildings and harbour walls, triangles: high / medium / low | 2.6k / 2.4k / 1.1k | 4.5k / 3.1k / 1.3k | 5.1k / 3.4k / 1.7k | 12.5k / 8.8k / 3.7k |
+| | Teahupo'o | Pipeline | Mavericks | Nazaré | Steamer Lane |
+|---|---|---|---|---|---|
+| Download, kB | 101 | 111 | 97 | 139 | 107 |
+| Triangles, whole land: high / medium / low | 52k / 35k / 21k | 67k / 33k / 15k | 47k / 21k / 9k | 35k / 12k / 4k | 71k / 28k / 10k |
+| Near ground, triangles, any quality (`src/ground.js`) | 17k | 9k | 23k | 27k |
+| Most in one 42 degree view, medium | 20k | 21k | 11k | 7k | not measured |
+| Trees and bushes (2 triangles each): high / medium / low | 2082 / 1448 / 634 | 4771 / 3477 / 1569 | 722 / 439 / 89 | 2600 / 1820 / 780 | 830 / 566 / 208 |
+| Buildings and harbour walls, triangles: high / medium / low | 2.6k / 2.4k / 1.1k | 4.5k / 3.1k / 1.3k | 5.1k / 3.4k / 1.7k | 12.5k / 8.8k / 3.7k | 7.8k / 5.2k / 1.8k |
 
 - **Per frame:** 3 or 4 draw calls (trees, houses, land in one or two runs), before the water, nearest first. No extra full-screen pass. Trees and houses are sent whole whenever any land is in view. All together, medium quality drew 5k-25k triangles of land in the app's own cameras; the widest view possible at Pipeline would be about 31k.
 - **Per pixel of land:** 7 texture reads, 11 on bare steep rock; near ground 10. A tree pixel takes 1.
 - **Once per break:** slopes, cast shadows and open sky are drawn into a 1025 x 513 texture (about 80 reads per pixel), and the land into the reflection map, twice.
 - **Memory:** about 11 MB of textures for the break on show. About 7 MB of arrays stay for each break visited.
-- **Time on the build machine, busy with other work, not a phone:** unpacking and error map 125-195 ms, spread over seven steps so frames can pass; mesh 15-120 ms; trees and houses 2-110 ms. Both are kept for the next visit. The first land also compiles four programs. **Phones were not measured.**
+- **Time on the build machine, Chromium with a cold start, high quality, not a phone:** about 230-300 ms of work in all, in steps that frames can pass between. The longest step was 24 ms, usually 15-20 (two runs of each break): tree pictures, unpacking, error map, near ground, mesh, trees and houses. Meshes are kept for the next visit. A change of the quality setting still builds that quality's mesh in one step. **Phones were not measured.**
+- **How it comes in without a jolt (`src/ready.js`):** `early(engine)` once the first picture is up, `ready(engine, floor)` before `setFloor()` and `ready(engine, floor, coast)` before `addCoast()`. They start the programs, build in short steps, and draw the pictures made once (treetops, gullies, slopes and shadows, reflection) in strips: one a frame, up to three where the last frames show that there is time. Then each program is used once without touching a pixel, because many drivers finish their work only then. Leaving them out gives the same pictures with everything in one frame.
+- **Until it is there**, haze lies over the horizon (`src/horizon.js`), and the land comes out of it in 1.5 s.
 
 ## What is real
 
@@ -32,8 +36,10 @@ The app fetches one break's file after the first frames and after the seafloor, 
 |---|---|---|
 | Heights, Teahupo'o | Shom 2023 grid of Tahiti, about 21 m | The same survey as the reef. The free global model puts Tahiti's highest peak 400 m too low, so it was not used |
 | Heights, Pipeline and Mavericks | USGS 3DEP, 1/3 arc-second, about 10 m | Bare ground. Small gaps from Copernicus GLO-30 |
+| Heights, Steamer Lane | USGS 3DEP, 1/3 arc-second | Bare ground, brought from NAVD88 to mean sea level |
 | Heights, Nazaré | Copernicus GLO-30, about 30 m | A surface with trees and roofs in it, so the town and forest stand a few metres high and the cliff is softer than the real one. 2 m added to reach the map's zero |
 | Colours | Sentinel-2, 2022-2025, 10 m near and 40 m far | 40th percentile of up to 9 clear passes per tile |
+| Colours, the Wedge | Sentinel-2, 29 October 2025, near only | One clear pass. Far away each kind of land cover has the middle colour it has near |
 | Where trees and houses are | ESA WorldCover 2021, 10 m | Within 2.4 km |
 
 Checked by `tests/coast.test.mjs` against raw source heights:
@@ -65,11 +71,35 @@ Names were matched to the tops in the data by position. The whole skyline from 1
 - **From the air** a faint change of shade shows where the near ground of Nazaré meets the hills behind; the heights meet exactly.
 - **Lights, roads, boats, the marina and pier at Pillar Point, Nazaré's harbour and beach tents** are missing.
 
+**Steamer Lane:** the road and the walkers' path keep 20 and 7.5 m from the edge of the cliff, further in where it cuts back, and pass behind the lighthouse. That they run there is known; the distances and widths are estimated. The trees are mostly low, wide cypresses, a few tall pines and round crowns between them, by eye. The hills may be off by 6% more than elsewhere, which keeps them within the same number of triangles.
+
+## Steamer Lane
+
+107 kB, stored a little more coarsely than the others. Colours are from 3 clear passes near and 2 far, January to April, instead of up to 9 and 5. Houses keep 36 m from the cliff and trees 14 m, as a road and a path run there; the park by the lighthouse has no houses. The lighthouse stands where the 2010 lidar has it, to about 2 m; it is 39 ft (12 m) high, brick, with a square tower and a white lantern ([Wikipedia](https://en.wikipedia.org/wiki/Santa_Cruz_Surfing_Museum), [ibiblio](https://ibiblio.org/lighthouse/ca.htm)); its other sizes are estimated. The railing, one flight of steps and 22 people are placed by eye along the surveyed edge. The wharf is missing.
+
+The cliff is Purisima mudstone and sandstone in parallel beds over the harder Santa Cruz Mudstone ([Santa Cruz Museum](https://santacruzmuseum.org/explore-the-geology-of-west-cliff/)). The ground shader draws the beds (`beds` in `src/ground.js`): hard ones stand out and shade what is under them, soil lies on top, the foot is dark and undercut. Their thickness, 0.55 m, and all the rest of it is chosen by eye. It is light and colour only: nobody can swim under it. Loma Prieta stands at 42.1 degrees, Ben Lomond Mountain at 328.3.
+
+## Rincon and Sunset Beach
+
+| | Rincon | Sunset Beach |
+|---|---|---|
+| Download, kB | 151 | 109 |
+| Heights | USGS 3DEP 1/3 arc-second to 40 km, by the water the seafloor's own survey (USGS CoNED, NOAA 8658), 0.807 m taken off for mean sea level | USGS 3DEP 1/3 arc-second, by the water the seafloor's own survey (USACE 2013, NOAA 9365) |
+| Months of the satellite passes | August to November: the hills are dry | as at Pipeline |
+| Height error within 8 km, rms | 0.48 m | 0.47 m |
+
+- **The islands off Rincon** (Santa Cruz, Anacapa, Santa Rosa) lie past the end of the grid. Their outline against the sky, from GLO-30, is a row of points every 0.25 degrees in `coast.json` (`isles`), each with its distance and height. They are drawn at a quarter of their distance, at the same angle above the horizon: the outline is the same, but in all of the 38 to 75 km of haze nothing would be left of them. How clearly they show is by eye.
+- **Highway 101** at Rincon follows a line traced from the Sentinel-2 picture, to about 10 m; its height is the ground's. Lanes, wall, rocks and the standing cars are invented. No house or tree is put on it.
+- **By eye at both:** kinds, sizes and places of single trees and houses, the people, Sunset's lifeguard tower, the bigger cobbles at Rincon. At Sunset the highway is not drawn.
+- The coast at Sunset is fitted to the edge of the seafloor map of docs/SUNSET.md: bake it again when that map changes.
+- Neither place is in `tests/coast-samples.json` yet.
+
 ## How it works
 
 - **Layout.** One grid per break: 1025 compass directions by 513 rings, rings about 9 m apart near the break and 300 m at the far end. A step is about 0.2 degrees either way at every distance, so bytes go where the eye can tell. The frame is the seafloor map's, turned by its `turn`.
 - **Coding.** Heights and colours go through a 9/7 wavelet, rounded to steps that grow with distance, then gzip.
 - **Mesh.** Right-angled triangles are halved until the ground between corners is off by less than an angle seen from the break: 0.0018 radians on medium. Skylines count in full, slopes a fifth, hidden ground almost nothing. A hole is cut for the near ground, and the two share every corner along it, so there is no crack and no land drawn twice.
+- **Near ground.** The seafloor map's own mesh is thinned the same way, against every grid point and square centre a triangle would cover: 4 cm where dry (5 cm measured), 30 cm more for each metre under still water, where only a trough bares it. Its outer lines stay whole for the join. The rules are `FIT` in `src/ground.js`. It never changes with the camera, so nothing pops.
 - **Earth's curve** lowers a point by r² / (2 x 7433 km), ordinary refraction included: 121 m at 42 km. The sea is drawn flat; at its horizon the difference is below a pixel.
 - **Light** is the sea's: same sun, sky colours, exposure. Cast shadows and open sky are worked out once per sun.
 - **Reflections.** The land is drawn into the 512 x 256 map that the water already reflects, as seen from the break. It has no parallax, so reflections of the beach are only roughly placed.

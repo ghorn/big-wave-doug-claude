@@ -1,5 +1,5 @@
 // Still air pushed aside by the moving section, solved exactly in 2D (potential flow, one source panel per piece of the outline), to judge src/wind.js by. It has no separation, so compare ahead of the crest only.
-// node tests/wind-exact.mjs prints the comparison for whatever waves are in data/. Taken at the peak, where the wave does not change along the reef.
+// node tests/wind-exact.mjs prints the comparison for whatever waves are in data/. Taken at the peak, where a wave without lumps (src/lineup.js) does not change along the reef: the exact answer is for one slice.
 import { field, KEYS } from './helpers.mjs'; import { makeWind } from '../src/wind.js'; import { COLS } from '../src/layout.js';
 function solve(A, b, n) { // Gaussian elimination with pivoting
   for (let k = 0; k < n; k++) { let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(A[i * n + k]) > Math.abs(A[p * n + k])) p = i; if (p !== k) { for (let j = k; j < n; j++) [A[k * n + j], A[p * n + j]] = [A[p * n + j], A[k * n + j]]; [b[k], b[p]] = [b[p], b[k]]; }
@@ -17,7 +17,7 @@ export function exactAir(f, w, z, t) { // returns (x, y) => [u, v]. The field mu
 }
 // Root-mean-square error of wind.js in a calm, as a share of the exact air speed, from the crest to three wave units ahead, 2 m to 1.5 units above the water; and the updraught 0.15 units above the lip.
 export function compare(key, tau) {
-  const f = field(key, { sets: 0, rough: 0 }), w = f.wave(3), z = w.zp, L = w.L, t = w.T + (tau - f.clock(w, z, w.T).tau) * w.tu, j = f.joints(w, z, t), W = makeWind({ speed: 0, gust: 0 }, f), E = exactAir(f, w, z, t), at = (q, h) => { const x = j.crest + q * L, y = f.layers(x, z, t)[0].y + h; return [E(x, y), W(x, y, z, t)]; };
+  const f = field(key, { sets: 0, rough: 0, uneven: 0 }), w = f.wave(3), z = w.zp, L = w.L, t = w.T + (tau - f.clock(w, z, w.T).tau) * w.tu, j = f.joints(w, z, t), W = makeWind({ speed: 0, gust: 0 }, f), E = exactAir(f, w, z, t), at = (q, h) => { const x = j.crest + q * L, y = f.layers(x, z, t)[0].y + h; return [E(x, y), W(x, y, z, t)]; };
   let err = 0, all = 0; for (let q = 0; q <= 3; q += 0.1) for (const h of [2, 0.2 * L, 0.4 * L, 0.8 * L, 1.5 * L]) { const [e, v] = at(q, h); err += (e[0] - v[0]) ** 2 + (e[1] - v[1]) ** 2; all += e[0] ** 2 + e[1] ** 2; } const [e, v] = at(0.1, 0.15 * L); return { error: Math.sqrt(err / all), exact: e, wind: v };
 }
 if (process.argv[1]?.endsWith('wind-exact.mjs')) for (const k of KEYS) for (const tau of [-3, -1.5, -0.5, 0, 0.5]) { const c = compare(k, tau); console.log(`${k.padEnd(10)} clock ${String(tau).padStart(4)}: error ${(100 * c.error).toFixed(0)}% ahead of the crest; over the lip exact ${[...c.exact].map(v => v.toFixed(1))}, wind.js ${[...c.wind].slice(0, 2).map(v => v.toFixed(1))} m/s`); }

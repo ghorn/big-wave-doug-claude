@@ -1,0 +1,18 @@
+// Front, paddled in at Sunset, on a wide screen: while the break is far behind him the room before him comes first, as it nears it takes its place back, and the look goes from the one to the other once and slowly; the eye stands over him on the flat face, never over the crest.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { atlas, field } from '../helpers.mjs'; import { needAtlas } from '../../src/atlas.js'; import { windFor } from '../../src/wind.js'; import { Game } from '../../src/play/game.js'; import { gearOf } from '../../src/play/parts.js'; import { Lip } from '../../src/play/lip.js'; import { PlayCamera } from '../../src/play/camera.js';
+atlas.get = async n => { const b = gunzipSync(readFileSync(new URL('../../data/' + n, import.meta.url))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); }; await needAtlas(atlas, 'sunset');
+const HANDS = { roll: 0, fore: 0, crouch: 0.4, twist: 0, look: null, sheet: 0, action: 0, assist: { G: 1, B: 1, H: 1, S: 0.6 } }, PADS = { l: -1, r: 0.318, top: 0.48 };
+function ride(aspect, secs = 8) {
+  const f = field('sunset'), g = new Game({ field: f, air: windFor(f) }); g.set({ kind: 'surf', start: 'prone', stance: 1, gear: gearOf('surf', 'prone', { big: f.def.scale * f.s.size, wind: 9, help: 1 }) }); assert.ok(g.ready(false), 'no wave'); const L = new Lip(f), c = new PlayCamera(f), out = []; c.name = 'front'; L.start(g.plan); g.start();
+  for (let T = 0; T < secs;) { const d = g.advance(1 / 60, { update: () => HANDS }); T += d; if (g.state !== 'ride') break; const t = g.shown ?? g.t, b = g.pose.board.p, h = g.pose.rider.com; L.update(d, t, b);
+    const m = c.update(d, t, { pose: g.pose, vel: g.vel, crest: g.plan.crest, dir: g.plan.dir, over: false, lean: 0, course: 0, lip: L.behind, lipX: L.c - b[0] || 0, tall: L.tall, peak: L.peak, tube: 0, pads: aspect > 1 ? PADS : null }, aspect);
+    const F = [m.target[0] - m.eye[0], m.target[2] - m.eye[2]], D = [h[0] - m.eye[0], h[2] - m.eye[2]], z = (D[0] * F[0] + D[1] * F[1]) / Math.hypot(...F), x = (-F[1] * D[0] + F[0] * D[1]) / Math.hypot(...F) / z / Math.tan(m.fov * Math.PI / 360) / aspect;
+    out.push({ T, dt: d, lip: L.behind, x: x * g.plan.dir, down: Math.atan2(m.eye[1] - b[1], Math.hypot(...D)) * 180 / Math.PI, eye: m.eye[1], crest: b[1] + c.shots.at[5], own: c.shots.at[10] > 0 }); }
+  return out;
+}
+test('sunset, across: room before him while the break is far behind, then the break', () => {
+  const R = ride(874 / 402).filter(p => p.own), far = R.filter(p => p.lip > 12), near = R.filter(p => p.lip < 5); assert.ok(far.length > 30, `${far.length} pictures with the break far off`);
+  const mean = far.reduce((s, p) => s + p.x, 0) / far.length; assert.ok(mean > -0.11 && mean < 0.2, `far: he stands at ${mean.toFixed(2)} of half the width, + to the side he comes from`);
+  let fast = 0, back = 0; for (let i = 1; i < R.length; i++) fast = Math.max(fast, Math.abs(R[i].x - R[i - 1].x) / R[i].dt); assert.ok(fast < 0.6, `he goes through the picture at ${fast.toFixed(2)} of half the width a second`); assert.ok(near.length > 20);
+});
+for (const [k, a, least] of [['across', 874 / 402, 8], ['upright', 402 / 874, 12], ['tablet', 4 / 3, 8]]) test(`sunset, ${k}: over him on the flat face, never over the crest`, () => { const R = ride(a).filter(p => p.T > 1.8 && p.own), mean = R.reduce((s, p) => s + p.down, 0) / R.length; assert.ok(mean > least, `only ${mean.toFixed(1)} degrees over him`); const over = Math.max(...R.map(p => p.eye - p.crest)); assert.ok(over < 1.2, `${over.toFixed(1)} m over the crest`); });

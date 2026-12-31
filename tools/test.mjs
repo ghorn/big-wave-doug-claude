@@ -1,0 +1,18 @@
+// Every node test, each file in its own process, four at a time, longest first. Says what failed and nothing else; the full output of each file stays in the folder given with --out.
+// tests/known-red.json: tests that are known to fail, with the reason and who mends it. They are named in one line and do not count; one that passes again is named too, to be taken off the list.
+//   node tools/test.mjs [--jobs 4] [--out build/tests] [part of a file name ...]
+import { spawn } from 'node:child_process'; import { closeSync, mkdirSync, openSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'; import { join } from 'node:path'; import { fileURLToPath } from 'node:url';
+const args = process.argv.slice(2), option = (name, other) => { const i = args.indexOf(name); return i < 0 ? other : args.splice(i, 2)[1]; }, jobs = +option('--jobs', 4), root = fileURLToPath(new URL('..', import.meta.url)), out = option('--out', join(root, 'build/tests')), last = join(out, 'seconds.json');
+let known = {}; mkdirSync(out, { recursive: true }); try { known = JSON.parse(readFileSync(last)); } catch { /* the first time: by size */ }
+const files = readdirSync(join(root, 'tests'), { recursive: true }).map(f => 'tests/' + f.replaceAll('\\', '/')).filter(f => f.endsWith('.test.mjs') && (!args.length || args.some(a => f.includes(a)))), guess = f => known[f] ?? statSync(join(root, f)).size / 400;
+if (!files.length) { console.error('no such test'); process.exit(2); }
+const queue = files.sort((a, b) => guess(b) - guess(a)), n = queue.length, start = Date.now(), sum = { tests: 0, pass: 0, fail: 0, skipped: 0 }; let bad = 0; const RED = JSON.parse(readFileSync(join(root, 'tests/known-red.json'))), old = [], well = [];
+const run = async f => {
+  const log = join(out, f.slice(6).replaceAll('/', '_') + '.tap'), fd = openSync(log, 'w'), t = Date.now(), code = await new Promise(done => spawn(process.execPath, ['--expose-gc', '--test-reporter=tap', f], { cwd: root, stdio: ['ignore', fd, fd] }).on('close', done)); closeSync(fd);
+  known[f] = (Date.now() - t) / 1000; const text = readFileSync(log, 'utf8'), count = k => +(text.match(new RegExp(`^# ${k} (\\d+)`, 'm'))?.[1] ?? 0); for (const k in sum) sum[k] += count(k);
+  const failed = [...text.matchAll(/^ *not ok \d+ - (?!.*# (?:SKIP|TODO))(.*)\n([\s\S]*?\n) *\.\.\./gm)].map(m => `  ${m[1]}\n      ${(m[2].match(/^ *error: *(?:\|-\n)?([\s\S]*?)\n *(?:code|name|stack|expected):/m)?.[1] ?? 'no message').trim().slice(0, 400)}`);
+  const mine = RED.filter(r => r.file === f), is = l => mine.find(r => l.trim().startsWith(r.test)), fresh = failed.filter(l => !is(l)); for (const r of mine) (failed.some(l => l.trim().startsWith(r.test)) ? old : well).push(r);
+  if (fresh.length || !count('tests') || code && !failed.length) { bad++; failed.splice(0, failed.length, ...fresh); console.log(`FAILED ${f}\n${failed.join('\n') || '  did not run to the end: ' + (text.match(/^.*Error.*$/m)?.[0] ?? 'exit code ' + code)}`); }
+};
+await Promise.all(Array.from({ length: jobs }, async () => { while (queue.length) await run(queue.shift()); })); writeFileSync(last, JSON.stringify(known, null, 1));
+console.log(`${n} files, ${bad} failed; ${sum.tests} tests, ${sum.pass} passed, ${sum.fail} failed, ${sum.skipped} skipped${old.length ? `, known red: ${old.map(r => `${r.file.slice(6)} (${r.who})`).join(', ')}` : ''}${well.length ? `, PASSES AGAIN, take it off known-red.json: ${well.map(r => r.file.slice(6)).join(', ')}` : ''}; ${((Date.now() - start) / 1000).toFixed(0)} s. Slowest: ${files && Object.entries(known).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([f, s]) => `${f.slice(6)} ${s.toFixed(0)} s`).join(', ')}`); process.exitCode = bad ? 1 : 0;

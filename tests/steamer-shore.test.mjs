@@ -1,0 +1,5 @@
+// People stand at the rail of the cliff at Steamer Lane, on the ground and behind the edge, and the things along the cliff stay within their share of triangles.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { propMesh } from '../src/ground.js';
+const cliff = { key: 'steamer', height: (x, z) => Math.max(-3, Math.min(9, (x - 130 - 0.1 * z) * 4)) }; // a plain cliff that runs aslant, in place of the survey, so that the test needs no data
+test('the cliff has its people and its rail, no more than 3900 triangles, the same each time', () => { const m = propMesh(cliff), n = m.length / 27; assert.ok(n < 3900 && m.every(Number.isFinite), `${n}`); assert.deepEqual(propMesh(cliff), m);
+  let heads = 0, point = 0; for (let i = 0; i < m.length; i += 9) { const y = m[i + 1], x = m[i], z = m[i + 2]; if (y > 9 + 1.55 && y < 9 + 1.95 && z > -75) { heads++; if (z < 10) point++; assert.ok(x > 130 + 0.1 * z, `${x} ${z}: in the air`); } } assert.ok(heads >= 40 * 24 && point > heads / 3, `${heads} ${point}`); });

@@ -1,0 +1,29 @@
+// One Game taken through a long, random but seeded order of rides: every craft, places, starts, help levels, bails, falls, going home, "again", "ride from here", slow motion and pauses.
+// Each ride is ridden a second time beside it, step for step, by the same thumbs in a Game that has never been used: whatever the last ride left behind shows as a difference. HISTORY=60 makes it longer, HISTORY=60,11 with one other seed instead of the two.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { field, KEYS, Open, airOf, random } from './helpers.mjs'; import { Game, STEP, FIELDS } from '../../src/play/game.js'; import { BOARDS_OF } from '../../src/ride/quiver.js';
+const [N = 16, ONLY] = (process.env.HISTORY || '').split(',').filter(Boolean).map(Number), clamp = v => Math.max(-1, Math.min(1, v));
+const CRAFTS = [['surf', 'tow'], ['wing', 'stand'], ['surf', 'prone', 'body'], ['surffoil', 'tow'], ['surf', 'prone', 'lounger'], ['wing', 'kneel'], ['surf', 'prone'], ['surf', 'prone', 'boogie']], HOW = ['new', 'again', 'new', 'back'], FALLS = [{}, { size: 1.4 }, { gentle: true }];
+// Thumbs that jump about once a second and lean a little on what they are told of the ride, so that a wrong word to them shows too
+function hand(seed, { wild, deeds, help, line }) {
+  const q = random(seed), I = { roll: 0, fore: 0, crouch: 0.4, twist: 0, hip: 0, sheet: 0.5, wingYaw: 0, wingTilt: 0, action: 0, deed: null, look: null, line: null, assist: { G: help, B: help, H: help, S: help } }; let n = 0, lean = 0;
+  return { intent: I, update(dt, c) { if (n++ % 60 === 0) { const v = k => (2 * q() - 1) * wild * k; lean = v(1); I.fore = v(0.5); I.crouch = 0.4 + v(0.5); I.twist = v(1); I.hip = v(0.5); I.sheet = 0.5 + v(0.5); I.wingYaw = v(0.4); I.wingTilt = v(0.4); I.deed = q() < deeds ? ['jump', 'bail', 'dive', 'duck'][Math.floor(4 * q())] : null; I.action = q() < 0.3 ? 1 : 0; I.line = line ? 0 : null; } I.roll = clamp(lean * 0.6 + 0.05 * (c.tack || 0) + 0.02 * Math.sin(c.heading) + 0.02 * Math.sin(c.down || 0) + 0.001 * (c.speed || 0)); return I; } };
+}
+const numbers = g => [g.t, g.count, g.length, g.metres, g.top, g.leaned, g.pace, g.uphill, g.leapt, g.adrift, ...g.vel, ...[g.pose, g.b].flatMap(({ board: b, rider: r, wing: w }) => [...b.p, ...b.q, ...b.deck, ...r.com, r.lean, r.crouch, r.twist, r.glide || 0, r.lead || 0, ...r.feet[0], ...r.feet[1], ...(w ? [...w.p, ...w.q, w.sheet] : [])])];
+const words = g => JSON.stringify([g.state, g.mode, g.reason, g.cause, g.off, !!g.body, !!g.fetch, g.ride.info]);
+for (const SEED of ONLY ? [ONLY] : [5, 7]) test(`a ride after a long history is the ride of a Game that was never used, order ${SEED}`, { timeout: 60000 + 20000 * N }, () => {
+  const r = random(SEED), pick = a => a[Math.floor(r() * a.length)], F = [...KEYS.map(k => field(k, { size: 0.6 + 0.8 * r(), seed: 1 + Math.floor(9 * r()) })), new Open()], old = new Game({ field: F[0], air: airOf(F[0]) }), done = new Set();
+  for (let i = 0, craft = 0; i < N; i++) {
+    let how = i ? HOW[i % HOW.length] : 'new', P = null; if (how !== 'new' && !old.ride || old.state === 'home') how = 'new'; old.skis = r() < 0.5; old.falls = pick(FALLS);
+    if (how === 'new') { const [kind, start, lies] = CRAFTS[craft++ % CRAFTS.length], f = kind === 'surf' ? pick(F.slice(0, -1)) : pick(F); if (f !== old.field) old.use(f, airOf(f)); old.set({ kind, start, stance: pick([1, -1]), gear: lies || pick(BOARDS_OF(kind).filter(b => !['body', 'lounger', 'boogie'].includes(b.key) && b.starts.includes(start === 'prone' ? 'paddle' : 'tow'))).key }); }
+    if (how === 'back' && old.state === 'over') P = old.backTo(old.plan.t + Math.min(old.count * STEP, 8) * 0.9 * r()); if (!P) { if (how === 'back') how = 'again'; P = old.ready(how === 'again'); }
+    const c = { ...old.choice }, f = old.field, back = old.count, fresh = new Game({ field: f, air: airOf(f) }), name = [i, how, f.key, c.kind, c.start, c.gear].join(' '); fresh.skis = old.skis; fresh.falls = old.falls; fresh.set(c); fresh.plan = P; fresh.ready(true);
+    if (back) { fresh.replay = { log: old.log.slice(0, back * FIELDS.length), bail: null }; fresh.state = 'again'; while (fresh.count < back) fresh.tick(null); fresh.replay = null; fresh.state = 'ready'; fresh.shown = fresh.t; if (how === 'back') { fresh.thumb = old.thumb; fresh.leaned = old.leaned; } /* where the thumb itself was is not in the log, only in the moments the game keeps; it chooses the words after a fall and moves nothing */ } // the same way to the middle of the ride
+    const seed = 1 + Math.floor(1e6 * r()), style = { wild: pick([0, 0.3, 1]), deeds: pick([0, 0, 0.1]), help: pick([0, 0.5, 1]), line: c.kind === 'surf' && r() < 0.5 }, A = hand(seed, style), B = hand(seed, style), secs = pick([2, 4, 9]), bail = r() < 0.3 ? 4 * r() : Infinity, slow = pick([1, 1, 0.25]), q = random(seed); old.start(); fresh.start();
+    for (let t = 0; t < secs * (slow < 1 ? 0.5 : 1);) {
+      const d = (0.005 + 0.03 * q()) * slow, stop = q() < 0.01; t += d; for (const [g, h] of [[old, A], [fresh, B]]) { if (stop) { g.pause(); g.advance(d, h, 0); g.pause(false); } if (t > bail && g.state === 'ride') g.bail(); g.advance(d, h, 0); }
+      const a = numbers(old), b = numbers(fresh); assert.ok(a.every(Number.isFinite), `${name}: not a number after ${t.toFixed(2)} s`); assert.deepEqual(a, b, `${name}: another ride after ${t.toFixed(2)} s`); assert.equal(words(old), words(fresh), `${name}: something else is said of it after ${t.toFixed(2)} s`);
+    }
+    done.add(c.kind + c.start + (['body', 'lounger', 'boogie'].includes(c.gear) ? c.gear : '')).add(how).add(old.state); if (r() < 0.15) old.home();
+  }
+  for (const k of [...CRAFTS.slice(0, Math.min(CRAFTS.length, Math.floor(N / 2))).map(c => c.join('')), 'new', 'again', 'back', 'over', 'ride']) assert.ok(done.has(k), 'it never came to: ' + k);
+});

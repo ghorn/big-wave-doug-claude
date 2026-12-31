@@ -1,0 +1,3 @@
+// Whatever a scheme teaches can be seen done, or the hint for it would stop the picture.
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { DONE } from '../../src/play/hints.js'; import * as S from '../../src/input/schemes.js';
+test('every word that is taught can be seen done', () => { const all = Object.values(S.SCHEMES); let n = 0; assert.ok(all.length > 5); for (const s of all) for (const [kind, words] of Object.entries(s.learn || {})) for (const w of words) { n++; assert.equal(typeof DONE[w], 'function', `${s.name || ''} ${kind} ${w}`); assert.doesNotThrow(() => DONE[w]({}, { roll: 0, fore: 0, crouch: 0.4, twist: 0, look: null, sheet: 0, wingYaw: 0, wingTilt: 0, hip: 0 }, { heading: 0 }, 1 / 60)); } assert.ok(n > 20); });

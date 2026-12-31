@@ -1,0 +1,53 @@
+// The controls at work: what is asked and what comes of it, all the way from the thumb to the path of the board. This part keeps the numbers; it only looks on, the ride is the same to the last bit with it and without (tests/play/scope.test.mjs). What there is to see: signals.js. The drawing: scopeview.js.
+//   const S = new Scope(); game.watch = S          from now on each step of the ride is written down; game.watch = null: off, and nothing is left in the ride
+//   S.at(t) => row or -1; S.v(row, 'lean.got')     NaN where there was nothing to say. t: seconds of the sea, as game.t
+//   S.whole(game)                                  is there a row for all of this ride so far?
+//   const job = S.fill(game, make)                 when it was switched on late, or for a ride that is over: rides it again from its log, in another game made by make(), one step for each next(). Rides are deterministic, so that gives the same numbers
+//   S.csv(a, b)                                    the rows as a table
+// The rows go by the count of steps, not by the clock: whoever goes back in the ride and rides on writes over what is not true any more.
+import { SIGNALS, INDEX, leanOf } from './signals.js'; import { FIELDS, STEP } from './game.js'; import { meantBy } from './ropeline.js'; import { meantBy as meantBehind, pocketOf } from './pocket.js';
+import type { Feet, Head, Roped, Seen } from './signals.js';
+import type { Intent } from '../input/intent.js';
+import type { Told } from '../ride/laws.js';
+import type { Ride } from '../ride/index.js';
+import type { Game } from './game.js';
+import type { Plan } from './spots.js';
+import type { WakeSea } from '../wake.js';
+export const EACH = 2, HZ = 1 / (EACH * STEP); const N = SIGNALS.length, PART = 512; // steps to a row; rows a second; rows in one piece of the store, made when it is needed
+export interface Scope { parts: Float32Array[]; plan: Plan | null; from: number; n: number; t0: number; edition: number; kind?: string; c: Omit<Seen, 'R' | 'I'> & { R: Seen['R'] | null; I: Seen['I'] | null }; tap(o: Head | Feet | Told): void }
+export class Scope {
+  constructor() {
+    this.parts = []; this.plan = null; this.from = 0; this.n = -1; this.t0 = 0; this.edition = 0; const C = this.c = { R: null, I: null, w: null, f: null, l: null, h: null, swing: 0, rise: 0, tilt: 0, fall: 0, rope: null } as Scope['c'];
+    this.tap = o => { if (o.law) C.l = o; else if ('asked' in o) C.w = o; else C.f = o; }; // held by the ride: a function, for then no copy of the ride (moments.js) looks inside
+  }
+  row(i: number) { const p = this.parts[Math.floor(i / PART)]; return p ? p.subarray(i % PART * N, (i % PART + 1) * N) : null; }
+  v(i: number, id: string): number { return i < this.from || i > this.n ? NaN : this.parts[Math.floor(i / PART)][i % PART * N + INDEX[id]]; }
+  at(t: number) { const i = Math.round((t - this.t0) * HZ); return i < this.from || i > this.n + 1 ? -1 : Math.min(i, this.n); }
+  time(i: number) { return this.t0 + i / HZ; }
+  last(game: Game) { return Math.min(game.state === 'over' ? game.stop : game.count, Math.floor(game.log.length / FIELDS.length)); }
+  whole(game: Game) { return this.plan === game.plan && this.from <= 1 && this.n >= Math.floor(this.last(game) / EACH) - 1; } // from its start to its end: it may have been off for a while
+  // After each step of the game that is not after the end of the ride
+  take(game: Game) {
+    const C = this.c, n = game.count; const down = game.ride!.mode === 'swim' && !(this.v(this.n, 'fell') > 0) /* the step in which he falls is the last one of the ride: it has a row in any case, for it says why */; if (n !== 1 && n % EACH && !down) { C.w = C.f = C.l = null; return; } const i = down ? Math.ceil(n / EACH) : Math.floor(n / EACH), R = C.R = game.ride!; C.I = game.hold; this.kind = R.kind; if (this.plan !== game.plan || n === 1 || i > this.n + 1 || i < this.from) { this.plan = game.plan; this.from = i; this.n = i - 1; this.edition++; }
+    this.t0 = game.t - n * STEP; const before = i > this.from ? i - 1 : -1, vx = this.v(before, 'vx'), vz = this.v(before, 'vz'), old = this.v(before, 'swing'), x = R.Vr[0], z = R.Vr[2], v = Math.hypot(x, z), a = vx === vx && v > 0.5 ? ((z - vz) * x - (x - vx) * z) / v * HZ : 0; C.swing = (old || 0) + (a - (old || 0)) * Math.min(1, 1 / HZ / 0.1); // m/s2 across his path, from above, + to the right. From the row before, not from a number kept here: so it is right after going back, too
+    const w = R.pb?.[R.SHEET], ny = w?.ok ? w.n[1] : 0, part = Math.min(1, 1 / HZ / 0.1), soft = (id: string, now: number, first: number) => { const was = this.v(before, id); return was === was ? was + (now - was) * part : first; }, vy = this.v(before, 'vy'); C.rise = soft('rise', vy === vy ? (R.Vr[1] - vy) * HZ : 0, 0); // m/s2 up
+    C.tilt = v > 0.5 && ny > 0.15 ? soft('tilt', (w!.n[0] * z - w!.n[2] * x) / v / ny, (w!.n[0] * z - w!.n[2] * x) / v / ny) : NaN; // how the face climbs to the right of his path, m a m: over 0.1 s, a metre or so of his way
+    C.fall = v > 0.5 && ny > 0.15 ? soft('fall', (w!.n[0] * x + w!.n[2] * z) / v / ny, (w!.n[0] * x + w!.n[2] * z) / v / ny) : NaN; // and how it falls ahead of him
+    C.rope = this.placed(game, R, C.I, before);
+    C.h = C.w ? leanOf(R, C.I, C.w, C.rope) : null; const p = this.parts[Math.floor(i / PART)] ||= new Float32Array(PART * N), o = i % PART * N; for (let k = 0; k < N; k++) p[o + k] = SIGNALS[k].of(C as Seen); this.n = i; C.w = C.f = C.l = C.h = C.R = C.I = C.rope = null; // what he had in his head is of this step only
+  }
+  // Behind the ski or a boat, helped, the pad's number for the thumb is no thumb: game.js (aside, keeps) has put the lean there that takes him to the place which the thumb means. In a replay too, so that place is found again from it. on: 1 on the rope, 0.5 in the row in which he lets go, where the lean is still that one, 2 behind the boat. to, off: the place he makes for, and where he is: rad off the way of the ski, + to his right, or m from the line of the boat, + to the side of its wave
+  placed(game: Game, R: Ride, I: Intent, before: number): Roped | null {
+    const w = R.tow, F = game.field as WakeSea, was = this.v(before, 'rope'), kept = (to: number) => to === to ? to : this.v(before, 'place.in') /* he asks for all he may: what was before */; if (R.kind !== 'surf' || !(I.assist.B >= 0.5) || I.line === null || I.look !== null || !w?.rides && !(F.table && (R.mode === 'stand' || w))) return was === 1 ? { on: 0.5, to: NaN, off: NaN, turns: 0 } : null;
+    const h = w?.rides ? Math.atan2(w.v[2], w.v[0]) : F.run.heading, c = Math.cos(h), s = Math.sin(h), a = R.headingNow() - h;
+    if (!w?.rides) { const q = F.side, e = F.inBoat(R.X[0], R.X[2], game.t, [0, 0])[1], ve = q * (c * R.V[2] - s * R.V[0]); return { on: 2, to: kept(meantBehind({ e, ve, heading: q * Math.atan2(Math.sin(a), Math.cos(a)), bank: q * (R.info.bank || 0) }, I.line, q, pocketOf(R.gear.board, F.load))), off: e, turns: 0 }; }
+    const x = R.Xr[0] - w.at[0], z = R.Xr[2] - w.at[2], off = Math.atan2(c * z - s * x, -(c * x + s * z)), now = (c * (R.Vr[2] - w.v[2]) - s * (R.Vr[0] - w.v[0])) / (Math.hypot(x, z) || 1), old = this.v(before, 'rope.turns'), turns = was === 1 ? now - (now - old) / EACH : now, D = 180 / Math.PI; // he was asked before this step, and that is where he was then
+    return { on: 1, to: kept(D * meantBy({ off: off - now * STEP, turns, heading: a }, I.line)), off: D * off, turns: now };
+  }
+  *fill(game: Game, make: () => Game): Generator<number, void> {
+    const n = this.last(game); if (this.whole(game) || !(n > 1) || !game.plan) return; const S = new Scope(), g = make(), log = game.log.slice(0, n * FIELDS.length), plan = game.plan; g.set({ ...game.choice }); g.watch = S; yield* g.lead(plan, log, n);
+    if (game.plan !== plan || log.some((v, i) => v !== game.log[i] && v === v)) return; /* he is on another ride by now, or went back in it and rode on another way */ if (this.plan !== plan) { this.n = S.n; this.plan = plan; } this.n = Math.max(this.n, S.n); this.t0 = S.t0;
+    for (let i = S.from; i <= Math.min(S.n, this.n); i++) (this.parts[Math.floor(i / PART)] ||= new Float32Array(PART * N)).set(S.row(i)!, i % PART * N); this.from = Math.min(S.from, this.from); this.edition++;
+  }
+  csv(a = this.from, b = this.n) { const L = ['t,' + SIGNALS.map(s => s.id + (s.plot ? ` [${s.plot.unit}]` : '')).join(',')]; for (let i = Math.max(a, this.from); i <= Math.min(b, this.n); i++) L.push((i / HZ).toFixed(3) + ',' + [...this.row(i)!].map(v => v === v ? +v.toPrecision(5) : '').join(',')); return L.join('\n'); }
+}

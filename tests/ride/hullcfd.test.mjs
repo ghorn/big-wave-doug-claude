@@ -1,0 +1,7 @@
+// The hull's drag at equal lift against published CFD: D'Ambrosio 2020, doi 10.3390/proceedings2020049068, Figures 3 and 4, a 1.904 m board with fins at 6 m/s.
+// Least drag over all attitudes for a given lift, read by eye from the figures. The paper gives neither width nor rocker; here those of the short board.
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { Hull } from '../../src/ride/hull.js';
+const CFD = { 600: 103, 800: 152, 1000: 207, 1200: 264 }, b = { length: 1.904, beam: 0.5, nose: 0.12, tail: 0.055, thick: 0.062, tailWide: 0.6, low: 0.42 };
+const hold = (U, p, off) => { const h = new Hull(b, [0, 0, 0]), c = Math.cos(p), s = Math.sin(p); let x = 0, y = 0; const k = { vb: [U * c, -U * s, 0], wb: [0, 0, 0], geff: 9.81, pu: new Float64Array(8), plane(i, r, S) { S[0] = s; S[1] = c; S[2] = 0; S[3] = off; }, push(a, d, e, fx, fy) { x += fx; y += fy; }, press(a, d, e, nx, ny, nz, f) { x += f * nx; y += f * ny; } }; h.apply(k, 1 / 480, 800); return { D: y * s - x * c, L: x * s + y * c }; };
+test('at equal lift the hull has 0.95 to 1.35 of the drag of the surfboard CFD', () => { for (const W in CFD) { let least = Infinity; for (let a = 0; a <= 20; a += 0.5) { const p = a * Math.PI / 180; let lo = -0.3, hi = 1; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (hold(6, p, m).L < W) lo = m; else hi = m; } const r = hold(6, p, lo); if (Math.abs(r.L - W) < 5) least = Math.min(least, r.D); } const q = least / CFD[W]; assert.ok(q > 0.95 && q < 1.35, `${W} N: ${q}`); } });

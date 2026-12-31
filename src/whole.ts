@@ -1,0 +1,14 @@
+// Starts a page that an installed older version does not know: <script type="module" src="src/whole.js" data-start="./game.js">, a path seen from here. Opened by its address, such a page would get its own file from the network and the rest from
+// the old copy: old code, new data. So the old copy is put out of charge, every file is asked for afresh past the browser's own cache, and the page opens again; once it runs it installs the new version as on a first visit.
+const page = new URL(location.pathname, location.href).href, sw = navigator.serviceWorker, start = document.querySelector<HTMLElement>('script[data-start]')!.dataset.start!, KEY = 'wave-lab:afresh', note = (v?: string) => { try { return v === undefined ? sessionStorage.getItem(KEY) : v ? sessionStorage.setItem(KEY, v) : sessionStorage.removeItem(KEY); } catch { /* private browsing */ } };
+const limit = <T>(p: Promise<T>, ms: number, or?: T) => Promise.race([p, new Promise<T | undefined>(r => setTimeout(r, ms, or))]); // a store that never answers must not hold the page: then it is taken as known
+const knows = async () => { const all = (await caches.keys()).filter(n => n.startsWith('wave-lab-')); for (const n of all) if (await (await caches.open(n)).match(page)) return true; return !all.length; }; // one of them is enough: another may be half written
+declare global { interface Window { FIRST?: Promise<unknown> } }
+let again = false; const bar = (await import('./loading.js').catch(() => null))?.start;
+try {
+  if (sw?.controller && !await limit(knows(), 4000, true)) { note('1'); await limit(sw!.getRegistration().then(r => r?.unregister()), 4000); again = true; } // the old files stay for other pages still open with them; the new version clears them away
+  else if (note() && !sw?.controller) { note(''); const list: string[] = JSON.parse(/FILES = (\[[^\]]*\])/.exec(await (await fetch('sw.js', { cache: 'no-store' })).text())![1]); let n = 0; const say = () => bar?.renew!(n, list.length); say(); const wait = [...list], one = async (f: string) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 20000); try { await (await fetch(f, { cache: 'reload', signal: c.signal })).arrayBuffer(); } finally { clearTimeout(t); } }; await Promise.all(Array.from({ length: 8 }, async () => { for (let f; f = wait.shift();) { await one(f).catch(() => one(f)); n++; say(); } })); again = true; }
+} catch (e) { console.info('could not ask for the files afresh', e); }
+if (again) location.reload(); else try { await import(start); } catch (e) { // a file that did not come, or a browser too old
+  console.error(e); if (bar && !(e instanceof SyntaxError)) bar.lost(); else { const at = (id: string) => document.getElementById(id), f = at('fail'); if (!f) throw e; f.hidden = false; at('failText')!.textContent = 'The game could not be loaded. Check the connection and try again.'; at('reload')!.onclick = () => location.reload(); }
+}

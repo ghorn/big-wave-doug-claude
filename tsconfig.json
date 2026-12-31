@@ -1,0 +1,9 @@
+{
+  "//": "Only for checking (tools/check.mjs, or tsc -p .): nothing is built from it. The .js in src is what the site has; where there is a .ts beside it, tools/types.mjs makes the .js. strict: all that is said of a .ts counts; of a .js only what is surely wrong.",
+  "compilerOptions": {
+    "noEmit": true, "allowJs": true, "checkJs": true, "strict": true, "skipLibCheck": true,
+    "target": "es2022", "module": "esnext", "moduleResolution": "bundler", "moduleDetection": "force",
+    "lib": ["es2024", "dom", "dom.iterable"], "types": []
+  },
+  "include": ["src/**/*.js", "src/**/*.ts"]
+}

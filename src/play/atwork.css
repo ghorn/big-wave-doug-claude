@@ -9,3 +9,5 @@ body.atwork { --sat: env(safe-area-inset-top, 0px); --sar: env(safe-area-inset-r
 @media (orientation: portrait) and (max-width: 599px) { body.atwork :is(#hint, .hint-first) { top: max(var(--under, 0px), calc(var(--t) + 70px)) !important; } } /* the plots stay in the sky, a hint comes and goes: below them */
 body.atwork #lip { display: none; } /* how far the break is stands in the plots */
 @media (max-width: 599px), (max-height: 599px) { body.atwork .ins { display: none !important; } } /* a phone has room for one of the two; his speed stays */
+/* A phone on its side: "Lie down" and "Stand up" stand beside Bail while the plots are shown, not above it: there they lay over the plots, or drove them onto the rider. Bail stays where it is */
+@media (orientation: landscape) and (max-height: 560px) { body.atwork.onepad .act:not(.bail) { --d: min(88px, 22dvh); left: calc(var(--l) + var(--d) + 12px); bottom: calc(var(--b) + 44px); } body.atwork.onepad.padleft .act:not(.bail) { left: auto; right: calc(var(--r) + var(--d) + 12px); } }

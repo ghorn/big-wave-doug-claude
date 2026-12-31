@@ -23,7 +23,9 @@ const LIFT = 10, base = (W: number, H: number, edge: Page['edge'], words: number
 const main_ = ({ W, H, at, edge, foot, C }: Place & { foot: number; C?: { w: number } | null }, a: number, L: number, R: number) => { const up = W < H, near = L + (C?.w ?? -L - 2) + 10, d = up ? Math.min(at.d, Math.max(90, W - R + 6 - near)) : at.d, most = W - R - d / 2 + 6; return { x: clamp(a, up ? Math.min(near + d / 2, most) : d / 2 + 8, most), y: clamp(at.y, d / 2, foot - d / 2 + 6), d }; };
 export function skip({ W, H, at, edge, words = 0, column: C = null }: Place & { column?: { w: number } | null }) {
   const left = at.x < W / 2, B = main_({ W, H, at, edge, foot: base(W, H, edge, words), C }, left ? W - at.x : at.x, left ? edge.r : edge.l, left ? edge.l : edge.r), D = B.d,  slab = Math.min(W, H) > 599, foot = base(W, H, edge, words), x = left ? W - B.x : B.x, low = B.y + D / 2, end = H - edge.b, free = end - low, most = slab ? 104 : W < H && H < 620 ? 76 : 88, d = Math.min(most, free - CLEAR);
-  if (lite(W, H)) return { x: left ? x + D / 2 + CLEAR : x - D / 2 - CLEAR - most, y: end - 64 - most, w: most, h: most }; // over the row of small buttons that comes there: one tap too many finds only water
+  // The lower corner on the side of that thumb, wherever it stands clear of the big one: there it covers nothing of him and the wave. On a small phone on its side a little smaller, or at the same edge above the big one
+  const R = left ? edge.l : edge.r, corner = (w: number) => ({ x: left ? R : W - R - w, y: end - w, w, h: w }), clear = (w: number) => Math.hypot(W - R - w / 2 - B.x, end - w / 2 - B.y) >= (D + w) / 2 + CLEAR; if (clear(most)) return corner(most);
+  if (lite(W, H)) { if (clear(72)) return corner(72); return { ...corner(most), y: Math.max(edge.t, B.y - D / 2 - CLEAR - most) }; }
   if (d < 64) return { x: left ? x + D / 2 + CLEAR : x - D / 2 - CLEAR - most, y: end - most, w: most, h: most };
   return { x: x - d / 2, y: low + Math.max(CLEAR, (free - d) / 2), w: d, h: d };
 }

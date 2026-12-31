@@ -66,7 +66,7 @@ export function flowOf(atlas, ...want) { // want: the sections about to be used;
 }
 export const slope = (s, X) => X > s.bed[0] && X < s.bed[1] ? (s.deep - s.reef) / (s.bed[1] - s.bed[0]) : 0;
 // Direction of the surface at a column, back to front. Where columns coincide (the closed tube) it looks further out on both sides.
-export function tangent(at, r, c) { for (let k = 1, l; ; k++) { const a = Math.max(0, c - k), b = Math.min(COLS - 1, c + k), x = at(r, b, 0) - at(r, a, 0), y = at(r, b, 1) - at(r, a, 1); if ((l = Math.hypot(x, y)) > 2e-3) return [x / l, y / l]; } }
+export function tangent(at, r, c) { for (let k = 1, l; k <= COLS; k++) { const a = Math.max(0, c - k), b = Math.min(COLS - 1, c + k), x = at(r, b, 0) - at(r, a, 0), y = at(r, b, 1) - at(r, a, 1); if ((l = Math.hypot(x, y)) > 2e-3) return [x / l, y / l]; } throw new Error(`no surface to be seen in row ${r}`); /* all in one place, or no numbers: it looked on for ever */ }
 
 // ---- One query ------------------------------------------------------------
 const NW = 3, SPARE = 64, NN = COLS + SPARE + NBED + 2 * NW, G = 9.81, LAYER = 0.35, MIX = 0.5, SKIN = 0.06; // thickness of the roller and reach of its turbulence, in crest heights; skin in L

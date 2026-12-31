@@ -150,3 +150,15 @@ Nine-foot gun, ten-foot gun and longboard stood with a still thumb and tipped ov
 He goes as far across as before or farther (big wave 1.5 m with all of the thumb, 1.1 m with half; before 1.5 and 0.9). Learn gains in the same way.
 
 What is left: all of the thumb held toward the boat brings him to the boat, after 8 to 15 s (before 5 to 7), as on every board. All of it held away and he runs out of push after about 14 s, except on the nine-foot gun, which still tips over at 13 s, as before. Quick turns of 5 s still end in a fall: 18 of 40 on the nine-foot gun, 11 on the ten-foot one, 8 on the longboard. No person has tried it.
+
+**Expert behind the boat since the frame (docs/audit/17.md).** A bench hand that keeps his place by the numbers of the pocket, 12 to 16 rides of 20 s, how many he stays on. Its strength is a share of those numbers, "late" the time between what it sees and its thumb.
+
+| late, strength | before | with the frame |
+|---|---|---|
+| 0, 1 | 16 of 16 | 16 of 16 |
+| .1 s, 1 | 16 of 16 | 4 of 16 |
+| .1 s, .7 and .5 | 12 of 12 each | 12 of 12 each |
+| .2 s, 1 | 0 of 16 | 0 of 16 |
+| .2 s, .7 / .5 | 0 / 1 of 12 | 0 / 4 of 12 |
+
+He answers the thumb sooner, so a hand set for the slower answer is too strong and swings him up. A gentler one holds him as before. .2 s late, like a person, nearly nobody stays on in either: that is as hard as it was. "Edge as the hill allows" plays no part behind the boat, where the water falls across him by 2 degrees.

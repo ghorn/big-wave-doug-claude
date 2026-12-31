@@ -12,7 +12,7 @@ Written by tools/pages.mjs from src/news.js.
 - Changing hands on the wing, his arm goes under his chin instead of through his face
 - The speed report in Settings: a new table shows whether it slows down as the device gets warm, after four minutes at one place
 - Behind the boat at Helped: the place he makes for follows your thumb smoothly and is drawn on the water
-- Experimental: an arrow for the wind on every sailing boat. A capsized catamaran can be righted by her crew. The kayaker braces when he tips. The e-foil lets its motor run down softly. Arrows for motor, jet and paddle
+- Experimental: the sailing boats hold their course when you only pull the sheet, and every one has an arrow for the wind. A capsized catamaran can be righted by her crew. The kayaker braces when he tips. The e-foil lets its motor run down softly. Arrows for motor, jet and paddle
 
 ## Release 44, 2026-12-31 06:15 UTC
 

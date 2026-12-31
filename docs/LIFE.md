@@ -89,7 +89,7 @@ Lengths 2.7 m, 1.85 m and 2.05 m; fins after measurements of a 2.9 m bottlenose 
 
 ## How they are drawn
 
-Under water a body is drawn at the place where it is seen from above, bent by refraction at the water surface over it, and faded by the place's own water and by the mirror of the sky, all of it from 1.5 to 2.6 m down; the ocean's program knows nothing of them. One mesh, one draw, 2,900 triangles each, made while loading. On such a day the paths take 0.1 to 0.2 ms a frame on the machine they were made on (not a phone); single frames 2 to 9 ms, when a new wave is asked for the first time. The water over each is asked every 0.08 s of the ride's clock and a line drawn between. Nothing is made or asked on any other day, at low quality, or with "Birds and a sea lion" off; nothing is drawn under water.
+Under water a body is drawn at the place where it is seen from above, bent by refraction at the water surface over it, and faded by the place's own water and by the mirror of the sky, all of it from 1.5 to 2.6 m down; the ocean's program knows nothing of them. One mesh, one draw, 2,900 triangles each, made while loading. On such a day the paths take 0.1 to 0.25 ms a frame on the machine they were made on (not a phone); single frames 2 to 14 ms, when a new wave is asked for the first time. The water over each is asked every 0.08 s of the ride's clock and a line drawn between. Nothing is made or asked on any other day, at low quality, or with "Birds and a sea lion" off; nothing is drawn under water.
 
 ## Sources
 

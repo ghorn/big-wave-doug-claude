@@ -602,6 +602,7 @@ void grain(float id,float cell){gL=uW[1].y;
  v0.xy+=a.zw*sp*(thread?vec2(1):vec2(.55,kind<.34?.2:.0));
  float k=drag/sqrt(L/10.),ek=exp(-k*age),e=(1.-ek)/k;vec3 vt=vec3(-hw*.8,-9.81/k*.55,uAir.y*.8);if(kind<.34)vt.y=mist?-.5:-.9;vec3 p=p0+vt*age+(v0-vt)*e,vel=vt+(v0-vt)*ek;
  float q=age/life,old=mist?ss(.0,.5,q):0.;if(mist)p+=L*old*vec3(.3*(h.y-.5),.45*(g.w-.5),2.2*(fract(h.x*7.+h.z*3.)-.5));float r=L*size*pow(L/10.,-.2)*(.55+1.9*q)*1.15; // old: the air has stopped the mist and its eddies carry it apart, so it closes the gaps between the bunches it left the crest in. Where the lip has come down no more is torn off, and what is there thins away: left whole, it stood over the broken water as curtains of rain
+if(kind>.34&&kind<.74&&!spike)r=min(r,.012*length(p-uEye)); // these are single drops: close to the eye one was a dotted oval as wide as a board, alone on the dark face
 p.y+=(thread?0.:crisp)*.6*r;if(p.y<-.5*r)return;
  float near=ss(.6*r,3.*r,length(p-uEye));if(spike){vec3 d=uEye-p;float off=length(d);p+=d/off*min(.21*L,.35*off);near*=ss(.25,.7,off/L);near*=clamp((mix(.4,1.15,ss(.7,2.2,off/L))-fract(g.x*7.31+h.x))/.15,0.,1.);if(near<=0.)return;} // as far towards the eye as the heads are drawn (src/crowd.js), or those would cover it. Near the eye the twelve of a fan lie over each other and each fills much of the picture: there more than half of them fade out
  vC=vec4(al*ss(0.,.07,q)*(1.-q)*(mist?(1.-.45*old)*(1.-ss(.1,1.3,tauNow-v.z)):thread?1.:1.-q)*(1.-ss(.1,.42,j.open))*near,h.y,g.z,.62+.38*ss(0.,.35*L,p.y));

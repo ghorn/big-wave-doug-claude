@@ -174,12 +174,12 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 
 | speed in knots, two aboard, wind | 45 degrees off | 60 | 90 | 110 | 130 | 150 |
 |---|---|---|---|---|---|---|
-| 6 | 3.5 | 4.3 | 4.7 | 4.5 | 4.5 | 3.2 |
-| 8 | 5.0 | 6.1 | 6.4 | 6.3 | 6.3 | 4.4 |
-| 10 | 6.4 | 7.3 | 7.6 | 7.2 | 7.1 | 5.7 |
-| 12 | 7.6 | 9.9 | 10.0 | 9.9 | 9.8 | 6.9 |
-| 15 | 8.9 | 10.8 | 13.1 | 13.5 | 12.6 | 8.7 |
-| 20 | 9.7 | 12.1 | 16.0 | 17.5 | 17.7 | 12.2 |
+| 6 | 3.4 | 4.2 | 4.6 | 4.3 | 4.6 | 3.2 |
+| 8 | 4.8 | 6.0 | 6.4 | 6.2 | 6.4 | 4.5 |
+| 10 | 6.2 | 7.3 | 7.7 | 7.1 | 7.2 | 5.9 |
+| 12 | 7.4 | 9.8 | 10.1 | 9.7 | 10.0 | 6.9 |
+| 15 | 8.9 | 10.6 | 13.4 | 13.1 | 13.9 | 9.1 |
+| 20 | 9.7 | 12.0 | 16.0 | 18.4 | 19.3 | 13.0 |
 
 - Flat water, the pilot of the tests. Nothing measured to hold them against was found.
 - In waves, 14 knots of wind, a minute on each of three courses: open sea no fall; Steamer Lane one capsize and once the boat carried off from them; Pipeline over in all three.
@@ -196,15 +196,15 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 
 | speed in knots, wind | 45 degrees off | 60 | 90 | 110 | 130 | 150 |
 |---|---|---|---|---|---|---|
-| 6 | 5.0 | 6.1 | 6.2 | 5.9 | 5.6 | 3.5 |
-| 8 | 7.1 | 8.6 | 8.9 | 8.1 | 7.2 | 5.2 |
-| 10 | 9.9 | 11.6 | 12.2 | 11.5 | 10.3 | 6.6 |
-| 12 | 11.8 | 13.3 | 14.3 | 14.0 | 12.7 | 8.1 |
-| 15 | 12.4 | 14.5 | 15.9 | 16.0 | 15.3 | 10.6 |
-| 20 | 12.5 | 16.1 | 15.2 | over the bows | 15.9 | 14.2 |
+| 6 | 4.9 | 6.1 | 6.2 | 5.9 | 5.6 | 3.4 |
+| 8 | 6.9 | 8.5 | 8.9 | 7.9 | 7.3 | 5.3 |
+| 10 | 9.4 | 11.5 | 12.3 | 11.4 | 10.5 | 6.7 |
+| 12 | 11.7 | 13.3 | 14.5 | 14.0 | 13.2 | 8.1 |
+| 15 | 12.4 | 14.5 | 16.9 | 17.5 | 16.3 | 10.7 |
+| 20 | 12.3 | 15.0 | 18.0 | over the bows | 18.5 | 14.4 |
 
-- Flat water, the pilot of the tests. Upwind US Sailing tells 11 to 13 knots while racing, ours makes 12.4 in 15 knots of wind. Downwind it tells 18 to 20 (ussailing.org/one-design-profile/formula-18, no wind given); ours makes 15 to 16 in 15 to 20 knots of wind, so probably too slow. No measured speeds by wind and course were found; the class has a table (f18-international.org), its site did not let us read it.
-- Looked for the reason: the gennaker's largest lift, 1.05, is near ORC's 1.075 (VPP documentation 2023, table 5.7). Hull skin friction was too high, taken from the dinghy; now 0.0029, from the ITTC line at 14 knots, 0.00245, and a sixth more for form and roughness [A]; that gave about a knot. Flying a hull downwind does not help ours: one hull with all the weight drags only 1 to 7 % less than two up to 16 knots (reckoned with the old friction). What is left is not known.
+- Flat water, the pilot of the tests. Upwind US Sailing tells 11 to 13 knots while racing, ours makes 12.4 in 15 knots of wind. Downwind it tells 18 to 20 (ussailing.org/one-design-profile/formula-18, no wind given); ours makes 16 to 18.5 in 15 to 20 knots of wind. No measured speeds by wind and course were found; the class has a table (f18-international.org), its site did not let us read it.
+- Looked for the reason: the gennaker's largest lift, 1.05, is near ORC's 1.075 (VPP documentation 2023, table 5.7). Hull skin friction was too high, taken from the dinghy; now 0.0029, from the ITTC line at 14 knots, 0.00245, and a sixth more for form and roughness [A]; that gave about a knot. Flying a hull downwind does not help ours: one hull with all the weight drags only 1 to 7 % less than two up to 16 knots (reckoned with the old friction). Then the drag was taken apart: from 15 to 20 knots of wind the hull's went from 600 to 1500 N, for she put her bows down by 6.5 degrees. Two things were missing. A sail whose front edge leans back pushes square to that edge, so ahead and up; the gennaker's leans 23 degrees and lifts the bows (all sails of all boats have it now) [T: geometry]. And the crew stopped too far ahead: as the drive grows from 500 to 1000 N they now go up to 0.45 m farther back, to 0.6 m from the sterns [A]. She gained up to 2.5 knots downwind, and in 20 knots of wind her bows stay up on a broad reach at 130 and 140 degrees; at 110 she still goes over them. The twist of the sails was looked at too: every strip stands 15 to 20 degrees to its wind, so there is little to win.
 - In waves, 14 knots of wind, a minute on each of three courses: open sea and Steamer Lane no fall, Pipeline two, after one of them the boat was carried off.
 - Left out: the wind under the trampoline, one hull's waves on the other, sails bending each other's wind.
 

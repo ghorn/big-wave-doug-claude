@@ -37,14 +37,14 @@ export const PEAK = { // on the rope he goes 8 to 13 m farther along before he l
   teahupoo: { at: [2, -4, 8, 14], most: 2.4 }, // "You have to put yourself under the lip" (Gerry Lopez). Later (1.6) and the still thumb is caught in the drop, earlier (3.3) and he has lost his speed when the lip comes
   mavericks: { at: [10, 15, 5, 20], most: 3.3 }, pipeline: { at: [0, 5, -4, 10], most: 3.3 }, wedge: { at: [5, 3, 8], most: 2.4 }, waimea: { at: [5, 0, 12], most: 1.6 },
   sunset: { at: [10, 0, 25, 40], most: 1.6 }, steamer: { at: [10, 0, 20, 30], most: 2.4 } /* Middle Peak */, rincon: { at: [10, 0, 20, 30], most: 2.4 } /* where the wave first breaks here, off the mouth of the creek: Rivermouth. Indicator lies farther up, where this sea has no wave; from the top of the Cove most of the wall is behind him */,
-  jaws: { at: [10, 0, 20], most: 3.3 }, nazare: { at: [10, 0, 20], most: 3.3 } }; // Nazaré is the hardest from there: he stood for more than 2 s in 116 rides of 288, from the start of before in 174
+  jaws: { at: [10, 0, 20], most: 1.8 }, nazare: { at: [10, 0, 20], most: 3.3 } }; // Nazaré is the hardest from there: he stood for more than 2 s in 116 rides of 288, from the start of before in 174; let go nearer to the lip it is no better there. Jaws nearer than the 3.3 of before: he falls more often in the drop (stood in 87 of 144, 116 before), but has the wall in 33 instead of 5
 // Paddling into a wave for real: he lies in front of a wave that is still coming, goes no faster than arms go, strokes, and the wave takes him along or passes under him. Nothing helps him.
 // speed: m/s he starts with, about what those strokes hold on flat water. caught: he has the wave when he goes at this share of its speed over the ground, and at more than glide m/s through the water. Without the second he only goes up and down with it: near a high crest the water itself moves fast.
 // Being carried is not enough. With arms alone he gets in only when the wave is steep, about 3 s before the lip, and then needs 2 s to come round; straight in, the white water had him after 4 to 7 s whatever the thumb did. So he lies some way along the wave, turned along it, and only on the waves listed in paddles.js. There he must stay up for secs with the thumb held half way along the wave: line and lean are what the controls make of that thumb.
 // tries: so many waves of the list are ridden to check them, then he gets the usual start. Checked with Learn at every setting: paddling in is the same for all
 // Where nobody gets into a wave with his arms, from this size on: the wave runs at 38 to 69 km/h there, he paddles at 5, and none of the 14 ways in of paddles.js brought him to his feet (14 waves at size 1, 1 of them at Teahupo\u02bbo). Smaller ones keep the start they have.
 export const TOWED = { teahupoo: 1, jaws: 1, nazare: 1 }, towed = (place, size) => size > (TOWED[place] ?? Infinity) - 0.01;
-export const PADDLE = { tries: 2, again: 6 /* tries when the list has begun again */, speed: 1.5, caught: 0.85, glide: 3, line: 0.59, lean: 0.25, secs: 8 };
+export const PADDLE = { tries: 2, again: 6 /* tries when the list has begun again */, speed: 1.5, caught: 0.85, glide: 3, line: 0.59, lean: 0.25, secs: 8, gets: 2 }; // gets: s he must stand on a way that is counted from the peak
 // Behind the ski the wave has him when he goes toward the shore as fast as it does (pace: share of its speed) and stands on its slope, in water that rises. slope: down the way he goes, over the last secs; rise: m/s. All of it for holds s: at the start he still has the speed the ski came with.
 // Let go from then on he rides on as long as from the usual moment; docs/TOW.md has the numbers
 export const LIFT = { pace: 1, slope: 0.08, rise: 0.5, secs: 0.5, holds: 0.6 };
@@ -52,7 +52,6 @@ export const lifts = (speed, crest, slope, rise) => speed > LIFT.pace * crest &&
 // Which waves come first in a visit; after them they come as they come. By place, start and board, then by the size slider in hundredths. He only lets the ones between them pass: the waves, the start and the ride are the same as ever. docs/LADDER.md
 export const FIRST = {
   'steamer tow longboard': { 70: [3, 10, 13], 100: [6, 7, 8], 120: [7, 8, 12] },
-  'steamer prone longboard': { 100: [7, 16, 23] },
   'rincon tow funboard': { 70: [3, 8, 11], 100: [3, 8, 11] },
   'sunset tow semigun': { 85: [9, 13, 14], 100: [6, 9, 13], 120: [6, 9, 10] },
 };
@@ -168,8 +167,8 @@ export class Scout {
     return null;
   }
   // One way into the wave of the plan q, r what is read of it. null: he cannot lie there, or does not stay up.
-  *paddleAs(q, r, [turn, before, back, along, late], trial) {
-    const secs = PADDLE.secs, H = this.size, z = q.start.z + q.dir * along, tb = r.breaks(z), t0 = tb - before; if (!(t0 > 0)) return null; const x = r.crestAt(z) - before * r.C + back * before * (r.C - PADDLE.speed); yield; this.row(x, 0, 1, z, t0, false); if (out[CONTACT.roof] < 1e9 || flow[1] > 0.5 || out[CONTACT.depth] < 0.5 + 0.1 * H) return null;
+  *paddleAs(q, r, [turn, before, back, along, late, peak], trial) {
+    const secs = peak ? PADDLE.gets : PADDLE.secs, H = this.size, z = (peak ? r.peak : q.start.z) + q.dir * along, tb = r.breaks(z), t0 = tb - before; if (!(t0 > 0)) return null; const x = r.crestAt(z) - before * r.C + back * before * (r.C - PADDLE.speed); yield; this.row(x, 0, 1, z, t0, false); if (out[CONTACT.roof] < 1e9 || flow[1] > 0.5 || out[CONTACT.depth] < 0.5 + 0.1 * H) return null;
     const y = out[CONTACT.y]; for (const [caught, wait] of [...EARLY.map(c => [c, 0]), ...(late > 0 ? [[PADDLE.caught, late]] : [])]) { const plan = { ...q, paddle: true, t: t0, release: tb, breaks: tb, lead: before, late: wait, caught, crest: r.C, start: { x, y, z, heading: q.dir * turn, speed: PADDLE.speed, start: 'prone' }, good: false, secs }, a = yield* trial(plan); plan.stood = a.stood; plan.kept = a.kept; plan.good = a.stood >= secs - 0.01; if (plan.good) return plan; } return null;
   }
   *into(t, last) {

@@ -315,6 +315,8 @@ At Learn no thumb was clearly better than another: 13 ways to move it, at five b
 
 ### Deep, for the tube: a start of the player's choice
 
+Gone since release 42: every start at Teahupo'o is at the peak now, deeper than this choice was (`PEAK` in `src/play/spots.js`, docs/TAKEOFF.md). What follows is how it was.
+
 The start is where the lip leaves him the longest run, which is the opposite of a tube. At Teahupo'o, on a surfboard behind the ski, the page Start now also offers "Deep, for the tube": 12 m nearer to where the wave breaks first (`DEEP` in `src/play/spots.js`). Nothing else about the ride changes. At most 4 of the 6 tries go to deep places, so that the usual ones get theirs. If no deep place on that wave carries him he starts as usual, and the words are the usual ones.
 
 Tried at Learn, 24 waves a cell. The depth was chosen on seed 1 (release 9.1): over all thumbs 12 m gave more tubes than 0, 18 or 24 m at both breaks. Then checked on seeds 2 and 3 (release 10), rides of 48 with half a second or more in the tube, usual start / 12 m deeper:

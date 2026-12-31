@@ -2,6 +2,34 @@
 
 Written by tools/pages.mjs from src/news.js.
 
+## Release 44, 2026-12-31 06:15 UTC
+
+- Full thumb no longer throws him at once: at Expert, Bite, Line and Press now ask for at most as much edge as the water can hold, spread evenly over the pad. Nearly full turns a little less than before
+- To try, at Expert: Edge as the hill allows. Down a steep face he lays the board over with the hill, not ahead of it. Far fewer falls from high on the face, but turns down start a little later. It is off: switch it on in the Steering list during a ride, or in Settings
+- At Expert the help from lying down is over the moment he stands. Before, it ended with a jerk in his first step. A full thumb right away throws him a little more often
+- Both are drawn in 3D: how much each rail grips, and where the hill pulls the board. The names around him are down to about four at a time
+- Wing: when it pulls too hard he lets it out, as far as it pulls. He falls less in strong wind and is a little slower
+- Wing and surf foil: the plots are at the top left, below the speed
+- The jet ski turns away before it opens the throttle
+- In the tube, seen from in front: you see more of him, and the view no longer jumps
+- Jaws: he lets go of the rope closer to the breaking part
+- Experimental: a foiling dinghy, a two-person racing skiff and a racing catamaran, with arrows for what sail and foils do (pause, then Controls at work)
+- Rincon: the pelicans no longer fly between you and the camera
+
+## Release 43, 2026-12-31 04:30 UTC
+
+- Every break starts where surfers really take off, at the peak, on the rope for now. Expect it to be harder at Mavericks, Nazaré and the Wedge, and more tubes at Pipeline
+- Steamer Lane, Rincon and Sunset start on the rope too for now. Paddle in is still there to choose: at Steamer he paddles in from the peak, elsewhere he gets a push for now
+- The controls at work, in 3D: everything he does by himself is marked while it acts, as strong as it acts. Both rails show how well they grip
+- Behind the boat: with Lean or Line chosen he now steers by Bite, as the button says
+- The wing gains height into the wind
+- Wing at Expert: your thumb is how far he leans. Let go and he comes upright
+- Experimental: try an e-foil, a jet ski, a surf kayak and a sailing dinghy. At the foot of Board
+- If he rides out over the back because you held on, the card says so
+- The view looks further ahead on the giants
+- While paused the water stands still and saves battery
+- Eleanor has rosy cheeks instead of rings under her eyes
+
 ## Release 42.1, 2026-12-31 03:50 UTC
 
 - The views, slow motion and ways to steer are lists in one column that stay where they are. While one is open, time runs at a tenth. Tap to choose; steer, tap the button again or touch the water, and the list folds away and you ride on with your choice

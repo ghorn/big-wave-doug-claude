@@ -1,0 +1,15 @@
+// No bird between him and the eye in the views from in front, whichever flight meets his ride. node --test tests/play/birdview.test.mjs
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'fs'; import { gunzipSync } from 'zlib'; import { airOf } from './helpers.mjs'; import { field, atlas } from '../helpers.mjs'; import { needAtlas } from '../../src/atlas.js'; import { Game } from '../../src/play/game.js'; import { Lip } from '../../src/play/lip.js'; import { PlayCamera } from '../../src/play/camera.js'; import { Birds, WHERE, flight } from '../../src/life/birds.js';
+atlas.get = async f => { const b = gunzipSync(readFileSync(new URL('../../data/' + f, import.meta.url))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); }; await needAtlas(atlas, 'rincon');
+const HANDS = { fore: 0, crouch: 0.4, twist: 0, look: null, sheet: 0, action: 0, assist: { G: 1, B: 1, H: 1, S: 0.6 } }, NOBODY = { from: 1e9, to: -1e9, n: 1 };
+
+test('Rincon: the pelicans fly behind him, not in front of him', () => {
+  const f = field('rincon'), kind = WHERE.rincon.line, g = new Game({ field: f, air: airOf(f) }); g.set({ kind: 'surf', start: 'tow', stance: 1, gear: 'funboard' }); let n = 0, seen = 0, covered = 0;
+  for (let ride = 0; ride < 5; ride++) {
+    g.ready(); const D = g.plan.dir, L = new Lip(f), cams = ['front', 'wide'].map(name => { const c = new PlayCamera(f); c.name = name; return c; }); L.start(g.plan); g.start(); const t0 = g.shown, near = Math.round(t0 / f.s.period), flocks = [];
+    for (let k = Math.max(1, near - 4); k < near + 7; k++) { let F = null; for (let e = 1; e < 1e4 && !F; e += 1) { const q = flight(f, kind, 1, e * 0.7); if (q.at > f.wave(k).T - 6) F = q; } const B = new Birds(); B.settle(f); B.P0 = { line: kind, every: 1e6 }; B.flights = { get: j => j === 0 ? F : NOBODY }; flocks.push(B); } // one flock for each wave near his, as if its turn had come
+    for (let i = 0; i < 400; i++) { const d = g.advance(1 / 30, { update: () => ({ ...HANDS, roll: g.mode === 'stand' ? 0.3 * D : 0 }) }); if (g.state !== 'ride') break; const t = g.shown, b = g.pose.board.p, m = g.pose.rider.com; L.update(d, t, b); const s = { pose: g.pose, vel: g.vel, crest: g.plan.crest, dir: D, over: false, lean: 0, course: 0, lip: L.behind, lipX: L.c - b[0] || 0, tall: L.tall, peak: L.peak, tube: 0 }, eyes = cams.map(c => c.update(d, t, s, 844 / 390).eye); if (g.mode !== 'stand' || i % 5) continue;
+      for (const B of flocks) { B.step(f, t); for (const k of B.shown) { if (B.kindOf(k) !== kind || !B.C[k * 4 + 2]) continue; seen++; const p = B.A.slice(k * 4, k * 4 + 3); for (const e of eyes) { const v = m.map((x, j) => x - e[j]), w = [0, 1, 2].map(j => p[j] - e[j]), l = Math.hypot(...v), a = (v[0] * w[0] + v[1] * w[1] + v[2] * w[2]) / l, off = Math.sqrt(Math.max(0, w[0] ** 2 + w[1] ** 2 + w[2] ** 2 - a * a)); n++; covered += a > 0.5 && a < l && off < 1.3; } } } }
+  }
+  assert.ok(seen > 200, `birds looked at: ${seen}`); assert.equal(covered, 0, `${covered} of ${n} times a bird lay between him and the eye`);
+});

@@ -10,6 +10,7 @@ The step up from Steamer Lane: a long right point over cobble between Santa Barb
 
 ## Computed
 - Sections `rincon-a` and `rincon-b`: the solver's own runs on slopes of 0.03 and 0.04. Energy drifts by 0.4%, mass by 0.9%. Made by `node tools/solve.mjs --only rincon-a,rincon-b`, then `node tools/bake.mjs rincon`.
+- Where he begins, since release 43: behind the ski or pushed 13 to 24 m from where the wave breaks first, off the mouth of the creek (Rivermouth). Of the three places where people take off it is the uppermost at which this wave breaks: Indicator lies farther up and has no wave here, and from the top of the Cove three quarters of the wall is behind him. The seconds in the tables below are from the starts of before.
 - At 100%, twelve waves of each kind. Face: trough to crest as it stands upright. Speed: of the landing lip along the wave, the middle one for each 50 m from the peak.
 
 | kind | share | face, m | lip runs, s | speed along, m/s |

@@ -94,14 +94,15 @@ void main(){uint i=uint(gl_VertexID/3),g=i/${THROW}u;int c=gl_VertexID%3;vec4 a=
  vec4 b0=at(uB0,t,w),b1=at(uB1,t,w),b2=at(uB2,t,w);vec3 Q=vec3(b0.x-uSkin.z,b0.yz);float h=textureLod(uChurn,Q*PER.x+uLay[0],1.).r-.5+.60*(textureLod(uChurn,(Q*PER.y+uLay[1]).zxy,2.).r-.5);
  vec3 D=normalize(mix(normalize(b1.xyz),vec3(.45,.89,0.),.45+.5*b2.x)+.75*(b.wyx-.5)+.42*(d.yzw-.5)),v=(D*(.2+(1.1+3.*b.w*b.w)*(.25+.95*d2.y))+vec3(.4,.8,0.))*uFly.y;
  vec3 P=b0.xyz+D*(uSkin.x*max(.06,.42+2.1*h)+heap(Q,b1.w).x)+v*age-vec3(0,4.905*age*age,0);vec3 V=v-vec3(0,9.81*age,0),E=uEye-P;float dist=length(E);
- float size=mix(.006,.024,d2.z*d2.z*d2.z)*(1.-.4*age/life);size=clamp(size,dist*uFly.w,dist*uFly.w*3.4);vec3 Y=normalize(cross(E,V)+1e-5),X=normalize(V)*min(size*2.2,size+length(V)*.004);
- vPos=P+(c==0?-X-Y*size:c==1?-X+Y*size:X*1.6);vL=vec2(.72+.28*d2.w,d.x);vS=dome(D);
- gl_Position=dist<1.2||b0.w<.35||b1.w<=0.||h<-.12+.10*b.w?vec4(2.,2.,2.,1.):uVP*vec4(vPos,1);}
+ float z2=d2.z*d2.z,size=mix(.003,.020,z2*z2)*(1.-.4*age/life),least=dist*uFly.w,seen=min(size/least,1.);bool gone=seen<.3*fract(d.z*57.);size=max(size,least*mix(.75,1.15,d.x)); // what is smaller than a pixel is drawn as one, but only as strong as it would show: many of those together are mist. Nothing larger: a piece of a hand's width drawn as one triangle was confetti
+ vec3 Y=normalize(cross(E,V)+1e-5),X=normalize(V)*min(size*2.2,size+length(V)*.004);
+ vPos=P+(c==0?-X-Y*size:c==1?-X+Y*size:X*1.6);vL=vec2(.72+.28*d2.w,seen);vS=dome(D);
+ gl_Position=gone||dist<1.2||b0.w<.35||b1.w<=0.||h<-.12+.10*b.w?vec4(2.,2.,2.,1.):uVP*vec4(vPos,1);}
 `, 'vPos.xz');
 export const DROP_FS = shadedFS(`#version 300 es
 precision highp float;in vec3 vPos;in vec2 vL;in vec3 vS;out vec4 o;uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uScat;uniform float uExp;
 ${S.TONE}${SKY_BASE}${HAZE}
-void main(){vec3 V=uEye-vPos;float d=length(V);vec3 c=vec3(.93,.95,.96)*(mix(vS,onFoam(vS),.7)*1.05+uSunCol*.62)*vL.x;c=haze(c,V/d,d,vPos.y);o=vec4(tone(c),1.);}`);
+void main(){vec3 V=uEye-vPos;float d=length(V);vec3 c=vec3(.93,.95,.96)*(mix(vS,onFoam(vS),.7)*1.05+uSunCol*.62)*vL.x;c=mix(vS,c,.25+.75*vL.y);c=haze(c,V/d,d,vPos.y);o=vec4(tone(c),1.);}`);
 export class WhiteSkin {
   e: WaveEngine; P: Prog; E: Prog; R: Prog; B: Prog; D: Prog; rows: Target; base: { t: WebGLTexture[]; f: WebGLFramebuffer }; churn: WebGLTexture; meshes: Record<string, { vao: WebGLVertexArrayObject; row: number; body: number; all: number }> = {}; spills = false; parts: [number, number, number, boolean][] = []; list: Wave[] = []; grid: [number, number, number, number] = [0, 0, 0, 0]; out = 0; step = 0;
   get grade() { return GRADE[this.e.q.name] || GRADE.high; }

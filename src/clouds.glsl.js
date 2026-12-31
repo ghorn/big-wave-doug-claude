@@ -18,7 +18,7 @@ float wisps(vec2 p){float s=0.,a=.17,w=cloudFine*7.5;for(int i=0;i<4;i++){s+=a*(
 // The clouds of a direction as a layer: their light, and how much of what is behind them still comes through.
 vec4 cloudLayer(vec3 d){if(d.y<.012)return vec4(0,0,0,1);float q=lowSun(),m=max(dot(d,uSun),0.),up=smoothstep(.012,.10,d.y);vec2 v=d.xz/(.6*d.y+.12)+uDrift;vec4 o=vec4(0,0,0,1);
  vec3 day=uSunCol*mix(vec3(1.),vec3(1.12,.56,.30),q),shade=mix(uHor*.62+uZen*.55,vec3(.20,.16,.24),q*.8);
- {vec2 h=v*.95+vec2(0.,3.);h=mat2(.94,.34,-.34,.94)*h;float a=vn2(h*.8+7.),b=vn2(h*1.9+2.);h+=vec2(.5*a,.42*b);float s=vn2(h*vec2(1.6,3.6))*.5+vn2(h*vec2(4.6,10.))*.3+mix(vn2(h*vec2(11.,27.)),.5,smoothstep(.35,.9,cloudFine*12.))*.2,k=smoothstep(.36,1.0,s*(.5+.8*a))*.42*smoothstep(.05,.30,d.y)*(1.-closed());
+ {vec2 h=v*.95+vec2(0.,3.);h=mat2(.94,.34,-.34,.94)*h;float a=vn2(h*.8+7.),b=vn2(h*1.9+2.);h+=vec2(.5*a,.42*b);float s=vn2(h*vec2(1.6,3.6))*.5+vn2(h*vec2(4.6,10.))*.3+mix(vn2(h*vec2(11.,27.)),.5,smoothstep(.35,.9,cloudFine*12.))*.2,k=smoothstep(.36,1.0,s*(.5+.8*a))*.42*smoothstep(.05,.30,d.y)*(1.-closed())*clamp(1.+uSkyP.y,.3,1.);
   o=vec4(day*mix(.62,.80,q)*(.75+.8*pow(m,5.))*k,1.-.65*k);}
  vec2 p=v*1.5,s=normalize(uSun.xz+1e-4)*(.16+.10*q);float n=heap(p),w=vn2(p*.23+4.),f=wisps(p*5.);
  float edge=.85-mix(.62,1.02,closed())*uSkyP.y-.30*(w-.5)*(1.-closed()),N=n+.03+f,k=smoothstep(edge-.05,edge+mix(.20,.50,closed()),N)*up,thick=smoothstep(edge+.06,edge+.46,N);

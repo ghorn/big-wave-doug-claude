@@ -32,7 +32,7 @@
 
 .after .words { position: absolute; display: grid; align-content: space-between; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 7px; text-align: center; color: #fff; text-shadow: 0 0 2px rgba(3, 17, 25, .9), 0 0 6px rgba(3, 17, 25, .75), 0 1px 12px rgba(3, 17, 25, .7); } .after .words ul { margin: 0; padding: 0; list-style: none; }
 .after .words ul:first-child li { font-size: 15px; line-height: 1.28; text-wrap: balance; max-width: 34em; } .after .words ul:first-child li:first-child { font-size: 20px; font-weight: 750; letter-spacing: -.012em; line-height: 1.18; color: var(--cream, #f4ecdc); }
-.after .few { display: flex; justify-content: center; align-content: start; align-items: start; } .after .few[hidden] { display: none; } .after .few li { min-height: 0; padding: 0 12px; border: 0; border-radius: 0; background: none; /* .best is also a button of the menu */ display: grid; gap: 0; justify-items: center; line-height: 1.15; } .after .few li + li { border-left: 1px solid rgba(255, 255, 255, .3); } .after .few b { font-size: 20px; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; } .after .few span { font-size: 13px; white-space: nowrap; } .after .few :is(.best, .fresh) b { color: #ffd479; } .after .few .best b::before { content: '\2605'; font-size: .72em; margin-right: 3px; vertical-align: .1em; }
+.after .few { display: flex; justify-content: center; align-content: start; align-items: start; } .after .few[hidden] { display: none; } .after .few li { min-height: 0; padding: 0 12px; border: 0; border-radius: 0; background: none; /* .best is also a button of the menu */ display: grid; gap: 0; justify-items: center; line-height: 1.15; } .after .few li + li { border-left: 1px solid rgba(255, 255, 255, .3); } .after .few b { font-size: 20px; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; } .after .few span { font-size: 13px; white-space: nowrap; } .after .few .best { color: #ffd479; } /* how this one ended */
 
 .after .again { position: absolute; border: 0; border-radius: 50%; padding: 0 14px; background: var(--gold, linear-gradient(180deg, #ffe09a, #ffcb62)); color: #14232a; font-size: 24px; font-weight: 800; letter-spacing: -.02em; line-height: 1.04; box-shadow: 0 8px 30px rgba(255, 190, 70, .28), 0 3px 12px rgba(4, 20, 28, .4), inset 0 1px 0 rgba(255, 255, 255, .6); } .after .again:focus-visible { outline: 3px solid #fff; }
 .after[data-state=card] .again { animation: ring-on .22s ease-out both; } @keyframes ring-on { from { transform: scale(.94); } }
@@ -76,7 +76,6 @@ button#redo { display: grid; place-items: center; background: rgba(6, 26, 36, .5
 @media (min-width: 600px) and (min-height: 600px) { .after .leave { font-size: 15px; } .after .leave .ico { width: 27px; height: 27px; } .after .leave i { height: 27px; } }
 body:is(.options, .picking) :is(.after, .verdict, .under) { visibility: hidden; } body:is(.options, .picking) .after .card > * { visibility: hidden; }
 body:has(.after:is([data-state=card], [data-state=replay])) #redo { display: none; } /* gone with the frame in which the ring comes */
-.after .few .live b { min-width: 3.4em; text-align: center; color: #9fe0f2; } /* still running: the width of 12.3 s, so that nothing shifts */
 
 /* the band behind the word lies under the buttons */
 body .verdict { z-index: 1; }

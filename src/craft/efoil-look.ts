@@ -1,5 +1,5 @@
 // How the e-foil and its rider are drawn: board, mast, foil and man are those of the surf foil (Gear); new are the pod of the motor on the mast, its screw, and the remote in his hand.
-import { Gear } from '../play/gear.js'; import { createAir } from '../play/sea.js'; import { sunk } from '../life/depths.js'; import { Solid, createMesh } from './mesh.js'; import { qfrom } from '../play/body.js';
+import { Gear } from '../play/gear.js'; import { createAir } from '../play/sea.js'; import { sunk } from '../life/depths.js'; import { Solid, createMesh } from './mesh.js'; import { qfrom } from '../play/body.js'; import { artOf, huesOf } from './paint.js';
 import type { WaveEngine } from '../engine.js';
 import type { Camera } from '../draw.js';
 import type { Lit } from '../play/sea.js';
@@ -11,8 +11,8 @@ import type { Full } from '../play/game.js';
 type Man = Figure & { rider?: string };
 const POD = '#23272b', BLADE = '#cfd3d6';
 // The pod: 60 mm across and 0.27 m long, half of it before the mast; behind it the screw of `D` m, three blades (docs/VEHICLES.md)
-export function podOf(D: number) {
-  const s = new Solid(), R = 0.031, at = [0, 0]; s.turned([[0.15, 0.001], [0.142, 0.012], [0.125, 0.021], [0.10, 0.028], [0.06, R], [-0.07, R], [-0.082, 0.029]], at, { c: POD, rough: 0.35, coat: 0.6 }); s.turned([[-0.084, 0.028], [-0.11, 0.026], [-0.135, 0.017], [-0.15, 0.002]], at, { c: '#3a4046', rough: 0.4, part: 1 });
+export function podOf(D: number, hue: string = POD) {
+  const s = new Solid(), R = 0.031, at = [0, 0]; s.turned([[0.15, 0.001], [0.142, 0.012], [0.125, 0.021], [0.10, 0.028], [0.06, R], [-0.07, R], [-0.082, 0.029]], at, { c: p => p[0] > 0.09 ? hue : POD, rough: 0.35, coat: 0.6 }); s.turned([[-0.084, 0.028], [-0.11, 0.026], [-0.135, 0.017], [-0.15, 0.002]], at, { c: '#3a4046', rough: 0.4, part: 1 });
   const r0 = 0.02, r1 = D / 2; for (let b = 0; b < 3; b++) { const a = b * 2 * Math.PI / 3, rows = []; for (let i = 0; i <= 8; i++) { const f = i / 8, r = r0 + (r1 - r0) * f, chord = 0.034 * (0.75 + 1.1 * f * (1 - f)) * Math.sqrt(1.02 - f ** 6), twist = Math.atan2(0.16, 2 * Math.PI * r); rows.push([-1, -0.5, 0, 0.5, 1].map(u => { const c = u * chord / 2, x = -0.108 + c * Math.sin(twist), t = c * Math.cos(twist); return [x, r * Math.cos(a) - t * Math.sin(a), r * Math.sin(a) + t * Math.cos(a)]; })); } s.patch(rows, { c: BLADE, rough: 0.35, part: 1 }); }
   return s;
 }
@@ -23,7 +23,7 @@ export function remoteSolid() {
 }
 export async function createLook(engine: WaveEngine, man: Man, craft: EFoilCraft) {
   const gl = engine.gl, ride = craft.ride, stance = man.stance, gear = new Gear({ kind: 'surffoil', gear: 'easy', stance }); gear.as({ kind: 'surffoil', gear: 'easy', stance, parts: { board: ride.gear.board, foil: ride.gear.foil } }); gear.man = man; gear.ski = null; gear.dress(); gear.prepare(gl, engine);
-  const pod = createMesh(gl, podOf(ride.motor.m.D)), remote = createMesh(gl, remoteSolid()), air = createAir(engine), S = gear.spec!, at: number[] = [S.mast!, 0.10 - S.deep!, 0], turn = { p: [0, 0, 0], q: [0, 0, 0, 1] }; let spin = 0, seen: Full | null = null;
+  const pod = createMesh(gl, podOf(ride.motor.m.D, artOf(man.rider) ? huesOf(man.rider!)[1]! : POD)), remote = createMesh(gl, remoteSolid()), air = createAir(engine), S = gear.spec!, at: number[] = [S.mast!, 0.10 - S.deep!, 0], turn = { p: [0, 0, 0], q: [0, 0, 0, 1] }; let spin = 0, seen: Full | null = null;
   const local = (q: number[], v: number[]) => { const [x, y, z, w] = q, a = 2 * (y * v[2] - z * v[1]), b = 2 * (z * v[0] - x * v[2]), c = 2 * (x * v[1] - y * v[0]); return [v[0] + w * a + y * c - z * b, v[1] + w * b + z * a - x * c, v[2] + w * c + x * b - y * a]; };
   return { gear, kind: 'surffoil', long: S.L, foil: true, mast: S.mast, get spec() { return gear.spec; }, get wet() { return gear.wet; },
     fresh() { gear.fresh = true; air.forget(); },

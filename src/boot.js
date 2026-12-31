@@ -19,7 +19,7 @@ export function use(e, P, draw, { target = null, blend = '', depth = !blend && !
   const { gl } = e, on = [], was = gl.isEnabled(gl.DEPTH_TEST); P.u; gl.useProgram(P.p); // every sampler gets a unit and a texture of its own kind; which one does not matter
   for (let i = 0, n = gl.getProgramParameter(P.p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(P.p, i), k = a.type === gl.SAMPLER_2D ? gl.TEXTURE_2D : a.type === gl.UNSIGNED_INT_SAMPLER_2D_ARRAY ? gl.TEXTURE_2D_ARRAY : 0, l = P.u[a.name.replace('[0]', '')]; if (k) { gl.activeTexture(gl.TEXTURE0 + on.length); gl.bindTexture(k, k === gl.TEXTURE_2D ? e.tex.detail : e.tex.a0); gl.uniform1i(l, on.length); on.push([k, l]); } }
   gl.bindFramebuffer(gl.FRAMEBUFFER, target && target.f); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); gl.disable(gl.CULL_FACE); gl[depth || blend === 'over' ? 'enable' : 'disable'](gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(depth);
-  if (blend) { gl.enable(gl.BLEND); if (blend === 'max') gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, blend === 'max' ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND);
+  if (blend) { gl.enable(gl.BLEND); if (blend === 'max') gl.blendEquation(gl.MAX); gl.blendFunc(blend === 'thin' ? gl.SRC_ALPHA : gl.ONE, blend === 'max' ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND);
   if (torn) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); draw(gl); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl[was ? 'enable' : 'disable'](gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD); gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null); on.forEach(([k, l], i) => { gl.uniform1i(l, 0); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(k, null); }); gl.activeTexture(gl.TEXTURE0);
 }
 // The programs of the first picture: a list of [name, its first use]
@@ -47,14 +47,14 @@ let at = ''; // what is in turn now
 export const inTurn = (e, f, name, what) => { const n = e.turns ||= { all: 0, done: 0 }; n.all++; /* how many are asked for and over */ return e.turn = (e.turn || moving(e)).then(() => { doing(at = what || (name ? 'program: ' + name : '')); return f(); }).catch(x => { if (name) console.warn(name, x); }).finally(() => { n.done++; }); }; // without a name: what went wrong is said where the program is needed. what: only for the loading screen
 export const anywhere = f => Object.assign(f, { open: true }); // a job in engine.due that can be done over open water too
 // Done when all of it has been
-export async function later(e, list) { await linked(e, list.filter(Array.isArray).map(([P]) => P)); let left = list.length, bad = null; const jobs = list.map((j, i) => anywhere(() => { left--; if (at) doing(`${at} · ${i + 1} of ${list.length}`); try { if (!Array.isArray(j)) j(); else if (e.gl.isProgram(j[0].p)) use(e, ...j); } catch (x) { bad = x; } })); e.due.push(...jobs);
+export async function later(e, list) { await linked(e, list.filter(Array.isArray).map(([P]) => P)); await drained(e.gl, nextFrame); /* what is asked of the browser next waits for all that was sent before, the programs of others too: the bar stood still for 1.5 to 1.9 s */ let left = list.length, bad = null; const jobs = list.map((j, i) => anywhere(() => { left--; if (at) doing(`${at} · ${i + 1} of ${list.length}`); try { if (!Array.isArray(j)) j(); else if (e.gl.isProgram(j[0].p)) use(e, ...j); } catch (x) { bad = x; } })); e.due.push(...jobs);
   for (let was = e.stats, still = 0; left > 0 && !e.gl.isContextLost();) { await nextFrame(); if (e.stats !== was) { was = e.stats; still = 0; } else if (++still > STILL) { still = 0; const i = e.due.findIndex(f => jobs.includes(f)); if (i < 0) break; e.due.splice(i, 1)[0](); } } if (bad) throw bad; } // where no frames are drawn, without one
 const quad = v => g => { g.bindVertexArray(v()); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, 1); };
 // The torn lip first: the next wave to throw one needs it. Then the spray and what the wind takes off the crest, each only sooner where the first picture has it already. Then the splash and the spit, drawn from then on
 const extras = e => {
   const G = e.programs, key = e.opts.break || 'pipeline', over = { blend: 'over', depth: false }, mesh = g => { g.bindVertexArray(e.meshes[0].vao); g.drawElements(g.TRIANGLES, 3, g.UNSIGNED_INT, 0); };
   const drift = () => { if (e.rows && !e.cuts.has('mist')) inTurn(e, async () => { const D = makeDrift(e), r = e.target(4, 4, false); await later(e, [[D.P, quad(() => e.quad), { ...over, target: r }], [D.Q, quad(() => e.quad), over]]); e.gl.deleteFramebuffer(r.f); e.gl.deleteTexture(r.t); e.drift ||= D; }, 'mist of the crest'); }; // the mist of a break with a veil: at once where the page opens at one, last of all elsewhere, for one can go there from any break
-  if (!OPEN[key]) { if (BREAKS[key]?.fringe && !e.cuts.has('rim')) { const P = G.rim; inTurn(e, () => later(e, [[P, mesh, { torn: e.samples > 1 }]]).then(() => { P.used = true; }), 'rim'); }
+  if (!OPEN[key]) { if (BREAKS[key]?.fringe && !e.cuts.has('rim')) { const P = G.rim; inTurn(e, () => later(e, torn(e, P)).then(() => { P.used = true; }), 'rim'); }
     inTurn(e, () => later(e, [...(e.grains ? [[e.grains.P, g => { g.bindVertexArray(e.tri); g.drawArrays(g.TRIANGLES, 0, 3); }, { target: e.grainTex(4) }]] : []), [G.spray, quad(() => e.quad), over], ...['veil', 'plume', 'bank'].filter(k => G[k]).map(k => [G[k], mesh, over])]), 'spray'); // the sheets' own meshes have the same layout
     if (BREAKS[key]?.veil) drift(); }
   for (const [k, v, ...as] of [['crowd', () => e.quad, {}, over], ['mist', () => mistVao(e), over]]) inTurn(e, async () => { const P = e.extra(k); await later(e, as.map(o => [P, quad(v), o])); e.programs[k] = P; }, k); // the splash: its solid middles, then its soft rims
@@ -63,7 +63,7 @@ const extras = e => {
 // The view from under water, for the first dive
 export const readyUnder = e => inTurn(e, () => {
   if (e.programs.ceil) return; e.underPrograms(); const G = e.programs, of = (v, n, type = 'UNSIGNED_INT') => g => { g.bindVertexArray(v()); g.drawElements(g.TRIANGLES, n, g[type], 0); };
-  return later(e, [[G.ceil, of(() => e.meshes[0].vao, 3)], [G.bed, of(() => e.patch.vao, 3, 'UNSIGNED_SHORT')], [G.murk, g => { g.bindVertexArray(e.tri); g.drawArrays(g.TRIANGLES, 0, 3); }], [G.bubble, quad(() => e.quad), { blend: 'over', depth: false }]]);
+  return later(e, [[G.ceil, of(() => e.meshes[0].vao, 3)], [G.ceil, of(() => e.meshes[0].vao, 3), { blend: 'thin', depth: true }] /* the surface half gone in foam: render() in src/engine.js */, [G.bed, of(() => e.patch.vao, 3, 'UNSIGNED_SHORT')], [G.murk, g => { g.bindVertexArray(e.tri); g.drawArrays(g.TRIANGLES, 0, 3); }], [G.bubble, quad(() => e.quad), { blend: 'over', depth: false }]]);
 }, undefined, 'programs: under water');
 // The canvas stays hidden meanwhile: to show it, a browser first waits for all that was sent to the chip, and the page with it, for seconds where compiling is slow.
 // tick(n, all) is told how far it is: programs compiled, pictures drawn and first uses, each counted when the chip has done it.
@@ -79,11 +79,15 @@ export async function warm(e, tick) {
     for (const t = performance.now(); sent.length && !gl.isContextLost() && performance.now() - t < 1e4; look()) await soon();
   } finally { style.visibility = was; doing(''); } extras(e);
 }
+// The torn lip is drawn in two ways, one after the other: by share of samples, then the inside of the wave without (render() in src/engine.js). A driver compiles for each. Only the first was used beforehand, and at Pipeline and Waimea a phone stood still for 0.2 to 0.36 s when the lip first tore.
+const torn = (e, P) => { const mesh = g => { g.bindVertexArray(e.meshes[0].vao); g.drawElements(g.TRIANGLES, 3, g.UNSIGNED_INT, 0); }; return [...(e.samples > 1 ? [[P, mesh, { torn: true }]] : []), [P, mesh]]; };
+// After a change of the graphics, once the picture stands: its lip may not be torn at that moment, and the program would be made in the middle of a ride.
+export const readyRim = e => { const P = e.programs.rim, B = BREAKS[e.wetAt]; if (!B?.fringe || P.used || e.cuts.has('rim')) return; for (const j of torn(e, P)) use(e, ...j); P.used = true; };
 // The water of a break that somebody is going to, src/settled.js: built and used once, before it is on show. Null when it is there already or the place needs none. Call it when the place is asked for: the programs start at once, and its files can come meanwhile.
 // say(n, all): so many steps are over
 export function readyWater(e, key, say = () => {}) {
   if (!BREAKS[key] || !e.settles(key)) return null; e.wanted = key; const W = [e.water(e.bodyFs, key), e.water(SEA_FS, key)]; const white = e.whiteBlock?.(key); if (W.every(P => P.used) && !white) return null;
   return (async () => { let n = 0; const one = () => say(++n, white ? 5 : 4), whole = e.cuts.has('rim'), mesh = g => { g.bindVertexArray(e.meshes[0].vao); g.drawElements(g.TRIANGLES, 3, g.UNSIGNED_INT, 0); }; await null; await linked(e, W, nextFrame, one);
     if (white) { await later(e, [white]); await drained(e.gl, nextFrame); one(); } // the lumps of its white water, in one piece: here, not in the first picture there
-    for (const [i, P] of W.entries()) { if (P.used) { one(); continue; } await later(e, [[P, mesh, { torn: e.samples > 1 && (i > 0 || whole) }]]); await drained(e.gl, nextFrame); P.used = true; one(); } })().catch(x => console.warn('water', x)); // what went wrong is said where it is drawn
+    for (const [i, P] of W.entries()) { if (P.used) { one(); continue; } await later(e, i > 0 || whole ? torn(e, P) : [[P, mesh]]); await drained(e.gl, nextFrame); P.used = true; one(); } })().catch(x => console.warn('water', x)); // what went wrong is said where it is drawn
 }

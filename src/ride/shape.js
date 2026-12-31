@@ -5,6 +5,6 @@ const ready = o => { for (const k in o) { const v = o[k]; if (typeof v === 'numb
 export function shape(r) {
   if (r.shaped) return; r.shaped = true;
   // What the first steps, the first turn and the first fall add. By name: added by a computed key they would make the object a slow one
-  r.slack = r.slack; r.free = r.free; r.I9 = r.I9; r.heft = r.heft; r.tiltF = r.tiltF; r.face = r.face; r.lie = r.lie; r.U = r.U; r.apart = r.apart; r.wise = r.wise; r.most = r.most; r.wished = r.wished; r.legRef = r.legRef; r.stop = r.stop; r.lawT = r.lawT; r.law = r.law; r.tipped = r.tipped; r.thick = r.thick; r.legDrag = r.legDrag;
+  r.slack = r.slack; r.planted = r.planted; r.free = r.free; r.I9 = r.I9; r.heft = r.heft; r.tiltF = r.tiltF; r.face = r.face; r.lie = r.lie; r.U = r.U; r.apart = r.apart; r.wise = r.wise; r.most = r.most; r.wished = r.wished; r.legRef = r.legRef; r.stop = r.stop; r.lawT = r.lawT; r.law = r.law; r.tipped = r.tipped; r.thick = r.thick; r.legDrag = r.legDrag;
   for (const o of [r, r.want, r.work, r.sea, r.turning, r.turning.show, r.hull, r.info, r.info.loads, r.info.forces, r.info.forces.hull, r.meter, r.foil, r.wing, r.arm, r.bad, r.K, r.tow]) if (o) ready(o);
 }

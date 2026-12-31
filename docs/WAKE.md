@@ -1,6 +1,6 @@
 # Behind the boat
 
-An open water place: a boat with ballast makes one steep wave behind it, he comes up on a short rope, drops it, and surfs for as long as he can. Hidden for now: `play.html?place=boat`.
+An open water place: a boat with ballast makes one steep wave behind it, he comes up on a short rope, drops it, and surfs for as long as he can. In the list of places since release 41; straight there: `play.html?place=boat`.
 
 [M] measured and published, [C] computed here, [A] assumed, [F] fitted, [E] chosen by eye.
 

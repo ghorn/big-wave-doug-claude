@@ -119,3 +119,19 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 - Across the wind in 15 knots: 9.5 knots. 32 trials of 20 s, flat and in 1.5 m of swell, 6 to 19 knots of wind, four courses: he never fell in. The pilot of the trials works the sheet all the time; a hand that forgets it capsizes.
 - Among breaking waves, 12 starts each: at Steamer Lane 1 capsize, at Rincon 2, at Pipeline 11; twice in the 36 the boat was carried off from him.
 - Left out: water in the cockpit, the boom hitting him, anything breaking, waves the boat makes.
+
+## What he does by himself is seen
+
+Every helper is an amber arrow with its name in the scene, where it acts, only while it acts, as long and as clear as it acts (`helps()` of each craft, `src/craft/helpmarks.js`).
+
+| craft | arrow | what it is |
+|---|---|---|
+| e-foil | leans into the push | his weight forward against the push of the screw, m |
+| e-foil | eases the power | he squeezes the trigger slower than the thumb asks, near the end of his reach |
+| jet ski | his balance | how far he leans besides the thumb: into the turn, against the heel, against the rolling |
+| surf kayak | his hips | which edge his hips go for besides the thumb |
+| surf kayak | his wrist | how far he turns the held blade by how the boat rolls |
+| dinghy | his balance | how far out he sits besides the thumb |
+| dinghy | sits aft | his weight back as she begins to plane |
+
+Not drawn yet: the balance on the foil itself, which the e-foil has from the game's foil boards.

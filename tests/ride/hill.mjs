@@ -44,9 +44,9 @@ export class Hill {
   load(S) { this.t = S.t; put(S.m); return this; }
 }
 
-// A gentle hand that holds him at a heading across the hill, deg. s: the side it goes to; answers the thumb it needed in the last second and how far his edge still moved in it
+// A gentle hand that holds him within some 5 deg of a heading across the hill, deg; firmer than this it rocks him in Line. s: the side it goes to; answers the thumb it needed in the last second and how far his edge still moved in it
 export function across(L, s, to = 45, secs = 8) { let i = 0.25, rate = 0, was = null, sum = 0, n = 0; const E = [];
-  L.run(secs, (t, l) => { const h = s * l.r.headingNow(), e = to / D - h; if (was !== null) rate += ((h - was) / STEP - rate) * 0.1; was = h; i = clamp(i + 0.2 * e * STEP); const x = clamp(0.4 * e + i - 0.12 * rate); if (t > secs - 1) { sum += x; n++; E.push(s * l.see.edge); } return s * x; });
+  L.run(secs, (t, l) => { const h = s * l.r.headingNow(), e = to / D - h; if (was !== null) rate += ((h - was) / STEP - rate) * 0.1; was = h; i = clamp(i + 0.1 * e * STEP); const x = clamp(0.2 * e + i - 0.12 * rate); if (t > secs - 1) { sum += x; n++; E.push(s * l.see.edge); } return s * x; });
   return { thumb: s * sum / n, edge: E.at(-1), moved: Math.max(...E) - Math.min(...E) }; }
 
 export const ROWS = [

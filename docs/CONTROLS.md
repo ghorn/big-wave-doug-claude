@@ -430,6 +430,7 @@ Set by the owner on 31 December 2026: "I hope you're not scripting certain situa
 1. **No script.** No clock that starts at an event, no latch, no special case for a place on the wave or for a break. A feature is one law that is always on. Its weight is a smooth function of something that is measured now and that a surfer could feel (grip of the rail, slide, load, speed), and where it is not needed that weight leaves the law as it was.
 2. **No jump.** A tiny change of the state gives a tiny change of the answer. Whoever judges a feature sweeps its state and shows it.
 3. **Seen in 3D.** Every feature that touches the thumb's wish or his balance is drawn in the scene while it acts, as strongly as it acts. Without its drawing it does not go in.
+4. **Exactly the active controller.** Plots and 3D show every quantity the active law computes with, in its own frame, and nothing else: "nothing more, nothing less" (owner, 31 December 2026). Comparisons with older or other laws belong in tests and docs.
 4. What is really different in the world (lying, on the rope, standing, in the air) may differ, but the law passes from one to the other smoothly.
 
 ## What the thumb asks for on a surfboard, and what comes of it

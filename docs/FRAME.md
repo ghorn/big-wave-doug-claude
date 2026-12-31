@@ -39,3 +39,5 @@ WHO:
  22: the four invariances as small scenes, first on today's code: numbers for how wrong each is. Then the top-turn scenes on 17's branch. The energy work stops.
  28: draw it: t, n, b at the board, P as an arrow through his body, and his body against P (in balance = on top of it); the edge as the angle between n and P seen along t. Where the live view shows an angle from the plumb line today, change it with 17's branch. "Height + speed" waits.
 First numbers (22's four on today's code) please by 09:45 UTC, 17's plan with them.
+
+THE PICTURE (owner, 31 December 2026): "Don't show anything that's not currently valid. The vis should show the exact active controller and nothing more, nothing less." So the old edge is never drawn beside the new one. When a law moves into the frame its picture moves with it, in the same commit. Old against new: numbers in tests and docs only.

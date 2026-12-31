@@ -23,6 +23,18 @@ The step up from Steamer Lane: a long right point over cobble between Santa Barb
   The first 50 m are where the peak goes over nearly at once. The fastest tenth is quicker: for the point wall 21, 12.6, 11.5 m/s in the first three stretches.
 - The point wall breaks over 2.8 to 3.6 m of water on the map, 4.2 at its end; the section to outrun over 3.1 to 4.8 m. On the far side of the peak, where nobody rides, it is 2.2 to 3.6 m.
 
+- Paddling in, to choose: from the top of the Cove, 225 to 257 m along from where the wave breaks first, and the page says so under Paddle in. That it lies there is our reading: three quarters of the wall are behind him, and the reef line bends into the cove after 250 m. Not from the Rivermouth, because there his arms get him in too late. At 100%, longboard, Expert under Bite, three simulated hands, 8 to 12 waves, seconds counted to 16, medians:
+
+| start | m from the peak | lip after he stands, s | rides, s |
+|---|---|---|---|
+| on the rope | 23 | 3.5 | 11.6 |
+| paddled | 0 to 80 | 1.4 to 1.5 | 4.8 to 5.3 |
+| | 120 | 1.6 | 6.5 |
+| | 180 | 2.1 | 10.5 |
+| | 240 | 2.2 | 13.6 |
+
+  Up to 120 m along he never stood sooner than 2.9 s before the lip (330 starts). The list (`src/play/paddles.js`): 376 starts, both boards, every size, 10 to 12 waves each. All were ridden by those three hands and by a still thumb at Learn, 6 s or more each; at Expert more than half of the rides were still going at 16 s, at Learn the median is 8.4 s. He stands at .67 of the height.
+
 ## Riding it
 Seconds he stands, at most 30 were counted, at 100% with help at Learn, a computer's thumb. Towed: 36 waves, tools/steer.mjs. Paddled: 20 waves, half a thumb held along the wave.
 

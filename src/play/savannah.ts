@@ -10,7 +10,7 @@ import { createUmbrella } from './theirs.js';
 // All her colours in one table.
 export const HUES = { teal: '#0a8f98', aqua: '#54cfc9', bone: '#efe5cc', short: '#01727c', hairLo: '#43200f', hairHi: '#a45c30', pink: '#ff3784' };
 // At ease, whatever the sea does. glass: she has a drink in her left hand, and these are its materials (M below), what spills first: thrown off, she lets go of it; rests: the pose in which she rides, instead of lying down and standing up.
-export const way: Way = { small: small(RIG, { size: 0.965, head: 0.985, neck: 0.94, nape: 1.16, wide: 0.80, hips: 1.02, up: 0.98, fore: 0.98, hand: 0.90, foot: 0.93 }), tall: 0.22, back: 0.03, out: -0.02, high: -0.02, fwd: 0.0, knees: -0.04, low: 0.01, pace: 0.80, chin: 0.04, grin: [-0.0045, 0.0064, 0.0050, 1], glass: [18, 17, 19, 20, 21], rests: 'lounge' };
+export const way: Way = { small: small(RIG, { size: 0.965, head: 0.985, neck: 0.94, nape: 1.16, wide: 0.80, hips: 1.02, up: 0.98, fore: 0.98, hand: 0.90, foot: 0.93 }), tall: 0.22, back: 0.03, out: -0.02, high: -0.02, fwd: 0.0, knees: -0.04, low: 0.01, lie: -0.028, pace: 0.80, chin: 0.04, grin: [-0.0045, 0.0064, 0.0050, 1], glass: [18, 17, 19, 20, 21], rests: 'lounge' };
 export const moods = { calm: { ...MOODS.calm, jaw: 0, in: 0.02, smile: 0.34, lid: 0.10, out: 0.10 }, effort: { ...MOODS.effort, jaw: 0.006, in: 0.10, out: -0.05, smile: 0.30, lid: 0.12 }, joy: { ...MOODS.joy, jaw: 0.040, in: 0.10, out: 0.16, smile: 0.72, lid: 0.12 } };
 const trunk = (s: Shape) => s.group([0, 1.2, 0.05], 0.5).ball([-0.014, 1.300, 0], [0.090, 0.185, 0.121], 0.05).cone([-0.03, 1.402, 0], [-0.016, 1.402, 0.150], 0.060, 0.040, 0.06)
   .ball([0.062, 1.292, 0.055], [0.045, 0.048, 0.050], 0.045).ball([0.004, 1.110, 0], [0.074, 0.140, 0.098], 0.09).cone([-0.054, 1.33, 0.075], [-0.040, 1.14, 0.058], 0.046, 0.042, 0.06).ball([-0.012, 0.945, 0], [0.106, 0.112, 0.174], 0.08);
@@ -78,5 +78,5 @@ void look(int m,vec3 p,vec3 n,float px,bool front,inout Surf s){vec3 q=p-${HCG},
  else if(m==4){${irisPaint({}, { inner: '#8a7a45', outer: '#4c4420', rim: '#1c180c' })}s.soft=1.25;}
  else {s.col=vec3(.88,.83,.74)*(1.-.10*ss(.42,.5,abs(fract(p.z/.0078)-.5)));s.rough=.22;s.ao=1.25*ss(.0260,.0140,z);s.soft=1.2;}
 }`;
-interface Way { small: ReturnType<typeof small>; tall: number; back: number; out: number; high: number; fwd: number; knees: number; low: number; pace: number; chin: number; grin: number[]; glass: number[]; rests: string; pour?: { mat: number; wide: number; at: number[]; up: number[] } }
+interface Way { small: ReturnType<typeof small>; tall: number; back: number; out: number; high: number; fwd: number; knees: number; low: number; lie: number; pace: number; chin: number; grin: number[]; glass: number[]; rests: string; pour?: { mat: number; wide: number; at: number[]; up: number[] } }
 export const keep = (gl: WebGL2RenderingContext) => createUmbrella(gl, { at: inHand(0.010, 0.030, -0.004), up: sub(inHand(0.052, 0.150, -0.062), inHand(0.010, 0.030, -0.004)) });

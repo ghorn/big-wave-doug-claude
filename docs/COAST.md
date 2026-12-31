@@ -16,6 +16,7 @@ The app fetches one break's file after the first frames and after the seafloor, 
 |---|---|---|---|---|
 | Download, kB | 101 | 111 | 97 | 139 |
 | Triangles, whole land: high / medium / low | 52k / 35k / 21k | 67k / 33k / 15k | 47k / 21k / 9k | 35k / 12k / 4k |
+| Near ground, triangles, any quality (`src/ground.js`) | 17k | 9k | 23k | 27k |
 | Most in one 42 degree view, medium | 20k | 21k | 11k | 7k |
 | Trees and bushes (2 triangles each): high / medium / low | 2082 / 1448 / 634 | 4771 / 3477 / 1569 | 722 / 439 / 89 | 2600 / 1820 / 780 |
 | Buildings and harbour walls, triangles: high / medium / low | 2.6k / 2.4k / 1.1k | 4.5k / 3.1k / 1.3k | 5.1k / 3.4k / 1.7k | 12.5k / 8.8k / 3.7k |
@@ -24,7 +25,7 @@ The app fetches one break's file after the first frames and after the seafloor, 
 - **Per pixel of land:** 7 texture reads, 11 on bare steep rock; near ground 10. A tree pixel takes 1.
 - **Once per break:** slopes, cast shadows and open sky are drawn into a 1025 x 513 texture (about 80 reads per pixel), and the land into the reflection map, twice.
 - **Memory:** about 11 MB of textures for the break on show. About 7 MB of arrays stay for each break visited.
-- **Time on the build machine, busy with other work, not a phone:** unpacking and error map 125-195 ms, spread over seven steps so frames can pass; mesh 15-120 ms; trees and houses 2-110 ms. Both are kept for the next visit. The first land also compiles four programs. **Phones were not measured.**
+- **Time on the build machine, Chromium with a cold start, high quality, middle of 5 runs, not a phone:** about 180-230 ms in all: tree pictures 50 ms while the files load, unpacking and error map 75-90 ms, both stopping for a frame after every 20 ms or more of work, mesh with trees and houses 57-94 ms in one step (Pipeline is the longest). Frames can pass between steps. The mesh, trees and houses are kept for the next visit. The first land also compiles four programs, about 120 ms in one step. **Phones were not measured.**
 
 ## What is real
 
@@ -70,6 +71,7 @@ Names were matched to the tops in the data by position. The whole skyline from 1
 - **Layout.** One grid per break: 1025 compass directions by 513 rings, rings about 9 m apart near the break and 300 m at the far end. A step is about 0.2 degrees either way at every distance, so bytes go where the eye can tell. The frame is the seafloor map's, turned by its `turn`.
 - **Coding.** Heights and colours go through a 9/7 wavelet, rounded to steps that grow with distance, then gzip.
 - **Mesh.** Right-angled triangles are halved until the ground between corners is off by less than an angle seen from the break: 0.0018 radians on medium. Skylines count in full, slopes a fifth, hidden ground almost nothing. A hole is cut for the near ground, and the two share every corner along it, so there is no crack and no land drawn twice.
+- **Near ground.** The seafloor map's own mesh is thinned the same way, against every grid point and square centre a triangle would cover: 4 cm where dry (5 cm measured), 30 cm more for each metre under still water, where only a trough bares it. Its outer lines stay whole for the join. The rules are `FIT` in `src/ground.js`. It never changes with the camera, so nothing pops.
 - **Earth's curve** lowers a point by r² / (2 x 7433 km), ordinary refraction included: 121 m at 42 km. The sea is drawn flat; at its horizon the difference is below a pixel.
 - **Light** is the sea's: same sun, sky colours, exposure. Cast shadows and open sky are worked out once per sun.
 - **Reflections.** The land is drawn into the 512 x 256 map that the water already reflects, as seen from the break. It has no parallax, so reflections of the beach are only roughly placed.

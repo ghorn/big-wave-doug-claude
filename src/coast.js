@@ -1,36 +1,45 @@
 // The land behind each break, out to where it leaves the horizon: real heights and real ground colours, baked by tools/coast.py. See docs/COAST.md.
 // One grid per break, laid out in rings round the break: columns are compass directions, rows are distances that grow outward, so detail falls off with distance.
 // This file turns it into a mesh, joins that to the drawn seafloor map (src/ground.js) and answers heights. src/coast.glsl.js draws it. Nothing here needs WebGL.
-import { gunzip } from './atlas.js';
+import { gunzip } from './atlas.js'; import { paintPlants } from './plants.js';
 export const DROP = 1 / (2 * 7433e3); // earth's curve with ordinary refraction: a point r metres away sits r^2 * DROP lower
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 
 // ---- unpacking: a 9/7 wavelet, coarse bands first, high bytes of everything before low bytes ----
 const sizes = (h, w, L) => { const s = [[h, w]]; for (let i = 0; i < L; i++) s.push(s[i].map(n => n + 1 >> 1)); return s; };
-function unlift(d, W, H, w, axis, t) { // undoes one level along one axis of the top left H x w corner
-  const n = axis ? w : H, m = axis ? H : w, e = n + 1 >> 1, o = n >> 1, A = 1.586134342, B = 0.05298011854, G = -0.8829110762, D = -0.4435068522, K = 1.149604398, at = axis ? (i, c) => c * W + i : (i, c) => i * W + c;
-  const st = axis ? 1 : W, sc = axis ? W : 1; for (let c0 = 0; c0 < m; c0 += 32) { const c1 = Math.min(m, c0 + 32), q = c1 - c0; // 32 lines at a time, to stay in cache
-    for (let i = 0; i < n; i++) { const k = i < e ? 1 / K : K, r = (i < e ? 2 * i : 2 * (i - e) + 1) * 32; let p = i * st + c0 * sc; for (let c = 0; c < q; c++, p += sc) t[r + c] = d[p] * k; }
-    for (const [f, first] of [[D, 0], [G, 1], [B, 0], [A, 1]]) for (let i = first; i < n; i += 2) { const a = (i ? i - 1 : 1) * 32, b = (i < n - 1 ? i + 1 : n - 2) * 32, r = i * 32; for (let c = 0; c < q; c++) t[r + c] += f * (t[a + c] + t[b + c]); }
-    for (let i = 0; i < n; i++) { const r = i * 32; let p = i * st + c0 * sc; for (let c = 0; c < q; c++, p += sc) d[p] = t[r + c]; } }
+const A = 1.586134342, B = 0.05298011854, G = -0.8829110762, D = -0.4435068522, K = 1.149604398, BAND = 64; // columns at a time, to stay in cache
+// Both undo one level of the top left H x w corner, along rows or down columns: spread the two halves out to even and odd places, then four steps that each add neighbours.
+function unliftRows(d, W, H, w, t) {
+  const e = w + 1 >> 1, o = w >> 1, step = (f, i) => { if (!i) { t[0] += f * (t[1] + t[1]); i = 2; } for (; i < w - 1; i += 2) t[i] += f * (t[i - 1] + t[i + 1]); if (i === w - 1) t[i] += f * (t[i - 1] + t[i - 1]); };
+  for (let j = 0, p = 0; j < H; j++, p += W) { for (let i = 0; i < e; i++) t[2 * i] = d[p + i] * (1 / K); for (let i = 0; i < o; i++) t[2 * i + 1] = d[p + e + i] * K; step(D, 0); step(G, 1); step(B, 0); step(A, 1); for (let i = 0; i < w; i++) d[p + i] = t[i]; }
+}
+function unliftColumns(d, W, H, w, t) {
+  const e = H + 1 >> 1; for (let c0 = 0; c0 < w; c0 += BAND) { const q = Math.min(BAND, w - c0), step = (f, i) => { for (; i < H; i += 2) { const a = (i ? i - 1 : 1) * BAND, b = (i < H - 1 ? i + 1 : H - 2) * BAND, r = i * BAND; for (let c = 0; c < q; c++) t[r + c] += f * (t[a + c] + t[b + c]); } };
+    for (let i = 0; i < H; i++) { const k = i < e ? 1 / K : K, r = (i < e ? 2 * i : 2 * (i - e) + 1) * BAND, p = i * W + c0; for (let c = 0; c < q; c++) t[r + c] = d[p + c] * k; }
+    step(D, 0); step(G, 1); step(B, 0); step(A, 1); for (let i = 0; i < H; i++) { const r = i * BAND, p = i * W + c0; for (let c = 0; c < q; c++) d[p + c] = t[r + c]; } }
 }
 function plane(b, at, half, h, w, L, step) { // one plane of coefficients back to values
-  const S = sizes(h, w, L), d = new Float32Array(h * w), t = new Float32Array(32 * Math.max(h, w)); let p = at;
+  const S = sizes(h, w, L), d = new Float32Array(h * w), t = new Float32Array(Math.max(BAND * h, w)); let p = at;
   const band = (j0, j1, i0, i1) => { for (let j = j0; j < j1; j++) for (let i = i0, k = j * w + i0; i < i1; i++, k++, p++) { const z = b[p] << 8 | b[p + half]; if (z) d[k] = (z & 1 ? -(z + 1 >> 1) : z >> 1) * step; } };
   band(0, S[L][0], 0, S[L][1]); for (let l = L - 1; l >= 0; l--) { const [H, W] = S[l], [a, c] = S[l + 1]; band(0, a, c, W); band(a, H, 0, c); band(a, H, c, W); }
-  for (let l = L - 1; l >= 0; l--) { unlift(d, w, S[l][0], S[l][1], 1, t); unlift(d, w, S[l][0], S[l][1], 0, t); } return d;
+  for (let l = L - 1; l >= 0; l--) { unliftRows(d, w, S[l][0], S[l][1], t); unliftColumns(d, w, S[l][0], S[l][1], t); } return d;
 }
 // Returns { height: metres above the map's zero, colour: rgba bytes, cover: trees and houses near the break, ... }. nap() lets a frame through between the slow parts.
 export async function decodeCoast(info, key, buffer, nap = () => {}) {
   const q = info.breaks[key], b = new Uint8Array(buffer), { w, h } = q, n = w * h, W = w + 1 >> 1, H = h + 1 >> 1, m = W * H, half = 2 * n + 2 * m, L = info.levels, cw = q.cover[0]; if (b.length !== 2 * half + 2 * cw * cw) throw new Error('coast size mismatch');
   const height = plane(b, 0, half, h, w, L, q.step[0]), R = Float64Array.from({ length: h }, (_, j) => q.d0 / q.k * (Math.exp(q.k * (q.s0 + (q.s1 - q.s0) * j / (h - 1))) - 1)); for (let j = 0, k = 0; j < h; j++) { const u = q.unit[0] + q.unit[1] * R[j]; for (let i = 0; i < w; i++, k++) height[k] = height[k] * u + q.tide; }
   await nap(); const Y = plane(b, n, half, h, w, L, q.step[1]); await nap(); const O = plane(b, 2 * n, half, H, W, L, q.step[2]), G = plane(b, 2 * n + m, half, H, W, L, q.step[2]), colour = new Uint8Array(n * 4);
-  for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k++) { const a = (j >> 1) * W + (i >> 1), c = a + (i & 1), e = j & 1 ? W : 0, y = Y[k] + q.mean[0], o = (O[a] + O[c] + O[a + e] + O[c + e]) / 4 + q.mean[1], g = (G[a] + G[c] + G[a + e] + G[c + e]) / 4 + q.mean[2], s = y - g / 2; colour[k * 4] = clamp((s + o / 2) * 255 + 0.5, 0, 255); colour[k * 4 + 1] = clamp((y + g / 2) * 255 + 0.5, 0, 255); colour[k * 4 + 2] = clamp((s - o / 2) * 255 + 0.5, 0, 255); colour[k * 4 + 3] = 255; }
+  const o2 = new Float64Array(W), g2 = new Float64Array(W), byte = x => (x = x * 255 + 0.5) < 0 ? 0 : x > 255 ? 255 : x; // hues come at half size: twice the middle of two rows, then of two columns
+  for (let j = 0, k = 0, p = 0; j < h; j++) { const r = (j >> 1) * W, e = r + (j & 1 ? W : 0); for (let i = 0; i < W; i++) { o2[i] = O[r + i] + O[e + i]; g2[i] = G[r + i] + G[e + i]; }
+    for (let i = 0; i < w; i++, k++, p += 4) { const a = i >> 1, c = a + (i & 1), y = Y[k] + q.mean[0], o = (o2[a] + o2[c]) / 4 + q.mean[1], g = (g2[a] + g2[c]) / 4 + q.mean[2], s = y - g / 2; colour[p] = byte(s + o / 2); colour[p + 1] = byte(y + g / 2); colour[p + 2] = byte(s - o / 2); colour[p + 3] = 255; } }
   return { ...q, key, max: info.max, height, R, colour, plants: b.slice(2 * half) };
 }
 let table; export async function loadCoast(key, base = new URL('../data/', import.meta.url), nap = () => new Promise(r => setTimeout(r))) {
   const get = async f => { const r = await fetch(new URL(f, base)); if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); return r; };
-  const [a, b] = await Promise.all([table ||= get('coast.json').then(r => r.json()).catch(e => { table = null; throw e; }), get(`coast-${key}.bin.gz`).then(r => r.arrayBuffer())]); const d = await decodeCoast(a, key, await gunzip(b), nap); await nap(); const see = weights(d); await nap(); errors(d, see); await nap(); return d;
+  const files = Promise.all([table ||= get('coast.json').then(r => r.json()).catch(e => { table = null; throw e; }), get(`coast-${key}.bin.gz`).then(r => r.arrayBuffer())]); files.catch(() => {}); // a failure is met below
+  let since = performance.now(); const rest = async () => { if (performance.now() - since < 20) return; await nap(); since = performance.now(); }; // each stop can cost a whole frame, so none for less than 20 ms of work
+  while (paintPlants()) await rest(); // the tree pictures, while the files are on their way
+  const [a, b] = await files, d = await decodeCoast(a, key, await gunzip(b), rest); await rest(); const see = weights(d); await rest(); errors(d, see); await nap(); return d;
 }
 
 export class Coast {
@@ -48,50 +57,60 @@ export class Coast {
 // Corner points of the grid carry, in err, the worst error of any triangle that would be lost with them, so one test per point keeps the mesh free of gaps.
 // How much an error at each grid point would show, seen from 5 and from 150 m above the break: all of it where a ridge stands against what is behind, little on a slope whose shape the light shows anyway, next to nothing where a hill hides it.
 function weights({ w, h, height, R, tide }) {
-  const o = new Uint8Array(w * h).fill(8), mark = (i, j, v) => { const k = j * w + i; if (o[k] < v) o[k] = v; };
-  for (const eye of [5, 150]) for (let i = 0; i < w; i++) { let m = -9; for (let j = 0; j < h; j++) { const y = height[j * w + i] - tide - R[j] * R[j] * DROP, e = (y - eye) / R[j]; if (e < m - 0.004) continue; mark(i, j, 50); if (e > m) m = e;
-    let last = true; for (let n = 1; n < 5 && j + n < h; n++) if ((height[(j + n) * w + i] - tide - eye) / R[j + n] > e + 1e-4) last = false; if (last && y > 1) for (let b = -2; b <= 1; b++) for (let a = -1; a <= 1; a++) if (i + a >= 0 && i + a < w && j + b >= 0 && j + b < h) mark(i + a, j + b, 255); } }
+  const o = new Uint8Array(w * h).fill(8), top = new Float64Array(w); // top: steepest line of sight so far in each direction
+  for (const eye of [5, 150]) { top.fill(-9); for (let j = 0, k = 0; j < h; j++) { const r = R[j], low = r * r * DROP, ahead = Math.min(5, h - j); for (let i = 0; i < w; i++, k++) { const y = height[k] - tide - low, e = (y - eye) / r; if (e < top[i] - 0.004) continue; if (o[k] < 50) o[k] = 50; if (e > top[i]) top[i] = e;
+    if (!(y > 1)) continue; let n = 1; while (n < ahead && !((height[k + n * w] - tide - eye) / R[j + n] > e + 1e-4)) n++; if (n < ahead) continue; // the next rings are all lower: a crest
+    for (let b = Math.max(-2, -j), b1 = Math.min(1, h - 1 - j); b <= b1; b++) for (let a = i ? -1 : 0, a1 = i < w - 1 ? 1 : 0; a <= a1; a++) o[k + b * w + a] = 255; } } }
   return o;
 }
 const WIDE = 32; // no triangle spans more than 2 * WIDE columns
 function errors(data, see = weights(data)) {
-  if (data.err) return data.err; const { w, h, height, R, tide } = data, err = new Float32Array(w * h), n = h - 1, H = (i, j) => height[j * w + i], own = (i, j, a, b, c, d) => { const p = H(i, j), q = (H(a, b) + H(c, d)) / 2, t = tide - 3; if (p < t && q < t) return 0; const m = Math.abs(p - tide) < 4 && R[j] < 5000 ? 1 : see[j * w + i] / 255; return m * Math.abs(p - q) / R[j]; };
-  const up = (k, i, j) => { if (i >= 0 && j >= 0 && i < w && j < h) { const v = err[j * w + i]; if (v > err[k]) err[k] = v; } };
-  for (let s = 1; s <= n / 2; s *= 2) {
-    for (let j = 0; j < h; j += s) for (let i = (j / s & 1) ? 0 : s; i < w; i += 2 * s) { const k = j * w + i, f = i / s & 1; err[k] = s >= WIDE ? 9 : f ? own(i, j, i - s, j, i + s, j) : own(i, j, i, j - s, i, j + s); if (s > 1) { const t = s / 2; up(k, i - t, j - t); up(k, i + t, j - t); up(k, i - t, j + t); up(k, i + t, j + t); } }
-    for (let j = s; j < h; j += 2 * s) for (let i = s; i < w; i += 2 * s) { const k = j * w + i, e = ((i - s) / (2 * s) + (j - s) / (2 * s)) & 1 ? 1 : -1; err[k] = s >= WIDE ? 9 : own(i, j, i - s, j + e * s, i + s, j - e * s); up(k, i - s, j); up(k, i + s, j); up(k, i, j - s); up(k, i, j + s); }
+  if (data.err) return data.err; const { w, h, height, R, tide } = data, err = new Float32Array(w * h), n = h - 1, t = tide - 3;
+  for (let s = 1; s <= n / 2; s *= 2) { const c = s / 2, wide = s >= WIDE;
+    for (let j = 0; j < h; j += s) { const r = R[j], shore = r < 5000, up = j >= c, down = j + c < h; for (let i = (j / s & 1) ? 0 : s, k = j * w + i; i < w; i += 2 * s, k += 2 * s) { let e = 9; // edges along rows and columns
+      if (!wide) { const d = i / s & 1 ? s : s * w, p = height[k], q = (height[k - d] + height[k + d]) / 2; e = p < t && q < t ? 0 : (shore && Math.abs(p - tide) < 4 ? 1 : see[k] / 255) * Math.abs(p - q) / r; }
+      if (s > 1) { const a = i >= c, b = i + c < w, u = k - c * w, v = k + c * w; if (up) { if (a && err[u - c] > e) e = err[u - c]; if (b && err[u + c] > e) e = err[u + c]; } if (down) { if (a && err[v - c] > e) e = err[v - c]; if (b && err[v + c] > e) e = err[v + c]; } } err[k] = e; } }
+    for (let j = s; j < h; j += 2 * s) { const r = R[j], shore = r < 5000; for (let i = s, k = j * w + i; i < w; i += 2 * s, k += 2 * s) { let e = 9, v; // diagonals
+      if (!wide) { const d = (((i - s) / (2 * s) + (j - s) / (2 * s)) & 1 ? s : -s) * w - s, p = height[k], q = (height[k + d] + height[k - d]) / 2; e = p < t && q < t ? 0 : (shore && Math.abs(p - tide) < 4 ? 1 : see[k] / 255) * Math.abs(p - q) / r; }
+      if ((v = err[k - s]) > e) e = v; if ((v = err[k + s]) > e) e = v; if ((v = err[k - s * w]) > e) e = v; if ((v = err[k + s * w]) > e) e = v; err[k] = e; } }
   }
   return data.err = err;
 }
+const grown = (a, n) => { const b = new a.constructor(n); b.set(a); return b; };
 function halve(coast, tol) { // triples of grid points
-  const { w, h } = coast.data, err = errors(coast.data), n = h - 1, out = [], go = (ax, ay, bx, by, cx, cy) => { const mx = ax + bx >> 1, my = ay + by >> 1; if (Math.abs(ax - cx) + Math.abs(ay - cy) > 1 && err[my * w + mx] > tol) { go(cx, cy, ax, ay, mx, my); go(bx, by, cx, cy, mx, my); } else out.push(ay * w + ax, by * w + bx, cy * w + cx); };
-  for (let i = 0; i < (w - 1) / n; i++) { const x = i * n, X = x + n; if (i & 1) { go(x, n, X, 0, X, n); go(X, 0, x, n, x, 0); } else { go(x, 0, X, n, X, 0); go(X, n, x, 0, x, n); } } return out;
+  const { w, h } = coast.data, err = errors(coast.data), n = h - 1; let out = new Uint32Array(3 << 16), m = 0;
+  const go = (ax, ay, bx, by, cx, cy) => { const mx = ax + bx >> 1, my = ay + by >> 1; if (Math.abs(ax - cx) + Math.abs(ay - cy) > 1 && err[my * w + mx] > tol) { go(cx, cy, ax, ay, mx, my); go(bx, by, cx, cy, mx, my); return; } if (m + 3 > out.length) out = grown(out, 2 * m); out[m] = ay * w + ax; out[m + 1] = by * w + bx; out[m + 2] = cy * w + cx; m += 3; };
+  for (let i = 0; i < (w - 1) / n; i++) { const x = i * n, X = x + n; if (i & 1) { go(x, n, X, 0, X, n); go(X, 0, x, n, x, 0); } else { go(x, 0, X, n, X, 0); go(X, n, x, 0, x, n); } } return out.subarray(0, m);
 }
 // The hole in the middle is the seafloor map's own mesh (rect, in map metres, and the points along its edge), so the two meet point for point.
 export function coastMesh(coast, tol, near, sectors = 24) {
-  const { data: d, floor: F } = coast, { w, h, R, height, at } = d, tide = F.tide, pos = [], uv = [], id = new Map(), cut = new Map(), LOW = tide - 2.5;
-  const put = (X, Y, Z, u, v) => { pos.push(X, Y, Z); uv.push(u, v); return pos.length / 3 - 1; }; // map x, height, map z
-  const grid = k => { let v = id.get(k); if (v === undefined) { const i = k % w, j = (k - i) / w, a = d.a0 + d.da * i; id.set(k, v = put(at[0] + R[j] * Math.cos(a), height[k], at[1] + R[j] * Math.sin(a), i / (w - 1), j / (h - 1))); } return v; };
-  const tris = [], raw = halve(coast, tol), rim = new Map(), [x0, z0, x1, z1] = near ? near.rect : [];
+  const { data: d, floor: F } = coast, { w, h, R, height, at } = d, tide = F.tide, raw = halve(coast, tol), LOW = tide - 2.5; let P5 = new Float64Array(raw.length + 4096), np = 0, tris = new Uint32Array(raw.length + 4096), nt = 0; // P5: map x, height, map z, u, v
+  const put = (X, Y, Z, u, v) => { if (np + 5 > P5.length) P5 = grown(P5, 2 * np); P5[np] = X; P5[np + 1] = Y; P5[np + 2] = Z; P5[np + 3] = u; P5[np + 4] = v; return (np += 5) / 5 - 1; }, tri = (a, b, c) => { if (nt + 3 > tris.length) tris = grown(tris, 2 * nt); tris[nt] = a; tris[nt + 1] = b; tris[nt + 2] = c; nt += 3; };
+  const id = new Int32Array(w * h).fill(-1), grid = k => { if (id[k] >= 0) return id[k]; const i = k % w, j = (k - i) / w, a = d.a0 + d.da * i; return id[k] = put(at[0] + R[j] * Math.cos(a), height[k], at[1] + R[j] * Math.sin(a), i / (w - 1), j / (h - 1)); };
+  const rim = new Map(), cut = new Map(), [x0, z0, x1, z1] = near ? near.rect : [];
   const uvAt = (X, Z) => [(Math.atan2(Z - at[1], X - at[0]) - d.a0) / d.da / (w - 1), coast.row(Math.hypot(X - at[0], Z - at[1])) / (h - 1)];
-  // Points along the hole, by side: 0 x = x0, 1 x = x1 (sorted by z), 2 z = z0, 3 z = z1 (sorted by x)
-  const sides = near ? near.sides.map(l => l.map(([X, Y, Z]) => { const k = X + ',' + Z; let v = rim.get(k); if (v === undefined) rim.set(k, v = put(X, Y, Z, ...uvAt(X, Z))); return v; })) : [];
-  const val = (v, ax) => pos[v * 3 + ax], snap = (l, ax, t) => { let b = l[0]; for (const v of l) if (Math.abs(val(v, ax) - t) < Math.abs(val(b, ax) - t)) b = v; return b; };
+  // Points along the hole, by side: 0 x = x0, 1 x = x1 (sorted by z), 2 z = z0, 3 z = z1 (sorted by x). They come first in the list of corners.
+  const sides = near ? near.sides.map(l => l.map(([X, Y, Z]) => { const k = X + ',' + Z; let v = rim.get(k); if (v === undefined) rim.set(k, v = put(X, Y, Z, ...uvAt(X, Z))); return v; })) : [], rims = np / 5;
+  const val = (v, ax) => P5[v * 5 + ax], snap = (l, ax, t) => { let b = l[0]; for (const v of l) if (Math.abs(val(v, ax) - t) < Math.abs(val(b, ax) - t)) b = v; return b; };
   const cross = (a, b, side) => { if (a > b) [a, b] = [b, a]; const key = a + ',' + b + ',' + side; let v = cut.get(key); if (v !== undefined) return v; const ax = side < 2 ? 0 : 2, o = 2 - ax, L = [x0, x1, z0, z1][side], t = (L - val(a, ax)) / (val(b, ax) - val(a, ax)), q = val(a, o) + t * (val(b, o) - val(a, o)), lo = side < 2 ? z0 : x0, hi = side < 2 ? z1 : x1;
-    if (q >= lo - 0.5 && q <= hi + 0.5) v = snap(sides[side], o, q); else { const p = [0, 0, 0]; p[ax] = L; p[o] = q; p[1] = val(a, 1) + t * (val(b, 1) - val(a, 1)); v = put(...p, uv[a * 2] + t * (uv[b * 2] - uv[a * 2]), uv[a * 2 + 1] + t * (uv[b * 2 + 1] - uv[a * 2 + 1])); } cut.set(key, v); return v; };
+    if (q >= lo - 0.5 && q <= hi + 0.5) v = snap(sides[side], o, q); else { const p = [0, 0, 0]; p[ax] = L; p[o] = q; p[1] = val(a, 1) + t * (val(b, 1) - val(a, 1)); v = put(...p, val(a, 3) + t * (val(b, 3) - val(a, 3)), val(a, 4) + t * (val(b, 4) - val(a, 4))); } cut.set(key, v); return v; };
   const half = (P, side, sign) => { const ax = side < 2 ? 0 : 2, L = [x0, x1, z0, z1][side], o = []; P.forEach((a, i) => { const b = P[(i + 1) % P.length], p = sign * (val(a, ax) - L), q = sign * (val(b, ax) - L); if (p >= 0) o.push(a); if (p > 0 && q < 0 || p < 0 && q > 0) o.push(cross(a, b, side)); }); return o.filter((v, i) => v !== o[(i + 1) % o.length]); };
   const add = (P, side) => { // a piece that may lie against the hole along one side
     if (P.length < 3) return; const ax = side < 2 ? 0 : 2, o = 2 - ax, L = [x0, x1, z0, z1][side], on = v => val(v, ax) === L, Q = []; P.forEach((a, i) => { Q.push(a); const b = P[(i + 1) % P.length]; if (on(a) && on(b)) { const s = val(a, o), t = val(b, o), l = sides[side].filter(v => (val(v, o) - s) * (val(v, o) - t) < 0); if (s > t) l.reverse(); Q.push(...l); } });
-    const k = Q.findIndex(v => !on(v)); if (k < 0) return; for (let i = 1; i < Q.length - 1; i++) tris.push(Q[k], Q[(k + i) % Q.length], Q[(k + i + 1) % Q.length]); };
-  for (let t = 0; t < raw.length; t += 3) { if (height[raw[t]] < LOW && height[raw[t + 1]] < LOW && height[raw[t + 2]] < LOW) continue; const P = [grid(raw[t]), grid(raw[t + 1]), grid(raw[t + 2])]; if (!near) { tris.push(...P); continue; }
-    const X = P.map(v => val(v, 0)), a = Math.min(...X), b = Math.max(...X); if (b <= x0 || a >= x1) { tris.push(...P); continue; }
-    add(half(P, 0, -1), 0); add(half(P, 1, 1), 1); const M = a < x0 || b > x1 ? half(half(P, 0, 1), 1, -1) : P; if (M.length > 2) { add(half(M, 2, -1), 2); add(half(M, 3, 1), 3); } }
+    const k = Q.findIndex(v => !on(v)); if (k < 0) return; for (let i = 1; i < Q.length - 1; i++) tri(Q[k], Q[(k + i) % Q.length], Q[(k + i + 1) % Q.length]); };
+  for (let t = 0; t < raw.length; t += 3) { if (height[raw[t]] < LOW && height[raw[t + 1]] < LOW && height[raw[t + 2]] < LOW) continue; const p = grid(raw[t]), q = grid(raw[t + 1]), r = grid(raw[t + 2]); if (!near) { tri(p, q, r); continue; }
+    const X = val(p, 0), Y = val(q, 0), W = val(r, 0), a = Math.min(X, Y, W), b = Math.max(X, Y, W); if (b <= x0 || a >= x1) { tri(p, q, r); continue; }
+    if (a > x0 && b < x1) { const X = val(p, 2), Y = val(q, 2), W = val(r, 2); if (Math.max(X, Y, W) < z0 || Math.min(X, Y, W) > z1) { tri(p, q, r); continue; } } // clear of the hole and of the lines along its sides
+    const P = [p, q, r]; add(half(P, 0, -1), 0); add(half(P, 1, 1), 1); const M = a < x0 || b > x1 ? half(half(P, 0, 1), 1, -1) : P; if (M.length > 2) { add(half(M, 2, -1), 2); add(half(M, 3, 1), 3); } }
   // To the wave's axes, lowered for the earth's curve; then into sectors of the compass, nearest first inside each, so that hidden hills are not shaded.
-  const n = pos.length / 3, v = new Float32Array(n * 5), c = F.c, s = F.s; for (let i = 0; i < n; i++) { const X = pos[i * 3] - F.ax, Z = pos[i * 3 + 2] - F.az, r = Math.hypot(pos[i * 3] - at[0], pos[i * 3 + 2] - at[1]), fix = near && i >= 0 && near.world.get(pos[i * 3] + ',' + pos[i * 3 + 2]); if (fix) v.set(fix, i * 5); else { v[i * 5] = c * X + s * Z; v[i * 5 + 1] = pos[i * 3 + 1] - tide - r * r * DROP; v[i * 5 + 2] = -s * X + c * Z; } v[i * 5 + 3] = uv[i * 2]; v[i * 5 + 4] = uv[i * 2 + 1]; }
-  const bins = Array.from({ length: sectors }, () => []); for (let t = 0; t < tris.length; t += 3) { const [a, b, e] = [tris[t], tris[t + 1], tris[t + 2]]; if (a === b || b === e || a === e) continue; bins[clamp(((uv[a * 2] + uv[b * 2] + uv[e * 2]) / 3 * sectors) | 0, 0, sectors - 1)].push([uv[a * 2 + 1] + uv[b * 2 + 1] + uv[e * 2 + 1], a, b, e]); }
-  const index = [], blocks = []; for (const B of bins) { if (!B.length) continue; B.sort((p, q) => p[0] - q[0]); let u0 = 1, u1 = 0, r0 = 1e9, r1 = 0, y0 = 1e9, y1 = -1e9; const start = index.length; for (const [, ...T] of B) for (const k of T) { index.push(k); const r = Math.hypot(pos[k * 3] - at[0], pos[k * 3 + 2] - at[1]), y = v[k * 5 + 1], u = uv[k * 2]; u0 = Math.min(u0, u); u1 = Math.max(u1, u); r0 = Math.min(r0, r); r1 = Math.max(r1, r); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    const X = at[0] - F.ax, Z = at[1] - F.az, far = (r1 + 1) / Math.cos((u1 - u0) * (w - 1) * d.da / 2), box = []; for (const u of [u0, u1]) for (const r of [r0 - 1, far]) for (const y of [y0 - 1, y1 + 1]) { const a = d.a0 + u * (w - 1) * d.da - Math.atan2(s, c); box.push(c * X + s * Z + r * Math.cos(a), y, c * Z - s * X + r * Math.sin(a)); } blocks.push({ start, n: index.length - start, box }); }
-  return { v, index: new Uint32Array(index), blocks, tris: index.length / 3 };
+  const n = np / 5, v = new Float32Array(np), away = new Float64Array(n), c = F.c, s = F.s; for (let i = 0, k = 0; i < n; i++, k += 5) { const X = P5[k] - F.ax, Z = P5[k + 2] - F.az, r = away[i] = Math.hypot(P5[k] - at[0], P5[k + 2] - at[1]), fix = i < rims && near.world.get(P5[k] + ',' + P5[k + 2]); if (fix) v.set(fix, k); else { v[k] = c * X + s * Z; v[k + 1] = P5[k + 1] - tide - r * r * DROP; v[k + 2] = -s * X + c * Z; } v[k + 3] = P5[k + 3]; v[k + 4] = P5[k + 4]; }
+  // Sorted by sector and distance: first into narrow bins, then the few in each bin against each other. Equal ones keep their order.
+  const T = nt / 3, FINE = 1024, far = new Float64Array(T), bin = new Int32Array(T).fill(-1), first = new Uint32Array(sectors * FINE + 1); let kept = 0;
+  for (let t = 0; t < T; t++) { const a = tris[t * 3], b = tris[t * 3 + 1], e = tris[t * 3 + 2]; if (a === b || b === e || a === e) continue; const q = far[t] = P5[a * 5 + 4] + P5[b * 5 + 4] + P5[e * 5 + 4]; first[(bin[t] = clamp(((P5[a * 5 + 3] + P5[b * 5 + 3] + P5[e * 5 + 3]) / 3 * sectors) | 0, 0, sectors - 1) * FINE + clamp(q / 3 * FINE | 0, 0, FINE - 1)) + 1]++; kept++; }
+  for (let i = 0; i < first.length - 1; i++) first[i + 1] += first[i]; const order = new Uint32Array(kept), fill = first.slice(); for (let t = 0; t < T; t++) if (bin[t] >= 0) { let i = fill[bin[t]]++; const i0 = first[bin[t]]; while (i > i0 && far[order[i - 1]] > far[t]) { order[i] = order[i - 1]; i--; } order[i] = t; }
+  const index = new Uint32Array(kept * 3), blocks = []; for (let b = 0; b < sectors; b++) { const t0 = first[b * FINE], t1 = first[(b + 1) * FINE]; if (t0 === t1) continue; let u0 = 1, u1 = 0, r0 = 1e9, r1 = 0, y0 = 1e9, y1 = -1e9; for (let i = t0 * 3; i < t1 * 3; i++) { const k = index[i] = tris[order[i / 3 | 0] * 3 + i % 3], r = away[k], y = v[k * 5 + 1], u = P5[k * 5 + 3]; if (u < u0) u0 = u; if (u > u1) u1 = u; if (r < r0) r0 = r; if (r > r1) r1 = r; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const X = at[0] - F.ax, Z = at[1] - F.az, end = (r1 + 1) / Math.cos((u1 - u0) * (w - 1) * d.da / 2), box = []; for (const u of [u0, u1]) for (const r of [r0 - 1, end]) for (const y of [y0 - 1, y1 + 1]) { const a = d.a0 + u * (w - 1) * d.da - Math.atan2(s, c); box.push(c * X + s * Z + r * Math.cos(a), y, c * Z - s * X + r * Math.sin(a)); } blocks.push({ start: t0 * 3, n: (t1 - t0) * 3, box }); }
+  return { v, index, blocks, tris: kept };
 }
 // Whether any of a sector can be in view: its eight corners are not all beyond one side of the picture. m: projection times view.
 export function sectorSeen(m, { box: b }) { let out = 31; for (let c = 0; c < 24 && out; c += 3) { const x = b[c], y = b[c + 1], z = b[c + 2], X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13], W = m[3] * x + m[7] * y + m[11] * z + m[15]; out &= (X < -W) | (X > W) << 1 | (Y < -W) << 2 | (Y > W) << 3 | (W < 0) << 4; } return !out; }

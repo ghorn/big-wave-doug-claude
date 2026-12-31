@@ -98,6 +98,8 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 
 ## The surf kayak: our model
 
+Its hull, fins, balance, brace and edge since 31 December are in [KAYAK.md](KAYAK.md); where this page says otherwise, that one holds.
+
 At a break it has the four surfing views of the ride, by `src/play/surfeye.js`: that finds out which wave has him and hands it to the game's own `camera.js`. While none has him, on the way out or waiting, the view is the one from behind him. The choice is kept with that of the ride (`views.surf`). On open water it has the views of the other craft.
 
 While white water covers him, on this craft and on all others, `src/craft/found.ts` shows where he is: the sign of the ride (`src/play/sign.ts`, in the look chosen under Settings, "His outline under water"), and the ends of the kayak. Foam hides him as before and the view stays where it is.
@@ -336,6 +338,10 @@ At 110 degrees the weight is at the stern 2 s before she goes; at 130 it comes l
 
 - The dinghy came up by herself within 6 to 20 s in waves, 8 of 8 times. More drag of the sail in the water only delayed it. What was missing is the water on the sail (`LYING` in sail.js): it weighs nothing until the sail is lifted out, then all of it until it has run off. 1 cm of it, gone in 1.5 s [A: chosen, no measurement found]. With that dinghy, skiff and catamaran stay down, 4 starts of 60 s each; crews right the dinghy in 7 s, the skiff in 8, the catamaran in 13 to 20. With 3 cm the catamaran could not be righted.
 - The foiler's sailor climbs in over the stern. She drifts about as fast as he swims, and he hauled himself along the sheet only to 2.7 m: in 2 of 4 falls he never got there. Now he hauls himself up to the stern: 8 of 8 aboard after 6 to 27 s. Most of that he spent beside the hull, and through it, swimming after a stern that drifted away from him. Now he takes hold of her side and goes aft hand over hand, 0.5 m/s along her [A], he and the boat pushing at each other with no more than his grip (450 N [A]): from the fall to sailing 5 to 10 s when she comes up by herself, which she does after most falls to windward, and 15 to 28 s when he has to right her first. Once in 21 falls the sheet was torn out of his hand and she sailed off without him.
+
+## A sail that flogs
+
+Only a picture; the forces come from the strips. Where a strip carries no pressure (its angle to its own wind under 3 degrees; from 11 degrees on not at all) the cloth flogs. Measured on flags in a wind tunnel [M, [Raynaud and Mulleners 2026](https://arxiv.org/abs/2602.06237)]: f L / U = 0.53, so twice the wind flogs twice as fast; a wave 1.87 lengths long runs to the free edge, which goes 0.28 to 0.35 of the length to each side, less the lighter the cloth is for its length. A sail is lighter than those flags and is held by boom, sheet and battens: 0.20 to each side, nothing at the boom, nothing in under 1 m/s of wind [A]. No measured flogging of a dinghy's sail was found.
 
 ## Streamers
 

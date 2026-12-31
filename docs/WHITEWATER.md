@@ -1,5 +1,7 @@
 # White water and spray: what is wrong, what others do, what to build
 
+**What goes in** (owner, 31 December): new white water that looks better, judged blind, and costs no more goes in. If it costs more and one cannot tell the difference, it stays out. Every branch brings both: the blind result, and the cost before and after on the same picture.
+
 Review of 31 December: five readers (games, science, nature, phones, our own code), two designers, one judge who checked them against the code. Nothing was timed on a phone. "Picture 1 to 3": a close bore at Pipeline that looks like puffy clouds with a stepped white patch; a wide one with a bare lip curtain; a small bore that is paint on a mesh.
 
 Order of importance in the game: controls and physics first. No release waits for this.

@@ -1,0 +1,18 @@
+// The white water's own mesh: it only draws, it is off unless asked for, and its shader stays short.
+import { test } from 'node:test'; import assert from 'node:assert'; import { readFileSync, readdirSync } from 'fs'; import { WHITE_VS, WHITE_FS, BASE_FS, DROP_VS, DROP_FS } from '../src/whiteskin.js';
+const count = (s, re) => (s.match(re) || []).length;
+test('few reads, no blending and nothing thrown away', () => { assert.ok(count(WHITE_FS, /texture\(uChurn/g) <= 3); assert.doesNotMatch(WHITE_FS, /discard|dFdx|dFdy|fwidth/); assert.ok(WHITE_VS.includes('texelFetch')); });
+test('the table is made by the water\'s own corner shader', () => { assert.match(BASE_FS, /void main\(\)\{aG=/); assert.doesNotMatch(BASE_FS, /gl_Position|\bin vec2 aG/); });
+test('nothing but the engine and the splashes that stand on it know it', () => { const at = new URL('../src/', import.meta.url), who = readdirSync(at).filter(f => f.endsWith('.js') && f !== 'whiteskin.js' && /from '\.\/whiteskin\.js'/.test(readFileSync(new URL(f, at), 'utf8'))); assert.deepEqual(who.sort(), ['burstcards.js', 'engine.js']); });
+test('a drop costs no read in the picture and flies by the clock alone', () => { assert.doesNotMatch(DROP_FS, /texture\(uC|discard/); assert.match(DROP_VS, /uClock/); assert.match(DROP_VS, /4\.905\*age\*age/); });
+test('the sun reaches the skin, the drops and the cards: the line that gives it was put into each', async () => {
+  const W = await import('../src/whiteskin.js'), B = await import('../src/burstcards.js');
+  for (const vs of [W.WHITE_VS, W.DROP_VS, B.CARD_VS]) assert.match(vs, /vLit=sunAt\([^;]*;\}\s*$/);
+});
+test('only the edge throws pixels away, and nothing else sets it apart', async () => {
+  const { EDGE_FS } = await import('../src/whiteskin.js'); assert.equal(count(EDGE_FS, /discard/g), 1); assert.equal(EDGE_FS.replace(/float t=vX\.w[^;]*;if\(t<0\.\)discard;r-=[^;]*;/, '/*edge*/').replace(/o=vec4\(tone\(c\),min\(t[^;]*;/, 'o=vec4(tone(c),1.);'), WHITE_FS);
+});
+test('it stands only at the breaks where it won, and these are known', async () => {
+  const { PLACES } = await import('../src/whiteskin.js'), { BREAKS } = await import('../src/breaks.js'); for (const k of PLACES) assert.ok(BREAKS[k], k); for (const k of ['pipeline', 'nazare', 'waimea', 'mavericks', 'jaws']) assert.ok(!PLACES.has(k), k);
+  assert.match(readFileSync(new URL('../src/engine.js', import.meta.url), 'utf8'), /PLACES\.has\(this\.field\.key\)/);
+});

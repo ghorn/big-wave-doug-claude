@@ -41,13 +41,22 @@ Water, coast, sea bed, wind, places and settings of the sea; the riders and thei
 - **The physics of craft and boards, and their logs.** Both have a fixed step of their own and a log of the thumbs; what is in a row differs.
 - **The cameras.** The ride's look for the breaking wave and the open face; a boat has neither. Both give `{ name, views, eye, target, fov }`, and that is enough to share the buttons.
 - **Starting on open water.** The ride waits for a boat, a rope or a swell (`afloat.ts`); a craft lies there and goes. The same sea and the same kept wind already.
-- **Laws of steering, tries, lessons, records, map.** They belong to boards.
+- **Laws of steering, tries, lessons, records.** They belong to boards.
 
 ## In which order
 
-1. Graphics memory, pausing when he leaves, units, size of the pads, kept choices: together about a day, hardly any risk, and the player notices each of them.
+1. Done: graphics memory (`taken.ts`), pausing when he leaves, units, size of the pads, kept choices (`kept.ts`), and with them the instruments, the map and the wind (`instruments.ts`, `windmark.ts`, `breeze.ts`).
 2. One Pause sheet, with Menu, sound and picture in it. This is what makes the two pages feel like one game. Worker 24 has the menus.
 3. The bar of the replay with a source of poses, then film and sharing.
 4. The ring after the ride.
 
 Every step is a change of the ride's own files too, and is worth it only if the ride's file gets shorter by it. A rule for the next: a part that both pages need knows nothing of `game`, `pick` or `run`, it is handed small functions.
+
+## One page in the end
+
+Agreed: a craft becomes one more kind of ride in `play.html`, as the last step and part by part. Now it would be a jump: `main.ts` asks for `pick.kind` more than a hundred times, and `pose.board` and `pose.rider` are read in most files of `src/play`, the replay among them.
+
+1. What the craft page needs becomes a part that knows neither `game` nor `pick`, and both pages call it. It is of use whichever page is left.
+2. What a kind can do is said, not guessed from its name: `ins.start(plan, kind, { winds, foil, sits })` is the first of these. "Is it the wing?" becomes "does it live by the wind?".
+3. A craft rides in `Game` through `makeRide`, which already takes any ride with `step`, `pose` and `info`. The surf kayak first: it is the nearest to a surfer.
+4. `craft.html` becomes a link into `play.html`.

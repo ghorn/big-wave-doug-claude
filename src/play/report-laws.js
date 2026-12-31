@@ -42,7 +42,7 @@ const SAY = { 'law.speed': 'his speed', 'law.load': 'how hard he presses on the 
 const reads = id => { const r = viewOf(id).reads.filter(q => q[0] !== 'law.most' || q[3] === 'helped') /* at Expert the most is a number and is not looked up */, of = w => r.filter(q => q[3] === w).map(q => SAY[q[0]] || q[1]), both = of(undefined), help = of('helped').concat(id === 'line' ? 'how far along the wave carries him' : []); return `<b>Reads</b> ${both.length ? list(['the thumb', ...both]) : 'the thumb alone'}.${help.length ? ` Helped: also ${list(help)}.` : ''}`; };
 // What stands between the wish and what comes of it, in the order of acts.js, which is the list of the live view too: a new one there has no line here until somebody writes it (tests/controls-report.test.mjs)
 const deg = v => `${Math.round(v * D)}°`, ACT = {
-  holds: ['The end of what holds, and the rail in the water, in orange', 'Water and feet hold no more edge than this now. It lights up from 80% of it. Ask for more and he slips or tips.'],
+  holds: ['Helped: an end in orange, “holds”', 'Water and feet hold no more edge than this now, and help stops your wish there. At Expert nobody stops it, so it is not drawn.'],
   cap: [`An orange end at ${deg(MOST_EDGE)}`, `No law asks for more edge than ${deg(MOST_EDGE)}.`],
   helped: ['An orange line, “without help”', 'Helped, and at Expert in the first seconds on his feet: the same thumb asks for this much when nobody takes anything away.'],
   grip: ['Both rails, from green to orange, “grip”', 'How much water each rail has for the edge he wants. On a steep face the hill pulls the board toward its lower rail and takes the water away there. Only while “Edge as the hill allows” is on.'],
@@ -53,7 +53,7 @@ const deg = v => `${Math.round(v * D)}°`, ACT = {
   low: ['Press: an orange bar across the post', `His middle counts as at least ${Math.round(100 * PRESS.low)} cm high, however low he crouches.`],
   feels: ['Grey dashes from his feet, “water now”', 'How the water under him lies at this moment. He feels it over 1.5 m of his way, and every law reckons from what he feels.'],
   ahead: ['A green arc at his chest', `He leans for the slope that comes ${LEAD[0]} s ahead, by ${deg(LEAD[1])} at most.`],
-  late: ['A light blue mark, “goes for”', 'It is always there. He does not jump to your wish: from asked to this mark is the controller, from it to got is his body. In it are the time he takes to go into a lean, the change from one law to another, and the look ahead at the slope.'],
+  late: ['A light blue mark, “goes for”', 'It is always there. He does not jump to your wish: from asked to this mark is the controller, from it to got is his body. It follows by two poles of .2 s each, 63% after .43 s; the slope and the look ahead are not in it. The light blue between asked and it is what is still to come.'],
   past: ['An orange pole he does not pass', `He leans at most ${deg(PAST)} further than the edge that is allowed.`],
   aside: ['Green lines on the deck', 'He has stepped toward a rail, to press further out.'],
   hips: ['A green arrow at his hips', 'He throws them against his fall, and gives that back after it.'],
@@ -75,7 +75,7 @@ const deg = v => `${Math.round(v * D)}°`, ACT = {
   slips: ['Orange strokes away from the rail', 'He uses more than holds him: the rail lets go.'],
   balance: ['An orange ring around his feet closes', 'So much of what his feet can catch is used up. Closed, he falls.']
 };
-export const lawActs = () => ACTS.map(q => [q.id, ...(ACT[q.id] || [])]);
+export const lawActs = () => ACTS.map(q => { const [see, what] = ACT[q.id] || []; return see ? [q.id, q.water ? `In “Board”: ${see[0].toLowerCase()}${see.slice(1)}` : see, what] : [q.id]; }); // what no law and no balance of his works with is not in the picture of the law
 const acts = () => `<div class="wide"><p class="cap"><b>Between your wish and what comes of it</b> Expert too. Each is seen in the ride only while it acts, the strongest most.</p><div class="tab"><table><thead><tr><th>What you see</th><th>What acts</th></tr></thead><tbody>${lawActs().map(q => `<tr><td><b>${q[1]}</b></td><td>${q[2]}</td></tr>`).join('')}</tbody></table></div><p class="cap">Without a mark of its own: the thumb is finer in its middle and dead at its very center, and his legs give way under too great a load.</p></div>`;
 export const lawFrame = () => svg(340, H, frame('', true), 'The same moment from behind and from above, with the edge E, the lean, the push to the side a, the reach d, the radius R and the line across the wave');
 // Behind the boat: which laws are left there is asked of the input itself

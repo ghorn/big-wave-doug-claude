@@ -9,7 +9,7 @@ export const PLUME_VS = `#version 300 es
 ${SURFACE}
 ${NOISE}
 layout(location=0) in vec2 aQ;uniform mat4 uVP;uniform vec3 uEye;uniform vec4 uPl;uniform vec2 uZ; // wind on the water towards the shore m/s, size, sheet 0 to 1, spray in each sheet: fewer sheets carry more, and more is torn off in more wind
-out vec4 vA;out vec3 vD,vN;flat out float vL;
+out vec4 vA;out vec3 vD,vN;flat out float vL;out vec3 vT;
 vec3 sheet(float z,float q,out vec4 A){vec4 w=uW[1],v=uV[1];float L=w.y,sp=sqrt(9.81*L),age=q*(.8+.6*uPl.z)*sqrt(L/10.);
  // tb: the clock without fingers. How much spray leaves the crest goes by that, or each finger would throw a bank of its own with straight sides.
  J j=clockLite(1,z);float te=j.tau-age/w.z,tb=te+j.lag,s=z/L+v.y*7.,big=vn2(vec2(s*.8+uPl.z*3.,tb*.45+v.y)),n=vn2(vec2(s*2.6+uPl.z*5.,tb*1.5));
@@ -21,15 +21,16 @@ vec3 sheet(float z,float q,out vec4 A){vec4 w=uW[1],v=uV[1];float L=w.y,sp=sqrt(
  A=vec4(s+uPl.z*2.3,tb,q,on*mix(.5,1.,grown)*uPl.w*ss(.05*L,.6*L,distance(p,uEye)));return p;}
 // vN: which way the sheet faces, from two places beside this one: along the crest and up. Where it arches over it is seen on its edge, and there it must fade.
 void main(){float z=mix(uZ.x,uZ.y,aQ.x),q=${f1(PLUME.END)}*aQ.y*(.35+.65*aQ.y);vec4 A;vN=vec3(0,1,0);vec3 p=sheet(z,q,vA);if(vA.w>.003){float h=.05*uW[1].y;vec3 r=sheet(z+h,q,A),u=sheet(z,q+.02,A);vN=normalize(cross((r-p)/h,(u-p)*4.)+1e-6);}vD=p-uEye;
- float late=ss(uV[1].z-.3,uV[1].z+.6,vA.y);if(vA.w>.003&&late>0.){vec4 w=uW[1],v=uV[1];J j=clockLite(1,z);float row=rowOf(clamp(j.tau,-3.,v.z+${f1(PLUME.TAIL)}),v.z);vec4 c=atlas0(${LM.crest},row,j.m);float x=p.x-j.xr-j.shift-w.y*(atlas0(META,row,j.m).x+c.x),y=max(0.,w.y*j.amp*c.y);
+ float late=ss(uV[1].z-.3,uV[1].z+.6,vA.y);vT=vec3(p.z+.35*p.x,p.y+.5*p.x,late);if(vA.w>.003&&late>0.){vec4 w=uW[1],v=uV[1];J j=clockLite(1,z);vT.y+=(.9-.42*uPl.x)*(j.tau+j.lag)*w.z;float row=rowOf(clamp(j.tau,-3.,v.z+${f1(PLUME.TAIL)}),v.z);vec4 c=atlas0(${LM.crest},row,j.m);float x=p.x-j.xr-j.shift-w.y*(atlas0(META,row,j.m).x+c.x),y=max(0.,w.y*j.amp*c.y);
   vA.w*=mix(1.,ss(.3,.95,abs(dot(normalize(vN),normalize(vD))))*ss(-.01,.16,(p.y-y*exp(-abs(x)/(1.2*w.y)))/w.y),late);} // over water that has broken the sheets are folded and hang across the view: seen on their edge they were glass panes with straight sides, and the next hump cut them off. There they fade sooner, and are soft where they come down to the water
  vL=uW[1].y;gl_Position=uVP*vec4(p,1);}`;
 function f1(x: number) { return x.toFixed(2); }
 export const PLUME_FS = `#version 300 es
-precision highp float;in vec4 vA;in vec3 vD,vN;flat in float vL;out vec4 o;uniform sampler2D uBil;uniform vec3 uSun,uSunCol,uZen,uHor;uniform float uExp;
+precision highp float;in vec4 vA;in vec3 vD,vN;flat in float vL;in vec3 vT;out vec4 o;uniform sampler2D uBil;uniform vec3 uSun,uSunCol,uZen,uHor;uniform float uExp;
 ${TONE}
-void main(){if(vA.w<.004)discard;float q=vA.z,m=texture(uBil,vec2(vA.x*.23+q*.03,vA.y*.07+.2)).a,n=texture(uBil,vec2(vA.x*.72+.35*m,vA.y*.10-q*.09+.6)).a; // banks, and wisps drawn out along the way the water flies
- float near=1.-smoothstep(1.2,4.,length(vD)/vL),d=.45*m+.55*n;if(near>0.){vec2 P=vec2(vA.x,.55*vA.y-.12*q);float f=.6*texture(uBil,P*1.7+.12*m).a+.4*texture(uBil,mat2(.8,.6,-.6,.8)*P*4.7+.1*n).a;d=mix(d,.35*d+.65*f-.05,near);} // near: from less than about 100 m the banks and wisps are wider than the picture, and the spray hung there as smooth grey drapes: there it is torn into puffs a few metres wide
+void main(){if(vA.w<.004)discard;float q=vA.z,d=0.;if(vT.z<1.){float m=texture(uBil,vec2(vA.x*.23+q*.03,vA.y*.07+.2)).a,n=texture(uBil,vec2(vA.x*.72+.35*m,vA.y*.10-q*.09+.6)).a; // banks, and wisps drawn out along the way the water flies
+ float near=1.-smoothstep(1.2,4.,length(vD)/vL);d=.45*m+.55*n;if(near>0.){vec2 P=vec2(vA.x,.55*vA.y-.12*q);float f=.6*texture(uBil,P*1.7+.12*m).a+.4*texture(uBil,mat2(.8,.6,-.6,.8)*P*4.7+.1*n).a;d=mix(d,.35*d+.65*f-.05,near);}} // near: from less than about 100 m the banks and wisps are wider than the picture, and the spray hung there as smooth grey drapes: there it is torn into puffs a few metres wide
+ if(vT.z>0.){vec2 P=.6*vT.xy/vL;float g=texture(uBil,P*.31).a;d=mix(d,.4*g+.36*texture(uBil,P+.12*g).a+.24*texture(uBil,mat2(.8,.6,-.6,.8)*P*2.9).a,vT.z);} // once the lip has landed the air has stopped this water: it hangs in torn banks that belong to a place, drift with the wind and sink. By place and moment of launch the wisps stood upright over the broken wave, side by side, like rain in a drawing
  float turn=abs(dot(normalize(vN),normalize(vD))),low=smoothstep(-.06,.12,vD.y/length(vD)),th=mix(.24,.55,q)+.16*smoothstep(.35,.9,q)+.05*low,thick=vA.w*smoothstep(.04,.75,turn)*(1.+1.6*low)*smoothstep(th,th+.20,d)*mix(1.9,.42,sqrt(q))*smoothstep(0.,.05,q)*pow(max(0.,1.-q*q*${f1(1 / PLUME.END ** 2)}),1.5); // it thins and tears with age: how much spray lies in the line of sight, so sheets add up as fog does. turn: a sheet seen on its edge fades, so none draws an outline; low: from below the crest it stands against the sky and is torn further
  float a=1.02*(1.-exp(-thick))-.02;if(a<=0.)discard; // what is too thin to see is not drawn: the dust at the foot is paid from that (src/veil.glsl.js)
  float back=pow(max(dot(normalize(vD),uSun),0.),4.);vec3 c=mix(uHor,uZen,.35)*.78+uSunCol*(.10+.16*q+.40*back+1.1*(d-.5));o=vec4(tone(max(c,.05))*a,a);}`;

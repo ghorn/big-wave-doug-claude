@@ -1,0 +1,7 @@
+// The streamers of the hand wing, shared with everything else that has cloth: one shape, and what it knows of the wind.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { Blown, STREAMER, streamerCode, createStreamers, MOST } from '../../src/play/streamers.js'; import { wingCode } from '../../src/play/wing.js';
+test('the wing and everything else have the same streamers, from one piece of code', () => { for (const [vs] of [wingCode('doug'), streamerCode()]) assert.equal(vs.split(STREAMER).length, 2); });
+test('they follow the wind within a few tenths of a second and never jump, but for a new start; more wind, quicker waves', () => {
+  const b = new Blown(); b.step([-5, 0, 0], 0); assert.equal(b.flow[0], -5, 'the first picture has them lying in the wind'); let was = b.flow[2], t = 0; for (let i = 0; i < 60; i++) { b.step([0, 0, 8], t += 1 / 60); assert.ok(Math.abs(b.flow[2] - was) < 1.2); was = b.flow[2]; } assert.ok(b.flow[2] > 7.9 && Math.abs(b.flow[0]) < 0.1);
+  const run = v => { const b = new Blown(); for (let i = 0; i <= 60; i++) b.step([v, 0, 0], i / 60); return b.clock; }; assert.ok(run(12) > 2 * run(1)); const c = b.clock; b.step([0, 0, 8], t + 30); assert.equal(b.clock, c, 'a gap in time is no storm'); });
+test('no more of them than one draw holds', () => { assert.throws(() => createStreamers(null, Array(MOST + 1).fill(0.5)), /at most/); });

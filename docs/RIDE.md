@@ -396,6 +396,21 @@ Sunset, Expert, starts at the peak, FIRM 4, falls in 2.5 s without and with it, 
 
 High on the face most still fall at .6 and more; with FIRM 6 it was 9 of 17 at .6 with Bite. In chop, with the trim as he feels it, the edge given moves by .5 degree or less from picture to picture at Sunset and .9 at Nazare (95 of 100), the most 1.9 and 2.2; the board is no more restless than without at Nazare, a little more at Sunset. No source we found names this; it follows from the water of our model. `docs/rail-grip.svg` is one such moment, `tests/ride/slide.test.mjs` and `tests/play/railgrip.test.mjs` hold it.
 
+**Slow, the same rule (13; a study, not released).** A full thumb asked 37 degrees at every speed. Leaning so he stays up on a circle of `speed^2 / (g tan e)`: 2.2 m at 4 m/s, on a board of 2.8 m. It cannot come round so fast, and he fell inward before he had turned. On a smooth slope of 12 degrees, 2 s: longboard at 4 m/s, full thumb, down after .9 s, turned 4 degrees; at 8 m/s he held and turned 80. The rule above gets one more term:
+
+    1 / tan(given) = sqrt(1 / tan(wished)^2 + (ROUND g length / speed^2)^2) + FIRM slide / trim,   ROUND = 1.5
+
+A plain sum with 1 length holds everywhere too, but takes a third of the turn at 8 m/s; the square leaves 66 of the 80 there and 63 of 67 at 10. A gun of 3 m still throws him at a full thumb from 4 to 7 m/s. Real waves, Expert, Bite, thumb held from the moment he stands, never let go before 6 s; mean seconds on his feet, and the most he turned (median, degrees), without the term and with it. + is along the wave, - down it:
+
+| | starts, speed | thumb 1 | -1 | .5 | -.5 |
+|---|---|---|---|---|---|
+| Rincon, longboard, paddled | 7, 4.2 m/s | 1.19, 11 then 4.13, 75 | 1.20, 14 then 2.30, 58 | 4.55, 65 then 5.13, 71 | 2.14, 44 then 2.52, 44 |
+| Steamer, longboard, paddled | 9, 4.3 | 1.13, 22 then 3.02, 63 | 1.39, 20 then 2.24, 69 | 3.62, 51 then 4.14, 53 | 2.15, 58 then 2.84, 64 |
+| Rincon, gun, set on the wave | 40, 11.1 | 2.75, 60 then 2.93, 58 | 3.36, 109 then 3.48, 106 | 3.74, 48 then 3.78, 47 | 4.13, 108 then 4.25, 115 |
+| Steamer, gun, set on the wave | 40, 8.5 | 1.92, 61 then 2.41, 58 | 3.45, 126 then 3.67, 125 | 3.22, 50 then 3.31, 48 | 4.11, 120 then 4.27, 121 |
+
+The price: in the first second he turns less, the longboard at half a thumb 9 degrees for 12 and 10 for 15, the gun at a full one 1 to 3 less. With 2 lengths he stays up a little longer still and turns less at first. `ROUND` is assumed: see FRAME.md for what is measured. Few paddled starts, and none on the gun.
+
 ### A thumb as a lean, and as a line along the wave
 
 `node`, the game's own starts and controls at Learn, 16 waves on four seeds that were not used for choosing the numbers. Median seconds on his feet; these figures belong to one state of the ocean and are no test. Thumb: off / short pushes toward the open side / held full.

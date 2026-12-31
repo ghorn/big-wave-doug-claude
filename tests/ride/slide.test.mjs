@@ -1,8 +1,8 @@
 // He gives a rail its edge as the hill allows (givenOf in src/ride/rider.js). A setting, off unless he sets it
 import { test } from 'node:test'; import assert from 'node:assert/strict';
-import { givenOf, hauls, FIRM } from '../../src/ride/rider.js';
+import { givenOf, hauls, FIRM, LITTLE } from '../../src/ride/rider.js';
 test('the edge a rail is given: all where nothing slides, more thumb is more edge, no corner, the same for both rails', () => {
-  const near = (a, b, d) => assert.ok(Math.abs(a - b) < d, `${a} ${b}`), T = 0.14; near(givenOf(0.5, -0.1, T), 0.5, 0.01); assert.equal(givenOf(0, 0.1, T), 0); assert.ok(Math.tan(givenOf(1.1, 0.1, T)) < 1.1 * (T + 0.01) / (FIRM * 0.1));
+  const near = (a, b, d) => assert.ok(Math.abs(a - b) < d, `${a} ${b}`), T = 0.14; near(givenOf(0.5, -0.1, T), 0.5, 0.01); assert.equal(givenOf(0, 0.1, T), 0); assert.ok(Math.tan(givenOf(1.1, 0.1, T)) < 1.1 * (T + 0.01) * (1 + LITTLE / 0.1) / (FIRM * 0.1));
   for (const s of [-0.1, 0, 0.03, 0.1]) { let was = -9; for (let e = -1.1; e <= 1.1; e += 0.01) { const g = givenOf(e, s, T); assert.ok(g > was, `less edge for more thumb at ${e}, slide ${s}`); was = g; near(g, -givenOf(-e, -s, T), 1e-12); if (Math.abs(e) > 0.001) assert.ok(Math.abs(g) <= Math.abs(e)); } }
   let was = null, step = null; for (let s = -0.1; s < 0.2; s += 0.001) { const g = givenOf(0.6, s, T); if (step !== null) assert.ok(Math.abs(g - was - step) < 0.01, `a corner at ${s}`); if (was !== null) step = g - was; was = g; }
 });

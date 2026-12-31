@@ -378,12 +378,12 @@ Sunset, 76 moments (32 at the foot, 24 half way up, 20 high), the same moments f
 
 At Expert a thumb back down from high on the face threw nearly everybody. Followed force by force: coming off the climb the board still slides sideways down the face, 4 to 7 degrees against the water. The bottom meets the water at `trim cos e - slide sin e`, so that slide presses the old rail and starves the new one. He leaned for 1.1 g to the side, the water gave .1, the board was steered on under him and turned over. Not the cause: how far out his feet reach, how quickly he changes edge, shoulders first, weight by the thumb.
 
-    1 / tan(given) = 1 / tan(wished) + FIRM slide / trim,   FIRM = 4
+    1 / tan(given) = 1 / tan(wished) + FIRM slide / trim * slide / (slide + LITTLE),   FIRM = 9, LITTLE = .05
     slide = 0.2 s * g * sin(slope across the board toward that rail) / speed
 
-`trim` is what he feels of it, over the same metres of water as the slope (`k.trimF`), not every ripple. The slide is the one the hill gives the board in .2 s, not the one it has at this moment: counted with that one, the bottom turn from one rail to the other stood still at first. It counts toward the rail that is down. So at most a quarter of the water is lost to it, more thumb is always more edge, and the wish of the law stays as it is. The same line everywhere, for both rails, with no case, clock or memory (`givenOf` in `src/ride/rider.js`). How strong: from high on the face, 169 moments (Bite, thumb held, three boards) he gets 40 degrees round at a full thumb in 64 without it, 93, 113, 125, 137, 144, 146 with FIRM 1 to 6; it takes the gun 1.10 s, then 1.13 to 1.50 s. At .6 of the thumb it saves nobody more and costs .1 to .5 s. So 4. With help it fades out as the help grows; there his lean is held already.
+`trim` is what he feels of it, over the same metres of water as the slope (`k.trimF`), not every ripple. The slide is the one the hill gives the board in .2 s, not the one it has at this moment: counted with that one, the bottom turn from one rail to the other stood still at first. It counts toward the rail that is down. So on a steep face at most about a quarter of the water is lost to it, more thumb is always more edge, and the wish of the law stays as it is. The same line everywhere, for both rails, with no case, clock or memory (`givenOf` in `src/ride/rider.js`). How strong: from high on the face, 169 moments (Bite, thumb held, three boards) he gets 40 degrees round at a full thumb in 64 without it, 93, 113, 125, 137, 144, 146 with FIRM 1 to 6; it takes the gun 1.10 s, then 1.13 to 1.50 s. At .6 of the thumb it saves nobody more and costs .1 to .5 s. So 4, then without LITTLE; what came after stands below the table. With help it fades out as the help grows; there his lean is held already.
 
-Sunset, Expert, starts at the peak, FIRM 4, falls in 2.5 s without and with it, thumb .3 / .6 / 1 as the bench gives it, which is 55, 79 and 100 % of the way to the rim:
+Sunset, Expert, starts at the peak, FIRM 4 and no LITTLE, falls in 2.5 s without and with it, thumb .3 / .6 / 1 as the bench gives it, which is 55, 79 and 100 % of the way to the rim:
 
 | Law | down from half way up, of 20 (5 fall with no thumb) | down from high, of 17 (7 fall with no thumb) | bottom turn from the other rail, .6: degrees after 1 s and 1.8 s |
 |---|---|---|---|
@@ -394,7 +394,18 @@ Sunset, Expert, starts at the peak, FIRM 4, falls in 2.5 s without and with it, 
 | Force | 8, 18, 20 then 4, 5, 7 | 14, 17, 17 then 7, 14, 14 | 1, 29 then 1, 27 |
 | Curve | 4, 6, 13 then 4, 2, 3 | 6, 9, 12 then 7, 5, 5 | 2, 26 then 1, 24 |
 
-High on the face most still fall at .6 and more; with FIRM 6 it was 9 of 17 at .6 with Bite. In chop, with the trim as he feels it, the edge given moves by .5 degree or less from picture to picture at Sunset and .9 at Nazare (95 of 100), the most 1.9 and 2.2; the board is no more restless than without at Nazare, a little more at Sunset. No source we found names this; it follows from the water of our model. `docs/rail-grip.svg` is one such moment, `tests/ride/slide.test.mjs` and `tests/play/railgrip.test.mjs` hold it.
+**A small slope counts for little** (LITTLE, later, in the frame). With FIRM 4 alone a full thumb down from the foot of the wave turned him a third less in the first second. That was no memory of the face: the water there does fall 5.5 degrees toward the new rail, and he feels 5.5. The rule simply took as much for each degree of a small slope as of a steep one, though a small slide costs a rail little. Now each degree counts the more, the steeper it is. Waves 12 to 23 at Sunset, on which nothing was chosen, a full thumb down, way turned after 1 s from the foot, and falls in 1.5 s from the middle (of 12) and the top (of 16); off, FIRM 4, now:
+
+| Law | foot, degrees | middle | top |
+|---|---|---|---|
+| Bite | 29, 19, 22 | 11, 2, 0 | 16, 5, 2 |
+| Press | 21, 14, 16 | 11, 2, 0 | 16, 6, 3 |
+| Line | 21, 14, 16 | 11, 2, 0 | 16, 6, 3 |
+| Lean | 22, 14, 17 | 11, 1, 0 | 16, 7, 3 |
+| Force | 26, 17, 20 | 12, 2, 0 | 16, 3, 2 |
+| Curve | 24, 17, 20 | 10, 0, 0 | 9, 2, 1 |
+
+With FIRM 4 and no LITTLE: high on the face most still fall at .6 and more; with FIRM 6 it was 9 of 17 at .6 with Bite. In chop, with the trim as he feels it, the edge given moves by .5 degree or less from picture to picture at Sunset and .9 at Nazare (95 of 100), the most 1.9 and 2.2; the board is no more restless than without at Nazare, a little more at Sunset. No source we found names this; it follows from the water of our model. `docs/rail-grip.svg` is one such moment, `tests/ride/slide.test.mjs` and `tests/play/railgrip.test.mjs` hold it.
 
 ### A thumb as a lean, and as a line along the wave
 

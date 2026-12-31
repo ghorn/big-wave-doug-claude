@@ -15,7 +15,7 @@ Steps 1 and 2 are as WebKit's own pages say. Not confirmed: whether Instruments 
 3. **The first touch.** The same, on the title and on the sailing boats: how long the browser takes to open its sound. If it is more than one picture, it has to be opened differently.
 4. **Memory left behind.** Safari, Timelines, JavaScript allocations over three rides, for the short stops when it is cleared away.
 5. **Heat.** Instruments, Power Profiler or Thermal State, 10 minutes of riding at 60 and at 30 pictures a second, and 5 minutes of the title page. This settles whether the title may draw 30.
-6. **One part after the other left out**, with 1 running: the water's colour, its corners, his figure, the painted hulls of the sailing boats (`src/craft/paint.ts` does more work a pixel), the skin with more corners.
+6. **One part after the other left out**, with 1 running: the water's colour, its corners, his figure (today's and the new one, `?doug=new`: work a picture, and how many pixels are worked out twice, because his shader throws pixels away), the painted hulls of the sailing boats (`src/craft/paint.ts` does more work a pixel), the skin with more corners.
 
 ## What the agent on the Mac needs
 This repository, Xcode with its command line tools (`xcrun xctrace list devices`, `xcrun xctrace record --template 'Metal System Trace'`), and somebody who holds the phone awake and taps Start. Timelines can be exported from Safari as a file. For ms: always the same preset, screen at half brightness, not charging hot from before, Low Power Mode off.

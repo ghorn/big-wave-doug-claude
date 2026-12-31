@@ -6,17 +6,17 @@
 // down (wings only): the heading the wind blows to, radians. water: speed through the water, m/s. Both may be missing.
 // tack (wings only): +1 with the wind from the right, -1 from the left; tackOf(pose, heading) reads it off the pose. real: false for the stand-in's scales.
 // heading (radians, as in the pose) is needed by "look", which holds a compass direction. host may contain buttons: touches on them are left alone, as is anything marked data-no-ride.
-import { WISH, Press } from './deed.js'; import { Thumbs, listen, TRAVEL, type Box, type Ends, type Listen, type Places } from './touch.js'; import { Controls, type Settings } from './controls.js'; import { boatLaw } from './asks.js'; import { SCHEMES, schemesFor, type About, type Pad, type Switches } from './schemes.js'; import { PRESETS, DIALS } from './assist.js'; export { presetsFor } from './assist.js'; import { lines, padsFor } from './lessons.js'; import { neutral, clamp, type Help, type Intent, type Kind } from './intent.js'; export { tackOf } from './fit.js';
+import { WISH, Press } from './deed.js'; import { Thumbs, listen, TRAVEL, type Box, type Ends, type Listen, type Places } from './touch.js'; import { Controls, type Settings } from './controls.js'; import { boatLaw } from './asks.js'; import { SCHEMES, schemesFor, type About, type Pad, type Switches } from './schemes.js'; import { PRESETS, DIALS } from './assist.js'; export { presetsFor, oneLevel } from './assist.js'; import { lines, padsFor } from './lessons.js'; import { neutral, clamp, type Help, type Intent, type Kind } from './intent.js'; export { tackOf } from './fit.js';
 import type { Can } from './deed.js';
 import type { Turn } from './pads.js';
 export interface Input {
   her: { tap: number; hold: number }; mirrored: boolean; loose: boolean; twice: boolean; onSure: ((again: boolean) => void) | null; sure(): boolean; readonly flip: number; picture(on: unknown): Input;
   intent: Intent; parts: (Controls | Press)[]; thumbs: Thumbs; controls: Controls; size: () => Required<Box>; kind: Kind; phase: string; mode: string; ends: Ends; pumps: number; beat: number;
-  readonly scheme: string; readonly swapped: boolean; readonly pull: Controls['pull']; readonly pads: (Pad | null)[]; readonly places: Places; readonly tooEarly: boolean; readonly keysLine: string; readonly lines: string[]; asks: import('../ride/laws.js').Way; waits?: boolean; carve?: Turn | null;
+  readonly scheme: string; readonly swapped: boolean; readonly pull: Controls['pull']; readonly pads: (Pad | null)[]; readonly places: Places; readonly tooEarly: boolean; readonly keysLine: string; readonly lines: string[]; asks: import('../ride/laws.js').Way; waits?: boolean; carve?: Turn | null; goes?: number /* what he goes for now, in the unit of carve: only while the controls are watched */;
   back(): Input; set(k?: Kind, p?: string): Input; use(id: string): Input; swap(on?: boolean): Input; assist(a: string | Partial<Help>): Input; setup(o?: Switches & { travel?: number; stance?: number; tack?: number }): Input;
   can(c: Can): Input; bail(on: boolean | null): Input; press(on: boolean): Input; update(dt: number, info?: Partial<About>, at?: number): Intent; sticks(): boolean; reset(): Input; drop(): Input; dispose(): void;
 }
-export const KINDS: Kind[] = ['surf', 'surffoil', 'wing', 'lie'], PHASES = ['prone', 'kneel', 'stand', 'tow', 'swim', 'fallen'];
+export const KINDS: Kind[] = ['surf', 'surffoil', 'wing', 'lie'], PHASES = ['prone', 'kneel', 'stand', 'tow', 'swim', 'fallen', 'sit'];
 // lines: the three teaching lines for the first board of each scheme. linesFor() words them for a board, swapped hands and the two thumb directions (rise: thumb up flies higher, gas: thumb up is power).
 export const linesFor = (id: string, kind = SCHEMES[id].kinds[0], o: Switches = {}) => lines(id, kind, o);
 export const schemes = Object.keys(SCHEMES).map(id => ({ id, name: SCHEMES[id].name, idea: SCHEMES[id].idea, kinds: [...SCHEMES[id].kinds], thumbs: SCHEMES[id].thumbs, lines: linesFor(id) }));

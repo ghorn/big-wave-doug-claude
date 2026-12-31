@@ -32,6 +32,9 @@ export const CRAFTS = {
 };
 export const LIES = { name: 'Kick in', about: '' };
 export const TOO_FAST = 'Tow only: this wave outruns his arms'; // on the card of a start that is shut, TOWED in spots.js
+export const NO_WAVE = 'Tow only on this board and size'; // the same card where no wave is known that he can paddle into: LISTED in paddles.js
+// Where he paddles in, if that is another place than where the rope lets him go. Shown under Paddle in, so that nobody is moved without being told
+export const FROM = { rincon: 'Top of the Cove' };
 export const STARTS = { prone: { name: 'Paddle in', about: '' }, tow: { name: 'Tow in', about: '' }, kneel: { name: 'From the knees', about: 'Experimental' }, stand: { name: 'Standing', about: '' }, wave: { name: 'Into a wave', about: 'Wind from behind, 15 knots' } };
 // What the button does now, and one line until it is done. The three lines after that come from the controls themselves.
 export const FLAT = { slow: 'Lean less, and keep some speed for the next turn.', sinks: 'On flat water nothing pushes him once the rope is gone. Stay on it to practise turns.', wake: 'He got too far from the steep part. Stay close behind the boat.', wait: 'Keep pulling: he has to get faster before he flies', hold: 'Hold the pull: he comes up', edge: 'Wing thumb in from the edge, then pull', speed: '' /* on a small board under water nothing helps but a new start, which is offered */, tiny: 'Too small to carry him. Start standing, or take a bigger board', faint: 'Too little wind for this board. Start standing', under: 'This board sinks under him: pull all the way, and keep it', stuck: 'Too slow to fly', light: 'Too little wind for this set. Take the Breeze set, or more wind: Pause, the blue button', calm: 'Too little wind to fly here. More wind: Pause, the blue button, Sea & sky' };

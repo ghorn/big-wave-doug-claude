@@ -9,7 +9,7 @@ import type { CraftInfo, Setting, Start, Thumb } from './run.js';
 import type { Parts, Gear } from '../ride/gear.js';
 type Set = typeof EFOILS.easy & { set: string };
 interface EOptions extends Omit<Options, 'kind' | 'gear'> { kind?: string; gear?: string | Partial<Set> }
-export interface EFoil extends Record<'trigger' | 'push1' | 'short2' | 'gives' | 'takes' | 'volume' | 'lever', number> { motor: Motor; lessons: boolean; screw: number[]; stances?: Float64Array[]; leant_?: number; wish?: number; gear: Gear & { motor: string }; info: Info & Partial<Record<'thrust' | 'watts' | 'rpm' | 'battery' | 'trigger', number>> }
+export interface EFoil extends Record<'trigger' | 'eased' | 'push1' | 'short2' | 'gives' | 'takes' | 'volume' | 'lever', number> { motor: Motor; lessons: boolean; screw: number[]; stances?: Float64Array[]; leant_?: number; wish?: number; gear: Gear & { motor: string }; info: Info & Partial<Record<'thrust' | 'watts' | 'rpm' | 'battery' | 'trigger', number>> }
 export interface EFoilCraft { make(): void; ride: EFoil; hands: Controls; help?: number; info: EFoil['info'] & CraftInfo; told: Record<string, unknown>; over: string }
 export const EFOILS = {
   // docs/VEHICLES.md. The battery lies in the board; its mass is in the board's
@@ -25,7 +25,7 @@ export class EFoil extends Ride {
     const f = this.foil!, d = f.f.mast, x = f.mastX - THROUGH.at, y = f.at[1] + THROUGH.up, apply = f.apply.bind(f); this.screw = [x, y]; this.volume = this.hull.volume * RHO * G;
     f.apply = (k: Ride, dt: number) => { apply(k, dt); this.thrusts(dt); };
     this.lever = this.deck - y; if (trained) { const t = learn(this, EFoil as unknown as typeof Ride), own = (L: Table | Trained[]): Table => Object.assign(L.map(e => ({ ...e, at: e.at.map(a => Float64Array.from(a)) })), { rise: (L as Table).rise! * HAND.rise, foot: (L as Table).foot, low: (L as Table).low, ...((L as Table).cross && { cross: own((L as Table).cross!) }) }); this.table = own(t); this.stances = [this.table, this.table!.cross].flatMap(L => (L || []).flatMap(e => e.at)); } if (!later) this.reset({}); }
-  *resetting(o: Begins | undefined) { this.motor?.reset(); this.trigger = this.short2 = this.gives = this.takes = 0; this.stand0(0); if (o?.speed! > 2 && (o!.start === 'stand' || o!.start === 'kneel' || o!.start === 'ride')) { this.trigger = 0.45; this.motor.n = Math.min(this.motor.m.top, o!.speed! / (0.8 * this.motor.m.D * this.motor.m.J0)); this.gives = this.takes = 150; } /* who starts under way has the motor running */ return yield* super.resetting(o); }
+  *resetting(o: Begins | undefined) { this.motor?.reset(); this.trigger = this.eased = this.short2 = this.gives = this.takes = 0; this.stand0(0); if (o?.speed! > 2 && (o!.start === 'stand' || o!.start === 'kneel' || o!.start === 'ride')) { this.trigger = 0.45; this.motor.n = Math.min(this.motor.m.top, o!.speed! / (0.8 * this.motor.m.D * this.motor.m.J0)); this.gives = this.takes = 150; } /* who starts under way has the motor running */ return yield* super.resetting(o); }
   // The screw: along the board, at its own depth. While he learns, the motor always gives just what holds the speed: a steady run is one with the power on.
   thrusts(dt: number) {
     const { F, screw: [x, y], foil: f, sheet: S, vb: V, wb: W } = this, u = this.flow[2], h = S[3] - (S[0] * x + S[1] * y), D = this.motor.m.D, wet = clamp(0.5 + h / D, 0, 1);

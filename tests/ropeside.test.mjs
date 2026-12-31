@@ -20,7 +20,7 @@ function tow(G, push, secs = 30) {
 test('the thumb takes him out beside the ski, he stays there, and without it he comes back', () => {
   const G = make('mavericks'); G.ready();
   for (const x of [1, -1]) {
-    if (x < 0) { const H = make('mavericks'); H.ready(); const r = tow(H, () => x, 5.4); assert.ok(r.at(3) < -14 && r.at(4) < -14, `left: ${r.at(4)}, ${r.at(5.3)}`); assert.ok(Math.max(...r.off.map(Math.abs)) < 50); continue; }
+    if (x < 0) { const H = make('mavericks'); H.ready(); const r = tow(H, () => x, 5.4); assert.ok(r.at(2.6) < -11 && r.at(4) < -14 && r.at(5.3) < r.at(4) + 1, `left: ${r.at(2.6)}, ${r.at(4)}, ${r.at(5.3)}`); assert.ok(Math.max(...r.off.map(Math.abs)) < 50); continue; }
     const r = tow(G, t => t < 2.6 ? 1 : 0, 5.4); assert.ok(r.at(2.6) > 11, `right after 2.6 s: ${r.at(2.6)}`); assert.ok(Math.abs(r.at(5.4)) < 12, `back: ${r.at(5.4)}`);
   }
   const H = make('mavericks'); H.ready(); const r = tow(H, () => 0.5, 5.4); assert.ok(r.at(3.5) > 6 && r.at(3.5) < 20, `half: ${r.at(3.5)}`);

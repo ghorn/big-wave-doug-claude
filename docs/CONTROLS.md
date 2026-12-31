@@ -386,6 +386,8 @@ So the prize is the tube, and it is paid for in metres. Distance alone hardly re
 
 ## Balance
 
+**The edge that is shown (27).** Edge got, its plot, the arrow P and the ring at the thumb show the push of the water over .02 s (at .01 the names in the scene changed sides too often). They used to show the value the laws feel, over .1 s, and stood 100 ms behind the water; nobody was told. The laws still feel it over .1 s (`P` in the frame; the shown one is `Q`, and nothing in the ride reads it). In the strongest chop, 20 knots at Steamer and Nazare, the line is rougher but still readable, so there is no second, calmer line. The plot Load is what a law reads and stays at .1 s, as its text says.
+
 One upside-down pendulum for each axis (`balance.js`), measured from the net force, not from the deck. The reflex sees his own lean 0.1 s late. Four dials share the work:
 
 | Preset | G reflexes | B bank hold | H height hold | S wing trim |
@@ -485,9 +487,11 @@ The lines of the last three tries lie on the wave, the older two fainter (`Earli
 
 What a thumb to the side means is his choice, in Settings and, in the middle of a ride, by the button beside the clock: Bite (where it begins), Force, Line, Press, Lean or Curve (`src/ride/laws.js`, the list `src/play/lawlist.js`; the log keeps the number of the law in `asks`). All of them end in an edge, how far the board is laid over against the water; docs/RIDE.md, "Laws" and "The edge a rail is given". Without a thumb no law asks for anything.
 
+The circle of a full thumb in Curve is fixed before the ride: 2.7 s times the speed of the wave, 15 m at the least and behind the boat (`circleOf`). That is 18 m at Steamer Lane, 25 at Sunset, 41 at Mavericks and 46 at Nazaré, and asks for some 30 degrees of edge at the speed he usually has there; Settings and the live view ("full thumb, circle") say how large it is. Until release 48 it was 15 m everywhere: 60 degrees at the giants, where only the first tenth of the pad was of use. During the ride it never changes: the same thumb is the same circle at every speed.
+
 At Expert a full thumb asks for 37 degrees of edge in Bite and Press, and Line goes no further (52 until release 43). In Bite and Press the edge grows evenly from the middle of the pad to the rim; Force, Lean and Curve, and all six with help, keep `.6 u + .4 u^3` (`even`, `shape`). With help the most is what water and feet hold at that moment.
 
-**"Edge as the hill allows"** (`waits`), on unless he switches it off, is a choice beside the laws and goes with each of them: Settings, and the last line of the list in a ride. Down a steep face he lays the board over with the hill, not ahead of it. It is kept like the law, stands in the log (64 more in `asks`), and fades out as the help grows.
+**"Edge as speed and hill allow"** (`waits`), on unless he switches it off, is a choice beside the laws and goes with each of them: Settings, and the last line of the list in a ride. Down a steep face he lays the board over with the hill, not ahead of it. It is kept like the law, stands in the log (64 more in `asks`), and fades out as the help grows.
 
 ### Which frame for what
 

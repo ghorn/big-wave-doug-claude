@@ -44,3 +44,32 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 - Take-off as the makers teach it: lying to about 20 km/h, then up. The button offers it from 5.5 m/s on, chosen by trials: at 3 m/s he fell in 10 of 20 starts.
 - Trials of 25 s at power 0.6, 0.75 and 1, straight and in turns: no fall in 18 on the lagoon and none in 18 on the open ocean, 4 of 18 at Pipeline and at Steamer Lane, each with its cause. Kept among the breaking waves for 45 s he falls in 11 of 12 at Pipeline and Mavericks, 12 of 12 at the Wedge, 5 of 12 at Steamer Lane.
 - Left out: the wash of the screw on the rear wing, the turning moment of the motor on roll (about 2 N m at cruise), a folding screw.
+
+## The hull of panels
+
+`src/craft/hull.js`, for the jet ski, the kayak and the dinghy. The hull is some 200 flat panels from its own lines; each asks for the water at its own place and pushes for itself. Nothing rights it, lifts it or drives it but these. [T] from theory, [A] assumed.
+- Rest: pressure of the depth, with the acceleration of the water in it, so that a hull in a falling crest is light.
+- Way: planing pressure behind the front of the wet part, one over the root of the distance to it, sized by Savitsky's lift (1964) and less with the deadrise as it lies in the water (Shuford 1958) [T]. Panels that have just gone in: Wagner's slam (1932) down to 0.05 m [T; the depth A]. The larger of the two counts, for they are one push seen along the keel and across it.
+- Suction behind panels that leave the water, broken off where air gets in, at 450 Pa [A]. Friction 0.0032 to 0.0035 of the wet area. A rocking hull sends off waves: 0.45 m/s times density times how fast it goes in [T, strip theory].
+- The lip and crests from above strike at places of their own. Foam carries less by its share of air.
+- The person is a second body on springs, legs, back and arms, about 1.6 swings a second. Whatever he pushes himself off with, the hull gets the other way. He comes off when he is out of his own reach with his grip spent.
+- Left out: the mass of water that goes with the hull in quick jolts, and the waves and foam the hull leaves for others: the ocean is never written to.
+
+## The jet ski: our model
+
+`src/craft/ski.js`. Hull 345 kg with half a tank, driver 80 kg, the lines of the ski that tows in the game.
+- Engine 45 kW into the jet of a nozzle of 57 cm2, from thrust = rho A v (v - U) and watts = 1/2 rho A v (v2 - U2). At most 2600 N, where the pump cavitates [derived from 0.31 to 0.55 g and the drag]. Out of the water or in foam it pushes nothing and runs up.
+- Nozzle 20 degrees each way; bars follow the thumb in 0.18 s [A]. Bucket: 0.45 of the jet forward [chosen by the stopping times].
+- He leans 0.34 m along and 0.30 m across [A]; by himself, with help, a little into the turn and out on the high side from 20 degrees on. Grip 900 N along, 800 N across, 700 N up, more with weight on the seat; legs to 7 times his weight [A].
+
+| | ours | measured |
+|---|---|---|
+| 0 to 48 km/h | 3.5 s | 2.4 to 3.6 s |
+| top | 90 km/h | 85 |
+| 50 to 5 mph, bucket | 4.9 s, 60 m | 4.8 to 5.3 s, 43 to 54 m |
+| 50 to 5 mph, coasting | 9.7 s, 110 m | 7.5 s, 76 m |
+
+- Without gas full bars turn it about 10 degrees in 2.5 s, with gas about 53.
+- It runs on too long without gas; the drag at the hump is too small. Not mended by hand.
+- Trials of 12 s, five ways to ride: every fall was at full gas over waves, by the landing (up to 16 g), over the bars, or over the side.
+- Bars thrown from stop to stop at walking pace roll it to nearly 60 degrees. More than we would expect of so wide a ski; not measured.

@@ -1,6 +1,6 @@
 // Who has come off and floats: a body of `mass` kg that the water carries and drags along. Drawn as a swimmer. It only reads the ocean.
 import { G, RHO, clamp } from '../ride/math.js';
-const SIDE = 0.45, VOLUME = 1.06; // m2 of a body across the flow times its drag (a man lying across a stream: about 1.0 times 0.45) [T]; litres for each kilogram, vest or wetsuit included [A]
+const SIDE = 0.45, VOLUME = 1.13; // m2 of a body across the flow times its drag (a man lying across a stream: about 1.0 times 0.45) [T]; litres for each kilogram: a man with air in his lungs about 1.02, a vest of 80 to 100 N lifts as much as 0.11 more [T, A]
 export class Man {
   constructor({ mass, p, v }) { this.mass = mass; this.p = [...p]; this.v = [...v]; this.o = { body: true }; this.deep = 0; }
   step(t, h, ocean) {

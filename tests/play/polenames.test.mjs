@@ -1,0 +1,8 @@
+// The names of the lean poles stand by the poles, wherever the plots lie. On an iPad the plots lie at the lower left; as he came over them the names jumped to the foot of the picture and back (user, 31 December)
+import test from 'node:test'; import assert from 'node:assert/strict'; import { drawNames } from '../../src/play/scopeview.js';
+const pen = () => new Proxy({ globalAlpha: 1, measureText: t => ({ width: t.length * 8 }) }, { get: (o, k) => k in o ? o[k] : () => {}, set: (o, k, v) => { o[k] = v; return true; } });
+const W = 1180, H = 820, vp = [2 / W, 0, 0, 0, 0, 2 / H, 0, 0, 0, 0, 1, 0, -1, -1, 0, 1]; // the point x, y in the picture, y up from its foot
+const names = x => ['square to the wave', 'board flat', 'got 16°', 'asked 17°'].map((text, i) => ({ p: [x + 7 * i, H - 350, 0], text, ink: ['', 'ref', 'got', 'ask'][i] }));
+const at = (x, C, kept) => drawNames(pen(), W, H, 1.6, names(x), vp, C, [], { kept, now: kept.t = (kept.t ?? 0) + 1 / 60 });
+test('plots at the lower left: the names stay above the poles as he passes over the plots, and do not jump', () => { const C = { x: 8, y: 615, w: 366, h: 250 }, kept = { at: new Map(), rows: new Map(), now: NaN }; let was = null; for (let x = 200; x < 640; x += 2) { const put = at(x, C, kept); assert.equal(put.length, 4); for (const q of put) { assert.ok(q.Y < 352 && q.Y > 200, `${q.text} at ${q.Y}, he at ${x}`); if (was) assert.ok(Math.abs(q.Y - was[q.text]) < 6); } was = Object.fromEntries(put.map(q => [q.text, q.Y])); } });
+test('plots across the top: the names still stand below them', () => { const C = { x: 8, y: 100, w: 700, h: 200 }, kept = { at: new Map(), rows: new Map(), now: NaN }; for (const q of at(300, C, kept)) assert.ok(q.Y > 300); });

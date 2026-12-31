@@ -339,6 +339,28 @@ From the knees it takes a method: point 20 degrees below square to the wind, get
 
 Holding a course, steady wind 8 and 10 m/s, `easy` and `freeride`, half sheeted in: 75 degrees off the true wind he settles 6 to 8 degrees low, at 90 and 120 within 6, at 150 within 3 (10 m/s) to 18 (8 m/s, too slow to fly). Asked for 45 or 60 he sails at 81 to 86. (Up to release 25; since then see *Up into the wind*.) Without the limit of 80 degrees `freeride` and `easy` can be brought to about 60 to 75 for a while, then they lose their speed and fall. Real wing foilers are said to reach 50 to 60 (assumed, no measurement at hand). He makes 7.9 to 9.3 m/s square to the wind (patch 13: 6.1 to 7.3) and leans 15 to 25 degrees against the pull.
 
+### The edge a rail is given (setting "Edge as the hill allows", off by default)
+
+At Expert a thumb back down from high on the face threw nearly everybody. Followed force by force: coming off the climb the board still slides sideways down the face, 4 to 7 degrees against the water. The bottom meets the water at `trim cos e - slide sin e`, so that slide presses the old rail and starves the new one. He leaned for 1.1 g to the side, the water gave .1, the board was steered on under him and turned over. Not the cause: how far out his feet reach, how quickly he changes edge, shoulders first, weight by the thumb.
+
+    1 / tan(given) = 1 / tan(wished) + FIRM slide / trim,   FIRM = 4
+    slide = 0.2 s * g * sin(slope across the board toward that rail) / speed
+
+The slide is the one the hill gives the board in .2 s, not the one it has at this moment: counted with that one, the bottom turn from one rail to the other stood still at first. It counts toward the rail that is down. So at most a quarter of the water is lost to it, more thumb is always more edge, and the wish of the law stays as it is. The same line everywhere, for both rails, with no case, clock or memory (`givenOf` in `src/ride/rider.js`). How strong: from high on the face, 169 moments (Bite, thumb held, three boards) he gets 40 degrees round at a full thumb in 64 without it, 93, 113, 125, 137, 144, 146 with FIRM 1 to 6; it takes the gun 1.10 s, then 1.13 to 1.50 s. At .6 of the thumb it saves nobody more and costs .1 to .5 s. So 4. With help it fades out as the help grows; there his lean is held already.
+
+Sunset, Expert, starts at the peak, FIRM 4, falls in 2.5 s without and with it, thumb .3 / .6 / 1:
+
+| Law | down from half way up, of 20 (5 fall with no thumb) | down from high, of 17 (7 fall with no thumb) | bottom turn from the other rail, .6: degrees after 1 s and 1.8 s |
+|---|---|---|---|
+| Bite | 9, 18, 20 then 3, 6, 6 | 15, 17, 17 then 8, 13, 14 | 13, 40 then 11, 35 |
+| Press | 11, 17, 20 then 4, 6, 6 | 16, 16, 17 then 10, 13, 14 | 6, 36 then 4, 30 |
+| Line | 9, 15, 20 then 3, 5, 6 | 15, 16, 17 then 8, 13, 14 | 5, 33 then 4, 29 |
+| Lean | 8, 17, 20 then 4, 5, 9 | 14, 17, 17 then 7, 14, 14 | 5, 29 then 4, 26 |
+| Force | 8, 18, 20 then 4, 5, 7 | 14, 17, 17 then 7, 14, 14 | 1, 29 then 1, 27 |
+| Curve | 4, 6, 13 then 4, 2, 3 | 6, 9, 12 then 7, 5, 5 | 2, 26 then 1, 24 |
+
+High on the face most still fall at .6 and more; with FIRM 6 it was 9 of 17 at .6 with Bite. In chop the edge given moves by up to 1 degree from picture to picture at Sunset and 2 at Nazare (95 of 100), the most 3 and 5; the board itself is no more restless than without. No source we found names this; it follows from the water of our model. `docs/rail-grip.svg` is one such moment, `tests/ride/slide.test.mjs` and `tests/play/railgrip.test.mjs` hold it.
+
 ### A thumb as a lean, and as a line along the wave
 
 `node`, the game's own starts and controls at Learn, 16 waves on four seeds that were not used for choosing the numbers. Median seconds on his feet; these figures belong to one state of the ocean and are no test. Thumb: off / short pushes toward the open side / held full.
@@ -557,6 +579,33 @@ The wing is over in every gybe that comes round. He changes his feet by himself,
 | ride | now | 81 | +0.8 | 38 |
 
 So height has a price. Nearly every fall looked at was the same: close to the wind and hung out hard, he rises on a wave to 0.4 m, the mast lets go sideways, and the bow swings up from 80 to 40 degrees in half a second. Tried without gain: riding deeper (31 of 80 fell for 20), a closer course, less way for the arms, arms that answer the swing the other way (nearly all fell). In 19 knots nothing changed. The lagoon is as before.
+
+*At Expert the thumb is a lean he holds.* On the wing it was mostly how fast he leans over (the dial B at 0.3), and let go the lean stayed. Now it is the lean itself, as on the surfboard, and let go he comes upright. A full thumb gives about 17 degrees at 7 m/s: the cut to 0.7 that a thumb had there because the lean piled up is gone. Nothing else is changed: the small chop counts in full, no flaps, no course is kept, no end to a turn. A hand that sees 0.2 s late, open sea, 15.5 knots, 48 rides a job, seeds not used for choosing, one hand for all six, of two strengths tried the one that falls less:
+
+| Job | stay up, before / now | off what was asked, deg |
+|---|---|---|
+| keep a course, 20 s | 31 / 35 | 16 / 11 |
+| up to the wind | 45 / 39 | 28 / 18 |
+| turns to and fro | 46 / 44 | 31 / 25 |
+| away from the wind | 45 / 46 | 7 / 13 |
+| up and down | 44 / 42 | 14 / 10 |
+| gybe | 43 / 38, but round came 6 / 25 | |
+| all six together | 254 / 244 of 288 | |
+
+So it saves no falls, rather a few more; he goes more nearly where he is asked to, but bears away less exactly. With a stronger hand 30 gybes came round before and 33 now, and 35 and 41 stayed up. *What throws him at Expert:* a piece of chop puts the mast across the water, its side force grows from 16 to 360 N within a second, his feet push the board over with 55 to 70 Nm while his body stays upright, and the board goes from under him. At Helped three quarters of that chop are taken out of the water under him (`EASY`): with that alone 42 of 48 stay up for 28.
+
+*Along with the water under a wave, without a clock.* With less than full help he answers a slip of the board to the side only half as hard, for the water under a wave runs aside past the mast and back. That came 2 to 5 s after he had begun to fly. Now it comes with speed in hand (1.05 to 1.4 times what carries him) and 15 cm of clear air under the board, as they are at the moment (`ride.give`, 0 to 1). Expert, open sea, 15.5 knots, the five jobs without bearing away, 240 rides: 198 stay up with the clock, 200 so, 177 without any of it. Coming up from standing on flat water is the same to the hundredth of a second.
+
+*A pull his hands do not hold.* He let the wing out once it had pulled over 350 N for a quarter of a second, and drew it in again slowly. At Expert that did nothing: 121 of 238 rides stayed up with it and 121 without. Now he lets it out by how hard it pulls, from nothing at 300 N to 0.8 rad at 500 N, and draws in as it eases (`GRIP`). Both are guesses, chosen by trials [A]. Seeds not used for choosing:
+
+| One minute, thumb held, 48 rides each | falls before / now | mean pull, N |
+|---|---|---|
+| Helped, open sea, 15.5 knots | 13 / 8 | 286 / 270 |
+| Helped, open sea, 20 knots | 35 / 21 | 314 / 293 |
+| Learn, open sea, 20 knots | 22 / 10 | 315 / 292 |
+| Helped, lagoon, 26 knots | 21 / 10 | 314 / 285 |
+
+The price is speed, 0.1 to 0.3 m/s, and up to 0.1 m/s of way to windward. At Expert in 20 and 26 knots 125 of 240 rides stayed up before and 135 now.
 
 *Where the speed goes* (flat water, 8 m/s, learn, pull 0.7, from 6.5 m/s). While the wing goes over, from 40 degrees before downwind to 40 after, it pulls with 10 to 20 N for some 2.2 s, for he runs with the wind. The foil drags with 70 to 85 N all the while: 95 kg lose about 1.6 m/s. The board does not touch, and the lean of 15 degrees costs little. So he comes out at 4.9 m/s, a quarter less than he went in with, by the wing thumb as by the board thumb. That is what a good rider loses. Two thirds he loses only when he drops below some 4.4 m/s: the foil then no longer carries him, the hull drags with 60 to 70 N more, and that is just what the wing pulls at 45 to 50 degrees off downwind. There he stays, at 2.5 to 3 m/s. It happens when he goes in slow, with little pull, or in waves.
 

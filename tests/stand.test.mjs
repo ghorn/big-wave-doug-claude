@@ -1,6 +1,6 @@
 // The view from the side on an upright phone (STAND in src/play/camera.js): he, the breaking part and the size of the wave in one narrow picture.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'fs'; import { gunzipSync } from 'zlib';
-import { atlas, field } from './helpers.mjs'; import { needAtlas } from '../src/atlas.js'; import { Game } from '../src/play/game.js'; import { Lip } from '../src/play/lip.js'; import { PlayCamera } from '../src/play/camera.js'; import { windFor } from '../src/wind.js'; import { Controls } from '../src/input/controls.js';
+import { atlas, field } from './helpers.mjs'; import { needAtlas } from '../src/atlas.js'; import { Game } from '../src/play/game.js'; import { Lip } from '../src/play/lip.js'; import { PlayCamera } from '../src/play/camera.js'; import { windFor } from '../src/wind.js'; import { Controls } from '../src/input/controls.js'; import { PEAK } from '../src/play/spots.js';
 const A = 390 / 844, OFF = { on: false, x: 0, y: 0 };
 // Where a point lands in the picture, -1 to 1 both ways.
 const screen = c => { const e = c.eye, F = c.target.map((v, i) => v - e[i]), l = Math.hypot(...F), r = Math.hypot(F[0], F[2]), h = Math.tan(c.fov * Math.PI / 360); return (x, y, z) => { x -= e[0]; y -= e[1]; z -= e[2]; const far = (x * F[0] + y * F[1] + z * F[2]) / l; return { x: (z * F[0] - x * F[2]) / r / far / h / A, y: (r * y - F[1] * (x * F[0] + z * F[2]) / r) / l / far / h, in: far > 0 }; }; };
@@ -19,7 +19,7 @@ test('Steamer Lane: he, the face and the white water close behind him', async ()
   assert.ok(n > 7, `only ${n} pictures with the lip close by`); assert.ok(lip > 0.85 * n, `the breaking part is in ${lip} of ${n} pictures`);
 });
 test('Nazare: a long lens brings up the wave that breaks far behind him', () => {
-  let n = 0, far = 0, high = 0; ride('nazare', 'tow', () => 0, 2, o => { assert.ok(him(o), 'he is out of the picture'); if (!o.L.peak || o.L.peak.y < 3 || !(o.L.behind > 40)) return; n++; const e = o.c.eye; far += Math.hypot(e[0] - o.b[0], e[2] - o.b[2]); const z = o.b[2] - o.dir * o.L.behind, y = o.b[1] + o.L.peak.y; high += (o.at(o.L.c, y, z).y - o.at(o.L.c + 0.8 * o.L.tall, y - o.L.tall, z).y) / 2; });
+  delete PEAK.nazare; /* a ride with the break more than 40 m behind him: from the peak he hardly has one, from the start of before he has */ let n = 0, far = 0, high = 0; ride('nazare', 'tow', () => 0, 2, o => { assert.ok(him(o), 'he is out of the picture'); if (!o.L.peak || o.L.peak.y < 3 || !(o.L.behind > 40)) return; n++; const e = o.c.eye; far += Math.hypot(e[0] - o.b[0], e[2] - o.b[2]); const z = o.b[2] - o.dir * o.L.behind, y = o.b[1] + o.L.peak.y; high += (o.at(o.L.c, y, z).y - o.at(o.L.c + 0.8 * o.L.tall, y - o.L.tall, z).y) / 2; });
   assert.ok(n > 20, `only ${n} pictures with the lip far behind`); assert.ok(far > 18 * n, `the eye is ${(far / n).toFixed(0)} m off`); assert.ok(high > 0.2 * n, `the breaking part takes ${(100 * high / n).toFixed(0)}% of the height of the picture`);
 });
 test('Teahupoo: he keeps his whole board, and the lip stays in the picture, also as he climbs to the top', () => {

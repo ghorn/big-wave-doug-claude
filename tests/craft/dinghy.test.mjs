@@ -1,6 +1,6 @@
 // The dinghy without a screen: its drag against the towing tank, how close to the wind and how fast it goes, tack and gybe, going over for true reasons, righting, and that an outing can be sailed again to the last bit.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { field } from '../helpers.mjs'; import { seaOf } from '../../src/wake.js'; import { windFor } from '../../src/wind.js';
-import { DinghyCraft, SAILOR, RIG, wing } from '../../src/craft/dinghy.js'; import { Run, FIELDS } from '../../src/craft/run.js';
+import { DinghyCraft, SAILOR, RIG } from '../../src/craft/dinghy.js'; import { wing } from '../../src/craft/sail.js'; import { Run, FIELDS } from '../../src/craft/run.js';
 const glass = { surface: (x, y, z, t, h, o) => Object.assign(o, { x, y: 0, z, nx: 0, ny: 1, nz: 0, d: y, u: 0, v: 0, w: 0, ax: 0, ay: 0, az: 0, air: 0, rough: 0 }), water: (x, y, z, t, o) => Object.assign(o, { d: y, wet: y < 0, u: 0, v: 0, w: 0, air: 0, rough: 0 }), bed: () => -50 }, DT = 1 / 120, KN = 0.5144, UPWIND = 1.5 * Math.PI, turn = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Wind blows toward +z, as strong as `knots` ten metres up and less below. sail(): steers `twa` degrees off the wind, side -1 or 1, and works the sheet by the angle of the sail, as one does by the telltales
 function sea(knots, twa = 90, side = -1) {

@@ -1,4 +1,4 @@
-# Experimental craft: e-foil, jet ski, surf kayak, dinghy
+# Experimental craft: e-foil, jet ski, surf kayak, dinghy, foiling dinghy
 
 Behind `?craft=efoil|ski|kayak|sail`. Code in `src/craft/`; nothing of the surfing, foiling or loading of today knows of it. [M] measured, [C] maker's or shop's claim, [F] forum log, [T] textbook, [D] derived here, [A] chosen here.
 
@@ -28,6 +28,12 @@ Behind `?craft=efoil|ski|kayak|sail`. Code in `src/craft/`; nothing of the surfi
 - Sail, lift and viscous drag by apparent wind angle 0, 7, 9, 12, 28, 60, 90, 120, 150, 180 degrees: CL 0, .862, 1.052, 1.164, 1.347, 1.239, 1.125, .838, .296, -.112; CD .043, .026, .023, .023, .033, .113, .383, .969, 1.316, 1.345 [T: ORC, used by Day]; induced drag on top.
 - Hiking 704 to 740 N m held by one sailor [M: Lancaster 2018]; his weight at most about 0.96 m from the middle line [Day]. Made good upwind 2.3, 3.6 and 3.8 knots in 5, 10 and 15 knots of wind [model: Day].
 - Areas of daggerboard and rudder, and how it lies upside down: not found.
+
+### Foiling dinghy (size and weights of a WASZP)
+- 3.35 m long, 2.25 m over the wings, 48 kg rigged with foils, sail 8.2 m2, sailor 64 to 91 kg, lifts off in about 7 knots of wind [T: waszp.com/showroom, waszp.com/waszp_review]. Upwind 15 to 17 knots in 12 to 14 knots of wind are told by its sailors [T]. Moths lift off at about 3.5 m/s through the water [Day].
+- T-foil of a Moth in the towing tank [M: Day, Cocard, Troll 2019, strathprints.strath.ac.uk/67655]: span 0.988 m, chord 0.095, flap 35 %; at 4.5 m/s and 0.457 m deep lift area 0.036, 0.0445, 0.059, 0.0645, 0.071, 0.082 m2 at 0, 1, 3, 4, 5, 6 degrees; 0.10 m deep 0.036, and 0.047 with 6 degrees of flap. Formulas for what the surface takes away: there, after Daskovsky.
+- The wand sits at the foremost point, lies almost flat at rest (flap right down) and hangs when flying [T: MARINE 2021, Edinburgh].
+- Areas of the foils of the boat itself: the makers give none.
 
 ## How it is made
 
@@ -121,6 +127,31 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 - Among breaking waves, 12 starts each: at Steamer Lane 1 capsize, at Rincon 2, at Pipeline 11; twice in the 36 the boat was carried off from him.
 - Left out: water in the cockpit, the boom hitting him, anything breaking, waves the boat makes.
 
+## The foiling dinghy: our model
+
+`src/craft/foiler.js`; what all sailing boats share is in `sail.js` and `sail-look.js`, the boat is a table of numbers.
+- Main foil 1.0 m by 0.105, tail foil 0.80 by 0.095 [A: near the tank's]. Lift and drag as in the tank, less near the surface, nothing in the air; the lift tops out at 1.15 [A]. Against the tank the lift is within 10 % at every angle; with the flap up it is a quarter too small, with the flap down a sixth.
+- Wand 1.15 m [A], flap 14 degrees down to 11 up [A], 0.04 s behind.
+- Nothing lifts her but the two foils and the hull. Leaving the water is not a mode: with the speed the foils carry more and the hull less.
+- The edges of the wings float, 14 litres at each of four places [A].
+- Balance: as on the dinghy, with gains of her own from a search [A]. The less the hull carries, the further he goes for each degree. At speed he lets her lean 7 degrees to windward. She is too narrow to stand on: at rest he lets her lie on the float of the windward wing. All of it goes over smoothly with speed and with the wetted hull.
+- He climbs in over the stern; over a wing he would pull her over again.
+
+| speed in knots (height), wind | 45 degrees off | 60 | 90 | 110 | 130 | 150 |
+|---|---|---|---|---|---|---|
+| 6 | 2.1 | 2.3 | 2.6 | 2.4 | 2.2 | 1.8 |
+| 8 | 4.3 | 5.4 | 5.9 | 3.4 | 3.2 | 2.5 |
+| 10 | 6.8 | 8.7 (0.1 m) | 13.5 (0.5 m) | 6.8 | 5.2 | 3.7 |
+| 12 | 7.5 | 11.3 (0.5 m) | 16.1 (0.6 m) | 17.4 (0.6 m) | 6.4 | 4.6 |
+| 15 | 7.9 | 11.8 (0.5 m) | 17.1 (0.6 m) | 20.0 (0.9 m) | 20.8 (0.9 m) | 6.8 |
+| 20 | 7.5 | 10.3 (0.4 m) | 19.2 (0.9 m) | 22.0 (0.8 m) | 24.3 (0.9 m) | falls in |
+
+- Flat water, the pilot of the tests (tests/craft/sailors.mjs). He steers under her as she tips, as one does; with a plain tiller she flies too, but on fewer courses. She lifts at about 8 knots through the water.
+- Upwind she is slower than told: 11 to 12 knots for 15 to 17, and at 45 degrees she does not fly. In less than 10 knots of wind she does not lift, the real one from about 7.
+- In waves, one minute each with 14 knots of wind on three courses: open sea 11 to 15 knots, one nose dive; Steamer Lane 10 to 15, no fall; Pipeline 11 to 17, one capsize.
+- She loses most of her way in a tack or gybe; nobody has foiled through one yet.
+- Left out: pumping her up with the body has not been tried; what a foil draws in when it comes out of the water; anything breaking.
+
 ## What he does by himself is seen
 
 Every helper is an amber arrow with its name in the scene, where it acts, only while it acts, as long and as clear as it acts (`helps()` of each craft, `src/craft/helpmarks.js`).
@@ -132,7 +163,7 @@ Every helper is an amber arrow with its name in the scene, where it acts, only w
 | jet ski | his balance | how far he leans besides the thumb: into the turn, against the heel, against the rolling |
 | surf kayak | his hips | which edge his hips go for besides the thumb |
 | surf kayak | his wrist | how far he turns the held blade by how the boat rolls |
-| dinghy | his balance | how far out he sits besides the thumb |
-| dinghy | sits aft | his weight back as she begins to plane |
+| dinghy, foiling dinghy | his balance | how far out he sits besides the thumb |
+| dinghy, foiling dinghy | sits aft | his weight back as she begins to plane |
 
 Not drawn yet: the balance on the foil itself, which the e-foil has from the game's foil boards.

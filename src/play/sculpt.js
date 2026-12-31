@@ -1,6 +1,9 @@
+// A sculpted rider: his maps, and the light on skin, eyes and hair that go with them. The maps are made by tools/models/; the mesh carries the place of every corner on them (Packed.uv in body.js).
+// Nothing here moves him: bones, moods and poses are those of body.js.
+import { BI, qmul, qconj } from './body.js';
 // 13 skin of the head with maps, 15 of arms and legs, which share theirs left and right, 14 the ball of the eye, 16 hair on cards, 17 lashes on cards
 export const SCULPTED = { skin: 13, eye: 14, limb: 15, hair: 16, lash: 17 };
-const UNITS = [4, 5, 6, 7, 8, 9, 10, 11, 12]; // of the graphics chip: 0 is his print
+const UNITS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13]; // of the graphics chip: 0 is his print
 // The hairs of a card: four cards side by side, across and from root to tip. Drawn here, in a few ms, so that nothing has to be fetched for it.
 export function strands(w = 256, h = 64) {
   const o = new Uint8Array(w * h); let s = 5; const rnd = () => { s = Math.imul(s ^ s >>> 15, 2246822519) + 0x6d2b79f5 | 0; return ((s ^ s >>> 14) >>> 0) / 4294967296; }, q = w / 4;
@@ -10,17 +13,30 @@ export function strands(w = 256, h = 64) {
 const texture = (gl, wrap) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, wrap], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
 // name: the beginning of the names of his three pictures in data/
 export async function fetchMaps(gl, name) {
-  const pics = await Promise.all(['skin', 'normal', 'light', 'body-skin', 'body-normal', 'body-light', 'cloth-normal', 'cloth-light'].map(async k => { const r = await fetch(new URL(`../../data/${name}-${k}.webp`, import.meta.url)); if (!r.ok) throw new Error(`${name}-${k}: HTTP ${r.status}`); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }));
+  const pics = await Promise.all(['skin', 'normal', 'light', 'body-skin', 'body-normal', 'body-light', 'cloth-normal', 'cloth-light', 'cloth-move'].map(async k => { const r = await fetch(new URL(`../../data/${name}-${k}.webp`, import.meta.url)); if (!r.ok) throw new Error(`${name}-${k}: HTTP ${r.status}`); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }));
   const unit = gl.getParameter(gl.ACTIVE_TEXTURE); gl.activeTexture(gl.TEXTURE0 + UNITS[0]); const T = pics.map((p, i) => { const t = texture(gl, gl.REPEAT); gl.texImage2D(gl.TEXTURE_2D, 0, i % 3 || i > 5 ? gl.RGBA8 : gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, p); gl.generateMipmap(gl.TEXTURE_2D); p.close(); return t; });
   const h = texture(gl, gl.CLAMP_TO_EDGE), was = gl.getParameter(gl.UNPACK_ALIGNMENT); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 64, 0, gl.RED, gl.UNSIGNED_BYTE, strands()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, was); gl.generateMipmap(gl.TEXTURE_2D); T.splice(3, 0, h); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(unit);
-  return { use(u) { [u.uMapSkin, u.uMapNormal, u.uMapLight, u.uMapHair, u.uLimbSkin, u.uLimbNormal, u.uLimbLight, u.uClothNormal, u.uClothLight].forEach((at, i) => { gl.activeTexture(gl.TEXTURE0 + UNITS[i]); gl.bindTexture(gl.TEXTURE_2D, T[i]); gl.uniform1i(at, UNITS[i]); }); gl.activeTexture(gl.TEXTURE0); }, dispose() { for (const t of T) gl.deleteTexture(t); } };
+  return { use(u, q) { gl.uniform4fv(u.uFold, bent(q)); [u.uMapSkin, u.uMapNormal, u.uMapLight, u.uMapHair, u.uLimbSkin, u.uLimbNormal, u.uLimbLight, u.uClothNormal, u.uClothLight, u.uClothMove].forEach((at, i) => { gl.activeTexture(gl.TEXTURE0 + UNITS[i]); gl.bindTexture(gl.TEXTURE_2D, T[i]); gl.uniform1i(at, UNITS[i]); }); gl.activeTexture(gl.TEXTURE0); }, dispose() { for (const t of T) gl.deleteTexture(t); } };
 }
+// How far he is bent, 0 to 1, from the turns of his bones: chest over pelvis forward, turned (+ to his left), to the side (+ to his right); and the thighs up
+export function bent(q) { const lim = (v, a) => Math.max(-1, Math.min(1, v / a)), turn = (a, b) => { const r = qmul(qconj(q[BI[a]]), q[BI[b]]), s = r[3] < 0 ? -2 : 2; return [r[0] * s, r[1] * s, r[2] * s]; }, c = turn('pelvis', 'chest'), h = (turn('pelvis', 'thighR')[2] + turn('pelvis', 'thighL')[2]) / 2; return [Math.max(0, lim(-c[2], 0.55)), lim(c[1], 0.45), lim(c[0], 0.4), Math.max(0, lim(h, 1.0))]; }
 const swap = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('sculpt.js: the shader of body.js has changed at ' + a.slice(0, 40)); return s.replace(a, () => b); };
+// Height of the folds that the pose makes, in metres. uFold: bent(); lod below 0: as the picture needs it
+const PLEATS = `uniform mediump sampler2D uClothMove;uniform vec4 uFold;
+vec3 plait(vec2 u,float l){return (l<0.?texture(uClothMove,u).rgb:textureLod(uClothMove,u,l).rgb)*.040-.020;}
+float pleat(vec2 u,float l,bool leg){vec3 a=plait(u,l);if(leg)return a.x*uFold.w;vec2 m=u.y<.535?vec2(1.-u.x,u.y):vec2(fract(u.x+.5),u.y);vec3 b=plait(m,l);return a.x*uFold.x+a.y*max(uFold.y,0.)+b.y*max(-uFold.y,0.)+a.z*max(uFold.z,0.)+b.z*max(-uFold.z,0.);}
+`;
 // The shaders of body.js with skin, eyes and hair of a sculpted rider added. eye: place and size of the right eye; iris: two colours, linear
 export function sculpted([vs, fs], { eye, size, iris }) {
   const v3 = v => `vec3(${v.map(x => x.toFixed(5)).join()})`;
   const V = swap(swap(vs, 'out vec3 vP,', 'layout(location=6)in vec2 aUV;out vec2 vUV;out mat3 vRot;out vec3 vP,'), 'vP=P;vN=N;', 'vUV=aUV;vRot=mat3(vec3(r0.x,r1.x,r2.x),vec3(r0.y,r1.y,r2.y),vec3(r0.z,r1.z,r2.z));vP=P;vN=N;');
+  // the folds of the pose move the cloth, and a gust that runs over it turns it to and from the light
+  let W = swap(V, 'void main(){vec3 p=aP', `${PLEATS}void main(){vec3 p=aP`);
+  W = swap(W, 'float loose=float(aM.y)/255.;', 'if((aM.x==1u||aM.x==2u)&&aUV.x+aUV.y>0.)P+=N*max(-.006,(aM.x==2u?.25:.85)*pleat(aUV,2.5,aM.x==2u));float loose=float(aM.y)/255.;');
+  W = swap(W, 'R=.112*smoothstep(0.,.25,t)', 'R=.118*smoothstep(0.,.10,t)');
+  W = swap(W, 'P+=d; //', 'P+=d;{vec3 g=vec3(9,13,11)*cos(dot(aP,vec3(9,13,11))-uT)*.6+vec3(-17,21,8)*cos(dot(aP,vec3(-17,21,8))-uT*1.37+1.)*.4,G=vec3(dot(r0.xyz,g),dot(r1.xyz,g),dot(r2.xyz,g));N=normalize(N-(G-N*dot(G,N))*A*(.35*dot(W,N)+.42*clamp(v/5.,0.,1.)));} //');
   let F = swap(fs, 'in vec3 vP,', 'in vec2 vUV;in mat3 vRot;uniform sampler2D uMapSkin,uMapNormal,uMapLight,uMapHair,uLimbSkin,uLimbNormal,uLimbLight,uClothNormal,uClothLight;uniform float uLid;in vec3 vP,');
+  F = swap(F, 'void main(){vec3 N=normalize(vN),V', `${PLEATS}void main(){vec3 N=normalize(vN),V`);
   F = swap(F, 'void main(){vec3 N=normalize(vN),V=normalize(uEye-vP);', `
 // a highlight: how much of the sun a surface of roughness r throws to the eye
 float lobe(float nh,float nl,float nv,float r){float a=r*r,a2=a*a,d=nh*nh*(a2-1.)+1.,k=r*r*.5;return a2/(3.1416*d*d)/(4.*(nl*(1.-k)+k)*(nv*(1.-k)+k));}
@@ -49,7 +65,7 @@ void sculpt(){
   vec3 G=normalize(N+vRot*(e-g*dot(e,g))*-.35*dome),H=normalize(uSun+V);float nv=max(dot(G,V),.03),l=max(dot(G,uSun),0.),nh=max(dot(G,H),0.);c+=SC*mix(.25,1.,sh)*ss(.3,.75,occ)*min(6.,l*.028*lobe(nh,l,nv,.13));float fe=.026+.974*pow(1.-nv,5.);c+=mirror(reflect(-V,G),SK*1.25,GR*.7)*fe*occ*1.15;
  }else{ // hair on cards
   float a=texture(uMapHair,vUV).r;vec2 z=vUV*vec2(256.,64.);float lod=max(0.,.5*log2(max(dot(dFdx(z),dFdx(z)),dot(dFdy(z),dFdy(z)))));a*=1.+lod*.45;a=clamp((a-.42)/max(fwidth(a),.08)+.5,0.,1.);if(a<.5)discard;
-  float id=noise(vec3(floor(vUV.x*64.),vR.y*300.,vR.z*300.)),tip=vUV.y;col=vM==17?vec3(.055,.040,.032):mix(vec3(.17,.16,.15),vec3(.56,.55,.53),id*.75+.25*tip);if(vM==16&&vR.x>.075)col=mix(vec3(.13,.105,.085),vec3(.42,.38,.33),id);
+  float id=mix(noise(vec3(floor(vUV.x*64.),vR.y*300.,vR.z*300.)),.5,min(1.,lod*.4)),tip=vUV.y;col=vM==17?vec3(.055,.040,.032):mix(vec3(.17,.16,.15),vec3(.56,.55,.53),id*.75+.25*tip)*mix(.66,1.10,ss(-.050,.004,vR.x))*mix(.68+.64*noise(vec3(vR.x*110.,vR.y*50.,vR.z*110.)),1.,min(.75,lod*.3));if(vM==16&&vR.x>.075)col=mix(vec3(.13,.105,.085),vec3(.42,.38,.33),id);
   vec3 px=dFdx(vP),py=dFdy(vP);vec2 u=vec2(dFdx(vUV.y),dFdy(vUV.y)),s=vec2(dFdx(vUV.x),dFdy(vUV.x));vec3 T=normalize((py*s.x-px*s.y)*sign(u.y*s.x-u.x*s.y)+N*1e-5);if(dot(N,V)<0.&&vM==16)N=normalize(N-V*dot(N,V)*1.1);T=normalize(T-N*dot(T,N));
   vec3 H=normalize(uSun+V);float th=dot(normalize(T+N*(.10+.12*(id-.5))),H),t2=dot(normalize(T-N*.16),H),tl=dot(T,uSun),ao=mix(.68,1.,ss(0.,.6,tip))*vAO*nr;float fl=mix(clamp(dot(N,uSun)*.75+.25,0.,1.),sqrt(max(0.,1.-tl*tl)),.35)*sh*ss(-.35,.25,dot(N,uSun));
   c=col*(SC*fl*mix(.82,1.,tip)+mix(GR,SK,.5+.5*N.y)*ao)+gloss*SC*sh*ss(-.1,.3,dot(N,uSun))*ao*(.045*pow(max(0.,1.-th*th),45.)+col*.20*pow(max(0.,1.-t2*t2),11.));
@@ -57,7 +73,9 @@ void sculpt(){
  o=vec4(tone(far(shore(c,vP,vR,SK*1.1+SC*(.26+.62*max(dot(N,uSun),0.))),vP,uEye)),1);}
 void main(){if(vM>=13&&vM<=17){sculpt();return;}vec3 N=normalize(vN),V=normalize(uEye-vP);`);
   // folds of the cloth: the way it faces, and the shade in them
-  F = swap(F, 'Surf s=Surf(vec3(.5),.6,.04,0.,0.,0.,1.,vec3(0,-1,0));', 'float fold=1.;{if(vM==1||vM==2){vec3 T=texture(uClothNormal,vUV).xyz*2.-1.;float f=texture(uClothLight,vUV).r;if(vUV.x+vUV.y>0.)fold=f,N=normalize(vRot*T)*(gl_FrontFacing?1.:-1.);}}Surf s=Surf(vec3(.5),.6,.04,0.,0.,0.,1.,vec3(0,-1,0));');
-  F = swap(F, 'float ao=(vM==', 'float ao=mix(.35,1.,fold)*(vM==');
-  return [V, F];
+  F = swap(F, 'Surf s=Surf(vec3(.5),.6,.04,0.,0.,0.,1.,vec3(0,-1,0));', `float fold=1.;if(vM==1||vM==2){vec3 T=texture(uClothNormal,vUV).xyz*2.-1.;float f=texture(uClothLight,vUV).r;vec2 ux=dFdx(vUV),uy=dFdy(vUV);if(vUV.x+vUV.y>0.){
+  bool leg=vM==2;float pull=leg?uFold.w:max(uFold.x,abs(uFold.y));vec3 R=normalize(vRN);N=normalize(vRot*mix(normalize(T),R,.35*pull)+vN-normalize(vRot*R)); // drawn tight, the folds of rest go; vN has the gust in it
+  float k=max(1.,.004/max(max(length(ux),length(uy)),1e-6)),h=pleat(vUV,-1.,leg),hx=(pleat(vUV+ux*k,-1.,leg)-h)/k,hy=(pleat(vUV+uy*k,-1.,leg)-h)/k;vec3 a=cross(py,N),b=cross(N,px);float det=dot(px,a);N=normalize(abs(det)*N-sign(det)*(hx*a+hy*b)+1e-12)*(gl_FrontFacing?1.:-1.);fold=f*(1.-.75*ss(.001,-.007,h));}}Surf s=Surf(vec3(.5),.6,.04,0.,0.,0.,1.,vec3(0,-1,0));`);
+  F = swap(F, 'float ao=(vM==', 's.col*=mix(.45,1.,fold);float ao=mix(.35,1.,fold)*(vM==');
+  return [W, F];
 }

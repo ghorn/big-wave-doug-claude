@@ -84,15 +84,17 @@ Nothing was downloaded. He is sculpted in code on the bones he always had, and h
 
 - `doug-head.mjs`, `paint-doug.mjs`: the head.
 - `doug-body.mjs`, `paint-limb.mjs`: arms and legs, each one surface with its hand or foot. Left and right share their maps.
-- `doug-body.mjs`, `paint-shirt.mjs`, `paint-pants.mjs`: shirt and shorts with folds. The print is still drawn by doug.js. The folds are fixed to the cloth; they do not change with the pose.
+- `doug-body.mjs`, `paint-shirt.mjs`, `paint-pants.mjs`: shirt and shorts with folds. The print is still drawn by doug.js. Folds of two kinds: those that are always there, in the normal map, and those of the pose, as heights in `doug-cloth-move.webp` (bent forward, chest turned, leaning, hips bent). The shader mixes them by the turns of his bones (`bent()` in sculpt.js), and a gust runs over the cloth.
+- His shirt lies nearer to him than that of doug.js (`hang`), so that one sees back, waist and seat. An ankle measures 23 cm round, a calf 40.
+- Glasses and hair: `glasses()` and `hairs()` in `doug.mjs`; at ride distance he has fewer and larger cards of hair.
 
 | | Near | Ride | Far |
 |---|---|---|---|
-| Triangles, the whole man | 32 169 | 7 532 | 2 248 |
+| Triangles, the whole man | 32 694 | 8 258 | 2 359 |
 | Budget above | 30 000 | 8 000 | 2 000 |
 
-Download: 968 kB, of it the mesh 448 kB and the maps 520 kB. The budget above was 900 kB.
+Download: 979 kB, of it the mesh 458 kB and the maps 521 kB. The budget above was 900 kB.
 
-Speed: measured only with a graphics chip imitated by the processor, where he costs about 1.3 times today's Doug at both distances. That says little about a phone, which has to be measured.
+Speed: measured only with a graphics chip imitated by the processor, where he costs about 1.4 times today's Doug at ride distance and 1.3 times close up. That says little about a phone, which has to be measured.
 
-Open: a little over the budget near, far and in the download; not tried on a phone or in Safari; ukulele, strap, glasses and watch are still the old ones.
+Open: over the budget by 9 % near, 3 % at ride distance, 18 % far and 9 % in the download; not tried on a phone or in Safari; ukulele, strap and watch are still the old ones.

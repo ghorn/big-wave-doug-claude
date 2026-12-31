@@ -76,8 +76,8 @@ void main(){
  vec3 c=wet*mix(vec3(.70,.86,1.),vec3(1.),in_)*(sky*in_+uSunCol*(mix(mix(1.15,1.38,big),1.12,f)*sun+.10*in_))+uSunCol*uScat*thin*.8;
  float gl=pow(max(dot(n,normalize(uSun+V)),0.),70.);c+=uSunCol*gl*mix(.7,.2,air)*sun*f;
  c=haze(c,V,dist,vPos.y);o=vec4(tone(c),1.);}`);
-// Where it thins out it ends as its own grain has it, in shreds, not where a triangle ends: that was the edge of torn paper. What is thrown away costs an Apple chip the sorting out of hidden things, so only the strips where it can thin out are drawn with this one. Just before it ends it is thin and wet, so the water shows through it and the end is no hard step. Only on a high wave: on the face of a small crumbling one it opened blue holes in the middle of the white.
-export const EDGE_FS = WHITE_FS.replace('/*edge*/', 'float t=vX.w-.22-1.1*d.r-.9*b.r-.3*e.r;if(t<0.)discard;r-=.7*big*(1.-ss(0.,.3,t));');
+// Where it thins out it ends as its own grain has it, in shreds, not where a triangle ends: that was the edge of torn paper. What is thrown away costs an Apple chip the sorting out of hidden things, so only the strips where it can thin out are drawn with this one. Just before it ends it is thin and wet, so the water shows through it and the end is no hard step. Only on a high wave: on the face of a small crumbling one it opened blue holes in the middle of the white. Its last centimetres cover a pixel only in part, by the samples of the antialiasing: nothing is blended.
+export const EDGE_FS = WHITE_FS.replace('/*edge*/', 'float t=vX.w-.22-1.1*d.r-.9*b.r-.3*e.r;if(t<0.)discard;r-=.7*big*(1.-ss(0.,.3,t));').replace('o=vec4(tone(c),1.);', 'o=vec4(tone(c),min(t/min(.05+.012*dist,.35),1.));');
 // Water torn off the lumps: one small triangle each, solid, in throws of twenty that leave the same place together and spread. They fly as thrown water flies, and where they are follows from the clock alone.
 const THROW = 20;
 export const DROP_VS = shadedVS(`#version 300 es
@@ -99,7 +99,7 @@ void main(){uint i=uint(gl_VertexID/3),g=i/${THROW}u;int c=gl_VertexID%3;vec4 a=
 export const DROP_FS = shadedFS(`#version 300 es
 precision highp float;in vec3 vPos;in vec2 vL;in vec3 vS;out vec4 o;uniform vec3 uEye,uSun,uSunCol,uZen,uHor,uScat;uniform float uExp;
 ${S.TONE}${SKY_BASE}${HAZE}
-void main(){vec3 V=uEye-vPos;float d=length(V);vec3 c=vec3(.93,.95,.96)*(mix(vS,onFoam(vS),.7)*1.05+uSunCol*.62)*vL.x;c=mix(vS,c,.25+.75*vL.y);c=haze(c,V/d,d,vPos.y);o=vec4(tone(c),1.);}`);
+void main(){vec3 V=uEye-vPos;float d=length(V);vec3 c=vec3(.93,.95,.96)*(mix(vS,onFoam(vS),.7)*1.05+uSunCol*.62)*vL.x;c=haze(c,V/d,d,vPos.y);o=vec4(tone(c),.2+.8*vL.y);}`);
 export class WhiteSkin {
   e; P; E; R; B; D; rows; base; churn; meshes = {}; spills = false; parts = []; list = []; grid = [0, 0, 0, 0]; out = 0; step = 0;
   get grade() { return GRADE[this.e.q.name] || GRADE.high; }
@@ -159,7 +159,7 @@ export class WhiteSkin {
     if (!this.list.length) return 0; const e = this.e, gl = e.gl, G = this.grade, M = this.mesh(G.fine, this.spills), size = Math.sqrt(e.field.L / 10), throws = Math.round(G.drops * 1000 / THROW / PARTS); this.parts = this.seen(t, vp); if (!this.parts.length) return 0;
     for (const P of [this.P, this.E, this.D]) {
       if (P === this.P && !this.parts.some(q => q[3])) continue;
-      const u = P.u, drops = P === this.D; gl.useProgram(P.p); e.bind(P, [['uB0', this.base.t[0]], ['uB1', this.base.t[1]], ['uB2', this.base.t[2]], ['uEnv', e.env.t]]); gl.activeTexture(gl.TEXTURE0 + 17); gl.bindTexture(gl.TEXTURE_3D, this.churn); gl.uniform1i(u.uChurn, 17);
+      const u = P.u, drops = P === this.D; if (e.samples > 1 && P !== this.P) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.useProgram(P.p); e.bind(P, [['uB0', this.base.t[0]], ['uB1', this.base.t[1]], ['uB2', this.base.t[2]], ['uEnv', e.env.t]]); gl.activeTexture(gl.TEXTURE0 + 17); gl.bindTexture(gl.TEXTURE_3D, this.churn); gl.uniform1i(u.uChurn, 17);
       gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); e.sky(u, t); e.skyMap.cast(u); gl.uniform1f(u.uExp, e.exposure); if (u.uScat) gl.uniform3fv(u.uScat, e.field.def.water.scatter); gl.bindVertexArray(drops ? e.tri : M.vao);
       if (u.uKeep) { const c = e.clear; gl.uniform4f(u.uKeep, c ? c[0] : 0, c ? c[1] : 0, c ? c[2] : 0, c ? 0.96 : 0); const l = c && e.fell; gl.uniform3f(u.uLane, l ? cam.eye[0] - c[0] : 0, l ? cam.eye[1] - c[1] : 0, l ? cam.eye[2] - c[2] : 0); } // at most 5 cm above the water under his board, or he would seem to sink in it; once he fell, also between him and the eye, or a lump in front hides his head
       if (drops) gl.uniform1ui(u.uPer, throws); if (drops) gl.uniform4f(u.uFly, Math.sqrt(size), size ** 0.5, (this.spills ? SPILT : THROWN).findIndex(c => c[0] >= 60), 0.55 / (Math.abs(vp[5] || 1) * gl.drawingBufferHeight / 2)); // the last: half a pixel at one metre, or a far drop would flicker
@@ -169,6 +169,6 @@ export class WhiteSkin {
         for (const [n, a, b, full] of this.parts) if (n !== i) continue; else if (drops) gl.drawArrays(gl.TRIANGLES, a * throws * THROW * 3, (b - a) * throws * THROW * 3); else { if (full === (P === this.P)) gl.drawElements(gl.TRIANGLES, (b - a) * PART * M.body, gl.UNSIGNED_INT, a * PART * M.body * 4); if (P === this.E) gl.drawElements(gl.TRIANGLES, (b - a) * PART * (M.row - M.body), gl.UNSIGNED_INT, (M.all + a * PART * (M.row - M.body)) * 4); }
       });
     }
-    return this.parts.reduce((n, [, a, b]) => n + (b - a) * (PART * M.row / 3 + throws * THROW), 0);
+    gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); return this.parts.reduce((n, [, a, b]) => n + (b - a) * (PART * M.row / 3 + throws * THROW), 0);
   }
 }

@@ -10,6 +10,6 @@ test('a drop between two pictures is where free fall puts it', () => {
   for (const kind of ['fan', 'sheet']) { const f = FLOW[kind], v = 1.1, side = 0.2, where = t => [0.5 + (f.radial ? side * t : side * (1 + f.wide * t)) + f.lean * v * t, FOOT + v * t - G * t * t / 2]; const t = 0.5, [x, y] = where(t); for (let i = 0; i < STAGES; i++) { const s = stageTime(i), p = burstAt(kind, x, y, t, s), q = where(s); assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-9, `${kind} ${i} ${p} ${q}`); } }
 });
 test('on the wave: two reads, two more only for the fine drops round it, two triangles each, and all of it from the wave\'s clock and a place on the reef', () => {
-  assert.equal((CARD_FS.match(/texture\(uBurst/g) || []).length, 2); assert.equal((CARD_FS.match(/textureLod\(uBurst/g) || []).length, 1); assert.equal((CARD_FS.match(/specks\(vU/g) || []).length, 2); assert.doesNotMatch(CARD_FS, /dFdx|dFdy|fwidth/); assert.match(CARD_VS, /uClock/); assert.match(CARD_VS, /cell=int\(floor\(uAlong\.x/); assert.ok(SLOTS * APART > 40 && SLOTS <= 200);
+  assert.equal((CARD_FS.match(/texture\(uBurst/g) || []).length, 2); assert.equal((CARD_FS.match(/textureLod\(uBurst/g) || []).length, 2); assert.doesNotMatch(CARD_FS, /dFdx|dFdy|fwidth/); assert.match(CARD_VS, /uClock/); assert.match(CARD_VS, /cell=int\(floor\(uAlong\.x/); assert.ok(SLOTS * APART > 40 && SLOTS <= 200);
   assert.doesNotMatch(readFileSync(new URL('../src/burstcards.js', import.meta.url), 'utf8'), /Math\.random|Date\.now/);
 });

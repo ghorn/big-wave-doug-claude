@@ -250,6 +250,26 @@ Full tiller at speed: 26 degrees of rudder at 13 knots turned the foiler at 96 d
 
 Drawn by the rope, not by a clock: the hand goes to the block and back once for every 0.65 m that come in [A], rests while the sheet is held, and gives way with what his arm eases. The two jaws at the block are open while rope runs and shut on it when it is held. Only drawing; the force of his hands is in `HANDS`.
 
+## A minute at a break
+
+Seven craft at Steamer Lane and at Sunset Beach, size 1, 13 knots off the land for the boats, a simulated hand that steers for its goal, six waves for each. Out: from 45 m inside of the line to 60 m outside. Across: along the line, three times each way. In: from outside to the shallows. Numbers: how many of 6 did it, or were still going after 60 s, without a fall.
+
+| | Steamer out | across | in | Sunset out | across | in |
+|---|---|---|---|---|---|---|
+| e-foil | 1 (4 with the nose held against the face) | 0 | 6 | 0 | 2 | 3 |
+| jet ski | 5 | 3, two more ran aground | 6 | 5 | 3 | 6 |
+| kayak, capsizes not counted | none there yet after 60 s, 90 to 100 m at 4 knots | 6 | 6 | none there yet, two washed back | 6 | 6 |
+| dinghy | 6 | 3 | 4 | 1 | 2 | 3 |
+| foiling dinghy | 3 | 2 | 4 | 1 | 0 | 4 |
+| racing skiff | 4 | 3 | 3 | 0 | 3 | 3 |
+| catamaran | 6 | 3 | 3 | 2 | 2 | 4 |
+
+In, the boats have to beat, for the wind is off the land: on the one tack they sail clear of the breakers, on the other they sail into them. What throws them is mostly the breaking crest, taken from the side. No boat was seen to catch a wave and run in on it; with this wind it was not to be expected, with wind from the sea it has not been tried.
+
+- Found and mended: a mast in the white water could blow the foiling dinghy up (3 of 24 starts), for the push on the sail there was held back as if it moved 7 kg. Now it is held to what stops boat and boom there in one step.
+- Found and mended: the catamaran at 41 knots. The breaker carried one hull, the board of the other stood in still water, and she sailed on the difference. A blade through the surface draws air when it pulls hard at speed: lift coefficient over 5 / Fn2 at Fn over 3 [M for the strut of a kite foil, as a search summed the paper up, not read; on such cavities in general: Harwood, Young, Ceccio 2016, doi 10.1017/jfm.2016.373, summary read only]; then a plate with a hollow behind it is left (Kirchhoff) [T]. 25 knots now. Nothing changes at the angles of ordinary sailing.
+- Found and mended: the ski's driver took a drop of 1 m sitting, with 0.12 m of way, and was thrown 12 of 12 times on the way out. In the air he stands up, 0.2 m [A], and lands on his legs.
+
 ## On her side
 
 - The dinghy came up by herself within 6 to 20 s in waves, 8 of 8 times. More drag of the sail in the water only delayed it. What was missing is the water on the sail (`LYING` in sail.js): it weighs nothing until the sail is lifted out, then all of it until it has run off. 1 cm of it, gone in 1.5 s [A: chosen, no measurement found]. With that dinghy, skiff and catamaran stay down, 4 starts of 60 s each; crews right the dinghy in 7 s, the skiff in 8, the catamaran in 13 to 20. With 3 cm the catamaran could not be righted.

@@ -1,0 +1,138 @@
+# Experimental craft: e-foil, jet ski, surf kayak, dinghy
+
+Behind `?craft=efoil|ski|kayak|sail`. Code in `src/craft/`; nothing of the surfing, foiling or loading of today knows of it. [M] measured, [C] maker's or shop's claim, [F] forum log, [T] textbook, [D] derived here, [A] chosen here.
+
+## Numbers and where they come from
+
+### E-foil
+- Boards 1.72 x 0.71 m, 100 l, and 1.98 x 0.76 m, 159 l [C: boattest.com/fliteboard.md]; whole package 18 to 34 kg, take-off about 20 km/h [C: fliteboard.com/faq]. Battery 1.65 to 2.1 kWh, 9 to 14 kg; mast 28 or 32 inches; at most 3.9 kW at the shaft [C: Lift manual]. Front wings 900 to 1826 cm2, aspect 4.7 to 7.4 [C: eu.fliteboard.com/pages/wings].
+- Propellers, rider of 80 kg, board 22 kg, battery 14 kg [M: efoil-holland.com, prop comparison, 2023]. 5.9 x 7 inch: 398 N standing still at 4282 W, top 40.5 km/h; 1.33 kW at 23.2 km/h, 1.96 kW at 30.5, 5.05 kW at 37.8. 7.25 x 5 inch: 544 N at 4025 W, top 31.8 km/h. Builders' logs: 1.6 to 2.0 kW to take off, 1.1 kW at 25 km/h [F: foil.zone].
+- Out of the water the screw runs up and the power collapses; when it is back in, the thrust surges and upsets the pitch [F, log: foil.zone/t/25588].
+
+### Jet ski
+- Small one: 2.83 x 1.17 m, 194 kg dry, 60 or 90 hp [C: Sea-Doo Spark, 2026 spec book]. Large one: 3.37 x 1.24 m, 326 kg, pump of 155 mm [C: Yamaha VX]. Deadrise 16 degrees [press: GTI].
+- 0 to 48 km/h in 2.4 to 3.6 s, top 85 km/h for the large one [M and press: boattest.com, jetdrift.com]. Greatest acceleration, mean of five: 0.31 to 0.55 g [M: SAE 2005-01-1176].
+- Nozzle turns 23 degrees each way on a GP1300R, 14 to 19 on a SuperJet [C: service data].
+- 50 to 5 mph: with a reverse bucket 143 to 178 ft in 4.8 to 5.3 s, coasting about 250 ft in 7.5 s [M: boatingmag.com]. Without throttle the steering is gone; the engine takes up to 1.25 s to run down [M: people.well.com/user/pk/spa/PWC-steering.pdf].
+- Not found: static thrust with a source, roll inertia, a published model.
+
+### Surf kayak
+- 2.26 x 0.56 m, 7.5 to 10.5 kg, about 189 l [C: Murky Water Reaction].
+- Blade 0.060 m2, drag coefficient 1.70 broadside [M: arxiv.org/abs/2312.08035]. Elite men in long racing boats: 63 strokes a minute, 225 N at most and 118 N on average for 0.56 s; 124 a minute, 274 and 171 N for 0.37 s [M: Gomes et al. 2015].
+- Racing hull of 87 kg: 3.1 N at 1 m/s, 11.6 at 2, 28 at 3, 50 at 4 [M: thesportjournal.org]. A 3.5 m slalom kayak: 1.44 m/s at 47 W, 2.49 m/s at 492 W [M: PMC6226066]. For surf kayaks nothing was found.
+- Eskimo roll: righting moment some 200 N m at first, then 400, over 600 for a moment [reckoned from film, its authors think too large].
+
+### Dinghy (ILCA 7)
+- 4.23 m long, 3.81 at the waterline, 1.37 wide, hull 59 kg, 79.5 kg with spars and foils, sail 7.06 m2.
+- Resistance upright, 160 kg in all, at 2 to 9 knots: 7, 16, 33, 68, 115, 157, 187, 221 N [M, read off a plot: Day 2017, Ocean Engineering, strathprints.strath.ac.uk/59980].
+- Sail, lift and viscous drag by apparent wind angle 0, 7, 9, 12, 28, 60, 90, 120, 150, 180 degrees: CL 0, .862, 1.052, 1.164, 1.347, 1.239, 1.125, .838, .296, -.112; CD .043, .026, .023, .023, .033, .113, .383, .969, 1.316, 1.345 [T: ORC, used by Day]; induced drag on top.
+- Hiking 704 to 740 N m held by one sailor [M: Lancaster 2018]; his weight at most about 0.96 m from the middle line [Day]. Made good upwind 2.3, 3.6 and 3.8 knots in 5, 10 and 15 knots of wind [model: Day].
+- Areas of daggerboard and rudder, and how it lies upside down: not found.
+
+## How it is made
+
+- `craft.html?craft=efoil&place=steamer` (from `play.html?craft=…` one is sent there): a page of its own on the same engine, `src/craft/page.js`. The game fetches none of it. Address: `place` (a break, `open`, `flat`), `rider`, `stance`, `size`, `wind`, and the graphics settings of the game.
+- `run.js`: an outing without a screen. Fixed steps of 1/120 s; the two thumbs, the round button and the help go into a log, rounded, and the log alone gives the same outing again to the last bit (tests/craft/).
+- `mesh.js` draws what is new, `view.js` is the eye, `crafts.js` the list. A craft is a class with `begin, step, pose, info, over, deed, at` and its words for the pads.
+
+## The e-foil: our model
+
+The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Added is one force at the place of the screw, 0.10 m over the fuselage and 0.11 m behind the mast, along the board.
+- Screw of 0.15 m, thrust and torque falling in straight lines with the advance; motor with a limit of torque, 10.5 N m, of power, 4 kW, and of revolutions; battery of 2 kWh. The revolutions are a state of their own, so in the air it runs up and pulls nothing, and grips again when it is wet. Foam pulls less by its share of air.
+- Set by the measured one: 405 N standing (398), 1.31 kW at 22.9 km/h (1.33 at 23.2), 1.94 kW at 27.2, top 38 km/h (37.8 to 40.5). At 31 km/h it needs about a third more than was measured: the wing here is large and made for slow flight.
+- What the rider does about it is his: he feels the change of the thrust after a quarter of a second and puts his weight forward against it, up to 0.28 m; with help he presses the trigger no faster than he can lean: near the end of his reach he squeezes slower, holds, then lets go, by how near he is. Nothing holds him up besides. Lying he does not paddle.
+- Take-off as the makers teach it: lying to about 20 km/h, then up. The button offers it from 5.5 m/s on, chosen by trials: at 3 m/s he fell in 10 of 20 starts.
+- Trials of 25 s at power 0.6, 0.75 and 1, straight and in turns: no fall in 18 on the lagoon and none in 18 on the open ocean, 4 of 18 at Pipeline and at Steamer Lane, each with its cause. Kept among the breaking waves for 45 s he falls in 11 of 12 at Pipeline and Mavericks, 12 of 12 at the Wedge, 5 of 12 at Steamer Lane.
+- Left out: the wash of the screw on the rear wing, the turning moment of the motor on roll (about 2 N m at cruise), a folding screw.
+
+## The hull of panels
+
+`src/craft/hull.js`, for the jet ski, the kayak and the dinghy. The hull is some 200 flat panels from its own lines; each asks for the water at its own place and pushes for itself. Nothing rights it, lifts it or drives it but these. [T] from theory, [A] assumed.
+- Rest: pressure of the depth, with the acceleration of the water in it, so that a hull in a falling crest is light.
+- Way: planing pressure behind the front of the wet part, one over the root of the distance to it, sized by Savitsky's lift (1964) and less with the deadrise as it lies in the water (Shuford 1958) [T]. Panels that have just gone in: Wagner's slam (1932) down to 0.05 m [T; the depth A]. The larger of the two counts, for they are one push seen along the keel and across it.
+- Suction behind panels that leave the water, broken off where air gets in, at 450 Pa [A]. Friction 0.0032 to 0.0035 of the wet area. A rocking hull sends off waves: 0.45 m/s times density times how fast it goes in [T, strip theory].
+- The lip and crests from above strike at places of their own. Foam carries less by its share of air.
+- The person is a second body on springs, legs, back and arms, about 1.6 swings a second. Whatever he pushes himself off with, the hull gets the other way. He comes off when he is out of his own reach with his grip spent.
+- Left out: the mass of water that goes with the hull in quick jolts, and the waves and foam the hull leaves for others: the ocean is never written to.
+
+## The jet ski: our model
+
+`src/craft/ski.js`. Hull 345 kg with half a tank, driver 80 kg, the lines of the ski that tows in the game.
+- Engine 45 kW into the jet of a nozzle of 57 cm2, from thrust = rho A v (v - U) and watts = 1/2 rho A v (v2 - U2). At most 2600 N, where the pump cavitates [derived from 0.31 to 0.55 g and the drag]. Out of the water or in foam it pushes nothing and runs up.
+- Nozzle 20 degrees each way; bars follow the thumb in 0.18 s [A]. Bucket: 0.45 of the jet forward [chosen by the stopping times].
+- He leans 0.34 m along and 0.30 m across [A]; by himself, with help, a little into the turn and out on the high side from 20 degrees on. Grip 900 N along, 600 N across, 700 N up, more with weight on the seat; legs to 7 times his weight [A].
+
+| | ours | measured |
+|---|---|---|
+| 0 to 48 km/h | 3.5 s | 2.4 to 3.6 s |
+| top | 90 km/h | 85 |
+| 50 to 5 mph, bucket | 4.9 s, 60 m | 4.8 to 5.3 s, 43 to 54 m |
+| 50 to 5 mph, coasting | 8.4 s, 93 m | 7.5 s, 76 m |
+
+- Without gas full bars turn it about 10 degrees in 2.5 s, with gas about 53.
+- Without gas the pump stands in the way of the water that runs through it and takes 0.7 of its energy [A]: that brakes the ski. It still runs on about a second too long.
+- Trials of 12 s, five ways to ride: every fall was at full gas over waves, by the landing (up to 16 g), over the bars, or over the side.
+- Bars thrown from stop to stop each second roll it to 17 degrees at a third of the gas and 30 at 0.6. It was 61 and 75: his own late balance fed the rolling. Now he also stands against it as fast as it rolls (0.35 of his reach per rad/s) [A]. Not measured on a real one.
+- White water: put 9 m before a front of 1.5 to 3.7 m, at Steamer Lane and Pipeline, bow, quarter, side or stern to it, 32 times. He stays on in 11: mostly with gas, or running before it. The others end by the ski going over, by him sliding off its side, or by being swept off. With 800 N across he sat on a ski that lay past 80 degrees, three times; with 600 never, and with 480 as many stay on.
+
+## The surf kayak: our model
+
+`src/craft/kayak.js`, look in `src/craft/kayak-look.js`. Hull 9.5 kg of panels, 2.26 x 0.56 m, 210 l (the shop says about 189), paddler 75 kg.
+- Stroke: the blade is dragged from 0.78 m ahead to 0.30 m behind; hands pull 330 N at rest and nothing at 5.8 m/s [A], the water gives what area, drag coefficient and slip make of it. A blade in foam or air gives less or nothing.
+- Balance: hips turn the hull under the trunk with at most 90 N m, 0.06 s late [A]. The gains were found by a search for the least wobble, not measured on people.
+- The roll: the blade sweeps from 0.1 to 2.3 rad from the bow, 1.1 m out, at 2.1 m/s through the water (about 220 N) [A], slower the faster he comes up. How far the roll is, is how far he has pulled the blade; no clock runs. Upside down 24 times, flat water and swell: up at the first try in 23, a later one in the other.
+- Held blade: a flat plate behind him, at most 280 N [A]. He turns the wrist by how the boat rolls, as late as his hips are [A]. With the blade at one fixed angle its lift threw him over in 6 of 24 trials in flat water, with the wrist in none.
+- Roll: the blade sweeps from the bow outward, he pulls himself up on what the water gives, at most 280 N, and pulls less when he comes up fast [A]. In foam it often fails, for want of water to push on.
+- 14 s without air, then he gets out and swims [A].
+
+| flat water | ours | to compare |
+|---|---|---|
+| flat out | 1.84 m/s | slalom kayak of 3.5 m: 1.44 at 47 W, 2.49 at 492 W [M] |
+| strokes a minute | 102 | 63 to 124 [M, racing boats] |
+| held blade at 4.9 m/s | 45 degrees in 3 s, down to 2.8 m/s | nothing found |
+
+- Rolling up, 24 capsizes in flat water and swell: 18 at the first try, 23 within 20 s.
+- Waves: a simple pilot, one wave at each of Steamer Lane, Rincon, Sunset and Pipeline, 12 starts each. Faster than 12 km/h for 3 s or more in 12 of the 48, less than 1.5 s in 23. The longest: 10 s and 60 m at Steamer Lane. Where he starts decides: near the peak and just inside he goes, down the line the wave passes under him.
+- He capsized in 16 of the 48, 44 times in all: in white water he often goes over again right after a roll.
+- Not looked at: going over the bow, a direct hit by the lip.
+
+## The dinghy: our model
+
+`src/craft/dinghy.js`, look in `src/craft/dinghy-look.js`. The size and weights of an ILCA 7, sailor 80 kg.
+- Sail: four strips by height. Each has the wind at its own height less its own way, with roll, pitch and the swing of the boom in it. Lift grows by theory for its shape [T] to 1.42 [near the ORC table], beyond about 20 degrees it goes over to a flat plate; below 7 degrees it flogs and gives little. Twist 0.2 rad from boom to top [A].
+- Boom: swings freely, 11 kg m2 [A], until the sheet is tight. The sail pushes at the mast, the sheet pulls at the boom. He hauls 260 N at most, three times that through the blocks [A].
+- Daggerboard 0.27 m2 and rudder 0.125 m2 [A: no measured areas found], lift by theory [T].
+- Balance: with the thumb in the middle he answers the push of the sail as he feels it over 0.6 s, and heel and roll 0.22 s late; gains found by a search [A]. His middle goes to 0.96 m at most [Day]. The thumb to a side puts him there.
+- Over 72 degrees of heel he falls in. The boat floats on its side on the sealed mast (18 l [A]), or turns over. With the button he swims to the board at 0.8 m/s [A], hangs himself on it with his weight, and climbs in when she lies calm: 10 s from her side, 13 s from upside down, in flat water.
+- Going straight ahead sends off none of the waves of a rocking hull here (`steady: 1` in hull.js); ski and kayak still have that in, it makes little drag too many at a crawl.
+
+| drag upright, knots | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|
+| ours, N | 16 | 34 | 56 | 83 | 113 | 145 | 196 | 225 |
+| measured, N | 7 | 16 | 33 | 68 | 115 | 157 | 187 | 221 |
+
+| made good upwind, knots, in wind of | 5 | 10 | 15 |
+|---|---|---|---|
+| ours, flat water | 1.5 | 3.5 | 4.5 |
+| model of Day | 2.3 | 3.6 | 3.8 |
+
+- Too slow in light wind, for the drag at a crawl is twice what was measured. Too fast upwind in 15 knots.
+- Across the wind in 15 knots: 9.5 knots. 32 trials of 20 s, flat and in 1.5 m of swell, 6 to 19 knots of wind, four courses: he never fell in. The pilot of the trials works the sheet all the time; a hand that forgets it capsizes.
+- Among breaking waves, 12 starts each: at Steamer Lane 1 capsize, at Rincon 2, at Pipeline 11; twice in the 36 the boat was carried off from him.
+- Left out: water in the cockpit, the boom hitting him, anything breaking, waves the boat makes.
+
+## What he does by himself is seen
+
+Every helper is an amber arrow with its name in the scene, where it acts, only while it acts, as long and as clear as it acts (`helps()` of each craft, `src/craft/helpmarks.js`).
+
+| craft | arrow | what it is |
+|---|---|---|
+| e-foil | leans into the push | his weight forward against the push of the screw, m |
+| e-foil | eases the power | he squeezes the trigger slower than the thumb asks, near the end of his reach |
+| jet ski | his balance | how far he leans besides the thumb: into the turn, against the heel, against the rolling |
+| surf kayak | his hips | which edge his hips go for besides the thumb |
+| surf kayak | his wrist | how far he turns the held blade by how the boat rolls |
+| dinghy | his balance | how far out he sits besides the thumb |
+| dinghy | sits aft | his weight back as she begins to plane |
+
+Not drawn yet: the balance on the foil itself, which the e-foil has from the game's foil boards.

@@ -1,0 +1,16 @@
+// The craft one can take out in craft.html, each behind files of its own that are fetched only when it is chosen. A new one is one line here.
+// name, line: as on its card. make: the physics, a class as run.js says; look: how it is drawn, a function (engine, rider, craft) as in efoil-look.js. gauges: what the panel shows beside the speed: [key of info, unit, how it is written]. tips: said while mode is so, for the first rides
+const watts = (v: number) => (v / 1000).toFixed(1), share = (v: number) => Math.round(100 * v);
+import type { CraftClass, CreateLook } from './run.js';
+export interface Kind { name: string; line: string; hidden?: boolean; make(): Promise<CraftClass>; look(): Promise<CreateLook>; gauges: [key: string, unit: string, say: (v: number) => string | number][]; tips: Record<string, string> }
+export const CRAFTS: Record<string, Kind> = {
+  efoil: { name: 'E-foil', line: 'A foil board with a motor. No wave needed', make: () => import('./efoil.js').then(m => m.EFoilCraft as unknown as CraftClass), look: () => import('./efoil-look.js').then(m => m.createLook as unknown as CreateLook), gauges: [['watts', 'kW', watts], ['battery', '% battery', share]],
+    tips: { prone: 'Lie on the board and give it power. From about 20 km/h he can stand up.', kneel: 'Halfway up', stand: 'Balance with the other thumb. Power off lets him down softly.', swim: 'He swims back to the board' } },
+  ski: { name: 'Jet ski', line: 'Drive it yourself. It steers only while the pump pushes', make: () => import('./ski.js').then(m => m.SkiCraft), look: () => import('./ski-look.js').then(m => m.createLook as unknown as CreateLook), gauges: [['rpm', 'rpm', v => 100 * Math.round(v / 100)], ['load', 'g', v => v.toFixed(1)]],
+    tips: { drive: 'Right thumb up: gas. Left thumb: the bars. It does not steer without gas.', swim: 'He is off. The engine stops by itself.' } },
+  kayak: { name: 'Surf kayak', line: 'Paddle for the wave, edge with the hips, roll up again', make: () => import('./kayak.js').then(m => m.KayakCraft), look: () => import('./kayak-look.js').then(m => m.createLook as unknown as CreateLook), gauges: [['pull', 'N', v => Math.round(v)], ['breath', '% air', share]],
+    tips: { sit: 'Left thumb up: paddle strokes. To one side: he holds the blade there and turns. Right thumb: edges.', over: 'Upside down. Roll up with the button.', swim: 'He got out and swims' } },
+  sail: { name: 'Sailing dinghy', line: 'One sail, one sheet, one tiller, and your weight', make: () => import('./dinghy.js').then(m => m.DinghyCraft), look: () => import('./dinghy-look.js').then(m => m.createLook as unknown as CreateLook), gauges: [['knots', 'knots', v => v.toFixed(1)], ['apparent', 'knots of wind', v => Math.round(v)], ['heel', 'degrees over', v => Math.round(Math.abs(57.3 * v))]],
+    tips: { sail: 'Left thumb down lets the sail out, up pulls it in. Right thumb steers. Let out until it flaps, then in until it stops. Not straight into the wind.', swim: 'Over! The button: he swims to the board and rights the boat.', right: 'He hangs on the board with all his weight', climb: 'He climbs in over the side' } },
+};
+export const FALLS: Record<string, string> = { shore: 'He ran aground.', water: 'He is in the water.' }; // what ends an outing besides the falls of the ride (REASONS)

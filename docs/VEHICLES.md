@@ -95,6 +95,8 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 
 ## The surf kayak: our model
 
+At a break it has the four surfing views of the ride, by `src/play/surfeye.js`: that finds out which wave has him and hands it to the game's own `camera.js`. While none has him, on the way out or waiting, the view is the one from behind him. The choice is kept with that of the ride (`views.surf`). On open water it has the views of the other craft.
+
 `src/craft/kayak.js`, look in `src/craft/kayak-look.js`. Hull 9.5 kg of panels, 2.26 x 0.56 m, 210 l (the shop says about 189), paddler 75 kg.
 - Stroke: the blade is dragged from 0.78 m ahead to 0.30 m behind; hands pull 330 N at rest and nothing at 5.8 m/s [A], the water gives what area, drag coefficient and slip make of it. A blade in foam or air gives less or nothing.
 - Balance: hips turn the hull under the trunk with at most 90 N m, 0.06 s late [A]. The gains were found by a search for the least wobble, not measured on people.
@@ -248,10 +250,60 @@ Full tiller at speed: 26 degrees of rudder at 13 knots turned the foiler at 96 d
 
 Drawn by the rope, not by a clock: the hand goes to the block and back once for every 0.65 m that come in [A], rests while the sheet is held, and gives way with what his arm eases. The two jaws at the block are open while rope runs and shut on it when it is held. Only drawing; the force of his hands is in `HANDS`.
 
+## A minute at a break
+
+Seven craft at Steamer Lane and at Sunset Beach, size 1, 13 knots off the land for the boats, a simulated hand that steers for its goal, six waves for each. Out: from 45 m inside of the line to 60 m outside. Across: along the line, three times each way. In: from outside to the shallows. Numbers: how many of 6 did it, or were still going after 60 s, without a fall.
+
+| | Steamer out | across | in | Sunset out | across | in |
+|---|---|---|---|---|---|---|
+| e-foil | 1 (4 with the nose held against the face) | 0 | 6 | 0 | 2 | 3 |
+| jet ski | 5 | 3, two more ran aground | 6 | 5 | 3 | 6 |
+| kayak, capsizes not counted | none there yet after 60 s, 90 to 100 m at 4 knots | 6 | 6 | none there yet, two washed back | 6 | 6 |
+| dinghy | 6 | 3 | 5 | 1 | 2 | 3 |
+| foiling dinghy | 4 | 1 | 5 | 1 | 0 | 3 |
+| racing skiff | 4 | 3 | 3 | 0 | 3 | 3 |
+| catamaran | 6 | 3 | 3 | 2 | 2 | 4 |
+
+In, the boats have to beat, for the wind is off the land: on the one tack they sail clear of the breakers, on the other they sail into them. What throws them is mostly the breaking crest, taken from the side. With this wind none of them runs in on a wave; for that see the next part.
+
+- Found and mended: a mast in the white water could blow the foiling dinghy up (3 of 24 starts), for the push on the sail there was held back as if it moved 7 kg. Now it is held to what stops boat and boom there in one step.
+- Found and mended: the catamaran at 41 knots. The breaker carried one hull, the board of the other stood in still water, and she sailed on the difference. A blade through the surface can draw air down its back. The hollow lasts at a lift coefficient over 5 / Fn2 with Fn over 3 (Bartesaghi, Provinciali, Lovato, "Kite Foil Mast Ventilation Study", MARINE 2021, equation 1, after Harwood, Young, Ceccio 2016, doi 10.1017/jfm.2016.373) [T]. That is not yet a way in: it begins at a great angle, 21 degrees with them, 15 to 21 here [A], or where the surface is broken, 10 to 30 parts of air in 100 [A; they say that a disturbed surface can set it off]. Then a plate with a hollow behind it is left (Kirchhoff) [T]. Nothing changes in whole water at the angles of ordinary sailing. The most now is 35 knots, once in 36 runs of the catamaran at Sunset: upright on the face, carried in at the wave's 8 m/s and going 15 m/s along it. The others stay under 31. Whether a real one gets to 35 that way is not known here.
+- Found and mended: the ski's driver took a drop of 1 m sitting, with 0.12 m of way, and was thrown 12 of 12 times on the way out. In the air he stands up, 0.2 m [A], and lands on his legs.
+
+- Found and mended: the kayak was held under for up to 6.4 s at Sunset. A hull 2 to 3 m down was given the water of the surface over it (9 m/s ahead and sinking, 38 parts of air in 100) and not the water around it (3 m/s, rising, 10 parts). From 0.3 to 0.8 m down [A] it now goes over to the latter. The longest that anybody's head is under is 1.4 s, all craft, both breaks. The table is from after this.
+
+Not settled at the breaks: whether the e-foil falls as often as it should. The simulated hand is a plain one; 31 knots was its most, at Sunset on the way in.
+
+### Running in on a wave
+
+Wind from the sea, for this trial only (the break has it off the land). Steamer Lane, size 1: the waves are 1.5 to 2.4 m high at the peak and come in at 12 knots. Started 15 m outside of the line, 165 degrees off the wind, sheet out, 8 starts of a minute.
+
+| | 13 knots: longest on one face, m | thrown | 18 knots | thrown |
+|---|---|---|---|---|
+| dinghy | 69 | 1 of 8 | 96 | 2 |
+| racing skiff | 140 | 4 | 152 | 3 |
+| catamaran | 93 | 1 | 136 | 3 |
+| foiling dinghy | 13 | 6 | 18 | 8 |
+
+A boat that is caught goes at the wave's own speed, 11 to 12 knots, for up to 25 s; in most starts the wave goes by under her in 2 to 5 s. The dinghy's two long rides were nearly all in the white water. That a dinghy surfs and that surf throws one that lies across it is known from practice; no measurement was found to hold the lengths or the share of rides against. The foiling dinghy falls because the simulated hand lets the sheet right out, which throws her on flat water as well: that says little about her on a wave.
+
+### The catamaran over her bows
+
+20 knots, one minute, 24 starts, a simulated hand that trims for the angle of the wind on the sail. The crew goes aft by itself as the sails push, 1.4 m at most: the middle of the two is then 0.6 m from the stern.
+
+| falls of 24, over the bows or on her side | 110 degrees off the wind | 130 |
+|---|---|---|
+| as it is | 4 | 6 |
+| crew also goes aft as it feels the bows sink (measured before the boards' air was put right; as it was then: 4 and 5) | 3 to 5 | 5 to 6 |
+| crew 0.35 m farther aft, on the edge of the stern | 3 | 4 |
+| hand lets the sheet out as the bows go down | 1 | 5 |
+
+At 110 degrees the weight is at the stern 2 s before she goes; at 130 it comes late, but going sooner did not help. So nothing was changed. On the reach the sheet saves her. At 130 none of the three made a difference that 24 starts can show.
+
 ## On her side
 
 - The dinghy came up by herself within 6 to 20 s in waves, 8 of 8 times. More drag of the sail in the water only delayed it. What was missing is the water on the sail (`LYING` in sail.js): it weighs nothing until the sail is lifted out, then all of it until it has run off. 1 cm of it, gone in 1.5 s [A: chosen, no measurement found]. With that dinghy, skiff and catamaran stay down, 4 starts of 60 s each; crews right the dinghy in 7 s, the skiff in 8, the catamaran in 13 to 20. With 3 cm the catamaran could not be righted.
-- The foiler's sailor climbs in over the stern. She drifts about as fast as he swims, and he hauled himself along the sheet only to 2.7 m: in 2 of 4 falls he never got there. Now he hauls himself up to the stern: 8 of 8 aboard after 6 to 27 s.
+- The foiler's sailor climbs in over the stern. She drifts about as fast as he swims, and he hauled himself along the sheet only to 2.7 m: in 2 of 4 falls he never got there. Now he hauls himself up to the stern: 8 of 8 aboard after 6 to 27 s. Most of that he spent beside the hull, and through it, swimming after a stern that drifted away from him. Now he takes hold of her side and goes aft hand over hand, 0.5 m/s along her [A], he and the boat pushing at each other with no more than his grip (450 N [A]): from the fall to sailing 5 to 10 s when she comes up by herself, which she does after most falls to windward, and 15 to 28 s when he has to right her first. Once in 21 falls the sheet was torn out of his hand and she sailed off without him.
 
 ## Streamers
 

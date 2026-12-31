@@ -396,6 +396,8 @@ One upside-down pendulum for each axis (`balance.js`), measured from the net for
 | Raw, on a foil | 0.35 (0.96) | 0.3 | 0.2 | 0 |
 | Expert | 0 (0.4) | 0 | 0 | 0 |
 
+**A surfboard on a wave has only Expert** (`oneLevel` in assist.js), and nothing to choose: so there is one way of riding to get right. Until he stands everybody has Learn's help there, and it is gone 0.55 s later (`SAME` in game.js). Foils, the wing, the boat's wake, the lagoon and who rides lying down keep the two levels, and what was chosen there is kept while he is on a wave. Rides told below with Helped on a surfboard are from before.
+
 **Raw and Expert on the foils of the real ride**, tried in the game with its gusts, 16 seas or waves each, seconds he stands (median). "Human" is `tests/play/hand.mjs`: late, unsteady, a third of its decisions wrong. "Steady" never decides wrongly and decides more often. Both are programs.
 
 | | No thumb | Human | Steady |

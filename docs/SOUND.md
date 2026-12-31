@@ -331,6 +331,13 @@ Sunset Beach ridden in release 35, 50 s: -13 to -29 dBFS, peak 0.92, over 0.9 fo
 
 Release 38, rides of 80 s with paddling, rope, ride, fall and the way back, real page, low quality. No long loop comes round (likeness at any distance 0.12 or less). Riding, middle quarter second: Rincon -24 and -28 dBFS, Sunset -19 and -21, Nazare -14; centre of the sound 430 to 480, 210 and 200 Hz: the small wave is 10 to 13 dB softer and an octave higher. On the rope they are closer, -23, -23 and -19: there he hears most of all the water under his own board, faster at Rincon than when he rides. Swimming at Rincon -45 to -48.
 
+## A dolphin breathes
+
+`puff`, told as `event('puff', puffed(d), side)`, d in metres, at the moment its back breaks the surface; from 60 m on it is silent. Made, not recorded: out in 0.29 to 0.39 s, strongest after 0.05 to 0.1 s, and at once in again, longer, 15 to 16 dB softer. No note in it. The loudest 50 ms at 4, 10, 20 and 40 m: -34, -41, -45, -50 dBFS. Still water with a small wave far off is -45, a wave of 2 m at 40 m -35, the ride itself -22: it is heard between two waves, and near by.
+
+- **Measured** (bottlenose dolphin): out 0.25 to 0.44 s, in 0.38 to 0.75 s, with no gap told of; most air some 20 to 40 l/s out, 10 to 18 in ([Fahlman 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4890674), [Fahlman 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC5792913), [Frontiers 2026](https://www.frontiersin.org/journals/marine-science/articles/10.3389/fmars.2026.1748534/full); there too: the jet is strongest after 0.05 and 0.1 s, a usual breath is "quiet to medium"). It breathes 2.7 times a minute, 0.8 to 6.5.
+- **Not found**: its spectrum in air, and how loud it is at a distance. Both are by judgement.
+
 ## Real recordings
 
 Animals made by formula were never good enough, so gulls and sea lions are real: `data/gulls.mp3` (185 kB, 6 takes, 31 s) and `data/sealions.mp3` (64 kB, 5 takes, 13 s), mono, 32 kHz. Both come from field recordings which their makers have put into the public domain. Links, names, licence and date: [NOTICE](../NOTICE).

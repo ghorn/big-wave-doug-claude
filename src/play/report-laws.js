@@ -42,7 +42,7 @@ const SAY = { 'law.speed': 'his speed', 'law.load': 'how hard the water pushes t
 const reads = id => { const r = viewOf(id).reads.filter(q => q[0] !== 'law.most' || q[3] === 'helped') /* at Expert the most is a number and is not looked up */, of = w => r.filter(q => q[3] === w).map(q => SAY[q[0]] || q[1]), both = of(undefined), help = of('helped').concat(id === 'line' ? 'how far along the wave carries him' : []); return `<b>Reads</b> ${both.length ? list(['the thumb', ...both]) : 'the thumb alone'}.${help.length ? ` Helped: also ${list(help)}.` : ''}`; };
 // What stands between the wish and what comes of it, in the order of acts.js, which is the list of the live view too: a new one there has no line here until somebody writes it (tests/controls-report.test.mjs)
 const deg = v => `${Math.round(v * D)}°`, ACT = {
-  holds: ['The end of what holds, and the rail in the water, in orange', 'Water and feet hold no more edge than this now. It lights up from 80% of it. Ask for more and he slips or tips.'],
+  holds: ['Helped: an end in orange, “holds”', 'Water and feet hold no more edge than this now, and help stops your wish there. At Expert nobody stops it, so it is not drawn.'],
   cap: [`An orange end at ${deg(MOST_EDGE)}`, `No law asks for more edge than ${deg(MOST_EDGE)}.`],
   helped: ['An orange line, “without help”', 'Helped, and at Expert in the first seconds on his feet: the same thumb asks for this much when nobody takes anything away.'],
   grip: ['Both rails, from green to orange, “grip”', 'How much water each rail has for the edge he wants. On a steep face the hill pulls the board toward its lower rail and takes the water away there. Only while “Edge as the hill allows” is on.'],

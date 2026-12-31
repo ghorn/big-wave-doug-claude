@@ -2,6 +2,24 @@
 
 Written by tools/pages.mjs from src/news.js.
 
+## Release 48.2, 2026-12-31 17:30 UTC
+
+- Physics, the board on chop: a small bump lifts the board, and the board now gives that push back as it rides over it. Before it kept part of it, like a ball that bounces too high. The nose digs in less often in Nazaré’s chop and he falls less there; the bumps are still there. All boards
+- Physics, spray and side fins: the fins no longer hold more than the water at them can carry
+- Controls, paddling in: your thumb steers from the moment he gets to his feet. Before it was dead for the first third of a second
+- Controls: when you let go of the thumb he comes out of the turn a little sooner. It helps most behind the boat
+- His feet stand on the board, and he walks on it in short steps instead of hovering
+- Physics: legs and arms in the water are slowed only by the part that is under water, and less when air follows them down
+- Every quick press counts, also one shorter than a picture. Out over the back is offered again when he stands behind the crest
+- In the tube, the lip stays drawn beside the pad. After a fall, the pictures of him under water are clearer and one after the other
+- Kayak: a rare fault that stopped the ride is gone, and edge and blade together turn it tighter. A sail that is let out flogs, and you see how much it pulls
+- New here? Before the first ride the card says which thumb steers and what it does, until you have moved it once
+- Boats on a wave’s face stay flat to the water, as the crew feels it; the slope no longer tips the foiling dinghy over
+- The switch in Settings, Controls is now called Edge as speed and hill allow, for that is what it does
+- Doug’s Ditch: clearer water, a chalk mark, and the pale line across it is gone
+- New Doug, trial: grey hair, and a face that shows strain and fright. Open the game with ?doug=new behind the address
+- No tap reaches the page behind the loading screen
+
 ## Release 48.1, 2026-12-31 15:28 UTC
 
 - Paddling in, slow boards: he no longer leans for a turn tighter than about one and a half board lengths, which a slow board cannot hold. At Rincon a full thumb threw him in about two rides of three; now he stays up and comes further round. The turn begins more gently. It belongs to the switch Edge as the hill allows in Settings, Controls

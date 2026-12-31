@@ -26,8 +26,8 @@ const PLEATS = `uniform mediump sampler2D uClothMove;uniform vec4 uFold;
 vec3 plait(vec2 u,float l){return (l<0.?texture(uClothMove,u).rgb:textureLod(uClothMove,u,l).rgb)*.040-.020;}
 float pleat(vec2 u,float l,bool leg){vec3 a=plait(u,l);if(leg)return a.x*uFold.w;vec2 m=u.y<.535?vec2(1.-u.x,u.y):vec2(fract(u.x+.5),u.y);vec3 b=uFold.y<0.||uFold.z<0.?plait(m,l):vec3(0);return a.x*uFold.x+a.y*max(uFold.y,0.)+b.y*max(-uFold.y,0.)+a.z*max(uFold.z,0.)+b.z*max(-uFold.z,0.);}
 `;
-// The shaders of body.js with skin, eyes and hair of a sculpted rider added. hung: what lies on his back and shades the shirt, its middle, the way along it and out of it. eye: place and size of the right eye; iris: two colours, linear
-export function sculpted([vs, fs], { eye, size, iris, hung }) {
+// The shaders of body.js with skin, eyes and hair of a sculpted rider added. hung: what lies on his back and shades the shirt, its middle, the way along it and out of it. eye: place and size of the right eye; iris: two colours, linear; cave: the middle of the head, for a mouth of Doug's measures
+export function sculpted([vs, fs], { eye, size, iris, hung, cave }) {
   const v3 = v => `vec3(${v.map(x => x.toFixed(5)).join()})`;
   const V = swap(swap(vs, 'out vec3 vP,', 'layout(location=6)in vec2 aUV;out vec2 vUV;out mat3 vRot;out vec3 vP,'), 'vP=P;vN=N;', 'vUV=aUV;vRot=mat3(vec3(r0.x,r1.x,r2.x),vec3(r0.y,r1.y,r2.y),vec3(r0.z,r1.z,r2.z));vP=P;vN=N;');
   // the folds of the pose move the cloth, and a gust that runs over it turns it to and from the light
@@ -37,8 +37,10 @@ export function sculpted([vs, fs], { eye, size, iris, hung }) {
   W = swap(W, 'P+=d; //', 'P+=d;{vec3 g=vec3(9,13,11)*cos(dot(aP,vec3(9,13,11))-uT)*.6+vec3(-17,21,8)*cos(dot(aP,vec3(-17,21,8))-uT*1.37+1.)*.4,G=vec3(dot(r0.xyz,g),dot(r1.xyz,g),dot(r2.xyz,g));N=normalize(N-(G-N*dot(G,N))*A*(.35*dot(W,N)+.42*clamp(v/5.,0.,1.)));} //');
   W = swap(W, 'void main(){vec3 p=aP', `${SHADOW}void main(){vec3 p=aP`); W = swap(W, 'vP=P;vN=N;', 'vNear=near(P,N);vP=P;vN=N;'); // how much his own body shuts out the sky: it changes slowly, so it is worked out at the corners and not at every point of the picture
   W = swap(W, 'out vec3 vP,', 'out float vNear;out vec3 vC;out vec3 vP,'); // where a point would be on a chest that has not moved
+  const legs = ['thighR', 'thighxR', 'thighL', 'thighxL'].map(b => `aJ.x==${BI[b]}u`).join('||'); // the arms hang beside them and are left alone
   W = swap(W, 'gl_Position=seen(uVP,P,uEye,0.);', `{vec4 a=uB[${3 * BI.chest}],b=uB[${3 * BI.chest + 1}],c=uB[${3 * BI.chest + 2}];vec3 d=P-vec3(a.w,b.w,c.w);vC=a.xyz*d.x+b.xyz*d.y+c.xyz*d.z;}gl_Position=seen(uVP,P,uEye,0.);
- if(aM.x==2u){vec3 e=P-uEye;float k=smoothstep(-.075,-.02,aP.y-.905-.022*cos(atan(abs(aP.z),aP.x)*2.));vec4 g=uVP*vec4(P+normalize(e)*.12*k,1.);gl_Position.z=g.z/g.w*gl_Position.w;}`); // the shorts under the shirt stay behind it
+ if(aM.x==2u){vec3 e=P-uEye;float k=smoothstep(-.075,-.02,aP.y-.905-.022*cos(atan(abs(aP.z),aP.x)*2.));vec4 g=uVP*vec4(P+normalize(e)*.12*k,1.);gl_Position.z=g.z/g.w*gl_Position.w;}
+ if(aM.x==15u&&aP.y>.548&&(aJ.x==0u||${legs})){vec3 e=P-uEye;float k=.022*smoothstep(.548,.582,aP.y)+.12*smoothstep(-.095,-.03,aP.y-.905-.022*cos(atan(abs(aP.z),aP.x)*2.));vec4 g=uVP*vec4(P+normalize(e)*k,1.);gl_Position.z=g.z/g.w*gl_Position.w;}`); // the shorts under the shirt stay behind it, and the thigh behind the shorts
   let F = swap(fs, 'in vec3 vP,', 'in float vNear;in vec3 vC;uniform float uSlung;in vec2 vUV;in mat3 vRot;uniform sampler2D uMapSkin,uMapNormal,uMapLight,uMapHair,uLimbSkin,uLimbNormal,uLimbLight,uClothNormal,uClothLight;uniform float uLid;in vec3 vP,');
   F = swap(F, 'void main(){vec3 N=normalize(vN),V', `${PLEATS}void main(){vec3 N=normalize(vN),V`);
   F = swap(F, 'void main(){vec3 N=normalize(vN),V=normalize(uEye-vP);', `
@@ -47,10 +49,10 @@ float lobe(float nh,float nl,float nv,float r){float a=r*r,a2=a*a,d=nh*nh*(a2-1.
 vec3 mirror(vec3 r,vec3 SK,vec3 GR){return mix(GR,SK*(1.+.35*ss(.0,.35,r.y)*ss(1.,.3,r.y)),ss(-.12,.22,r.y));} // sky and water in it, brightest over the horizon
 void sculpt(){
  vec3 N=normalize(vN),V=normalize(uEye-vP),SC=uSunCol,SK=uSky,GR=uGround;light(vP,SC,SK,GR);if(dot(N,uSun)>-.3)SC*=veil(vP,uSun);float dp=damp(vP),gloss=shine(vP),wt=max(uWet,dp)*step(.5,gloss),ng=dot(N,uSun),sh=0.,nr=vNear;vec3 c,col;/* where a face is turned from the sun no shadow is looked for: it takes a third of his time */if(vM==14||vM>15&&ng>-.35)sh=shade(vP+N*.012,uSun);
- if(vM==13||vM==15){bool lb=vM==15; // skin
+ if(vM==13||vM==15){bool lb=vM==15;if(lb&&!gl_FrontFacing)discard;if(!lb&&!gl_FrontFacing&&vR.y<1.60&&dot(N,V)<-.2){o=vec4(tone(vec3(.030,.009,.008)*(uSky+uGround)*.2),1);return;}/* the back of his cheeks, seen through the open mouth */ // skin; the inside of an arm or a leg is never seen, but where a knee is bent it lies just under the surface
   vec3 L,T;/* one triangle has one vM, so reading inside the branches is safe */if(lb){L=texture(uLimbLight,vUV).rgb;col=texture(uLimbSkin,vUV).rgb;T=texture(uLimbNormal,vUV).xyz*2.-1.;if(vR.z<0.)T.z=-T.z;}else{L=texture(uMapLight,vUV).rgb;col=texture(uMapSkin,vUV).rgb;T=texture(uMapNormal,vUV).xyz*2.-1.;}vec3 G=normalize(vRot*T);float px=length(fwidth(vR)),fine=1.-ss(.00012,.0005,px),R=L.g,ao=L.r*max(nr,lb?.25:.62); /* the head in its own shade is in the map already */
   if(fine>0.){vec3 q=vR*2600.;float a=noise(q),b=noise(q+vec3(3.1,0,0)),d=noise(q+vec3(0,3.7,0));G=normalize(G+vRot*vec3(a-.5,b-.5,d-.5)*.16*fine);} // finer than the map
-  col*=(1.-.25*wt)*vec3(.985,1.,1.035);R=mix(R,min(R,.25),wt);
+  col*=(1.-.25*wt)*(lb?vec3(.985,1.32,1.62):vec3(.985,1.11,1.09))/* the maps, that of the body most, are redder than skin is: with this red stands to green as 2.1 and to blue as 3.2, a tanned man between the light and the dark skin of the ColorChecker chart (1.8, 2.4; 2.0, 3.0) */;R=mix(R,min(R,.25),wt);
   // light goes in and comes out a little further on, red the furthest: each colour sees a surface as smooth as its light travels far, and red creeps past the edge of the shade
   float as=ss(.45,.85,dot(G,N)); /* between two fingers the triangles look elsewhere than the surface they stand for: there every colour goes by the surface, or red alone is lit */ vec3 S=normalize(mix(G,N,.55*as)),M=normalize(mix(G,N,.22*as));vec3 nl=vec3(dot(S,uSun),dot(M,uSun),dot(G,uSun)),w=vec3(.30,.11,.06)*(1.+.5*L.b);vec3 dif=clamp((nl+w)/(1.+w),0.,1.);dif=dif*dif*(3.-2.*dif)*.25+dif*.75;
   if(ng>-.22-1.1*L.b)sh=shade(vP+(N+uSun*1.3)*.012,uSun);if(!lb&&L.b>.2)sh=max(sh,shade(vP+uSun*.03,uSun)*ss(.2,.5,L.b)); /* an ear stands off the head, which is a capsule here */ sh*=ss(-.22-1.1*L.b,.10,ng);vec3 so=pow(vec3(sh*mix(1.,ss(.05,.55,L.r),.75)),vec3(.70,1.05,1.15));dif*=so;
@@ -69,7 +71,7 @@ void sculpt(){
   vec3 G=normalize(N+vRot*(e-g*dot(e,g))*-.35*dome),H=normalize(uSun+V);float nv=max(dot(G,V),.03),l=max(dot(G,uSun),0.),nh=max(dot(G,H),0.);c+=SC*mix(.25,1.,sh)*ss(.3,.75,occ)*min(6.,l*.028*lobe(nh,l,nv,.13));float fe=.026+.974*pow(1.-nv,5.);c+=mirror(reflect(-V,G),SK*1.25,GR*.7)*fe*occ*1.15;
  }else{ // hair on cards
   float a=texture(uMapHair,vUV).r;vec2 z=vUV*vec2(256.,64.);float lod=max(0.,.5*log2(max(dot(dFdx(z),dFdx(z)),dot(dFdy(z),dFdy(z)))));a*=1.+lod*.45;a=clamp((a-.42)/max(fwidth(a),.08)+.5,0.,1.);if(a<.5)discard;
-  float id=mix(noise(vec3(floor(vUV.x*64.),vR.y*300.,vR.z*300.)),.5,min(1.,lod*.7)),tip=mix(vUV.y,.5,min(1.,lod*.5));col=vM==17?vec3(.055,.040,.032):mix(vec3(.17,.16,.15),vec3(.56,.55,.53),id*.75+.25*tip)*mix(.66,1.10,ss(-.050,.004,vR.x))*mix(.68+.64*noise(vec3(vR.x*110.,vR.y*50.,vR.z*110.)),1.,min(1.,lod*.6));if(vM==16&&vR.x>.075)col=mix(vec3(.13,.105,.085),vec3(.42,.38,.33),id);
+  float id=mix(noise(vec3(floor(vUV.x*64.),vR.y*300.,vR.z*300.)),.5,min(1.,lod*.7)),tip=mix(vUV.y,.5,min(1.,lod*.5));col=vM==17?vec3(.055,.040,.032):mix(vec3(.080,.077,.074),vec3(.41,.405,.395),id*.75+.25*tip)*mix(.62,1.08,ss(-.050,.004,vR.x))*(.72+.56*noise(vR*46.))*mix(.68+.64*noise(vec3(vR.x*110.,vR.y*50.,vR.z*110.)),1.,min(1.,lod*.6));if(vM==16&&vR.x>.075)col=mix(vec3(.13,.105,.085),vec3(.42,.38,.33),id);
   vec3 px=dFdx(vP),py=dFdy(vP);vec2 u=vec2(dFdx(vUV.y),dFdy(vUV.y)),s=vec2(dFdx(vUV.x),dFdy(vUV.x));vec3 T=normalize((py*s.x-px*s.y)*sign(u.y*s.x-u.x*s.y)+N*1e-5);if(dot(N,V)<0.&&vM==16)N=normalize(N-V*dot(N,V)*1.1);T=normalize(T-N*dot(T,N));
   vec3 H=normalize(uSun+V);float th=dot(normalize(T+N*(.10+.12*(id-.5))),H),t2=dot(normalize(T-N*.16),H),tl=dot(T,uSun),ao=mix(.68,1.,ss(0.,.6,tip))*vAO*nr;float fl=mix(clamp(dot(N,uSun)*.75+.25,0.,1.),sqrt(max(0.,1.-tl*tl)),.35)*sh*ss(-.35,.25,dot(N,uSun));
   c=col*(SC*fl*mix(.82,1.,tip)+mix(GR,SK,.5+.5*N.y)*ao)+gloss*SC*sh*ss(-.1,.3,dot(N,uSun))*ao*(.045*pow(max(0.,1.-th*th),45.)+col*.20*pow(max(0.,1.-t2*t2),11.));
@@ -87,6 +89,8 @@ void main(){if(vM>=13&&vM<=17){sculpt();return;}vec3 N=normalize(vN),V=normalize
   // koa wood with its flames in place of plain yellow; the lines of the frets
   F = swap(F, 'float ao=(vM==', `if(vM==5){float g=noise(vR*vec3(30.,55.,55.)),h2=sin(dot(vR,vec3(260.,150.,-190.))+9.*g);s.col*=mix(vec3(.40,.25,.15),vec3(.66,.47,.32),.5+.5*h2*g*(1.-ss(.002,.006,length(fwidth(vR)))));s.rough=.22;}float ao=(vM==`);
   F = swap(F, 'float ao=(vM==', `${hung ? `if(vM==1&&uSlung<.5&&vR.x<-.05){vec3 d=vR-${v3(hung.at)},u1=${v3(hung.x)};float l=dot(d,u1),w=dot(d,cross(u1,${v3(hung.y)})),q=l<.10?length(vec2((l+.005)/.118,w/.085))-1.:max(abs(w)/.085-.24,(l-.37)*9.);s.ao*=mix(.38,1.,ss(-.15,.42,q));s.col*=mix(.55,1.,ss(-.1,.30,q));}` : ''}float ao=(vM==`);
+  // The mouth is a cave: its light is gone a centimetre behind the lips, and the teeth darken to the sides. Lit like his cheek it showed sky and sun on wet flesh
+  if (cave) F = swap(F, 'float ao=(vM==', `if(vM==9||vM==11){vec3 q=(vR-${v3(cave)})*1000.;float z=abs(q.z),k=vM==11?ss(13.,1.5,85.-.0165*z*z-q.x):ss(19.,9.,z);if(vM==11){s.col=mix(vec3(.030,.009,.008),vec3(.27,.092,.078),k);s.rough=.7;}else s.col*=mix(.10,.9,k)*mix(.45,1.,ss(-45.,-51.,q.y));s.ao*=mix(.2,1.,k);sh*=.75*k;gloss*=.5*k;}float ao=(vM==`);
   F = swap(F, 'float ao=(vM==', 's.col*=mix(.45,1.,fold);float ao=mix(.35,1.,fold)*(vM==');
   return [W, F];
 }

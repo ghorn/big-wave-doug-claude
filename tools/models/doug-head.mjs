@@ -1,5 +1,5 @@
 // Uncle Doug's head, sculpted. Millimetres from the middle between his ears: x ahead, y up, z to his right. In the rest space of src/play/doug.js that place is HC.
-import { Clay, clamp, ss, smin, smax, unit, cross, tube, line } from './sculpt.mjs';
+import { Clay, clamp, ss, smin, smax, unit, cross, tube, line, noise } from './sculpt.mjs';
 export const HC = [0.016, 1.632, 0], EYE = [65.5, 18.5, 31.2], R = 11.8;
 // the opening between his lids, seen from the front, for eyes wide awake: inner corner, highest and lowest point, outer corner
 const IN = -14.2, OUT = 13.4, open = z => { const t = clamp((z - IN) / (OUT - IN), 0, 1), tilt = -1.6 + 2.6 * t; return [tilt + 6.6 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.86)), 0.80), tilt - 5.4 * Math.pow(Math.sin(Math.PI * Math.pow(t, 1.25)), 0.85)]; };
@@ -54,3 +54,5 @@ export const clay = c, field = (x, y, z) => c.d((x - HC[0]) * 1000, (y - HC[1]) 
 export { ear, E as onEar };
 // Where his hair grows, above 0 inside, mm from the edge: the same rule as crop() in src/play/doug.js.
 export const crop = (x, y, z) => { const low = Math.max(-60 + 52 * ss(-34, -20, x), -10 + 36 * ss(26, 38, x)); return Math.min(85 - 0.26 * Math.max(0, x + 30) - y, y - low, 64 - 0.9 * Math.max(0, y - 46) - x, z > 60 ? (88.5 - z) * 2 : 1000); };
+// The same, as it really grows: no straight edges. The corner at the temple is round, the hair before the ear runs out to a point, and the edge wanders by some millimetres. For the hairs and for what is painted under them
+export const grown = (x, y, z) => { const top = 85 - 0.26 * Math.max(0, x + 30) - y, front = 57 - 0.9 * Math.max(0, y - 46) - 0.30 * Math.max(0, 34 - y) - x, k = 22, h = clamp(0.5 + (front - top) / (2 * k), 0, 1), soft = front + (top - front) * h - k * h * (1 - h); return Math.min(crop(x, y, z), soft) - 9 * noise(x * 0.10 + 3, y * 0.10, z * 0.10) - 3 * noise(x * 0.3, y * 0.3, z * 0.3 + 9) + 5; };

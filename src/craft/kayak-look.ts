@@ -1,6 +1,6 @@
 // How the surf kayak is drawn: the hull from the lines the physics has (kayak.js), cockpit, spray deck, fins, and the paddle in both hands of our rider.
 import { Solid, createMesh, meshCode } from './mesh.js'; import { ON, artOf, huesOf } from './paint.js'; import { createAir } from '../play/sea.js'; import { createMarks } from '../play/marks.js'; import { sunk } from '../life/depths.js'; import { HUES } from '../play/vest.js'; import { createSeat, swims } from './seat.js'; import { ahead, qfrom, qrot } from '../play/body.js';
-import { ring, half, crown, keel, LONG, PADDLE } from './kayak.js';
+import { KAYAKS, ring, half, crown, keel, LONG, PADDLE } from './kayak.js';
 import type { WaveEngine } from '../engine.js';
 import type { Camera } from '../draw.js';
 import type { Lit } from '../play/sea.js';
@@ -17,7 +17,7 @@ export function kayakSolid([white, bright, dark]: string[], art?: string | null)
   // the rim of the cockpit, and the spray deck drawn over it up to his waist
   const oval = (k: number, y: number | ((x: number, z: number) => number), dx = 0) => Array.from({ length: 28 }, (_, i) => { const a = 2 * Math.PI * i / 28, x = COCK.x + dx + COCK.long * k * Math.cos(a), z = COCK.wide * k * Math.sin(a) * (1 - 0.18 * Math.cos(a)); return [x, typeof y === 'function' ? y(x, z) : y, z]; }), lid = (x: number, z: number) => crown(x) * (1 - 0.32 * Math.min(1, z / half(x)) ** 2);
   s.tube([...oval(1, (x, z) => lid(x, z) + 0.022), oval(1, (x, z) => lid(x, z) + 0.022)[0]], 0.013, { sides: 8, c: '#15181b', rough: 0.4 }); s.patch([oval(1.02, (x, z) => lid(x, z) - 0.02), oval(1.01, (x, z) => lid(x, z) + 0.03), oval(0.80, (x, z) => lid(x, z) + 0.040), oval(0.52, (x, z) => lid(x, z) + 0.075, -0.05), oval(0.40, (x, z) => 0.31, -0.11), oval(0.36, (x, z) => 0.37, -0.11)], { c: '#1a1d21', rough: 0.75, loop: true });
-  for (const z of [0.13, -0.13]) { const y = keel(-0.82) + 0.004, F = [[0, 0.115], [0.35, 0.085], [0.7, 0.05], [1, 0.012]]; s.patch(F.map(([f, c]) => [[1, 0], [0.4, 0.006], [-0.3, 0.007], [-1, 0], [-0.3, -0.007], [0.4, -0.006]].map(([u, w]) => [-0.80 - 0.07 * f + u * c / 2, y - 0.115 * f, z + w * (1 - 0.6 * f)])), { c: '#101418', rough: 0.35, loop: true, ends: true }); }
+  for (const { p: [at, , z] } of KAYAKS.surf.fins) { const y = keel(at) + 0.004, F = [[0, 0.115], [0.35, 0.085], [0.7, 0.05], [1, 0.012]]; s.patch(F.map(([f, c]) => [[1, 0], [0.4, 0.006], [-0.3, 0.007], [-1, 0], [-0.3, -0.007], [0.4, -0.006]].map(([u, w]) => [at + 0.02 - 0.07 * f + u * c / 2, y - 0.115 * f, z + w * (1 - 0.6 * f)])), { c: '#101418', rough: 0.35, loop: true, ends: true }); }
   s.tube([[1.02, crown(1.0) + 0.0, 0.0], [1.0, crown(1.0) + 0.03, 0], [0.93, crown(0.93) + 0.012, 0]], 0.007, { sides: 6, c: '#202428', rough: 0.7 }); return s;
 }
 // The paddle, along z from the left blade to the right one; both blades face the way of x

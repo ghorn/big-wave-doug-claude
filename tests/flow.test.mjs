@@ -1,3 +1,4 @@
+import { tangent } from '../src/flow.js';
 // Is the water velocity right? Checks src/flow.js, WaveField.water() and tools/flow.mjs. Speeds are in units of sp = sqrt(gL) unless they say otherwise.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { atlas, field, seam, KEYS } from './helpers.mjs'; import { CONTACT, FLOW } from '../src/field.js'; import { COLS, WIDTH, META, LM, ROW_T, ROW_V, rowOf } from '../src/layout.js';
@@ -144,3 +145,4 @@ test('the surface moves with the water in three dimensions', t => {
     const d = 0.02 * L, dt = 0.02 * w.tu, Y = (p, q, m) => { const g = f.layers(x + p, z + q, s + m); return g.length > 1 ? NaN : g[0].y; }, yx = (Y(d, 0, 0) - Y(-d, 0, 0)) / (2 * d), yz = (Y(0, d, 0) - Y(0, -d, 0)) / (2 * d), yt = (Y(0, 0, dt) - Y(0, 0, -dt)) / (2 * dt); if (!(Math.abs(yx) < 1.5) || !Number.isFinite(yz + yt)) continue; if ([-dt, dt].some(m => !(Math.abs((Y(d, 0, m) - Y(-d, 0, m)) / (2 * d)) < 1.5))) continue; /* nor where the face turns upright within the step: one such point of 1761 at Jaws made 15% of 1.4 */ a += (yt + h[0].u * yx + h[0].w * yz - h[0].v) ** 2; b += h[0].v ** 2; n++; }
     const e = Math.sqrt(a / b); t.diagnostic(`${k}: ${(100 * e).toFixed(1)}% of the upward speed, ${n} points`); assert.ok(n > 300 && e < LIMIT[k], `${k} ${e} ${n}`); }
 });
+test('the direction of a surface: found where points lie on each other, and an error, not an endless search, where there is none', () => { const [x, y] = tangent((r, c, k) => k ? 0 : Math.abs(c - 20) < 6 ? 20 : c, 0, 20); assert.ok(Math.abs(x - 1) < 1e-9 && y === 0); assert.throws(() => tangent(() => NaN, 0, 20)); assert.throws(() => tangent(() => 1, 0, 20)); });

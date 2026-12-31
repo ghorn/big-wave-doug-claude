@@ -19,6 +19,8 @@ const TUCK = 0.06; // m: rounded rails, narrower by this much below than on top
 const CROSS = 1.15, NU = 1.19e-6 /* m2/s, sea water of 15 degrees */, skinned = (U: number, l: number) => 0.075 / (Math.log10(1e5 + U * l / NU) - 2) ** 2, FIN = { area: 0.0220, slope: 2.29, peak: 0.76, cd0: 0.015, k: 0.39, depth: 0.09 };
 export const beamAt = (b: Board, s: number): number => { const x = clamp(s / b.length, 0, 1); return b.beam * (x < 0.5 ? 1 - (1 - b.tailWide) * Math.pow((0.5 - x) / 0.5, 2.2) : Math.pow(Math.max(0, 1 - Math.pow((x - 0.5) / 0.5, 2.4)), b.tip ?? 0.75)); };
 export const rockerAt = (b: Board, s: number): number => { const x = clamp(s / b.length, 0, 1); return x < b.low ? b.tail * ((b.low - x) / b.low) ** 2 : b.nose * ((x - b.low) / (1 - b.low)) ** (b.lift ?? 2.4); };
+// How much of its lift a fin keeps: the water cannot pull on its far side by more than the air above presses on it, about 1e5 N/m2; near that it tears off in bubbles. So the limit sits on the lift, and a fin that runs straight feels nothing of it, however fast [A: one atmosphere for the whole lift, and how softly it comes]
+const ATMOSPHERE = 1e5, torn = (lift: number /* N/m2 */) => (1 + (lift / ATMOSPHERE) ** 4) ** -0.25;
 export const finForce = (beta: number): [number, number] => { // lift and drag coefficients of the fin set at leeway beta >= 0
   const s = Math.sin(beta), c = Math.cos(beta), cl = Math.min(FIN.slope * beta, FIN.peak), cd = FIN.cd0 + FIN.k * cl * cl, f = smooth(0.35, 0.52, beta), n = 1.38 * s; return [cl + (n * c - cl) * f, cd + (n * s + FIN.cd0 - cd) * f];
 };
@@ -89,8 +91,8 @@ export class Hull {
   }
   fin(k: Ride, S: number[]) {
     const V = k.vb, W = k.wb, x = this.fx, y = this.fy, L = this.b.length; k.plane(clamp((x - this.at[0]) / L + 0.5, 0, 1) * (GRID - 1), 0.5, S); const d = S[3] - (S[0] * x + S[1] * y), wet = clamp(0.5 + d / (2 * FIN.depth), 0, 1); if (wet <= 0) return;
-    const pu = k.pu, a = V[0] + 0 - W[2] * y - pu[0], w = V[2] + W[0] * y - W[1] * x - pu[2], U = Math.sqrt(a * a + w * w) + 1e-9, beta = Math.atan2(Math.abs(w), Math.abs(a)), [cl, cd] = finForce(beta), q = Math.min(0.5 * RHO * (1 - pu[3]) * U * U, 1e5) * this.finArea * wet;
-    const Lf = -Math.sign(w) * q * cl, lz = Math.abs(a) / U; // lift stands square to the flow, toward the side the fin is pushed from
-    k.push(x, y, 0, q * cl * Math.abs(w) / U * Math.sign(a) - q * cd * a / U, 0, 0); k.press(x, y, 0, 0, 0, 1, Lf * lz - q * cd * w / U, q / U * FIN.slope, 0, 0, w, 0); this.finLoad = Lf;
+    const pu = k.pu, a = V[0] + 0 - W[2] * y - pu[0], w = V[2] + W[0] * y - W[1] * x - pu[2], U = Math.sqrt(a * a + w * w) + 1e-9, beta = Math.atan2(Math.abs(w), Math.abs(a)), [cl, cd] = finForce(beta), q = 0.5 * RHO * (1 - pu[3]) * U * U * this.finArea * wet, most = torn(q * cl / (this.finArea * wet));
+    const Lf = -Math.sign(w) * q * cl * most, lz = Math.abs(a) / U; // lift stands square to the flow, toward the side the fin is pushed from
+    k.push(x, y, 0, q * cl * most * Math.abs(w) / U * Math.sign(a) - q * cd * a / U, 0, 0); k.press(x, y, 0, 0, 0, 1, Lf * lz - q * cd * w / U, q * most / U * FIN.slope, 0, 0, w, 0); this.finLoad = Lf;
   }
 }

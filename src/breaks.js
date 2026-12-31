@@ -119,7 +119,7 @@ export const BREAKS = {
     crowd: 0, billows: { size: 0.1, cell: 0.3, roll: 0.8 }, scale: 4, period: 900, setSize: 3, setDepth: 0, jitter: 0, hollow: 0.5, wind: 0,
     chop: { knots: [6, 20], light: [0, 0, 0, 0], windy: [0, 0, 0, 0], face: 0 }, foamLife: 9, bed: 4, swash: 0, fringe: [0.12, 0.9, 0.7], glass: 1,
     water: { deep: [0.004, 0.050, 0.062], scatter: [0.014, 0.095, 0.105], absorb: [0.30, 0.040, 0.036], murk: 0 },
-    sky: { sunAz: 330, sunEl: 40, zenith: [0.045, 0.15, 0.42], horizon: [0.25, 0.36, 0.55], sun: [1.0, 0.94, 0.82], haze: 0.15, cloud: 0.05, land: '' },
+    sky: { sunAz: 330, sunEl: 40, zenith: [0.030, 0.115, 0.38], horizon: [0.25, 0.36, 0.55], sun: [1.0, 0.94, 0.82], haze: 0.15, cloud: -0.4, land: '' }, // cloud below 0: no heaped ones at all, and fewer of the thin streaks
   },
 };
 // The breaks people may choose. early: offered as an early look, and marked so. hidden: not offered yet; a link with ?break=<key> opens it all the same.

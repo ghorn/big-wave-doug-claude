@@ -20,7 +20,7 @@ Everything grows with the size by Froude's rule: lengths with the height, speeds
 
 ## In the code
 
-- `made: true` in `src/breaks.js`: no survey and no hills are fetched; the bottom is level, and as deep for the wave at every size. `set`: no sets, no roughness, no lulls.
+- `made: true` in `src/breaks.js`: no survey and no hills are fetched; the bottom is level, and its depth is a rule of the size: `bed` (4 m) at a face of 2 m, 9 m at 12 m, so that the floor still shows under a big wave. The shape of the wave is the same to the bit as with the deeper floor (9,600 places at faces of 2, 6, 12 and 15 m). `set`: no sets, no roughness, no lulls.
 - `LINEUP.ditch` in `src/lineup.js`: every lump is 0, so no two metres differ.
 - The two solved sections are Pipeline's.
 - `Scout.made()` in `src/play/spots.js`: nothing is searched. Every start is alike: 40 s after the wave began, some clock units before the lip, with the speed and the heading at which the shape itself moves. Who holds those has the picture stand still.
@@ -30,7 +30,7 @@ Everything grows with the size by Froude's rule: lengths with the height, speeds
 
 ## The place round it
 
-A straight canal through a salt desert. An old steam locomotive runs beside it and pulls a plough through the water; the plough makes the wave. All invented: no real wave park, railway or builder is meant.
+A straight canal through a salt desert. An old steam locomotive runs beside it and moves a plough through the water, on an arm from the wagon it pushes; the plough makes the wave. All invented: no real wave park, railway or builder is meant.
 
 | File | What |
 |---|---|
@@ -42,14 +42,17 @@ Frame: s along the canal, the way the engine runs, y up from still water, q acro
 
 `src/play/site.ts` fetches it when somebody goes to a made place and lays it out from `canal(F)`; `engine.site` is drawn with the land, before spray and sky. Without anything in the address only canal, ruler wall, track bed and poles are there, for trying out boards and controls; `?canal=full` shows all of it.
 
-The tiled floor (`src/tiles.ts`) is written into the water program of this place alone. It reads no map: the bottom is level. Lanes every 6 m along the canal, a dark row across every 10 m.
+The tiled floor (`src/tiles.ts`) is written into the water program of this place alone. It reads no map: the bottom is level. Lanes every 6 m along the canal, a dark row across every 10 m. The water is clear, and the finest ripples, which are only for the light, are at three tenths: no wind blows here. The heave stays.
+
+The sky has `cloud: -0.4`: below 0 there are no heaped clouds, and the thin streaks grow fewer. No other place uses a number below 0, and nothing changes above it.
 
 ### Size
 
 - Width 38 m up to a face of 2 m, then 19 times the face. Water 1.15 m under the edge up to a face of 1.3 m, then 0.9 times the face: the highest water is 0.82 times the face (worker 5). For a big wave the canal is dug deeper; engine, palms and poles keep their size, so one sees how big it is.
+- Over a face of 3 m the track climbs on a wooden trestle (3 m and 2.6 times what the face has over 3 m), or the wave would hide the train. The engine stands 26 m behind the plough, where who rides has it in view. The trestle's height is chosen by eye, not reckoned.
 - On the wall is a dark row of tiles for every metre over still water and a red one at 6 m: a ruler for the wave.
 - **How many engines.** Estimate, our own: per metre of canal the wave carries off rho g H²/8 times the width, pulled at the speed of the engine; one old engine gives 750 kW at the hook [chosen]. 2 m at 8.9 m/s: 2. 15 m: some thousands. The sign says the number; at most 40 are drawn, the rest is out of sight.
 
 ### Cost
 
-Drawn only here. No new target, 2 pictures (256 x 256 salt, 512 x 853 dial), 4 programs. Counted: plain 3 draw calls and 11,900 triangles; full 12 and 76,700 at a face of 2 m, 125,300 at 12 m. Nothing was measured on a phone.
+Drawn only here. No new target, 2 pictures (256 x 256 salt, 512 x 853 dial), 4 programs. Counted: plain 3 draw calls and 11,900 triangles; full 12 and 76,700 at a face of 2 m, 14 and 146,500 at 12 m. Nothing was measured on a phone.

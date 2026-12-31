@@ -258,6 +258,10 @@ What a tiller left alone does, heading after 60 s:
 
 So in waves she has to be steered. The foiler left alone comes off her foil: 2.9 knots, with the course held 12.2.
 
+The foiler with a simulated player who only steers, sees 0.3 s late and gives at most 0.6 of the tiller, open sea, 10 starts of 60 s:
+- Wind of 10, 11, 13, 15 knots: she flies 23, 49, 86 and 81 % of the time and goes over 0, 0, 0 and 2 times. 13 knots is what the page sets. A sail of 5.5 m2 instead of 8.2 at 12 knots: flies 22 %, over 4 times. So she begins with neither less wind nor less sail.
+- At 13 knots, sail pulled in for 0.15, 0.3, 0.6 and 1.5 s: over 2, 0, 0 and 1 times. Let out for 0.05 s: 1, for 0.15 s: 9 times, always to leeward. Not explained yet.
+
 ## The sheet stays where it is left
 
 A player asked for it: the sheet as in a cleat, and the thumb down to pull it in. How far the thumb is down is how fast he hauls, how far up how fast it runs, and in the middle or with no thumb it is cleated (src/craft/cleat.ts). Around the middle nothing happens, up to about 0.12 of the way to the rim, and from there it grows smoothly, so a thumb that leans sideways does not creep it. A first version moved the sheet by as much as the thumb moved; he then asked for the rate instead. The rope round the rim of the pad shows where the sheet stands: from its block at the top (all out) to a cam cleat at the bottom (all in), with a yellow whipping on it; the strands run and the jaws are open while it runs.

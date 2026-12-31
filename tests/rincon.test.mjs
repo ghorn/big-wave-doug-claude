@@ -21,7 +21,7 @@ test('rincon: the usual wave breaks over 2.5 to 4.5 m of water on the map', () =
   const D = decodeFloor(JSON.parse(file('floor-rincon.json')), raw('floor-rincon.bin.gz')), S = new SeaFloor(D, 'rincon'), f = field('rincon', { kind: 'point', sets: 0 }), w = f.wave(3); let n = 0;
   for (const [z] of lands(f, w, 20)) { let t = w.T; for (let i = 0; i < 8; i++) t -= f.clock(w, z, t).tau * w.tu; const d = -S.height(f.crestX(w, z, t), z); assert.ok(d > 2.5 && d < 4.5, `${d} m at ${z}`); n++; } assert.ok(n > 10);
 });
-test('rincon: its card says Intermediate, Steamer Lane stays the first place, and the funboard is proposed', () => {
+test('rincon: its card says Intermediate, Steamer Lane stays the first place, and he is given the longboard to paddle in and the funboard behind the ski', () => {
   const list = placesOf(), r = list.find(p => p.key === 'rincon'); assert.equal(r.level, 'Intermediate'); assert.equal(FIRST(list), 'steamer');
-  for (const start of ['tow', 'paddle']) for (const aid of ['', 'learn']) assert.equal(suggest({ place: 'rincon', height: BREAKS.rincon.scale * FACE.rincon, start, aid }), 'funboard');
+  for (const start of ['tow', 'paddle']) for (const aid of ['', 'learn']) assert.equal(suggest({ place: 'rincon', height: BREAKS.rincon.scale * FACE.rincon, start, aid }), start === 'paddle' ? 'longboard' : 'funboard'); // paddled: why, stands at STOOD in src/ride/quiver.js
 });

@@ -16,7 +16,7 @@ import type { Goal, Loop } from './loop.js';
 import type { Scene } from './scenes.js';
 import type { Place } from './places.js';
 export const AGO = 3, KEPT = 20, STORE = 'wave-lab:scenes', CHANGED = 'This moment did not come. He starts at the beginning of the wave.'; // s; how many of his own; where
-const NOW = /^release ([\w.]+)/.exec(globalThis.RELEASE || '')?.[1] || '', ours = s => isScene(s) && s.release === NOW; // what was kept in another release is left out
+const NOW = /^release ([\w.]+)/.exec(globalThis.RELEASE || '')?.[1] || '', ours = (s: Scene | null | undefined): s is Scene => isScene(s) && s.release === NOW; // what was kept in another release is left out
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, o: object = {}, ...kids: (Node | string)[]) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 const WAY: [id: string, share: number][] = [['wave', 15], ['water', 10], ['sea', 5], ['learn', 5], ['make', 15], ['it', 35], ['way', 15]]; // what the way into a scene is made of, and about how long each takes; what is there already is passed over
 export function createPractice({ game, field, air, places, storage, points, stage, loop }: Needs): Practice {

@@ -6,6 +6,10 @@ Written by tools/pages.mjs from src/news.js.
 
 - New board physics, checked against towing tank tests: a rail that bites, and a deck that stays dry at speed. Far fewer falls right after taking off at Sunset, longer rides at Expert
 - What comes with it: a narrow board that is nearly standing still tips over when you keep leaning. Ease the lean as he slows down
+- On a phone the thumb circle is clear in the middle: a thin line, the wave behind it
+- After a fall the >> button is in the lower corner, out of the picture
+- The button Same wave with another steering is gone from the page after a ride
+- Jet ski: Pause, then choose which thumb steers and which has the gas
 - The same place on the pad now always asks for the same. Before, a thumb that had slid out past the circle and came back got less than one that pressed there
 - Paddling in: the line that says which way to push comes as he gets up, not a second later. At Expert once at each place
 - Two hidden steps forward that he did by himself at Helped are gone

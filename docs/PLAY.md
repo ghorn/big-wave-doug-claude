@@ -134,7 +134,7 @@ If a video ever took the whole page with it, for want of memory, the next ones a
 
 ## Looking into a ride
 
-"Copy for Claude" gives a text with the ride in it, and a video has the same inside.
+"Copy dehydrated ride", in the sheet of Share, gives a text with the ride in it, and a video has the same inside.
 
 ```
 node tools/ride.mjs code.txt            # rides it again and tells what happened

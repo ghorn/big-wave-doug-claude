@@ -3,7 +3,9 @@
 //   press(button, f): f at a tap, also while a thumb steers
 //   beside({ open(), mine(target), pad(x, y), close() })     a touch beside the menu closes it. On the bare water it does nothing else; on a pad (pad(x, y)) it steers, and steering is what closes it: createSteers()
 //   steers(open, ends, real) once a picture, real: s of the player => true when he has begun to steer since the menu opened: a thumb put on a pad, or one that lay there moved by MOVED, a key, a stick. A thumb that is on its way while the other hand taps the button has SETTLES to come to rest, and counts from there. What he chose last is taken, and he goes on
+//   const lists = createLists({ stage, places })     the lists of one page and its clock, for play.html (main.js) and craft.html (craft/page.js) alike: lists.add(list), a list has open and shut(); lists.onPad(x, y): is a pad there, or so near that it takes the thumb; once a picture first lists.watch(ends, real), then lists.go(chosen, real) => the pace now. places(): the pads, { x, y, r } each or null
 // Only the clock of the page changes its pace (main.js). The steps of the ride are as long as ever, so the same thumbs give the same ride.
+import { REACH } from '../input/touch.js';
 export const READ = 0.1, DOWN = 0.25, UP = 0.5; // s of the player until time has slowed down, and until it is back: slowly enough to find the thumb again
 export function createFlow() {
   let from = 1, to = 1, at = 1, pace = 1;
@@ -18,11 +20,23 @@ export function press(b: HTMLElement, f: () => void) { let x = 0, y = 0; b.addEv
 export const MOVED = 0.06, SETTLES = 0.35; // of what the pad gives, 1 at its rim: a sixth of the way from the middle, more than a thumb trembles; s of the player
 export function createSteers() {
   let was = false, since = 0; const at = [{ on: false, x: 0, y: 0 }, { on: false, x: 0, y: 0 }];
-  return (open: boolean, ends: { on: boolean; x: number; y: number }[] | null | undefined, real = 1 / 60): boolean => {
+  return (open: boolean, ends: Ends, real = 1 / 60): boolean => {
     since = open && was ? since + real : 0;
     let yes = false; for (const [i, e] of (ends || []).entries()) { const a = at[i]; if (open && was && e.on && (!a.on || since > SETTLES && Math.hypot(e.x - a.x, e.y - a.y) > MOVED)) yes = true; if (!open || since <= SETTLES || !e.on) { a.on = e.on; a.x = e.x; a.y = e.y; } }
     was = open; return yes;
   };
+}
+interface List { readonly open: boolean; shut(): void }
+type Ends = { on: boolean; x: number; y: number }[] | null | undefined; // the thumbs, as input/touch.js gives them
+export type Places = Record<string, { x: number; y: number; r: number } | null | undefined> | ({ x: number; y: number; r: number } | null | undefined)[] | null | undefined; // the pads
+export function createLists({ stage, places }: { stage: Element; places(): Places }) {
+  const all: List[] = [], flow = createFlow(), steers = createSteers(), lists = {
+    flow, add<T extends List>(l: T): T { all.push(l); return l; }, get open() { return all.some(l => l.open); }, shut() { for (const l of all) l.shut(); },
+    onPad(x: number, y: number) { const S = stage.getBoundingClientRect(); return Object.values(places() || {}).some(p => p?.r && Math.hypot(x - S.left - p.x, y - S.top - p.y) < p.r + REACH); },
+    watch(ends: Ends, real: number) { if (steers(lists.open, ends, real)) lists.shut(); }, // he steers: what he chose last is taken
+    go(chosen: number, real: number) { return flow.go(Math.min(chosen, lists.open ? READ : 1), real); }
+  };
+  return lists;
 }
 export function beside({ open, mine, pad, close }: { open(): boolean; mine(target: Node): boolean; pad?: ((x: number, y: number) => boolean) | undefined; close(): void }) {
   addEventListener('pointerdown', e => {

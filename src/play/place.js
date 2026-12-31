@@ -16,5 +16,7 @@ export function createPlace({ body, held = () => false }) {
     const E = FREE.map(s => [s, at?.[s], at?.[s] || moved.has(s) || off.has(s) || out.includes(s) ? document.querySelector(s) : null]).filter(q => q[2]), W = E.map(([s, p, e]) => p && !moved.has(s) && s !== '.ins-map' ? e.offsetWidth : 0); // all are asked before the first is taken out: the others would change with it
     off = new Set(out); E.forEach(([s, p, e], i) => { e.classList.toggle('unseen', out.includes(s)); /* a mark of its own: instruments.js gives and takes 'away' for its hints, and what had no room here came back with it */ if (p) { if (W[i]) e.style.width = `${W[i]}px`; if (!moved.has(s)) { e.style.position = 'fixed'; e.style.right = e.style.bottom = 'auto'; moved.add(s); } const l = `${px(p.x)}px`, t = `${px(p.y)}px`; if (e.style.left !== l) e.style.left = l; if (e.style.top !== t) e.style.top = t; } else { for (const k of ['position', 'left', 'top', 'width', 'right', 'bottom']) e.style[k] = ''; moved.delete(s); } });
   };
-  return { read, put, clear: () => { put(null); last = null; } };
+  // The nearest x from this one on, away from the edge of the page, where a button of size b stands on none of the instruments
+  const beside = (x, y, b) => { const E = FREE.map(s => document.querySelector(s)).filter(e => e && !e.hidden && e.offsetWidth && !e.classList.contains('unseen') && seen(e)).map(e => rect(e)), left = x < innerWidth / 2; for (let n = 0; n < E.length; n++) for (const r of E) if (x < r.x + r.w && x + b > r.x && y < r.y + r.h && y + b > r.y) x = left ? r.x + r.w + 8 : r.x - b - 8; return x; };
+  return { read, put, beside, clear: () => { put(null); last = null; } };
 }

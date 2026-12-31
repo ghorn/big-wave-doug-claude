@@ -1,0 +1,10 @@
+// The change of rail (docs/EVALUATE.md): node tools/rails.mjs [bite,press,accel] [waves]. Numbers to look at, no pass mark
+import { rides } from '../tests/ride/sunset.mjs'; import { Game } from '../src/play/game.js';
+const laws = (process.argv[2] || 'bite,press,accel').split(','), waves = +process.argv[3] || 12, D = 180 / Math.PI, TURN = 0.8, LAST = 2.4, AT = [0.5, 0.75, 1, 1.5]; let rec = null;
+{ const go = Game.prototype.advance; Game.prototype.advance = function (...a) { const r = go.apply(this, a), g = this.ride; if (rec && g && this.state === 'ride' && g.mode === 'stand') { const n = g.sheet; rec.push([-Math.atan2(n[2], n[1]) * D, Math.atan2(g.Vr[2], g.Vr[0]) * D, g.wise || 0]); } return r; }; }
+const middle = a => { const b = a.filter(Number.isFinite).sort((x, y) => x - y); return b.length ? b[b.length >> 1].toFixed(0) : '-'; }, list = await rides({ waves });
+{ rec = []; list[0].ride('bite', 0.3, 2); const help = rec.filter((_, i) => i % 30 === 0).map(r => r[2].toFixed(2)); rec = null; console.log(`help in force each half second: ${help.join(' ')} (Expert: 0)`); if (!help.length || help.some(h => +h > 0.001)) { console.error('this is not Expert: nothing measured'); process.exit(1); } }
+for (const law of laws) for (const waits of [false, true]) { console.log(`${law}, edge as the hill allows: ${waits ? 'on' : 'off'}`);
+  for (const where of ['low', 'middle', 'top']) for (const s of [1, -1]) { const E = AT.map(() => []), T = AT.map(() => []); let up = 0, n = 0;
+    for (const m of list) { if (m.where !== where) continue; n++; rec = []; const r = m.ride(law, t => t < TURN ? -0.6 * s : 0.6 * s, LAST, { waits }), z = rec; rec = null; if (r.fell === null) up++; AT.forEach((d, i) => { const o = z[Math.round(TURN * 60)], p = z[Math.round((TURN + d) * 60)]; if (!p) return; E[i].push(p[0] * s); T[i].push(((p[1] - o[1]) * s + 540) % 360 - 180); }); }
+    console.log(`  ${where.padEnd(6)} ${s > 0 ? 'then up  ' : 'then down'}  edge ${E.map(middle).join(' ').padEnd(13)} way turned ${T.map(middle).join(' ').padEnd(14)} on his feet ${up} of ${n}`); } }

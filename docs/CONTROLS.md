@@ -28,7 +28,7 @@ ride.step(t, dt, input.intent);                          // later: input.use('ba
 - The scales are those of the real ride (`fit.js`). For the stand-in pass `real: false`.
 - After `swim` or `fallen` the thumbs take hold over a quarter second.
 - `intent.deed`: his next deed, for one step, else null: `letGo`, `stand`, `lie`, `flag`, `grab`, `climb` or `bail` (`DEEDS` in `src/input/deed.js`). The ride says what he can do now in `ride.deed` (null while he is in the middle of one) and in `ride.bails` whether there is anything to bail from: a body surfer has no board, so he has no button at all while he rides. The game hands it on with `input.can(can(ride, mode))`. The button names only what the ride offers.
-- One button does his deeds: the round one, `input.press(true / false)`, Space, Enter, a gamepad's first button. Let go, Stand up and Get on happen at the touch; Lie down, Flag wing and Grab wing when a tap is let go. For 0.6 s after he let go or stood up by himself a press was still meant for that and does nothing. Bail has a button of its own, `input.bail(true / false)`, or B: one tap, at once, always in the same place, in the corner below the other. A tap that comes while he is halfway to his feet is remembered for 0.5 s. (Until release 20 the one button was held for it; in the slow first second of a ride that did nothing, and nobody knew why.)
+- One button does his deeds: the round one, `input.press(true / false)`, Space, Enter, a gamepad's first button. The rope has no button: a touch anywhere lets it go once that works, and a line says so. Stand up and Get on happen at the touch; Lie down, Flag wing and Grab wing when a tap is let go. For 0.6 s after he let go or stood up by himself a press was still meant for that and does nothing. Bail has a button of its own, `input.bail(true / false)`, or B: one tap, at once, always in the same place, in the corner below the other. A tap that comes while he is halfway to his feet is remembered for 0.5 s. (Until release 20 the one button was held for it; in the slow first second of a ride that did nothing, and nobody knew why.)
 - `intent.action` is 1 while held, as before, for a ride that knows no deeds (then its mode names the deed and there is no bail) and for the deeds at the touch.
 - In the phases `swim` and `fallen` the body is limp and only the action counts. A scheme that does not fit the board gives way to the board's first one and comes back later.
 - With several steps in one frame, pass each step's own time as the third argument of `update`, in ms on the page's clock.
@@ -420,6 +420,15 @@ A change of preset glides over 1 s. For 0.1 s after it he moves like a twin who 
 6. `look` is an absolute heading in radians, fixed when the thumb lands.
 
 These six are advice for the real ride too.
+
+## The rule for every control law and every helper
+
+Set by the owner on 31 December 2026: "I hope you're not scripting certain situations. It's ok to have the control law transition in extra features smoothly in a nonlinear way, but avoid timers and switch conditions etc. And make it a rule that a 3d visualization is required for each feature so that I can tell something's going on."
+
+1. **No script.** No clock that starts at an event, no latch, no special case for a place on the wave or for a break. A feature is one law that is always on. Its weight is a smooth function of something that is measured now and that a surfer could feel (grip of the rail, slide, load, speed), and where it is not needed that weight leaves the law as it was.
+2. **No jump.** A tiny change of the state gives a tiny change of the answer. Whoever judges a feature sweeps its state and shows it.
+3. **Seen in 3D.** Every feature that touches the thumb's wish or his balance is drawn in the scene while it acts, as strongly as it acts. Without its drawing it does not go in.
+4. What is really different in the world (lying, on the rope, standing, in the air) may differ, but the law passes from one to the other smoothly.
 
 ## What the thumb asks for on a surfboard, and what comes of it
 

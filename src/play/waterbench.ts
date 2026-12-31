@@ -40,14 +40,23 @@ export const PARTS: Part[] = [
   ['rim', 'Torn rim of the lip', { rim: true }],
   ['colour', 'All of its colour', plain],
   ['water', 'All of the water', { only: { noWater: true } }],
+  // Does the chip spare water that is covered? The same plain area, over the lower COVER of the picture, before the water and after it: if 'before' saves much and 'after' little, only the order of drawing spares it; if both save alike, the chip looks for itself; if neither does, covered water is paid for.
+  ['before', 'Covered before it is drawn', { cover: 'water' }],
+  ['after', 'Covered after it is drawn', { cover: 'sky' }],
 ];
+export const COVER = 0.7; // of the picture's height, from below, up to about the horizon: the dear water is the far one, the lower 40 % save a seventh of it, 70 % two thirds
+const AREA = [`#version 300 es
+void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1);gl_Position=vec4(p.x*2.-1.,p.y*${(2 * COVER).toFixed(2)}-1.,-1,1);}`, `#version 300 es
+precision highp float;out vec4 o;void main(){o=vec4(.1,.2,.25,1);}`];
+// Draws it right before the program is used that comes next, once a picture. The engine knows nothing of it.
+const covering = (gl: WebGL2RenderingContext, area: Prog, vao: WebGLVertexArrayObject, next: () => WebGLProgram) => { const own: { gl: Partial<WebGL2RenderingContext>; use: WebGL2RenderingContext['useProgram'] } = { gl, use: gl.useProgram }; let done = false; gl.useProgram = (p: WebGLProgram | null) => { if (p === next() && !done && !gl.getParameter(gl.FRAMEBUFFER_BINDING)) { done = true; own.use.call(gl, area.p); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.bindVertexArray(null); } own.use.call(gl, p); }; return { again(): void { done = false; }, end(): void { delete own.gl.useProgram; } }; };
 const TILES = ['detail', 'foam', 'billow', 'ripple', 'relief'];
 export async function water(play: Played, { signal, seconds = 26, onUpdate = () => {} }: Ask = {}) {
   const found = await ready(play.engine, places().filter(p => p.key === 'mavericks' || p.key === play.pick.place && !p.open), signal, onUpdate), B = await bench(play, signal) as Awaited<ReturnType<typeof bench>> & { e: Timed }, { e, gl, tick } = B, own = found.find(p => p.key === play.pick.place), list = [own, found.find(p => p !== own)].filter(Boolean) as Spot[], out: Taken[] = []; // his own wave, and Mavericks, the dearest
   if (!list.length) { B.close(); throw new Error('No wave could be fetched. Is there a network?'); }
-  const P = e.programs, tiny: { t?: WebGLTexture } = {}, tiles: Record<string, WebGLTexture> = {}, made: Record<string, Prog> = {}, aniso = gl.getExtension('EXT_texture_filter_anisotropic'), par = gl.getExtension('KHR_parallel_shader_compile'); let kept: { water: Prog; rim: Prog } | null = null;
+  const P = e.programs, tiny: { t?: WebGLTexture } = {}, tiles: Record<string, WebGLTexture> = {}, made: Record<string, Prog> = {}, vao = gl.createVertexArray(), aniso = gl.getExtension('EXT_texture_filter_anisotropic'), par = gl.getExtension('KHR_parallel_shader_compile'); let kept: { water: Prog; rim: Prog } | null = null, laid: ReturnType<typeof covering> | null = null;
   const slants = (n: number) => { if (!aniso) return; for (const k of TILES) if (e.tex[k]) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, e.tex[k]!); gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, n); } };
-  const back = () => { if (kept) { P.water = kept.water; P.rim = kept.rim; } Object.assign(e.tex, tiles); e.only = null; };
+  const back = () => { laid?.end(); laid = null; if (kept) { P.water = kept.water; P.rim = kept.rim; } Object.assign(e.tex, tiles); e.only = null; };
   try {
     B.hz = await B.refresh();
     for (const [i, p] of list.entries()) {
@@ -59,8 +68,8 @@ export async function water(play: Played, { signal, seconds = 26, onUpdate = () 
       for (const c of jobs) { const key = c.key + p.key; /* each place has a text of its own */ tell(`building the shaders, ${n} of ${jobs.length}`, 0.3 * n / jobs.length); n++; const w = c.program = made[key] ||= e.program(vs, c.how(text), ['aG']); await tick(); for (let k = 0; par && k < 600 && !gl.getProgramParameter(w.p, par.COMPLETION_STATUS_KHR); k++) await tick(); try { w.u; } catch (x: any) { c.bad = String(x.message).slice(0, 200); } }
       const flat = made['rim' + p.key] ||= e.program(vs, plain(rimText), ['aG']); flat.u;
       if (!tiny.t) { const t = tiny.t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 128, 128])); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); } for (const k of TILES) tiles[k] = e.tex[k];
-      const wear = (c: Cut | null) => { back(); if (!c) return; const h = c.how; if (c.program) P.water = c.program; if (c.key === 'colour') P.rim = flat; else if (h.rim) P.rim = flat; else if (h.tiles) for (const k of TILES) e.tex[k] = tiny.t!; else if (h.only) e.only = h.only; else if (h.slant) slants(1); };
-      const time = async (c: Cut | null) => { await tick(); wear(c); const draw = () => { e.render!(...at); B.finish(); }; try { draw(); const s = performance.now(); draw(); draw(); draw(); return (performance.now() - s) / 3; } finally { back(); if (c?.how?.slant) { e.anisoNow = ''; e.gradeTiles(); } } };
+      const wear = (c: Cut | null) => { back(); if (!c) return; const h = c.how; if (c.program) P.water = c.program; if (c.key === 'colour') P.rim = flat; else if (h.rim) P.rim = flat; else if (h.tiles) for (const k of TILES) e.tex[k] = tiny.t!; else if (h.only) e.only = h.only; else if (h.slant) slants(1); else if (h.cover) { const next = h.cover; laid = covering(gl, made.area ||= e.program(AREA[0], AREA[1], []), vao, () => P[next].p); } };
+      const time = async (c: Cut | null) => { await tick(); wear(c); const draw = () => { laid?.again(); e.render!(...at); B.finish(); }; try { draw(); const s = performance.now(); draw(); draw(); draw(); return (performance.now() - s) / 3; } finally { back(); if (c?.how?.slant) { e.anisoNow = ''; e.gradeTiles(); } } };
       await time(null); const good = cuts.filter(c => !c.bad), full = [], from = performance.now(); let rounds = 0;
       // Three with something left out between two whole ones, against the mean of these two; every second round the other way about, so that heat falls on all alike.
       for (; rounds < 2 || rounds < 8 && performance.now() - from < seconds * 1000 * rounds / (rounds + 1); rounds++) {
@@ -70,11 +79,11 @@ export async function water(play: Played, { signal, seconds = 26, onUpdate = () 
       out.push({ key: p.key, view: B.view(p), w: e.canvas.width, h: e.canvas.height, lean, rounds, total: r2(mean(full)), rows: cuts.map(c => { if (c.bad) return { key: c.key, name: c.name, bad: c.bad }; const m = mean(c.d), sd = Math.sqrt(mean(c.d.map(x => (x - m) ** 2)) * c.d.length / Math.max(1, c.d.length - 1)); return { key: c.key, name: c.name, saves: r2(m), sure: r2(2 * sd / Math.sqrt(c.d.length)), left: r2(mean(c.t)) }; }) });
     }
     return await B.about({ test: 'doug-water-1', places: out });
-  } finally { back(); e.anisoNow = ''; e.gradeTiles(); for (const w of Object.values(made)) gl.deleteProgram(w.p); if (tiny.t) gl.deleteTexture(tiny.t); B.close(); }
+  } finally { back(); e.anisoNow = ''; e.gradeTiles(); for (const w of Object.values(made)) gl.deleteProgram(w.p); if (tiny.t) gl.deleteTexture(tiny.t); gl.deleteVertexArray(vao); B.close(); }
 }
 type Text = (fs: string) => string;
 // What is done for one part: to the text of the shader, or else one of these. null: made from the numbers of the break
-interface Way { slant?: number; tiles?: boolean; rim?: boolean; only?: { noWater: boolean } }
+interface Way { cover?: 'water' | 'sky'; slant?: number; tiles?: boolean; rim?: boolean; only?: { noWater: boolean } }
 type Fs = Text & { [K in keyof Way]?: undefined };
 type Part = [key: string, name: string, how: Fs | Way | null];
 type Values = Record<string, number | number[]>;

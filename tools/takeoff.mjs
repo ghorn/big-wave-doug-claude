@@ -11,7 +11,7 @@
 //   lip     s until the lip comes to where he is; m along the crest to where it breaks now, or 'whole' if nothing of the wave has broken yet, with the s until it does
 import { readFileSync, writeFileSync } from 'node:fs'; import { resolve } from 'node:path'; import { pathToFileURL } from 'node:url';
 const args = process.argv.slice(2), opt = Object.fromEntries(args.filter(a => a.startsWith('--')).map(a => a.slice(2).split('='))), T = resolve(opt.tree || new URL('..', import.meta.url).pathname), get = p => import(pathToFileURL(T + '/' + p));
-const [{ Game, STEP }, { field, floors }, { SeaFloor }, { windFor }, P, { Controls }, S, { LIST }, { CONTACT }, { BREAKS }] = await Promise.all(['src/play/game.js', 'tests/helpers.mjs', 'src/floor.js', 'src/wind.js', 'src/play/places.js', 'src/input/controls.js', 'src/play/spots.js', 'src/play/paddles.js', 'src/field.js', 'src/breaks.js'].map(get));
+const [{ Game, STEP }, { field, floors }, { SeaFloor }, { windFor }, P, { Controls }, S, { LIST, ROWED = Object.keys(LIST) }, { CONTACT }, { BREAKS }] = await Promise.all(['src/play/game.js', 'tests/helpers.mjs', 'src/floor.js', 'src/wind.js', 'src/play/places.js', 'src/input/controls.js', 'src/play/spots.js', 'src/play/paddles.js', 'src/field.js', 'src/breaks.js'].map(get));
 const N = +(opt.n || 4), sizes = (opt.sizes || '1,0.7,1.2').split(',').map(Number), asked = args.filter(a => !a.startsWith('--')), OFF = { on: false, x: 0, y: 0 }, deg = s => Math.atan(s) * 180 / Math.PI, mean = v => v.reduce((a, b) => a + b, 0) / v.length;
 const few = (v, d = 0) => { const a = Math.min(...v), b = Math.max(...v); return a.toFixed(d) === b.toFixed(d) ? a.toFixed(d) : `${mean(v).toFixed(d)} (${a.toFixed(d)} to ${b.toFixed(d)})`; };
 
@@ -30,7 +30,7 @@ function look(E, r, p, t, dir) {
 const rows = [];
 for (const place of P.places().filter(p => !p.open && !p.calm && BREAKS[p.use] && (!asked.length || asked.includes(p.key)))) for (const size of sizes) {
   const s = P.settings(place, size, NaN, 'surf', 'tow'), F = field(place.use, s), air = windFor(F); if (floors.breaks[place.use]) F.floor = new SeaFloor(floors, place.use);
-  const G = new Game({ field: F, air }), E = new S.Scout(F), towOnly = S.towed(place.use, F.s.size), rowed = !!LIST[place.use]?.[(G.set({ kind: 'surf', start: 'prone', board: null, aid: 'ride', stance: 1 }), G.choice.gear)], usual = rowed && !towOnly ? 'prone' : 'tow'; // as rows() and towOnly() in src/play/main.js have it
+  const G = new Game({ field: F, air }), E = new S.Scout(F), towOnly = S.towed(place.use, F.s.size), rowed = ROWED.includes(place.use) && !!LIST[place.use]?.[(G.set({ kind: 'surf', start: 'prone', board: null, aid: 'ride', stance: 1 }), G.choice.gear)], usual = rowed && !towOnly ? 'prone' : 'tow'; // as rows() and towOnly() in src/play/main.js have it
   for (const start of ['tow', 'prone'].sort(a => a === usual ? -1 : 1)) {
     if (start === 'prone' && towOnly || opt.start && opt.start !== start) continue;
     G.home?.(); G.use(F, air); G.plan = G.next = null; G.t = 0; G.set({ kind: 'surf', start, board: null, aid: 'ride', stance: 1, side: S.BOTH.includes(place.use) ? F.def.dir || 0 : 0, deep: false }); const board = G.choice.gear, got = []; let flat = 0, fell = 0, lost = 0;

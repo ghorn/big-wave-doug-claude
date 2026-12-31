@@ -22,6 +22,20 @@ So at Mavericks, the Wedge and Nazaré the right place is the harder one. At Naz
 
 **Jaws lets go later since then** (`most` 1.8 instead of 3.3): the lip comes 3 to 4.4 s after it, before 4.7 to 7.1, so the wave stands up behind him. Two seeds, 144 rides each: he stood in 93 and 87 (121 and 116 before), was on the wall in 43 and 33 (4 and 5), in the tube in 12 and 18 (0 and 3). With a still thumb he had fallen within 3 s in 3 of 60 before; measured on both sides of the new value, 7 (at 2.0) and 11 (at 1.6). At Nazaré the same was tried and not kept: later he is on the wall less often (14 for 20) and falls more (62 for 71 stood).
 
+**Pipeline, Teahupo'o and Jaws let go later since 31 December** (`most` 1.4, 1.7 and 1.2 instead of 3.3, 2.4 and 1.8). The place is the same; only the lip is nearer in time. Before, nothing broke near him for the first 2.5 to 3.5 s after he stood, and the player looked at a bare slope. Expert, thumb given to the board as it is (Bite), size 1, seeds 3, 17 and 29, 48 waves each (Teahupo'o new: seed 29 only, 12 waves, as the value between two that were ridden on 48), before / now:
+
+| | Pipeline | Teahupo'o | Jaws |
+|---|---|---|---|
+| The lip is where he stands, s after he lets go | 3.9 / 2.4 | 3.3 / 2.6 | 3.8 / 2.7 |
+| Nearest breaking water 2 s after he stands | none / 22 m | mostly none / 20 m | mostly none, 40 m / 24 m |
+| The same after 3.5 s | 30 / 8 m | 15 / 7 m | 30 / 12 m |
+| Stood for more than 2 s: no thumb | 48 / 48 of 48 | 48 / 12 of 48 / 12 | 46 / 42 of 48 |
+| half a thumb along the wave, held | 48 / 47 | 48 / 12 | 41 / 39 |
+| a full thumb, held from the first moment | 39 / 29 | 42 / 10 | 19 / 16 |
+| down first, turned along after 1.2 s | 48 / 48 | 48 / 12 | 42 / 36 |
+
+He caught the wave in every ride. The time beside the lip, at most 25 m from it and it not yet past him, is two to four times as long with a thumb. The price: a full thumb held from the first moment throws him off sooner at Pipeline, some more falls in the drop at Jaws, and at Teahupo'o with small waves (size .7) only half of the waves pass the try before the ride (all did), so he lets more go by. Measured with `tools/start-later.mjs`. Tried and not better: nearer to the peak (Pipeline -10 m, Jaws 0 m, Teahupo'o -8 m), at Jaws lower on the face or more along it; Mavericks does not change with this number, his start there is as late as the slope of the face allows; Waimea is late already (1.6).
+
 ## The table
 
 Ours: size 1, the start the page offers first, 4 waves, the suggested board, no thumb, at the moment he lets go of the rope or stands. *Peak*: metres along the crest from where this wave breaks first, toward the shoulder (mean, least to most). *Lip*: seconds until the lip is where he stands. *Face*: trough to crest, at the first breaking point and where he is.

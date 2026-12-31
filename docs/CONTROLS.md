@@ -421,6 +421,15 @@ A change of preset glides over 1 s. For 0.1 s after it he moves like a twin who 
 
 These six are advice for the real ride too.
 
+## The rule for every control law and every helper
+
+Set by the owner on 31 December 2026: "I hope you're not scripting certain situations. It's ok to have the control law transition in extra features smoothly in a nonlinear way, but avoid timers and switch conditions etc. And make it a rule that a 3d visualization is required for each feature so that I can tell something's going on."
+
+1. **No script.** No clock that starts at an event, no latch, no special case for a place on the wave or for a break. A feature is one law that is always on. Its weight is a smooth function of something that is measured now and that a surfer could feel (grip of the rail, slide, load, speed), and where it is not needed that weight leaves the law as it was.
+2. **No jump.** A tiny change of the state gives a tiny change of the answer. Whoever judges a feature sweeps its state and shows it.
+3. **Seen in 3D.** Every feature that touches the thumb's wish or his balance is drawn in the scene while it acts, as strongly as it acts. Without its drawing it does not go in.
+4. What is really different in the world (lying, on the rope, standing, in the air) may differ, but the law passes from one to the other smoothly.
+
 ## What the thumb asks for on a surfboard, and what comes of it
 
 One pad: **Turn** left and right, **weight** forward and back. From the middle to the rim the request grows as `0.6 u + 0.4 u^3` (`bend`; u: the way of the thumb, less a dead zone of 4%, 4 px): a quarter of the way asks for 0.14 of all, half for 0.32, three quarters for 0.60. Keys move a thumb of their own, whose place goes through the same curve: for a turn 0.7 of the way in 0.12 s and the rest in 0.25 s, so a tap is a small turn and a held key the whole; let go, it is back in 0.17 s. Shift stops at half the way.

@@ -113,6 +113,14 @@ export const BREAKS: Record<string, Break> = {
     water: { deep: [0.0185, 0.0295, 0.0305], scatter: [0.031, 0.048, 0.0455], absorb: [0.44, 0.16, 0.20], murk: 0.22 }, // dark grey-green without a glow, as in photographs of Little Rincon, the next point down the coast: by eye
     sky: { sunAz: 123, sunEl: 30, zenith: [0.060, 0.155, 0.37], horizon: [0.27, 0.37, 0.50], sun: [1.0, 0.92, 0.78], haze: 0.24, cloud: 0.12, land: 'pillar' }, // ten in the morning, solar time, in late November
   },
+  ditch: { // Doug's Ditch: a wave pulled along a straight canal by a machine. One section, one height, one speed, no end: every slice is the same but later. See docs/DITCH.md
+    name: "Doug's Ditch", place: 'Salt flats, nowhere near the sea', sec: ['pipeline-a', 'pipeline-b'], early: true, hidden: true, made: true, set: { sets: 0, rough: 0, lull: 0 }, // made: no survey of the ground, no hills; the bottom is level and as deep for its size at every size
+    dir: 1, angle: 45, back: 1, peakWidth: 1, reach: 9000, channel: 40, wrap: 0, seaward: 0,
+    crowd: 0 as unknown as number[], billows: { size: 0.1, cell: 0.3, roll: 0.8 }, scale: 4, period: 900, setSize: 3, setDepth: 0, jitter: 0, hollow: 0.5, wind: 0,
+    chop: { knots: [6, 20], light: [0, 0, 0, 0], windy: [0, 0, 0, 0], face: 0 }, foamLife: 9, bed: 4, swash: 0, fringe: [0.12, 0.9, 0.7], glass: 1,
+    water: { deep: [0.002, 0.020, 0.032], scatter: [0.005, 0.082, 0.100], absorb: [0.42, 0.065, 0.060], murk: 0.02 },
+    sky: { sunAz: 330, sunEl: 40, zenith: [0.045, 0.15, 0.42], horizon: [0.25, 0.36, 0.55], sun: [1.0, 0.94, 0.82], haze: 0.15, cloud: 0.05, land: '' },
+  },
 };
 // The breaks people may choose. early: offered as an early look, and marked so. hidden: not offered yet; a link with ?break=<key> opens it all the same.
 export const listed = (asked?: string | null) => Object.fromEntries(Object.entries(BREAKS).filter(([k, b]) => !b.hidden || k === asked));
@@ -125,7 +133,7 @@ export interface Shelf { mark: number; share: number; windy: number; height: num
 export interface Chop { knots: number[]; light: number[]; windy: number[]; face: number; calm?: number; fine?: number }
 export interface Side { height: number; from: number; speed: number; wide: number; grow: number; fade: number[]; sea: [number, number]; sand: [number, number]; deep: number }
 export interface Break {
-  name: string; place: string; sec: string[]; dir: number; angle: number; back: number; peakWidth: number; reach: number; channel: number; most?: number; easy?: boolean; spill?: number; hidden?: boolean; trail?: number; wrap: number; lead?: number[]; seaward: number;
+  name: string; place: string; sec: string[]; dir: number; angle: number; back: number; peakWidth: number; reach: number; channel: number; most?: number; easy?: boolean; spill?: number; hidden?: boolean; made?: boolean; set?: Record<string, number>; trail?: number; wrap: number; lead?: number[]; seaward: number;
   billows: Billows; scale: number; period: number; setSize: number; setDepth: number; jitter: number; hollow: number; wind: number; wedge?: number; wedgeWidth?: number; feathers?: boolean; jetty?: [number, number, number]; arm?: Side; surge?: Surge; ledge?: number[]; slab?: { foam: number; torn: number; streaks: number; dark: number };
   chop: Chop; shelf?: Shelf; boils?: number[][]; plume?: { size: number; dense?: number }; crowd?: number[]; gaps?: number; pieces?: number; crowdEnd?: number; crowdNear?: number[]; leak?: number; foamLife: number; lies?: number; bed: number; swash: number; beach?: number[]; onward?: number; fine?: number[]; early?: boolean; level?: string; fringe: number[]; glass?: number; curtain?: number; veil?: number; fall?: number; spikes?: number; burst?: number;
   water: Water; sky: Sky;

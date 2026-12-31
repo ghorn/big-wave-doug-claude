@@ -69,6 +69,7 @@ export const KINDS: Record<string, { swell: number[]; kinds: Kind[] }> = {
     { key: 'steep', name: 'Steeper section inside', share: [0.10, 0.15, 0.08], size: [0.95, 1.15], angle: [50, 54], fast: [130, 165], after: 0.45, hollow: [0.5, 0.75] },
     { key: 'small', name: 'Small one between sets', share: [0.10, 0.10, 0.12], set: -1, size: [0.55, 0.75], angle: [52, 57], at: [0, 40], fast: [170, 200], after: 0.5, reach: 260, hollow: [-0.3, -0.1] },
   ] },
+  ditch: { swell: [270, 270, 270], kinds: [{ key: 'wave', name: 'The wave', share: [1, 1, 1] }] },
   rincon: { swell: [300, 275, 250], kinds: [ // a winter wave: west straight in, north-west bent round the point, south-west seldom gets past the islands. No closeouts. Angles and where the line bends: the map. Shares, sizes and the fast section are chosen
     { key: 'point', name: 'Point wall', angle: [44, 48], out: [0, 8], fast: [185, 210], after: 1.7 },
     { key: 'mellow', name: 'Soft shoulder', share: [0.25, 0.20, 0.30], size: [0.8, 0.95], angle: [47, 51], out: [0, 8], at: [-10, 25], fast: [185, 215], after: 1.5, hollow: [-0.25, -0.1] },

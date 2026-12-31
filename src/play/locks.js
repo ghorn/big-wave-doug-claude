@@ -1,7 +1,7 @@
 // What a rider can have without any picture to fetch: hair on cards, and a wetsuit whose folds follow his joints and whose panels are sewn. For everybody with long hair or a suit; sculpt.js is for those with maps.
 // Nothing here moves a rider: it only reads the turns of his bones.
 import { BI, qmul, qconj } from './body.js'; import { strands, bent } from './sculpt.js';
-export const LOCK = 18, COMBED = 19, UNIT = 7; // the material of the cards, hanging down and combed to one place; the unit of the graphics chip for their hairs
+export const LOCK = 18, COMBED = 19, LOOSE = 20, UNIT = 7; // the material of the cards: hanging down, combed to one place, single hairs; the unit of the graphics chip for their hairs
 // How far elbows and knees are bent, 0 to 1: right elbow, left elbow, right knee, left knee
 export function joints(q) { return [['upR', 'foreR'], ['upL', 'foreL'], ['thighR', 'shinR'], ['thighL', 'shinL']].map(([a, b], i) => Math.min(1, 2 * Math.acos(Math.min(1, Math.abs(qmul(qconj(q[BI[a]]), q[BI[b]])[3]))) / (i < 2 ? 1.5 : 1.7))); }
 export function lockMaps(gl) {
@@ -16,15 +16,15 @@ export function locked([vs, fs], { root, tip, to, up }) {
   let F = swap(fs, 'in vec3 vP,', 'in vec2 vUV;uniform sampler2D uLocks;in vec3 vP,');
   F = swap(F, 'void main(){vec3 N=normalize(vN),V=normalize(uEye-vP);', `
 void lock(){
- vec3 dx=dFdx(vP),dy=dFdy(vP);vec2 ux=dFdx(vUV),uy=dFdy(vUV);float a=texture(uLocks,vUV).r;vec2 zx=ux*vec2(256.,64.),zy=uy*vec2(256.,64.);float lod=max(0.,.5*log2(max(max(dot(zx,zx),dot(zy,zy)),1e-9)));a*=1.+lod*.45;a=clamp((a-.42)/max(fwidth(a),.08)+.5,0.,1.);if(a<.5)discard;
+ vec3 dx=dFdx(vP),dy=dFdy(vP);vec2 ux=dFdx(vUV),uy=dFdy(vUV);float a=texture(uLocks,vUV).r;vec2 zx=ux*vec2(256.,64.),zy=uy*vec2(256.,64.);float lod=max(0.,.5*log2(max(max(dot(zx,zx),dot(zy,zy)),1e-9)));a*=1.+lod*.45;float gap=a;{float e=abs(fract(vUV.x*4.)-.5);if(vM!=${LOOSE})a=max(a,(vM==${COMBED}?ss(.0,.16,vUV.y-.05-.16*hash(vec3(floor(vUV.x*128.),2.,5.))):ss(.12,-.06,vUV.y-.42-.42*hash(vec3(floor(vUV.x*128.),4.,1.))))*ss(.50,.36,e+.05*sin(vUV.y*40.+vUV.x*90.)));}/* closed, but for the hairline and the ends */a=clamp((a-.42)/max(fwidth(a),.08)+.5,0.,1.);if(a<.5)discard;gap=mix(ss(.1,.6,gap),.7,min(1.,lod*.6));
  vec3 N=normalize(vN),V=normalize(uEye-vP),SC=uSunCol,SK=uSky,GR=uGround;light(vP,SC,SK,GR);if(dot(N,uSun)>-.3)SC*=veil(vP,uSun);float dp=damp(vP),gloss=shine(vP),wt=max(uWet,dp)*step(.5,gloss),sh=shade(vP+N*.012,uSun),nr=near(vP,N);
- float far1=min(1.,lod*.6),id=mix(hash(vec3(floor(vUV.x*64.),7.,3.)),.5,far1),wide;{vec3 w=vec3(vR.z*85.,vR.x*85.,vR.y*7.);if(vM==${COMBED}){vec3 d=vR-${v3(to)},k=${v3(up)};float l=length(d);d-=k*dot(d,k);w=d/max(length(d),1e-4)*8.+k*l*6.;}wide=.65*noise(w)+.35*noise(w*2.7+5.);}vec3 col=mix(${v3(root)},${v3(tip)},clamp(.10+.34*id+.26*vUV.y+1.25*(wide-.36),0.,1.))*(1.-.42*wt);
+ float far1=min(1.,lod*.6),id=mix(hash(vec3(floor(vUV.x*96.),7.,3.)),.5,far1),wide;{vec3 w=vec3(vR.z*85.,vR.x*85.,vR.y*7.);if(vM==${COMBED}){vec3 d=vR-${v3(to)},k=${v3(up)};float l=length(d);d-=k*dot(d,k);w=d/max(length(d),1e-4)*8.+k*l*6.;}wide=.65*noise(w)+.35*noise(w*2.7+5.);}vec3 col=mix(${v3(root)},${v3(tip)},clamp(-.01+.44*id+.16*gap+1.25*(wide-.27),0.,1.))*(1.-.42*wt);
  vec3 T=normalize((dy*ux.x-dx*uy.x)*sign(uy.y*ux.x-ux.y*uy.x)+N*1e-5);if(dot(N,V)<0.)N=normalize(N-V*dot(N,V)*1.1);T=normalize(T-N*dot(T,N));
- vec3 H=normalize(uSun+V);float th=dot(normalize(T+N*(.08+.12*(id-.5))),H),t2=dot(normalize(T-N*.14),H),tl=dot(T,uSun),ng=dot(N,uSun),ao=mix(.55,1.,ss(0.,.5,vUV.y))*mix(.62,1.08,ss(.25,.6,wide))*vAO*nr,back=ss(.2,-.8,ng)*pow(max(0.,dot(-V,uSun)),3.);
+ vec3 H=normalize(uSun+V);float th=dot(normalize(T+N*(.08+.12*(id-.5))),H),t2=dot(normalize(T-N*.14),H),tl=dot(T,uSun),ng=dot(N,uSun),ao=mix(.80,1.,ss(0.,.5,vUV.y))*mix(.80,1.05,ss(.25,.6,wide))*mix(.80,1.,gap)*vAO*nr,back=ss(.2,-.8,ng)*pow(max(0.,dot(-V,uSun)),3.);
  float fl=mix(clamp(ng*.7+.3,0.,1.),sqrt(max(0.,1.-tl*tl)),.40)*sh*ss(-.45,.25,ng);
  vec3 c=col*(SC*fl*.92+mix(GR,SK,.5+.5*N.y)*ao)+col*SC*back*.35+gloss*SC*sh*ss(-.1,.3,ng)*ao*(.05*pow(max(0.,1.-th*th),mix(38.,20.,far1))+col*.26*pow(max(0.,1.-t2*t2),9.));
  o=vec4(tone(far(shore(c,vP,vR,SK*1.1+SC*(.26+.62*max(ng,0.))),vP,uEye)),1);}
-void main(){if(vM==${LOCK}||vM==${COMBED}){lock();return;}vec3 N=normalize(vN),V=normalize(uEye-vP);`);
+void main(){if(vM==${LOCK}||vM==${COMBED}||vM==${LOOSE}){lock();return;}vec3 N=normalize(vN),V=normalize(uEye-vP);`);
   return [V, F];
 }
 // The surface of a wetsuit, for look() of a rider: thick soft cloth, sewn panels, creases where a joint folds it. Needs p, n, px, a, z and s, and what the names say: SHG and AXG of person.js

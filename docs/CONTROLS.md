@@ -487,6 +487,24 @@ At Expert a full thumb asks for 37 degrees of edge in Bite and Press, and Line g
 
 **"Edge as the hill allows"** (`waits`), off by default, is a choice beside the laws and goes with each of them: Settings, and the last line of the list in a ride. Down a steep face he lays the board over with the hill, not ahead of it. It is kept like the law, stands in the log (64 more in `asks`), and fades out as the help grows.
 
+### Which frame for what
+
+One frame is made in one place, `src/ride/frame.js`: square to the water under him (n, followed over 1.5 m of his way), his nose laid in the face (t), and to his right in the face (b). What the water really gives the board, in g, is measured in it (P, over .1 s). No law reads the plumb line, and none assumes one g.
+
+| What | Counted in | Zero means | Why there |
+|---|---|---|---|
+| Edge he has; Bite, Force, Press | n and b: atan2(P.b, P.n) | the water pushes square to itself | the same on every slope, light and heavy |
+| Load | P.n | as good as weightless | the lip and the pit show in it at once |
+| Turn in the face; Curve | P.b, and the slope beside it: g along b | straight on in the face | what the rail turns and what the slope turns stay apart |
+| Line | the angle in the face from straight down it | straight down | there the slope turns him by g along b / speed, exactly. On the map steep water was 13 degrees off that at the median |
+| Lean | n, about his way against the wave laid in the face | square to the face | the wave stands still there. Slower than some 1.5 m/s against it, that way turns into his nose, evenly |
+| Share of a rail the hill allows | slope across the board, speed | level across | it is about the bottom of the board and the water |
+| Speed | through the water | | rails and fins know no other |
+| Help: how far the wave carries him | from straight in | | it is about the whole wave, not the water under him |
+| **Still from the plumb line** | the lean asked of his body (`edged()` gives slope + lead + edge), its follower and the table of reflexes | upright | the next step, worker 13. docs/audit/17.md rows 1 to 3 and 6 |
+
+The live view draws in the same frame: the marks of the six laws stand on n, t and b, from the numbers of that step (`law.nx` to `law.tz`, `law.head`, `law.way`). When a law changes its frame, its picture changes in the same commit.
+
 ## Back a few seconds, and on from there
 
 "Back 5 s" on the pause sheet (Backspace on a keyboard) and "Ride from here" in the replay after a fall go back into the ride and give it to the thumb again, in the slow start that a wave begins with. The rest of the last try is the earlier line. Such a ride counts for no best.

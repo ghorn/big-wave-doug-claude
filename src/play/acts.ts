@@ -3,7 +3,7 @@
 // How much: 0 nothing is drawn, 1 it acts fully; it goes from the one to the other between two values and then over FADE s, so nothing blinks. Kept in the log as 'act.ID' and 'act.ID.n' (signals.js, scope.js): in a replay it is the same picture
 //   few(w)         of each name, how much of it is written: about four at one time
 //   weights(v)     what each is drawn with, 0 to 1: the strongest as it is, the others thinner. It goes over smoothly when another becomes the strongest
-import { PRESS, MOST } from '../ride/laws.js'; import { LONG } from '../ride/reflex.js'; import { atEdge } from './lawview.js';
+import { PRESS, MOST } from '../ride/laws.js'; import { LONG } from '../ride/reflex.js'; import { atEdge } from './lawview.js'; import { edgeOf } from '../ride/frame.js';
 import type { Seen } from './signals.js';
 import type { LawId, Told } from '../ride/laws.js';
 type R = Seen['R'];
@@ -15,7 +15,7 @@ const law = (f: (l: Told, R: R, c: Seen) => Much) => (c: Seen): Much => c.l && c
 export const MOST_EDGE = 1.1, LEAD = [0.5, 0.35], PAST = 0.35; // as in edged() and balance() of ../ride/rider.js: EDGE.end; EDGE.lead and how far it goes; how far past the wish he may lean
 const lead = (R: R) => hold(LEAD[0] * (R.crossV || 0), LEAD[1]);
 // rad of edge: the wish as he follows it at this moment
-export const goesFor = (l: Told, R: R): number => R.bankRef - l.c.cross - lead(R);
+export const goesFor = (l: Told, R: R): number => R.bankRef - R.cross! - lead(R);
 export const ACTS: Act[] = [
   // On a foil, with a wing or without: no law of the edge, but these come between him and the water
   { id: 'stalls', word: 'foil stalls', foil: true, of: flies(R => { const n = Math.max(R.foil!.stall[0], R.foil!.stall[1]); return [up(0.05, 0.6, n), 100 * n]; }) }, // too slow or too steep: the water leaves the top of it, and it lifts less
@@ -32,13 +32,13 @@ export const ACTS: Act[] = [
   // What the law reads, where that changes what a thumb does
   { id: 'light', word: 'weight on the board', of: law((l, R) => { const reads = l.law.id === 'curve', n = reads ? l.c.load : R.load1; return [1 - (reads ? up(0.35, 0.75, n) : up(0.2, 0.4, n)), n]; }) }, // light, at the lip: Curve then takes more edge for the same thumb, and under .3 no rail steers, whatever the law
   { id: 'pressed', word: 'pressed', of: law(l => l.law.id === 'curve' ? [0.7 * up(1.2, 1.7, l.c.load), l.c.load] : NONE) }, // and the other way: pressed hard into the water, the same thumb is less edge in Curve
-  { id: 'slow', word: 'slow: from his nose', of: only('tilt', (l, R) => { const v = Math.hypot(R.Vr[0] - R.crestC!, R.Vr[2]); return [R.sight?.on ? 1 - up(1, 4, v) : 0, v]; }) }, // as good as still against the wave: which way he goes his nose tells
+  { id: 'slow', word: 'slow: from his nose', of: only('tilt', (l, R) => { return [up(0.2, 0.6, 1 - l.c.clear), 100 * l.c.clear]; }) }, // as good as still against the wave: which way he goes his nose tells, the more so the slower he is; %, how far his way counts
   { id: 'low', word: 'no lower is reckoned', of: only('press', l => { const h = l.c.k.ell; return [1 - up(PRESS.low - 0.02, PRESS.low + 0.03, h), 100 * PRESS.low]; }) },
-  { id: 'feels', word: 'water now', of: law((l, R, c) => { const n = c.w ? c.w.fall : NaN; return [n === n ? 0.7 * up(1.5, 5, Math.abs(n - l.c.cross) * D) : 0, n * D]; }) }, // he feels how the water lies over 1.5 m of his way, so behind a bump: every law reckons from what he feels
+  { id: 'feels', word: 'water now', of: law((l, R, c) => { const n = edgeOf(R.frame.now, R.frame); return [0.7 * up(1.5, 5, Math.abs(n) * D), n * D]; }) }, // he feels how the water lies over 1.5 m of his way, so behind a bump: every law reckons from what he feels
   // How he does it, the same for all the laws
   { id: 'ahead', word: 'leans ahead', of: law((l, R) => { const n = lead(R) * D; return [0.7 * up(3, 7, Math.abs(n)), n]; }) }, // for the slope that comes, half a second ahead
   { id: 'late', word: 'goes for', exact: true, of: law((l, R) => { const now = goesFor(l, R), off = Math.abs(now - l.raw) * D; return [0.6 * up(5, 11, off), l.law.id === 'line' ? now * D : atEdge(l, now)]; }) }, // the wish is not jumped to: this is what he goes for at this moment, in the law's own unit. In it is all that goes on top of the law in small: from one law to another, the thumb that is finer in its middle, how he goes into a lean
-  { id: 'past', word: 'leans no further', of: law((l, R) => { const b = R.bankRef, d = Math.sign(b) || 1, most = Math.max(0, (d * l.edge < 0 ? l.c.other : l.c.most) + PAST + d * l.c.cross); return [up(-0.1, -0.02, Math.abs(b) - most), d * most * D]; }) },
+  { id: 'past', word: 'leans no further', of: law((l, R) => { const b = R.bankRef, d = Math.sign(b) || 1, most = Math.max(0, (d * l.edge < 0 ? l.c.other : l.c.most) + PAST + d * R.cross!); return [up(-0.1, -0.02, Math.abs(b) - most), d * most * D]; }) },
   { id: 'aside', word: 'feet over', of: stands(R => { const n = R.aside || 0; return [0.7 * up(0.025, 0.06, Math.abs(n)), 100 * n]; }) }, // he has shuffled them toward a rail
   { id: 'hips', word: 'hips', of: stands(R => { const n = 100 * R.hip[1]; return [0.8 * up(60, 130, Math.abs(n)), n]; }) }, // he throws them against his fall, and gives that back after it
   { id: 'folds', word: 'folds', of: stands(R => { const n = 100 * R.hip[0]; return [0.8 * up(60, 130, Math.abs(n)), n]; }) }, // the same fore and aft, + forward

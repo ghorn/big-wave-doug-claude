@@ -62,15 +62,13 @@ void main(){vec2 g=min(floor(aG),vec2(${K - 2},${ROWS - 2})),w=aG-g;ivec2 q=ivec
 vec3 N=normalize(b1.xyz);
  vQ=vec3(b0.x-uSkin.z,b0.y,b0.z)*uWide;float lod=log2(max(uSkin.y*uWide*${f(SIDE / TILE)}*uSkin.w,1.))+.6;
  vA=textureLod(uChurn,vQ*PER.x+uLay[0],lod)-.5;float h=vA.r+.60*(textureLod(uChurn,(vQ*PER.y+uLay[1]).zxy,lod+1.).r-.5);
- if(uWide<.5)m*=ss(5.,9.,aG.x)*ss(.25,.75,m)*ss(5.,9.,distance(b0.xyz,uEye)); // on a giant only where the white is closed, not on every streak of the face
+ if(uWide<.5)m*=ss(5.,9.,aG.x)*ss(.25,.75,m)*ss(6.,20.,distance(b0.xyz,uEye)); // on a giant only where the white is closed, not on every streak of the face; and close to the lens, where its lumps are coarser than what one sees, it lies down on the water
  float e=m*1.25+(.75+.55*ss(0.,.2,m)*(1.-ss(.4,.8,m)))*h-.40,crest=exp(-pow(b2.z/.22,2.))*ss(.3,.9,b2.y);
  vec4 H=heap(vQ,post);vH=H.yzw;float up=(uSkin.x*mix(1.,uWide<.5?mix(.4,.8,ss(2.,5.,post)):1.35,crest)*max(.06,.42+2.1*h)+H.x*(uWide<.5?1.-.75*crest:1.))*(uWide<.5?ss(.25,1.,e):ss(-.05,.85,e))*(1.-uKeep.w*(1.-ss(1.3,3.,distance(b0.xyz,uKeep.xyz+uLane*clamp(dot(b0.xyz-uKeep.xyz,uLane)/max(dot(uLane,uLane),1e-4),0.,1.)))))-.30*clamp(.04-e,0.,.6)-.2*(1.-ss(0.,.14,m));
  if(uWide<.5&&up>0.){float top=mix(.9,2.6,ss(.6,3.,post));up=top*(1.-exp(-up/top));} // lump on heap stood there five metres high, with a corner, a second after the landing: they rise over the first seconds, and never so high
- float near=uWide<.5?1.-ss(6.,20.,distance(b0.xyz,uEye)):0.;if(up>0.)up*=1.-.96*near; // close to the lens, where its lumps are coarser than what one sees, it lies down on the water and is foam
  vec3 D=normalize(mix(N,vec3(.50,.86,0.),.75*b2.x)+vec3(.20,.25,0.)*crest);
  vPos=b0.xyz+D*up;vN=normalize(mix(N,vec3(.45,.89,0.),.5*b2.x));vX=vec4(b2.x,b2.y,uHeap>0.?H.x/uHeap-.30:0.,e);vS=dome(vN);
- if(uWide<.5)up=min(up,mix(-.5,up,ss(0.,.12,m))),vPos=b0.xyz+D*up;gl_Position=e<-.45&&uWide>=.5?vec4(2.,2.,2.,1.):uVP*vec4(vPos,1);
- if(near>0.&&gl_Position.w>.3){vec4 q=uVP*vec4(vPos+min(.6*near,.25*gl_Position.w)*ss(.15,.45,e)*normalize(uEye-vPos),1);gl_Position.z=q.z/q.w*gl_Position.w;} // it counts as a little nearer, or the old water shows through
+ gl_Position=e<-.45?vec4(2.,2.,2.,1.):uVP*vec4(vPos,1);
  // in the lane it lies as low as the old water: there it counts as a little nearer, or that shows through in smooth patches
  float lane=dot(uLane,uLane);if(lane>0.&&gl_Position.w>1.){vec3 a=b0.xyz-uKeep.xyz;float pull=.4*ss(1.,2.,length(a))*(1.-ss(3.,4.,distance(a,uLane*clamp(dot(a,uLane)/lane,0.,1.))))*ss(-.05,.3,e);vec4 q=uVP*vec4(vPos+pull*normalize(uKeep.xyz+uLane-vPos),1);gl_Position.z=q.z/q.w*gl_Position.w;}}
 `, 'vPos.xz');
@@ -81,16 +79,16 @@ ${TWO}${S.TONE}${SKY_BASE}${HAZE}
 void main(){
  vec3 p=vQ*vec3(1.,.75,1.),V=uEye-vPos;float big=ss(.48,.60,uSkin.x),gi=1.-ss(.4,.67,uWide),weak=1.-ss(.85,1.15,dot(uSunCol,vec3(.3,.5,.2))),dist=length(V),f=mix(mix(1.,.45,gi),mix(.5,mix(.22,0.6,weak),big),ss(10.-3.*big,26.,dist));V/=dist; // drawn out a little the way it falls | f: how much of strands and bubbles one sees. From some way off they melt into one bright white, and what shows is the light on the lumps | big: sooner and brighter on a high wave; the same at Rincon was white without any shape
  vec4 a=vA,b=texture(uChurn,(vQ*PER.y+uLay[1]).zxy)-.5;vec3 G=a.gba+1.2*b.bar;
- vec4 d=texture(uChurn,(mix(1.,1.8,gi)*p*PER.z+uLay[2]+.06*G).yzx)-.5,e=texture(uChurn,(mix(4.,7.5,gi)*p*PER.z+4.*uLay[2]+.10*d.gba).xzy)-.5;float h=a.r+.60*b.r,r=f*(d.r+.8*e.r)+.40*b.r,nr=gi*(1.-ss(14.,45.,dist)),fine=d.r+.8*e.r;vec3 Gn=d.abg+1.2*e.gab;r+=nr*.5*fine;/*edge*/G=(mix(.9*a.gba+.7*b.bar,G,f)+f*(1.3*d.abg+1.7*e.gab))/.16;
- vec3 N=normalize(vN);G=uSkin.x*uWide*mix(1.3,1.2,gi)*(1.-.7*nr)*G+vH*mix(1.,.8,gi)*(1.-.7*nr)+nr*2.2*Gn;G-=N*dot(G,N);vec3 n=normalize(N-G);
- float hs=h*mix(1.,.7,gi),w=r+.5*hs+.5*(vX.w-.45)+mix(.12,.26,big)*(1.-f)+nr*(1.2*fine+.10),air=ss(-.46,.02,w),deep=.5*(1.-ss(-.55,-.26,w)); // how much air is in it: white, then wet and grey, and only in the deepest holes the green of the water itself
+ vec4 d=texture(uChurn,(p*PER.z+uLay[2]+.06*G).yzx)-.5,e=texture(uChurn,(mix(4.,11.,gi)*p*PER.z+4.*uLay[2]+.10*d.gba).xzy)-.5;float h=a.r+.60*b.r,r=f*(d.r+.8*e.r)+.40*b.r;/*edge*/G=(mix(.9*a.gba+.7*b.bar,G,f)+f*(1.3*d.abg+1.7*e.gab))/.16;
+ vec3 N=normalize(vN);G=uSkin.x*uWide*mix(1.3,1.2,gi)*G+vH*mix(1.,.8,gi);G-=N*dot(G,N);vec3 n=normalize(N-G);
+ float hs=h*mix(1.,.7,gi),w=r+.5*hs+.5*(vX.w-.45)+mix(.12,.26,big)*(1.-f),air=ss(-.46,.02,w),deep=.5*(1.-ss(-.55,-.26,w)); // how much air is in it: white, then wet and grey, and only in the deepest holes the green of the water itself
  float open=clamp(mix(.66,.74,gi)+mix(1.2,.5,gi)*vX.z+.95*hs+f*(.8*d.r+.7*e.r),mix(.08,.22,gi),1.),S=open*mix(1.,.8,vX.x)*mix(.75,1.,ss(-.1,.6,vX.y));S=max(S*(.6+.4*air),.12);
  float warm=uSunCol.b/max(uSunCol.r,1e-3);vec3 sky=mix(vS,mix(uHor,uZen,.35),mix(.6*ss(.5,.8,warm),.85*ss(.38,.55,warm),big*(1.-weak)));sky=mix(sky,onFoam(sky),.7)*mix(.82,1.06,f); // by day the blue of the clear sky, or broken water in its own shade went the brown of the clouds; under a low sun the sky as it is
  const vec3 Y=vec3(.3,.5,.2);float ls=dot(sky,Y),lu=dot(uSunCol,Y),even=big*weak*ss(.5,.75,warm); // even: a weak sun by day, behind thin cloud, as at Sunset: the light comes from everywhere, no lump throws a shade, and what gives the pile its form is how much of the sky each place sees
- float low=gi*(1.-ss(.55,.85,warm)),nl=1.-ss(12.,34.,dist);sky=mix(sky,mix(uSunCol/max(lu,1e-3),vec3(.96,1.,1.04),nl)*ls,mix(.6,.85,nl)*low); // under a low sun the water round it goes gold; foam in the lilac of the clouds lay on it like something else. But near the lens the water's own foam stays a cold white, and gold on that was pink marble
+ float low=gi*(1.-ss(.55,.85,warm)),nl=1.-ss(16.,48.,dist);sky=mix(sky,mix(uSunCol/max(lu,1e-3),vec3(.88,1.01,1.14),nl)*ls,mix(.5*ss(18.,55.,dist),.85,nl)*low); // under a low sun the water round it goes gold; foam in the lilac of the clouds lay on it like something else. But near the lens the water's own foam stays a cold white, and gold on that was pink marble
  S*=mix(.62+.38*n.y,0.6+0.4*n.y,even);S*=mix(1.,mix(.55,1.08,ss(-.32,.18,h)),gi);S=clamp(S,mix(.10,mix(.85,.34,ss(.2,.9,vX.w)),gi),1.);float in_=S/(1.-mix(.72,0.4,even)*(1.-S));
  vec3 sc=mix(uSunCol,vec3(lu),.55*big*(1.-weak)*ss(.38,.55,warm)); // a high wave in a strong yellowish sun by day, as at Pipeline: the round heads beside it are pure white, and with the sun as it is the skin was beige plaster. Under a low sun it takes the colour of the sun
- sc=mix(sc,lu*vec3(.97,1.,1.03),.8*nl*low);
+ sc=mix(sc,lu*vec3(.90,1.01,1.10),.85*nl*low);
  float l=dot(n,uSun),sun=mix(ss(-.48,.90,l),ss(-.45,1.,l)*(.45+.55*max(l,0.)),.6+.4*f)*mix(.55,1.,open)*ss(-.45,.25,dot(N,uSun)+.5*h)*mix(1.,mix(.62,1.,ss(-.30,.10,h)),gi);
  float thin=(1.-air)*pow(max(dot(-V,uSun)*.5+.5,0.),3.); // light from behind comes through where it is thin
  vec3 wet=mix(mix(vec3(.52,.62,.68),uScat*1.2+vec3(.12,.16,.17),deep),vec3(.90,.915,.92),air);

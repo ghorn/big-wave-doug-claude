@@ -2,6 +2,22 @@
 
 Written by tools/pages.mjs from src/news.js.
 
+## Release 46.2, 2026-12-31 09:47 UTC
+
+- After a ride: how many rides, how they ended and how many bones broke, instead of metres, seconds and g. No more numbers on the spot cards
+- Controls: the e-foil has an upright throttle instead of a round pad. Slide up for power, let go and it falls back to zero
+- Controls, as a trial: on the sailing boats the tiller stays at the angle where you let go of it. At Pause you can have him hold the course instead
+- Physics: hauling a sheet in and letting it out take as long as they take with that rope, those blocks and one man's arms; each boat has its own
+- The surf kayak starts at the peak of a good wave, like the surfers
+- Boats, jet ski, e-foil and kayak: View, Pause and slow motion are the same buttons and lists as on a surfboard
+- The racing skiff in the rider's own colours: Doug and Thomas first
+- Controls: the gybe on the wing flows. He lets it out, passes it over and draws it in as the wind asks, not by a count
+- Laird has put the frying pan away
+- No more hitch the first time a lip tears in a ride, at Pipeline and Waimea above all
+- Waimea: small waves break now
+- Sunset: paddled in at five more sizes
+- Nazaré: the rope is let go lower on the face
+
 ## Release 46.1, 2026-12-31 09:05 UTC
 
 - The icon on the home screen shows the whole seal, nothing cut off. A phone keeps the icon it was given: remove it and add it again from Safari

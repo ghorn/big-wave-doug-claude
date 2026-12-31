@@ -5,10 +5,11 @@
 import * as S from './shaders.js'; import { shadedVS, shadedFS, SKY_BASE } from './clouds.glsl.js'; import { HAZE } from './haze.js';
 // Where along the wave the rows of the table lie, in steps of the finest: close together in the middle, twice and four times as far apart outside.
 const SEG = [[40, 1], [24, 2], [12, 4]], HALF = SEG.reduce((n, [k]) => n + k, 0), ROWS = 2 * HALF + 1, MOST = 2; // MOST: waves that get a skin
-// Columns of the table: from behind the crest over the lip to its tip, then on from the foot. What lies between, the tube, has no outside.
-// The second number: in how many steps the mesh goes on to the next one. They follow the real distances, so that corners stand about 15 cm apart wherever lumps can.
-const COLS = [[20, 4], [26, 4], [32, 4], [36, 4], [39, 4], [42, 3], [44, 3], [48, 3], [52, 3], [56, 3], [60, 3], [64, 3], [68, 3], [72, 3], [76, 2], [78, 1], ...Array.from({ length: 14 }, (_, i) => [142 + i, 3]), [156, 6], [158, 6], [160, 7], [162, 7], [164, 7], [166, 7], [168, 8], [171, 8], [174, 0]];
-const COLUMNS = COLS.map(c => c[0]), K = COLUMNS.length;
+// Columns of the table: from behind the crest over the lip to its tip, then on from the foot. What lies between, the tube, has no outside. The second number: in how many steps the mesh goes on to the next one, by the real distances, so that corners stand about 15 cm apart wherever lumps can.
+const THROWN = [[20, 4], [26, 4], [32, 4], [36, 4], [39, 4], [42, 3], [44, 3], [48, 3], [52, 3], [56, 3], [60, 3], [64, 3], [68, 3], [72, 3], [76, 2], [78, 1], ...Array.from({ length: 14 }, (_, i) => [142 + i, 3]), [156, 6], [158, 6], [160, 7], [162, 7], [164, 7], [166, 7], [168, 8], [171, 8], [174, 0]];
+// A wave that spills throws nothing: there what lies between is its front, and it is white from the crest long before a lip would have landed.
+const SPILT = [[20, 4], [26, 4], [32, 4], [36, 4], [39, 4], [42, 3], [44, 3], [49, 3], [54, 3], [59, 3], [64, 3], [69, 3], [74, 3], [79, 3], [84, 3], [89, 3], [94, 3], [99, 3], [104, 3], [109, 3], [114, 3], [119, 3], [124, 3], [129, 3], [134, 3], [138, 3], [142, 3], [145, 3], [148, 3], [151, 3], [154, 3], [157, 4], [160, 4], [162, 4], [164, 4], [166, 4], [168, 5], [171, 5], [174, 0]];
+const K = THROWN.length;
 const FINE = 3; // rows of the mesh for each row of the table
 const SIDE = 96, TILE = 5; // the block of churn: texels, metres
 // How large the block is laid three times, and how each moves in the frame of the wave, m/s: the heaps slide down the front, the lumps on them fall faster and stay behind, the grain is stirred by both.
@@ -26,11 +27,11 @@ const f = x => Number.isInteger(x) ? x + '.0' : String(x);
 const ownRows = s => s.replace(/const float GRID_A=[^;]*;/, 'const float GRID_A=1.,GRID_B=0.,GRID_C=0.;').replace(/float rowAt\(float k\)\{[^\n]*\n/, `float rowAt(float k){float i=(k+1.)/uGrid.z-${HALF}.,n=abs(i);return uGrid.x+uGrid.y*uGrid.z*sign(i)*(${SEG.map(([k, d], q) => `${f(d)}*clamp(n-${f(SEG.slice(0, q).reduce((a, [m]) => a + m, 0))},0.,${f(k)})`).join('+')});}\n`);
 const ROW_WHITE = ownRows(S.ROW_FS), LINES = MOST * ROWS;
 // The water's own corner shader, run for each point of the table. 0: place, how much white water there is. 1: normal, clock since the landing. 2: slow parts of the light. The arc is filled in by the next step.
-export const BASE_FS = ownRows(S.WATER_ROWS).replace(/invariant gl_Position;[^\n]*/, '').replace('in vec2 aG;', 'vec2 aG;vec4 glP;uniform vec4 uTab;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;layout(location=2) out vec4 o2;const int COLS_[' + K + ']=int[' + K + '](' + COLUMNS.join() + ');').replace(/\bout (vec[234]|float) (v[A-Z][A-Za-z]*);/g, '$1 $2;').replace(/gl_Position/g, 'glP').replace('void main(){', () => 'void main(){aG=vec2(float(COLS_[int(gl_FragCoord.x)]),(gl_FragCoord.y-.5-uTab.x)*uGrid.z-1.);')
+export const BASE_FS = ownRows(S.WATER_ROWS).replace(/invariant gl_Position;[^\n]*/, '').replace('in vec2 aG;', 'vec2 aG;vec4 glP;uniform vec4 uTab;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;layout(location=2) out vec4 o2;uniform float uCol[' + K + '];').replace(/\bout (vec[234]|float) (v[A-Z][A-Za-z]*);/g, '$1 $2;').replace(/gl_Position/g, 'glP').replace('void main(){', () => 'void main(){aG=vec2(uCol[int(gl_FragCoord.x)],(gl_FragCoord.y-.5-uTab.x)*uGrid.z-1.);')
   .replace('glP=uVP*vec4(pos,1);', () => `
  float topY=j.meta.y*L*j.amp;vec2 jn=(p.p-vec2(j.crest+L*j.meta.z,L*j.amp*j.meta.w))/L;float joint=exp(-dot(jn,jn)/.010);
- float m=body*(c<=TIP?ss(.25,1.1,post):ss(.0,.2,post))*(1.-ss(.86,1.,abs(k)));if(c<0.||post<=0.)m=0.;
- o0=vec4(pos,m);o1=vec4(N,post);o2=vec4(joint,p.p.y/max(topY,.3),dx/L,j.life);return;`);
+ bool spills=uB2.z>0.;if(spills)joint=0.;float m=body*(spills?1.:c<=TIP?ss(.25,1.1,post):ss(.0,.2,post))*(1.-ss(.86,1.,abs(k)));if(c<0.||!spills&&post<=0.)m=0.;
+ o0=vec4(pos,m);o1=vec4(N,spills?1.:post);o2=vec4(joint,p.p.y/max(topY,.3),dx/L,j.life);return;`);
 // h: height and slopes of the churn at a place, in the frame of the wave. The second and third lie turned about, so that the copies do not line up.
 const TWO = `uniform mediump sampler3D uChurn;uniform vec4 uSkin;uniform vec3 uLay[3];const vec3 PER=vec3(${LAY.map(l => f(1 / l[0])).join()});
 float ss(float a,float b,float x){return smoothstep(a,b,x);}
@@ -63,24 +64,27 @@ void main(){
  float gl=pow(max(dot(n,normalize(uSun+V)),0.),90.);c+=uSunCol*gl*.4*sun;
  c=haze(c,V,dist,vPos.y);o=vec4(tone(c),1.);}`);
 export class WhiteSkin {
-  e; P; R; B; rows; base; churn; vao; n; list = []; grid = [0, 0, 0, 0]; out = 0; step = 0;
+  e; P; R; B; rows; base; churn; meshes; spills = false; list = []; grid = [0, 0, 0, 0]; out = 0; step = 0;
   constructor(e) {
     this.e = e; const gl = e.gl; this.P = e.program(WHITE_VS, WHITE_FS, ['aG']); this.R = e.program(S.SKY_VS, ROW_WHITE, ['aP']); this.B = e.program(S.SKY_VS, BASE_FS, ['aP']);
     const C = e.program(S.SKY_VS, SLICE_FS, ['aP']), fb = gl.createFramebuffer(), T = gl.TEXTURE_3D; this.churn = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(T, this.churn); gl.texStorage3D(T, 7, gl.RGBA8, SIDE, SIDE, SIDE); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(T, p, gl.REPEAT);
     { const u = C.u; gl.useProgram(C.p); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, SIDE, SIDE); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(e.tri); for (let k = 0; k < SIDE; k++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.churn, 0, k); gl.uniform1f(u.uZ, (k + 0.5) / SIDE); gl.drawArrays(gl.TRIANGLES, 0, 3); } gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(T, this.churn); gl.generateMipmap(T); gl.deleteFramebuffer(fb); gl.deleteProgram(C.p); }
-    const nr = (ROWS - 1) * FINE + 1, at = COLS.flatMap(([, n], k) => n ? Array.from({ length: n }, (_, i) => k + i / n) : [k]), nc = at.length, v = new Float32Array(nr * nc * 2), x = new Uint32Array((nr - 1) * (nc - 1) * 6); for (let i = 0, q = 0; i < nr; i++) for (let k = 0; k < nc; k++) { v[q++] = at[k]; v[q++] = i / FINE; }
-    for (let i = 0, q = 0; i < nr - 1; i++) for (let k = 0; k < nc - 1; k++) { const a = i * nc + k, b = a + nc; for (const n of (i + k) & 1 ? [a, b, a + 1, a + 1, b, b + 1] : [a, b, b + 1, a, b + 1, a + 1]) x[q++] = n; } this.vao = e.vao([[0, v, 2]], x); this.n = x.length;
+    this.meshes = [false, true].map(spills => {
+    const nr = (ROWS - 1) * FINE + 1, at = (spills ? SPILT : THROWN).flatMap(([, n], k) => n ? Array.from({ length: n }, (_, i) => k + i / n) : [k]), nc = at.length, v = new Float32Array(nr * nc * 2), x = new Uint32Array((nr - 1) * (nc - 1) * 6); for (let i = 0, q = 0; i < nr; i++) for (let k = 0; k < nc; k++) { v[q++] = at[k]; v[q++] = i / FINE; }
+    for (let i = 0, q = 0; i < nr - 1; i++) for (let k = 0; k < nc - 1; k++) { const a = i * nc + k, b = a + nc; for (const n of (i + k) & 1 ? [a, b, a + 1, a + 1, b, b + 1] : [a, b, b + 1, a, b + 1, a + 1]) x[q++] = n; } return { vao: e.vao([[0, v, 2]], x), n: x.length }; });
     const table = (w, h, n, form) => { const fb = gl.createFramebuffer(), t = Array.from({ length: n }, (_, i) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, form, w, h); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0); return t; }); gl.drawBuffers(t.map((_, i) => gl.COLOR_ATTACHMENT0 + i)); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return { t, f: fb, w, h }; };
     { const q = table(ROWS, MOST * S.ROW_TEXELS, 1, gl.RGBA32F); this.rows = { ...q, t: q.t[0] }; } this.base = table(K, LINES, 3, gl.RGBA32F);
   }
   // Before the canvas is bound: which waves get one, and their tables. Those that have landed and stand nearest to the eye.
   plan(waves, t, cam) {
-    const e = this.e, F = e.field, gl = e.gl, L = F.L; this.list = []; if (F.open || e.under) return; this.step = 0.042 * L; this.out = 0.62 * Math.sqrt(L / 10);
+    const e = this.e, F = e.field, gl = e.gl, L = F.L; this.list = []; if (F.open || e.under) return; this.spills = (F.def.spill || 0) > 0; const early = F.def.spill || 0; this.step = Math.max(0.042 * L, 0.42); this.out = 0.62 * Math.sqrt(L / 10);
     const unit = this.step * 4, z = Math.round(e.focusZ / unit) * unit; this.grid = [z, this.step * HALF, 1 / HALF, F.def.foamLife];
-    this.list = waves.filter(w => { const u = (t - w.T) / w.tu; return u > w.td && u < w.td + 26; }).map(w => ({ w, d: Math.abs(F.crestAt(w, z, t) - cam.eye[0]) })).sort((a, b) => a.d - b.d).slice(0, MOST).map(q => q.w); if (!this.list.length) return;
+    // Broken somewhere on the stretch the mesh covers, and not long gone. The clock runs differently along the reef, so it is asked at five places.
+    const o = {}, broken = w => [-1, -0.5, 0, 0.5, 1].some(k => { F.crestAt(w, z + k * this.grid[1], t, o); return o.te > w.td - early && o.tau < 26; });
+    this.list = waves.filter(broken).map(w => ({ w, d: Math.abs(F.crestAt(w, z, t) - cam.eye[0]) })).sort((a, b) => a.d - b.d).slice(0, MOST).map(q => q.w); if (!this.list.length) return;
     const start = (P, f, w, h) => { gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, w, h); return P.u; }; gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.enable(gl.SCISSOR_TEST); gl.bindVertexArray(e.tri);
     { const u = start(this.R, this.rows.f, ROWS, this.rows.h); e.bind(this.R, [['uA0', e.tex.a0, 1]]); e.breakUniforms(u, t); this.list.forEach((w, i) => { e.waveUniforms(u, w, t); gl.uniform4f(u.uGrid, ...this.grid); gl.uniform1i(u.uRow, i * S.ROW_TEXELS); gl.scissor(0, i * S.ROW_TEXELS, ROWS, S.ROW_TEXELS); gl.drawArrays(gl.TRIANGLES, 0, 3); }); }
-    { const u = start(this.B, this.base.f, K, LINES); e.bind(this.B, [['uA0', e.tex.a0, 1]]); gl.activeTexture(gl.TEXTURE0 + 17); gl.bindTexture(gl.TEXTURE_2D, this.rows.t); gl.uniform1i(u.uRows, 17); gl.uniformMatrix4fv(u.uVP, false, e.vp); gl.uniform3fv(u.uEye, cam.eye); e.breakUniforms(u, t); if (u.uFr) gl.uniform4f(u.uFr, 0, 1, 0, 0); if (u.uOuter) gl.uniform2f(u.uOuter, 0, 0); gl.uniform4f(u.uGrid, ...this.grid);
+    { const u = start(this.B, this.base.f, K, LINES); e.bind(this.B, [['uA0', e.tex.a0, 1]]); gl.activeTexture(gl.TEXTURE0 + 17); gl.bindTexture(gl.TEXTURE_2D, this.rows.t); gl.uniform1i(u.uRows, 17); gl.uniform1fv(u.uCol, (this.spills ? SPILT : THROWN).map(c => c[0])); gl.uniformMatrix4fv(u.uVP, false, e.vp); gl.uniform3fv(u.uEye, cam.eye); e.breakUniforms(u, t); if (u.uFr) gl.uniform4f(u.uFr, 0, 1, 0, 0); if (u.uOuter) gl.uniform2f(u.uOuter, 0, 0); gl.uniform4f(u.uGrid, ...this.grid);
       this.list.forEach((w, i) => { e.waveUniforms(u, w, t); gl.uniform1i(u.uRow, i * S.ROW_TEXELS); gl.uniform4f(u.uTab, i * ROWS, 0, 0, 0); gl.scissor(0, i * ROWS, K, ROWS); gl.drawArrays(gl.TRIANGLES, 0, 3); }); }
     gl.disable(gl.SCISSOR_TEST);
   }
@@ -88,10 +92,10 @@ export class WhiteSkin {
   draw(t, cam, vp) {
     if (!this.list.length) return 0; const e = this.e, gl = e.gl, P = this.P, u = P.u; gl.useProgram(P.p); e.bind(P, [['uB0', this.base.t[0]], ['uB1', this.base.t[1]], ['uB2', this.base.t[2]]]);
     gl.activeTexture(gl.TEXTURE0 + 17); gl.bindTexture(gl.TEXTURE_3D, this.churn); gl.uniform1i(u.uChurn, 17);
-    gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); e.sky(u, t); e.skyMap.cast(u); gl.uniform1f(u.uExp, e.exposure); gl.uniform3fv(u.uScat, e.field.def.water.scatter); gl.bindVertexArray(this.vao);
+    gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); e.sky(u, t); e.skyMap.cast(u); gl.uniform1f(u.uExp, e.exposure); gl.uniform3fv(u.uScat, e.field.def.water.scatter); const M = this.meshes[+this.spills]; gl.bindVertexArray(M.vao);
     this.list.forEach((wv, i) => {
       gl.uniform1f(u.uLine, i * ROWS); gl.uniform4f(u.uSkin, this.out, this.step, e.field.crestAt(wv, 0, t), 0); const q = t - wv.T, lay = []; for (const [size, ...v] of LAY) v.forEach((v, k) => { const x = wv.i * [0.317, 0.713, 0.549][k] - v * q / size; lay.push(x - Math.floor(x)); });
-      gl.uniform3fv(u['uLay[0]'] || u.uLay, lay); gl.drawElements(gl.TRIANGLES, this.n, gl.UNSIGNED_INT, 0);
-    }); return this.list.length * this.n / 3;
+      gl.uniform3fv(u['uLay[0]'] || u.uLay, lay); gl.drawElements(gl.TRIANGLES, M.n, gl.UNSIGNED_INT, 0);
+    }); return this.list.length * M.n / 3;
   }
 }

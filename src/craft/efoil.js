@@ -33,7 +33,7 @@ export class EFoil extends Ride {
     const M = (this.mr + this.mb) * G, more = clamp((this.gives - this.takes) / M, -0.4, 0.4), was = this.short2 + more; this.short = was; super.sub(I); I.fore = fore; this.short2 = (this.short2 + (this.short - was) + more * this.h) * (this.mode === 'stand' ? 1 : 0); this.short2 = clamp(this.short2, -0.2, 0.2);
   }
   get deed() { const d = super.deed; return d === 'stand' && this.mode === 'prone' && (this.U || 0) < HAND.stands * (this.asked?.assist.G ?? 1) ? null : d === 'lie' && this.volume < this.weight ? null : d; }
-  note() { super.note(); const m = this.motor; if (m) { this.info.thrust = m.thrust; this.info.watts = m.watts; this.info.rpm = m.n * 60; this.info.battery = 1 - m.used / (m.m.Wh * 3600); this.info.trigger = this.trigger; } return this.info; }
+  note() { super.note(); const m = this.motor; if (m) { this.info.thrust = m.thrust; this.info.watts = m.watts; this.info.rpm = m.n * 60; this.info.screw = m.wet; this.info.battery = 1 - m.used / (m.m.Wh * 3600); this.info.trigger = this.trigger; } return this.info; }
 }
 export const createEFoil = o => new EFoil(o);
 export function* practise({ gear }) { const r = new EFoil({ gear, ocean: LEVEL, trained: false, later: true }); yield* learnSteps(r, EFoil); }
@@ -44,6 +44,8 @@ export class EFoilCraft {
   constructor({ ocean, air, gear = 'easy', stance = 1 }) { this.make = () => { this.ride = new EFoil({ kind: 'surffoil', gear, ocean, air, stance }); this.hands = new Controls({ scheme: 'one', assist: 'ride', real: true }); this.help = undefined; this.info = this.ride.info; }; this.make(); this.told = { kind: 'surffoil', heading: 0, speed: 0, stance, tack: 1, wave: null }; }
   // A new ride each time: one that is used again keeps traces of the last outing, some micrometres, and a replay has to be the same to the last bit
   begin(s) { this.make(); this.ride.reset({ ...s, start: 'prone', speed: 0 }); this.over = ''; }
+  // What he does by himself, for helpmarks.js: his weight forward against the push of the screw, and the trigger he does not press as far as the thumb asks
+  helps() { const R = this.ride, m = clamp(R.push1 || 0, -0.4, 0.4); return this.over || R.mode !== 'stand' ? [] : [{ word: 'leans into the push', at: [0, 1.15, 0], v: [2.5 * m, 0, 0], how: Math.abs(m) / HAND.steps }, { word: 'eases the power', at: [-0.3, -0.35, 0], v: [-1.2 * R.eased, 0, 0], how: 2 * R.eased }]; }
   get deed() { return this.ride.deed; } get at() { return this.ride.X; }
   step(t, dt, [left, right], deed, help) {
     const R = this.ride, c = this.told; c.heading = R.headingNow(); c.speed = R.info.speed || 0; c.water = R.info.waterSpeed; c.mode = R.mode; c.carries = R.info.carries; if (help !== this.help) { this.help = help; this.hands.use({ assist: help >= 0.5 ? 'ride' : 'expert' }, true); }

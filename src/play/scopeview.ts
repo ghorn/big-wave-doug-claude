@@ -10,7 +10,7 @@ import type { Asked, Edge, Fitted, Fixed, Part, Placed, Rect } from './fit.js';
 type Pen = CanvasRenderingContext2D;
 export interface Box extends Rect { id: string; a: number; b: number; X?: number; W?: number; top?: number; top1?: boolean; same?: boolean }
 // What can be tapped: a plot, or a block of the diagram. X, W: where its curves begin, and how wide they are; card: its part in the report
-export interface Spot extends Rect { id: string; card?: string; a?: number; b?: number; X?: number; W?: number }
+export interface Spot extends Rect { far?: boolean; id: string; card?: string; a?: number; b?: number; X?: number; W?: number }
 export type Boxes = Box[] & { marks?: Spot[]; plan?: Arranged };
 // What arrange() is told, and what comes of it: col: the column, first: as fit.js laid it all
 interface Room { w: number; h: number; k?: number; set?: string; kind?: string; law?: number; still?: boolean; fixed?: Fixed[]; others?: Part[]; edge?: Edge; side?: number; page?: number; was?: Arranged | null; film?: boolean; over?: boolean }

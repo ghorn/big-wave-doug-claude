@@ -1,5 +1,6 @@
 // The views from in front go into the tube with him (shots.js, inside), and the film goes under with him (seenas.js, dived)
 import test from 'node:test'; import assert from 'node:assert/strict'; import { field, airOf } from './helpers.mjs'; import { Game } from '../../src/play/game.js'; import { Lip } from '../../src/play/lip.js'; import { PlayCamera } from '../../src/play/camera.js'; import { gearOf } from '../../src/play/parts.js'; import { SeenAs } from '../../src/play/seenas.js';
+import { PEAK as BEGINS } from '../../src/play/spots.js'; for (const k of ['mavericks', 'nazare']) delete BEGINS[k]; // this test needs rides under the lip, and knows where to find it from the start of before
 // Free under a lip is only what lies under all of its sheets
 const free = (f, e, h, t) => { for (let i = 1; i < 24; i++) { const q = i / 24, y = e[1] + (h[1] + 0.2 - e[1]) * q, L = f.layers(e[0] + (h[0] - e[0]) * q, e[2] + (h[2] - e[2]) * q, t); if (L.at(-1).y > y || L.length > 2 && L.at(-2).y < y) return false; } return true; };
 for (const key of ['nazare', 'mavericks']) test(`${key}: in the tube he is seen from in front`, () => {

@@ -25,7 +25,7 @@ export interface CraftInfo { speed: number; trigger?: number; [key: string]: num
 // What a craft tells of itself for the picture; each has more of its own
 export interface Pose { p: number[]; q: number[]; mode: string; rider: { com: number[]; lean?: number }; board?: { p: number[]; q: number[] } }
 export interface Setting { ocean: Ocean; air: Air; field?: Sea; gear?: string; stance?: number; crew?: number }
-export interface Craft { begin(s: Start): void; step(t: number, dt: number, ends: Thumb[], deed: Deed | null, help?: number): void; pose(o: object): unknown; readonly info: CraftInfo; over: string; readonly deed: Deed | null; readonly at: ArrayLike<number>; names?: Partial<Record<string, string>>; readonly bails?: boolean; reasons?: Record<string, string>; far?: number; ocean?: Ocean; heads?(s: Omit<Start, 'y'>): number; helps?(): Help[]; forces?(): Help[]; readonly advice?: string | null }
+export interface Craft { begin(s: Start): void; step(t: number, dt: number, ends: Thumb[], deed: Deed | null, help?: number): void; pose(o: object): unknown; readonly info: CraftInfo; over: string; readonly deed: Deed | null; readonly at: ArrayLike<number>; names?: Partial<Record<string, string>>; readonly bails?: boolean; reasons?: Record<string, string>; far?: number; ocean?: Ocean; heads?(s: Omit<Start, 'y'>): number; readonly clear?: number /* m that it starts farther out than the others */; helps?(): Help[]; forces?(): Help[]; readonly advice?: string | null }
 export type PadWords = { name: string; left: string; right: string; up: string; down: string };
 export interface Choice { x: string; y: string; names: string[] /* of a pad with both of them, and of the one with the rest */ }
 export interface CraftClass { new (o: Setting): Craft; PADS: PadWords[]; CHOICE?: Choice }
@@ -53,7 +53,7 @@ export class Run {
   // Where he begins. On open water in the middle; at a break outside of it, in front of the peak, on the side the wave leaves open: from there he goes in among the waves or stays out.
   // Where an outing begins; a craft that cannot go off on every heading (a sailing boat) says on which
   spot(t = 0): Omit<Start, 'y'> { const s = this.place(t); return this.craft.heads ? { ...s, heading: this.craft.heads(s) } : s; }
-  place(t: number): Omit<Start, 'y'> { const F = this.field; if (F.open || !F.wave) return { x: 0, z: 0, heading: 0, t }; const w = F.wave(Math.floor(t / F.s.period) + 1), size = F.def.scale * F.s.size, z = w.zp + (w.dir || F.def.dir || 1) * 0.3 * w.reach; return { x: F.crestX(w, w.zp, w.T) - OUT[0] - OUT[1] * size, z, heading: 0, t }; }
+  place(t: number): Omit<Start, 'y'> { const F = this.field; if (F.open || !F.wave) return { x: 0, z: 0, heading: 0, t }; const w = F.wave(Math.floor(t / F.s.period) + 1), size = F.def.scale * F.s.size, z = w.zp + (w.dir || F.def.dir || 1) * 0.3 * w.reach; return { x: F.crestX(w, w.zp, w.T) - OUT[0] - OUT[1] * size - (this.craft.clear || 0), z, heading: 0, t }; }
   ashore() { const p = this.craft.at; return !this.field.open && p[1] - this.field.bottom(p[0], p[2]) < 0.45; }
   height(x: number, z: number, t: number) { return this.field.contact(x, 1e3, z, t).surface.y; }
   begin(s: Omit<Start, 'y'>) { this.start = { ...s, y: this.height(s.x, s.z, s.t) }; this.t = s.t; this.count = 0; this.left = 0; this.over = ''; this.wait = 0; this.craft.begin(this.start); this.craft.pose(this.b); this.a = copy(this.b); this.pose = copy(this.b); this.metres = 0; this.top = 0; return this; }

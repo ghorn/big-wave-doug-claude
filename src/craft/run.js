@@ -23,7 +23,7 @@ export class Run {
   // Where he begins. On open water in the middle; at a break outside of it, in front of the peak, on the side the wave leaves open: from there he goes in among the waves or stays out.
   // Where an outing begins; a craft that cannot go off on every heading (a sailing boat) says on which
   spot(t = 0) { const s = this.place(t); return this.craft.heads ? { ...s, heading: this.craft.heads(s) } : s; }
-  place(t) { const F = this.field; if (F.open || !F.wave) return { x: 0, z: 0, heading: 0, t }; const w = F.wave(Math.floor(t / F.s.period) + 1), size = F.def.scale * F.s.size, z = w.zp + (w.dir || F.def.dir || 1) * 0.3 * w.reach; return { x: F.crestX(w, w.zp, w.T) - OUT[0] - OUT[1] * size, z, heading: 0, t }; }
+  place(t) { const F = this.field; if (F.open || !F.wave) return { x: 0, z: 0, heading: 0, t }; const w = F.wave(Math.floor(t / F.s.period) + 1), size = F.def.scale * F.s.size, z = w.zp + (w.dir || F.def.dir || 1) * 0.3 * w.reach; return { x: F.crestX(w, w.zp, w.T) - OUT[0] - OUT[1] * size - (this.craft.clear || 0), z, heading: 0, t }; }
   ashore() { const p = this.craft.at; return !this.field.open && p[1] - this.field.bottom(p[0], p[2]) < 0.45; }
   height(x, z, t) { return this.field.contact(x, 1e3, z, t).surface.y; }
   begin(s) { this.start = { ...s, y: this.height(s.x, s.z, s.t) }; this.t = s.t; this.count = 0; this.left = 0; this.over = ''; this.wait = 0; this.craft.begin(this.start); this.craft.pose(this.b); this.a = copy(this.b); this.pose = copy(this.b); this.metres = 0; this.top = 0; return this; }

@@ -293,12 +293,12 @@ A boat that is caught goes at the wave's own speed, 11 to 12 knots, for up to 25
 
 | falls of 24, over the bows or on her side | 110 degrees off the wind | 130 |
 |---|---|---|
-| as it is | 4 | 5 |
-| crew also goes aft as it feels the bows sink | 3 to 5 | 5 to 6 |
-| crew 0.35 m farther aft, on the edge of the stern | 2 | 5 |
+| as it is | 4 | 6 |
+| crew also goes aft as it feels the bows sink (measured before the boards' air was put right; as it was then: 4 and 5) | 3 to 5 | 5 to 6 |
+| crew 0.35 m farther aft, on the edge of the stern | 3 | 4 |
 | hand lets the sheet out as the bows go down | 1 | 5 |
 
-At 110 degrees the weight is at the stern 2 s before she goes; at 130 it comes late, but going sooner did not help. So nothing was changed. On the reach the sheet saves her. At 130 none of the three did.
+At 110 degrees the weight is at the stern 2 s before she goes; at 130 it comes late, but going sooner did not help. So nothing was changed. On the reach the sheet saves her. At 130 none of the three made a difference that 24 starts can show.
 
 ## On her side
 

@@ -10,7 +10,7 @@ Written by tools/pages.mjs from src/news.js.
 - Nazaré, Mavericks and Jaws, on the rope: he picks waves and places where you can stand without help. At Nazaré he stays up longer more often, though about a third still fall in the drop
 - On an upright screen the view goes beside the jet ski: no ski or driver over the surfer any more, and he is larger
 - Changing hands on the wing, his arm goes under his chin instead of through his face
-- What the game measured, the report to copy in Settings: a new table shows whether it slows down as the device gets warm, after four minutes at one place
+- The speed report in Settings: a new table shows whether it slows down as the device gets warm, after four minutes at one place
 - Behind the boat at Helped: the place he makes for follows your thumb smoothly and is drawn on the water
 - Experimental: an arrow for the wind on every sailing boat. A capsized catamaran can be righted by her crew. The kayaker braces when he tips. The e-foil lets its motor run down softly. Arrows for motor, jet and paddle
 

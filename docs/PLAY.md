@@ -157,5 +157,6 @@ node tests/play/filmsound.browser.mjs    # 90 s with sound: ffmpeg codes it and 
 ## Known limits of this part
 
 - The time and the memory a video takes on a phone are not measured here. The browser of the tests draws without a graphics card.
+- The film's copy of the page has no `box-shadow` (`flat` in src/play/seenui.ts): Safari draws it beside its box there, a dark field with straight edges. Hard rings become outlines, the soft shadow of the thumb pad is a gradient (`PAD`: change it when the shadow of `.pad` changes), other soft ones are left out. The tests have only Chromium, which never showed the fault.
 - The browser of the tests has no AAC. `filmsound` puts ffmpeg in its place; Safari's own coder is not tried.
 - At 320 x 568 the middle of the page of Share scrolls.

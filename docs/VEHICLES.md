@@ -207,6 +207,15 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 - In waves, 14 knots of wind, a minute on each of three courses: open sea and Steamer Lane no fall, Pipeline two, after one of them the boat was carried off.
 - Left out: the wind under the trampoline, one hull's waves on the other, sails bending each other's wind.
 
+## Sailed by a clumsy thumb
+
+A stand-in for a person sailed each boat for five and a half minutes: 0.3 s late, two to three decisions a second, with errors, new course every 40 s with tacks and gybes. It found what the good pilot of the tables never met; each was mended in the behaviour of the sailor, not in the forces:
+- Head to wind the catamaran lay still for 153 of 330 s. Now whoever has the jib holds it out to the other side while she is slow, near the wind and the tiller is over, all three smooth [numbers A], and going backwards the helm is put over the other way, for the pad says where she is to turn. With the sail let out every boat gets free, to the side asked, in 6 to 18 knots of wind (the foiling dinghy from 12); hauled tight the foiling dinghy and the catamaran stay, as real ones do, and the page says what to do.
+- The foiling dinghy came upright by herself and sailed away empty at almost 2 m/s. Now he keeps the sheet in his hand: a rope of 5 m that pulls at both, he hauls himself in to 2.7 m, above 300 N it is gone [A].
+- Climbing in over the stern he goes on his knees to the side that is up.
+- At the breaks the usual wind is 4 to 9 knots, good for surf and too little to sail. For the sailing boats the page takes 13 unless the address asks for another.
+- Left: in 13 knots at Pipeline that thumb goes over 3 to 10 or more times in the time, in the open sea up to 4 times. The catamaran sometimes ends upside down or carried off.
+
 ## The forces are seen
 
 "Controls at work" on the page of the other craft, offered while the outing rests, draws thin green arrows on the sailing boats: sail or sails together, board or boards, on the foiling dinghy the foil and the tail foil. They are the forces the boat is moved by, gathered where they are pushed (`feel()` in sail.js) and a mean of a tenth of a second; an arrow of 4 m is the weight of boat and crew. Not drawn: hull, rudder, wind on hull and crew. E-foil, ski and kayak have none yet.

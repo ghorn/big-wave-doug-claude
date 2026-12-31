@@ -5,11 +5,11 @@
 //   const job = S.fill(game, make)                 when it was switched on late, or for a ride that is over: rides it again from its log, in another game made by make(), one step for each next(). Rides are deterministic, so that gives the same numbers
 //   S.csv(a, b)                                    the rows as a table
 // The rows go by the count of steps, not by the clock: whoever goes back in the ride and rides on writes over what is not true any more.
-import { SIGNALS, INDEX, leanOf } from './signals.js'; import { FIELDS, STEP } from './game.js'; import { meantBy } from './ropeline.js'; import { meantBy as meantBehind, pocketOf } from './pocket.js';
+import { SIGNALS, INDEX, leanOf } from './signals.js'; import { ACTS, FADE } from './acts.js'; import { FIELDS, STEP } from './game.js'; import { meantBy } from './ropeline.js'; import { meantBy as meantBehind, pocketOf } from './pocket.js';
 export const EACH = 2, HZ = 1 / (EACH * STEP); const N = SIGNALS.length, PART = 512; // steps to a row; rows a second; rows in one piece of the store, made when it is needed
 export class Scope {
   constructor() {
-    this.parts = []; this.plan = null; this.from = 0; this.n = -1; this.t0 = 0; this.edition = 0; const C = this.c = { R: null, I: null, w: null, f: null, l: null, h: null, swing: 0, rise: 0, tilt: 0, fall: 0, rope: null };
+    this.parts = []; this.plan = null; this.from = 0; this.n = -1; this.t0 = 0; this.edition = 0; const C = this.c = { R: null, I: null, w: null, f: null, l: null, h: null, swing: 0, rise: 0, tilt: 0, fall: 0, rope: null, acts: {}, used: NaN };
     this.tap = o => { if (o.law) C.l = o; else if ('asked' in o) C.w = o; else C.f = o; }; // held by the ride: a function, for then no copy of the ride (moments.js) looks inside
   }
   row(i) { const p = this.parts[Math.floor(i / PART)]; return p ? p.subarray(i % PART * N, (i % PART + 1) * N) : null; }
@@ -26,7 +26,7 @@ export class Scope {
     C.tilt = v > 0.5 && ny > 0.15 ? soft('tilt', (w.n[0] * z - w.n[2] * x) / v / ny, (w.n[0] * z - w.n[2] * x) / v / ny) : NaN; // how the face climbs to the right of his path, m a m: over 0.1 s, a metre or so of his way
     C.fall = v > 0.5 && ny > 0.15 ? soft('fall', (w.n[0] * x + w.n[2] * z) / v / ny, (w.n[0] * x + w.n[2] * z) / v / ny) : NaN; // and how it falls ahead of him
     C.rope = this.placed(game, R, C.I, before);
-    C.h = C.w ? leanOf(R, C.I, C.w, C.rope) : null; const p = this.parts[Math.floor(i / PART)] ||= new Float32Array(PART * N), o = i % PART * N; for (let k = 0; k < N; k++) p[o + k] = SIGNALS[k].of(C); this.n = i; C.w = C.f = C.l = C.h = C.R = C.I = C.rope = null; // what he had in his head is of this step only
+    C.h = C.w ? leanOf(R, C.I, C.w, C.rope) : null; C.used = SIGNALS[INDEX['used.got']].of(C); const ease = 1 - Math.exp(-1 / HZ / FADE); for (const q of ACTS) { const [s, n] = q.of(C), was = this.v(before, `act.${q.id}`) || 0, old = this.v(before, `act.${q.id}.n`), to = was + (s - was) * ease; C.acts[q.id] = [to < 0.004 ? 0 : to, n !== n ? (to > 0.02 ? old : NaN) : old === old && was > 0.02 ? old + (n - old) * ease : n]; } /* what acts comes and goes softly, from the row before: so it is right after going back, too */ const p = this.parts[Math.floor(i / PART)] ||= new Float32Array(PART * N), o = i % PART * N; for (let k = 0; k < N; k++) p[o + k] = SIGNALS[k].of(C); this.n = i; C.w = C.f = C.l = C.h = C.R = C.I = C.rope = null; // what he had in his head is of this step only
   }
   // Behind the ski or a boat, helped, the pad's number for the thumb is no thumb: game.js (aside, keeps) has put the lean there that takes him to the place which the thumb means. In a replay too, so that place is found again from it. on: 1 on the rope, 0.5 in the row in which he lets go, where the lean is still that one, 2 behind the boat. to, off: the place he makes for, and where he is: rad off the way of the ski, + to his right, or m from the line of the boat, + to the side of its wave
   placed(game, R, I, before) {

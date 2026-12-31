@@ -48,7 +48,7 @@ type Hands = Record<string, (number | null)[]>;
 export interface Scene { key?: string; name: string; say?: string; release?: string; place: string; size: number | null; wind: number | null; kind: Kind; start: string; gear: string; stance: number; parts?: Parts | null; plan: Plan; n: number; hands: Hands; at: number[]; lesson?: boolean; secs: number; goal?: Goal | null }
 // A ride as Game.record() gives it, and what is said of the moment
 type Taken = Pick<ReturnType<Game['record']>, 'choice' | 'plan' | 'place' | 'steps' | 'fields' | 'log'>;
-interface Wish extends Partial<Pick<Scene, 'n' | 'name' | 'secs' | 'size' | 'wind' | 'key' | 'say' | 'lesson' | 'goal' | 'release'>> { at: Iterable<number>; tol?: number }
+interface Wish extends Partial<Pick<Scene, 'n' | 'name' | 'secs' | 'size' | 'wind' | 'key' | 'say' | 'release' | 'lesson' | 'goal'>> { at: Iterable<number>; tol?: number }
 type Kind = import('../ride/gear.js').Kind;
 type Parts = import('../ride/gear.js').Parts;
 type Plan = import('./spots.js').Plan;

@@ -1,0 +1,28 @@
+// What stands between the wish of the law and what comes of it, at Expert too: each limit and each helper that acts, shown in the scene at the place where it acts, and only while it acts. As data: a new one is one line here and one mark in scopescene.js.
+//   ACTS: { id, word, of: c => [how much, of 1; the number that is written beside it] }
+// How much: 0 nothing is drawn, 1 it acts fully; it goes from the one to the other between two values and then over FADE s, so nothing blinks. Kept in the log as 'act.ID' and 'act.ID.n' (signals.js, scope.js): in a replay it is the same picture
+//   weights(v)     what each is drawn with, 0 to 1: the strongest as it is, the others thinner. It goes over smoothly when another becomes the strongest
+import { PRESS } from '../ride/laws.js'; import { atEdge } from './lawview.js';
+export const FADE = 0.12; const D = 180 / Math.PI, up = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, NONE = [0, NaN], hold = (x, m) => Math.max(-m, Math.min(m, x));
+const law = f => c => c.l && c.h?.free && c.R.mode === 'stand' ? f(c.l, c.R) : NONE, stands = f => c => c.R.kind === 'surf' && !c.R.foil && c.R.mode === 'stand' ? f(c.R, c) : NONE, only = (id, f) => law((l, R) => l.law.id === id ? f(l, R) : NONE);
+export const MOST_EDGE = 1.1, LEAD = [0.5, 0.35], PAST = 0.35; // as in edged() and balance() of ../ride/rider.js: EDGE.end; EDGE.lead and how far it goes; how far past the wish he may lean
+const lead = R => hold(LEAD[0] * (R.crossV || 0), LEAD[1]);
+export const ACTS = [
+  // What the law asks for and does not get
+  { id: 'holds', word: 'holds', of: law((l, R) => { const o = R.turning.show.law; return [(1 - Math.min(1, R.wise || 0)) * (l.c.a > 0 ? up(0.75, 1.05, o.use) : 0), o.holds * D]; }) }, // Expert: nobody stops the wish there, but board and feet hold no more edge than this
+  { id: 'cap', word: 'no law asks for more edge', of: law(l => [up(1.08, 1.16, Math.abs(l.raw)), MOST_EDGE * D]) },
+  // What the law reads, where that changes what a thumb does
+  { id: 'light', word: 'weight on the board', of: law((l, R) => { const reads = l.law.id === 'accel' || l.law.id === 'curve'; return [1 - (reads ? up(0.35, 0.75, R.load1) : up(0.2, 0.4, R.load1)), R.load1]; }) }, // light, at the lip: these two then take more edge for the same thumb, and under .3 no rail steers, whatever the law
+  { id: 'slow', word: 'slow: from his nose', of: only('tilt', (l, R) => { const v = Math.hypot(R.Vr[0] - R.crestC, R.Vr[2]); return [R.sight?.on ? 1 - up(1, 4, v) : 0, v]; }) }, // as good as still against the wave: which way he goes his nose tells
+  { id: 'low', word: 'no lower is reckoned', of: only('press', l => { const h = l.c.k.ell; return [1 - up(PRESS.low - 0.02, PRESS.low + 0.03, h), 100 * PRESS.low]; }) },
+  // How he does it, the same for all the laws
+  { id: 'ahead', word: 'leans ahead', of: law((l, R) => { const n = lead(R) * D; return [0.7 * up(3, 7, Math.abs(n)), n]; }) }, // for the slope that comes, half a second ahead
+  { id: 'late', word: 'goes for', of: law((l, R) => { const now = R.bankRef - l.c.cross - lead(R), off = Math.abs(now - l.raw) * D; return [l.law.id === 'line' ? 0 : 0.6 * up(5, 11, off), l.law.id === 'line' ? NaN : atEdge(l, now)]; }) }, // the wish is not jumped to: this is what he goes for at this moment, in the law's own unit. In it is all that goes on top of the law in small: from one law to another, the thumb that is finer in its middle, how he goes into a lean
+  { id: 'past', word: 'leans no further', of: law((l, R) => { const b = R.bankRef, d = Math.sign(b) || 1, most = Math.max(0, (d * l.edge < 0 ? l.c.other : l.c.most) + PAST + d * l.c.cross); return [up(-0.1, -0.02, Math.abs(b) - most), d * most * D]; }) },
+  { id: 'aside', word: 'feet over', of: stands(R => { const n = R.aside || 0; return [0.7 * up(0.025, 0.06, Math.abs(n)), 100 * n]; }) }, // he has shuffled them toward a rail
+  { id: 'hips', word: 'hips', of: stands(R => { const n = 100 * R.hip[1]; return [0.8 * up(60, 130, Math.abs(n)), n]; }) }, // he throws them against his fall, and gives that back after it
+  { id: 'reach', word: 'feet at their end', of: stands((R, c) => { const f = c.f; if (!f) return NONE; const mid = (f.left + f.right) / 2, half = (f.right - f.left) / 2, q = (f.az - mid) / Math.max(0.01, half); return [up(0.95, 1.2, Math.abs(q)), Math.sign(q)]; }) }, // they should press further out than they reach
+  { id: 'slips', word: 'rail slips', of: stands((R, c) => { const u = c.used / 100; return [u === u ? up(0.92, 1.08, u) : 0, 100 * u]; }) }, // he uses more than what holds him
+  { id: 'balance', word: 'balance', of: stands(R => { const u = 1 - R.info.margin; return [u === u ? up(0.6, 0.9, u) : 0, 100 * u]; }) } // of what his feet can catch, so much is used up
+];
+export const weights = v => { const a = ACTS.map(q => v(`act.${q.id}`) || 0), m = Math.max(...a, 1e-6); return a.map(s => s * (0.35 + 0.65 * (s / m) ** 3)); };

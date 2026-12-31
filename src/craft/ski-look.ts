@@ -1,5 +1,5 @@
 // How the driven jet ski is drawn: the hull that tows in the game (src/play/ski.js) without its driver and sled, and our rider on its seat with both hands on the bars, in a vest.
-import { createSki } from '../play/ski.js'; import { createAir } from '../play/sea.js'; import { createMarks } from '../play/marks.js'; import { sunk } from '../life/depths.js'; import { HUES } from '../play/vest.js'; import { createSeat, swims } from './seat.js'; import { qrot, qaxis } from '../play/body.js';
+import { createSki } from '../play/ski.js'; import { createAir } from '../play/sea.js'; import { createMarks } from '../play/marks.js'; import { sunk } from '../life/depths.js'; import { HUES } from '../play/vest.js'; import { createSeat, swims } from './seat.js'; import { artCode, artOf, words } from './paint.js'; import { qrot, qaxis } from '../play/body.js';
 import type { WaveEngine } from '../engine.js';
 import type { Camera } from '../draw.js';
 import type { Lit } from '../play/sea.js';
@@ -12,7 +12,7 @@ type Man = Figure & { rider?: string };
 const PIVOT = [0.42, 1.0, 0], AXIS = [-0.5, 0.866, 0], TURN = 0.42, GRIP = [0.385, 1.05, 0.315]; // the bars as ski.js turns them, and where the hands are on them
 const HIPS = [-0.33, 0.80, 0], FEET = [0.02, 0.135, 0.33];
 export async function createLook(engine: WaveEngine, man: Man) {
-  const gl = engine.gl, ski = await createSki(gl, { alone: true }), air = createAir(engine), marks = createMarks(engine), seat = createSeat(man), out: Asked = { mode: 'swim' }, K = { on: 1, x: 0, y: 0, z: 0, h: 0, throttle: 0, steer: 0, hits: 0, hit: 0 }, B = { p: [0, 0, 0], q: [0, 0, 0, 1], throttle: 0, steer: 0, t: 0 }; let to: Asked | null = null, heading = 0, off = 0, last = 0; man.suit?.(HUES[man.rider!] || HUES.doug);
+  const gl = engine.gl, art = artOf(man.rider), ski = await createSki(gl, { alone: true, own: art ? { code: artCode(art), words: words(gl, art), print: man.print } : null }), air = createAir(engine), marks = createMarks(engine), seat = createSeat(man), out: Asked = { mode: 'swim' }, K = { on: 1, x: 0, y: 0, z: 0, h: 0, throttle: 0, steer: 0, hits: 0, hit: 0 }, B = { p: [0, 0, 0], q: [0, 0, 0, 1], throttle: 0, steer: 0, t: 0 }; let to: Asked | null = null, heading = 0, off = 0, last = 0; man.suit?.(HUES[man.rider!] || HUES.doug);
   const grip = (g: number, steer: number) => { const v = qrot(qaxis(AXIS, -steer * TURN), [GRIP[0] - PIVOT[0], GRIP[1] - PIVOT[1], g * GRIP[2]]); return [v[0] + PIVOT[0], v[1] + PIVOT[1], v[2]]; };
   return { kind: 'tow', long: 3.2, foil: false, mast: 0, spec: null, wet: null, fresh() { air.forget(); marks.forget?.('ski'); to = null; off = 0; },
     update(pose: SkiPose, o: Told, info: CraftInfo) {

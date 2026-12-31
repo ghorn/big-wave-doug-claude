@@ -2,7 +2,27 @@
 
 Written by tools/pages.mjs from src/news.js.
 
-## Release 47.1, 2026-12-31 11:35 UTC
+## Release 47.3, 2026-12-31 12:12 UTC
+
+- Boats, kayak, e-foil and jet ski: after a fall the page with the reason and Again comes up as it should. It was stuck since 46.2
+
+## Release 47.2, 2026-12-31 12:01 UTC
+
+- Surfboards on waves are Expert only now. He is helped until he stands, then it is you. Helped is gone from the settings. Let go of the rope early and some help stays on for a few seconds: that goes next
+- Doug’s Ditch, an early look: a canal in the desert, a train, and perfectly smooth waves in the size you choose
+- The 3D view and a new plot: the real slope of the water beside the one he feels, and how far he aims ahead
+- Rincon: choose to paddle in and you start at the top of the Cove, with more wall ahead
+- The 3D view: the names stay out of the plots
+- With the plots open the view keeps him out from behind them
+- Mavericks: no more hole in the falling lip
+- The boats have the same Pause page as the surfers. Quit goes to the title. At a break you choose there whether the wind comes from the land, the side or the sea
+- Physics: the surf kayak comes back up at once when a wave buries her
+- Physics: the boats’ boards let go of the water only at steep angles or in the foam. In 47.1 they let go too early
+- Wing: no arm through the head when he changes sides, and his head turns calmly
+- Kayak, e-foil, jet ski and the foil boards in each surfer’s own colours
+- The loading bar no longer stands still in the middle
+
+## Release 47.1, 2026-12-31 11:16 UTC
 
 - The 3D view: the line "goes for" was wrong, it moved with the slope of the wave. Now it is what you ask for, slowed by his body, and the gap is filled in. The scale stands still, and "water now" is back
 - The 3D view: more marks gone that the steering you chose does not use

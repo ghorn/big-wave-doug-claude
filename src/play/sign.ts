@@ -2,6 +2,7 @@
 // The outline is worked out for each pixel from the round limbs body.js has for his shadow, as they lie on the screen: one small rectangle, no mesh and no picture of its own. The same in a film and a replay.
 //   sign.frame(engine, vp, { eye, man, hips, level, board }); level: height of the water over his middle, m. board: { p, q, spec, level }
 import { NC, compileLater, qrot } from './body.js';
+import type { WaveField as Sea, Water } from '../field.js';
 const CAPE = 8; // rods of a cape, at most
 export const SIGN = { on: 0.45, off: 0.35, head: 0.05, line: 2.4, thin: 1.5, edge: 1.2, grow: 2, ring: 7, knots: 8, most: 12, least: 46, times: 3 }; // on, off: m of water over his middle from which it stands, and under which it goes; head: m his head has to be under; the rest in points of the screen: width of his outline and of all else, of the dark edge, how much fuller than he the shape is, radius of the ring; knots, most: how many metres are marked on the line, and told; least, times: from far off all of the sign, line and ring too, is drawn larger round his middle, so that he would be so long at least, and by so much at most
 // The four looks of it, chosen under Settings, "His outline under water": plain: the outline, and a fine line to the top that fades. depth: the outline has the colour of its depth, and at the edge of the picture stands a scale of the same colours. line: that colour too, and the line to the top is the scale, with a tick at each metre and a longer one at each fifth. bold: as it was first.
@@ -54,6 +55,14 @@ void main(){vec2 p=(gl_FragCoord.xy-uAt.xy)/uHow.x;float h=uAt.w,y=-p.y,s=uAt.z,
  vec2 m=vec2(x-5.5,y-uHow.y*h);float g=max(-m.x,abs(m.y)-.62*m.x);g=max(g,m.x-9.);put(vec3(.02,.09,.12),.7*clamp(2.-g,0.,1.));put(uCol.rgb,clamp(.8-g,0.,1.));
  vec2 q=(gl_FragCoord.xy-uTell.xy)/max(uTell.zw,vec2(1.));if(uTell.z>0.&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 T=texture(uText,vec2((uCol.a+q.x)/${SIGN.most.toFixed(1)},1.-q.y));o=T+o*(1.-T.a);}
  o*=uHow.z;if(o.a<.004)discard;}`;
+// Does water stand between the eye and his head? He may have it out and yet be behind a wave, and then there was nobody. Looked at ten times a second, and only what lasts counts; after a cut at once.
+export function createVeil() {
+  const S = { t: -9, n: 0, is: false, eye: [0, 0, 0] }, W = {} as Water;
+  return (engine: { field: Pick<Sea, 'water'> }, t: number, eye: ArrayLike<number>, h: ArrayLike<number>): boolean => {
+    const past = t - S.t, cut = Math.hypot(eye[0] - S.eye[0], eye[1] - S.eye[1], eye[2] - S.eye[2]) > 6; if (past >= 0 && past < 0.1 && !cut) return S.is; const first = cut || !(past >= 0 && past < 0.5); S.t = t; for (let i = 0; i < 3; i++) S.eye[i] = eye[i]; const d = Math.hypot(h[0] - eye[0], h[1] - eye[1], h[2] - eye[2]); let wet = 0; if (d > 3) for (let i = 1; i <= 12; i++) { const k = i / 12 * (1 - 0.6 / d), y = eye[1] + (h[1] - eye[1]) * k, w = engine.field.water(eye[0] + (h[0] - eye[0]) * k, y, eye[2] + (h[2] - eye[2]) * k, t, W); if (!w.air && w.depth > 0.1) { wet = 1; break; } }
+    S.n = wet === +S.is ? 0 : S.n + 1; if (S.n > 1 || first && S.n) { S.is = !S.is; S.n = 0; } return S.is;
+  };
+}
 interface Shown { canvas: HTMLCanvasElement; shown?: number[] | null }
 export function createSign(gl: WebGL2RenderingContext) {
   const c = new Float32Array(4 * (NC + CAPE)), r = new Float32Array(NC + CAPE), b = new Float32Array(4 * NB), br = new Float32Array(NB), kn = new Float32Array(2 * SIGN.knots), A = [0, 0, 0], Q = [0, 0, 0]; let P: Program | null = null, wanted = false, vao: WebGLVertexArrayObject | null = null, on = false, bon = false, tiny = false, S: Program | null = null, lit = 0, was = NaN, mark = 0; const texts: Record<string, WebGLTexture> = {};

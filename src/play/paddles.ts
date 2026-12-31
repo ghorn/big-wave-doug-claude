@@ -1,6 +1,7 @@
 // Waves he can paddle into with arms alone, found once and kept: the sea is the same every time, so what held then holds now, and the game rides only one start to check it instead of trying many.
 // Found and checked with tools/paddles.mjs, on the page itself with its real controls, the place's own wind: he stays up 8 s or more with the thumb held a quarter, half and three quarters along the wave. A wave that is missing here was tried and did not do, or is one of those the search lets pass.
-// Rincon, longboard, sizes 80, 85, 90, 95, 105, 110, 115, 120, 125: searched anew for getting up at once (EARLY), at Expert under Bite. He stands about .6 up the face with the lip 10 m and more behind him, and is still at .35 or higher 1.5 s later. A simulated player with a gentle thumb, who sees his heading a quarter of a second late, turns along the wave within a second, to 35 and 55 degrees: he came round and still stood in at least 7 of 8. With the thumb at the rim he falls.
+// Rincon, longboard, every size but 100: searched anew for getting up at once (EARLY), at Expert under Bite. He stands about .6 up the face with the lip 10 m and more behind him, and is still at .35 or higher 1.5 s later. A simulated player with a gentle thumb, who sees his heading a quarter of a second late, turns along the wave within a second, to 35 and 55 degrees: he came round and still stood in at least 7 of 8. With the thumb at the rim he falls.
+// Rincon, funboard, size 100: in the same way.
 // WAYS: [rad along the wave, s before the lip, where he lies: 0 the crest is on him at once, 1 it reaches him just as it breaks, m along the wave from the usual start, s from when he has the wave until he gets up, at the latest: sooner is tried first, EARLY in spots.js]
 export const WAYS = [[0.35, 6.5, 0.6, 40, 0.4], [0.35, 7, 0.6, 20, 0.4], [0.35, 6, 0.6, 20, 0], [0.35, 6, 0.6, 60, 0.5], [0.5, 6, 0.6, 40, 0.4], [0.35, 5.5, 0.6, 30, 0.4], [0.35, 6, 0.6, 50, 0.2], [0.35, 6, 0.6, 30, 0.3], [0.35, 6, 0.6, 20, 0.4], [0.35, 6, 0.75, 40, 0.4], [0.35, 6, 0.6, 40, 0.6], [0.2, 6, 0.6, 40, 0.4], [0.35, 6, 0.6, 0, 0.4], [0.2, 6, 0.6, 20, 0.4], [0.2, 6, 0.6, 130, 0], [0.35, 5, 0.6, 130, 0], [0.2, 5, 0.45, 130, 0.4], [0.2, 6, 0.6, 130, 0.4], [0.35, 6, 0.6, 130, 0.4], [0.35, 6, 0.45, 130, 0], [0.2, 5, 0.6, 180, 0], [0.35, 5, 0.6, 180, 0.4], [0.2, 7, 0.6, 180, 0.4], [0.2, 6, 0.45, 90, 0], [0.35, 5, 0.45, 90, 0], [0.35, 9, 0.75, 15, 0.2], [0.35, 11, 0.8, 0, 0.2], [0.35, 7, 0.65, 0, 0.2], [0.35, 7, 0.65, 15, 0.2], [0.35, 9, 0.75, 0, 0], [0.5, 7, 0.7, 0, 0.2], [0.35, 7, 0.65, -15, 0.2], [0.35, 9, 0.7, 0, 0.2], [0.5, 9, 0.75, 0, 0.2], [0.35, 6.5, 0.6, 170, 0], [0.35, 6.5, 0.6, 130, 0], [0.5, 5, 0.6, 130, 0] /* 34 to 36: also for a thumb only a quarter of the way out */,
   // Sunset, from here on: each was found for one wave, so that he stands high, 2.5 s or more before the lip, and has room for his first bottom turn
@@ -44,8 +45,8 @@ export const LIST = {
       145: [[2, 2], [3, 7], [6, 3], [7, 6], [8, 6], [10, 3], [12, 2], [16, 3], [17, 2], [22, 1], [23, 3], [28, 2], [31, 3], [32, 2], [33, 1], [36, 6], [38, 12], [41, 3], [42, 0], [43, 6]] } },
   rincon: {
     longboard: {
-      70: [[2, 14], [6, 15], [7, 22], [8, 15], [11, 24], [12, 14], [16, 14], [17, 24], [22, 15]],
-      75: [[2, 15], [3, 15], [6, 23], [7, 22], [8, 15], [11, 15], [12, 15], [16, 21], [17, 15], [18, 15], [22, 15], [28, 16]],
+      70: [[7, 2], [11, 35], [12, 35], [16, 2], [17, 18], [18, 36], [22, 48], [28, 14], [31, 14], [32, 2], [48, 48], [53, 48], [63, 2]],
+      75: [[6, 15], [7, 34], [8, 21], [11, 35], [12, 21], [17, 22], [18, 49], [22, 15], [31, 49], [32, 2], [43, 18], [48, 35], [53, 48], [63, 22]],
       80: [[6, 34], [7, 22], [11, 34], [12, 34], [16, 48], [17, 12], [18, 48], [22, 12], [28, 49], [31, 15], [32, 49], [52, 34], [53, 35]],
       85: [[6, 14], [7, 21], [8, 22], [11, 15], [12, 14], [17, 22], [22, 48], [28, 14], [31, 18], [32, 34], [43, 2], [48, 15], [52, 48], [53, 49]],
       90: [[6, 50], [7, 14], [8, 51], [11, 34], [16, 15], [17, 35], [18, 22], [22, 15], [28, 35], [31, 48], [32, 14], [48, 48], [52, 34], [63, 21]],
@@ -56,10 +57,10 @@ export const LIST = {
       115: [[8, 48], [11, 14], [12, 14], [16, 49], [18, 15], [22, 48], [28, 48], [31, 18], [32, 18], [52, 35]],
       120: [[7, 48], [8, 35], [11, 34], [16, 35], [17, 49], [18, 22], [32, 14], [48, 35], [52, 18], [63, 49]],
       125: [[8, 15], [17, 22], [22, 22], [28, 14], [31, 15], [43, 14], [48, 15], [53, 22], [63, 35]],
-      130: [[2, 20], [10, 19], [11, 24], [12, 15], [16, 15], [17, 15], [18, 19], [22, 24], [28, 23]],
-      135: [[2, 15], [3, 20], [6, 15], [7, 20], [8, 15], [11, 20], [12, 14], [16, 21], [17, 15], [22, 19], [28, 20]],
-      140: [[2, 21], [3, 20], [7, 20], [11, 20], [12, 15], [16, 21], [17, 19], [18, 19], [22, 20]],
-      145: [[2, 6], [6, 21], [8, 24], [11, 15], [12, 20], [17, 15], [28, 19]] },
+      130: [[6, 18], [11, 48], [12, 14], [16, 21], [17, 18], [18, 18], [32, 21], [43, 15], [53, 14], [63, 14]],
+      135: [[6, 51], [8, 34], [16, 21], [18, 15], [22, 14], [48, 34], [52, 34], [63, 15]],
+      140: [[7, 48], [12, 18], [18, 21], [28, 50], [32, 14], [48, 22], [52, 49]],
+      145: [[7, 34], [8, 48], [11, 18], [28, 18], [48, 22], [52, 22]] },
     funboard: {
       70: [[2, 14], [3, 35], [6, 15], [7, 22], [8, 15], [12, 14], [16, 14], [17, 15], [18, 21], [22, 14]],
       75: [[2, 15], [3, 14], [6, 15], [8, 14], [11, 15], [12, 14], [16, 21], [17, 15], [18, 15], [22, 14], [28, 14]],
@@ -67,7 +68,7 @@ export const LIST = {
       85: [[2, 18], [3, 18], [6, 20], [8, 22], [11, 21], [12, 15], [16, 22], [18, 22], [22, 14], [28, 18]],
       90: [[2, 23], [3, 14], [6, 14], [7, 36], [8, 18], [11, 21], [12, 23], [16, 15], [17, 22], [18, 34], [22, 18]],
       95: [[2, 20], [8, 18], [11, 15], [12, 22], [18, 18]],
-      100: [[2, 23], [6, 14], [7, 22], [11, 24], [18, 21], [22, 34], [31, 18], [32, 24], [33, 22], [38, 21], [43, 22], [63, 15], [67, 20]],
+      100: [[8, 34], [11, 35], [12, 50], [16, 49], [18, 14], [28, 34], [32, 24], [48, 50], [52, 50], [53, 50], [63, 34]],
       105: [[2, 14], [3, 15], [8, 19], [12, 24], [16, 22], [17, 15], [18, 14], [22, 22], [28, 20]],
       110: [[2, 14], [6, 18], [12, 16], [22, 14], [28, 35]],
       115: [[3, 34], [6, 20], [8, 23], [11, 34], [12, 16], [16, 19], [22, 15]],

@@ -1,5 +1,7 @@
 const AMBER = [1, 0.72, 0.2], GREEN = [0.45, 1, 0.8], LEAST = 0.08 /* m: shorter is no arrow */, FROM = 0.04, TO = 0.3; // of how: below the first it is not drawn, at the second it is as clear as it gets
 export const clear = how => { const t = Math.min(1, Math.max(0, (how - FROM) / (TO - FROM))); return t * t * (3 - 2 * t); };
+// How high a name of n letters stands at X, Y, so that none stands on another: one above the other, HIGH px apart. Less than that by a hair is far enough: over the top of the screen, where Y is below 0, rounding makes it so, and asked for the whole of it the page never came to an end
+const HIGH = 17; export function free(put, X, Y, n) { for (let i = 0; i < put.length; i++) if (Math.abs(put[i][0] - X) < 4 * (n + put[i][2]) && Math.abs(put[i][1] - Y) < HIGH - 0.1) { Y = put[i][1] - HIGH; i = -1; } return Y; }
 export function createHelpMarks(engine, stage) {
   const green = new Set(), tags = new Map(), at = new Map();
   return {
@@ -9,7 +11,7 @@ export function createHelpMarks(engine, stage) {
     },
     names() {
       const V = engine.vp, w = stage.clientWidth, h = stage.clientHeight; for (const [k, e] of tags) if (!at.has(k)) e.hidden = true; const put = [];
-      for (const [k, [x, y, z, a]] of at) { let e = tags.get(k); if (!e) { e = document.createElement('span'); e.className = green.has(k) ? 'help force' : 'help'; e.textContent = k; stage.append(e); tags.set(k, e); } const q = V[3] * x + V[7] * y + V[11] * z + V[15]; e.hidden = !(q > 0.1); if (e.hidden) continue; const sx = (V[0] * x + V[4] * y + V[8] * z + V[12]) / q, sy = (V[1] * x + V[5] * y + V[9] * z + V[13]) / q; const X = (sx + 1) / 2 * w; let Y = (1 - sy) / 2 * h; for (let i = 0; i < put.length; i++) if (Math.abs(put[i][0] - X) < 4 * (k.length + put[i][2]) && Math.abs(put[i][1] - Y) < 17) { Y = put[i][1] - 17; i = -1; } put.push([X, Y, k.length]); /* one above the other, never one on the other */ e.style.opacity = a.toFixed(2); e.style.transform = `translate(${X.toFixed(1)}px, ${Y.toFixed(1)}px) translate(-50%, -130%)`; }
+      for (const [k, [x, y, z, a]] of at) { let e = tags.get(k); if (!e) { e = document.createElement('span'); e.className = green.has(k) ? 'help force' : 'help'; e.textContent = k; stage.append(e); tags.set(k, e); } const q = V[3] * x + V[7] * y + V[11] * z + V[15]; e.hidden = !(q > 0.1); if (e.hidden) continue; const sx = (V[0] * x + V[4] * y + V[8] * z + V[12]) / q, sy = (V[1] * x + V[5] * y + V[9] * z + V[13]) / q; const X = (sx + 1) / 2 * w; const Y = free(put, X, (1 - sy) / 2 * h, k.length); put.push([X, Y, k.length]); e.style.opacity = a.toFixed(2); e.style.transform = `translate(${X.toFixed(1)}px, ${Y.toFixed(1)}px) translate(-50%, -130%)`; }
     },
     hide() { at.clear(); engine.debug.clear('helps'); for (const e of tags.values()) e.hidden = true; } };
 }

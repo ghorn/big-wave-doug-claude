@@ -29,3 +29,4 @@ body .ins-right { top: var(--t); } @media (orientation: landscape) and (max-heig
 @media (max-width: 359px) and (orientation: portrait) { #hint { left: var(--l); transform: none; font-size: 15px; max-width: calc(100vw - 112px); } } /* with the power at the right the round buttons reach up beside it */
 #lesson:empty { display: none; }
 .squarepads .pad { border-radius: 26px; } .squarepads .pad s { display: none; } /* the ski's pads as squares: Pause, "Pads" */
+/* Seen again: only the bar (replaybar.css) */ body[data-state=again] :is(#tools, #hud, .act, .pad, .ins-right) { display: none; } .after :is(output, input, button) { font-family: inherit; }

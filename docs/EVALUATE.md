@@ -25,7 +25,7 @@ Seconds survived is never a result.
 
 The real wave has no steady state: compare **twins**: the same moment ridden twice, with different thumbs.
 
-A bench gives the ride the value after the curve of the pad, 0.35 a + 0.65 a^3 for a thumb `a` of the way out (`src/input/touch.js`): a bench thumb of 0.6 is 0.78 of the pad, 0.3 is 0.46. Say which one a number means.
+A bench gives the ride the value after the curve of the pad, 0.35 a + 0.65 a^3 for a thumb `a` of the way out (`src/input/touch.js`): a bench thumb of 0.6 is 0.79 of the pad, 0.3 is 0.55. Say which one a number means.
 
 | Trap | Do |
 |---|---|

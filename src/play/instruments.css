@@ -90,3 +90,5 @@ body.atwork #break, body.paused #break { display: none !important; } @media (ori
 @media (orientation: landscape) and (max-height: 560px) { body.onepad:has(#hers.hers) #break { bottom: auto; top: calc(var(--t) + 86px); } body.onepad:has(#herfeed.on) #break { visibility: hidden; } }
 /* The ride is over and he still stands: "Sit down" over the round button of the page that comes, seatAt in main.js */
 body[data-state=over] button.act:not(.bail) { position: fixed; z-index: 3; left: var(--sx); top: var(--sy); right: auto; bottom: auto; width: var(--sd); height: var(--sd); min-width: 0; padding: 0 6px; border-radius: 50%; transform: none; font-size: 17px; line-height: 1.1; }
+/* "Tap anywhere to let go" on a phone on its side: under the speed, not right above Bail, which would be tapped for it */
+@media (orientation: landscape) and (max-height: 560px) { body.onepad .act.says { bottom: auto; top: calc(max(12px, env(safe-area-inset-top)) + 58px); height: auto; } }

@@ -98,7 +98,11 @@ So there is no size from which he gets in; smaller only means that he is taken m
 
 What stops him: M, the front is steeper than 20 degrees over 6 m only for the last 1.5 to 2 s, 25 for .8 to 1.5 s (Waimea 5.8 and 4). He stands at .8 to .95 of the height with about 1 s until the lip, and then most rides end because he is too slow: the wave leaves him behind on its top. Trials on the bench with the semigun at size .7: arms of about 2.8 m/s: 46 of 72 taken, longest 3.2 s; about 3.7: 54, 3.4 s; the wave slowed to .9: 45, 3.7 s; to .8: 49, 6.4 s. So neither arms nor speed alone opens it. The speed of the wave fits its depth (1.22 √(g h) with the depth over the last 25 m).
 
-What the page of 48.2 offers there: under size 1 "Paddle in" can be chosen; the page itself begins with the rope. It is the pushed start, not his arms: he is put on the face lying, 3 m from the peak, at .85 to .9 of the speed of the wave. M, dev 6bc5efe1, 8 waves, step-up and semigun, medians of the three hands: he stands 1.8 to 3.4 s at size .5, 2.1 to 3.6 at .7, 3.1 to 6.0 at .9, longest 6.9, and nearly always ends in a fall. By the rope 4.8 to 5.1, 5.6 to 7.8 and 6.5 to 7.5 s, longest 10.
+## What the page offers
+
+Up to release 48.2 "Paddle in" could be chosen at the Wedge, Pipeline, Waimea and Mavericks at every size, and at Teahupo'o, Jaws and Nazaré under size 1. It was no paddling: he was put on the face lying, at nearly the speed of the wave, and the card did not say so. M at Teahupo'o, dev 6bc5efe1, 8 waves, step-up and semigun, medians of the three hands: put down 3 m from the peak at .85 to .9 of the speed of the wave he stood 1.8 to 3.4 s at size .5, 2.1 to 3.6 at .7, 3.1 to 6.0 at .9, longest 6.9, and nearly always ended in a fall. By the rope 4.8 to 5.1, 5.6 to 7.8 and 6.5 to 7.5 s, longest 10.
+
+Now the card is shut at these seven, as it was at Sunset where no wave is known for his board and size (`LISTED` in src/play/paddles.ts). It says "Tow only for now: his arms fall short", and he begins on the rope. Who has chosen to paddle has it again where it works. The card opens by itself once `LIST` has waves for a place and `ROWED` names it; tests/play/towonly.test.mjs sees to it that only lists from which he paddles count. Who lies on a craft of their own is not concerned.
 
 ## Mavericks breaks too far out
 

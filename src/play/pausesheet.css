@@ -9,3 +9,4 @@
 .pill.either small, .pill.either b { display: block; } .pill.either small { font-size: var(--t0); font-weight: 520; line-height: 1.2; color: var(--dim); } .pill.either b { font-weight: 650; line-height: 1.15; }
 @media (orientation: landscape) and (max-height: 560px) { #paused .column .pill.either { width: max-content; min-width: 58px; padding: 0 9px; } #paused .column .pill.either .ico { display: none; } .pill.either small { font-size: 11px; } .pill.either b { font-size: 12.5px; } }
 @media (prefers-reduced-motion: no-preference) { @keyframes column-in { from { opacity: 0; translate: 0 8px; } } #paused .column, #paused .next { animation: column-in var(--quick) ease-out; } }
+@media (max-width: 359px) and (max-height: 600px) and (orientation: portrait) { #paused .column { gap: 4px; } } /* a craft has eight buttons there: they stay clear of the heading */

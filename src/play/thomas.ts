@@ -8,7 +8,7 @@ import { M, maker, rash, tights, lids, neck, bodyWith, browPaint, local, h, HC, 
 import type { Field, Mesh, V3 } from './body.js';
 import type { Put, Tools } from './person.js';
 // He rides as Florida Ryan does. size: 7.6 cm less than Ryan's 1.77 m; the head stays a touch larger, as it does in shorter men.
-export const way = { small: small(RIG, { size: 0.957, head: 1.02, neck: 1.02 }), keeps: { cone: 'R', roll: 'L' }, deep: 1.25, quick: 1.45, tall: 0.12, back: -0.01, out: 0.01, high: 0.02, fwd: 0.05, knees: 0.06, low: 0.02, pace: 1.0, chin: 0.02, easy: { R: [0.32, 0.29, 0.16], L: [0.08, -0.04, 0.42], turn: 0.10, bow: -0.03 } }; // the cone held up before the chest, out of the spray
+export const way = { small: small(RIG, { size: 0.957, head: 1.02, neck: 1.02 }), keeps: { cone: 'R', roll: 'L' }, deep: 1.25, quick: 1.45, tall: 0.12, back: -0.01, out: 0.01, high: 0.02, fwd: 0.05, knees: 0.06, low: 0.02, lie: -0.001, pace: 1.0, chin: 0.02, easy: { R: [0.32, 0.29, 0.16], L: [0.08, -0.04, 0.42], turn: 0.10, bow: -0.03 } }; // the cone held up before the chest, out of the spray
 export const moods = { calm: { ...MOODS.calm, in: 0.30, smile: 0.55, lid: 0.44, out: 0.05 }, joy: { ...MOODS.joy, arms: 0.75 } };
 const trunk = (s: Shape) => s.group([0, 1.2, 0.05], 0.52).ball([-0.014, 1.290, 0], [0.117, 0.205, 0.163], 0.05).cone([-0.03, 1.400, 0], [-0.016, 1.410, 0.152], 0.080, 0.064, 0.06)
   .ball([0.058, 1.325, 0.072], [0.050, 0.056, 0.080], 0.05).ball([0.026, 1.085, 0], [0.108, 0.135, 0.146], 0.09).cone([-0.062, 1.34, 0.095], [-0.045, 1.14, 0.080], 0.060, 0.058, 0.06).cone([-0.02, 1.33, 0.130], [-0.006, 1.10, 0.112], 0.055, 0.052, 0.06).ball([-0.006, 0.965, 0], [0.112, 0.112, 0.162], 0.07);

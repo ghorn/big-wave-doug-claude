@@ -71,6 +71,19 @@ What his rail does, from the forces of the ride and never from what is pressed (
 
 Tow start, law Bite, a thumb that goes out to three quarters in 2.2 s: near rises to 0.7 and lasts 0.5 s at Sunset and at Rincon. There 12 to 15 dB under everything else, in its own range (400 to 2000 Hz) 9 to 12. With near 1 put into the same rides, over 0.6 g: 9 under, in its range 5 to 7. With a key, all at once: he tips over within some 0.3 s, before the rail carries anything, and it says nothing. A warning needs a load, or it would only repeat the thumb.
 
+With `law.near` itself (0.8 to 1.2 of what the rail holds, over 0.15 s), the same slow thumb, one ride each at Sunset and Rincon, Expert. "Warned": near over 0.5 with more than 0.1 g on the rail. The level is the middle of those moments, dB against everything else.
+
+| | warned, s | level |
+| --- | --- | --- |
+| Bite | 0.2, 0.4 | -15, -11 over 0.6 g |
+| Accel | 0.3, 0.3 | -20, -11 under 0.3 g |
+| Line | 0, 0.5 | Rincon: -16 under 0.3 g, -3 from 0.3 to 0.6 g |
+| Press | 0, 0.3 | Rincon: -14 over 0.6 g |
+| Tilt | 0.2, 0.3 | -15, -12 under 0.3 g; Rincon -4 from 0.3 to 0.6 g |
+| Curve | 0, 0 | near stayed 0 |
+
+So it stays a quiet sign and never covers the sea; the level is left as it was. In several rides near went to 1 with hardly anything on the rail: there it is silent, and he goes over without a warning.
+
 ## A wave takes him
 
 `heap` (carve.js, 0 to 1) is the water a board pushes before it between lying in the water and running on it, some 3 to 8 m/s. Most of it while he gathers speed, a fifth of it when he only rides slowly. It sounds through the voice of the rail (`press`), higher (up to 680 Hz). Thresholds and level by judgement; not with a foil.
@@ -100,6 +113,24 @@ On tall waves the big piece was far too strong at first: 10.7 dB over the roar a
 | Waimea | 0 in 4.2 s | the same, he stayed over 30 m off | 0 |
 | Mavericks | 3 in 19 s | 5 | 0.05, 0.06 |
 | Jaws | 2 in 4.7 s, up to 5.9 dB | 1 of 8.5 dB | 0.03, 0.06 |
+
+`tests/big-piece.test.mjs` keeps it there: it takes the samples, filters and gains the mixer really uses and works out each landing against the roar, 4, 8 and 13 m away. One alone may be 6 dB over it at most.
+
+Thunder (Waimea, Mavericks, Jaws, Nazaré) has more weight in it than a clap, and the first cure looked only at 8 and 11 m: at 3 to 6 m a landing still stood 7 to 9 dB over the roar. Now 5.8 at most from 3 m up.
+
+Waimea seemed to have no landings at all. It was the ride: he stayed over 30 m from the break. Within 12 to 15 m they stand out by 5.3 and 6.5 dB, the first lip among them.
+
+Do several fall together? By the sum of all of them over half a minute, at eight sizes of wave, the loudest moment is at most 0.3 dB over the loudest one alone: they need no gap. The 8.5 dB at Jaws above was not found again; its cause was not cleared up. In the last ride there it was 4.3.
+
+The first lip (`lip`) had been left out of all this: at the places of thunder it stood about 9 dB over the full roar and was pressed against the limiter. Now it too is reckoned from at least twice the height away, and thunder is 2.3 dB softer in it: 1.4 to 6.8 dB. Paddled starts, one ride each, nobody steering:
+
+| | loudest tenth of a second, dB | the second before | that second over -1.5 dB, % | whole ride, % |
+| --- | --- | --- | --- | --- |
+| Waimea | -4.4, now -7.0 | -18.0 | 6.2, now 1.0 | 0.75, now 0.12 |
+| Mavericks | -5.8, now -8.1 | -19.0 | 3.4, now 0.7 | 0.78, now 0.26 |
+| Jaws | -8.1, now -9.4 | -18.6 | 0.6, now 0.2 | 0.14, now 0.09 |
+
+In the same rides at Sunset and Pipeline nothing changed; 5 m from a clap it is up to 1.3 dB softer.
 
 ## A jet ski
 
@@ -282,7 +313,7 @@ At their planned size, measured through the mixer: Rincon 4 m roars at -22.6 dBF
 
 `chord`: his ukulele, one stroke down, C major: G4, C4, E4, C5, 0.15 s from the first string to the last. Made as a plucked string is commonly made in numbers (Karplus and Strong, Digital Synthesis of Plucked-String and Drum Timbres, Computer Music Journal 1983): a short soft noise runs round, a little duller at each turn. The one sound here that is meant to have notes: each within 5 cents, never played higher or lower (`steady`), not even in slow motion. Peak 0.03 at strength 0.6: 10 dB over the small sea of the title, 3 dB under a sea of 6 m; it sinks into the small one after some 0.6 s and is gone in 2 s. How the box and the nylon sound: by judgement.
 
-`peel`: a piece of an orange pulled off, moist and soft, 0.23 s. `duck`: a crab lets itself drop in a child's bucket, legs down the side and the shell, 0.12 s; it comes every 4 to 18 s, so it is the softest short sound here, and three different ones take turns. No note in either (tests/snack.test.mjs). At strength 0.6, loudest 50 ms against the title's sea of 2 m: peel 0 to 3 dB under, duck 5 to 7 under; against 6 m 18 and 24 under, on the rope 24 and 29: not heard there. Made by judgement.
+`peel`: a piece of an orange pulled off, moist and soft, 0.23 s. `duck`: a crab lets itself drop in a child's bucket, legs down the side and the shell, 0.12 s; it comes every 4 to 18 s, so it is the softest short sound here, and three different ones take turns. No note in either (tests/snack-sound.test.mjs). At strength 0.6, loudest 50 ms against the title's sea of 2 m: peel 0 to 3 dB under, duck 5 to 7 under; against 6 m 18 and 24 under, on the rope 24 and 29: not heard there. Made by judgement.
 
 Sunset Beach ridden in release 35, 50 s: -13 to -29 dBFS, peak 0.92, over 0.9 for 0.0006 % of the time. The first lip came down 3.3 m high and 44 m off: 2 dB over the second before. It lands within 0.1 s of the wave's clock at 0 to 40 m along the wave.
 

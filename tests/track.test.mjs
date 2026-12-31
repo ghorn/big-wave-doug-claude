@@ -23,3 +23,8 @@ test('it lies on a big moving face, with four looks at the water a frame, and ma
   for (let i = 0; i < 360; i++) { t = t0 + i / 60; x = F.crestX(w, z, t) + 6; const s = F.contact(x, 1e3, z, t).surface; T.put(look, t, [x, s.y, z], level, 'gun'); frames++; z -= 14 / 60; for (const a of T.at) { assert.ok(all.has(a)); if (i % 5 === 0 && !a.gone) { const c = F.contact(a.x, a.y, a.z, t).surface; off.push(Math.abs((a.y - c.y) * c.ny)); } } }
   off.sort((a, b) => a - b); console.log(`# off the water: middle ${(off[off.length >> 1] * 100).toFixed(1)} cm, 98 of 100 within ${(off[Math.floor(0.98 * off.length)] * 100).toFixed(1)} cm, ${off.length} looks`); assert.ok(asks <= 4 * frames); assert.ok(T.at.length > 20 && T.at.length < MANY); assert.ok(off[Math.floor(0.98 * off.length)] < 0.25); assert.equal(T.at.length + T.spare.length, MANY);
 });
+test('a hand draws a narrow line that stays in the water: no road at any speed, only while it touches, gone in a second and a half', () => {
+  const T = new Trail(), look = () => ({ ...flat, u: 2 }); let x = 0, i = 0; const go = (secs, touch) => { for (const to = i + secs * 60; i < to; i++) { T.put(look, i / 60, [x, 0, 0], level, 'hand', null, 0, null, touch); x += 14 / 60; } };
+  go(2, 1); const a = drawn(T).filter(p => p.share < 1 && p.k > 0.5); assert.ok(a.length > 5); assert.ok(a.every(p => p.half < 0.2), 'narrow'); assert.ok(T.at.every(p => p.pw === 0)); const one = T.at[3], was = one.x, t0 = i; go(0.3, 1); assert.ok(Math.abs(one.x - was - 2 * (i - t0) / 60) < 0.05, 'it goes with the water, not with him');
+  go(0.5, 0); assert.ok(drawn(T).filter(p => p.age < 0.25).every(p => p.k < 0.2), 'the hand is out: nothing new'); go(LIFE, 0); assert.equal(T.live, false);
+});

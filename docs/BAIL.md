@@ -23,7 +23,7 @@ From the console: `play.game.bail()` while he rides, or `play.game.bail('dive')`
 | water has his middle or his head within 0.35 s (from below, from the wall or from the lip) | ball: no time to turn over for a dive | No time to dive, tucked up |
 | else | by where he faces and where he goes, next part | |
 
-Out of control (`LOST`), any one of: 0.9 rad (52°) away from balance, turning over at 4 rad/s, 0.35 s without the board under him, board nearly on its edge. A fall he did not ask for is always a rag doll, from his true pose, speed and spin. If he asks for it when he is already out of control, he gets his hands to his head and no neat move.
+Out of control (`LOST`), any one of: 0.9 rad (52°) away from balance, turning over at 4 rad/s, 0.35 s without the board under him, board nearly on its edge. A fall he did not ask for has no move, see "A fall nobody asked for". If he asks for it when he is already out of control, he gets his hands to his head and no neat move.
 
 ## Where he faces and where he goes
 
@@ -105,6 +105,14 @@ What came out (`TABLE=1 node tests/play/ways.test.mjs`): eight ways to face, eig
 | down left | ball | ball | hip | ball | ball | ball | hip * | ball |
 
 372 of 384 land as meant. The stars on flat water count eight times, once for each way he can face.
+
+## A fall nobody asked for
+
+He starts from his true pose, speed and spin, and tries what he can (`wishes` and `FALLS` in `src/play/bail.js`). All at once, each as strong as its reason: at first his arms reach out, further on the side he tips to; the sooner the water has him (within some 0.3 s), the more he covers his head; fast over deep water he makes himself small, where it is shallow he lies flat and wide. The angles of his joints are the mean of these wishes, so there is no moment at which one shape follows another. He is late by about 0.15 s, less when he was leaning over for a while and felt it coming. He has half of his strength at most, and half of that when he turns over at 5 rad/s: thrown hard, he does next to nothing. It moves only his limbs; his way and his turning stay what they were. In the water it fades into being tossed about, as before.
+
+Feet that are wet on a low deck are no landing: his trunk, head or hands have to be in. Before, 170 of 193 falls counted as fallen in at once for that reason, and in half of them everything was over after 0.01 s.
+
+Measured on 193 falls (the ride before them is the same to the last digit, and all 291 bails with the button too): depth 3.3 m in the mean (3.4 before) and 7.1 s until he is up (7.2). Blows from the board are 6.3 N s in the mean against 6.1, and 27 instead of 17 are over 15: he does not push it away yet. All numbers in `FALLS` are our own judgement.
 
 ## Where it comes from
 

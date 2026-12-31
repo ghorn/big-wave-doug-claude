@@ -1,5 +1,5 @@
 // Fetches files and tells how much of them is here. No imports but the sizes of the files (src/sizes.js, written by tools/pages.mjs).
-import { BYTES } from './sizes.js';
+import { BYTES } from './sizes.js'; import { doing } from './doing.js';
 // tick: bytes so far, bytes of the whole
 export type Tick = (n: number, all: number) => void;
 // A piece of work that says each time something came
@@ -16,7 +16,7 @@ const watched = <T>(work: Work<T>, secs: number, signal?: AbortSignal) => new Pr
 export async function pull(url: URL, { tick, signal }: Getting = {}): Promise<ArrayBuffer> {
   const name = new URL(url).pathname.split('/').pop()!, all = BYTES['data/' + name as keyof typeof BYTES] || 0; tick?.(0, all);
   const once: Work<ArrayBuffer> = async (signal, came) => { const r = await fetch(url, { signal }); if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`); came(); if (!r.body?.getReader) return r.arrayBuffer();
-    const parts: Uint8Array[] = [], from = r.body.getReader(); let n = 0; for (;;) { const { done, value } = await from.read(); if (done) break; parts.push(value); n += value.length; came(); tick?.(n, all); }
+    const parts: Uint8Array[] = [], from = r.body.getReader(); let n = 0; for (;;) { const { done, value } = await from.read(); if (done) break; parts.push(value); n += value.length; came(); tick?.(n, all); const now = n; doing(() => `${name} · ${Math.round(now / 1000)}${all ? ` of ${Math.round(all / 1000)}` : ''} kB`); }
     const out = new Uint8Array(n); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out.buffer; };
   for (let n = 0, broke = 0;;) try { return await watched(once, PATIENCE[n], signal); } catch (e: any) { // a line that broke is tried again too, twice, but not what the server refused
     if (signal?.aborted || /HTTP/.test(e.message) || !(e.quiet ? ++n < PATIENCE.length : ++broke < 3 && globalThis.navigator?.onLine)) throw e; console.info(`${name}: ${e.message}, asked for again`); if (!e.quiet) await new Promise(r => setTimeout(r, 700 * broke)); }

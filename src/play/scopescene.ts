@@ -11,7 +11,7 @@ type Mark = import('./lawview.js').Mark;
 type Line3 = (deg: number, c: number[] | null, wide?: number, dash?: boolean, lift?: number) => Three[];
 type Ink = Drawn | 'less';
 // A name in the scene: where it stands, m, and its ink; to: 0 above its pole, 1 to the right of its place, -1 to the left; way, from: see above; mark: which mark it belongs to
-export interface Name { p: number[]; text: string; ink: '' | Ink; to?: number; way?: Three[]; from?: number[]; mark?: Mark; act?: string; a?: number; tint?: number }
+export interface Name { p: number[]; text: string; ink: '' | Ink; to?: number; way?: Three[]; from?: number[]; mark?: Mark; rail?: 'l' | 'r'; act?: string; a?: number; tint?: number }
 export interface Shape { board: { p: number[]; q: number[] }; rider: { com: number[] } }
 // The marks of the laws, by the names in lawview.js. Each says the numbers of the law as the log has them: v('law.ask'), v('law.got'), and where it has one v('law.ref') and its limits
 const WIDER = 3, PUSH = 3.5 /* m for 1 g */, WEIGHT = 1.3 /* m for his own weight */, fade = (c: number[], a: number) => [c[0], c[1], c[2], (c[3] ?? 1) * a], num = (a: number, unit: string, d = 0) => { const s = Math.abs(a).toFixed(d); return `${a < 0 && +s ? '\u2212' : ''}${s}${unit}`; }, end = (v: Brush['v'], side: number) => v(side > 0 ? 'law.hi' : 'law.lo'), toward = (x: number, s: number, thumb: boolean, small: number) => thumb && Math.abs(x) > small ? Math.sign(x) : s /* where a name stands: not by the bare sign of a number that shakes about nothing */;
@@ -21,7 +21,7 @@ export const MARKS: Record<Mark, (o: Brush) => void> = {
   fan({ B, v, names, up, thumb, s }) {
     const flat = v('law.cross'), most = end(v, s), R = 2, ray = (e: number, r = R) => up(flat + e - 90 * s, r), draw = (e: number, c: number[], wide: number, r = R) => B.line(...up(0, 0), ...ray(e, r), c, wide), n = Math.max(3, Math.round(Math.abs(most) / 3));
     draw(0, PALE, 0.025); draw(most, PALE, 0.025); for (let i = 0; i < n; i++) B.line(...ray(most * i / n), ...ray(most * (i + 1) / n), PALE, 0.03); const got = v('law.got'), m = Math.max(2, Math.round(Math.abs(got) / 1.5)); for (let i = 0; i <= m; i++) draw(got * i / m, [...GOT.slice(0, 3), 0.28], 0.05, R * 0.8); /* what he has, filled */ draw(got, GOT, 0.055); if (thumb) draw(v('law.ask'), ASK, 0.05);
-    names.push({ from: up(0, 0), p: ray(0), text: 'flat', ink: '', to: -s }, { from: up(0, 0), p: ray(most), text: `most ${num(most, '\u00b0')}`, ink: '', to: -s }, { from: up(0, 0), p: ray(got), text: `got ${num(got, '\u00b0')}`, ink: 'got', to: -s }); if (thumb) names.push({ from: up(0, 0), p: ray(v('law.ask')), text: `asked ${num(v('law.ask'), '\u00b0')}`, ink: 'ask', to: -s });
+    names.push({ from: up(0, 0), p: ray(0), text: 'flat', ink: '', to: -s }, { from: up(0, 0), p: ray(most), text: `most ${num(most, '\u00b0')}`, ink: '', to: -s }, { from: up(0, 0), p: ray(got), text: `got ${num(got, '\u00b0')}`, ink: 'got', to: -s }); if (thumb) names.push({ from: up(0, 0), p: ray(v('law.ask')), text: `asked ${num(v('law.ask'), '\u00b0')}`, ink: 'ask', to: -s }); for (const q of names) if (q.from) q.rail = s > 0 ? 'r' : 'l'; /* over the other rail it is another fan: its names come up there, they do not fly across */
   },
   // Force. Arrows across his path, as long as the push is hard; the white bar: no push
   push({ B, v, names, foot, up, side, along, thumb, s }) {

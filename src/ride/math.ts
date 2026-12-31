@@ -2,6 +2,8 @@
 export const G = 9.81, RHO = 1000, AIR = 1.225, DEG = Math.PI / 180;
 // A vector, a matrix row by row, or any other row of numbers that is written in place
 export type Vec = number[] | Float64Array;
+// A choice between two sides that needs no clock and no switch: q rests at +1 or at -1, goes back there from a small push, and is carried over to the other by one of more than .385 that lasts. push: + toward +1; quick: s
+export const sides = (q: number, push: number, h: number, quick: number): number => clamp(q + (q - q ** 3 + push) * h / quick, -1, 1);
 export const clamp = (x: number, a: number, b: number): number => x < a ? a : x > b ? b : x, mix = (a: number, b: number, f: number): number => a + (b - a) * f;
 export const smooth = (a: number, b: number, x: number): number => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export const dot = (a: Vec, b: Vec): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a: Vec) => Math.sqrt(dot(a, a));

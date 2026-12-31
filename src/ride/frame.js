@@ -10,4 +10,9 @@ export const slopeOf = F => -F.b[1]; // g along b: how hard the slope turns him,
 export const aimOf = (F, edge, o = new Float64Array(3)) => { const c = Math.cos(edge), s = Math.sin(edge); for (let i = 0; i < 3; i++) o[i] = c * F.n[i] + s * F.b[i]; return o; };
 export const along = dot; // of a vector, the part along an axis: along(P, F.n) is the load
 export const leanOf = (v, right /* level, to his right */) => Math.atan2(dot(v, right), v[1]);
+export const swing = (F, a, o = new Float64Array(3)) => { const c = Math.cos(a), s = Math.sin(a); for (let i = 0; i < 3; i++) o[i] = c * F.t[i] + s * F.b[i]; return o; }; // the way in the surface that lies a rad to the right of his nose
+export const swingOf = (v, F) => Math.atan2(dot(v, F.b), dot(v, F.t)); // and back: how far to the right of his nose a way lies, once it is laid in the surface
+// Straight down the face, laid in the surface. Level water has no such way, so a little of `toward shore` is always in it: on 14 degrees of slope it is a quarter, on level water it is all. No switch between them
+const SHORE = 0.06;
+export const downOf = (F, o = new Float64Array(3)) => { const x = SHORE, y = -1, d = x * F.n[0] + y * F.n[1]; o[0] = x - d * F.n[0]; o[1] = y - d * F.n[1]; o[2] = -d * F.n[2]; return o; };
 export const pitchOf = (v, ahead /* level, toward the nose */) => Math.atan2(dot(v, ahead), v[1]);

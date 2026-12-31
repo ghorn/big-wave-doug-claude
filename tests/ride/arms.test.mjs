@@ -1,0 +1,14 @@
+// Arms that tire (ARMS in src/ride/hands.js): pumping the wing empties a reserve, holding it still fills it, and as it runs out his strokes get smaller by degrees. Nothing is counted, nothing switches.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { steady } from '../../src/ride/synthetic.js'; import { ride } from './kit.mjs';
+const go = (wind, time, sheet, left = 1) => { const L = []; let set = false; const r = ride({ kind: 'wing', gear: 'easy', air: steady(0, 0, wind), time, at: { start: 'stand', speed: 7, heading: 0.2 }, intent: t => ({ look: 0.2, crouch: 0.35, sheet: sheet(t), assist: { B: 0.6, G: 0.6, H: 0.6, S: 0.6 } }), watch: (k, t) => { if (!set) { set = true; k.wing.left = left; } L.push({ t, left: k.wing.left, tired: k.info.acts.tired, arms: k.info.acts.arms, works: k.wing.works, open: k.wing.open, flies: k.info.height > 0.12 }); } }); return { L, up: r.mode === 'stand' }; };
+const pump = t => 0.65 + 0.35 * Math.sin(3 * Math.PI * t), size = L => { const o = L.map(l => l.open); let s = 0; for (let i = 1; i < o.length; i++) s += Math.abs(o[i] - o[i - 1]); return s / (L.at(-1).t - L[0].t); };
+test('pumping tires his arms by degrees, his strokes get smaller, and rest brings them back', () => {
+  const { L, up } = go(6.8, 420, t => t > 300 && t < 390 ? 0.8 : pump(t)), at = (a, b) => L.filter(l => l.t >= a && l.t < b); assert.ok(up, 'he fell: this tells nothing');
+  assert.ok(at(59, 60)[0].left > 0.6 && at(59, 60)[0].tired === 0, `after a minute ${at(59, 60)[0].left} left`); assert.ok(at(299, 300)[0].left < 0.2, `after five ${at(299, 300)[0].left} left`);
+  const fresh = size(at(60, 90)), tired = size(at(270, 300)), rested = size(at(400, 415)); assert.ok(tired < 0.75 * fresh, `${tired} rad/s after five minutes, ${fresh} at first`); assert.ok(rested > 0.9 * fresh, `${rested} rad/s after a rest, ${fresh} at first`); assert.ok(at(389, 390)[0].left > 0.5, `${at(389, 390)[0].left} left after the rest`);
+  for (let i = 1; i < L.length; i++) assert.ok(Math.abs(L[i].left - L[i - 1].left) < 1e-3 && Math.abs(L[i].tired - L[i - 1].tired) < 5e-3, `a jump at ${L[i].t} s`); // from one step to the next
+});
+test('a wing held still costs his arms nothing here, and tired arms do not take away what he does not ask for', () => {
+  const a = go(7.2, 60, () => 0.8), b = go(7.2, 60, () => 0.8, 0); assert.ok(a.L.at(-1).left > 0.99, `${a.L.at(-1).left}`); const d = Math.abs(a.L.at(-1).open - b.L.at(-1).open); assert.ok(b.L.at(-1).left > 0.3 && d < 0.02, `${b.L.at(-1).left} left, wing ${d} rad off`);
+});
+test('in the lightest wind it is his arms that end the ride', () => { const last = (w, left) => { const { L } = go(w, 130, pump, left); return L.reduce((m, l) => l.flies ? l.t : m, 0); }, a = last(5.2, 1), b = last(5.2, 0.12); assert.ok(a > 90 && b < 0.6 * a, `fresh ${a} s, tired ${b} s`); });

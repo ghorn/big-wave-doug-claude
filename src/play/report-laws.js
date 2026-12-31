@@ -70,6 +70,7 @@ const deg = v => `${Math.round(v * D)}°`, ACT = {
   pumps: ['Foil: a green arrow up and down at his legs', 'He pumps with his legs. His balance lets the board heave meanwhile.'],
   lets: ['Wing: a fan of orange at the wing, “lets it out”', 'It pulls harder than his hands will hold. From 300 N on he lets it out, at 500 N by 46°.'],
   gives: ['Wing: a green arrow across the board, “goes with the water”', 'The way the water under him runs, and how fast. He lets the board go with it, and does not lean against it.'],
+  tires: ['Wing: an orange bar on each hand, “arms 60%”', 'Pumping tires them, rest brings them back. Thick: what is left. Below 30 % his strokes get smaller, down to what he can keep up. The cost of a stroke is estimated.'],
   hand: ['A green arrow back from his chest, “hand”', 'His trailing hand is in the wall and brakes him.'],
   reach: ['The rail on that side lights up orange', 'His feet should press further out than they can reach.'],
   slips: ['Orange strokes away from the rail', 'He uses more than holds him: the rail lets go.'],

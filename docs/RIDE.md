@@ -501,6 +501,16 @@ Falls of 60 starts of 40 s, 14, 16 and 18 kn with gusts, the game's own helps, b
 
 *Weak points now.* From the knees on `easy` in chop. Flips just as the board leaves the water, most in 20 kn, where 6 m² is too much wing.
 
+### Arms that tire
+
+Pumping the wing cost him nothing, so a wind too light to fly in was endless. Now his arms have a reserve, as his legs have: moving the wing costs power by how fast his hands move it, more than he can give for long comes out of the reserve, less fills it again (`ARMS` in `src/ride/hands.js`). Nothing is counted and nothing switches. Under 30 % of it he draws in less than the thumb asks, down to what he can keep up. Easing takes no strength. It is the same with every setting of help. It is seen as a bar on each of his hands (Controls, 3D), well before it is felt.
+
+**The cost of a stroke is estimated.** We found no measurement on a hand wing. Olympic windsurfers used 48 ml of oxygen per kg and minute pumping and 19 not pumping ([Northumbria University](https://researchportal.northumbria.ac.uk/en/publications/the-physiological-demands-of-sail-pumping-in-olympic-level-windsu/), read as a summary only). Taken that a fit man who is not one of them keeps up 36, pumping asks some 65 W more than he can give for long, and a reserve of 15 kJ, the one his legs have, is gone in about four minutes. The model, a reserve above a power one can keep up, is the critical power of cycling ([Skiba 2012](https://pubmed.ncbi.nlm.nih.gov/22382171/), summary only); for arms nobody seems to have tested it. In the game his hands do only 8 to 17 W on the wing itself: the rest is what the body spends on moving itself and the wing to and fro.
+
+Measured, steady wind, the light board and foil, a full pump of 1.5 strokes a second: strength is down to a fifth after four minutes at 6.8 m/s, 90 s of rest bring back half. One stroke a second at that wind can be kept up for over ten minutes. In 5.2 m/s he flew without end and now comes down after 111 s; from 5.4 m/s on tired arms still keep him up. Starting from standing on the freeride set in 7.5 m/s takes 25 s fresh and also with half his strength; tired he does not get up within a minute.
+
+Left out: a real arm tires of holding still too. Here it does not, and a wing that only pulls costs nothing.
+
 ### Steering with the place of the wing (patch 37)
 
 `wingYaw` +1 holds the wing 0.15 m further forward than usual, -1 as much further back [A] (0.35 m until patch 37). Its pull then has an arm about the upright: forward turns the board away from the wind, back turns it up, on either tack. That twist alone does not steer. The board turns under him first, the foil runs out to the inside and he tips out of the turn, so by itself the wing held forward ended in heading up. So he goes along with it:

@@ -40,7 +40,7 @@ What the frame alone does on waves, 48 rides at three breaks: the edge he gets w
 | racing skiff | yes: 5, 12 and 22 degrees off at 10, 20 and 30 |
 | foiling dinghy | yes, most of all: 24 degrees off at 10, over at 20 and 30. Standing on her hull, without wind; on the foils not tried |
 | catamaran | no: 2 degrees at 30 |
-| e-foil | rides with the surfer's own balance (src/ride). Flying, hands still, he settles 2 to 3 degrees off the slope at 10 and 20; on 30 he catches a rail as he stands up. Leaning, thumb .4, gives 3 to 4 degrees on level water and 0 to 1 on the slope |
+| e-foil | yes. It rides with the surfer's own balance (src/ride). While he takes off he turns by himself, 73 to 86 degrees, until he points up the slope, on level water not at all. Leaning, thumb .4: the board rolls 5 and 3 degrees toward it in 1.5 s at 10 and 20 degrees of slope, then it fades to under 2 and 1 within 4 s; on level water it goes to 4 and stays. On 30 he catches a rail as he stands up. tools/slope-efoil.mjs. (Until 18:10 UTC on 31 Dec this said 0 to 1 degree: read from the plumb line, wrong once he has turned) |
 
 **The sailing boats since then** (src/craft/sail.ts, hull.ts `senses`, tests/craft/frame.test.mjs). Whoever balances her counts her roll from the water she floats on, and carries his own weight along the pull he feels in the seat. On her foils she does not lie on the water, so there the slope counts only for the share the hull still carries. Left alone on the sliding slope, degrees off at 10 / 20 / 30:
 
@@ -122,9 +122,44 @@ So rides are about as long as they were (6.4 s over all six, 6.6 before), and he
 - *A softer balance* (d .25, p 1.5, k 700): on level water the edge comes half again as fast, and at 10 m/s he rocks 15 degrees a second instead of 68. On waves it is worse: he paddles 1.35 m/s instead of 1.99 and loses the wave (longest ride at Rincon 4.0 s, 5.6 before). Only while riding: 5.2 at Rincon and 4.1 at Sunset, 5.6 and 4.5 before. Not taken.
 - Seen on the way: paddling hard on calm water he rocks 6 degrees (9 at most) and the nose swings 18 degrees a second, on waves 11 to 12 degrees; so he begins every ride out of balance. How much a real one rocks: no number found (four papers on sprint kayaks measure it or could, the three that opened print none).
 - *His hips and his weight* (HIPS.high). Held on edge at 8 and 10 m/s the hull rights itself with 80 to 93 N m at 20 to 26 degrees, at rest with 9. So the hips alone (90 N m at most [A]) cannot hold it there under an upright body; the weight has to go over. How far it goes was a guess, 0.17 m, and is now 0.22 [M: head, arms and trunk .678 of the mass, their middle .626 from hip to shoulder, [Winter's table](https://nbviewer.jupyter.org/github/demotu/BMC/blob/master/notebooks/BodySegmentParameters.ipynb)], with the balance fitted to the longer arm (d .3, over .062 and .0029). On level water the edge comes 13 to 28 % sooner and circles on the edge alone are 27, 29, 32 m at 4, 6, 8 m/s (30, 36, 44 before), both thumbs 8, 15, 21; he rocks 44 degrees a second at 8 m/s, 36 before. Paddling 1.99 m/s as before. **On waves no difference**: six times 24 waves, capsizes 376 and 368 before, longest ride 5.6 s and 5.8.
-- *What turns him, part by part* (7 to 10 m/s, edge 8 to 25 degrees, thumb on the edge, no foam): level water 9 degrees a second, Steamer Lane 6, Rincon 4. The fins turn him in with 25 N m on level water, 9 and 8 there; they are wet all the same (2.8 to 3 of 3), so they meet the water at less of an angle. Why, is open. At Sunset he does 8 m/s over the ground and 1.6 through the water: the crest carries him, and there nothing steers.
+- *What turns him, part by part* (7 to 10 m/s, edge 8 to 25 degrees, thumb on the edge, no foam): level water 9 degrees a second, Steamer Lane 6, Rincon 4. The fins turn him in with 25 N m on level water, 9 and 8 there; they are wet all the same (2.8 to 3 of 3), so they meet the water at less of an angle. See below. At Sunset he does 8 m/s over the ground and 1.6 through the water: the crest carries him, and there nothing steers.
+
+**The fins read the wrong water.** All three took it from one place at the surface, 0.35 m behind the middle and on the left side; they stand 0.84 to 1.02 m back. Now each has it where it stands, between the places where the hull reads it, once a tick, and air in the water takes hold from it; how deep a fin is does not count (read anew at each fin, depth and all, it doubled the cost of a tick and the rides were alike) (9 found the same matters on the longboard: at Rincon 5.3 m/s at the middle, 3.1 at the fins). In the mean the difference is small here: at Rincon the water meets the fins at 0.1 degrees instead of the 0.6 they were told, at 7.5 m/s instead of 8. On waves nothing changes by it. And a small moment at the fins is no fault by itself: they turn the hull until their water comes straight (9). So the lost turn is still not explained.
+
+**Over on his edge at speed.** With the longer arm and the edge thumb hard over he went over in 2 of 12 tows at 8 and at 9 m/s on level water. Now his thighs damp the boat's roll more the faster he goes (HIPS.firm, 175 to 300 N m per rad/s from 4 to 8 m/s, smooth [A]): none goes over at 6, 8 or 9 m/s, he rocks 25 degrees a second at 8 instead of 46, circles 28, 29, 33 m; paddling 1.99 m/s as before.
+- Tried and not taken: calmer at every speed (230). Then his brace takes the rocking of his own strokes for a fall, breaks in up to all the time and he paddles 1.3 to 1.6 m/s. With a brace that waits while a blade pulls he paddles 1.94, but capsizes on waves rise from 383 to 448.
+
+Both together, six times 24 waves: capsizes 376 (376 with the arm alone), longest ride 5.4 s (5.6), on the wave 1171 s (1207). So neither helps on a wave.
+
+**The lost turn was none.** Spell by spell, edge held for a second or more, he turns 10 to 15 degrees a second on the waves at Rincon and Steamer Lane, on level water 10; and he holds at least half the edge asked for 76 % of the time, on level water 67. The table by parts above mixed in the moments in which he is only thrown about. What is short is the time: over 6 m/s through the water, in green water and with the thumb over, he is for some 2 s a wave. Then he has run out in front of it, where it is 3 to 14 degrees steep, and slows down.
+
+**Taking off at an angle.** 24 waves each, edge alone, steered while he paddles; longest ride in the mean / s on the wave / capsizes:
+
+| pointed toward the open side | Rincon | Steamer Lane | Sunset |
+|---|---|---|---|
+| straight in | 4.0 s / 165 / 33 | 8.5 s / 241 / 69 | 3.7 s / 163 / 46 |
+| 17 degrees | 5.5 s / 192 / 36 | 9.0 s / 258 / 62 | 4.2 s / 184 / 38 |
+| 34 degrees | 2.9 s / 139 / 33 | 6.2 s / 196 / 41 | 3.4 s / 154 / 21 |
+
+The player is told: "Paddle in a little sideways, toward the open side of the wave." It shows while he paddles and is gone for good once he has paddled that way for a second, counted from the third stroke on, for the first one swings her bow 31 degrees by itself.
+
+A hand that hardly steers while he paddles, straight in: 4.8 s / 204 / 82, 7.9 / 216 / 63, 3.9 / 176 / 45.
+
+**White water: the water met him where he was not.** With foam under him he went over in 15 of 16 waves at Steamer Lane within 5 s, always to seaward, whatever the thumb did. By parts, from 1 s on: the brace held him with some 150 N m, and the water on his own trunk and head pushed him over with 60 to 130. His weight went aside when he leaned (HIPS.high), but the places where the water carries and brakes him stayed over the middle of the boat. So a man leaning into the wave was lifted on the wrong side of his own weight. Now trunk and head are where he leans them, move with his lean, and what the water does to them turns him at his hips. No number was tuned for it; the height of his hips, 5 cm, is [A].
+
+| | before | now |
+|---|---|---|
+| over within 5 s of foam, Steamer Lane, 16 waves, hands off | 15 | 0 |
+| six times 24 waves: capsizes | 376 | 84 |
+| longest ride in the mean, s | 5.4 | 6.6 |
+| on the wave, s | 1171 | 1363 |
+| the roll, thrown over 90 to 165 degrees: calm water, s | 2.1 to 2.4 | 2.8 to 2.9 |
+| in foam, s | 4.6 to 6.6 | 3.4 to 3.5 |
+
+- Tried before and not taken: that his hips lay the hull square to his weight and not to the water. No fewer went over.
+- With level water, paddling (1.99 m/s) and turning are as before.
 
 ## Next
 
-1. Why the fins get less hold on a wave than on level water with the same edge. The rocking at the paddle. Then the first capsize in white water.
+1. The capsizes on green water, Rincon most of all.
 2. The jet ski's lean: it still counts from the plumb line.

@@ -18,8 +18,8 @@ test('depths agree with points read off the original surveys', () => { // map co
   for (const [k, list] of Object.entries(points)) { const f = map(k); for (const [x, z, d, tol] of list) close(f.depth(x, z), d, tol, `${k} at ${x}, ${z}`); }
 });
 test('the waves start where the checked take-off points are, on swell from a sensible direction', () => {
-  assert.deepEqual(FLOORS.mavericks.at, [-203, 35]); assert.deepEqual(FLOORS.teahupoo.at, [-41, -8]);
-  for (const [k, lo, hi] of [['mavericks', 11, 16], ['teahupoo', 5.5, 8.5], ['pipeline', 2, 4.5], ['nazare', 17, 20]]) { const d = game(k).depth(0, 0); assert.ok(d > lo && d < hi, `${k} take-off ${d}`); }
+  assert.deepEqual(FLOORS.mavericks.at, [-53, 35]); /* over the ledge, docs/FLOOR.md */ assert.deepEqual(FLOORS.teahupoo.at, [-41, -8]);
+  for (const [k, lo, hi] of [['mavericks', 9, 13] /* the edge of the ledge; 16 outside it */, ['teahupoo', 5.5, 8.5], ['pipeline', 2, 4.5], ['nazare', 17, 20]]) { const d = game(k).depth(0, 0); assert.ok(d > lo && d < hi, `${k} take-off ${d}`); }
   for (const [k, lo, hi] of [['mavericks', 265, 295], ['teahupoo', 180, 240], ['pipeline', 285, 320], ['nazare', 275, 315]]) { const from = data.breaks[k].x + FLOORS[k].turn + 180; assert.ok(from >= lo && from <= hi, `${k} swell from ${from}`); }
   for (const k of KEYS) for (const [x, z] of peelLine(field(k, { sets: 0 }))) assert.ok(game(k).depth(x, z) > 1, `${k}: the lip starts to throw on dry ground at ${x}, ${z}`);
 });
@@ -34,8 +34,8 @@ test('normals follow the ground and the fine box joins without a step', () => {
 test('Mavericks: rocks stand inshore to the left, Sail Rock about 10 m, and the unsurveyed strip is marked and rough', () => {
   const m = map('mavericks'), g = game('mavericks'); let sail = 0; for (let x = 350; x < 380; x += 0.5) for (let z = -148; z < -108; z += 0.5) sail = Math.max(sail, m.height(x, z)); assert.ok(sail > 9.5 && sail < 11, `Sail Rock ${sail}`);
   for (const [x, z, top] of [[326, -118, 5.2], [400, -171, 3.2], [396, -139, 3.1], [356, -92, 2.5], [411, -163, 2.1], [464, -61, 1.3]]) { let h = -9; for (let a = -4; a <= 4; a += 0.5) for (let b = -4; b <= 4; b += 0.5) h = Math.max(h, m.height(x + a, z + b)); close(h, top, 0.6, `rock at ${x}, ${z}`); }
-  for (let x = 0; x < 500; x += 4) for (let z = -300; z < 300; z += 4) assert.ok(g.height(x, z) < 0, `dry ground at ${x}, ${z}, seaward of the rocks`); // nearest rock is about 520 m in
-  let dry = 0; for (let x = 520; x < 680; x++) for (let z = -220; z < -80; z++) if (g.height(x, z) > 0.8) dry++; assert.ok(dry > 800 && dry < 6000, `${dry} m2 of rock`);
+  for (let x = 0; x < 350; x += 4) for (let z = -300; z < 300; z += 4) assert.ok(g.height(x, z) < 0, `dry ground at ${x}, ${z}, seaward of the rocks`); // nearest rock is about 370 m in
+  let dry = 0; for (let x = 370; x < 530; x++) for (let z = -220; z < -80; z++) if (g.height(x, z) > 0.8) dry++; assert.ok(dry > 800 && dry < 6000, `${dry} m2 of rock`);
   assert.equal(from(m, 300, -100), 'interpolated'); assert.equal(from(m, 0, 0), 'surveyed'); assert.equal(from(m, 366, -130), 'handmade'); assert.equal(name(m, 0, 400), 'sand'); assert.notEqual(name(m, 0, 0), 'sand');
   const rough = (x0, x1, z0, z1, want) => { let e = 0, n = 0; for (let x = x0; x < x1; x += 2) for (let z = z0; z < z1; z += 2) { if (want && from(m, x, z) !== want) continue; const c = (m.height(x - 6, z) + m.height(x + 6, z) + m.height(x, z - 6) + m.height(x, z + 6)) / 4 - m.height(x, z); e += c * c; n++; } return Math.sqrt(e / n); };
   const strip = rough(250, 330, -110, -30, 'interpolated'), reef = rough(120, 200, 0, 80), sand = rough(0, 80, 330, 400); assert.ok(strip > 0.4 * reef && strip < 1.3 * reef, `strip ${strip}, reef ${reef}`); assert.ok(sand < 0.1 * reef);
@@ -50,8 +50,8 @@ test('a body dropped on, or washed sideways into, any rock stays outside it', ()
   const f = game('mavericks'), r = 0.4, n = [0, 1, 0]; let spots = 0;
   const push = p => { for (let i = 0; i < 8; i++) { const d = f.hit(p[0], p[1], p[2], r, n); if (d < 1e-3) break; for (let k = 0; k < 3; k++) p[k] += n[k] * d; const into = p[3] * n[0] + p[4] * n[1] + p[5] * n[2]; if (into < 0) for (let k = 0; k < 3; k++) p[3 + k] -= into * n[k]; } };
   const run = (p, steps, g) => { for (let i = 0; i < steps; i++) { p[4] -= g / 60; for (let k = 0; k < 3; k++) p[k] += p[3 + k] / 60; push(p); assert.ok(p.every(Number.isFinite)); const h = f.height(p[0], p[2]); assert.ok(p[1] > h, `centre ${(h - p[1]).toFixed(2)} m inside rock at ${p.slice(0, 3)}`); } };
-  for (let x = 518; x < 680; x += 4) for (let z = -230; z < -80; z += 4) { const h = f.height(x, z); if (h < 0.5) continue; spots++; run([x, h + 3, z, 0, 0, 0], 150, 9.81); }
-  assert.ok(spots > 80, `${spots} rock spots`); for (let z = -200; z < -90; z += 3) run([505, -0.2, z, 12, 0, 0], 600, 0); assert.ok(f.solid(569, 1, -165) && !f.solid(569, 30, -165));
+  for (let x = 368; x < 530; x += 4) for (let z = -230; z < -80; z += 4) { const h = f.height(x, z); if (h < 0.5) continue; spots++; run([x, h + 3, z, 0, 0, 0], 150, 9.81); }
+  assert.ok(spots > 80, `${spots} rock spots`); for (let z = -200; z < -90; z += 3) run([355, -0.2, z, 12, 0, 0], 600, 0); assert.ok(f.solid(419, 1, -165) && !f.solid(419, 30, -165));
 });
 test('Pipeline breaks over enough water, and Backdoor ends before the sand', () => {
   const at = kind => { const f = field('pipeline', { kind }); f.floor = game('pipeline'); return f; }, mid = l => l.sort((a, b) => a - b)[l.length >> 1], F = at('first'), B = at('backdoor'), deep = []; let least = 99;

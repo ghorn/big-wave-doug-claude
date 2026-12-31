@@ -449,7 +449,9 @@ Set by the owner on 31 December 2026: "I hope you're not scripting certain situa
 2. **No jump.** A tiny change of the state gives a tiny change of the answer. Whoever judges a feature sweeps its state and shows it.
 3. **Seen in 3D.** Every feature that touches the thumb's wish or his balance is drawn in the scene while it acts, as strongly as it acts. Without its drawing it does not go in.
 4. **Exactly the active controller.** Plots and 3D show every quantity the active law computes with, in its own frame, and nothing else: "nothing more, nothing less" (owner, 31 December 2026). Comparisons with older or other laws belong in tests and docs.
-4. What is really different in the world (lying, on the rope, standing, in the air) may differ, but the law passes from one to the other smoothly.
+5. What is really different in the world (lying, on the rope, standing, in the air) may differ, but the law passes from one to the other smoothly.
+
+**One tuning for every place** (owner, 31 December). A law knows no place, no size of wave and no speed of wave. It may grow or shrink only with what the rider himself feels, lightly filtered: his own speed through the water, the load on his feet, the slope under him, his board. The same feeling gives the same answer at Steamer Lane and at Jaws, so what a thumb learns in one place holds in the next. The check: tell the ride a false size and a false wave speed; the ride must come out the same to the last bit.
 
 ## What the thumb asks for on a surfboard, and what comes of it
 

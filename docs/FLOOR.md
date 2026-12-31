@@ -76,10 +76,10 @@ White water over the shelf, straight in from the peak, 50 waves at the usual siz
 | Metres in | 150 | 200 | 250 | 300 | 350 | 400 | 450 |
 |---|---|---|---|---|---|---|---|
 | Ground, m deep | 8.9 | 7.5 | 7.6 | 7.8 | 5.7 | 6.4 | 5.6 |
-| White water, m high | 6.1 | 5.9 | 5.2 | 4.1 | 3.3 | 2.5 | 1.7 |
-| After, s | 8 | 11 | 15 | 20 | 26 | 32 | 38 |
+| White water, m high | 6.4 | 5.8 | 5.2 | 4.3 | 3.4 | 2.4 | 1.6 |
+| After, s | 8 | 11 | 15 | 20 | 25 | 31 | 37 |
 
-`surge` was set for this (`hold` 5 for 8, `last` 48 for 56). With the old numbers it would have stood 4.3 m high in 5.7 m of water. By rule of thumb a broken wave keeps about half the depth; between 150 and 250 m ours is higher than that.
+`surge` was set for this (`hold` 6 for 8, `last` 44 for 56; with `hold` 5 the lip stands still in the air at the end of the reef, by `tests/lineup.test.mjs`). With the old numbers it would have stood 4.3 m high in 5.7 m of water. By rule of thumb a broken wave keeps about half the depth; between 150 and 250 m ours is higher than that.
 
 ## Where the wave and the bottom disagree
 
@@ -134,7 +134,7 @@ No full-screen pass was added. Under water the murk pass replaces the sky and bu
 
 ## Where waves end
 
-- **Surge** (`surge` in `src/breaks.js`, Mavericks and Nazaré): 8 clock units after breaking (5 at Mavericks), the shape stops changing and runs on, shrinking to nothing in about a minute. At Mavericks it is some 2 to 3 m high as far in as the rocks. It dies past z = 100 to 170, over the sand channel. Size and duration are authored. Past a line on the inner reef every crest slows from swell speed to 8.5 or 10 m/s over about 60 m. That speed depends on the place, not on the wave, as it does in shallow water, so waves of different kinds and sizes cannot overtake each other there.
+- **Surge** (`surge` in `src/breaks.js`, Mavericks and Nazaré): 8 clock units after breaking (6 at Mavericks), the shape stops changing and runs on, shrinking to nothing in about a minute. At Mavericks it is some 2 to 3 m high as far in as the rocks. It dies past z = 100 to 170, over the sand channel. Size and duration are authored. Past a line on the inner reef every crest slows from swell speed to 8.5 or 10 m/s over about 60 m. That speed depends on the place, not on the wave, as it does in shallow water, so waves of different kinds and sizes cannot overtake each other there.
 - **Beach** (`beach`, Pipeline): waves shrink to nothing at a line fitted to the waterline (its bend within 2 m rms). It lies 6 to 7 m up the sand from still water. The last lips off the end of the reef fall late, 30 to 90 m further in than the reef line, so they shrink 30 m sooner (`EARLY` in `src/field.js`, chosen): no lip above half a metre lands on sand. Water and momentum are lost there, not returned: no backwash.
 - Rocks do not block, split or splash the water; it passes through them and foams where it is thin.
 - **Teahupo'o's platform is at the deep end of what the sources allow.** The trough of a breaking wave is 1.5 to 3 m below still water there. With 0.3-1 m over the reef it laid up to 50 m of it dry, which looked like a brown beach in front of the lip; films show dark water. `deepen()` in `tools/floor.mjs` lowers the outer 130 m (`--deepen` does it to the map as it is, without the surveys). The other cure, a shallower trough, would have changed the solved wave. Bigger waves than usual can still bare a spot. Up the reef from the peak (z 8 to 175 m) a strip was deepened by up to 1.3 m more, to about 4 m: deeper than any source says, for the picture only, because the trough bared it before the wave broke.

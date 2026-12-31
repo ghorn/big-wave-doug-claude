@@ -40,7 +40,7 @@ export const BREAKS = {
     name: 'Mavericks', place: 'California · right · deep reef', sec: ['mavericks-a', 'mavericks-b'],
     dir: 1, angle: 44, back: 0.8, peakWidth: 16, reach: 200, channel: 45, wrap: 0.0009, seaward: 60, most: 65, // most: only for the slider at its end. A slower wave would stand longer than the renderer has layers for
     crowd: [1.35, 0.9, 0.5, 0, 0.8, 0, 0.35], billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9, late: 0.8, wide: 1 }, scale: 24, period: 18, setSize: 3, setDepth: 0.25, jitter: 0.12, hollow: 0.4, wind: 6, veil: 0.85, plume: { size: 0.6, dense: 1 },
-    surge: { hold: 5, speed: 8.5, last: 48, edge: 100 }, // hold and last: slower sooner and lower sooner than elsewhere, as the shelf behind the ledge is only 6 to 9 m deep (docs/FLOOR.md)
+    surge: { hold: 6, speed: 8.5, last: 44, edge: 100 }, // hold and last: slower sooner and lower sooner than elsewhere, as the shelf behind the ledge is only 6 to 9 m deep (docs/FLOOR.md)
     ledge: [0.38, -3.8, 0.6], slab: { foam: 0.05, torn: 0.4, streaks: 0.42, dark: 0.3 }, // see src/slab.js; fitted to film, see docs/KINDS.md
     chop: { knots: [6, 20], light: [0, 0.33, 0.15, 0.10], windy: [0, 0.62, 0.35, 0.16], face: 1.05 },
     shelf: { mark: 1.11, share: 0.25, windy: 2, height: [0.6, 1.8], width: [10, 15], skew: 0.3 }, boils: [[22, 7, 3.2, 0.25], [36, -14, 2.6, 0.2]], foamLife: 16 /* inferred: the same share of the 18 s between two waves as at Jaws, where it is measured */, bed: 9, swash: 1, leak: 0.06, fringe: [0.15, 0.7, 0.5],
@@ -52,7 +52,7 @@ export const BREAKS = {
     // About 18 m crest to trough at 100%, 26 m at the top of the size slider: the largest wave ever measured there.
     // Usually ridden left, away from the cliff and lighthouse (+z here). The right is there too, but it closes out sooner.
     dir: -1, angle: 47, back: 0.7, peakWidth: 40, fall: 1, reach: 250, channel: 58, wrap: 0.0009, seaward: 90, wedge: 0.33, wedgeWidth: 150, feathers: true, // feathers: the crest smokes for seconds, the lip comes down torn, and old foam covers all behind it
-    plume: { size: 1 }, spikes: 1, crowd: [1.3, 0.6, 0.5, 0, 0.6, 0, 1], crowdNear: [0.12, 0.35, 0.6], billows: { size: 0.2, cell: 0.36, life: 0.6, run: 0.45, keep: 1, burst: 0.3, foot: 0.06 }, scale: 29.5, period: 17, setSize: 3, setDepth: 0.25, jitter: 0.10, hollow: 0.35, wind: 7,
+    plume: { size: 1 }, spikes: 1, crowd: [1.3, 0.6, 0.5, 0, 0.6, 0.5, 1], crowdNear: [0.12, 0.35, 0.6], billows: { size: 0.2, cell: 0.36, life: 0.6, run: 0.45, keep: 1, burst: 0.3, foot: 0.06 }, scale: 29.5, period: 17, setSize: 3, setDepth: 0.25, jitter: 0.10, hollow: 0.35, wind: 7,
     surge: { hold: 8, speed: 10, last: 58, edge: 1e4 },
     chop: { knots: [2, 10], light: [0.5, 0.33, 0.15, 0.10], windy: [0.6, 0.62, 0.35, 0.16], face: 1, calm: 0.75, fine: 3 },
     shelf: { mark: 0.6, share: 0.5, windy: 1, height: [1, 2.5], width: [10, 25], skew: 0.8 }, fine: [150, 166] /* the foot of the broken wall: with only every second column of the mesh its lumps were panes with straight edges */, foamLife: 22, bed: 15, swash: 1, fringe: [0.12, 1, 0.7], leak: 0.15, // the lip falls in pieces and shuts little in: docs/SPIT.md
@@ -107,7 +107,7 @@ export const BREAKS = {
   rincon: { // Rincon Point, the long right over cobble. What has a source and what is chosen: docs/RINCON.md
     name: 'Rincon', place: 'California · right · cobble point', sec: ['rincon-a', 'rincon-b'], early: true, level: 'Intermediate', // level: the word on its card, in place of the one that easy gives
     dir: 1, angle: 45, back: -0.28, peakWidth: 12, reach: 300, channel: 40, wrap: 0.0004, seaward: 90, most: 57, easy: true, spill: 0.6, // reef line and angle: the 3.3 m line of the USGS map, 45 degrees within some 15 m for the first 250 m from the creek, then 60 into the cove
-    crowd: [1.1, 1.2, 0.8, 0.5, 0.15, 0, 0.3], billows: { size: 0.17, cell: 0.2, life: 0.65, run: 0.5, keep: 1, burst: -0.5, foot: 0.03 }, scale: 6, period: 15, setSize: 5, setDepth: 0.22, jitter: 0.12, hollow: 0.3, wind: 4, leak: 0.03, // leak: an estimate, as at Sunset. Its lip falls in pieces with gaps between them. With the usual value, that of a whole curtain, it blew three times a wave like Pipeline, up to 15 m/s: docs/RINCON.md
+    crowd: [1.1, 1.2, 0.8, 0.5, 0.15, 0, 0.3], billows: { size: 0.17, cell: 0.32, life: 0.65, run: 0.5, keep: 1, burst: -0.5, foot: 0.03 }, scale: 6, period: 15, setSize: 5, setDepth: 0.22, jitter: 0.12, hollow: 0.3, wind: 4, leak: 0.03, // leak: an estimate, as at Sunset. Its lip falls in pieces with gaps between them. With the usual value, that of a whole curtain, it blew three times a wave like Pipeline, up to 15 m/s: docs/RINCON.md
     surge: { hold: 8, speed: 4.6, last: 20, edge: 1e4 },
     chop: { knots: [4, 18], light: [0, 0.10, 0.06, 0.04], windy: [0.1, 0.26, 0.18, 0.10], face: 0.5 }, foamLife: 9, bed: 3, swash: 0.7, beach: [138, 0.45, 0.9], fringe: [0.12, 0.9, 0.7], pieces: 1,
     water: { deep: [0.0185, 0.0295, 0.0305], scatter: [0.031, 0.048, 0.0455], absorb: [0.44, 0.16, 0.20], murk: 0.22 }, // dark grey-green without a glow, as in photographs of Little Rincon, the next point down the coast: by eye

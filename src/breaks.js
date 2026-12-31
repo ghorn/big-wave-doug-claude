@@ -63,7 +63,7 @@ export const BREAKS = {
     name: 'Jaws', place: "Pe'ahi, Maui \u00b7 right and left \u00b7 deep reef", early: true, curtain: 0.7, sec: ['jaws-a', 'jaws-b'],
     // Right and left from one top. back: the left falls away at 58 degrees, as the 12, 15 and 18 m lines do on that side (57 to 61). reach: 200 yards to the end of the right (Maui Now, 13 October 2012), where those lines turn a corner. seaward: depth for depth down the ridge, where 30 m lie 300 m further out
     dir: 1, angle: 44, back: 1.7, peakWidth: 24, reach: 183, channel: 40, wrap: 0.0010, seaward: 300,
-    crowd: [1.2, 0.9, 0.5, 0, 0.8], crowdEnd: 1.25, billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9, late: 0.8 }, scale: 25, period: 17, setSize: 4, setDepth: 0.25, jitter: 0.11, hollow: 0.5, wind: 8, veil: 0.85, plume: { size: 0.6, dense: 1 },
+    crowd: [1.2, 0.9, 0.5, 0, 0.8], crowdEnd: 1.25, crowdShred: 18, billows: { size: 0.14, cell: 0.32, life: 0.9, run: 0.36, keep: 1, burst: 0.2, foot: 0.04, roll: 0.9, late: 0.8 }, scale: 25, period: 17, setSize: 4, setDepth: 0.25, jitter: 0.11, hollow: 0.5, wind: 8, veil: 0.85, plume: { size: 0.6, dense: 1 },
     surge: { hold: 8, speed: 9, last: 50, edge: 1e4 },
     chop: { knots: [6, 20], light: [0, 0.33, 0.15, 0.10], windy: [0, 0.62, 0.35, 0.16], face: 1.05 }, foamLife: 15 /* about a fifth of the white is left when the next wave comes, 13 to 17 s later: Sentinel-2, 12 December 2019, 26 January 2020, 10 November 2025 */, bed: 13, swash: 1, beach: [700, 0, 0], onward: 98, leak: 0.02, fringe: [0.15, 0.7, 0.5],
     water: { deep: [0.002, 0.020, 0.036], scatter: [0.008, 0.095, 0.120], absorb: [0.43, 0.075, 0.065], murk: 0.04 },

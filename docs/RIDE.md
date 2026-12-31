@@ -409,7 +409,7 @@ A plain sum with 1 length holds everywhere too, but takes a third of the turn at
 | Rincon, gun, set on the wave | 40, 11.1 | 2.75, 60 then 2.93, 58 | 3.36, 109 then 3.48, 106 | 3.74, 48 then 3.78, 47 | 4.13, 108 then 4.25, 115 |
 | Steamer, gun, set on the wave | 40, 8.5 | 1.92, 61 then 2.41, 58 | 3.45, 126 then 3.67, 125 | 3.22, 50 then 3.31, 48 | 4.11, 120 then 4.27, 121 |
 
-The price: in the first second he turns less, the longboard at half a thumb 9 degrees for 12 and 10 for 15, the gun at a full one 1 to 3 less. With 2 lengths he stays up a little longer still and turns less at first. `ROUND` is assumed: no measurement of the tightest turn of a longboard was looked for yet. Few paddled starts, and none on the gun.
+The price: in the first second he turns less, the longboard at half a thumb 9 degrees for 12 and 10 for 15, the gun at a full one 1 to 3 less. With 2 lengths he stays up a little longer still and turns less at first. `ROUND` is assumed: see FRAME.md for what is measured. Few paddled starts, and none on the gun.
 
 ### A thumb as a lean, and as a line along the wave
 

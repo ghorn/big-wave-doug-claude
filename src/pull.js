@@ -1,5 +1,5 @@
 // Fetches files and tells how much of them is here. No imports but the sizes of the files (src/sizes.js, written by tools/pages.mjs).
-import { BYTES } from './sizes.js';
+import { BYTES } from './sizes.js'; import { doing } from './doing.js';
 // One file, with what has come of it told as it comes: tick(bytes so far, bytes of the whole). signal: to give up. The size is known beforehand; what the server says can be the size it was packed to for the way.
 // A line can go dead without a word: a phone cuts what was open while the page was away, a worker falls asleep with the answer in its hands. So a file that brings nothing for a while is asked for again, by itself, each time with more patience; time during which the page is away or held up does not count.
 const PATIENCE = [8, 12, 20, 30], BACK = 4; // s; BACK: after the page was away, for what was asked for before
@@ -11,7 +11,7 @@ const watched = (work, secs, signal) => new Promise((ok, no) => {
 export async function pull(url, { tick, signal } = {}) {
   const name = new URL(url).pathname.split('/').pop(), all = BYTES['data/' + name] || 0; tick?.(0, all);
   const once = async (signal, came) => { const r = await fetch(url, { signal }); if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`); came(); if (!r.body?.getReader) return r.arrayBuffer();
-    const parts = [], from = r.body.getReader(); let n = 0; for (;;) { const { done, value } = await from.read(); if (done) break; parts.push(value); n += value.length; came(); tick?.(n, all); }
+    const parts = [], from = r.body.getReader(); let n = 0; for (;;) { const { done, value } = await from.read(); if (done) break; parts.push(value); n += value.length; came(); tick?.(n, all); const now = n; doing(() => `${name} · ${Math.round(now / 1000)}${all ? ` of ${Math.round(all / 1000)}` : ''} kB`); }
     const out = new Uint8Array(n); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out.buffer; };
   for (let n = 0, broke = 0;;) try { return await watched(once, PATIENCE[n], signal); } catch (e) { // a line that broke is tried again too, twice, but not what the server refused
     if (signal?.aborted || /HTTP/.test(e.message) || !(e.quiet ? ++n < PATIENCE.length : ++broke < 3 && globalThis.navigator?.onLine)) throw e; console.info(`${name}: ${e.message}, asked for again`); if (!e.quiet) await new Promise(r => setTimeout(r, 700 * broke)); }

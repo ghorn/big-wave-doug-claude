@@ -114,7 +114,13 @@ On tall waves the big piece was far too strong at first: 10.7 dB over the roar a
 | Mavericks | 3 in 19 s | 5 | 0.05, 0.06 |
 | Jaws | 2 in 4.7 s, up to 5.9 dB | 1 of 8.5 dB | 0.03, 0.06 |
 
-`tests/big-piece.test.mjs` keeps it there: it takes the samples, filters and gains the mixer really uses and works out each landing against the roar, at 5, 8 and 11 m of height, 4, 8 and 13 m away. One alone may be 5.5 dB over it at most; release 40 had 6.0, 7.8 and 8.4. In a ride several fall together, so the numbers above are higher.
+`tests/big-piece.test.mjs` keeps it there: it takes the samples, filters and gains the mixer really uses and works out each landing against the roar, 4, 8 and 13 m away. One alone may be 6 dB over it at most.
+
+Thunder (Waimea, Mavericks, Jaws, Nazaré) has more weight in it than a clap, and the first cure looked only at 8 and 11 m: at 3 to 6 m a landing still stood 7 to 9 dB over the roar. Now 5.8 at most from 3 m up.
+
+Waimea seemed to have no landings at all. It was the ride: he stayed over 30 m from the break. Within 12 to 15 m they stand out by 5.3 and 6.5 dB, the first lip among them.
+
+Do several fall together? By the sum of all of them over half a minute, at eight sizes of wave, the loudest moment is at most 0.3 dB over the loudest one alone: they need no gap. The 8.5 dB at Jaws above was not found again; its cause was not cleared up. In the last ride there it was 4.3.
 
 ## A jet ski
 

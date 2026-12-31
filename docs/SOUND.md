@@ -194,6 +194,15 @@ In a trough the game tells a wave of no height. Until step 17 the sea fell silen
 - **From sources**: riders hear hardly more than the water off the mast when the motor sits on the shaft ([foil.zone](https://foil.zone/t/takuma-efoil-mods/7426/20)); the whine of an electric motor comes with the load ([Trek, on bicycles](https://trekbikes.com/gb/en_GB/electric-bike-motor-noise)). Both from a search's summary, not read in full. No level of an e-foil was found: orders and levels are guessed.
 - Made only where there is one, about 100 ms in all, in pieces of under 2 ms once the code is warm; in the first making single pieces took up to 8 ms (measured in Node on the test machine, not on a phone).
 
+## The steam engine of Doug's Ditch
+
+- `Train` and `trains` in motor.js, told as `sound.motor({ d, side, speed, load }, 'train')`: d to the chimney of the first engine (`chimney(t)` in src/life/ditch.js), load how many engines pull. main.js does it wherever `engine.site` has a train; with `?canal=plain` and at every other place there is nothing.
+- **`blast`**: four beats to a turn of the driving wheels, for two cylinders ([trains.com](https://www.trains.com/?p=194527), from a search's summary). The wheels are 0.85 m from the axle, so 6.7 a second at 8.9 m/s and 10.3 at 13.8. The four of a turn are not quite alike. A beat lasts as long at every speed, so the loop is made for the speed, in steps of 25 %, and played within 13 % of it. Rendered in Chromium: 6.75, 10.2 to 10.4 and 14.6 a second for 6.7, 10.3 and 14.7.
+- **`roll`**: wheels on rails, steam that leaks, and the engines behind the first. A bigger wave needs more of them; each beats for itself, so together they are a roar, reckoned from their number and distance.
+- **Level** against surf at 6 m and the board, by itself: 2.5 dB under at 2 m of wave (engine 42 m off), 7 dB under at 4 m (60 m off), 15 under at 8 m (100 m off). In rides on the page the engine was 85 m off at 4 m and 48 m at 2 m, a moment after the start, so it is softer there than these figures.
+- **Guessed:** colour, length of a beat, every level. A paper with measured steam trains (Welsh Highland Railway) could no longer be fetched. The pictures' puffs do not keep time with the beats. No whistle. Heard by nobody yet.
+- About 100 ms to make, in pieces of up to 7 ms (Chromium on the test machine, not a phone), only at the Ditch and again when its speed changes by a step.
+
 ## What it costs
 
 Measured in the real page without drawing, Pipeline, the 20 s after a fall: 0.04 ms of the page's thread per picture, 0.5 ms at most (1.0 before `ahead` in sound.js). What a fall and the ski need is copied for the player beforehand, one piece with each update, about 4 s after the first touch; before that three pieces came in the pictures of the impact. The sound's own thread: 4 % of one core here on the title, 5 % in a ride, 10 % with everything at once. A phone is slower, by how much was not measured.
@@ -352,7 +361,7 @@ Animals made by formula were never good enough, so gulls and sea lions are real:
 
 ## What the tests can catch
 
-`tests/surf.test.mjs`, `crash.test.mjs`, `gearsound.test.mjs`, `undersound.test.mjs`, `motor.test.mjs`, `toysound.test.mjs`, `cries.test.mjs`: beeps (a tone more than 20 dB over the noise round it), seams, spikes, a knock that rings on, loudness out of bounds. They cannot say whether it is good.
+`tests/surf.test.mjs`, `crash.test.mjs`, `gearsound.test.mjs`, `undersound.test.mjs`, `motor.test.mjs`, `train-sound.test.mjs`, `toysound.test.mjs`, `cries.test.mjs`: beeps (a tone more than 20 dB over the noise round it), seams, spikes, a knock that rings on, loudness out of bounds. They cannot say whether it is good.
 
 ## Weak points
 

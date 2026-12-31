@@ -315,6 +315,10 @@ Until now only the keel line met the bottom. A dinghy that rolled over in 2 m we
 
 Steamer Lane and Sunset, 13 knots from the sea, after "Run in on a wave": the dinghy now lies 120 to 140 degrees over on her mast in 2 m of water at Steamer Lane, for 0.5 to 2 s at a time while the foam carries her in; the masthead "goes in" 0.3 to 1.8 m, which is its bend. Forces: dinghy 150 to 900 N, skiff up to 1900, catamaran 1500 to 3500. The force at which the metal kinks was reached in 5 of the dinghy's 13 capsizes, 3 of the skiff's 6, 1 of the catamaran's 6: a real mast would be bent for good after those. Here it springs back, and the drawn mast stays straight. The outing goes on; the card at its end says so in one line ("The mast met the bottom at 2 m of water. It lost.") if that force stood for more than 0.1 s.
 
+The foiling dinghy, 16 starts on the same waves: her blown-up wings [A: how much air] mostly hold her at 110 to 115 degrees, so at Steamer Lane she touched the bottom with her mast in 4 of 8, with 200 to 260 N; when he falls off early she may come upright by herself. At Sunset waves rolled her right over in some.
+
+"He ran aground" ended outings of swimmers who were only held under, 0.9 and 1.5 m deep (2 of 3 such ends in 34 starts). Now it also takes water no deeper than 0.7 m [A: his thighs].
+
 ### The catamaran over her bows
 
 20 knots, one minute, 24 starts, a simulated hand that trims for the angle of the wind on the sail. The crew goes aft by itself as the sails push, 1.4 m at most: the middle of the two is then 0.6 m from the stern.

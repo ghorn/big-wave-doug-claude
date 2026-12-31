@@ -24,7 +24,8 @@ export class Run {
   // Where an outing begins; a craft that cannot go off on every heading (a sailing boat) says on which, one that is paddled into waves (the kayak) begins on a wave (takeoff.js)
   spot(t = 0) { const s = this.craft.takesOff?.next(t) || this.place(t); return this.craft.heads ? { ...s, heading: this.craft.heads(s) } : s; }
   place(t) { const F = this.field; if (F.open || !F.wave) return { x: 0, z: 0, heading: 0, t }; const w = F.wave(Math.floor(t / F.s.period) + 1), size = F.def.scale * F.s.size, z = w.zp + (w.dir || F.def.dir || 1) * 0.3 * w.reach; return { x: F.crestX(w, w.zp, w.T) - OUT[0] - OUT[1] * size - (this.craft.clear || 0), z, heading: 0, t }; }
-  ashore() { const p = this.craft.at; return !this.field.open && p[1] - this.field.bottom(p[0], p[2]) < 0.45; }
+  // Aground: near the bottom where the still water is no deeper than his thighs. Without the second, a swimmer whom a wave held under in 1.5 m was "ashore"
+  ashore() { if (this.field.open) return false; const p = this.craft.at, b = this.field.bottom(p[0], p[2]); return p[1] - b < 0.45 && b > -0.7; }
   height(x, z, t) { return this.field.contact(x, 1e3, z, t).surface.y; }
   begin(s) { this.start = { ...s, y: this.height(s.x, s.z, s.t) }; this.t = s.t; this.count = 0; this.left = 0; this.over = ''; this.wait = 0; this.craft.begin(this.start); this.craft.pose(this.b); this.a = copy(this.b); this.pose = copy(this.b); this.metres = 0; this.top = 0; return this; }
   // Again from the same start with the thumbs of the log

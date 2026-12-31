@@ -10,10 +10,10 @@ export const MOTOR = {
     const n = Math.round(secs * RATE), x = new Float32Array(n), r = dice(seed), many = 4 * Math.round(secs * FIRES / 4), cyl = [1, 0.74, 0.92, 0.66], dips = gusts(secs, 0.35, r), late = [0, 0.05, -0.03, 0.04]; let l = 0, slow = 0;
     for (let i = 0; i < many; i++) { slow += 0.12 * (2 * r() - 1 - slow); const at = Math.round((i + late[i & 3] + 0.34 * (r() - 0.5) + 0.5 * slow * Math.sin(Math.PI * i / many)) / many * n + n) % n, k = cyl[i & 3] * (0.65 + 0.7 * r()) * dips[Math.floor(at / n * dips.length)], f = 150 + 90 * r(), f2 = 330 + 260 * r(), len = Math.round(0.022 * RATE);
       for (let j = 0, a = 0; j < len; j++) { const t = j / RATE, up = Math.min(1, j / 40); a += 0.3 * (2 * r() - 1 - a); x[(at + j) % n] += k * up * (0.55 * Math.sin(TAU * f * t) * Math.exp(-t / 0.0035) + 0.3 * Math.sin(TAU * f2 * t) * Math.exp(-t / 0.002) + 2.1 * a * Math.exp(-t / 0.004)); } if (i % 20 === 19) yield; }
-    for (let q = 0; q < 2; q++) { for (let i = 0; i < n; i++) { l += 0.28 * (x[i] - l); if (q) x[i] = l; } yield; } return even(calm(x));
+    for (let q = 0; q < 2; q++) { for (let i = 0; i < n; i++) { l += 0.28 * (x[i] - l); if (q) x[i] = l; } yield; } return yield* even(yield* calm(x));
   },
   // The jet: water full of air, torn to spray, with the hull slapping through it. At a steady gas it is steady: its slow swells, 12 dB from a quarter of a second to the next, were heard as gas given and taken
-  *jet() { return even(calm(yield* water({ secs: 5.9, rate: RATE, seed: 419, a: 0.0003, b: 0.003, many: 1300, bed: 0.75, f: 1100, low: 160, deep: 0.5, plumes: 5, plume: [40, 110], damp: 0.45 }))); }
+  *jet() { return yield* even(yield* calm(yield* water({ secs: 5.9, rate: RATE, seed: 419, a: 0.0003, b: 0.003, many: 1300, bed: 0.75, f: 1100, low: 160, deep: 0.5, plumes: 5, plume: [40, 110], damp: 0.45 }))); }
 };
 // A boat for wakesurfing: a big V8 inboard, its two outlets under the stern, and the water it leaves behind. It is only made where there is a boat, by boats() below.
 //   Guessed, not measured: 3000 turns a minute at the speed they surf behind it, some 5 m/s; every share and level.
@@ -23,10 +23,10 @@ export const BOAT = {
     const n = Math.round(secs * RATE), x = new Float32Array(n), r = dice(seed), many = 8 * Math.round(secs * FIRES8 / 8), cyl = [1.1, 0.66, 0.8, 1, 0.62, 0.95, 1.15, 0.7], late = [0, 0.1, -0.06, 0.05, 0.12, -0.08, 0.03, -0.05], dips = gusts(secs, 0.25, r); let l = 0, slow = 0, a = 0;
     for (let i = 0; i < many; i++) { slow += 0.1 * (2 * r() - 1 - slow); const at = Math.round((i + late[i & 7] + 0.4 * (r() - 0.5) + 0.6 * slow * Math.sin(Math.PI * i / many)) / many * n + n) % n, k = cyl[i & 7] * (0.55 + 0.9 * r()) * dips[Math.floor(at / n * dips.length)], f = 85 + 60 * r(), f2 = 210 + 190 * r(), len = Math.round(0.03 * RATE);
       for (let j = 0; j < len; j++) { const t = j / RATE, up = Math.min(1, j / 50); a += 0.2 * (2 * r() - 1 - a); x[(at + j) % n] += k * up * (0.6 * Math.sin(TAU * f * t) * Math.exp(-t / 0.006) + 0.3 * Math.sin(TAU * f2 * t) * Math.exp(-t / 0.003) + 2.4 * a * Math.exp(-t / 0.006)); } if (i % 16 === 15) yield; }
-    for (let q = 0; q < 2; q++) { for (let i = 0; i < n; i++) { l += 0.2 * (x[i] - l); if (q) x[i] = l; } yield; } return even(x);
+    for (let q = 0; q < 2; q++) { for (let i = 0; i < n; i++) { l += 0.2 * (x[i] - l); if (q) x[i] = l; } yield; } return yield* even(x);
   },
   // Its wash: a hole in the water that closes behind the stern, heavy and full of air, and the wake that rolls off to the sides. At a steady speed it is steady: surf comes and goes, this does not
-  *wash() { return even(calm(yield* water({ secs: 7.7, rate: RATE, seed: 443, a: 0.0005, b: 0.006, many: 1500, bed: 0.85, f: 620, low: 110, deep: 0.6, plumes: 7, plume: [30, 80], damp: 0.45 }))); }
+  *wash() { return yield* even(yield* calm(yield* water({ secs: 7.7, rate: RATE, seed: 443, a: 0.0005, b: 0.006, many: 1500, bed: 0.85, f: 620, low: 110, deep: 0.6, plumes: 7, plume: [30, 80], damp: 0.45 }))); }
 };
 export function* boats() { const o = {}; for (const k in BOAT) { o[k] = [yield* BOAT[k]()]; yield; } return o; }
 // The electric motor of an e-foil, under water at the foot of the mast, and its screw of three blades. It is only made where there is one, by foils() below.
@@ -36,15 +36,16 @@ export const EFOIL = {
   *whine(secs = 6.1, seed = 461) {
     const n = Math.round(secs * RATE), x = new Float32Array(n), r = dice(seed);
     for (const [order, k, wide] of [[3, 0.55, 24], [6, 0.3, 40], [12, 1, 70], [24, 0.42, 120]]) { const m = Math.round(secs * wide), c = Float32Array.from({ length: 2 * m }, () => r() + r() + r() - 1.5), w = TAU * Math.round(order * TURNS * secs) / n; for (let i = 0; i < n; i++) { const u = i / n * m, j = u | 0, f = u - j, s = f * f * (3 - 2 * f), q = (j + 1) % m, a = c[2 * j] * (1 - s) + c[2 * q] * s, b = c[2 * j + 1] * (1 - s) + c[2 * q + 1] * s; x[i] += k * (a * Math.cos(w * i) + b * Math.sin(w * i)); if (i % 40000 === 39999) yield; } yield; }
-    return even(calm(x));
+    return yield* even(yield* calm(x));
   },
   // The water at the screw and off the mast: fine, thin, no surf in it
-  *screw() { return even(calm(yield* water({ secs: 7.3, rate: RATE, seed: 467, a: 0.0003, b: 0.0018, many: 1200, bed: 0.55, f: 1500, low: 300, deep: 0.2, plumes: 3, plume: [15, 40], damp: 0.4 }))); }
+  *screw() { return yield* even(yield* calm(yield* water({ secs: 7.3, rate: RATE, seed: 467, a: 0.0003, b: 0.0018, many: 1200, bed: 0.55, f: 1500, low: 300, deep: 0.2, plumes: 3, plume: [15, 40], damp: 0.4 }))); }
 };
 export function* foils() { const o = {}; for (const k in EFOIL) { o[k] = [yield* EFOIL[k]()]; yield; } return o; }
 // Takes most of the slow swing out of a loop, a third of a second at a time, all the way round so that it still closes
-const calm = x => { const n = x.length, m = Math.round(3 * n / RATE), w = n / m, e = new Float64Array(m); for (let i = 0; i < n; i++) e[Math.min(m - 1, i / w | 0)] += x[i] * x[i]; for (let i = 0; i < m; i++) e[i] = (e[i] / w + 1e-9) ** -0.4; for (let i = 0; i < n; i++) { const u = i / w - 0.5 + m, k = u | 0, f = u - k; x[i] *= e[k % m] * (1 - f) + e[(k + 1) % m] * f; } return x; };
-const even = x => { let s = 0; for (const v of x) s += v * v; const k = 0.2 / Math.sqrt(s / x.length || 1); for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * k); return x; };
+const PIECE = 40000; // so many samples, then a pause, for the frames in between
+function* calm(x) { const n = x.length, m = Math.round(3 * n / RATE), w = n / m, e = new Float64Array(m); for (let i = 0; i < n; i++) { e[Math.min(m - 1, i / w | 0)] += x[i] * x[i]; if (i % PIECE === PIECE - 1) yield; } for (let i = 0; i < m; i++) e[i] = (e[i] / w + 1e-9) ** -0.4; for (let i = 0; i < n; i++) { const u = i / w - 0.5 + m, k = u | 0, f = u - k; x[i] *= e[k % m] * (1 - f) + e[(k + 1) % m] * f; if (i % PIECE === PIECE - 1) yield; } return x; }
+function* even(x) { let s = 0; for (let i = 0; i < x.length; i++) { s += x[i] * x[i]; if (i % PIECE === PIECE - 1) yield; } const k = 0.2 / Math.sqrt(s / x.length || 1); for (let i = 0; i < x.length; i++) { x[i] = Math.tanh(x[i] * k); if (i % PIECE === PIECE - 1) yield; } return x; }
 export function* motors() { const o = {}; for (const k in MOTOR) { o[k] = [yield* MOTOR[k]()]; yield; } return o; }
 // One ski from moment to moment. d: m to the ear, side: -1 left to 1, speed: m/s, gas: 0 to 1, air: s since it left the water, 0 on it. In the air the pump has nothing to hold: the engine races, its outlet is free, the jet is gone; back in the water it is caught at once. The engine has weight: it takes a moment to turn faster, and longer to calm down.
 export class Ski {

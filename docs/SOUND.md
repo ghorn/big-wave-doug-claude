@@ -192,7 +192,7 @@ In a trough the game tells a wave of no height. Until step 17 the sea fell silen
 - **`screw`**: fine water at the screw and off the mast.
 - **Level**, the motor alone against wind and board on open water without waves: deep at 8 m/s 12 dB under, pulling hard 10 under, without power 17 under. While the screw draws air it races and stands 2 dB over: that is meant to be heard.
 - **From sources**: riders hear hardly more than the water off the mast when the motor sits on the shaft ([foil.zone](https://foil.zone/t/takuma-efoil-mods/7426/20)); the whine of an electric motor comes with the load ([Trek, on bicycles](https://trekbikes.com/gb/en_GB/electric-bike-motor-noise)). Both from a search's summary, not read in full. No level of an e-foil was found: orders and levels are guessed.
-- Made only where there is one, 2 ms or a little more at a time.
+- Made only where there is one, about 100 ms in all, in pieces of under 2 ms once the code is warm; in the first making single pieces took up to 8 ms (measured in Node on the test machine, not on a phone).
 
 ## What it costs
 

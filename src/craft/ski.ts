@@ -1,5 +1,6 @@
 // The jet ski, driven. A hull of panels (hull.js) with a man on it, an engine, a pump and a nozzle that turns. It steers only while water comes out of the nozzle. Everything else, planing, hops, a nose that digs in, rolling over, comes from the panels.
 import { Hull } from './hull.js'; import { Man } from './man.js'; import { G, RHO, AIR, clamp, smooth, matrix } from '../ride/math.js'; import { oceanFor } from '../ride/ocean.js';
+import type { Help } from './helpmarks.js';
 import type { CraftInfo, Pose, Setting, Start, Thumb } from './run.js';
 import type { Deed } from '../ride/index.js';
 import type { Air, Field, Ocean } from '../ride/ocean.js';
@@ -10,7 +11,7 @@ const top = (x: number) => x < 0.3 ? 0.70 : 0.955 - 0.40 * Math.max(0, (x - 0.46
 const ring = (x: number) => { const W = half(x), E = edge(x), K = Math.min(keel(x), E - 0.05), C = Math.min(K + 0.19 * W / 0.575 + 0.03, E - 0.045), T = Math.max(top(x) * (x < -1.05 ? 0 : 1), E + 0.03), n = Math.min(0.18, 0.5 * W), s = [[0, K], [0.4 * W, K + 0.42 * (C - K)], [0.8 * W, C - 0.012], [0.9 * W, C], [0.965 * W, C + 0.5 * (E - C)], [W, E], [0.6 * W + 0.4 * n, E + 0.02], [n, E + 0.03], [0.9 * n, T], [0, T]]; return [...s.map(([z, y]) => [x, y, z]), ...s.slice(1, -1).reverse().map(([z, y]) => [x, y, -z])]; };
 export const SKIS = {
   // docs/VEHICLES.md. Mass with half a tank; the pump: area of the nozzle, m2; speed of its jet at full power, m/s; watts in the jet; most: N it can push before it cavitates; turns: rad of the nozzle; back: share of the jet that the bucket turns forward
-  usual: { mass: 345, inertia: [36, 300, 285], at: [-0.22, 0.02, 0], jet: { at: [-1.70, -0.10, 0], area: 0.0057, watts: 45000, most: 2600, turns: 20 * Math.PI / 180, back: 0.45, chokes: 0.7, up: 0.45, down: 1.25, intake: [-0.75, -0.22, 0] } },
+  usual: { mass: 345, inertia: [36, 300, 285], at: [-0.22, 0.02, 0], jet: { at: [-1.70, -0.10, 0], area: 0.0057, watts: 45000, most: 2600, turns: 20 * Math.PI / 180, back: 0.45, chokes: 0.7, sticks: 0.0006 /* m2 [A] */, up: 0.45, down: 1.25, intake: [-0.75, -0.22, 0] } },
 };
 // The driver: his mass, where his middle is when he sits still, how far he shifts it. body: he swings about 1.6 times a second on legs, arms and back, half damped (people on a shaking seat: 1.5 to 2 along and across, legs softer than a stiff back's 4 to 6) [A]; grip: what hands and knees can pull, N along, up, across [A, near the pull of two hands]; legs: 7 times his weight
 export const DRIVER = { mass: 80, own: [4.5, 4, 4.5], at: [-0.28, 0.95, 0], fore: 0.34, side: 0.30, body: { k: [8000, 8000, 8000], c: [900, 850, 900], fast: 1.0, grip: [900, 700, 600], press: 0.5, reach: [0.40, 0.42, 0.36], sink: 0.12, legs: 7 * 80 * G } };
@@ -25,6 +26,8 @@ export class SkiCraft {
   }
   // What he does by himself, for helpmarks.js: arrows as large as twice the way of his weight
   helps() { const T = this.to; return this.man ? [] : [{ word: 'his balance', at: [T[0], T[1] + 0.75, T[2]], v: [0, 0, 2.5 * DRIVER.side * this.own], how: Math.abs(this.own) }]; }
+  // Seen with "Controls at work": the push of the jet as it is on the hull; 4 m of arrow are the weight of ski and rider
+  forces(): Help[] { const J = this.set.jet, a = this.bars * J.turns, T = this.thrust, k = this.bucket ? -J.back : 1, W = this.hull.mass * G, v = [4 * T * k * Math.cos(a) / W, 0, -4 * Math.max(0, T) * (this.bucket ? 0.5 : 1) * Math.sin(a) / W]; return this.man ? [] : [{ word: 'jet', at: J.at, v, how: 1.5 * Math.hypot(...v), force: true }]; }
   begin(s: Start) { this.make(); this.own = 0; this.hull.place({ ...s, sinks: 0.02 }); this.age = 0; this.step(s.t, 0, [{ x: 0, y: 0 }, { x: 0, y: 0 }], null); }
   get deed() { return null; } get at() { return this.man ? this.man.p : this.hull.X; } get bails() { return !this.man; }
   // Thrust: the pump moves rho A v of water a second and lets it go at v, the ski runs into it at U. The engine puts so many watts into the jet: watts = 1/2 rho A v (v2 - U2). At full power and low speed the pump cavitates and gives no more than `most`
@@ -39,6 +42,7 @@ export class SkiCraft {
       const D = DRIVER, roll = Math.atan2(-H.R[5], H.R[4]), own = help * (KEEPS.turn * this.bars * smooth(2, 7, H.Vo[0]) - KEEPS.roll * roll - KEEPS.rate * H.W[0] - KEEPS.hard * Math.sign(roll) * Math.max(0, Math.abs(roll) - KEEPS.from)), lean = clamp(right.x + own, -1, 1); this.own = lean - clamp(right.x, -1, 1); const T = this.to; T[0] = D.at[0] + D.fore * left.y; T[1] = D.at[1] - 0.10 * Math.abs(left.y) - 0.08 * Math.abs(lean); T[2] = D.side * lean; }
     for (let i = 0; i < n; i++) {
       H.clear(); H.water(h); if (i === 0) { const p = J.intake, w = H.speed(p, H.t3), u = H.look0[7].u; this.U = w[0] - u[0]; this.thrust = this.pump(this.U, this.wetIn, this.airIn); }
+      { const p = J.intake; H.push(p[0], p[1], p[2], -0.5 * RHO * this.wetIn * (1 - this.airIn) * J.sticks * this.U * Math.abs(this.U), 0, 0); } // what sticks out under her: the grate of the intake, the plate behind it, the sponsons
       const a = this.bars * J.turns, T = this.thrust, k = this.bucket ? -J.back : 1; H.push(J.at[0], J.at[1], J.at[2], T * k * Math.cos(a), 0, -Math.max(0, T) * (this.bucket ? 0.5 : 1) * Math.sin(a)); // nozzle to starboard: the jet leaves to starboard, the stern goes to port, the bow to starboard. The bucket turns part of it forward
       { const w = H.wind, v = H.Vo, x = w[0] - v[0], y = w[1] - v[1], z = w[2] - v[2], l = Math.hypot(x, y, z), k = 0.5 * AIR * l; H.push(0, 0.75, 0, k * 0.62 * x, k * 1.6 * y, k * 1.5 * z); } if (h > 0) { const went = this.man ? '' : H.hold(this.to, h, DRIVER.body); H.move(h); this.check(went); }
       if (this.man && h > 0) this.man.step(t + i * h, h, this.free);

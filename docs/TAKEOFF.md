@@ -6,7 +6,7 @@ For every break: where surfers really take off, whether they paddle or are towed
 
 **Decided (31 December, the owner):** the right place comes first. Every break starts where surfers take off, on the rope wherever paddling does not work there yet; real paddling follows. A paddled start far down the wall is no substitute, not even as a fallback.
 
-**Since release 43** the ride behind the ski, and the pushed one, begin at the peak (`PEAK` in `src/play/spots.js`): he lets go 4 to 29 m along the wave from where it breaks first, at every size and at all ten breaks. Nazaré has no source for one place; there it is where the wave of the game breaks first. At Rincon that is off the mouth of the creek, Rivermouth: the uppermost place where the wave of the game breaks. Indicator lies farther up and has no wave here; from the top of the Cove most of the wall is behind him. The waves are the first good ones that come, no longer those with the longest wall. Sunset, Steamer Lane and Rincon begin behind the ski until the lists for paddling in are found anew at the peak (`ROWED` in `src/play/paddles.js`).
+**Since release 43** the ride behind the ski, and the pushed one, begin at the peak (`PEAK` in `src/play/spots.js`): he lets go 4 to 29 m along the wave from where it breaks first, at every size and at all ten breaks. Nazaré has no source for one place; there it is where the wave of the game breaks first. At Rincon that is off the mouth of the creek, Rivermouth: the uppermost place where the wave of the game breaks. Indicator lies farther up and has no wave here; from the top of the Cove most of the wall is behind him. The waves are the first good ones that come, no longer those with the longest wall. Sunset and Rincon begin behind the ski until the lists for paddling in are found anew at the peak; Steamer Lane has its list (`ROWED` in `src/play/paddles.js`).
 
 What simulated players make of it at Expert: 144 rides a break (seed 3, sizes .7, 1 and 1.2, 12 waves each, four thumbs: still, and three ways of turning along the wave). A second or more on the wall after the drop, before / at the peak; in brackets half a second or more in the tube:
 
@@ -14,7 +14,11 @@ What simulated players make of it at Expert: 144 rides a break (seed 3, sizes .7
 |---|---|---|---|---|---|---|---|---|
 | 6 / 4 | 52 / 20 (7 / 6) | 37 / 19 | 66 / 67 (14 / 24) | 77 / 82 | 56 / 51 | 96 / 98 | 43 / 51 (2 / 13) | 78 / 42 (19 / 24) |
 
-So at Mavericks, the Wedge and Nazaré the right place is the harder one. At Nazaré he often falls in the drop already: he stood for more than 2 s in 116 rides of 288, from the start of before in 174 (seeds 3 and 5). Nobody came out of a tube at Teahupo'o yet, from anywhere. The table below is of release 41, before all that.
+So at Mavericks, the Wedge and Nazaré the right place is the harder one. At Nazaré he often falls in the drop already: he stood for more than 2 s in 116 rides of 288, from the start of before in 174 (seeds 3 and 5). Nobody came out of a tube at Teahupo'o yet, from anywhere. The table below is of release 43, with Jaws as it is now.
+
+**The wave is chosen more strictly since then.** Before each ride the game tries the start with a simulated rider. Behind the ski at the peak that rider now has the help for the rope only as long as the player has it, so a start that only the help survived is no longer taken; if none on this wave is good, up to three more waves are tried (`MORE` in `src/play/spots.js`). Mavericks begins with the peak itself (0 m) instead of 10 m along. The player gets no help from this. Expert, seeds 23 and 24, which were not used to choose, 288 rides: he stood for more than 2 s at Nazaré in 195 (152 before), at Mavericks in 265 (244), at Jaws in 240 (219), at Waimea in 264 (247); on the wall at Nazaré in 83 (49), at Mavericks in 46 (47); in the tube at Mavericks in 29 (9). The other six behind the ski are as they were (seed 23 only). The lip at Nazaré still comes about 5 s after he lets go: nearer to it he falls more. Now and then he lets a wave pass that he took before.
+
+**Jaws lets go later since then** (`most` 1.8 instead of 3.3): the lip comes 3 to 4.4 s after it, before 4.7 to 7.1, so the wave stands up behind him. Two seeds, 144 rides each: he stood in 93 and 87 (121 and 116 before), was on the wall in 43 and 33 (4 and 5), in the tube in 12 and 18 (0 and 3). With a still thumb he had fallen within 3 s in 3 of 60 before; measured on both sides of the new value, 7 (at 2.0) and 11 (at 1.6). At Nazaré the same was tried and not kept: later he is on the wall less often (14 for 20) and falls more (62 for 71 stood).
 
 ## The table
 
@@ -22,18 +26,33 @@ Ours: size 1, the start the page offers first, 4 waves, the suggested board, no 
 
 | Break | Normal start, and where towing takes over | Where surfers take off | The entry | Boards | Ours today | Verdict |
 |---|---|---|---|---|---|---|
-| Mavericks | Paddle. No size is given for the rope; it comes with current, and with waves far outside the pack. Faces of 40 to 50 ft were a very good paddle day | On the bowl, the main peak. Behind it is the exception | Steep, often late; after a late drop fairly straight, not along too soon | guns 9'4" to 10'6"; towed 5'10" | **Tow.** Peak 103 m (81 to 129), lip 3.0 s and 39 m behind him. Face 12.5 m (41 ft) at the peak, 7.5 m where he is | **Wrong place, wrong start** |
-| Teahupo'o | Paddle, easy up to about 8 ft (scale not named), paddled above. The rope on the largest days, no number | At the peak under the ledge, not on the shoulder. The spot is small | On big ones late and very steep, then the tube at once. On small ones easy | 6'5" to 6'8" | **Tow, paddling not offered** from size 1. Peak 62 m (35 to 132), lip 4.0 s. Face 5.8 m (19 ft), 4.3 where he is | **Wrong place, wrong start** |
-| Pipeline | Paddle, First and Second Reef. Nothing says that towing is normal there | At the peak; experts just behind it | Quick, steep; experts pull in halfway down, others do a bottom turn | 6'8" to 7'8" | **Tow.** Peak 70 m (11 to 126), lip 4.6 s. Face 4.5 m (15 ft) | **Wrong place, wrong start** |
-| The Wedge | Paddle. No report of towing found | At or near the peak off the jetty; it moves | Fast paddle into a steep wall, left at once | shortboard; no length found | **Tow.** Peak 33 m (8 to 47) of a wall of 55, lip 2.0 s. Face 5.5 m (18 ft), 3.2 where he is | **Wrong start**, place too far along |
-| Waimea | Paddle, at every size surfed. Ski not allowed along that shore | At the peak on the ledge; on the shoulder nobody gets in | Very steep, air-drops | 10'6" to 11'0" before towing; about 9'6" up | **Tow.** Peak 29 m (21 to 39), lip 5.7 s, 4 s before anything breaks. Face 10.2 m (33 ft) | **Wrong start**, place nearly right, too early |
-| Sunset | Paddle. No report of towing on Sunset proper | At the outside peak or a little to its shoulder; experts deeper | Early roll-in, or later and steeper; drop, bottom turn, long wall, inside bowl | 7'4" to 8'6" | Paddle. Peak 122 m (112 to 145) of a wall of 303, lip 2.9 s and 21 m. Face 4.7 m (15 ft) | Right start, place too far along |
-| Steamer Lane | Paddle. A ski is probably not allowed | Middle Peak: at the peak of an A-frame | "Heavy elevator drop", then a soft shoulder | longboard, shortboard; guns when big | Paddle. Peak 131 m (116 to 144) of 246, lip 2.4 s and 11 m. Face 2.0 m (7 ft) | Right start and close to the lip, but not at the peak |
-| Rincon | Paddle | Three places: Indicator at the top, Rivermouth, top of the Cove | Can be soft at the top on small days | longboard to shortboard; 7'8" on the biggest day | Paddle. Peak 241 m (208 to 269) of 321, lip 2.2 s and 11 m. Face 2.8 m (9 ft) | Right start. A place where people do take off, but three quarters of the wall is behind him |
-| Jaws | Both. Wind, more than size, makes it a tow day | North Peak, for the run into the West Bowl; or late at the West Bowl | Early, aimed at the West Bowl. Late drops happen a lot | guns 9'8" to 10'6" | Tow, paddling not offered from size 1. Peak 39 m (14 to 74), lip 5.6 s, 3.5 s before anything breaks. Face 14.0 m (46 ft) | Good for a tow start. Paddling is missing |
-| Nazaré | Both. The rope on big days; paddling is known up to about 40 ft. No number for the change | No fixed place: three peaks that move | Towed: early, a very long drop | none found | Tow. Peak 72 m (15 to 116), lip 6.5 s, mostly before anything breaks. Face 15.0 m (49 ft) | Right start. No source for the place |
+| Mavericks | Paddle. No size is given for the rope; it comes with current, and with waves far outside the pack. Faces of 40 to 50 ft were a very good paddle day | On the bowl, the main peak. Behind it is the exception | Steep, often late; after a late drop fairly straight, not along too soon | guns 9'4" to 10'6"; towed 5'10" | Tow. Peak 19 m (17 to 20) of a wall of 214, lip 2.7 s. Face 12.5 m (41 ft), 7.3 where he is | Right place. Paddling does not carry him yet: pushed |
+| Teahupo'o | Paddle, easy up to about 8 ft (scale not named), paddled above. The rope on the largest days, no number | At the peak under the ledge, not on the shoulder. The spot is small | On big ones late and very steep, then the tube at once. On small ones easy | 6'5" to 6'8" | Tow. Peak 11 m (11 to 12) of a wall of 129, lip 3.3 s. Face 5.8 m (19 ft), 5.0 where he is | Right place. Paddling not offered from size 1 yet |
+| Pipeline | Paddle, First and Second Reef. Nothing says that towing is normal there | At the peak; experts just behind it | Quick, steep; experts pull in halfway down, others do a bottom turn | 6'8" to 7'8" | Tow. Peak 13 m (11 to 14) of a wall of 130, lip 4.2 s. Face 4.5 m (15 ft), 4.2 where he is | Right place, wrong start: not paddled yet |
+| The Wedge | Paddle. No report of towing found | At or near the peak off the jetty; it moves | Fast paddle into a steep wall, left at once | shortboard; no length found | Tow. Peak 9 m of a wall of 55, lip 2.0 s. Face 5.5 m (18 ft), 2.8 where he is | Right place, wrong start: not paddled yet |
+| Waimea | Paddle, at every size surfed. Ski not allowed along that shore | At the peak on the ledge; on the shoulder nobody gets in | Very steep, air-drops | 10'6" to 11'0" before towing; about 9'6" up | Tow. Peak 18 m (12 to 21) of a wall of 71, lip 2.9 s. Face 10.2 m (33 ft), 9.2 where he is | Right place, wrong start: not paddled yet |
+| Sunset | Paddle. No report of towing on Sunset proper | At the outside peak or a little to its shoulder; experts deeper | Early roll-in, or later and steeper; drop, bottom turn, long wall, inside bowl | 7'4" to 8'6" | Tow. Peak 23 m (22 to 24) of a wall of 286, lip 2.8 s. Face 4.8 m (16 ft), 3.9 where he is | Right place; paddling at the peak still to come |
+| Steamer Lane | Paddle. A ski is probably not allowed | Middle Peak: at the peak of an A-frame | "Heavy elevator drop", then a soft shoulder | longboard, shortboard; guns when big | Paddle. Peak 5 m (2 to 13) of a wall of 252, lip 1.6 s. Face 2.0 m (7 ft), 1.9 where he is | Right place, right start |
+| Rincon | Paddle | Three places: Indicator at the top, Rivermouth, top of the Cove | Can be soft at the top on small days | longboard to shortboard; 7'8" on the biggest day | Tow. Peak 23 m of a wall of 316, lip 3.4 s. Face 2.9 m (10 ft), 2.6 where he is | Right place (Rivermouth); paddling there still to come |
+| Jaws | Both. Wind, more than size, makes it a tow day | North Peak, for the run into the West Bowl; or late at the West Bowl | Early, aimed at the West Bowl. Late drops happen a lot | guns 9'8" to 10'6" | Tow. Peak 23 m (18 to 27) of a wall of 124, lip 4.0 s. Face 14.0 m (46 ft), 11.7 where he is | Right start, at the peak of our wave; which of the two peaks that is was not checked |
+| Nazaré | Both. The rope on big days; paddling is known up to about 40 ft. No number for the change | No fixed place: three peaks that move | Towed: early, a very long drop | none found | Tow. Peak 18 m (10 to 24) of a wall of 232, lip 5.9 s. Face 15.0 m (49 ft), 14.9 where he is | Right start, at the first peak; the hardest place of the ten |
 
 The other start, and other sizes: peak in m / seconds to the lip. "Pushed": the start called paddling, but nobody paddles: he is put on the wave lying, at 0.88 of its speed (`PRONE`).
+
+| | size 0.7, first / other | size 1, other | size 1.2, first / other |
+|---|---|---|---|
+| Mavericks | tow 17 / 2.4, pushed 13 / 1.5 | pushed 12 / 1.9 | tow 23 / 2.9, pushed 12 / 2.1 |
+| Teahupo'o | tow 7 / 2.7, pushed 3 / 1.8 | none | tow 11 / 3.4, none |
+| Pipeline | tow 11 / 3.4, pushed 1 / 2.1 | pushed 1 / 2.7 | tow 14 / 4.5, pushed 1 / 2.9 |
+| Wedge | tow 7 / 1.8, pushed 6 / 1.2 | pushed 7 / 1.2 | tow 9 / 2.3, pushed 7 / 1.7 |
+| Waimea | tow 20 / 2.8, pushed 7 / 1.5 | pushed 7 / 1.9 | tow 19 / 2.9, pushed 7 / 2.1 |
+| Sunset | tow 21 / 2.4, pushed 11 / 0.8 | pushed 11 / 1.1 | tow 23 / 3.0, pushed 11 / 1.2 |
+| Steamer | paddle 12 / 2.1, tow 19 / 3.1 | tow 21 / 3.5 | paddle 5 / 1.6, tow 22 / 3.7 |
+| Rincon | tow 21 / 2.9, pushed 13 / 1.4 | pushed 16 / 1.9 | tow 24 / 3.5, pushed 16 / 2.2 |
+| Jaws | tow 22 / 3.0, pushed 11 / 1.9 | none | tow 22 / 4.4, none |
+| Nazaré | tow 20 / 5.0, pushed 12 / 3.9 | none | tow 22 / 6.5, none |
+
+Of release 41, before the starts went to the peak:
 
 | | size 0.7, first / other | size 1, other | size 1.2, first / other |
 |---|---|---|---|
@@ -50,7 +69,7 @@ The other start, and other sizes: peak in m / seconds to the lip. "Pushed": the 
 
 Boards: behind the rope he stands on a semi-gun of 7'6" at all the big breaks, where the guns are 9'4" and longer (tow boards are short, so that is no fault there). Pushed: funboard 7'6" at Mavericks, semi-gun 7'6" at Waimea, step-up 6'8" at Pipeline and the Wedge.
 
-Behind the rope he is a third to half way up the face, on 10 to 18 degrees of slope; pushed, a quarter of the way up. Only the three with a list in `paddles.js` stand him up high: Steamer .61, Rincon .72, Sunset .82.
+Behind the rope he is a third to half way up the face, on 10 to 18 degrees of slope; pushed, a quarter of the way up. Only Steamer Lane has a list in `paddles.js` that is used (`ROWED`) and stands him up high, .64.
 
 ## Can he start at the peak?
 
@@ -84,6 +103,7 @@ With his arms alone, at 5 m from the peak, a quick look at size 1, ten to 32 way
 |---|---|---|---|
 | Steamer, paddled, sizes .9 to 1.1 | New ways in, chosen for standing up soon and high and for a hand held at .6 at most (head of `paddles.js`) | ce5a7a0, release 41 | **From 40 to 130 m** past the usual start (medians of the list). At .7 and 1.2 the old list still holds: 59 and 48 m from the peak instead of 131 |
 | Steamer, paddled, every size, both boards | New list, `ROWED` | release 43 | **At the peak**: 5 to 10 m from it (medians of 8 waves at each of five sizes, longboard), standing at .50 to .71 of the height, 1.6 to 2.1 s before the lip. All 288 were ridden by two simulated steering hands at Expert |
+| The same, chosen anew so that it holds for a beginner too | The list of 43 was judged at Expert only: at Learn the wave left him after 3 to 4 s on four waves of nine | after 43 | 20 to 26 m from the peak (medians at .7, 1 and 1.45, longboard), about where the rope lets go, standing at .59 to .70 of the height. At Learn 6 s or more on all 286, no thumb or .3 held. Against the rope, seven waves at size 1, Learn: .3 held, 8.5 s against 6.2; no thumb at all, 7.8 s against 16.2 (medians) |
 | Rincon, paddled | Kept only if he stays up 8 s with the thumb held a quarter, half and three quarters along | 3cdec8e, release 35: the ways at 90 to 180 m and the list | 90 to 180 m past the usual start: 241 m from the peak, towed 107 |
 | Sunset, paddled | The same test; later one way for each wave | d2cff93, release 36; 64a1548 | 122 m from the peak, towed 38 |
 | Sunset, all | `AHEAD`: more of the wall before him. `NEAR`, on the rope: the same and nearer to the lip, from rides with the thumb held at .35, .6 and 1 | 3cdec8e, 9af4796 | *Toward* the peak |

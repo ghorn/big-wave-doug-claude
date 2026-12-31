@@ -207,3 +207,13 @@ test('what he learns on level water is the same before turns and before slopes: 
     for (const [name, a] of [['standing', t], ['kneeling', t.low || []]]) a.forEach((e, i) => { const q = a.cross[i]; for (let c = 0; c < FEEL; c++) assert.ok(Math.abs(e.at[0][c] - q.at[0][c]) < 0.01, `${kind} ${gear} ${name} at ${e.U.toFixed(1)} m/s, feeling ${c}: ${e.at[0][c].toFixed(3)} and ${q.at[0][c].toFixed(3)}`); });
   }
 });
+test('the help he had lying down is over as he stands: his own setting from the first step, and the edge he asks for makes no jump', () => {
+  for (const asks of ['bite', 'press', 'accel']) { const r = createRide({ kind: 'surf', gear: 'gun9', ocean: slope({ angle: 16 * Math.PI / 180 }) }); r.reset({ start: 'prone', speed: 8, heading: 0 }); let rise = 0, was = null, most = 0, first = null;
+    for (let i = 0; i < 400; i++) { const lies = i < 60; if (!lies && r.mode !== 'stand') rise += 1 / 120; const w = lies ? 1 : Math.max(0, 1 - rise / 0.5); r.step(i / 120, 1 / 120, { action: lies ? 0 : 2, line: lies ? 0 : 0.6, roll: 0, asks, assist: { G: w, B: w, H: w, S: w } }); if (r.mode === 'stand') { first ??= r.wise; const e = r.edge * 180 / Math.PI; if (was !== null) most = Math.max(most, Math.abs(e - was)); was = e; if (i > 300) break; } }
+    assert.ok(first !== null, 'he stands up'); assert.ok(first < 0.05, `${asks}: help left ${first}`); assert.ok(most < 2, `${asks}: ${most} degrees in one step`); }
+});
+test('the edge a rail is given follows the trim as he feels it, not every ripple', async () => {
+  const { givenOf } = await import('../../src/ride/rider.js'), r = createRide({ kind: 'surf', gear: 'gun9', ocean: sine({ height: 0.12, period: 1.3 }) }); r.reset({ start: 'stand', speed: 10, heading: 0.6 }); let was = null, fine = 0, rough = 0, n = 0;
+  for (let i = 0; i < 240 && r.mode === 'stand'; i++) { r.step(i / 60, 1 / 60, { line: 0.5, roll: 0, asks: 'bite', waits: true, action: 0, assist: { G: 0, B: 0, H: 0, S: 0 } }); if (i < 20) continue; const pull = Math.sign(r.edge) * 0.08, now = [givenOf(r.edge, pull, r.trimF), givenOf(r.edge, pull, Math.asin(r.sheet[0]))]; if (was) { fine += (now[0] - was[0]) ** 2; rough += (now[1] - was[1]) ** 2; n++; } was = now; }
+  assert.ok(n > 60, `${n} pictures`); assert.ok(fine < 0.25 * rough, `${Math.sqrt(fine / n)} against ${Math.sqrt(rough / n)} rad`);
+});

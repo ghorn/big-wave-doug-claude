@@ -4,3 +4,6 @@ export const WAYS = ['turn', 'lean', 'edge']; LAWS.forEach((l, i) => { WAYS[l.lo
 // the number in the log is the place in here, each law brings its own (law.log). The first three are from before there was a choice; 'edge' runs as the law that is the default
 export const boatLaw = id => id === 'line' || id === 'tilt' ? 'bite' : id; // behind a boat: these two go by the way of a wave that comes in from the sea; the others know only the water under the board
 export const lawOf = id => LAWS.find(l => l.id === id) || null, nextLaw = id => LAWS[(LAWS.findIndex(l => l.id === id) + 1) % LAWS.length], bites = way => way === 'edge' || !!lawOf(way); // bites: the thumb goes to the ride as it is, at every level of help
+// Whether he gives a rail its edge as the hill allows (givenOf in src/ride/rider.js) is his choice too, and stands in the log in the same number: WAITS more. So a ride from before there was the choice runs again as it did
+export const HILL = false; // "Edge as the hill allows" where he has not chosen yet: the page and the report of the controls both read it here (17)
+export const WAITS = 64, numberOf = (way, waits) => Math.max(0, WAYS.indexOf(way ?? 'turn')) + (waits ? WAITS : 0), wayOf = n => WAYS[n % WAITS] || 'turn', waitsOf = n => n >= WAITS;

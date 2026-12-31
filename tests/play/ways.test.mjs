@@ -21,8 +21,8 @@ export function run(o, each = () => {}) {
   return { s, b, hit, lost, first, fast };
 }
 // What each move means when the water has him. a: up axis of his trunk along his way (1: head first that way), h: up axis against the sky, side: his way seen from his chest (1 right, -1 left).
-export function meant({ b, hit }) { if (!hit) return 'never landed'; const g = b.saw.run, a = dot(hit.up, g), h = hit.up[1], f = dot(hit.front, g), head = dot(hit.up, b.saw.go);
-  const c = Math.abs(dot(hit.front, b.saw.go));
+export function meant({ b, hit }) { if (!hit) return 'never landed'; const g = b.saw.run, a = dot(hit.up, g), h = hit.up[1], f = dot(hit.front, g), to = b.leave?.aim.go || b.saw.go /* where he wants to go */, head = dot(hit.up, to);
+  const c = Math.abs(dot(hit.front, to));
   return { dive: head > 0.35 && h < 0.45, shoulder: head > 0.35 && h < 0.45 && c < 0.75, hip: head < 0.1 && h > 0.1 && c < 0.75, seat: a < 0.45 && h > 0.35 && f < 0, ball: a < 0.3, back: h > 0.1, flat: Math.abs(h) < 0.6 && hit.front[1] > 0.3, feet: h > 0.6, rag: true }[b.move] ? '' : `${b.move}: along ${a.toFixed(2)}, up ${h.toFixed(2)}, chest ${f.toFixed(2)}`; }
 const FALLS = [[0, [3, 8, 14]], [35, [3, 8, 14]]], all = () => { const out = []; for (const [steep, speeds] of FALLS) for (const speed of speeds) for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const o = { look: i * 45, way: j > 4 ? j * 45 - 360 : j * 45, speed, steep, stance: 1 }; out.push({ o, i, j, ...run(o) }); } return out; };
 const L = all();

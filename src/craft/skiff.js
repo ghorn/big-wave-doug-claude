@@ -15,6 +15,6 @@ export const CREW = { 2: { mass: 138, own: [14, 14, 14], at: [-0.35, 0.72, 0], o
 export const BAL = { f: 1, slow: 0.4, p: 0.5, d: 0.3, i: 0.2, calm: 0.7 };
 export const boatFor = crew => ({ shape: () => ({ rings: STATIONS.map(ring), mass: 94, inertia: [80, 105, 190], at: [-0.05, 0.50, 0], beam: 1.2, long: LONG, rider: { ...CREW[crew] }, rough: 0.0036, steady: 1, looks: { x: [-2.0, -0.7, 0.7, 2.0], z: [-0.6, 0.6], y: 0 }, keel: [[-2.0, -0.05, 0], [0, -0.1, 0], [0.10, -1.14, 0], [1.7, 0.0, 0]], probes: [{ p: [1.3, 0.34, 0], area: 0.5 }, { p: [-0.6, 0.32, 0], area: 0.7 }] }), rig: RIG, jib: JIB, kite: crew === 1 ? undefined : KITE, boards: [BOARD], helm: RUDDER, sailor: CREW[crew], bal: BAL, deep: 0.45, far: 12, airs: { hull: [0.40, 1.06], rig: [0.14, 0.14], crew: crew === 1 ? [0.36, 0.60] : [0.62, 1.0] } });
 export class SkiffCraft extends SailCraft {
-  static PADS = [{ name: 'Sail and weight', left: 'Lean left', right: 'Lean right', up: 'Sail in', down: 'Sail out' }, { name: 'Steering', left: 'Left', right: 'Right', up: 'Weight forward', down: 'Weight back' }];
+  static PADS = [{ name: 'Sail and weight', left: 'Lean left', right: 'Lean right', up: 'Sail out', down: 'Sail in' }, { name: 'Steering', left: 'Left', right: 'Right', up: 'Weight forward', down: 'Weight back' }];
   constructor(o) { super(o, boatFor(o.crew === 1 ? 1 : 2)); }
 }

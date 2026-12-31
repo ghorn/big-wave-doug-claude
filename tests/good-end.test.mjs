@@ -1,6 +1,7 @@
 // Out over the back on his feet ends the ride well (src/play/game.js, isOver), for both riders; staying on the wave does not, and going back in time gives the same end again.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib';
 import { decodeAtlas } from '../src/atlas.js'; import { WaveField } from '../src/field.js'; import { windFor } from '../src/wind.js'; import { Game } from '../src/play/game.js'; import { endOf } from '../src/play/bests.js'; import { neutral } from '../src/ride/index.js';
+import { PEAK as BEGINS } from '../src/play/spots.js'; for (const k in BEGINS) delete BEGINS[k]; // this test needs a ride over the back, and knows where to find it from the start of before
 const file = f => new URL('../data/' + f, import.meta.url), raw = f => { const b = gunzipSync(readFileSync(file(f))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
 const meta = JSON.parse(readFileSync(file('sections.json'))), field = new WaveField({ info: meta, own: { steamer: decodeAtlas(meta.own.steamer, raw('sections-steamer.bin.gz'), raw('flow-steamer.bin.gz')) }, index: {}, sections: [] }, 'steamer', {}), I = neutral({});
 const make = body => { const g = new Game({ field, air: windFor(field) }); g.set({ kind: 'surf', gear: 'longboard', start: 'prone', stance: 1, body }); return g; };

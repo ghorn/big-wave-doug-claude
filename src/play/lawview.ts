@@ -11,7 +11,7 @@ export const VIEW: Partial<Record<LawId, View>> = {
   line: { reads: [['law.head', 'nose', '°'], ['law.soon', 'soon', '°'], ['law.free', 'without thumb', '°'], ['law.speed', 'speed', 'm/s'], ['law.most', 'most', '°']], marks: ['rays'], plots: ['holds'], zero: 'straight down the wave', ref: 'wave carries', range: 90 },
   press: { reads: [['law.high', 'height', 'cm']], marks: ['reach'], plots: ['high'], zero: 'over the board', range: 40, note: 'In the scene it is drawn three times as far.' },
   tilt: { reads: [['law.way', 'nose off his way', '°']], marks: ['poles'], plots: ['off'], zero: 'square to the wave', range: 45 },
-  curve: { reads: [['law.speed', 'speed', 'm/s'], ['law.load', 'load', 'g']], marks: ['circle'], plots: ['flow', 'load'], zero: 'the slope alone', range: 3, note: 'In the scene the next 15 m of his way are drawn, five times as small.' }
+  curve: { reads: [['law.circle', 'full thumb, circle', 'm'], ['law.speed', 'speed', 'm/s'], ['law.load', 'load', 'g']], marks: ['circle'], plots: ['flow', 'load'], zero: 'the slope alone', range: 3, note: 'In the scene the next 15 m of his way are drawn, five times as small.' }
 };
 const PLAIN: View = { reads: [], marks: [], plots: [], zero: 'nothing', range: 1 }; // a law that is new and not told of here yet: its own plot, and no mark that might be wrong
 export const viewOf = (id?: LawId): View => VIEW[id!] || PLAIN;

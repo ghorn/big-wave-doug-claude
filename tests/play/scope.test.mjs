@@ -12,6 +12,11 @@ globalThis.addEventListener ||= () => {}; // the page, for what is built on it b
 test('the ride is the same to the last bit with the view on, off, and switched in the middle', () => {
   for (const r of RIDES) { const a = run(r, null), S = new Scope(), b = run(r, S), T = new Scope(); let i = 0; const c = run(r, null, g => { g.watch = ++i % 700 < 350 ? T : null; }); assert.ok(a.said.length > 800 * 10, 'long enough to mean something'); assert.deepEqual(b.said, a.said); assert.deepEqual(c.said, a.said); assert.equal(a.g.ride.tap, undefined); assert.ok(S.n > 100); }
 });
+test('going back cuts the rows off at once, to an even step and to an odd one', () => {
+  const S = new Scope(), { g } = run(RIDES[0], S), P = g.plan, end = g.count, more = g.log.slice(), wrong = []; let cut = 0;
+  for (let to = end - 30; to > end - 100; to--) for (const twice of [0, 1]) { /* the second time it is a kept moment, and nothing has to be gone over */ S.n = Math.floor(end / 2); if (g.backTo(P.t + to * STEP) === null) continue; cut++; if (S.n !== Math.floor(to / 2)) wrong.push(`${to}${twice ? ' again' : ''}: ${S.n}`); g.log.set(more); g.count = end; g.state = 'over'; g.stop = end; }
+  assert.ok(cut > 50, `${cut}`); assert.deepEqual(wrong, []);
+});
 test('going back brings the numbers of the moment, and off leaves nothing in the ride', () => {
   const r = RIDES[0], S = new Scope(), { g } = run(r, S), n = S.n, keep = Float32Array.from(S.row(n - 40)), t = g.plan.t + (g.count - 300) * STEP; assert.ok(g.backTo(t) !== null); assert.ok(S.n < n && S.n > n - 200, `${n} then ${S.n}`); g.state = 'ride'; g.replay = { log: r.log, bail: null }; for (let i = 0; i < 250; i++) g.tick(null); assert.deepEqual(S.row(n - 40), keep); g.watch = null; g.tick(null); assert.equal(g.ride.tap, undefined);
 });

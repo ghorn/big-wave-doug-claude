@@ -44,7 +44,7 @@ interface Timer { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number }
 interface Coming { t: number; z: number }
 export interface WaveEngine {
   left: Record<string, number>; lately?: string[]; wanted?: string; keyNow?: string; ownNow?: boolean; shadeAt?: Float32Array<ArrayBuffer>;
-  tornTmp?: Joint; whiteOn?: boolean; white?: WhiteSkin; cards?: BurstCards; clear?: ArrayLike<number> | null; // clear: his board, where the white water's mesh lies flat on the water he rides; the white water's own mesh, src/whiteskin.js: a graphics switch, off
+  tornTmp?: Joint; whiteOn?: boolean; white?: WhiteSkin; cards?: BurstCards; clear?: ArrayLike<number> | null; fell?: boolean; // clear: his board, or he himself once he fell, where the white water's mesh lies flat on the water he rides; the white water's own mesh, src/whiteskin.js: a graphics switch, off
   stands?: Float32Array | null; standAt?: Float32Array; fineNow?: number[] | 0;
   gl: WebGL2RenderingContext; canvas: HTMLCanvasElement; opts: Options; samples: number; hdr: boolean; parallel: { COMPLETION_STATUS_KHR: number } | null; q: Level; cuts: Set<string>; variants: Record<string, Prog>; programs: Record<string, Prog>; due: Late[]; warmed?: boolean; quiet?: boolean; deepX: number[];
   timer: Timer | null; queries: WebGLQuery[]; gpuMs: number | null; onGpu?: ((ms: number) => void) | null; stats: Stats; prof?: Record<string, number> | null; only?: Only | null; drawn: Strip[]; boxes?: [number, number, number, number, number, number, boolean][] | null; cullVp?: Float32Array | null;

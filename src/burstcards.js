@@ -1,15 +1,15 @@
 // The small splashes of src/bursts.js on the white water of src/whiteskin.js: fans and torn sheets that leave the lumps along the crest. Drawing only, and only with the graphics switch "skin".
 // Each stands on a point of the skin's tables and moves with the wave; which one, where and how old follows from the wave's clock alone, so the same moment is always the same picture.
-import * as S from './shaders.js'; import { shadedVS, shadedFS, SKY_BASE } from './clouds.glsl.js'; import { HAZE } from './haze.js'; import { LAY, TWO, K, ROWS } from './whiteskin.js'; import { burstSteps, FLOW, FOOT, FROM, G, SHAPES, SIZE, SPREAD, STAGES, TO } from './bursts.js';
+import * as S from './shaders.js'; import { shadedVS, shadedFS, SKY_BASE } from './clouds.glsl.js'; import { HAZE } from './haze.js'; import { DOME, LAY, TWO, K, ROWS } from './whiteskin.js'; import { burstSteps, FLOW, FOOT, FROM, G, SHAPES, SIZE, SPREAD, STAGES, TO } from './bursts.js';
 export const SLOTS = 176, APART = 0.3; // places for a splash on each wave, and how many metres apart along the reef: those nearest to the eye. About half of them hold one at any time
 const f = x => Number.isInteger(x) ? x + '.0' : String(x), STEP = f((TO - FROM) / (STAGES - 1)), BORN = 0.12; // card time at which one comes out of the water
 export const CARD_VS = shadedVS(`#version 300 es
 precision highp float;precision highp int;in vec2 aQ;uniform highp sampler2D uB0,uB1,uB2;uniform mat4 uVP;uniform float uLine,uClock,uSeed;uniform vec3 uEye,uRate[3],uFlow[${SHAPES.length}];uniform vec4 uFly,uKeep;uniform vec2 uAlong; // metres along the reef in the middle of the table, and between its closest rows (SEG in src/whiteskin.js)
-${TWO}out vec3 vPos;out vec4 vU;flat out vec4 vL;
-vec4 rnd(uvec3 q){uint h=q.x*1597334677u^q.y*3812015801u^q.z*2798796415u;h=(h^(h>>15))*2246822519u;h^=h>>13;uint k=h*3266489917u;k^=k>>16;return vec4(h&65535u,h>>16,k&65535u,k>>16)/65535.;}
+${TWO}out vec3 vPos;out vec4 vU;flat out vec4 vL;out vec3 vS;
+${DOME}vec4 rnd(uvec3 q){uint h=q.x*1597334677u^q.y*3812015801u^q.z*2798796415u;h=(h^(h>>15))*2246822519u;h^=h>>13;uint k=h*3266489917u;k^=k>>16;return vec4(h&65535u,h>>16,k&65535u,k>>16)/65535.;}
 vec4 at(highp sampler2D s,ivec2 q,vec2 w){return mix(mix(texelFetch(s,q,0),texelFetch(s,q+ivec2(1,0),0),w.x),mix(texelFetch(s,q+ivec2(0,1),0),texelFetch(s,q+ivec2(1),0),w.x),w.y);}
 vec2 was(vec3 w,vec2 p,float t,float s){float v=(p.y-${f(FOOT)}+${f(G / 2)}*t*t)/t,a=p.x-.5-w.z*v*t,k=w.x*s/t+(1.-w.x)*(1.+w.y*s)/(1.+w.y*t);return vec2(.5+a*k+w.z*v*s,${f(FOOT)}+v*s-${f(G / 2)}*s*s);} // burstAt() of src/bursts.js
-void main(){gl_Position=vec4(2.,2.,2.,1.);vPos=vec3(0);vU=vec4(0);vL=vec4(0);
+void main(){gl_Position=vec4(2.,2.,2.,1.);vPos=vec3(0);vU=vec4(0);vL=vec4(0);vS=vec3(0);
  int cell=int(floor(uAlong.x/${f(APART)}))+gl_InstanceID-${SLOTS / 2};uint i=uint(cell+65536),s=uint(uSeed)+17u,g=i/4u;vec4 a=rnd(uvec3(i,s,11u));float size=mix(.7,2.,a.x*a.x)*uFly.x,unit=sqrt(size*${f(G / 9.81)}),turn=(${f(TO - BORN)}+.5)*unit,q=uClock/turn+a.y,n=floor(q),age=(q-n)*turn,t=${f(BORN)}+age/unit;if(t>${f(TO)})return;
  uvec2 c=uvec2(uint(int(n)+4096),s);vec4 b=rnd(uvec3(i,c)),d=rnd(uvec3(i+977u,c)),m=rnd(uvec3(g+4001u,uint(int(floor(uClock*.7))+4096),s)); // four stand near each other for a while: loose throws with gaps between them
  vec2 w=vec2(mix(4.3,7.2,b.y),0.);
@@ -20,15 +20,15 @@ void main(){gl_Position=vec4(2.,2.,2.,1.);vPos=vec3(0);vU=vec4(0);vL=vec4(0);
  vec3 Y=normalize(vec3(.34,1.,0.)+.55*(d.xyz-.5)*vec3(1.,0.,1.)),X=normalize(cross(Y,E));Y=normalize(Y+.25*cross(E/dist,X)); // up, a little with the wave, and a little towards the eye
  int k=int(b.w*${f(SHAPES.length - 0.01)});vec2 e=aQ*.5+.5;float j=clamp((t-${f(FROM)})/${STEP},0.,${f(STAGES - 1)}),l=min(floor(j),${f(STAGES - 2)});vU=vec4(was(uFlow[k],e,t,${f(FROM)}+l*${STEP}),was(uFlow[k],e,t,${f(FROM)}+(l+1.)*${STEP}));
  vPos=P+X*(e.x-.5)*size*mix(.8,1.2,d.w)*(a.z<.5?-1.:1.)+Y*(e.y-${f(FOOT)})*size;vL=vec4(float(k)*${f(STAGES)}+l,j-l,size/dist*uFly.w*${f(4 * SPREAD / SIZE)},mix(.94,1.04,a.w));
- gl_Position=uVP*vec4(vPos,1);}
+ vS=dome(N);gl_Position=uVP*vec4(vPos,1);}
 `, 'vPos.xz');
 // Two pictures, each where free fall has it now. A hard edge from the stored distance; white by the amount of water, thin it lets the sky behind it through.
 export const CARD_FS = shadedFS(`#version 300 es
-precision highp float;precision highp sampler2DArray;in vec3 vPos;in vec4 vU;flat in vec4 vL;out vec4 o;uniform sampler2DArray uBurst;uniform vec3 uEye,uSun,uSunCol,uZen,uHor;uniform float uExp;
+precision highp float;precision highp sampler2DArray;in vec3 vPos;in vec4 vU;flat in vec4 vL;in vec3 vS;out vec4 o;uniform sampler2DArray uBurst;uniform vec3 uEye,uSun,uSunCol,uZen,uHor;uniform float uExp;
 ${S.TONE}${SKY_BASE}${HAZE}
 void main(){vec4 a=texture(uBurst,vec3(vU.xy,vL.x)),b=texture(uBurst,vec3(vU.zw,vL.x+1.));vec2 p=min(vU.xy,1.-vU.xy),q=min(vU.zw,1.-vU.zw);if(min(p.x,p.y)<0.)a.r=0.;if(min(q.x,q.y)<0.)b.r=0.;vec4 m=mix(a,b,vL.y);
  float cut=(m.r-.5)*max(vL.z,1.)+.5;if(cut<CUT)discard;
- vec3 V=uEye-vPos;float d=length(V),w=smoothstep(.30,1.,m.g)*mix(.55,1.,smoothstep(0.,2.2,cut/max(vL.z,1.)*8.));vec3 c=mix(vec3(.46,.58,.68),vec3(.93,.955,.975),w)*(onFoam(mix(uHor,uZen,.45))*(.80+.25*w)+uSunCol*(.52+1.1*(m.a-.5)-.7*(m.b-.5)))*vL.w;c=haze(c,V/d,d,vPos.y);o=vec4(tone(c),clamp(cut,0.,1.));}`);
+ vec3 V=uEye-vPos;float d=length(V),w=smoothstep(.30,1.,m.g)*mix(.55,1.,smoothstep(0.,2.2,cut/max(vL.z,1.)*8.));vec3 c=mix(vec3(.46,.58,.68),vec3(.93,.955,.975),w)*(mix(vS,onFoam(vS),.7)*(.80+.25*w)+uSunCol*(.52+1.1*(m.a-.5)-.7*(m.b-.5)))*vL.w;c=haze(c,V/d,d,vPos.y);o=vec4(tone(c),clamp(cut,0.,1.));}`);
 export class BurstCards {
   e; P; tex = null; steps;
   constructor(e) { this.e = e; this.P = e.program(CARD_VS, CARD_FS.replace('CUT', e.samples > 1 ? '.02' : '.5'), ['aQ']); this.steps = burstSteps(e); }
@@ -36,7 +36,7 @@ export class BurstCards {
   make(ms = 5, all = false) { const end = performance.now() + ms; while (this.steps && (all || performance.now() < end)) { const r = this.steps.next(); if (r.done) { this.tex = r.value; this.steps = null; } } }
   // With the solid things, after the skin they stand on
   draw(skin, t, cam, vp) {
-    this.make(); if (!this.tex || !skin.list.length) return 0; const { e, P } = this, gl = e.gl, u = P.u, soft = e.samples > 1; gl.useProgram(P.p); e.bind(P, [['uB0', skin.base.t[0]], ['uB1', skin.base.t[1]], ['uB2', skin.base.t[2]], ['uBurst', this.tex, 1]]); gl.activeTexture(gl.TEXTURE0 + 17); gl.bindTexture(gl.TEXTURE_3D, skin.churn); gl.uniform1i(u.uChurn, 17);
+    this.make(); if (!this.tex || !skin.list.length) return 0; const { e, P } = this, gl = e.gl, u = P.u, soft = e.samples > 1; gl.useProgram(P.p); e.bind(P, [['uB0', skin.base.t[0]], ['uB1', skin.base.t[1]], ['uB2', skin.base.t[2]], ['uBurst', this.tex, 1], ['uEnv', e.env.t]]); gl.activeTexture(gl.TEXTURE0 + 17); gl.bindTexture(gl.TEXTURE_3D, skin.churn); gl.uniform1i(u.uChurn, 17);
     gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); e.sky(u, t); e.skyMap.cast(u); gl.uniform1f(u.uExp, e.exposure); gl.uniform3fv(u.uFlow, SHAPES.flatMap(k => [FLOW[k].radial, FLOW[k].wide, FLOW[k].lean])); gl.uniform3fv(u.uRate, LAY.flatMap(([size, ...v]) => v.map(x => x / size)));
     gl.uniform4f(u.uFly, (e.field.L / 10) ** 0.5, 0, 0, Math.abs(vp[5] || 1) * gl.drawingBufferHeight / 2); gl.bindVertexArray(e.quad); if (soft) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     { const c = e.clear; gl.uniform4f(u.uKeep, c ? c[0] : 0, c ? c[1] : 0, c ? c[2] : 0, c ? 1 : 0); } /* none on him */ gl.uniform2f(u.uAlong, skin.grid[0], skin.step); skin.list.forEach((wv, i) => { gl.uniform1f(u.uLine, i * ROWS); gl.uniform1f(u.uSeed, (wv.i % 4096 + 4096) % 4096); gl.uniform1f(u.uClock, t - wv.T); gl.uniform4f(u.uSkin, skin.out, skin.step, e.field.crestAt(wv, 0, t), 0); gl.uniform3fv(u.uLay, skin.lay(wv, t)); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, SLOTS); });

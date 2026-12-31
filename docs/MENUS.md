@@ -5,7 +5,7 @@ The ocean and the rider stay in sight in every menu. Nothing pauses behind a car
 ## Two shapes, no third
 
 **The ring.** On the title, in a pause, after a ride: glass buttons round the edge, on the running picture.
-**The sheet.** For everything that is chosen: at the lower edge of an upright screen, at one side of a wide one. It has a Back at its upper left, tabs that never move, and never leads to another page.
+**The sheet.** For everything that is chosen: at the lower edge of an upright screen, at one side of a wide one. It has a Back at its upper left, tabs that never move, and never leads to another page. Only Ride does, for a craft whose ride has a page of its own (`boats.ts`, craft.html); its Menu comes back to the same tab with everything kept.
 
 ## Three questions, always answered in the same place
 
@@ -22,8 +22,10 @@ The yellow button and the column never stand on the same side in a pause or afte
 
 ## Where each setting lives, once
 
-**Surfer & spot** (what the ride is): Spot. Surfer. Board, with its size and shape. Start. Sea & sky: wave size, wind, time of day, sky.
+**Surfer & spot** (what the ride is): Spot. Surfer. Craft: what is taken out, surfboard, foil, wing and every boat as cards of one kind, the new ones marked "Early look". Setup: how that craft is set up, a board's size, shape and start, or one or two aboard and what each thumb does (which thumb has the gas or the power, round or square pads, what a tiller does without a thumb and where the wind of a break comes from are one choice with those in the pause of the ride; a start in on a wave brings the wind from the sea, another wind a start from outside). With a boat chosen the picture behind the menus is the place alone, never a surfboard, and Controls in Settings only leads to her setup. Sea & sky: wave size, wind, time of day, sky.
 **Settings** (how the game behaves): Controls: what each thumb does, thumbs, help with balance, hints, speed of the game. Instruments: what is shown, arrows, units. Picture & sound: sound, graphics. About: speed report, measurement, Wave Lab, credits in full.
+
+The yellow **Ride** says under it how the ride begins, in the words of the cards of the start (`data-start`): Tow in or Paddle in. With the wing, behind the boat and on open water there is nothing to tell apart, so nothing stands there.
 
 ## Widgets
 

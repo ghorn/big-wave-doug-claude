@@ -30,8 +30,8 @@ export const WAYS = [[0.35, 6.5, 0.6, 40, 0.4], [0.35, 7, 0.6, 20, 0.4], [0.35, 
 export const ROWED: string[] = ['steamer', 'sunset', 'rincon'];
 // Where the page begins with paddling by itself. Steamer Lane is ready for it by tools/peakways.mjs: put 'steamer' in when the player who only rides straight stands on it too. Until then he begins on the rope there, and Paddle in stands beside it, to choose
 export const LEADS: string[] = [];
-// Where he paddles in only on a board and at a size that have a list. Without one he would be put 11 m from the peak with the lip less than a second behind him at the foot, so there the card is shut
-export const LISTED: string[] = ['sunset'];
+// Where he paddles in only on a board and at a size that have a list. Without one he would be put 11 m from the peak with the lip less than a second behind him at the foot, so there the card is shut. At the seven after it no board has one: his arms do not get him in (docs/PADDLING-IN.md), and what stood under the name Paddle in put him on the face at nearly the speed of the wave
+export const LISTED: string[] = ['sunset', 'wedge', 'pipeline', 'teahupoo', 'waimea', 'mavericks', 'jaws', 'nazare'];
 export const LIST = {
   steamer: {
     longboard: {

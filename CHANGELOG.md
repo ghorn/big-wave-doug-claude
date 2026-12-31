@@ -2,7 +2,7 @@
 
 Written by tools/pages.mjs from src/news.js.
 
-## Release 48.1, 2026-12-31 15:45 UTC
+## Release 48.1, 2026-12-31 15:28 UTC
 
 - Paddling in, slow boards: he no longer leans for a turn tighter than about one and a half board lengths, which a slow board cannot hold. At Rincon a full thumb threw him in about two rides of three; now he stays up and comes further round. The turn begins more gently. It belongs to the switch Edge as the hill allows in Settings, Controls
 - Starts at Rincon and Sunset chosen anew. At Sunset, a board or size without a good start from the paddle says so

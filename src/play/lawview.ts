@@ -8,7 +8,7 @@
 export const VIEW: Partial<Record<LawId, View>> = {
   bite: { reads: [['law.most', 'holds', '°', 'helped'], ['law.most', 'most', '°', 'expert']], marks: ['fan'], plots: ['holds'], zero: 'board flat on the water', ref: 'straight', range: 20 },
   accel: { reads: [['law.load', 'weight on the board', '\u00d7'], ['law.most', 'holds', '°', 'helped']], marks: ['push'], plots: ['load'], zero: 'no push', ref: 'straight', range: 0.5 },
-  line: { reads: [['law.head', 'nose', '°'], ['law.soon', 'soon', '°'], ['law.most', 'holds', '°', 'helped'], ['law.most', 'most', '°', 'expert']], marks: ['rays'], plots: ['holds'], zero: 'straight in', ref: 'wave carries', range: 90 },
+  line: { reads: [['law.head', 'nose', '°'], ['law.soon', 'soon', '°'], ['law.free', 'without thumb', '°'], ['law.most', 'holds', '°', 'helped'], ['law.most', 'most', '°', 'expert']], marks: ['rays'], plots: ['holds'], zero: 'straight in', ref: 'wave carries', range: 90 },
   press: { reads: [['law.high', 'height', 'cm'], ['law.most', 'holds', '°', 'helped']], marks: ['reach'], plots: ['high'], zero: 'over the board', ref: 'straight', range: 40, note: 'In the scene it is drawn three times as far.' },
   tilt: { reads: [['law.along', 'face', '°'], ['law.most', 'holds', '°', 'helped']], marks: ['poles'], plots: ['lies'], zero: 'square to the wave', ref: 'board flat', range: 45 },
   curve: { reads: [['law.speed', 'speed', 'm/s'], ['law.load', 'weight on the board', '\u00d7'], ['law.most', 'holds', '°', 'helped']], marks: ['circle'], plots: ['flow', 'load'], zero: 'the slope alone', ref: 'way', range: 3, note: 'In the scene the next 15 m of his way are drawn, five times as small.' }

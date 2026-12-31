@@ -42,14 +42,14 @@ const TWO = `uniform mediump sampler3D uChurn;uniform vec4 uSkin;uniform vec3 uL
 float ss(float a,float b,float x){return smoothstep(a,b,x);}
 `;
 export const WHITE_VS = shadedVS(`#version 300 es
-precision highp float;precision highp int;in vec2 aG;uniform highp sampler2D uB0,uB1,uB2;uniform mat4 uVP;uniform float uLine;
+precision highp float;precision highp int;in vec2 aG;uniform highp sampler2D uB0,uB1,uB2;uniform mat4 uVP;uniform float uLine;uniform vec4 uKeep;
 ${TWO}out vec3 vPos;out vec3 vN;out highp vec3 vQ;out vec4 vX;
 vec4 at(highp sampler2D s,ivec2 q,vec2 w){return mix(mix(texelFetch(s,q,0),texelFetch(s,q+ivec2(1,0),0),w.x),mix(texelFetch(s,q+ivec2(0,1),0),texelFetch(s,q+ivec2(1),0),w.x),w.y);}
 void main(){vec2 g=min(floor(aG),vec2(${K - 2},${ROWS - 2})),w=aG-g;ivec2 q=ivec2(g)+ivec2(0,int(uLine));vec4 b0=at(uB0,q,w),b1=at(uB1,q,w),b2=at(uB2,q,w);float m=b0.w,post=b1.w;vec3 N=normalize(b1.xyz);
  vQ=vec3(b0.x-uSkin.z,b0.y,b0.z);float lod=log2(max(uSkin.y*${f(SIDE / TILE)}*uSkin.w,1.))+.6;
  float h=textureLod(uChurn,vQ*PER.x+uLay[0],lod).r-.5+.60*(textureLod(uChurn,(vQ*PER.y+uLay[1]).zxy,lod+1.).r-.5);
  float e=m*1.25+.75*h-.40,crest=exp(-pow(b2.z/.22,2.))*ss(.3,.9,b2.y);
- float up=uSkin.x*mix(1.,1.35,crest)*max(.06,.42+2.1*h)*ss(-.05,.85,e)-.30*clamp(.04-e,0.,.6);
+ float up=uSkin.x*mix(1.,1.35,crest)*max(.06,.42+2.1*h)*ss(-.05,.85,e)*(1.-uKeep.w*(1.-ss(1.3,3.,distance(b0.xyz,uKeep.xyz))))-.30*clamp(.04-e,0.,.6);
  vec3 D=normalize(mix(N,vec3(.50,.86,0.),.75*b2.x)+vec3(.20,.25,0.)*crest);
  vPos=b0.xyz+D*up;vN=normalize(mix(N,vec3(.45,.89,0.),.5*b2.x));vX=vec4(b2.x,b2.y,h,e);
  gl_Position=e<-.45||post<=0.?vec4(2.,2.,2.,1.):uVP*vec4(vPos,1);}
@@ -143,6 +143,7 @@ export class WhiteSkin {
     for (const P of [this.P, this.D]) {
       const u = P.u, drops = P === this.D; gl.useProgram(P.p); e.bind(P, [['uB0', this.base.t[0]], ['uB1', this.base.t[1]], ['uB2', this.base.t[2]]]); gl.activeTexture(gl.TEXTURE0 + 17); gl.bindTexture(gl.TEXTURE_3D, this.churn); gl.uniform1i(u.uChurn, 17);
       gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); e.sky(u, t); e.skyMap.cast(u); gl.uniform1f(u.uExp, e.exposure); if (u.uScat) gl.uniform3fv(u.uScat, e.field.def.water.scatter); gl.bindVertexArray(drops ? e.tri : M.vao);
+      if (u.uKeep) { const c = e.clear; gl.uniform4f(u.uKeep, c ? c[0] : 0, c ? c[1] : 0, c ? c[2] : 0, c ? 0.96 : 0); } // at most 5 cm above the water under his board, or he would seem to sink in it
       if (drops) gl.uniform1ui(u.uPer, throws); if (drops) gl.uniform4f(u.uFly, Math.sqrt(size), size ** 0.5, (this.spills ? SPILT : THROWN).findIndex(c => c[0] >= 60), 0.55 / (Math.abs(vp[5] || 1) * gl.drawingBufferHeight / 2)); // the last: half a pixel at one metre, or a far drop would flicker
       this.list.forEach((wv, i) => {
         const q = t - wv.T, lay: number[] = []; for (const [size, ...v] of LAY) v.forEach((v, k) => { const x = wv.i * [0.317, 0.713, 0.549][k] - v * q / size; lay.push(x - Math.floor(x)); });

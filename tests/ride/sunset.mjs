@@ -20,7 +20,7 @@ class Wave { // one rider on one wave
   save() { return this.g.keep(); } // the controls go with it, as parts of the input
   load(m) { this.g.put(m); this.g.state = 'ride'; /* a fall is not taken back by put */ }
 }
-// Moments out of rides at a level as they go. after: s from the start, by when nobody helps him any more (SAME in game.js). A hand leads him low and high, by Bite and by the Line of release 40; a moment counts when that hand keeps him up for a second more and he is not lost already: with one of the two laws one of the thumbs 0, .3, .6 brings him through the next 1.5 s
+// Moments out of rides at a level as they go. after: s from the start, by when nobody helps him any more (learnt() in game.js). A hand leads him low and high, by Bite and by the Line of release 40; a moment counts when that hand keeps him up for a second more and he is not lost already: with one of the two laws one of the thumbs 0, .3, .6 brings him through the next 1.5 s
 const lost = (ride, laws = ['bite', 'hand']) => laws.every(l => [null, 0.3, 0.6].every(x => ride(l, x, 1.5).fell));
 export const place = high => high < 0.35 ? 'low' : high < 0.65 ? 'middle' : 'top';
 export async function rides({ level = 'expert', waves = 8, after = 1.5, most = 2, laws = ['bite', 'hand'] } = {}) { const W = await water(), all = []; all.tried = 0;

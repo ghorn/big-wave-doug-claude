@@ -33,8 +33,8 @@ A bench gives the ride the value after the curve of the pad, 0.35 a + 0.65 a^3 f
 | `Game.put()` does not restore a fall | Set `G.state = 'ride'` after it |
 | Controls memory is lost | Pass `parts: [controls]` in the input |
 | `G.pose` shows the previous run after `put` | Read `G.b` |
-| Full Learn help until `release`, gone .55 s later, when he stands (`learnt()`) | Take no moments before |
-| Off the rope before `plan.release` he has full help until then, at Expert too: a bench that let go at once compared 700 rides with full help and called it Expert | Every bench first prints the help in force (`ride.wise`) for one ride at each half second, and does not run if that is not the setting it is meant to measure |
+| Full Learn help as long as he lies or holds the rope; it goes as he straightens up, and within half a second after the rope (`learnt()`, `ride.gets`) | Take no moments before |
+| A bench that lets him off the rope in another way than the game may ride with full help and call it Expert: 700 rides were | Every bench first prints the help in force (`ride.wise`) for one ride at each half second, and does not run if that is not the setting it is meant to measure |
 | Saves point to live objects | Between processes keep the recipe (`src/play/scenes.js`) |
 
 Steer through `new Controls({ scheme: 'one', real: true, assist: 'ride' or 'expert' }).step(...)`. Path = direction of `ride.V`; nose = `headingNow()`; edge = the board's side axis (`ride.R[2], R[5], R[8]`) against the water's normal. Never a law's own `asked` or `got`.

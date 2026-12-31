@@ -396,7 +396,7 @@ One upside-down pendulum for each axis (`balance.js`), measured from the net for
 | Raw, on a foil | 0.35 (0.96) | 0.3 | 0.2 | 0 |
 | Expert | 0 (0.4) | 0 | 0 | 0 |
 
-**A surfboard on a wave has only Expert** (`oneLevel` in assist.js), and nothing to choose: so there is one way of riding to get right. Until he stands everybody has Learn's help there, and it is gone 0.55 s later (`SAME` in game.js). Foils, the wing, the boat's wake, the lagoon and who rides lying down keep the two levels, and what was chosen there is kept while he is on a wave. Rides told below with Helped on a surfboard are from before.
+**A surfboard on a wave has only Expert** (`oneLevel` in assist.js), and nothing to choose: so there is one way of riding to get right. Until he stands, or lets go of the rope, everybody has Learn's help there, and it is gone 0.55 s later (`SAME` in game.js), however early he let go. Foils, the wing, the boat's wake, the lagoon and who rides lying down keep the two levels, and what was chosen there is kept while he is on a wave. Rides told below with Helped on a surfboard are from before.
 
 **Raw and Expert on the foils of the real ride**, tried in the game with its gusts, 16 seas or waves each, seconds he stands (median). "Human" is `tests/play/hand.mjs`: late, unsteady, a third of its decisions wrong. "Steady" never decides wrongly and decides more often. Both are programs.
 
@@ -432,6 +432,7 @@ Set by the owner on 31 December 2026: "I hope you're not scripting certain situa
 1. **No script.** No clock that starts at an event, no latch, no special case for a place on the wave or for a break. A feature is one law that is always on. Its weight is a smooth function of something that is measured now and that a surfer could feel (grip of the rail, slide, load, speed), and where it is not needed that weight leaves the law as it was.
 2. **No jump.** A tiny change of the state gives a tiny change of the answer. Whoever judges a feature sweeps its state and shows it.
 3. **Seen in 3D.** Every feature that touches the thumb's wish or his balance is drawn in the scene while it acts, as strongly as it acts. Without its drawing it does not go in.
+4. **Exactly the active controller.** Plots and 3D show every quantity the active law computes with, in its own frame, and nothing else: "nothing more, nothing less" (owner, 31 December 2026). Comparisons with older or other laws belong in tests and docs.
 4. What is really different in the world (lying, on the rope, standing, in the air) may differ, but the law passes from one to the other smoothly.
 
 ## What the thumb asks for on a surfboard, and what comes of it
@@ -486,7 +487,26 @@ What a thumb to the side means is his choice, in Settings and, in the middle of 
 
 At Expert a full thumb asks for 37 degrees of edge in Bite and Press, and Line goes no further (52 until release 43). In Bite and Press the edge grows evenly from the middle of the pad to the rim; Force, Lean and Curve, and all six with help, keep `.6 u + .4 u^3` (`even`, `shape`). With help the most is what water and feet hold at that moment.
 
-**"Edge as the hill allows"** (`waits`), off by default, is a choice beside the laws and goes with each of them: Settings, and the last line of the list in a ride. Down a steep face he lays the board over with the hill, not ahead of it. It is kept like the law, stands in the log (64 more in `asks`), and fades out as the help grows.
+**"Edge as the hill allows"** (`waits`), on unless he switches it off, is a choice beside the laws and goes with each of them: Settings, and the last line of the list in a ride. Down a steep face he lays the board over with the hill, not ahead of it. It is kept like the law, stands in the log (64 more in `asks`), and fades out as the help grows.
+
+### Which frame for what
+
+One frame is made in one place, `src/ride/frame.js`: square to the water under him (n, followed over 1.5 m of his way), his nose laid in the face (t), and to his right in the face (b). What the water really gives the board, in g, is measured in it (P, over .1 s). No law reads the plumb line, and none assumes one g.
+
+| What | Counted in | Zero means | Why there |
+|---|---|---|---|
+| Edge he has; Bite, Force, Press | n and b: atan2(P.b, P.n) | the water pushes square to itself | the same on every slope, light and heavy |
+| Load | P.n | as good as weightless | the lip and the pit show in it at once |
+| Turn in the face; Curve | P.b, and the slope beside it: g along b | straight on in the face | what the rail turns and what the slope turns stay apart |
+| Line | the angle in the face from straight down it | straight down | there the slope turns him by g along b / speed, exactly. On the map steep water was 13 degrees off that at the median |
+| Lean | n, about his way against the wave laid in the face | square to the face | the wave stands still there. Slower than some 1.5 m/s against it, that way turns into his nose, evenly |
+| Share of a rail the hill allows | slope across the board, speed | level across | it is about the bottom of the board and the water |
+| Speed | through the water | | rails and fins know no other |
+| Help: how far the wave carries him | from straight in | | it is about the whole wave, not the water under him |
+| Where his body stands (`aims()`) | n turned about t by the edge he goes for | square to the water | only the edge is a wish and comes over in his time; the water turning under him turns the aim with it at once |
+| **Only here a plumb line:** the table of reflexes | that same direction, told as an angle from upright | upright | the table was found that way. It is a way to say a direction, nothing is reckoned in it |
+
+The live view draws in the same frame: the marks of the six laws stand on n, t and b, from the numbers of that step (`law.nx` to `law.tz`, `law.head`, `law.way`). When a law changes its frame, its picture changes in the same commit.
 
 ## Back a few seconds, and on from there
 

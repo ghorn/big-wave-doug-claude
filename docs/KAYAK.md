@@ -58,16 +58,16 @@ Why it did not turn: at 17 degrees the floor pushes 179 N into the turn, the low
 
 **The paddler.** Before, his own balance took most of the edge away again. Now he leans as far as the boat needs at that speed: held at 21 degrees it takes 10 N m at rest and 65 at 8 m/s [reckoned with this hull]. He asks for no more than she carries, 14 degrees at rest, 26 at 8 m/s. His strength, reach and lateness are as before; the gains come from a search on flat water.
 
-With the held blade in he also leans against its moment as he feels it in his hands, late as his hips are.
+**The blade.** Pushed to the side behind him, 270 N at 0.7 m, it is nearly undone by the three fins just behind it: the boat slips 5 degrees and does not turn. So at speed it can hardly steer a boat with these fins. What it can do is a low brace turn: "a decelerating turn", pivoting around the brace while edging and leaning into it ([paddling.com](https://paddling.com/learn/low-brace-turn), found by search, page not read). He turns the blade broader to the water as he goes faster, 13 degrees across it at 4 m/s, 46 from 7 m/s on, thumb full [A], only as deep as he can hold (280 N as before), and it brakes on the inside. It costs way, as it should. He lays it over so that its push goes through his weight: it turns him and does not roll him. Before, wrist and hips worked against each other and he rocked two to three times a second.
 
-| towed over flat water, thumbs full, radius | release 48 | now |
+| towed over flat water, radius; mean of 12: three speeds, thumb .8 and 1, both sides | release 48 | now |
 |---|---|---|
-| edge alone, 4 / 6 / 8 m/s | 91 / 325 / 276 m | 29 / 35 / 37 m |
-| blade alone | 10 / 13 / 29 m | 12 / 26 / 74 m |
-| both | 8 / 20 / 45 m | 10 / 17 / 76 m |
-| paddled flat out | 1.66 m/s, rocks 8.3 degrees | 1.81 m/s, 7.7 degrees |
+| edge alone, 4 / 6 / 8 m/s | 98 / 526 / 391 m | 30 / 36 / 44 m |
+| blade alone | 11 / 15 / 28 m | 10 / 22 / 34 m |
+| both | 9 / 14 / 29 m | 8 / 16 / 22 m |
+| paddled flat out | 1.66 m/s, rocks 8.3 degrees | 1.80 m/s, 8.0 degrees |
 
-So the edge turns him now, and the blade at 8 m/s turns him less than before: that is the worst that is left.
+At 6 m/s both together are a little wider than before, and so is the blade alone from 6 m/s on. Edge alone at 8 m/s he still rocks. With his weight he could hold 36 degrees of edge (65 N m; he has 85), a circle of 21 m; he asks for 26.
 
 ## Gap 2, white water
 
@@ -85,17 +85,15 @@ In that scene, over again within 4 s, of 16: 1 at 30 parts of air, 3 at 40, 14 a
 
 | the same waves and hands | release 48 | now |
 |---|---|---|
-| Steamer Lane, Rincon, Sunset, 48 rides: capsizes | 193 | 148 |
-| upside down | 240 s | 129 s |
-| on the wave | 424 s | 447 s |
-| longest ride, mean | 5.5 s | 5.7 s |
-| Mavericks, 5 rides, never used for the settings: capsizes, longest ride | 12, 3.4 s | 5, 4.4 s |
-| Pipeline, 5 rides, the same | 14, 3.1 s | 15, 3.7 s |
+| Steamer Lane, Rincon, Sunset, 48 rides: capsizes | 193 | 147 |
+| upside down | 240 s | 112 s |
+| on the wave | 424 s | 461 s |
+| longest ride, mean | 5.5 s | 5.75 s |
+| of the 24 with a hand that asks for turns: back up the wave after a bottom turn | 2 times | 12 times |
 
-The last two rows were ridden before he could be torn out. Nearly every wave at the first three still ends with a capsize (43 of 48, before 44): when the wave has broken over him, he goes over once instead of again and again.
+Not everywhere better: along the wave at Rincon the longest ride fell from 5.4 to 3.9 s, and at Sunset capsizes rose from 52 to 59. Nearly every wave still ends with one: when it has broken over him, he goes over once instead of again and again. Pipeline and Mavericks have not been ridden again since the blade changed.
 
 ## Next
 
-1. The blade at 8 m/s, and a hand that goes down, turns and comes back up: whether there are bottom and top turns now has not been counted.
-2. The first capsize in white water.
-3. The frame for the foiling dinghy, the skiff and the dinghy.
+1. The first capsize in white water; Rincon along the wave.
+2. The frame for the foiling dinghy, the skiff and the dinghy.

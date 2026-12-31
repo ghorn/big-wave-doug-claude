@@ -339,7 +339,7 @@ From the knees it takes a method: point 20 degrees below square to the wind, get
 
 Holding a course, steady wind 8 and 10 m/s, `easy` and `freeride`, half sheeted in: 75 degrees off the true wind he settles 6 to 8 degrees low, at 90 and 120 within 6, at 150 within 3 (10 m/s) to 18 (8 m/s, too slow to fly). Asked for 45 or 60 he sails at 81 to 86. (Up to release 25; since then see *Up into the wind*.) Without the limit of 80 degrees `freeride` and `easy` can be brought to about 60 to 75 for a while, then they lose their speed and fall. Real wing foilers are said to reach 50 to 60 (assumed, no measurement at hand). He makes 7.9 to 9.3 m/s square to the wind (patch 13: 6.1 to 7.3) and leans 15 to 25 degrees against the pull.
 
-### The edge a rail is given (setting "Edge as the rail grips", on by default)
+### The edge a rail is given (setting "Edge as the hill allows", on by default)
 
 At Expert a thumb back down from high on the face threw nearly everybody. Followed force by force: coming off the climb the board still slides sideways down the face, 4 to 7 degrees against the water. The bottom meets the water at `trim cos e - slide sin e`, so that slide presses the old rail and starves the new one. He leaned for 1.1 g to the side, the water gave .1, the board was steered on under him and turned over. Not the cause: how far out his feet reach, how quickly he changes edge, shoulders first, weight by the thumb.
 

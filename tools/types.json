@@ -1,5 +1,5 @@
 {
- "src/app.js": "f3d19845b5b34627",
+ "src/app.js": "831e7275151690c8",
  "src/arm.js": "b483ceaf5ef329be",
  "src/atlas.js": "2229ecb88f080874",
  "src/bench.js": "cd944fd4dd4b77d4",
@@ -94,6 +94,7 @@
  "src/life/cries.js": "d52bf0f60d6f641b",
  "src/life/crowd.js": "e1aa8461c611a4c1",
  "src/life/depths.js": "a64d35a8e91a82b8",
+ "src/life/dolphins.js": "8e3d19ff82340d7b",
  "src/life/figures.js": "efca797d64be5c3b",
  "src/life/plunge.js": "6ba21c7dc265f6f4",
  "src/life/verdict.js": "05a19065b1bf6b59",
@@ -192,7 +193,7 @@
  "src/play/liveries.js": "5f12aada7881ba9c",
  "src/play/logo.js": "f1e6e78149e40799",
  "src/play/loop.js": "f09c0653d0f9e44e",
- "src/play/main.js": "f28d23785c200c15",
+ "src/play/main.js": "bf27cd36695efcd6",
  "src/play/marks.js": "83fa7b16d2cbb9d5",
  "src/play/measure.js": "a684f9842d254cc3",
  "src/play/meters.js": "d1b6e80514961447",

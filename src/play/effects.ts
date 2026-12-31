@@ -149,7 +149,8 @@ uniform vec3 uSun,uEye;void main(){float a=vS.x,far=vS.z,m=vS.w,u=vF+.05*(n(vec2
  vec3 sky=mix(uHor,uZen,.35),glass=mix(uHor,uZen,.6)*vec3(.40,.58,.60)+uSunCol*vec3(.10,.17,.16)*(back*3.+.4),c=mix(glass,sky*.78+uSunCol*(.16+.42*face+.9*back),white);float all=on*mix(.30,.95,white)*(1.-.35*a)*smoothstep(.02,.34,vS.y);o=vec4(tone(c)*all,all);}`;
 import type { BootGpu } from '../boot.js';
 import type { Now } from './gear.js';
-import type { Wet, Touch } from './marks.js';
+import type { Wet } from './marks.js';
+import type { Touch } from './reach.js';
 import type { Camera, Gpu, Prog, Uniforms } from '../draw.js';
 export interface Shaken { p: ArrayLike<number>; nose: ArrayLike<number>; right: ArrayLike<number>; up: ArrayLike<number>; v: ArrayLike<number>; com?: ArrayLike<number> | null; rope?: ArrayLike<number> | null; long?: number; foil?: boolean; wet?: Wet | null; mast?: number; water: { u: number; v: number; w: number; nx?: number; ny?: number; nz?: number; d?: number }; load: number; lean: number; height: number; speed: number; bare?: boolean /* a board without fins */; mass?: number; riding: boolean; wind: ArrayLike<number> }
 // The sheet off one rail. to: +1 the right one; rows: ROWS moments, each with where it left (tail, nose), how fast, when, how strong, how far ahead of the water; n, head: how many, the newest; T: speed of what leaves, up: the part of it square to the water; owed, fine: drops and mist still to come; blow: how the air pushes it

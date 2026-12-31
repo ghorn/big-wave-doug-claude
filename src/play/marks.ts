@@ -14,8 +14,7 @@ type GL = WebGL2RenderingContext;
 type Look = (x: number, y: number, z: number) => { y: number; nx: number; ny: number; nz: number; u?: number; v?: number; w?: number };
 // A board, a ski or a hand wing: where it is, how it is turned
 export interface Thing { p: number[]; q: number[]; kind?: string; who?: string; spec?: Board | null; carve?: number; wet?: Wet | null; touch?: number /* 0..1, how much of it is in the water: a hand (gear.hand) */ }
-// A hand that touches the water while he rides, as the gear gives it with each picture: on: 0..1; p: where the fingers meet the surface, n: its normal there, v: the hand against the water, m/s, speed: how much that is; side: 1 his right; deep: m the fingertips are in
-export interface Touch { on: number; p: number[]; n: number[]; v: number[]; speed: number; side: number; deep: number }
+import type { Touch } from './reach.js';
 interface Plate extends Thing { sail?: boolean; area?: number }
 export interface Shown { hips?: number[] | null; board?: Plate | null; rider?: { solved?: { hips: number[] } | null; shadow(gl: GL, u: Uniforms): void } | null; wing?: Plate | null; who?: string }
 // Of each thing, from one frame to the next

@@ -77,7 +77,8 @@ Schools of spinners and common dolphins are larger in nature; twelve is the most
 
 - **In the face.** Norris and Dohl saw spinners race down the front of waves off Kona, sometimes staying wholly within the wave, in groups under a dozen [D3]; Würsig and Würsig saw bottlenose dolphins ride the crests in the surf line much as surfers do [D6]. Here one or two groups of one to four ride more than eight waves in ten for 2.6 to 7.5 s, within 50 m of the peak on one side and 40 m on the other. They are 0.3 to 0.4 m under the surface, so that the fin is out, and every 4 to 5.4 s the back comes through as well. They do so only where the wave runs hardly faster than 11.2 m/s, about the top speed measured before leaps [D7]; where a swell is still faster further out they join it later. So nobody rides Mavericks, Waimea, Jaws or Nazaré. They turn out 2.3 s or more before it breaks, dive and let the wave go on over them. That they leave so, and so early, was not found in a source.
 - **The pod outside.** Slow travel in a tight formation, 10 to 15 m across and 50 to 75 m long, near shore [D6]; 1.2 to 2 m/s [D2, D6]. It passes outside of the line where the waves break. Where a wave stands up they swim through under its crest and not up and down with it.
-- **Breath.** Every 7.5 to 10 s, a roll of 3.9 s with a puff; one in four times they stay down. Bottlenose dolphins breathe every 10 to 40 s, about every 6 s near boats [D8]. A leap is one in about eighty.
+- **Breath.** Every 7.5 to 10 s, a roll of 3.9 s with a puff; one in four times they stay down. Bottlenose dolphins breathe every 10 to 40 s, about every 6 s near boats [D8]. Each breath of a near one is heard once (`puff`, docs/SOUND.md). A leap is one in about eighty, and none within some 14 m of him. Spinners turn about their length as they leap: up to seven times in nature, about 1.25 s in the air [D10]; here three or four times.
+- **At sea.** A pod is on its rounds somewhere within a few hundred metres. Up to four come over to who is under way, from ahead, run along for one to two minutes and peel off to the side: at the bow of a boat, 5 m beside an e-foil and 9 m beside a wing or foil. They come where he does between about 2 and 11 m/s, on three outings of five minutes in four in a count of 24. That dolphins ride bows is well known, and measured on dusky dolphins [D11]; for common dolphins no figures for how long and how fast were found, so these are by eye. At a bow they do not leap.
 - **They keep away from him** and from the others in the water: whoever comes within about 6 m of one, on a board or on the ski that tows him, has it go down. They are never pushed and never push: the ride is the same to the last bit with and without.
 
 ## What can be seen of them
@@ -88,7 +89,7 @@ Lengths 2.7 m, 1.85 m and 2.05 m; fins after measurements of a 2.9 m bottlenose 
 
 ## How they are drawn
 
-Under water a body is drawn at the place where it is seen from above, bent by refraction at the water surface over it, and faded by the place's own water and by the mirror of the sky, all of it from 1.5 to 2.6 m down; the ocean's program knows nothing of them. One mesh, one draw, 2,900 triangles each, made while loading. On such a day the paths take 0.2 to 1.1 ms a frame on the machine they were made on (not a phone); the worst single frames 3 to 7 ms, when a new wave is asked for the first time. Nothing is made or asked on any other day, at low quality, or with "Birds and a sea lion" off; nothing is drawn under water.
+Under water a body is drawn at the place where it is seen from above, bent by refraction at the water surface over it, and faded by the place's own water and by the mirror of the sky, all of it from 1.5 to 2.6 m down; the ocean's program knows nothing of them. One mesh, one draw, 2,900 triangles each, made while loading. On such a day the paths take 0.1 to 0.2 ms a frame on the machine they were made on (not a phone); single frames 2 to 9 ms, when a new wave is asked for the first time. The water over each is asked every 0.08 s of the ride's clock and a line drawn between. Nothing is made or asked on any other day, at low quality, or with "Birds and a sea lion" off; nothing is drawn under water.
 
 ## Sources
 
@@ -101,3 +102,5 @@ Under water a body is drawn at the place where it is seen from above, bent by re
 - D7 Fish and Rohr on speed and tail beat, seen only in extracts
 - D8 [Breathing near boats](https://pmc.ncbi.nlm.nih.gov/articles/PMC11615280/)
 - D9 The Mammals of Texas, seen only in an extract
+- D10 [Fish, Nicastro and Weihs 2006](https://health-sciences.wcupa.edu/sciences-mathematics/biology/fFish/documents/2006JEBSpinner.pdf) for the turns, Hester and others 1963 for the time in the air; both seen only in extracts
+- D11 [Bow-riding dusky dolphins, 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11615280/)

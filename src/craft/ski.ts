@@ -1,5 +1,6 @@
 // The jet ski, driven. A hull of panels (hull.js) with a man on it, an engine, a pump and a nozzle that turns. It steers only while water comes out of the nozzle. Everything else, planing, hops, a nose that digs in, rolling over, comes from the panels.
 import { Hull } from './hull.js'; import { Man } from './man.js'; import { G, RHO, AIR, clamp, smooth, matrix } from '../ride/math.js'; import { oceanFor } from '../ride/ocean.js';
+import type { Help } from './helpmarks.js';
 import type { CraftInfo, Pose, Setting, Start, Thumb } from './run.js';
 import type { Deed } from '../ride/index.js';
 import type { Air, Field, Ocean } from '../ride/ocean.js';
@@ -25,6 +26,8 @@ export class SkiCraft {
   }
   // What he does by himself, for helpmarks.js: arrows as large as twice the way of his weight
   helps() { const T = this.to; return this.man ? [] : [{ word: 'his balance', at: [T[0], T[1] + 0.75, T[2]], v: [0, 0, 2.5 * DRIVER.side * this.own], how: Math.abs(this.own) }]; }
+  // Seen with "Controls at work": the push of the jet as it is on the hull; 4 m of arrow are the weight of ski and rider
+  forces(): Help[] { const J = this.set.jet, a = this.bars * J.turns, T = this.thrust, k = this.bucket ? -J.back : 1, W = this.hull.mass * G, v = [4 * T * k * Math.cos(a) / W, 0, -4 * Math.max(0, T) * (this.bucket ? 0.5 : 1) * Math.sin(a) / W]; return this.man ? [] : [{ word: 'jet', at: J.at, v, how: 1.5 * Math.hypot(...v), force: true }]; }
   begin(s: Start) { this.make(); this.own = 0; this.hull.place({ ...s, sinks: 0.02 }); this.age = 0; this.step(s.t, 0, [{ x: 0, y: 0 }, { x: 0, y: 0 }], null); }
   get deed() { return null; } get at() { return this.man ? this.man.p : this.hull.X; } get bails() { return !this.man; }
   // Thrust: the pump moves rho A v of water a second and lets it go at v, the ski runs into it at U. The engine puts so many watts into the jet: watts = 1/2 rho A v (v2 - U2). At full power and low speed the pump cavitates and gives no more than `most`

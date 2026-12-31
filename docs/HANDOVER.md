@@ -5,7 +5,7 @@ From the lead and 28 workers to whoever goes on. "The owner" is the person this 
 ## 1. Where it stands
 
 - **Live:** see `src/news.js` on `main`'s site; https://ghorn.github.io/big-wave-doug-claude/play.html (`main` = the built site only, one commit per release).
-- **48.2** was live when this was written. **48.3** is finished on `dev`: news, report and stamp are in. What was still running: the whole suite and the page check. If the live site still says 48.2, section 5 says how to put it out.
+- **48.2 is live. 48.3 is NOT published and must not be until it is green** (the owner's decision, 31 December 19:10 UTC). The candidate is `dev` at c0a58f4c plus the release commit b1bb868b (news, report, stamp); later commits on `dev` are handover text and tools only. What failed and what was not run: [handover/483-RESULTS.md](handover/483-RESULTS.md). Trace those first, then section 5.
 - **Next: 48.4**, section 4.
 - All workers have stopped. Their notes: `docs/handover/NN.md`. Workers 5, 6, 7, 9, 16 and 22 could not push their last branches without the owner's word in their threads (`w05-handover`, `w06-wedge`, `w06-steamer`, `w07-buttons`, `w07-drift`, `w07-covered`, `w09-*`, `w16-keep`, `w22-judge`, `w22-look`): `git fetch` and look whether they have come.
 - History before 31 December 00:30 UTC is not on GitHub: its content is all in `dev`, and it holds words that must not be public.

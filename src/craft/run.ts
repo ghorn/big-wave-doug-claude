@@ -24,7 +24,7 @@ export interface Start { x: number; y: number; z: number; heading: number; t: nu
 export interface CraftInfo { speed: number; trigger?: number; [key: string]: number | undefined }
 // What a craft tells of itself for the picture; each has more of its own
 export interface Pose { p: number[]; q: number[]; mode: string; rider: { com: number[]; lean?: number }; board?: { p: number[]; q: number[] } }
-export interface Setting { ocean: Ocean; air: Air; field?: Sea; gear?: string; stance?: number }
+export interface Setting { ocean: Ocean; air: Air; field?: Sea; gear?: string; stance?: number; crew?: number }
 export interface Craft { begin(s: Start): void; step(t: number, dt: number, ends: Thumb[], deed: Deed | null, help?: number): void; pose(o: object): unknown; readonly info: CraftInfo; over: string; readonly deed: Deed | null; readonly at: ArrayLike<number>; names?: Partial<Record<string, string>>; readonly bails?: boolean; reasons?: Record<string, string>; far?: number; ocean?: Ocean; helps?(): Help[] }
 export interface CraftClass { new (o: Setting): Craft; PADS: { name: string; left: string; right: string; up: string; down: string }[] }
 export interface Told { dt: number; t: number; tow: null; wind: number[]; head: number[]; effort: number; mood: string; wet: number; why: string; ask: number; sea(x: number, y: number, z: number, near: number): number; waters(P: ArrayLike<number>, n: number, O: number[] | Float64Array): void }
@@ -42,7 +42,7 @@ const copy = <T>(v: T): T => ( Array.isArray(v) || v instanceof Float32Array ? A
 export const OUT = [25, 5]; // how far outside of where the wave first throws he waits: m, and sizes of the wave
 export const AFTER = 6; // s that he is looked at once it is over
 export class Run {
-  constructor({ craft: Craft, field, air, gear, stance }: { craft: CraftClass; field: Sea; air: Air; gear?: string; stance?: number }) { this.field = field; this.craft = new Craft({ ocean: oceanFor(field as unknown as Field), air, field, gear, stance }); this.log = new Float32Array(N * 120 * 60); this.a = {} as Pose; this.b = {} as Pose; this.pose = {} as Pose; this.count = 0; this.over = ''; this.replay = null; this.row = new Float32Array(N); this.ends = [{ on: false, x: 0, y: 0 }, { on: false, x: 0, y: 0 }]; }
+  constructor({ craft: Craft, field, air, gear, stance, crew }: { craft: CraftClass; field: Sea; air: Air; gear?: string; stance?: number; crew?: number }) { this.field = field; this.craft = new Craft({ ocean: oceanFor(field as unknown as Field), air, field, gear, stance, crew }); this.log = new Float32Array(N * 120 * 60); this.a = {} as Pose; this.b = {} as Pose; this.pose = {} as Pose; this.count = 0; this.over = ''; this.replay = null; this.row = new Float32Array(N); this.ends = [{ on: false, x: 0, y: 0 }, { on: false, x: 0, y: 0 }]; }
   // Where he begins. On open water in the middle; at a break outside of it, in front of the peak, on the side the wave leaves open: from there he goes in among the waves or stays out.
   spot(t = 0): Omit<Start, 'y'> { const F = this.field; if (F.open || !F.wave) return { x: 0, z: 0, heading: 0, t }; const w = F.wave(Math.floor(t / F.s.period) + 1), size = F.def.scale * F.s.size, z = w.zp + (w.dir || F.def.dir || 1) * 0.3 * w.reach; return { x: F.crestX(w, w.zp, w.T) - OUT[0] - OUT[1] * size, z, heading: 0, t }; }
   ashore() { const p = this.craft.at; return !this.field.open && p[1] - this.field.bottom(p[0], p[2]) < 0.45; }

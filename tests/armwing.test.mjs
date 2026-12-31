@@ -18,3 +18,10 @@ for (const rider of RIDERS) test(`${rider}: no arm in the head on the wing, held
   assert.ok(inside <= all * 0.001, `${rider}: in the head in ${inside} of ${all} pictures`);
   assert.ok(off < 2 * n * 0.02, `${rider}: a hand is off its handle in ${off} of ${2 * n}`);
 });
+// One film is one moment of the hands' change, and a small shift of it hid or showed an arm in his face. So gybes in several winds, turned at several speeds
+test('laird: no arm in the head in gybes of other winds and speeds', async () => {
+  const f = await figureFor('laird'); let least = 9, where = '';
+  for (const stance of [1, -1]) for (const wind of [8, 9, 10.5]) for (const rate of [0.6, 0.9, 1.3]) { const r = createRide({ kind: 'wing', ocean: flat(), air: steady(wind, 0, 0), stance }), I = neutral(), h = 1.35 * stance, g = new Gear({ kind: 'wing', stance }); g.man = { rider: 'laird', rig: f.rig, place() {}, solved: null }; f.last = null; I.look = h; I.sheet = 0.6; I.assist = { G: 1, B: 1, H: 1, S: 0.6 }; r.reset({ x: 0, y: 0.4, z: 0, heading: h, speed: 7, start: 'stand', t: 0 });
+    for (let t = 0; t < 9.5; t += STEP) { if (t > 2) { I.sheet = 1; I.wingTilt = 1; I.wingYaw = 1; } I.look = stance * Math.max(-1.5, 1.35 - Math.max(0, t - 4) * rate); r.step(t, STEP, I); const pose = structuredClone(r.pose()); if (pose.mode !== 'stand') break; if (t < 3.5) continue; const front = pose.rider.front ?? stance; g.stand(front); g.update(pose, { dt: STEP, t, wind: [2, 0, 0], rest: 0 }); f.stance = front; f.solved = f.pose({ ...g.to }); if (!g.to.bar) continue; const [d, what] = room(f.solved); if (d < least) { least = d; where = `${what} at ${t.toFixed(2)} s, foot ${stance}, wind ${wind}, ${rate} rad/s`; } } }
+  assert.ok(least > -0.01, `${(least * 100).toFixed(1)} cm, ${where}`);
+});

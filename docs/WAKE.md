@@ -60,7 +60,7 @@ What makes him fall with help: climbing on until he meets the boat; running out 
 
 Nobody rides through the boat: the nose of the board or he himself against platform or hull is a fall (`hitsBoat` in game.js). Slashes, hits on the lip and pumping on purpose are not among these.
 
-The 9'2" longboard has numbers of its own (`LONG`), for with those above none of 48 stayed. Two more sets of starts, of 48 each:
+The boards over 2.3 m (longboard, both guns) have numbers of their own (`LONG`), for with those above none of 48 stayed. Measured at release 41, two sets of starts, of 48 each; the numbers of release 46 are further down, "Long boards, a thumb out and in":
 
 | thumb, longboard | Learn | Helped |
 | --- | --- | --- |
@@ -104,3 +104,20 @@ Behind the boat there is no wave of the plan (`plan.open`), so `c.wave` is null,
 Until then a thumb held for `waits` s (0.5 to 1.1) made his place travel on, and there were two switches: a thumb under 0.3 did nothing, and after a push out one inward did nothing for a while. Now the place follows the thumb twice softened (`felt()` in pocket.js): a part of the way out sets the place itself, near the whole way it travels on. Measured through the controls, 9 cases of a thumb on three boards, three sizes and both sides, as a mark from 0 to 1 (stays with a still, a half and a swung thumb; goes as far in 3 s as before; a full thumb held ends the ride after 7 to 13 s): on the starts it was fitted on 0.939, before 0.912; on four others 0.933, 0.927, 0.895, 0.922, before 0.909, 0.925, 0.899, 0.916. So level, a little better with a full thumb swung out and in, a little slower to go in. Not ridden by a person.
 
 In the view of the controls (Ride) the place he makes for is drawn on the water, a blue line from his board: the further he is from it, the stronger.
+
+## Long boards, a thumb out and in (for release 46 or after)
+
+Nine-foot gun, ten-foot gun and longboard stood with a still thumb and tipped over as soon as it went out and in. New numbers for `LONG` and `LONG_SMALL`, no new law: chosen by a search on two starts, marked for the time he stays up and for how far across he goes, so that a dull board does not win. Checked on other starts, on two wave sizes between, and with thumbs the search never saw. Helped, hull of `lead-hull51`, both sides, three boards and five sizes together, 120 rides a line, 20 s, how many fell:
+
+| thumb | before | now |
+| --- | --- | --- |
+| all of it out and in, 8 s | 112 | 13 |
+| half of it, 8 s | 98 | 3 |
+| all of it out and in, 5 s | 112 | 37 |
+| in first, then out | 119 | 9 |
+| half out and held | 0 | 0 |
+| still | 0 | 0 |
+
+He goes as far across as before or farther (big wave 1.5 m with all of the thumb, 1.1 m with half; before 1.5 and 0.9). Learn gains in the same way.
+
+What is left: all of the thumb held toward the boat brings him to the boat, after 8 to 15 s (before 5 to 7), as on every board. All of it held away and he runs out of push after about 14 s, except on the nine-foot gun, which still tips over at 13 s, as before. Quick turns of 5 s still end in a fall: 18 of 40 on the nine-foot gun, 11 on the ten-foot one, 8 on the longboard. No person has tried it.

@@ -40,7 +40,7 @@ What the frame alone does on waves, 48 rides at three breaks: the edge he gets w
 | racing skiff | yes: 5, 12 and 22 degrees off at 10, 20 and 30 |
 | foiling dinghy | yes, most of all: 24 degrees off at 10, over at 20 and 30. Standing on her hull, without wind; on the foils not tried |
 | catamaran | no: 2 degrees at 30 |
-| e-foil | rides with the surfer's own balance (src/ride), so it has his frame; not tried in this scene |
+| e-foil | rides with the surfer's own balance (src/ride). Flying, hands still, he settles 2 to 3 degrees off the slope at 10 and 20; on 30 he catches a rail as he stands up. Leaning, thumb .4, gives 3 to 4 degrees on level water and 0 to 1 on the slope |
 
 **The sailing boats since then** (src/craft/sail.ts, hull.ts `senses`, tests/craft/frame.test.mjs). Whoever balances her counts her roll from the water she floats on, and carries his own weight along the pull he feels in the seat. On her foils she does not lie on the water, so there the slope counts only for the share the hull still carries. Left alone on the sliding slope, degrees off at 10 / 20 / 30:
 
@@ -104,7 +104,20 @@ In that scene, over again within 4 s, of 16: 1 at 30 parts of air, 3 at 40, 14 a
 
 Not everywhere better: along the wave at Rincon the longest ride fell from 5.4 to 3.9 s, and at Sunset capsizes rose from 52 to 59. Nearly every wave still ends with one: when it has broken over him, he goes over once instead of again and again. Pipeline and Mavericks have not been ridden again since the blade changed.
 
+**Fine steps.** A hard slap is worked out in up to 16 steps within a tick, 32 before, for the sake of phones (15 reckoned it; no phone was measured). All 210 drops stay sound with both. Dropped flat at 14 to 25 m/s he spins up to 9, 5, 14 and 10 rad/s, with 32 steps 7, 4, 7 and 4: coarser in the hardest slaps, and bounded.
+
+**Along the wave, looked at again.** 24 waves each, a hand that asks for 40 degrees along the wave: with both thumbs all the time, with the edge alone, or with the blade only below 6.5 m/s and then the edge. Longest ride in the mean, and the mean heading:
+
+| | both | edge | blade, then edge |
+|---|---|---|---|
+| Rincon, release 48 | 5.3 s, 4 deg | 5.5 s, -11 | 5.9 s, -6 |
+| Rincon, now | 4.2 s, -12 | 5.6 s, 9 | 5.2 s, 4 |
+| Steamer Lane, release 48 | 7.8 s, 11 | 8.8 s, -15 | 6.5 s, -9 |
+| Steamer Lane, now | 8.6 s, 35 | 7.5 s, 1 | 7.4 s, 10 |
+
+So rides are about as long as they were (6.4 s over all six, 6.6 before), and he gets nearer to the course in five of six. What got worse is Rincon with the blade held all the time: at 8 m/s it brakes with 150 N and pushes the stern outward with 230 N, and the foam behind catches him in 19 of 24 rides. That is what a held blade does; it is left so. The open fault is another: at 8 to 10 m/s down the face he has 5 to 16 degrees of edge where 22 are asked, and even with 16 the boat hardly turns, where on level water it would.
+
 ## Next
 
-1. The first capsize in white water; Rincon along the wave.
+1. Why he hardly turns on his edge while he runs down a face at 8 to 10 m/s. Then the first capsize in white water.
 2. The jet ski's lean: it still counts from the plumb line.

@@ -5,10 +5,10 @@ type Name = 'face' | 'near' | 'angle' | 'hollow';
 const KEY = 'ditch.v1', FACE = 0.5; // height of the face over the wave's scale, both sections
 // name: beside the slider. from, to, first: what it sets. bent: equal ways on the slider are equal ratios, not equal steps
 export const DIALS: Record<Name, Dial> = {
-  face: { name: 'Height of the wave', from: 0.5, to: 15, first: 2, bent: true }, // m, trough to crest
+  face: { name: 'Height of the wave', from: 0.5, to: 15, first: 4, bent: true }, // m, trough to crest
   near: { name: 'Where he starts', from: 5, to: 0.5, first: 2 }, // clock units before the lip: to the right nearer to the curl, and steeper
-  angle: { name: 'How fast it runs along', from: 65, to: 25, first: 45 }, // degrees between the crest and the line where it breaks: the smaller, the faster
-  hollow: { name: 'How far the lip throws', from: 0, to: 1, first: 0.5 }, // which of the two solved sections
+  angle: { name: 'How fast it runs along', from: 65, to: 25, first: 40 }, // degrees between the crest and the line where it breaks: the smaller, the faster
+  hollow: { name: 'How far the lip throws', from: 0, to: 1, first: 0 }, // which of the two solved sections
 };
 const inside = (v: number, d: Dial) => Math.min(Math.max(d.from, d.to), Math.max(Math.min(d.from, d.to), v)), kept = (): Partial<Record<Name, number>> => { try { return JSON.parse(localStorage.getItem(KEY)!) || {}; } catch { return {}; } };
 export const dialled = (() => { const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search), had = q ? kept() : {}, now = {} as Record<Name, number>; for (const [k, d] of Object.entries(DIALS) as [Name, Dial][]) { const v = q?.has(k) ? +q.get(k)! : had[k]; now[k] = Number.isFinite(v) ? inside(v!, d) : d.first; } return now; })();

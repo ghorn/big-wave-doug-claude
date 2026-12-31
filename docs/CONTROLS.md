@@ -251,6 +251,20 @@ Release 11, behind the ski, 40 rides a row, seeds 1 and 2. All 240 with a wish w
 
 The search takes longer for the rarer side: at Mavericks 2.7 s for a left against 0.8 s, on a computer, while the last ride is still going on. Jaws is not measured: it is hidden, and its wave is a stand-in.
 
+### The lessons of a surfboard, by who does what they say
+
+At Expert, six laws, thumbs of 0.5, 0.8 and all of the way, 0.4, 0.7 and 1 s after the line; tries of 54 in which the lesson was done. "Frame" is branch w17-frame (ff38c24) with "Edge as the hill allows" on, "before" is dev without either. One start each, so it tells about that start.
+
+| Lesson | before | frame |
+|---|---|---|
+| Up and down the wave | 34 | 34 |
+| Down the face | 21 | 40 |
+| Into the tube | 4 | 20 |
+| Out over the back | 18, and 38 once it asked only whether he got out | 18, 42 |
+| The long wall (rests) | 22 | 20 |
+
+Out over the back told no to who stood behind the crest, because his thumb had asked for 0.30 and more than that was wanted. Now a little is enough; a still thumb gets nobody out. All the way does it under each law, nobody fell in the frame, so it is offered again. The long wall rests on: 0.8 and more takes him out over the back under five laws of six. Into the tube came to its place 2.3 m beside it once the frame was in dev, and there only 16 of 54 did it; its start was ridden in again 0.6 s later on the wave (the best of nine places tried): 31 of 54, and 50 of 54 with thumbs it was not chosen by (0.6, 0.7 and 0.9 of the way, 0.3, 0.55 and 0.85 s late). Half a thumb is too little there under every law, and a still one never does it.
+
 ### When a lesson waits
 
 On a wave no lesson comes while the lip is less than 6 m behind him or has passed him, nor while he does less than 85 % of his mean speed over the last seconds; one that is up goes, and comes again later. Under a near lip the way is said instead. The lines about speed itself (pumping, pulling the wing in) are not held back. A player who does nothing the lines say, 24 rides, release 11, seconds of a lesson with the lip near, per ride: Mavericks 1.3 before, 0 now; Pipeline 0.7 before, 0 now. Who follows the lines had almost none before either, and learns as many as before (about 2 in 4 rides).

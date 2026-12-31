@@ -22,7 +22,7 @@ export function createWakeboat(engine: Parameters<typeof createAir>[0] & { field
   const wake = () => engine.field?.table ? engine.field as WakeSea : null, now = (t: number) => place(wake()!.boat(t), wake()!.U, wake()!.side, t);
   const me = {
     get on() { return !!wake(); }, get made() { return !!(craft && rope && air); },
-    ready() { return job ||= (async () => { craft = await createBoat(engine.gl); rope = createRope(engine.gl); air = createAir(engine); })().catch(e => { job = null; throw e; }); },
+    ready() { return job ||= (async () => { craft = await createBoat(engine.gl); rope = createRope(engine.gl); air = createAir(engine); })().catch(e => { job = null; /* the next try begins anew */ throw e; }); },
     // game: does he hang on the rope now? gear.grip: his hands. pose: as he is drawn, now or in a replay
     hold(game: { mode: string; state: string; plan?: { t: number } | null; begun: boolean; since: number; stop: number; body: unknown }, gear: { grip: number[][] }, t: number, pose?: Pick<import('../ride/index.js').Pose, 'rider'> | null) { if (!wake()) return; wake()!.lies = now(t); /* so that the water is left out just where the hull is: src/wakeview.js */ him = pose?.rider.com || null; did.freed = game.begun ? game.since : NaN; did.fell = game.state === 'over' && game.body ? game.plan!.t + game.stop * STEP : NaN; began = game.plan?.t ?? null; const was = tied; tied = game.mode === 'tow' && game.state !== 'home'; if (tied) for (let i = 0; i < 3; i++) end[i] = (gear.grip[0][i] + gear.grip[1][i]) / 2; else if (was) dropped = t; if (t < dropped) dropped = -9; },
     // on the title page no game runs, yet he hangs on the rope there: read when it is drawn, or his hands were those of the picture before

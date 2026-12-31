@@ -37,7 +37,7 @@ float specks(){vec2 u=vU.xy,q=min(u,1.-u);if(min(q.x,q.y)<.01)return 0.;float px
  v*=smoothstep(.03,.42,mix(textureLod(uBurst,vec3(u,vL.x),3.6).r,textureLod(uBurst,vec3(vU.zw,vL.x+1.),3.6).r,vL.y));return float(h&65535u)>v*.55*65535.?0.:dot_;}
 void main(){vec4 a=texture(uBurst,vec3(vU.xy,vL.x)),b=texture(uBurst,vec3(vU.zw,vL.x+1.));vec2 p=min(vU.xy,1.-vU.xy),q=min(vU.zw,1.-vU.zw);if(min(p.x,p.y)<0.)a.r=0.;if(min(q.x,q.y)<0.)b.r=0.;vec4 m=mix(a,b,vL.y);
  float cut=(m.r-.5)*max(vL.z,1.)+.5;if(cut<CUT){cut=specks();if(cut<max(CUT,.02))discard;m.g=.7;}
- vec3 V=uEye-vPos;float d=length(V),w=smoothstep(.30,1.,m.g)*mix(.55,1.,smoothstep(0.,2.2,cut/max(vL.z,1.)*8.));vec3 c=mix(vec3(.46,.58,.68),vec3(.93,.955,.975),w)*(mix(vS,onFoam(vS),.7)*(.80+.25*w)+uSunCol*(.52+1.1*(m.a-.5)-.7*(m.b-.5)))*vL.w;c=haze(c,V/d,d,vPos.y);o=vec4(tone(c),clamp(cut,0.,1.));}`);
+ vec3 V=uEye-vPos;float d=length(V),w=smoothstep(.30,1.,m.g)*mix(.55,1.,smoothstep(0.,2.2,cut/max(vL.z,1.)*8.));vec3 c=mix(vec3(.46,.58,.68),vec3(.93,.955,.975),w)*(mix(vS,onFoam(vS),.7)*(.80+.25*w)+uSunCol*max(.52+1.1*(m.a-.5)-.7*(m.b-.5),.04))*vL.w;c=haze(c,V/d,d,vPos.y);o=vec4(tone(c),clamp(cut,0.,1.));}`);
 export class BurstCards {
   e; P; tex = null; steps;
   constructor(e) { this.e = e; this.P = e.program(CARD_VS, CARD_FS.replaceAll('CUT', e.samples > 1 ? '.02' : '.5'), ['aQ']); this.steps = burstSteps(e); }

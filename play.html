@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Big Wave Doug"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/seal-180.png"><link rel="icon" href="icons/seal-192.png">
 <link rel="preload" as="image" href="src/play/film/opening-tall.webp" media="(orientation: portrait)" fetchpriority="high"><link rel="preload" as="image" href="src/play/film/opening-wide.webp" media="(orientation: landscape)" fetchpriority="high">
 <link rel="stylesheet" href="src/play/play.css"><link rel="stylesheet" href="src/play/atwork.css"><link rel="stylesheet" href="src/play/xray.css"><link rel="stylesheet" href="src/loading.css"><link rel="stylesheet" href="src/play/hints.css"><link rel="stylesheet" href="src/play/instruments.css"><link rel="stylesheet" href="src/play/picker.css"><link rel="stylesheet" href="src/play/hers.css"><link rel="stylesheet" href="src/play/after.css"><link rel="stylesheet" href="src/play/sendsheet.css"><link rel="stylesheet" href="src/play/bigmap.css"><link rel="stylesheet" href="src/play/loop.css"><link rel="stylesheet" href="src/play/tune.css"><link rel="stylesheet" href="src/play/school.css"><link rel="stylesheet" href="src/life/verdict.css"><link rel="stylesheet" href="src/play/kit.css"><link rel="stylesheet" href="src/play/menu.css"><link rel="stylesheet" href="src/play/workshop.css">
 </head>
@@ -72,7 +72,7 @@
 </section>
 <div id="loading" class="loading" data-page="play.html" data-steps="code:20 wave:40 build:12 rider:8 gear:15 bed:3 land:5 extras:8 find:6 ride:14 first:2"><div class="title mark"><div class="top"><h1><img class="logo" src="src/play/logo.svg" alt="Big Wave Doug"></h1></div></div><div class="in"><p class="big"><b>Loading<i>.</i><i>.</i><i>.</i></b></p><p class="what">Fetching the game</p><div class="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div class="foot"><span></span><b aria-hidden="true">0%</b></div></div></div>
 <div id="fail" role="alert" hidden><p id="failText"></p><button id="reload" class="btn go" type="button">Reload</button></div>
-<script id="stuck">window.RELEASE = 'release 46, 646f979';
+<script id="stuck">window.RELEASE = 'release 46.1, d9a232c';
 {
   const box = document.getElementById('loading'), sw = navigator.serviceWorker, KEY = 'doug-stalls', AGAIN = 'doug-again', SEEN = 8, CODE = 12, ASK = 25;
   const get = (s, k, or) => { try { return JSON.parse(s().getItem(k)) || or; } catch { return or; } }, set = (s, k, v) => { try { s().setItem(k, JSON.stringify(v)); } catch { /* private browsing, or full */ } }, local = () => localStorage;

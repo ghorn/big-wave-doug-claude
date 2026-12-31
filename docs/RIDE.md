@@ -346,7 +346,20 @@ At Expert a thumb back down from high on the face threw nearly everybody. Follow
     1 / tan(given) = 1 / tan(wished) + FIRM slide / trim,   FIRM = 4
     slide = 0.2 s * g * sin(slope across the board toward that rail) / speed
 
-The slide is the one the hill gives the board in .2 s, not the one it has at this moment: counted with that one, the bottom turn from one rail to the other stood still at first. It counts toward the rail that is down. So at most a quarter of the water is lost to it, more thumb is always more edge, and the wish of the law stays as it is. The same line everywhere, for both rails, with no case, clock or memory (`givenOf` in `src/ride/rider.js`). How strong: from high on the face, 169 moments (Bite, thumb held, three boards) he gets 40 degrees round at a full thumb in 64 without it, 93, 113, 125, 137, 144, 146 with FIRM 1 to 6; it takes the gun 1.10 s, then 1.13 to 1.50 s. At .6 of the thumb it saves nobody more and costs .1 to .5 s. So 4. The numbers that follow are of the first form, with FIRM 6. Falls in 2.5 s, Expert, Sunset, all six laws together, before and with it: high on the face, thumb down .3 / .45 / .6: 50, 78, 87 of 96, then 23, 27, 34 (with no thumb 30); half way up 28, 65, 91, then 7, 16, 24; low, thumb up .6: 22 of 84 both. With help it fades out as the help grows; there his lean is held already. From the start at the peak (release 43), high on the face, Sunset, Bite: of 12 moments 6 stay up with the thumb at rest; a thumb down of .3 to .6 throws all 6 without it and 2 or 3 with it. A full thumb still throws most. No source we found names this; it follows from the water of our model. `docs/rail-grip.svg` is one such moment, `tests/ride/slide.test.mjs` holds it.
+The slide is the one the hill gives the board in .2 s, not the one it has at this moment: counted with that one, the bottom turn from one rail to the other stood still at first. It counts toward the rail that is down. So at most a quarter of the water is lost to it, more thumb is always more edge, and the wish of the law stays as it is. The same line everywhere, for both rails, with no case, clock or memory (`givenOf` in `src/ride/rider.js`). How strong: from high on the face, 169 moments (Bite, thumb held, three boards) he gets 40 degrees round at a full thumb in 64 without it, 93, 113, 125, 137, 144, 146 with FIRM 1 to 6; it takes the gun 1.10 s, then 1.13 to 1.50 s. At .6 of the thumb it saves nobody more and costs .1 to .5 s. So 4. With help it fades out as the help grows; there his lean is held already.
+
+Sunset, Expert, starts at the peak, FIRM 4, falls in 2.5 s without and with it, thumb .3 / .6 / 1:
+
+| Law | down from half way up, of 20 (5 fall with no thumb) | down from high, of 17 (7 fall with no thumb) | bottom turn from the other rail, .6: degrees after 1 s and 1.8 s |
+|---|---|---|---|
+| Bite | 9, 18, 20 then 3, 6, 6 | 15, 17, 17 then 8, 13, 14 | 13, 40 then 11, 35 |
+| Press | 11, 17, 20 then 4, 6, 6 | 16, 16, 17 then 10, 13, 14 | 6, 36 then 4, 30 |
+| Line | 9, 15, 20 then 3, 5, 6 | 15, 16, 17 then 8, 13, 14 | 5, 33 then 4, 29 |
+| Lean | 8, 17, 20 then 4, 5, 9 | 14, 17, 17 then 7, 14, 14 | 5, 29 then 4, 26 |
+| Force | 8, 18, 20 then 4, 5, 7 | 14, 17, 17 then 7, 14, 14 | 1, 29 then 1, 27 |
+| Curve | 4, 6, 13 then 4, 2, 3 | 6, 9, 12 then 7, 5, 5 | 2, 26 then 1, 24 |
+
+High on the face most still fall at .6 and more; with FIRM 6 it was 9 of 17 at .6 with Bite. In chop the edge given moves by up to 1 degree from picture to picture at Sunset and 2 at Nazare (95 of 100), the most 3 and 5; the board itself is no more restless than without. No source we found names this; it follows from the water of our model. `docs/rail-grip.svg` is one such moment, `tests/ride/slide.test.mjs` and `tests/play/railgrip.test.mjs` hold it.
 
 ### A thumb as a lean, and as a line along the wave
 

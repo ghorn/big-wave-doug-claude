@@ -16,7 +16,7 @@
 Pelicans off California follow the crest of waves just outside the surf, over the steep part of the front where the water pushes the air up. They keep from a few centimetres to about two metres above it and hardly beat their wings; as the wave begins to break they peel off upwards and glide down to the next one [9]. So it is here:
 
 - The place is on the front, 0.68 of the wave's length scale before its crest, about 1 m above the water. The water is only read, never moved.
-- 3.2 s before the wave breaks there, they rise and glide out to the next one.
+- 3.2 s before the wave breaks there, they rise and glide out to the next one. At Rincon 7 s, by eye: with 3.2 they flew on the open shoulder of the wave he was riding, just where the views from in front stand, and in a quarter of the pictures of such a meeting one covered him. Now they are on the wave behind him, and still a function of time and wave alone. A free camera may meet one.
 - How fast the water below them comes up, wave speed times slope, is the lift they have. From 1 m/s up they hold their wings still, below 0.45 m/s they beat and glide in turn, as described in [10]. The two limits are estimates, a glide ratio of about 15 at that speed; that the beating runs down the file is by eye.
 - Speed through the air 13.4 m/s, the cheapest one for the distance in [9]; the wave's own speed is part of it.
 - Boobies are flown the same way. That they use waves so was not found in a source; that they fly low over the sea near shore was [7].

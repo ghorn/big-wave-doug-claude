@@ -162,3 +162,16 @@ What is left: all of the thumb held toward the boat brings him to the boat, afte
 | .2 s, .7 / .5 | 0 / 1 of 12 | 0 / 4 of 12 |
 
 He answers the thumb sooner, so a hand set for the slower answer is too strong and swings him up. A gentler one holds him as before. .2 s late, like a person, nearly nobody stays on in either: that is as hard as it was. "Edge as the hill allows" plays no part behind the boat, where the water falls across him by 2 degrees.
+
+**The same with other hands (27).** The last line of that table is true of that hand, not of the board. The calm hand of "At Expert: a late hand, a carve, a thumb that wanders", release 47.5 against the frame, 12 starts on each of the three waves, 24 s, up of 36:
+
+| late, s | 47.5 | with the frame |
+|---|---|---|
+| 0.1 | 36 | 36 |
+| 0.2 | 32 | 26 |
+| 0.25 | 22 | 16 |
+| 0.3 | 6 | 4 |
+
+What it loses at 0.2 s is on the big wave (11 of 12, then 4; on 16 other starts 16, then 13). There a gentler thumb is now the better one, 16 starts, 0.25 s late: full strength 13, then 11; 0.7 of it 11, then 16; half of it 0, then 15. On the medium and small wave a gentle thumb lets him drop back, before and now, so the reach of the thumb was left as it is. With a thumb that wanders, 48 rides on three waves, up: small wander 42, then 39, double 30, then 23; with the better strength for each wave 42 and 42, 30 and 29.
+
+The carving hands of that section stay up as before (47 of 48, 0.2 s late), swing less with the same thumb (0.40 m a second for 0.58) and sway less when not asked (0.13 for 0.23). Helped, Learn, the rope and letting go ride as before. No person has tried it.

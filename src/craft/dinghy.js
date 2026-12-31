@@ -13,6 +13,6 @@ export const SAILOR = { mass: 80, own: [5.5, 4.5, 5.5], at: [-0.30, 0.52, 0], ou
 export const BAL = { f: 1, slow: 0.6, p: 0.15, d: 0.20, i: 0.20 }; // his own balance: share of the sail's push that he answers as he feels it in sheet and seat; m of weight to the high side per rad of heel, per rad/s, per rad s [A]
 export const BOAT = { shape: () => ({ rings: STATIONS.map(ring), mass: DINGHY.mass, inertia: DINGHY.inertia, at: DINGHY.at, beam: 1.1, long: LONG, rider: { ...SAILOR }, rough: 0.0036, steady: 1, looks: { x: [-1.9, -0.65, 0.65, 1.9], z: [-0.55, 0.55], y: 0 }, keel: [[-1.9, -0.05, 0], [0, -0.1, 0], [0.12, -0.88, 0], [1.6, 0.05, 0]], probes: [{ p: [1.3, 0.34, 0], area: 0.5 }, { p: [-0.6, 0.32, 0], area: 0.6 }] }), rig: RIG, boards: [BOARD], helm: RUDDER, sailor: SAILOR, bal: BAL, deep: 0.3, far: 11, airs: { hull: [0.28, 0.86], rig: [0.06, 0.06], crew: [0.30, 0.50] } };
 export class DinghyCraft extends SailCraft {
-  static PADS = [{ name: 'Sail and weight', left: 'Lean left', right: 'Lean right', up: 'Sail in', down: 'Sail out' }, { name: 'Steering', left: 'Left', right: 'Right', up: 'Weight forward', down: 'Weight back' }];
+  static PADS = [{ name: 'Sail and weight', left: 'Lean left', right: 'Lean right', up: 'Sail out', down: 'Sail in' }, { name: 'Steering', left: 'Left', right: 'Right', up: 'Weight forward', down: 'Weight back' }];
   constructor(o) { super(o, BOAT); }
 }

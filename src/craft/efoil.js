@@ -33,7 +33,7 @@ export class EFoil extends Ride {
     const M = (this.mr + this.mb) * G, more = clamp((this.gives - this.takes) / M, -0.4, 0.4), was = this.short2 + more; this.short = was; super.sub(I); I.fore = fore; this.short2 = (this.short2 + (this.short - was) + more * this.h) * (this.mode === 'stand' ? 1 : 0); this.short2 = clamp(this.short2, -0.2, 0.2);
   }
   get deed() { const d = super.deed; return d === 'stand' && this.mode === 'prone' && (this.U || 0) < HAND.stands * (this.asked?.assist.G ?? 1) ? null : d === 'lie' && this.volume < this.weight ? null : d; }
-  note() { super.note(); const m = this.motor; if (m) { this.info.thrust = m.thrust; this.info.watts = m.watts; this.info.rpm = m.n * 60; this.info.battery = 1 - m.used / (m.m.Wh * 3600); this.info.trigger = this.trigger; } return this.info; }
+  note() { super.note(); const m = this.motor; if (m) { this.info.thrust = m.thrust; this.info.watts = m.watts; this.info.rpm = m.n * 60; this.info.screw = m.wet; this.info.battery = 1 - m.used / (m.m.Wh * 3600); this.info.trigger = this.trigger; } return this.info; }
 }
 export const createEFoil = o => new EFoil(o);
 export function* practise({ gear }) { const r = new EFoil({ gear, ocean: LEVEL, trained: false, later: true }); yield* learnSteps(r, EFoil); }

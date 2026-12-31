@@ -386,6 +386,8 @@ So the prize is the tube, and it is paid for in metres. Distance alone hardly re
 
 ## Balance
 
+**The edge that is shown (27).** Edge got, its plot, the arrow P and the ring at the thumb show the push of the water over .02 s (at .01 the names in the scene changed sides too often). They used to show the value the laws feel, over .1 s, and stood 100 ms behind the water; nobody was told. The laws still feel it over .1 s (`P` in the frame; the shown one is `Q`, and nothing in the ride reads it). In the strongest chop, 20 knots at Steamer and Nazare, the line is rougher but still readable, so there is no second, calmer line. The plot Load is what a law reads and stays at .1 s, as its text says.
+
 One upside-down pendulum for each axis (`balance.js`), measured from the net force, not from the deck. The reflex sees his own lean 0.1 s late. Four dials share the work:
 
 | Preset | G reflexes | B bank hold | H height hold | S wing trim |

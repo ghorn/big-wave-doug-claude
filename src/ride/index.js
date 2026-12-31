@@ -23,7 +23,7 @@ export const neutral = () => ({ roll: 0, fore: 0, crouch: 0.35, twist: 0, hip: 0
 const EASY = 0.75, WIDE = 6 /* on waves smaller than so many m the patch shrinks with the wave, or it takes the wave's own face for a bump and he is not carried; chosen by trials */, PATCH = [[-5, -3], [-3.8, 0], [-5, 3], [-1.6, -1.5], [-1.6, 1.5], [0, -3], [0, 3], [1.6, -1.5], [1.6, 1.5], [5, -3], [3.8, 0], [5, 3]], TURN = [0, 2, 0, 1, 1, 2, 2, 0, 0, 1, 2, 1]; // how much of the small bumps full help takes away; where the patch is measured, m along and across; and in which of three turns, left and right always together
 const PAST = 0.1; // s, over which the swell's acceleration is taken
 const FIT = [0.25, 0.55, 1.1, 2]; // misfit of height (m) and flow (m/s) at which this help begins to go and is gone
-const HEAVY = 0.1; // s in which he takes in how heavy the bend of the water makes him: a feeling [A]. With .6 (until release 46) a crest had passed before he knew that it had made him light
+const HEAVY = 0.6; // s in which he takes in how heavy the bend of the water makes him [A]. At .1 s every ripple of a big wave went into his balance fore and aft: with no thumb at Nazare he fell onto the tail in 20 of 24 rides instead of 5, and what he felt was no nearer to the true load
 const WIN0 = 0.4, WIN = 0.6; // s: how far ahead and back he looks along his course
 export class Ride {
   constructor({ kind, gear, ocean, air = STILL, stance = 1, trained = true, rate = RATE, later = false /* reset() follows before anything else, in steps */ }) {

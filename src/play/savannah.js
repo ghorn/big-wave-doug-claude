@@ -47,7 +47,7 @@ const more = (put, { fine, tiny }) => { const H = { tag: () => 'head' }, G = { t
 Object.assign(M, { lock: 15, lash: 16, tie: 11, lens: 13, frame: 14, glass: 17, drink: 18, salt: 19, lime: 20, straw: 21 });
 // Short shorts and a top without sleeves.
 const legs = { ...tights(BODY, { waist: 1.030, thick: 0.0062 }), inside: (x, y, z) => Math.min(1.030 - y, y - 0.775 - 0.10 * Math.max(0, Math.abs(z) - 0.09)), low: 0.74, loose: 0.12, most: [830, 205] }, sleeve = rash(BODY, HEAD, { over: legs.field, low: 0.985, collar: 1.478, thick: 0.0050 }), hole = (x, y, z) => { const a = along(x, y, z), S = J.shoulder; return Math.max(-0.014 - a, Math.sqrt(Math.max(0, (x - S[0]) ** 2 + (y - S[1]) ** 2 + (Math.abs(z) - S[2]) ** 2 - a * a)) - 0.074); };
-const top = { ...sleeve, inside: (x, y, z) => Math.min(sleeve.inside(x, y, z), Math.abs(z) > 0.27 ? -1 : Math.abs(z) > 0.09 ? hole(x, y, z) : 1), most: [1270, 300, 150] };
+const top = { ...sleeve, hem: 0.0042 /* a corner of it came through */, inside: (x, y, z) => Math.min(sleeve.inside(x, y, z), Math.abs(z) > 0.27 ? -1 : Math.abs(z) > 0.09 ? hole(x, y, z) : 1), most: [1270, 300, 150] };
 const made = maker({ BODY, HEAD, hairline, eye: FACE.eye, deep: -0.0030, teeth: [-0.0440, -0.0543, 9], wide: 0.0215, front: FACE, face: FACE.face, seed: 12, brows: null, top, legs, more, hair: { field: hairField, box: [[-0.13, 0.125], [1.54, 1.835], 0.100], comb: p => norm(sub(TIE, p)), lit: 0.80, tips: 0, tip: 0.010, step: 0.0095, most: [1170, 170] } });
 export const { build, solid, LEVELS } = made; export { BODY, HEAD, FACE, TIP };
 const { HCG, SHG, AXG, WRG } = PLACES, U = HUES, vec = v => `vec3(${v.map(k => k.toFixed(4))})`;

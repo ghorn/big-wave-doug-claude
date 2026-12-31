@@ -101,6 +101,8 @@ On tall waves the big piece was far too strong at first: 10.7 dB over the roar a
 | Mavericks | 3 in 19 s | 5 | 0.05, 0.06 |
 | Jaws | 2 in 4.7 s, up to 5.9 dB | 1 of 8.5 dB | 0.03, 0.06 |
 
+`tests/big-piece.test.mjs` keeps it there: it takes the samples, filters and gains the mixer really uses and works out each landing against the roar, at 5, 8 and 11 m of height, 4, 8 and 13 m away. One alone may be 5.5 dB over it at most; release 40 had 6.0, 7.8 and 8.4. In a ride several fall together, so the numbers above are higher.
+
 ## A jet ski
 
 `sound.motor({ d, side, speed, gas }, who)` each frame while one is there, `null` when it is gone; told of no more, it fades by itself after 0.3 s. `who` is `'tow'` (pulls him in, fetches him) or `'toy'`; only the nearest is heard. `d` is measured from the rider, like everything else he hears.
@@ -282,7 +284,7 @@ At their planned size, measured through the mixer: Rincon 4 m roars at -22.6 dBF
 
 `chord`: his ukulele, one stroke down, C major: G4, C4, E4, C5, 0.15 s from the first string to the last. Made as a plucked string is commonly made in numbers (Karplus and Strong, Digital Synthesis of Plucked-String and Drum Timbres, Computer Music Journal 1983): a short soft noise runs round, a little duller at each turn. The one sound here that is meant to have notes: each within 5 cents, never played higher or lower (`steady`), not even in slow motion. Peak 0.03 at strength 0.6: 10 dB over the small sea of the title, 3 dB under a sea of 6 m; it sinks into the small one after some 0.6 s and is gone in 2 s. How the box and the nylon sound: by judgement.
 
-`peel`: a piece of an orange pulled off, moist and soft, 0.23 s. `duck`: a crab lets itself drop in a child's bucket, legs down the side and the shell, 0.12 s; it comes every 4 to 18 s, so it is the softest short sound here, and three different ones take turns. No note in either (tests/snack.test.mjs). At strength 0.6, loudest 50 ms against the title's sea of 2 m: peel 0 to 3 dB under, duck 5 to 7 under; against 6 m 18 and 24 under, on the rope 24 and 29: not heard there. Made by judgement.
+`peel`: a piece of an orange pulled off, moist and soft, 0.23 s. `duck`: a crab lets itself drop in a child's bucket, legs down the side and the shell, 0.12 s; it comes every 4 to 18 s, so it is the softest short sound here, and three different ones take turns. No note in either (tests/snack-sound.test.mjs). At strength 0.6, loudest 50 ms against the title's sea of 2 m: peel 0 to 3 dB under, duck 5 to 7 under; against 6 m 18 and 24 under, on the rope 24 and 29: not heard there. Made by judgement.
 
 Sunset Beach ridden in release 35, 50 s: -13 to -29 dBFS, peak 0.92, over 0.9 for 0.0006 % of the time. The first lip came down 3.3 m high and 44 m off: 2 dB over the second before. It lands within 0.1 s of the wave's clock at 0 to 40 m along the wave.
 

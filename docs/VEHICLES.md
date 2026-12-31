@@ -216,9 +216,14 @@ A stand-in for a person sailed each boat for five and a half minutes: 0.3 s late
 - At the breaks the usual wind is 4 to 9 knots, good for surf and too little to sail. For the sailing boats the page takes 13 unless the address asks for another.
 - Left: in 13 knots at Pipeline that thumb goes over 3 to 10 or more times in the time, in the open sea up to 4 times. The catamaran sometimes ends upside down or carried off.
 
+The same hand on the other three, 200 s each:
+- Kayak: after a roll his trunk swung on over the top and he went over the other side, again and again. Now he braces: when he feels himself fall (his lean 0.45 s ahead, from 0.3 rad on, smooth) he puts the blade flat on the water on that side, 0.95 m out, and holds himself up on what the water gives it, at most 280 N [A]. Rolls in 200 s: Steamer 20 before, 2 after; Pipeline 41 and 11; open sea 4 and none. Rolling up more gently, and snapping the hull upright with the hips while bracing, were tried and made it worse.
+- E-foil: errors in steering, pitch and course throw nobody off. Power does: a thumb that jumps between 40 and 90 % twice a second flips the push between 0 and some 365 N a metre under his feet, and he falls every 15 s or so; with jumps two fifths as large once in two minutes; with a steady thumb not at all. Left as it is. The motor now also runs down softly when the trigger is let go, in 0.6 s from full; builders of real ones set 0.4 to 1 s [T: forums of vesc-project.com and esk8.news]. It did not change the number of falls.
+- Jet ski: one fall in the open sea, none at Steamer, two at Pipeline.
+
 ## The forces are seen
 
-"Controls at work" on the page of the other craft, offered while the outing rests, draws thin green arrows on the sailing boats: sail or sails together, board or boards, on the foiling dinghy the foil and the tail foil. They are the forces the boat is moved by, gathered where they are pushed (`feel()` in sail.js) and a mean of a tenth of a second; an arrow of 4 m is the weight of boat and crew. Not drawn: hull, rudder, wind on hull and crew. E-foil, ski and kayak have none yet.
+"Controls at work" on the page of the other craft, offered while the outing rests, draws thin green arrows on the sailing boats: sail or sails together, board or boards, on the foiling dinghy the foil and the tail foil. They are the forces the boat is moved by, gathered where they are pushed (`feel()` in sail.js) and a mean of a tenth of a second; an arrow of 4 m (2 m on the e-foil) is the weight of boat and crew. Not drawn: hull, rudder, wind on hull and crew. The other three have theirs: the jet of the ski, the blade of the kayak, screw and foil of the e-foil.
 
 ## What he does by himself is seen
 

@@ -54,3 +54,9 @@ Two runs of the tank (tools/bem.mjs; settings in tools/sections.mjs), 17 and 20 
 - Height changes quickly along the crest here, and the water under it is worked out slice by slice. So the surface and the water below it agree less well than elsewhere: 8% of the upward speed, where Pipeline has 2.4 (its test allows 8, Mavericks' 12).
 - One direction, height and period were read. For other swell the numbers stay the same, though the runs with 0 and 20 degrees put the peak elsewhere.
 - Nothing here was compared with a photograph.
+
+## Air out of the tube
+
+`leak: 0.02` in src/breaks.js, a judgement, not a measurement: how often the Wedge spits was not found in any source. It is the open share of the fallen lip, through which air gets out without a blast (docs/SPIT.md); the value is that of Jaws and Waimea. Before, the Wedge had none of its own and got 0.008, that of a whole curtain, though its lip is thick with sand and air: 3.9 blasts a wave, 3.0 of them strong, up to 36 m/s, against 42 at Pipeline. Now 3.3, of which 1.6 are strong, up to 21 m/s (16 waves).
+
+The rider feels the same air. 96 towed rides at 100% (semi-gun and funboard, 16 waves each on Expert without a thumb, on Ride without and with a third of the thumb), before and after: the means differ by at most 0.02 s, 25 rides are the same to the last bit, 90 end within half a metre of where they did, the farthest 5.7 m away.

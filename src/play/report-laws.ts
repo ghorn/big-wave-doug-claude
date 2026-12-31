@@ -46,7 +46,7 @@ const reads = (id: import('../ride/laws.js').LawId) => { const r = viewOf(id).re
 const deg = (v: number) => `${Math.round(v * D)}°`, ACT: Record<string, [see: string, what: string]> = {
   holds: ['An end in orange, “holds”', 'Water and feet hold no more edge than this now. Nobody stops your wish there: ask for more and the board slides. It comes as you near it, from 80 % of it on.'],
   cap: [`An orange end at ${deg(MOST_EDGE)}`, `No law asks for more edge than ${deg(MOST_EDGE)}.`],
-  helped: ['An orange line, “without help”', 'Only in the first half second on his feet, while the help of the start fades: your thumb asks for this much, and will get it when the help is gone.'],
+  helped: ['An orange line, “without help”', 'Only while the help of the start fades, as just after a rope: your thumb asks for this much, and will get it when the help is gone.'],
   grip: ['Both rails, from green to orange, “grip”', 'How much water each rail has for the edge he wants. On a steep face the hill pulls the board toward its lower rail and takes the water away there. A slow board cannot come round as tight as he leans, and that takes from both. Only while “Edge as speed and hill allow” is on.'],
   waits: ['A rail in outline that fills, an arrow on the water, and “given”', 'The hill across the board still pulls it toward the rail you want, or the board is too slow to turn so tight. His feet are given only this much of your wish, more as the hill lets go or he gets faster. The orange from asked to given is what it holds back; it is drawn from one degree on. Only while “Edge as speed and hill allow” is on.'],
   light: ['The weight at his feet goes orange', 'Light on the board, as at the lip: the rail finds little hold. Curve takes more edge for the same thumb.'],

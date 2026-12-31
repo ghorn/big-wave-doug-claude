@@ -101,6 +101,17 @@ function axis({ B, v, s, foot, tip, lean, turnTo, spot3, bend }, mark) {
   return null;
 }
 // What all six laws have in common: the frame at the board. n square to the water, t his nose laid in it, b to his right; P, the push of the water through the board, in g, and the edge between n and P, about t: what he has as an arc, what is asked as a tick in it. Over his head what his balance works with: where he aims his body, and his body. In balance and at rest they lie on each other
+// While he lies: on the water before the nose, his way, where he is asked to point off it, and where he does point. The gap between the two is what he still has to turn. On the line of his nose, how much he turns the board now
+const LYING = [1.7, 4.4] /* m from the middle of the board */, WIDE = 6; // times: the camera is low, and a full thumb is 3 degrees, which on the water was not to be seen from there. The numbers are the true ones, and the key says it
+function lies(B, v, { board: b }, height, names, now) {
+  const a = v('veer.on'); if (!(a > 0.02)) return; const told = a ** 4 /* the words go sooner than the lines: those of his law come at the same place as he gets up */, way = v('veer.way'), ask = v('veer.ask'), got = v('veer.got'), act = v('veer.act'), side = Math.sign(ask || act) || 1;
+  const at = (deg, r) => { const h = way / 57.29578, q = h + WIDE * deg / 57.29578, r0 = LYING[0], x = b.p[0] + Math.cos(h) * r0 + Math.cos(q) * (r - r0), z = b.p[2] + Math.sin(h) * r0 + Math.sin(q) * (r - r0), y = height(x, z); return [x, (Number.isFinite(y) ? y : b.p[1]) + 0.12, z]; };
+  const ray = (deg, c, wide, r = LYING[1], r0 = LYING[0]) => { const N = 6; for (let i = 0; i < N; i++) B.line(...at(deg, r0 + (r - r0) * i / N), ...at(deg, r0 + (r - r0) * (i + 1) / N), fade(c, a), wide); /* in pieces: it lies on the water */ return at(deg, r); };
+  now.at = 'veer.way'; names.push({ from: at(0, LYING[0]), p: ray(0, PALE, 0.025, LYING[1] + 0.5), text: 'his way', ink: '', to: -side, a: told });
+  now.at = 'veer.ask'; const n = Math.max(2, Math.ceil(Math.abs(ask - got) / 1.5)); for (let i = 1; i < n; i++) ray(got + (ask - got) * i / n, [...ASK.slice(0, 3), 0.25], 0.05); names.push({ from: at(ask, LYING[0]), p: ray(ask, ASK, 0.05), text: `asked ${num(ask, '\u00b0')}`, ink: 'ask', to: side, a: told });
+  now.at = 'veer.got'; names.push({ from: at(got, LYING[0]), p: ray(got, GOT, 0.06), text: `nose ${num(got, '\u00b0')}`, ink: 'got', to: -side, a: told });
+  now.at = 'veer.act'; if (Math.abs(act) > 0.02) { const o = at(got, 3), h = (way + WIDE * got) / 57.29578, d = [-Math.sin(h) * act * 2, 0, Math.cos(h) * act * 2]; B.arrow(o[0], o[1] + 0.1, o[2], ...d, fade(MORE, a)); const k = named(20 * act); if (k > 0) names.push({ from: o, p: [o[0] + d[0], o[1] + 0.1, o[2] + d[2]], text: `turns ${Math.round(100 * Math.abs(act))}%`, ink: 'more', to: side, a: told * k }); }
+}
 const AXIS = 1.1;
 function framed({ B, v, names, foot, up, tip, spot3, law, s, thumb }, P, S, now) {
   now.at = 'fr.axes'; for (const [p, text, to] of [[spot3(0, 0, PUSH), 'n normal', -s], [spot3(AXIS, 0, 0), 't nose', 1], [spot3(0, AXIS, 0), 'b right', 1]]) { B.line(...foot, ...p, fade(PALE, 0.7), 0.02); names.push({ from: foot, p, text, ink: '', to }); }
@@ -120,7 +131,7 @@ function gate(raw, names, off, now) {
 }
 export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => false, off = NOTHING) {
   const feet = set === 'feet';
-  const i = S.at(t), v = id => S.v(i, id), raw = d.batch(NAME, { scale: 1, width: 0.05, through: 0.5, min: 1.5, max: 6, top: 5 }).reset(), names = [], now = { at: '' }, B = off.size ? gate(raw, names, off, now) : raw; if (i < 0) return null; const vx = v('vx'), vz = v('vz'), speed = Math.hypot(vx, vz); if (!(speed > 1) || !(v('lean.got') === v('lean.got'))) return null;
+  const i = S.at(t), v = id => S.v(i, id), raw = d.batch(NAME, { scale: 1, width: 0.05, through: 0.5, min: 1.5, max: 6, top: 5 }).reset(), names = [], now = { at: '' }, B = off.size ? gate(raw, names, off, now) : raw; if (i < 0) return null; if (v('veer.on') === v('veer.on')) { lies(B, v, pose, height, names, now); if (!(v('lean.got') === v('lean.got'))) return names; } /* getting up he lets go of the one as the other comes in: both act, and both are seen */ const vx = v('vx'), vz = v('vz'), speed = Math.hypot(vx, vz); if (!(speed > 1) || !(v('lean.got') === v('lean.got'))) return null;
   const rx = -vz / speed, rz = vx / speed; /* to the right of his path */ const ask = v('turn.ask'), got = v('turn.got'), put = (x, y, z) => { const o = turn(pose.board.q, [x, y, z]); return o.map((q, j) => q + pose.board.p[j]); }, foot = put(v('footX') - v('orgX') + v('along.got') / 100, v('deck'), v('across.got') / 100);
   const f = turn(pose.board.q, [1, 0, 0]), n = Math.hypot(f[0], f[2]) || 1, lx = -f[2] / n, lz = f[0] / n, up = (a, r) => { const s = Math.sin(a / 57.29578) * r, h = Math.cos(a / 57.29578) * r; return [foot[0] + lx * s, foot[1] + h, foot[2] + lz * s]; };
   // The set Ride: only what the law he rides works with, by its own list. Everything below that is the same for all of them

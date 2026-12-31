@@ -1,7 +1,7 @@
 // Gets the engine ready while the data loads: the textures that repeat, and the first use of each program, where many drivers do half their work. The page stays free all the while.
 //   const engine = new WaveEngine(canvas, null, opts), [atlas] = await Promise.all([loadAtlas(), warm(engine)]); engine.begin(atlas);
 // Leaving warm() out gives the same pictures, with all of it in the first frame.
-import { RIPPLES, ripples } from './rough.js'; import { seatLevels } from './relief.js'; import { inBands, linked, soon, rests, nextFrame, drained } from './steps.js'; import { OPEN } from './places.js'; import { BREAKS } from './breaks.js'; import { OpenView } from './open.js'; import { hazeProgram } from './horizon.js'; import { plumeProgram } from './plume.js'; import { SEA_FS } from './shaders.js'; import { mistVao } from './spit.glsl.js'; import { makeDrift } from './spindrift.js';
+import { RIPPLES, ripples } from './rough.js'; import { seatLevels } from './relief.js'; import { inBands, linked, soon, rests, nextFrame, drained } from './steps.js'; import { OPEN } from './places.js'; import { BREAKS } from './breaks.js'; import { OpenView } from './open.js'; import { hazeProgram } from './horizon.js'; import { plumeOf, plumeProgram } from './plume.js'; import { SEA_FS } from './shaders.js'; import { mistVao } from './spit.glsl.js'; import { makeDrift } from './spindrift.js';
 import { doing } from './doing.js';
 import type { Camera, Gpu, Prog, Target } from './draw.js';
 import type { SeaSkin } from './skin.js';
@@ -67,13 +67,14 @@ export async function later(e: BootGpu, list: (First | (() => void))[]) { await 
 const quad = (v: () => WebGLVertexArrayObject) => (g: WebGL2RenderingContext) => { g.bindVertexArray(v()); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, 1); };
 // The torn lip first: the next wave to throw one needs it. Then the spray and what the wind takes off the crest, each only sooner where the first picture has it already. Then the splash and the spit, drawn from then on
 const extras = (e: BootGpu) => {
-  const G = e.programs, key = e.opts.break || 'pipeline', over: State = { blend: 'over', depth: false }, mesh = (g: WebGL2RenderingContext) => { g.bindVertexArray(e.meshes[0].vao); g.drawElements(g.TRIANGLES, 3, g.UNSIGNED_INT, 0); };
-  const drift = () => { if (e.rows && !e.cuts.has('mist')) inTurn(e, async () => { const D = makeDrift(e), r = e.target(4, 4, false); await later(e, [[D.P, quad(() => e.quad), { ...over, target: r }], [D.Q, quad(() => e.quad), over]]); e.gl.deleteFramebuffer(r.f); e.gl.deleteTexture(r.t); e.drift ||= D; }, 'mist of the crest'); }; // the mist of a break with a veil: at once where the page opens at one, last of all elsewhere, for one can go there from any break
+  const G = e.programs, key = e.opts.break || 'pipeline', smoke = !!(BREAKS[key]?.veil && BREAKS[key].plume), over: State = { blend: 'over', depth: false }, mesh = (g: WebGL2RenderingContext) => { g.bindVertexArray(e.meshes[0].vao); g.drawElements(g.TRIANGLES, 3, g.UNSIGNED_INT, 0); };
+  const drift = () => { if (e.rows && !e.cuts.has('mist')) inTurn(e, async () => { const D = makeDrift(e), r = e.target(4, 4, false); await later(e, [[D.P, quad(() => e.quad), { ...over, target: r }], [D.Q, quad(() => e.quad), over]]); e.gl.deleteFramebuffer(r.f); e.gl.deleteTexture(r.t); e.drift ||= D; }, 'mist of the crest'); }; // the high smoke of a giant with a veil: at once where the page opens at one, last of all elsewhere, for one can go there from any break
   if (!OPEN[key]) { if (BREAKS[key]?.fringe && !e.cuts.has('rim')) { const P = G.rim; inTurn(e, () => later(e, torn(e, P)).then(() => { P.used = true; }), 'rim'); }
     inTurn(e, () => later(e, [...(e.grains ? [[e.grains.P, g => { g.bindVertexArray(e.tri); g.drawArrays(g.TRIANGLES, 0, 3); }, { target: e.grainTex(4) }]] as First[] : []), [G.spray, quad(() => e.quad), over], ...['veil', 'plume', 'bank'].filter(k => G[k]).map(k => [G[k], mesh, over] as First)]), 'spray'); // the sheets' own meshes have the same layout
-    if (BREAKS[key]?.veil) drift(); }
+    if (smoke) drift(); }
   for (const [k, v, ...as] of [['crowd', () => e.quad, {}, over], ['mist', () => mistVao(e), over]] as [string, () => WebGLVertexArrayObject, ...(State | undefined)[]][]) inTurn(e, async () => { const P = e.extra(k); await later(e, as.map(o => [P, quad(v), o] as First)); e.programs[k] = P; }, k); // the splash: its solid middles, then its soft rims
-  if (OPEN[key] || !BREAKS[key]?.veil) drift();
+  if (OPEN[key] || !smoke) drift();
+  if (!G.plume && !e.cuts.has('mist')) inTurn(e, () => later(e, [[plumeProgram(e, {}), mesh, over]]), 'spray off the crest'); // for a place one goes to later
 };
 // The view from under water, for the first dive
 export const readyUnder = (e: BootGpu) => inTurn(e, () => {
@@ -86,7 +87,7 @@ export const readyUnder = (e: BootGpu) => inTurn(e, () => {
 export async function warm(e: BootGpu, tick?: (n: number, all: number) => unknown) {
   const { gl, programs: G } = e, { style } = e.canvas, was = style.visibility, sent: [Did, WebGLSync][] = [], count = () => tick?.(++n, all), rest = rests(soon), done = (f: WebGLSync) => gl.getSyncParameter(f, gl.SYNC_STATUS) === gl.SIGNALED, look = () => { while (sent.length && done(sent[0][1])) { const [r, f] = sent.shift()!; gl.deleteSync(f); e.bootLog?.push([r.did, performance.now()]); if (!r.more) count(); } }, mark = (r: Did) => { sent.push([r, gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!]); gl.flush(); }, chip = () => sent[0]?.[0].did || ''; /* what it is at, not what it was sent last */ style.visibility = 'hidden'; e.warmed = true; let n = 0, all = 0;
   try {
-    if (OPEN[e.opts.break!]) e.openView ||= new OpenView(e as unknown as ConstructorParameters<typeof OpenView>[0]); else hazeProgram(e); { const b = BREAKS[e.opts.break!]?.plume; if (b) plumeProgram(e, b); }
+    if (OPEN[e.opts.break!]) e.openView ||= new OpenView(e as unknown as ConstructorParameters<typeof OpenView>[0]); else hazeProgram(e); { const b = plumeOf(BREAKS[e.opts.break!] || {}); if (b) plumeProgram(e, b); }
     const list = [...Object.values(G), e.skin.gustP, e.skin.capsP, ...(e.tabled ? [e.rows!.P] : []), ...(e.grains ? [e.grains.P] : [])], names = [...Object.keys(G), 'gusts', 'whitecaps', ...(e.tabled ? ['rows'] : []), 'grains'], waits = () => { const i = Math.min(n, list.length - 1); doing(`program: ${names[i]} · ${i + 1} of ${list.length}`); }, uses = usesOf(e); all = list.length + unmade(e) + uses.length; tick?.(0, all);
     mark({ did: 'compiling', more: true }); waits(); await linked(e, list, soon, () => { count(); waits(); }); look(); // all first: to read about a program is to wait for what was sent before
     // The pictures first: a browser goes on compiling beside them, and the water's first use, the longest job by far, then has less to wait for.

@@ -60,6 +60,8 @@ export class Hull {
   clear() { this.F.fill(0); this.M.fill(0); }
   // A force in own axes at a place in own axes
   push(x, y, z, fx, fy, fz) { const { F, M, c } = this, a = x - c[0], b = y - c[1], d = z - c[2]; F[0] += fx; F[1] += fy; F[2] += fz; M[0] += b * fz - d * fy; M[1] += d * fx - a * fz; M[2] += a * fy - b * fx; }
+  // m/s that a push of 1 N s at p along the unit vector (x, y, z) gives that place, in own axes: how easily it gives way, by going and by turning
+  gives(p, x, y, z) { const { c, J, mass } = this, a = p[0] - c[0], b = p[1] - c[1], d = p[2] - c[2], u = b * z - d * y, v = d * x - a * z, w = a * y - b * x; return 1 / mass + u * (J[0] * u + J[1] * v + J[2] * w) + v * (J[3] * u + J[4] * v + J[5] * w) + w * (J[6] * u + J[7] * v + J[8] * w); }
   // How deep a place in own axes lies under the plane of a panel's water, after `s` seconds of this tick
   water(h) {
     const { R, X, c, W, Vo, front, panels, beam } = this, s = this.part + h / 2, B = this.beam; front.fill(-1e9); let wetArea = 0, keelWet = -1e9; const r0 = R[0], r1 = R[1], r2 = R[2], r3 = R[3], r4 = R[4], r5 = R[5], r6 = R[6], r7 = R[7], r8 = R[8];

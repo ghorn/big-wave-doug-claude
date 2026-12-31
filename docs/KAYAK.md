@@ -42,6 +42,17 @@ What the frame alone does on waves, 48 rides at three breaks: the edge he gets w
 | catamaran | no: 2 degrees at 30 |
 | e-foil | rides with the surfer's own balance (src/ride), so it has his frame; not tried in this scene |
 
+**The sailing boats since then** (src/craft/sail.ts, hull.ts `senses`, tests/craft/frame.test.mjs). Whoever balances her counts her roll from the water she floats on, and carries his own weight along the pull he feels in the seat. On her foils she does not lie on the water, so there the slope counts only for the share the hull still carries. Left alone on the sliding slope, degrees off at 10 / 20 / 30:
+
+| | before | now |
+|---|---|---|
+| foiling dinghy | 24 / over / over | 17 / 17 / 17: as on level water, on the float of her wing |
+| racing skiff | 5 / 12 / 22 | 0 / 0 / 0 |
+| dinghy | 3 / 6 / 11 | 0 / 0 / 0 |
+| catamaran | to 2 | 0 / 0 / 0 |
+
+On real waves it changes little. A late and faulty hand, 13 knots, 60 s from each start, foiling dinghy, 32 starts each at Pipeline, Steamer Lane, Rincon: falls 27, 8, 16 before, 24, 9, 13 now; under sail 23, 55, 48 s before, 31, 51, 49 now. The open sea, nobody touching her, 24 starts: falls 7 and 8, 0.50 and 0.51 m high. The other three were ridden only 8 times at each break, before the foils' share was put in, which does not concern them: about the same as before. The ski is not changed.
+
 ## Gap 1, turning
 
 **The hull.** Held on its edge by an outside hand at 8 m/s, so that no reflex of his is in it:
@@ -96,4 +107,4 @@ Not everywhere better: along the wave at Rincon the longest ride fell from 5.4 t
 ## Next
 
 1. The first capsize in white water; Rincon along the wave.
-2. The frame for the foiling dinghy, the skiff and the dinghy.
+2. The jet ski's lean: it still counts from the plumb line.

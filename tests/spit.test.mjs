@@ -66,3 +66,6 @@ test('what the picture is told of a ball holds: under a lip by 0 to 1, a blast h
 test('a soft point does not blow: no blast at Steamer Lane or Rincon, whose lips fall in pieces', () => {
   for (const k of ['steamer', 'rincon']) { const F = field(k); let n = 0, top = 0; for (let i = 1; i <= 12; i++) { const w = F.wave(i); if (w.limit <= 2) continue; const b = breath(F, w); for (let q = 0; q < 260; q++) n += b.blasts(q, SHOW).length; top = Math.max(top, blow(F, w).v); } assert.equal(n, 0, `${k}: ${n} blasts`); assert.ok(top < 6, `${k}: ${top} m/s`); }
 });
+test('the Wedge blows, but not as hard as Pipeline: its lip is torn by sand and air', () => {
+  const top = k => { const F = field(k); let v = 0; for (let i = 1; i <= 12; i++) { const w = F.wave(i); if (w.limit > 2) v = Math.max(v, blow(F, w).v); } return v; }, a = top('wedge'), b = top('pipeline'); assert.ok(a > 8 && a < 0.7 * b, `${a} ${b} m/s`);
+});

@@ -2,6 +2,7 @@
 //   const engine = new WaveEngine(canvas, null, opts), [atlas] = await Promise.all([loadAtlas(), warm(engine)]); engine.begin(atlas);
 // Leaving warm() out gives the same pictures, with all of it in the first frame.
 import { RIPPLES, ripples } from './rough.js'; import { seatLevels } from './relief.js'; import { inBands, linked, soon, rests, nextFrame, drained } from './steps.js'; import { OPEN } from './places.js'; import { BREAKS } from './breaks.js'; import { OpenView } from './open.js'; import { hazeProgram } from './horizon.js'; import { plumeProgram } from './plume.js'; import { SEA_FS } from './shaders.js'; import { mistVao } from './spit.glsl.js'; import { makeDrift } from './spindrift.js';
+import { doing } from './doing.js';
 // Noise, foam, billows, ripples (src/shaders.js) and the relief of small waves (src/relief.js). Each step says what it did.
 export function* bakeSteps(e) {
   const { gl, tex } = e;
@@ -42,10 +43,11 @@ function usesOf(e) {
 //   inTurn(engine, () => later(engine, [[program, draw, state as for use()], () => { something else to make in a frame of its own }, ...]))    the programs are started in there, not before
 const STILL = 20;
 const moving = async e => { for (let was = e.stats, n = 0, still = 0; n < 5 && still < STILL;) { await nextFrame(); if (e.gl.isContextLost()) return new Promise(() => {}); if (e.stats !== was) { was = e.stats; n++; still = 0; } else if (n) still++; } }; // five frames drawn, or no more after the first: a page that is held (wave.hold) gets ready as well
-export const inTurn = (e, f, name) => { const n = e.turns ||= { all: 0, done: 0 }; n.all++; /* how many are asked for and over */ return e.turn = (e.turn || moving(e)).then(f).catch(x => { if (name) console.warn(name, x); }).finally(() => { n.done++; }); }; // without a name: what went wrong is said where the program is needed
+let at = ''; // what is in turn now
+export const inTurn = (e, f, name, what) => { const n = e.turns ||= { all: 0, done: 0 }; n.all++; /* how many are asked for and over */ return e.turn = (e.turn || moving(e)).then(() => { doing(at = what || (name ? 'program: ' + name : '')); return f(); }).catch(x => { if (name) console.warn(name, x); }).finally(() => { n.done++; }); }; // without a name: what went wrong is said where the program is needed. what: only for the loading screen
 export const anywhere = f => Object.assign(f, { open: true }); // a job in engine.due that can be done over open water too
 // Done when all of it has been
-export async function later(e, list) { await linked(e, list.filter(Array.isArray).map(([P]) => P)); let left = list.length, bad = null; const jobs = list.map(j => anywhere(() => { left--; try { if (!Array.isArray(j)) j(); else if (e.gl.isProgram(j[0].p)) use(e, ...j); } catch (x) { bad = x; } })); e.due.push(...jobs);
+export async function later(e, list) { await linked(e, list.filter(Array.isArray).map(([P]) => P)); let left = list.length, bad = null; const jobs = list.map((j, i) => anywhere(() => { left--; if (at) doing(`${at} · ${i + 1} of ${list.length}`); try { if (!Array.isArray(j)) j(); else if (e.gl.isProgram(j[0].p)) use(e, ...j); } catch (x) { bad = x; } })); e.due.push(...jobs);
   for (let was = e.stats, still = 0; left > 0 && !e.gl.isContextLost();) { await nextFrame(); if (e.stats !== was) { was = e.stats; still = 0; } else if (++still > STILL) { still = 0; const i = e.due.findIndex(f => jobs.includes(f)); if (i < 0) break; e.due.splice(i, 1)[0](); } } if (bad) throw bad; } // where no frames are drawn, without one
 const quad = v => g => { g.bindVertexArray(v()); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, 1); };
 // The torn lip first: the next wave to throw one needs it. Then the spray and what the wind takes off the crest, each only sooner where the first picture has it already. Then the splash and the spit, drawn from then on
@@ -62,20 +64,20 @@ const extras = e => {
 export const readyUnder = e => inTurn(e, () => {
   if (e.programs.ceil) return; e.underPrograms(); const G = e.programs, of = (v, n, type = 'UNSIGNED_INT') => g => { g.bindVertexArray(v()); g.drawElements(g.TRIANGLES, n, g[type], 0); };
   return later(e, [[G.ceil, of(() => e.meshes[0].vao, 3)], [G.bed, of(() => e.patch.vao, 3, 'UNSIGNED_SHORT')], [G.murk, g => { g.bindVertexArray(e.tri); g.drawArrays(g.TRIANGLES, 0, 3); }], [G.bubble, quad(() => e.quad), { blend: 'over', depth: false }]]);
-});
+}, undefined, 'programs: under water');
 // The canvas stays hidden meanwhile: to show it, a browser first waits for all that was sent to the chip, and the page with it, for seconds where compiling is slow.
 // tick(n, all) is told how far it is: programs compiled, pictures drawn and first uses, each counted when the chip has done it.
 // engine.bootLog, if there is one, gets [what, when it was done] of each job (src/startup.js).
 export async function warm(e, tick) {
-  const { gl, programs: G } = e, { style } = e.canvas, was = style.visibility, sent = [], count = () => tick?.(++n, all), rest = rests(soon), done = f => gl.getSyncParameter(f, gl.SYNC_STATUS) === gl.SIGNALED, look = () => { while (sent.length && done(sent[0][1])) { const [r, f] = sent.shift(); gl.deleteSync(f); e.bootLog?.push([r.did, performance.now()]); if (!r.more) count(); } }, mark = r => { sent.push([r, gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)]); gl.flush(); }; style.visibility = 'hidden'; e.warmed = true; let n = 0, all = 0;
+  const { gl, programs: G } = e, { style } = e.canvas, was = style.visibility, sent = [], count = () => tick?.(++n, all), rest = rests(soon), done = f => gl.getSyncParameter(f, gl.SYNC_STATUS) === gl.SIGNALED, look = () => { while (sent.length && done(sent[0][1])) { const [r, f] = sent.shift(); gl.deleteSync(f); e.bootLog?.push([r.did, performance.now()]); if (!r.more) count(); } }, mark = r => { sent.push([r, gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)]); gl.flush(); }, chip = () => sent[0]?.[0].did || ''; /* what it is at, not what it was sent last */ style.visibility = 'hidden'; e.warmed = true; let n = 0, all = 0;
   try {
     if (OPEN[e.opts.break]) e.openView ||= new OpenView(e); else hazeProgram(e); { const b = BREAKS[e.opts.break]?.plume; if (b) plumeProgram(e, b); }
-    const list = [...Object.values(G), e.skin.gustP, e.skin.capsP, ...(e.tabled ? [e.rows.P] : []), ...(e.grains ? [e.grains.P] : [])], uses = usesOf(e); all = list.length + unmade(e) + uses.length; tick?.(0, all);
-    mark({ did: 'compiling', more: true }); await linked(e, list, soon, count); look(); // all first: to read about a program is to wait for what was sent before
+    const list = [...Object.values(G), e.skin.gustP, e.skin.capsP, ...(e.tabled ? [e.rows.P] : []), ...(e.grains ? [e.grains.P] : [])], names = [...Object.keys(G), 'gusts', 'whitecaps', ...(e.tabled ? ['rows'] : []), 'grains'], waits = () => { const i = Math.min(n, list.length - 1); doing(`program: ${names[i]} · ${i + 1} of ${list.length}`); }, uses = usesOf(e); all = list.length + unmade(e) + uses.length; tick?.(0, all);
+    mark({ did: 'compiling', more: true }); waits(); await linked(e, list, soon, () => { count(); waits(); }); look(); // all first: to read about a program is to wait for what was sent before
     // The pictures first: a browser goes on compiling beside them, and the water's first use, the longest job by far, then has less to wait for.
-    for (const steps of [bakeSteps(e), (function* () { for (const [name, f] of uses) { f(); yield { did: 'first use: ' + name }; } })()]) for (let r; !gl.isContextLost() && !(r = steps.next()).done; look()) { mark(r.value); await rest(); }
+    for (const steps of [bakeSteps(e), (function* () { for (const [name, f] of uses) { f(); yield { did: 'first use: ' + name }; } })()]) for (let r; !gl.isContextLost() && !(r = steps.next()).done; look()) { mark(r.value); doing(chip); await rest(); }
     for (const t = performance.now(); sent.length && !gl.isContextLost() && performance.now() - t < 1e4; look()) await soon();
-  } finally { style.visibility = was; } extras(e);
+  } finally { style.visibility = was; doing(''); } extras(e);
 }
 // The water of a break that somebody is going to, src/settled.js: built and used once, before it is on show. Null when it is there already or the place needs none. Call it when the place is asked for: the programs start at once, and its files can come meanwhile.
 // say(n, all): so many steps are over

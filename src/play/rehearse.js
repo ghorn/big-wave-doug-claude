@@ -6,6 +6,8 @@
 // What is rehearsed at a part, for the text over the bar
 export const partOf = p => p <= 0.35 ? 'the start' : p <= 0.42 ? 'getting up' : p <= 0.64 ? 'every view' : p <= 0.86 ? 'the fall' : p <= 0.9 ? 'under water' : p <= 0.93 ? 'the end' : 'the replay';
 const H = 1 / 60, TOW = 14, UP = 0.9, SINK = 6; // s of the clock of the ride: a step; the longest until he stands; how long he rides; the longest until it has been under water
+// s of the ride that a whole rehearsal takes at the most
+export const LONGEST = Math.ceil(TOW + UP + SINK + 1.2);
 export function* rehearsal({ game, plunge, engine, views, spot, step, view, pause, bail, card, film, spray, under, end, brief = false }) {
   let at = 0; const to = p => at = Math.max(at, p), run = function* (secs, until, every, a, b) { let n = 0, t0 = performance.now(); const most = Math.round(secs / H); while (n < most && !until()) { const show = every && n % every === 0; step(H, show); n++; if (show || performance.now() - t0 > 12) { yield to(a + (b - a) * n / most); t0 = performance.now(); } } };
   spot(); step(H, true); yield to(0.03); step(H, true); yield to(0.05); game.start(); step(H, true); yield to(0.08);

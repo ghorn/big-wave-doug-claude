@@ -84,6 +84,43 @@ With `law.near` itself (0.8 to 1.2 of what the rail holds, over 0.15 s), the sam
 
 So it stays a quiet sign and never covers the sea; the level is left as it was. In several rides near went to 1 with hardly anything on the rail: there it is silent, and he goes over without a warning.
 
+## How much of the hold is used
+
+He hears how much of what the edge holds he uses, before he asks for too much. Two numbers of the ride (`grip.js`), told unsmoothed in every picture, the same the view of the controls shows: `used` (`gripOf`), his lean against the water as a share of the most that board and feet hold at this speed; and `tips` (`balanceOf`), how far he is off his balance as a share of what his feet can catch. Every surfboard; not a foil. Told, they take the place of `near`, which goes by what is asked, for the chatter.
+
+One thread, three voices, and a slide (`skid`) takes over from all of them:
+
+| used | what is heard |
+| --- | --- |
+| under 0.1 | nothing: he trims |
+| 0.1 to 0.45 | `silk`: the hiss of the hull a quarter faster, in a narrow range round 2000 Hz |
+| from 0.25, plain from 0.6 | `tear`: water that tears, 50 to 100 short soft shreds a second, none in step, brighter the nearer the end |
+| from 0.65, full at 1; or his balance from 0.5, full at 0.9 | `chat`, the chatter of the rail |
+
+- **It does not ask for a push on the rail**, only for speed (1.5 to 4 m/s) and water under the board: near the end with little on the rail is just when it must be told.
+- **It follows** with 20 ms, all other voices with 60.
+- **Which number warns, and when.** By a program, tow, Expert, thumb out to 0.6 or all the way and held, 18 rides for each line; falls from the edge or the balance only. How long before the fall it was over the mark without a gap, s, middle one (a quarter had less than the first number in brackets); and how much of calm riding it is over it:
+
+| | falls | edge over 0.6 | edge over 0.9 | balance over 0.6 | calm: edge, balance over 0.6 |
+| --- | --- | --- | --- | --- | --- |
+| Sunset, Bite | 15 | 1.4 (1.0) | 0.15 | 0.13 | 7, 4 % |
+| Steamer, Bite | 14 | 1.4 (1.1) | 0.4 | 0.13 | 3, 1 % |
+| Mavericks, Bite | 13 | 0.5 (0.2) | 0.07 | 0.2 | 19, 7 % |
+| Mavericks, Curve | 11 | 0.2 (0.2) | 0.07 | 0.5 (0.1) | 15, 6 % |
+
+So the tearing is plain from 0.6 and does not wait for the end, and the chatter goes by whichever is nearer to its own. On the giants the warning is short, whatever one listens to. A fall by the lip, the legs of a landing or the end of the wave has nothing to do with it, and it says nothing. A wider count by the makers of the numbers, six laws and 227 falls, most of them on giants, saw less of the edge: over 0.6 for 0 to 0.1 s before the fall.
+- **How loud**, one ride at each place, the number led slowly from 0 to 1.2, against everything else, dB, middle of the moments:
+
+| used | Sunset | Mavericks | Steamer | from 1500 to 3500 Hz |
+| --- | --- | --- | --- | --- |
+| 0.2 | -22 | -24 | -20 | -16 to -19 |
+| 0.4 | -15 | -13 | -13 | -9 to -12 |
+| 0.6 | -13 | -11 | -9 | -7 to -11 |
+| 0.8 | -7 | -4 | -6 | -1 to -7 |
+| 1.0 | -7 | -4 | -4 | -1 to -5 |
+
+As those rides really went, thumb slowly out to 0.75 and back, he used 0.2 to 0.6 of it and it lay 16 to 27 dB under. The peaks of the whole did not change. What is told lies over 500 Hz, where the speaker of a phone still gives something. Not tried: a phone, headphones, anybody's ear. Colour, levels and thresholds by judgement; no recording of a rail was found.
+
 ## A wave takes him
 
 `heap` (carve.js, 0 to 1) is the water a board pushes before it between lying in the water and running on it, some 3 to 8 m/s. Most of it while he gathers speed, a fifth of it when he only rides slowly. It sounds through the voice of the rail (`press`), higher (up to 680 Hz). Thresholds and level by judgement; not with a foil.

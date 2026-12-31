@@ -6,6 +6,7 @@ Written by tools/pages.mjs from src/news.js.
 
 - New board physics, checked against towing tank tests: a rail that bites, and a deck that stays dry at speed. Far fewer falls right after taking off at Sunset, longer rides at Expert
 - What comes with it: a narrow board that is nearly standing still tips over when you keep leaning. Ease the lean as he slows down
+- The same place on the pad now always asks for the same. Before, a thumb that had slid out past the circle and came back got less than one that pressed there
 - Paddling in: the line that says which way to push comes as he gets up, not a second later. At Expert once at each place
 - Two hidden steps forward that he did by himself at Helped are gone
 - The wing on a screen held upright: one plot between his hands, the others at a tap on it. Rider and wing are free

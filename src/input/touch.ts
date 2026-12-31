@@ -28,8 +28,8 @@ interface Thumb { id: number | null; on: boolean; x: number; y: number; left: Pa
 // One axis of a thumb. p: where it was, 1 at the outline; v: what it had there
 interface Slid { p: number; v: number }
 
-// How far out on one axis, -1..1, for a thumb at p (1: the outline). Inside the outline it is the place itself. A thumb that has slid out beyond it need not come all the way back to the outline before anything happens: the way back from where it turned is spread over what it had, so it eases at once, the middle stays the middle and the outline is still the whole. m: { p, v } where it was and what it had
-export const reach = (m: Slid, p: number) => { const s = Math.sign(p), a = Math.abs(p), was = s === Math.sign(m.p) ? Math.abs(m.p) : 0, v = was ? Math.abs(m.v) : 0; let o; if (a < was) o = v * a / was; else if (a >= 1 && was < 1) o = 1; else o = was < 1 ? v + (1 - v) * (a - was) / (1 - was) : Math.min(1, v + a - was); m.p = p; m.v = s * Math.min(1, o); return m.v; };
+// How far out on one axis, -1..1, for a thumb at p (1: the outline): its place and nothing else, so the same place always asks for the same, however and how fast the thumb came there. Until release 45 a thumb that had slid out beyond the outline eased from where it turned back, and then the same place on the pad asked for less than when it was pressed there
+export const reach = (m: Slid, p: number) => { m.p = p; return m.v = clamp(p); };
 // One thumb on a pad that stays where it is: its value is the thumb's place against the middle of the pad. All times in milliseconds.
 class Thumb {
   constructor() { this.id = null; this.on = false; this.x = this.y = 0; this.left = [0, 0]; this.leftAt = -1e9; this.raw = [0, 0]; this.o = [0, 0]; this.r = TRAVEL; this.p = [0, 0]; this.m = [{ p: 0, v: 0 }, { p: 0, v: 0 }]; }

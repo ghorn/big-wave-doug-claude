@@ -1,4 +1,4 @@
-// He gives a rail its edge as the water takes hold of it (givenOf in src/ride/rider.js). A setting, off unless he sets it
+// He gives a rail its edge as the hill allows (givenOf in src/ride/rider.js). A setting, off unless he sets it
 import { test } from 'node:test'; import assert from 'node:assert/strict';
 import { givenOf, hauls, FIRM } from '../../src/ride/rider.js';
 test('the edge a rail is given: all where nothing slides, more thumb is more edge, no corner, the same for both rails', () => {

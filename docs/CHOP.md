@@ -54,6 +54,17 @@ So the chop is not too rough: Nazaré about right, 8 to 35 % above the first two
 
 No false long waves, then: finer is not calmer, and asked twice as often a frame costs 1.5 to 1.7 times as much. More stations alone throw him more often at Jaws, 6 and 8 of 16 for 2, and not when he asks oftener: few starts, not explained. *Against*: measured planing plates in waves (Fridsma). *True if* halving the distance of the places changes the force by less than a tenth.
 
+**A fault found (9), 31 December:** a held board got a push for every place that a bump wetted and gave nothing back where it dried. So small waves carried it: chop of 1 cm at 14 m/s up to 1.23 of the push on smooth water. With the missing half .97 to 1.05. The mend waits for the lead's word. Rides with it, no thumb, Expert, 32 from 8 waves a place, falls by 4 s and by 8 s:
+
+| | Nazaré | Jaws | Waimea |
+|---|---|---|---|
+| before | 11, 15 | 5, 13 | 0, 19 |
+| mended | 4, 9 | 0, 17 | 0, 16 |
+
+A hint, no more: two versions of the mend that hardly differ were 3 falls apart at Nazaré, and by 8 s Jaws has more falls, not fewer. The board free to pitch over one clean wave 7 m long, 5.6 cm up and down, 17 m/s, 4 s, with a first version of the mend: under .3 weights 15 % of the time before, 5 % after; it never fell. So one clean wave throws nobody; at Nazaré it is the sum of several, or the face.
+
+**Still open:** whether our board swings too far near 2.5 Hz (its deck moves 1.45 to 1.6 times the water there). Fridsma's report could not be had; [Zarnick 1978](https://www.archive.org/download/nonlinearmathema00zarn/nonlinearmathema00zarn_bw.pdf) plots his points and is not read yet.
+
 **3. The legs (13).** The deck moves up and down by a given amount, .5 to 10 Hz, he stands on it: how much of it reaches his hips, and the force under his feet. *Against*: measured people on shaking floors with bent knees, and skiers. Real legs let slow bumps through and take up quick ones; stroke some 40 cm. *True if* the share that gets through lies inside the spread of the measured people from 1 to 8 Hz.
 
 **The judge (22).** The same starts, no thumb, Expert, with ONE piece made ideal at a time: water without waves under 1 m, then under 3 m, then under 10 m; a board that feels its mean over 3 m; legs that pass on a tenth. Time under .3 weights, and falls by 2 and 4 s. This says which of the three is worth mending, so it comes first.
@@ -94,7 +105,7 @@ So his legs are NOT too stiff. They are softer than those of people who stand on
 | Jaws, 16 | 12.2 %, 2 | 29.6 %, 4 | 38.4 %, 13 |
 | Waimea, 24 | 4.7 %, 9 | 20.6 %, 11 | 36.6 %, 17 |
 
-With care: his reflexes were learnt with the soft legs, so part of these falls may be theirs. And people on a shaking floor stand still, while a surfer lets his legs give on purpose; no measurement of that is found yet. No reason, then, to make them softer still, and none here to make them stiffer. The open sea is as rough as ours, so what is left is the board, and the chop on the face itself.
+With care: his reflexes were learnt with the soft legs, so part of these falls may be theirs. And people on a shaking floor stand still, while a surfer lets his legs give on purpose; no measurement of that is found yet. No reason, then, to make them softer still, and none here to make them stiffer. The open sea is as rough as ours, so what is left is the board, where one fault is found (above), and the chop on the face itself. The numbers of this section are from before that mend.
 
 ## After it
 

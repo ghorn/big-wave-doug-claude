@@ -10,8 +10,11 @@ export const FADE = 0.12; const D = 180 / Math.PI, up = (a, b, x) => { const t =
 const law = f => c => c.l && c.h?.free && c.R.mode === 'stand' ? f(c.l, c.R, c) : NONE, stands = f => c => c.R.kind === 'surf' && !c.R.foil && c.R.mode === 'stand' ? f(c.R, c) : NONE, flies = f => c => c.R.foil && c.R.mode === 'stand' ? f(c.R) : NONE, only = (id, f) => law((l, R) => l.law.id === id ? f(l, R) : NONE);
 export const MOST_EDGE = 1.1, LEAD = [0.5, 0.35], PAST = 0.35; // as in edged() and balance() of ../ride/rider.js: EDGE.end; EDGE.lead and how far it goes; how far past the wish he may lean
 const lead = R => hold(LEAD[0] * (R.crossV || 0), LEAD[1]);
-// rad of edge: the wish as he follows it at this moment
-export const goesFor = (l, R) => R.bankRef - l.c.cross - lead(R);
+// The wish as he follows it, rad of edge. His aim follows water + look ahead + edge as one lean, by two equal poles (ANSWER in ../ride/rider.js), and that filter is linear: aim = F[edge] + F[water + look ahead]. So the edge sent through it alone is exactly his wish on its way, and what is left of the aim is the slope that he has not followed yet, `aim`. Taking the slope of this moment off his aim is not the same: then the line moved with the water while thumb and wish stood still, by 2 to 12 degrees (docs/audit/shown.md)
+const FOLLOWS = 5 /* 1/s */, FINE = 4;
+export function follows(to, was, rate, dt) { if (!(was === was && rate === rate)) return [to, 0]; for (let i = 0, h = dt / FINE; i < FINE; i++) { rate += (FOLLOWS * FOLLOWS * (to - was) - 2 * FOLLOWS * rate) * h; was += rate * h; } return [was, rate]; }
+export const wished = (l, R) => l.edge * R.set; // what he is told to follow, after all that is taken from the law's wish
+export const goesFor = c => c.goes;
 export const shown = (q, law, set) => !q.foil && (set === 'board' ? !!q.water : !q.water && (!q.by || q.by.includes(law)));
 export const ACTS = [
   // On a foil, with a wing or without: no law of the edge, but these come between him and the water
@@ -31,10 +34,10 @@ export const ACTS = [
   { id: 'pressed', word: 'pressed', by: ['accel', 'curve'], of: law((l, R) => l.law.id === 'accel' || l.law.id === 'curve' ? [0.7 * up(1.2, 1.7, R.load1), R.load1] : NONE) }, // and the other way: pressed hard into the water, the same thumb is less edge in these two
   { id: 'slow', word: 'slow: from his nose', by: ['tilt'], of: only('tilt', (l, R) => { const v = Math.hypot(R.Vr[0] - R.crestC, R.Vr[2]); return [R.sight?.on ? 1 - up(1, 4, v) : 0, v]; }) }, // as good as still against the wave: which way he goes his nose tells
   { id: 'low', word: 'no lower is reckoned', by: ['press'], of: only('press', l => { const h = l.c.k.ell; return [1 - up(PRESS.low - 0.02, PRESS.low + 0.03, h), 100 * PRESS.low]; }) },
-  { id: 'feels', word: 'water now', water: true, of: law((l, R, c) => { const n = c.w ? c.w.fall : NaN; return [n === n ? 0.7 * up(1.5, 5, Math.abs(n - l.c.cross) * D) : 0, n * D]; }) }, // he feels how the water lies over 1.5 m of his way, so behind a bump: every law reckons from what he feels
+  { id: 'feels', word: 'water now', exact: true, of: law((l, R) => { const w = R.pb?.[R.SHEET], h = R.headingNow(), n = w?.ok ? Math.atan2(w.n[2] * Math.cos(h) - w.n[0] * Math.sin(h), w.n[1]) : NaN; return [n === n ? 0.8 * up(1, 5, Math.abs(n - l.c.cross) * D) : 0, n * D]; }) }, // how the water lies across the board at this moment, by its own normal, no filter. What he feels is late: .08 s, then 1.5 m of his way, and it is divided by his load of the last .6 s. Every law and his balance reckon from what he feels, so the gap is the controller's (user)
   // How he does it, the same for all the laws
   { id: 'ahead', word: 'leans ahead', of: law((l, R) => { const n = lead(R) * D; return [0.7 * up(3, 7, Math.abs(n)), n]; }) }, // for the slope that comes, half a second ahead
-  { id: 'late', word: 'goes for', exact: true, of: law((l, R) => { const now = goesFor(l, R), off = Math.abs(now - l.raw) * D; return [0.6 * up(5, 11, off), l.law.id === 'line' ? now * D : atEdge(l, now)]; }) }, // the wish is not jumped to: this is what he goes for at this moment, in the law's own unit. In it is all that goes on top of the law in small: from one law to another, the thumb that is finer in its middle, how he goes into a lean
+  { id: 'late', word: 'goes for', exact: true, of: law((l, R, c) => { const now = goesFor(c), off = Math.abs(now - wished(l, R)) * D; return [0.7 * up(1.5, 8, off), l.law.id === 'line' ? now * D : atEdge(l, now)]; }) }, // the wish is not jumped to: this is what he goes for at this moment, in the law's own unit. Only the wait is in it: neither the slope nor the look ahead
   { id: 'past', word: 'leans no further', of: law((l, R) => { const b = R.bankRef, d = Math.sign(b) || 1, most = Math.max(0, (d * l.edge < 0 ? l.c.other : l.c.most) + PAST + d * l.c.cross); return [up(-0.1, -0.02, Math.abs(b) - most), d * most * D]; }) },
   { id: 'aside', word: 'feet over', of: stands(R => { const n = R.aside || 0; return [0.7 * up(0.025, 0.06, Math.abs(n)), 100 * n]; }) }, // he has shuffled them toward a rail
   { id: 'hips', word: 'hips', of: stands(R => { const n = 100 * R.hip[1]; return [0.8 * up(60, 130, Math.abs(n)), n]; }) }, // he throws them against his fall, and gives that back after it

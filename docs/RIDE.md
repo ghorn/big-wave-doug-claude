@@ -75,7 +75,7 @@ The equations are solved implicitly in velocity, so stiff water forces stay stab
 | Part | Law | From |
 |---|---|---|
 | Planing lift | per lane, thin aerofoil of low aspect, angle read at a quarter of the wetted length from the tail, `C = ½π·AR/(1+AR)`; plus crossflow | flat plate against Savitsky 0.96 to 1.26; surfboard CFD at 6 m/s, before the dry deck: lift 0.93, drag 1.23 times theirs in the mean (patch 27); with it lift 1.33 |
-| Slam | rate of change of the added mass `ρπ/8·beam²`, with the part that comes from the board turning | von Karman, theory |
+| Slam | rate of change of the added mass `ρπ/8·beam²`, with the part that comes from the board turning. While the board presses into the water it works both ways: where the wet part grows more water is met, and where it grows shorter less, and the push falls by as much, at the most by all that the front edge meets at the board's speed, and never so far that the water pulls [A: open to the air at tail and rails]. Where the board moves away from the water there is no such term | von Karman, theory. Both signs as in [Zarnick 1978](https://www.archive.org/download/nonlinearmathema00zarn/nonlinearmathema00zarn_bw.pdf), app. A; none on the way out: tests of [Tveitnes 2001](https://theses.gla.ac.uk/2890/), 7.2 |
 | Rails | rounded, 6 cm, so a banked board has a shape to lie on | assumed |
 | Buoyancy | sunk volume × (g + acceleration of the water) | exact for gentle fields |
 | Drag at rest and paddling | `30 v²` surfboards; hump of 97 N at 2.9 m/s or 147 N at 2.3 m/s foil boards | reported 35 v²; reported model |

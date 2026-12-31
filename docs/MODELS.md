@@ -86,18 +86,19 @@ Nothing was downloaded. He is sculpted in code on the bones he always had, and h
 - `doug-body.mjs`, `paint-limb.mjs`: arms and legs, each one surface with its hand or foot. Left and right share their maps.
 - `doug-body.mjs`, `paint-shirt.mjs`, `paint-pants.mjs`: shirt and shorts with folds. The print is still drawn by doug.js. Folds of two kinds: those that are always there, in the normal map, and those of the pose, as heights in `doug-cloth-move.webp` (bent forward, chest turned, leaning, hips bent). The shader mixes them by the turns of his bones (`bent()` in sculpt.js), and a gust runs over the cloth.
 - His shirt lies nearer to him than that of doug.js (`hang`), so that one sees back, waist and seat. An ankle measures 23 cm round, a calf 40.
-- His face at rest is a smile (`FRESH` in `doug.ts`). Under a raised arm the print is laid on where the cloth is, so it no longer smears; shorts under the shirt are drawn behind it.
+- Each finger is unrolled on a chart of its own, and so has its nail, knuckles and creases; the web between two fingers is still a little ragged close up; every toe has a nail. Where the few triangles between two fingers look elsewhere than the fine surface, all colours of the light go by the fine one: red alone was lit there.
+- His face at rest is a smile (`FRESH` in `doug.ts`). In a ride it goes from calm to strain by how hard he works just now, with a small slow life in brow, mouth and lids; joy and fright come from the game. His eyes are on the line, 12 m ahead. Under a raised arm the print is laid on where the cloth is, so it no longer smears; shorts under the shirt are drawn behind it.
 - `doug-props.mjs`: ukulele (round neck, frets, tuning pegs, strings to the head), padded strap, diver's watch, collar with a thickness and cut from another part of the cloth. The ukulele keeps the place and the measures of the old one, since `chord.ts` takes it from his back by them; a test looks after that.
 - Glasses and hair: `glasses()` and `hairs()` in `doug.mjs`; at ride distance he has fewer and larger cards of hair.
 
 | | Near | Ride | Far |
 |---|---|---|---|
-| Triangles, the whole man | 32 972 | 8 242 | 2 199 |
+| Triangles, the whole man | 32 912 | 8 242 | 2 199 |
 | Budget above | 30 000 | 8 000 | 2 000 |
 
-Download: 975 kB, of it the mesh 459 kB and the maps 516 kB. The budget above was 900 kB.
+Download: 982 kB, of it the mesh 465 kB and the maps 517 kB. The budget above was 900 kB.
 
-Speed: measured only with a graphics chip imitated by the processor, where he costs about 1.4 times today's Doug at ride distance (9.3 m, where the near level is just still drawn: with the wide view of a ride the middle one begins at 9.3 m for Doug, 9.0 m for Ella, so a ride can show either) and 1.2 times close up. That says little about a phone, which has to be measured: `figure-speed.html`, one tap. Where it goes, with that same imitated chip: one eighth into corners and filling, a third into skin, eyes and hair, the rest into cloth and all else, which today's Doug pays too. Skipping shade where the sun does not reach, or capsules that lie behind, changed no pixel and saved nothing measurable. Seen in the game: the views front and wide draw the middle level, shoulder and close the near one.
+Speed: measured only with a graphics chip imitated by the processor, eight of him at ride size: about 1.15 times today's Doug (runs gave 1.14 to 1.24, each number is good to a tenth); it was 1.5. That says little about a phone, which has to be measured: `figure-speed.html`, one tap. He is one draw with one material, and one more each for his glasses and the slung ukulele, so nothing is won by joining parts: the cost is in the points of the picture. What helped: his own body's shade on the sky worked out at the corners, no shadow looked for where a face is turned from the sun, the slopes of the folds taken from neighbouring points, no grain in the cloth at ride distance. The middle level now begins at about 8.6 m in the wide view of a ride (`far: 12`), so a ride at 9.3 m always shows it; the views shoulder and close draw the near one. Close up it was 1.2 to 1.3 times before this work and has not been measured since.
 
 Open: over the budget by 10 % near, 3 % in the middle level, 10 % far and 8 % in the download; not tried on a phone or in Safari.
 

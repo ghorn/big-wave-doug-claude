@@ -1,0 +1,16 @@
+// Body and board apart (setting "Body goes with the turn", PART in src/ride/rider.js): his body leans only for the share of the edge that comes out as a turn, and only where the water slopes to the side of the edge.
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { createRide } from '../../src/ride/index.js'; import { getsOf, sameOf } from '../../src/ride/rider.js'; import { slope } from '../../src/ride/synthetic.js'; import { WAYS, numberOf, wayOf, waitsOf, apartOf } from '../../src/input/asks.js';
+const D = 180 / Math.PI;
+test('the share of the edge that he gets: all of it, half, none, and never more; smooth, without a corner', () => {
+  assert.ok(getsOf(0.6, 0.6) > 0.94 && getsOf(0.6, 0.9) > 0.98 && getsOf(0.6, 0.9) <= 1); const half = getsOf(0.6, 0.3); assert.ok(half > 0.45 && half < 0.6, half); assert.ok(getsOf(0.6, -0.4) < 0.15 && getsOf(0.6, -0.4) >= 0); assert.ok(getsOf(0, 0) > 0.95, 'no edge: nothing to miss'); assert.ok(Math.abs(getsOf(-0.6, -0.3) - half) < 1e-12);
+  for (const f of [x => getsOf(0.5, x), x => getsOf(x, 0.3), x => sameOf(0.5, x)]) for (let x = -1; x < 1; x += 0.001) assert.ok(Math.abs(f(x + 0.001) - 2 * f(x) + f(x - 0.001)) < 3e-4, `a corner at ${x}`);
+});
+test('only where the water slopes to the side of the edge', () => { assert.ok(sameOf(0.5, 0.4) > 0.9 && sameOf(-0.5, -0.4) > 0.9); assert.ok(sameOf(0.5, -0.4) < 0.02 && sameOf(-0.5, 0.4) < 0.02); assert.ok(sameOf(0.5, 0) < 0.25); });
+test('the choice goes into the log with the law and comes back out of it', () => { for (const w of WAYS) for (const a of [false, true]) for (const b of [false, true]) { if (!w) continue; const n = numberOf(w, a, b); assert.deepEqual([wayOf(n), waitsOf(n), apartOf(n)], [w, a, b]); } });
+// A slope with him across it, once the thumb down and once up, held for a second
+const ride = (line, apart, B = 0) => { const r = createRide({ kind: 'surf', gear: 'gun9', ocean: slope({ angle: 18 * Math.PI / 180 }) }); r.reset({ start: 'stand', speed: 9, heading: 1 }); const o = []; for (let i = 0; i < 90 && r.mode === 'stand'; i++) { r.step(i / 60, 1 / 60, { line: i < 30 ? 0 : line, roll: 0, asks: 'press', apart, action: 0, assist: { G: B, B, H: B, S: B } }); o.push({ trails: r.trails * D, edge: r.edge * D, cross: r.cross * D, lean: r.bankRef * D, head: r.headingNow() * D }); } return o; };
+test('off, nothing is apart; on, his body stays behind the board down the slope, hardly up it, and with full help not at all', () => {
+  const down = [0.6, -0.6].map(x => ({ x, o: ride(x, true) })).find(({ x, o }) => Math.sign(x) * o[30].cross > 5), up = -down.x, most = o => Math.max(...o.map(q => Math.abs(q.trails))); assert.ok(down);
+  assert.equal(most(ride(down.x, false)), 0); assert.ok(most(down.o) > 2, `down ${most(down.o)}`); assert.ok(most(ride(up, true)) < 0.35 * most(down.o), `up ${most(ride(up, true))}`); assert.ok(most(ride(down.x, true, 1)) < 0.05);
+  const was = down.o; for (let i = 1; i < was.length; i++) assert.ok(Math.abs(was[i].trails - was[i - 1].trails) < 3, `a jump of ${was[i].trails - was[i - 1].trails} degrees`); for (const q of was) assert.ok(q.trails * q.edge >= -1e-9 && Math.abs(q.trails) <= Math.abs(q.edge) + 1e-9, 'never past the board, never to the other side');
+});

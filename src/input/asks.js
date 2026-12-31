@@ -6,4 +6,5 @@ export const boatLaw = id => id === 'line' || id === 'tilt' ? 'bite' : id; // be
 export const lawOf = id => LAWS.find(l => l.id === id) || null, bites = way => way === 'edge' || !!lawOf(way); // bites: the thumb goes to the ride as it is, at every level of help
 // Whether he gives a rail its edge as the hill allows (givenOf in src/ride/rider.js) is his choice too, and stands in the log in the same number: WAITS more. So a ride from before there was the choice runs again as it did
 export const HILL = false; // "Edge as the hill allows" where he has not chosen yet: the page and the report of the controls both read it here (17)
-export const WAITS = 64, numberOf = (way, waits) => Math.max(0, WAYS.indexOf(way ?? 'turn')) + (waits ? WAITS : 0), wayOf = n => WAYS[n % WAITS] || 'turn', waitsOf = n => n >= WAITS;
+// The same for his body, whether it goes with the turn he gets (PART in src/ride/rider.js): APART more
+export const WAITS = 64, APART = 128, numberOf = (way, waits, apart) => Math.max(0, WAYS.indexOf(way ?? 'turn')) + (waits ? WAITS : 0) + (apart ? APART : 0), wayOf = n => WAYS[n % WAITS] || 'turn', waitsOf = n => n % APART >= WAITS, apartOf = n => n >= APART;

@@ -9,7 +9,7 @@ const law = f => c => c.l && c.h?.free && c.R.mode === 'stand' ? f(c.l, c.R, c) 
 export const MOST_EDGE = 1.1, LEAD = [0.5, 0.35], PAST = 0.35; // as in edged() and balance() of ../ride/rider.js: EDGE.end; EDGE.lead and how far it goes; how far past the wish he may lean
 const lead = R => hold(LEAD[0] * (R.crossV || 0), LEAD[1]);
 // rad of edge: the wish as he follows it at this moment
-export const goesFor = (l, R) => R.bankRef - l.c.cross - lead(R);
+export const goesFor = (l, R) => R.bankRef - l.c.cross - lead(R) + (R.trails || 0);
 export const ACTS = [
   // On a foil, with a wing or without: no law of the edge, but these come between him and the water
   { id: 'stalls', word: 'foil stalls', foil: true, of: flies(R => { const n = Math.max(R.foil.stall[0], R.foil.stall[1]); return [up(0.05, 0.6, n), 100 * n]; }) }, // too slow or too steep: the water leaves the top of it, and it lifts less
@@ -23,6 +23,7 @@ export const ACTS = [
   { id: 'helped', word: 'without help', exact: true, of: law((l, R) => { const full = l.c.a > 0 ? hold(l.law.law({ ...l.c, helped: 0, most: MOST, other: MOST }), MOST_EDGE) : 0; return [0.7 * Math.min(1, R.wise || 0) * up(3, 8, Math.abs(full - l.edge) * D), l.law.id === 'line' ? full * D : atEdge(l, full)]; }) }, // what the same thumb asks for at Expert. At Expert too in the first seconds on his feet: the help of the start fades out there
   { id: 'grip', word: 'grip', of: law((l, R) => { const g = R.turning.show.law?.grip; if (!g) return NONE; const low = Math.min(g[0], g[1]); return [1 - low, 100 * low]; }) }, // how much water each rail has for the edge he wants, 0 to 1: the hill pulls the board toward its lower rail and takes it away there (17). Only with the setting "Edge as the hill allows"
   { id: 'waits', word: 'given', exact: true, of: law((l, R) => { const { set, feet } = R.turning.show.law || {}; return set === undefined || feet === undefined ? NONE : [1 - set, l.law.id === 'line' ? feet * D : atEdge(l, feet)]; }) }, // the rail he wants is given as the hill across the board allows: so much of his wish his feet carry out now (17)
+  { id: 'apart', word: 'body leans less', exact: true, of: law((l, R) => { const d = R.turning.show.law?.apart || 0; return [up(0.5, 6, Math.abs(d) * D), R.bankRef * D]; }) }, // slope and edge lean him the same way, and the turn he gets does not carry both: his body stays so far behind the edge of the board (17). The number: how far his body goes over, from straight up. Only with the setting "Body goes with the turn"
   // What the law reads, where that changes what a thumb does
   { id: 'light', word: 'weight on the board', of: law((l, R) => { const reads = l.law.id === 'curve'; return [1 - (reads ? up(0.35, 0.75, R.load1) : up(0.2, 0.4, R.load1)), R.load1]; }) }, // light, at the lip: Curve then takes more edge for the same thumb, and under .3 no rail steers, whatever the law
   { id: 'pressed', word: 'pressed', of: law((l, R) => l.law.id === 'curve' ? [0.7 * up(1.2, 1.7, R.load1), R.load1] : NONE) }, // and the other way: pressed hard into the water, the same thumb is less edge in Curve

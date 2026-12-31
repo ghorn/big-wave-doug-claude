@@ -46,6 +46,7 @@ const deg = v => `${Math.round(v * D)}°`, ACT = {
   cap: [`An orange end at ${deg(MOST_EDGE)}`, `No law asks for more edge than ${deg(MOST_EDGE)}.`],
   helped: ['An orange line, “without help”', 'Helped, and at Expert in the first seconds on his feet: the same thumb asks for this much when nobody takes anything away.'],
   grip: ['Both rails, from green to orange, “grip”', 'How much water each rail has for the edge he wants. On a steep face the hill pulls the board toward its lower rail and takes the water away there. Only while “Edge as the hill allows” is on.'],
+  apart: ['A second, broken pole and an arc to it, “body leans less”', 'Slope and edge lean him the same way, and the turn he gets does not carry both. The broken pole is where both together would have him. He leans along the full one, and the board keeps its edge. Only while “Body goes with the turn” is on.'],
   waits: ['A rail in outline that fills, an arrow on the water, and “given”', 'The hill across the board still pulls it toward the rail you want. His feet are given only this much of your wish, more as the hill lets go. Only while “Edge as the hill allows” is on.'],
   light: ['The weight at his feet goes orange', 'Light on the board, as at the lip: the rail finds little hold. Curve takes more edge for the same thumb.'],
   pressed: ['The weight at his feet goes green, “pressed”', 'Pressed hard into the water, as at the bottom of a turn. Curve takes less edge for the same thumb.'],

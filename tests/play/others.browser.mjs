@@ -1,0 +1,18 @@
+// node tests/play/others.browser.mjs : the line "Experimental" at the foot of the page Board: shut at first and out of the way of the rest, readable cards when open, not there for who brings a craft of his own; a card leads to its craft with the chosen spot and rider, and Menu leads back with everything still chosen. About three minutes.
+import { launch, serve } from '../browser/cdp.mjs';
+let bad = 0; const ok = (n, v, m = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'BAD ', n, m); }, s = await serve(), nap = m => new Promise(r => setTimeout(r, m)), only = process.argv.slice(2), READY = 'window.play && play.loaded && play.dressed && !play.later';
+for (const [w, h] of [[390, 844], [844, 390], [320, 568], [820, 1180]].filter(([w]) => !only.length || only.includes(String(w)))) {
+  const b = await launch({ width: w, height: h, mobile: true, dpr: 1 }), ev = b.evaluate, z = `${w}x${h}`; await b.goto(s.url + 'play.html?quality=low&dpr=0.3&page=setup&kind=surf&place=steamer&rider=ella'); await b.until(READY, 200000);
+  await ev("play.setup.go('gear')"); await nap(300); ok(z + ' shut, and the last line of the page', await ev("(() => { const c = document.querySelector('#crafts'); return !c.querySelector('.cards') && !c.hidden && c === c.parentNode.lastElementChild; })()"));
+  await ev("document.querySelector('#crafts .line').click()"); await nap(900);
+  const cards = await ev("[...document.querySelectorAll('#crafts .cards button')].map(b => { const r = b.getBoundingClientRect(), i = b.querySelector('img'), t = b.querySelector('small'), q = t.getBoundingClientRect(); return { k: b.dataset.k, h: r.height, pic: i.naturalWidth, in: q.bottom <= r.bottom && b.firstElementChild.getBoundingClientRect().left - r.left > r.width * .3, px: parseFloat(getComputedStyle(t).fontSize) }; })");
+  ok(z + ' a card for each, with its picture beside readable words', cards.length >= 3 && cards.every(c => c.h >= 44 && c.pic > 100 && c.in && c.px >= (w > 700 && h > 560 ? 15 : 12.5)), JSON.stringify(cards));
+  await ev("play.setup.go('rider')"); await ev("play.setup.go('gear')"); ok(z + ' shut again when the page was left', await ev("document.querySelector('#crafts .line').getAttribute('aria-expanded') === 'false'"));
+  if (w === 390) {
+    await ev("document.querySelector('#crafts .line').click()"); await nap(300); await ev("document.querySelector('#crafts [data-k=ski]').click()"); await b.until("location.pathname.endsWith('craft.html') && window.craft?.ready", 100000); ok('it leads to the craft, with the spot and the rider', await ev("/craft=ski/.test(location.search) && /place=steamer/.test(location.search) && /rider=ella/.test(location.search)"), await ev('location.search'));
+    ok('the way back is in sight', await ev("(() => { const a = document.querySelector('#tools .red'), r = a.getBoundingClientRect(); return a.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })()")); await ev("document.querySelector('#tools .red').click()"); await b.until("location.pathname.endsWith('play.html') && " + READY, 200000); ok('back in the menu, all is still chosen', await ev("document.body.dataset.page === 'title' && play.pick.place === 'steamer' && play.pick.rider === 'ella' && play.pick.kind === 'surf'"));
+    await b.goto(s.url + 'play.html?quality=low&dpr=0.3&page=setup&place=steamer&rider=eleanor'); await b.until(READY, 200000); ok('not for who brings a craft', await ev("document.querySelector('#crafts').hidden"));
+  }
+  ok(z + ' no errors', !b.errors.length, b.errors.join().slice(0, 200)); await b.close();
+}
+s.stop(); console.log(bad, 'failed'); process.exit(bad ? 1 : 0);

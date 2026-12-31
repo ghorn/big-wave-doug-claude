@@ -24,6 +24,8 @@ The yellow button and the column never stand on the same side in a pause or afte
 **Surfer & spot** (what the ride is): Spot. Surfer. Board, with its size and shape. Start. Sea & sky: wave size, wind, time of day, sky.
 **Settings** (how the game behaves): Controls: what each thumb does, thumbs, help with balance, hints, speed of the game. Instruments: what is shown, arrows, units. Picture & sound: sound, graphics. About: speed report, measurement, Wave Lab, credits in full.
 
+**Experimental**, a closed line at the foot of Board (`src/play/others.ts`): the craft of `craft.html`, a card for each entry of `CRAFTS` in `src/craft/crafts.js`. These cards choose nothing: a tap leads to the page of the craft, with the spot, the rider and the foot that are chosen now, and with size and wind only if they were set by hand. There, the red Menu leads back; what was chosen is kept. Riders who bring a craft of their own (the bodyboard) do not see the line. A new craft needs its entry there, a line in SHOT of `tools/craft-cards.mjs`, and its picture made with it.
+
 ## Widgets
 
 On or off: a switch. One of a few words: a choice row. One of several pictures: cards. An amount: a slider. Leads on or does something: a button with a verb. No other kinds.

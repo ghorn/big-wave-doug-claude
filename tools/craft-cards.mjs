@@ -1,0 +1,19 @@
+// The pictures on the cards under "Experimental" (src/play/others.js): node tools/craft-cards.mjs [--to folder] [craft ...]
+// Each craft of src/craft/crafts.js under way on open water with the first rider, driven by its own physics in craft.html, seen from the side and from ahead; 480 x 360, webp, under 20 kB. To be run again when a craft is new or looks different. SHOT is one line for each: s until the picture, what the thumbs do ([left x, left y, right x, right y] at second t), where the eye stands from him (m: ahead, up, to his right), how high it looks, and its angle.
+import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import { mkdirSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import { join } from 'node:path';
+const args = process.argv.slice(2), i = args.indexOf('--to'), out = i < 0 ? fileURLToPath(new URL('../src/play/pics/', import.meta.url)) : args.splice(i, 2)[1], PORT = 8300 + Math.floor(Math.random() * 600);
+const SHOT = {
+  efoil: { secs: 13, thumbs: `t => [0, .75, 0, 0]`, eye: [4.6, 1.3, 4.4], up: .75, fov: 34 },
+  ski: { secs: 7, thumbs: `t => [t > 5.5 ? .5 : 0, 0, 0, .75]`, eye: [5.2, 1.5, 5], up: .55, fov: 36 },
+  kayak: { secs: 6.3, thumbs: `t => [0, 1, 0, 0]`, eye: [3.6, 1.2, 3.8], up: .4, fov: 36 },
+};
+const PAGE = ([key, S]) => { const { run, engine, picture, view } = window.craft, f = (0, eval)(S.thumbs), read = () => { const [lx, ly, rx, ry] = f(run.t - run.start.t), d = run.craft.deed; return { ends: [{ on: !!(lx || ly), x: lx, y: ly }, { on: true, x: rx, y: ry }], deed: d === 'stand' ? d : null, help: 1 }; };
+  for (const e of document.querySelectorAll('#hud, #tools, #stage, #act, #card')) e.style.display = 'none'; const cam = { eye: [0, 0, 0], target: [0, 0, 0], fov: S.fov }, H = { a: 0 };
+  view.step = (dt, t, { p, nose }) => { H.a = Math.atan2(nose[2], nose[0]); const c = Math.cos(H.a), s = Math.sin(H.a), [x, y, z] = S.eye; cam.eye = [p[0] + c * x - s * z, p[1] + y, p[2] + s * x + c * z]; cam.target = [p[0], p[1] + S.up, p[2]]; return cam; };
+  const n = Math.round(S.secs * 30); for (let i = 0; i < n; i++) { run.advance(1 / 30, read, i * 33); if (n - i < 45) picture(1 / 30); } engine.gl.finish?.(); return new Promise(r => { const c = Object.assign(document.createElement('canvas'), { width: 480, height: 360 }), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; run.advance(1 / 30, read, n * 33); picture(1 / 30); x.drawImage(document.getElementById('gl'), 0, 0, 480, 360); let s = .86, d; do d = c.toDataURL('image/webp', s).split(',')[1]; while (d.length * .75 > 19500 && (s -= .06) > .3); r({ d, over: run.over, mode: run.b.mode, speed: run.craft.info.speed }); }); };
+const server = spawn(process.execPath, [fileURLToPath(new URL('serve.mjs', import.meta.url)), PORT], { stdio: ['ignore', 'pipe', 'inherit'] }); let browser = null;
+try {
+  await new Promise(done => server.stdout.once('data', done)); browser = await createRequire(import.meta.url)('playwright').chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); mkdirSync(out, { recursive: true });
+  for (const key of args.length ? args : Object.keys(SHOT)) { const page = await browser.newPage({ viewport: { width: 960, height: 720 } }); page.on('pageerror', e => console.error(e.message)); await page.goto(`http://127.0.0.1:${PORT}/craft.html?craft=${key}&place=open&quality=high&dpr=1&hold`); await page.waitForFunction('window.craft?.ready', null, { timeout: 100000 });
+    const o = await page.evaluate(PAGE, [key, SHOT[key]]); if (o.over) throw new Error(`${key}: ${o.over}`); const f = Buffer.from(o.d, 'base64'); writeFileSync(join(out, `craft-${key}.webp`), f); console.log(`craft-${key}.webp ${f.length} bytes, ${o.mode}, ${(3.6 * o.speed).toFixed(0)} km/h`); await page.close(); }
+} finally { await browser?.close(); server.kill(); }

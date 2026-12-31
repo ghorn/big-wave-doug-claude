@@ -58,6 +58,6 @@ export interface Law extends Law0 { id: LawId; high?(c: LawInput): number; heavy
 // What `asks` of an intent can be: 'edge' is from before there were laws and rides as the default
 export type Way = 'turn' | 'lean' | 'edge' | LawId;
 // What came of it, for the live view: asked and got in the unit of the law, the rest rad
-export interface LawShown extends Record<'asked' | 'got' | 'edge' | 'wish' | 'raw' | 'most', number> { id: LawId; unit: string; holds?: number; use?: number; near?: number; slide?: number; set?: number; feet?: number; grip?: number[] }
+export interface LawShown extends Record<'asked' | 'got' | 'edge' | 'wish' | 'raw' | 'most', number> { id: LawId; unit: string; holds?: number; use?: number; near?: number; slide?: number; pull?: number; set?: number; feet?: number; grip?: number[] }
 // What edged() in rider.ts hands to k.tap in a step: the law he rides, all that it was told, and the edge, rad, as the law wished it and as it was let through
 export interface Told { law: Law; c: LawInput; raw: number; edge: number }

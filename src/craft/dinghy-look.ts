@@ -1,16 +1,10 @@
-// How the dinghy is drawn: hull and cockpit from the lines the physics has (dinghy.js), a sail that bellies, twists and flogs as the wind on its strips says, boom, sheet, tiller, and our rider on the edge, in the water, or on the board to right her.
-import { Solid, createMesh } from './mesh.js'; import { createAir } from '../play/sea.js'; import { createMarks } from '../play/marks.js'; import { sunk } from '../life/depths.js'; import { HUES } from '../play/vest.js'; import { createSeat, swims } from './seat.js'; import { qrot } from '../play/body.js';
+// How the dinghy is drawn: hull and cockpit from the lines the physics has (dinghy.js); the rest is sail-look.js.
+import { Solid } from './mesh.js'; import { blade, sailLook } from './sail-look.js';
 import { ring, half, keel, sheer, LONG, RIG, BOARD, RUDDER } from './dinghy.js'; import { clamp, mix, smooth } from '../ride/math.js';
-import type { WaveEngine } from '../engine.js';
-import type { Camera } from '../draw.js';
-import type { Lit } from '../play/sea.js';
-import type { Engine as Below } from '../life/figures.js';
-import type { Asked, Figure } from '../play/body.js';
-import type { CraftInfo, Told } from './run.js';
-import type { DinghyPose } from './dinghy.js';
-type Man = Figure & { rider?: string };
+type Engine = import('../engine.js').WaveEngine;
+type Man = import('./sail-look.js').Man;
 const COLOURS = { doug: ['#eceae2', '#c9482a', '#1d4f63'], ella: ['#e6eef4', '#7fb4d8', '#8a4fb0'], savannah: ['#f1ece0', '#1fa59a', '#e06f7c'] }, SPARE = ['#ecebe4', '#e3a51f', '#24465c'];
-const WELL = [-1.72, -0.02], FLOOR = 0.06, HINGE = -2.13, TILL = 1.05, UP = 7, ALONG = 14;
+const WELL = [-1.72, -0.02], FLOOR = 0.06, HINGE = -2.13, TILL = 1.05;
 // The hull as it is seen: the same rings, but with a cockpit let into the deck
 export function dinghySolid([white, bright, dark]: string[]) {
   const s = new Solid(), X = []; for (let i = 0; i <= 60; i++) X.push(-LONG / 2 + LONG * i / 60 * 0.999); for (const e of WELL) X.push(e - 0.004, e + 0.004); X.sort((a, b) => a - b); const S = (x: number) => Math.max(sheer(x), keel(x) + 0.04), fine = (r: number[][]) => { const o: number[][] = []; for (let j = 0; j < r.length; j++) { const a = r[j], b = r[(j + 1) % r.length]; o.push(a, a.map((v, i) => (v + b[i]) / 2)); } return o; };
@@ -18,36 +12,8 @@ export function dinghySolid([white, bright, dark]: string[]) {
   s.patch(X.map(bottom), { c: paint, rough: 0.22, coat: 1 }); { const r = bottom(X[0]); s.lid(r, { c: white, rough: 0.25, coat: 1 }); }
   const inside = (x: number) => x > WELL[0] && x < WELL[1], deck = (x: number) => { const W = 0.97 * half(x), y = S(x), w = Math.min(0.40, 0.62 * W), d = inside(x) ? FLOOR : y + 0.028, e = inside(x) ? FLOOR : y + 0.02; return [[-W, y], [-0.8 * W, y + 0.014], [-w - 0.02, y + 0.018], [-w, y + 0.012], [-w + 0.03, e], [0, d], [w - 0.03, e], [w, y + 0.012], [w + 0.02, y + 0.018], [0.8 * W, y + 0.014], [W, y]].map(([z, v]) => [x, v, z]); };
   s.patch(X.map(deck), { c: (p: number[]) => p[1] < 0.12 ? '#d3d5d2' : white, rough: 0.4, coat: 0.6 }); s.tube([[-1.55, 0.13, 0], [-0.8, 0.17, 0], [-0.1, 0.13, 0]], 0.012, { sides: 6, wide: 3, c: '#1b1e22', rough: 0.8 });
-  const blade = (x: number, top: number, span: number, chord: number, part: number, c: string, o = 0) => s.patch([0, 0.3, 0.6, 0.85, 1].map(f => { const w = chord * (1 - 0.32 * f ** 2) * (f > 0.99 ? 0.72 : 1); return [[0.5, 0], [0.30, 0.012], [-0.1, 0.014], [-0.5, 0], [-0.1, -0.014], [0.30, -0.012]].map(([u, z]) => [x + o - 0.05 * f + u * w, top - span * f, z]); }), { c, rough: 0.3, coat: 0.7, loop: true, ends: true, part });
-  blade(BOARD.x, 0.52, 1.40, 0.36, 0, '#e9e6dc'); // the board goes through the deck: a head of it stands out of the trunk
-  blade(-0.07, 0.10, 0.72, 0.21, 1, '#e9e6dc'); s.tube([[-0.06, 0.05, 0], [-0.06, 0.34, 0]], 0.025, { sides: 6, c: '#24282c', part: 1 }); s.tube([[-0.05, 0.33, 0], [0.45, 0.36, 0], [TILL, 0.37, 0]], 0.016, { sides: 7, c: '#30343a', rough: 0.4, part: 1 });
+  blade(s, BOARD.x, 0.52, 1.40, 0.36, 0, '#e9e6dc'); // the board goes through the deck: a head of it stands out of the trunk
+  blade(s, -0.07, 0.10, 0.72, 0.21, 1, '#e9e6dc'); s.tube([[-0.06, 0.05, 0], [-0.06, 0.34, 0]], 0.025, { sides: 6, c: '#24282c', part: 1 }); s.tube([[-0.05, 0.33, 0], [0.45, 0.36, 0], [TILL, 0.37, 0]], 0.016, { sides: 7, c: '#30343a', rough: 0.4, part: 1 });
   s.tube([[RIG.x, 0.2, 0], [RIG.x - RIG.rake * 0.8, 1.0, 0], [RIG.x - RIG.rake * RIG.luff * 0.5, RIG.boom + 0.5 * RIG.luff, 0], [RIG.x - RIG.rake * RIG.luff, RIG.boom + RIG.luff + 0.04, 0]], [0.033, 0.032, 0.029, 0.017], { sides: 10, c: '#aab0b4', rough: 0.35, coat: 0.4 }); return s;
 }
-// The sail at this moment. trims: the angle of each strip to its wind; where it is near none the cloth flogs
-export function sailSolid(s: Solid, t: number, boom: number, trims: number[], [white, bright, dark]: string[]) {
-  const n = trims.length, g = boom < 0 ? -1 : 1, rows: number[][][] = []; for (let i = 0; i <= UP * 2; i++) { const f = i / (UP * 2), k = clamp(f * n - 0.5, 0, n - 1), a = Math.floor(k), T = mix(trims[a], trims[Math.min(n - 1, a + 1)], k - a), b = boom + g * RIG.twist * f * smooth(0, 0.1, Math.abs(boom)), S = Math.sin(b), C = Math.cos(b), c = RIG.foot * (0.97 * (1 - f) ** 0.9 + 0.04), full = Math.tanh(9 * T), loose = 1 - smooth(0.05, 0.2, Math.abs(T)), y = RIG.boom + 0.09 + f * (RIG.luff - 0.09), x = RIG.x - RIG.rake * f * RIG.luff; rows.push(Array.from({ length: ALONG + 1 }, (_, j) => { const u = j / ALONG, d = c * (0.115 * full * 6.75 * u * (1 - u) ** 2 * (0.4 + 0.6 * smooth(0, 0.15, f)) + loose * 0.055 * u * Math.sin(23 * t - 8 * u + 3 * f)); return [x - C * c * u + S * d, y, S * c * u + C * d]; })); }
-  s.v.length = 0; s.i.length = 0; return s.patch(rows, { c: (p: number[], i: number, j: number) => i > 0.72 ? bright : i > 0.68 ? dark : i > 0.12 && i < 0.24 && j > 0.25 && j < 0.6 ? '#b9cdd4' : white, rough: 0.75 });
-}
-const rod = (s: Solid, a: number[], b: number[], r: number, c: string, sides = 6) => s.tube([a, b], r, { sides, c, rough: 0.5, ends: false });
-export async function createLook(engine: WaveEngine, man: Man) {
-  const gl = engine.gl, hues = (COLOURS as Record<string, string[]>)[man.rider!] || SPARE, boat = createMesh(gl, dinghySolid(hues)), S = new Solid(), T = new Solid(), air = createAir(engine), marks = createMarks(engine), seat = createSeat(man), out: Asked = { mode: 'swim' }, B = { p: [0, 0, 0], q: [0, 0, 0, 1], parts: [{ p: [HINGE, 0, 0], q: [0, 0, 0, 1] }] }, trims = [0.3, 0.3, 0.3, 0.3], put = (m: ReturnType<typeof createMesh> & { buf?: Float32Array<ArrayBuffer> }, s: Solid) => { const v = m.buf?.length === s.v.length ? m.buf : m.buf = new Float32Array(s.v.length); v.set(s.v); m.set(v); }; let to: Asked | null = null, off = 0, heading = 0, last = 0; man.suit?.(HUES[man.rider!] || HUES.doug);
-  const gear = (boom: number, hand: number[], tip: number[], grip: number[]) => { T.v.length = 0; T.i.length = 0; const at = (l: number, y = 0) => [RIG.x - RIG.rake * 0.8 - l * Math.cos(boom), RIG.boom + y, l * Math.sin(boom)]; T.tube([at(0.03), at(RIG.foot + 0.03)], 0.027, { sides: 8, c: '#aab0b4', rough: 0.35, coat: 0.4 }); rod(T, at(0.75), [RIG.x - 0.05, 0.42, 0], 0.006, '#c9c4b4'); const block = [-0.62, 0.12, 0], A = at(1.55, -0.04), E = at(2.62, -0.04), car = [-1.98, 0.31, clamp(0.5 * E[2], -0.45, 0.45)]; rod(T, hand, block, 0.007, '#d8d2c0'); rod(T, block, A, 0.007, '#d8d2c0'); rod(T, A, E, 0.006, '#d8d2c0'); rod(T, E, car, 0.007, '#d8d2c0'); rod(T, [-1.98, 0.31, -0.5], [-1.98, 0.31, 0.5], 0.006, '#d8d2c0'); rod(T, tip, grip, 0.011, '#30343a'); return T; };
-  sailSolid(S, 0, 0.5, trims, hues); const cloth = createMesh(gl, S, { moves: true, clear: 0.5 }), rig = createMesh(gl, gear(0.5, [-0.4, 0.5, 0.4], [-1.1, 0.37, 0], [-0.7, 0.5, 0.4]), { moves: true });
-  return { kind: 'surf', long: LONG, foil: false, mast: 0, spec: null, wet: null, fresh() { air.forget(); to = null; off = 0; },
-    update(pose: DinghyPose, o: Told) {
-      B.p = pose.p; B.q = pose.q; const r = pose.rudder, k = clamp((o.dt || 0) / 0.09, 0, 1) || (to ? 0 : 1); B.parts[0].q = [0, Math.sin(r / 2), 0, Math.cos(r / 2)]; pose.trims.forEach((v, i) => { trims[i] += (clamp(v, -1, 1) - trims[i]) * k; }); const tip = [HINGE + TILL * Math.cos(r), 0.37, -TILL * Math.sin(r)]; let hand = [-0.62, 0.2, 0.05], grip = [tip[0] + 0.8, 0.30, 0.1]; const com = pose.rider.com, X = qrot(pose.q, [1, 0, 0]);
-      if (pose.mode === 'sail') {
-        off = 0; const [x, , z] = pose.sits, s = z < 0 ? -1 : 1, a = Math.abs(z), m = smooth(0.08, 0.42, a), lean = 1.05 * smooth(0.45, 0.98, a), hz = Math.min(0.62, a * 0.95), hips = [x, mix(0.26, 0.37, m), s * (hz + 0.06 * lean)], c = Math.cos(lean), n = Math.sin(lean), up = (dx: number, dy: number, dz: number) => [hips[0] + dx, hips[1] + dy * c - dz * n, hips[2] + s * (dy * n + dz * c)];
-        hand = up(0.26, 0.26, mix(-0.05, -0.34, m)); grip = up(-0.30, 0.24, mix(-0.05, -0.30, m)); const front = { hand, foot: [x + 0.20, 0.10, s * mix(0.02, -0.06, m)], points: -s * 1.2 * m, toes: 0.1, knee: [0.35, 0.9, -s * 0.2], elbow: [0.5, -0.8, 0] }, back = { hand: grip, foot: [x - 0.12, 0.10, s * mix(0.12, -0.06, m)], points: -s * 1.3 * m, toes: 0.1, knee: [-0.2, 0.9, -s * 0.2], elbow: [-0.6, -0.8, 0] };
-        to = seat.sit(o.t, pose, { hips, turn: -s * 1.35 * m, fore: mix(0.75, 0.10 - 0.85 * lean, m), back: 0.35 * lean, twist: s * 0.35 * m, right: s > 0 ? front : back, left: s > 0 ? back : front, look: o.head, mood: o.mood, effort: 0.25 + 0.5 * lean, free: true });
-      } else if (pose.hangs) { // his own upright frame, his face to the boat
-        const d = [pose.p[0] - com[0], pose.p[2] - com[2]], h = Math.atan2(d[1], d[0]), F = { p: com, q: [0, Math.sin(-h / 2), 0, Math.cos(h / 2)] }, right = pose.mode === 'right', f = right ? 0 : smooth(0, 1, pose.pulls), leg = (g: number) => right ? { hand: [0.52, 0.30, 0.22 * g], foot: [0.34, -0.80, 0.12 * g], points: 0, toes: 0, knee: [1, 0.2, 0.2 * g], elbow: [0, -1, 0.4 * g] } : { hand: [mix(0.42, 0.38, f), mix(0.32, 0.10, f), 0.24 * g], foot: [mix(-0.35, -0.8, f), mix(-0.95, -0.35, f), 0.12 * g], points: 0, toes: 1.0, knee: [1, -0.4, 0.2 * g], elbow: [-0.4, -0.6, 0.7 * g] }; off = 0;
-        to = seat.sit(o.t, F, { hips: [0, -0.12, 0], fore: right ? -0.30 : mix(0.15, 1.1, f), back: 0, right: leg(1), left: leg(-1), look: null, mood: 'effort', effort: 0.9, free: true });
-      } else { if (!off) { heading = Math.atan2(X[2], X[0]); off = 1; } to = swims(out, o.t, com, heading, 0.5); }
-      sailSolid(S, o.t, pose.boom, trims, hues); put(cloth, S); put(rig, gear(pose.boom, hand, tip, grip)); last = o.t;
-    },
-    frame(e: WaveEngine, t: number, cam: Camera, vp: Float32Array) {
-      if (!to) return; const v = air.view(t, cam, vp), body = air.at(v, to.hips!, {}), hull = air.at(v, B.p, { p: B.p, q: B.q, half: [2.1, 0.68], who: 'board' }), lit = (s: Lit) => e.under ? (sunk(e as unknown as Below, v, cam) as unknown as (v: Lit) => Lit)(s) : s; man.place?.(to); marks.shadow(body, { rider: man }); air.lap(body, { rider: man }); boat.draw(lit(hull), B); man.draw(lit(body), to); rig.draw(lit(hull), B); cloth.draw(lit(hull), B);
-    },
-    dispose() { boat.dispose(); cloth.dispose(); rig.dispose(); air.dispose?.(); marks.dispose?.(); } };
-}
+export const createLook = (engine: Engine, man: Man) => sailLook(engine, man, { solid: dinghySolid, rig: RIG, cut: { head: 0.04, round: 0.9 }, hues: COLOURS, spare: SPARE, long: 4.2, wide: 1.36, hinge: HINGE, till: TILL, tillY: 0.37, seat: { low: 0.26, high: 0.37, edge: 0.62, foot: [0.10, -0.06], hikes: [0.45, 0.98] }, sheet: { block: [-0.62, 0.12, 0], mid: 1.55, end: 2.62, car: [-1.98, 0.31, 0.5], vang: 0.42 } });

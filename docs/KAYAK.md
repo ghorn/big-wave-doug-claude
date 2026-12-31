@@ -1,6 +1,6 @@
 # The surf kayak on waves: findings, 31 December 2026
 
-Ridden by a simulated hand on eight waves at each break, 40 s each; the capsizes and the lean on six and five. No person has ridden it for this page. "Before" is release 48, "after" the branch w29-kayak-waves.
+Ridden by a simulated hand on eight waves at each break, 40 s each; the capsizes and the lean on six and five. No person has ridden it for this page. "Before" is release 48, "after" its first commit on the branch w29-kayak-waves: the frame alone.
 
 ## The three biggest gaps
 
@@ -42,6 +42,34 @@ What it does on waves, 48 rides at three breaks: the edge he gets with the thumb
 | catamaran | no: 2 degrees at 30 |
 | e-foil | rides with the surfer's own balance (src/ride), so it has his frame; not tried in this scene |
 
+## Gap 1, turning: how far it is (13:50 UTC). Not ready for dev
+
+**The hull.** Held on its edge by an outside hand at 8 m/s, so that no reflex of his is in it:
+
+| edge | release 48 | three real fins | and a keel that curves all along |
+|---|---|---|---|
+| 17 degrees, radius | 68 m | 59 m | 47 m |
+| 27 | 47 m | 38 m | 28 m |
+| 36 to 46 | 458 m (46) | 39 m (44) | 21 m (36) |
+
+Why it did not turn: at 17 degrees the floor pushes 179 N into the turn, the low rail takes 66 back and the fins 36, for the hull slides into the turn and does not point into it. The wet front rail pushes the nose out, only the fins pull it round. A hull that slid not at all would make 13 m at 27 degrees.
+- Fins: three of 97 cm2, where a surfboard has them (medium set 15 square inches; side ones 11.25 to 11.75 inches from the tail, middle one 4 to 4.5) [swaylocks.com, futuresfins.com]. Before: two of 75 cm2.
+- Keel: lowest at the widest place and curved from there to both ends. A shortboard has 4.5 to 5.5 inches at the nose and 2 to 2.5 at the tail [greenlightsurfsupply.com and others], 16 and 7 cm at this length. Ours had 24 and 3.5, with a dead flat metre between; now 24 and 7. No figures for surf kayaks were found.
+
+**The paddler.** Before, his own balance took most of the edge away again. Now he leans as far as the boat needs at that speed: held at 21 degrees it takes 10 N m at rest and 65 at 8 m/s [reckoned with this hull]. He asks for no more than she carries, 14 degrees at rest, 26 at 8 m/s. His strength, reach and lateness are as before; the gains come from a search on flat water.
+
+| at 8 m/s, thumbs full | release 48 | gains A | gains B (on the branch) |
+|---|---|---|---|
+| edge alone, radius | 276 m | 42 m | 52 m |
+| edge and blade | 45 m | 31 m | 52 m |
+| tests of the kayak | 13 of 13 | 10 of 13 | 13 of 13 |
+| capsizes, 48 rides on waves | 193 | 205 | 239 |
+| longest ride, mean | 5.5 s | 5.1 s | 5.1 s |
+
+(The frame alone: 226 and 5.4 s.) So the hull is better and the rides are not. The held blade and the hips work against each other: the blade's lift rolls him out of the turn while the hips lay him into it. Two reflexes found apart do not make one.
+
 ## Next
 
-Turn first (gap 1): what fins, rails and a hull on its edge give, from planing theory, and how far hips and body can put it on edge at 8 m/s. Then the white water (gap 2): what holds him up there, foam against hull and body and the blade. Forces only. The frame goes to dev together with the first of them that makes the rides better; until then one test of the kayak fails on the branch: 1.6 s on its wave where it wants more than 2.
+1. The white water (gap 2), for most capsizes are there: what foam gives the hull's side, his body and the blade.
+2. One law for hips and blade together, from the measured moments, not by a search for each.
+3. To dev only when rides are longer and capsizes fewer than in release 48.

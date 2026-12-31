@@ -1,6 +1,7 @@
 // The white water's own mesh: it only draws, it is off unless asked for, and its shader stays short.
-import { test } from 'node:test'; import assert from 'node:assert'; import { readFileSync, readdirSync } from 'fs'; import { WHITE_VS, WHITE_FS, BASE_FS } from '../src/whiteskin.js';
+import { test } from 'node:test'; import assert from 'node:assert'; import { readFileSync, readdirSync } from 'fs'; import { WHITE_VS, WHITE_FS, BASE_FS, DROP_VS, DROP_FS } from '../src/whiteskin.js';
 const count = (s, re) => (s.match(re) || []).length;
 test('few reads, no blending and nothing thrown away', () => { assert.ok(count(WHITE_FS, /texture\(uChurn/g) <= 3); assert.doesNotMatch(WHITE_FS, /discard|dFdx|dFdy|fwidth/); assert.ok(WHITE_VS.includes('texelFetch')); });
 test('the table is made by the water\'s own corner shader', () => { assert.match(BASE_FS, /void main\(\)\{aG=/); assert.doesNotMatch(BASE_FS, /gl_Position|\bin vec2 aG/); });
 test('nothing but the engine knows it', () => { const at = new URL('../src/', import.meta.url), who = readdirSync(at).filter(f => f.endsWith('.js') && f !== 'whiteskin.js' && /from '\.\/whiteskin\.js'/.test(readFileSync(new URL(f, at), 'utf8'))); assert.deepEqual(who, ['engine.js']); });
+test('a drop costs no read in the picture and flies by the clock alone', () => { assert.doesNotMatch(DROP_FS, /texture\(uC|discard/); assert.match(DROP_VS, /uClock/); assert.match(DROP_VS, /4\.905\*age\*age/); });

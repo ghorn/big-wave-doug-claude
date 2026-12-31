@@ -72,13 +72,14 @@ void main(){
  vec3 N=normalize(vN);G=uSkin.x*1.3*G+vH;G-=N*dot(G,N);vec3 n=normalize(N-G);
  float w=r+.5*h+.5*(vX.w-.45)+mix(.12,.26,big)*(1.-f),air=ss(-.46,.02,w),deep=.5*(1.-ss(-.55,-.26,w)); // how much air is in it: white, then wet and grey, and only in the deepest holes the green of the water itself
  float open=clamp(.66+1.2*vX.z+.95*h+f*(.8*d.r+.7*e.r),.08,1.),S=open*mix(1.,.8,vX.x)*mix(.75,1.,ss(-.1,.6,vX.y));S=max(S*(.6+.4*air),.12);
- vec3 sky=mix(vS,mix(uHor,uZen,.35),.6*ss(.5,.8,uSunCol.b/max(uSunCol.r,1e-3)));sky=mix(sky,onFoam(sky),.7)*mix(.82,1.06,f); // by day the blue of the clear sky, or broken water in its own shade went the brown of the clouds; under a low sun the sky as it is
- const vec3 Y=vec3(.3,.5,.2);float ls=dot(sky,Y),lu=dot(uSunCol,Y),even=big*weak*ss(.5,.75,uSunCol.b/max(uSunCol.r,1e-3)); // even: a weak sun by day, behind thin cloud, as at Sunset: the light comes from everywhere, no lump throws a shade, and what gives the pile its form is how much of the sky each place sees
+ float warm=uSunCol.b/max(uSunCol.r,1e-3);vec3 sky=mix(vS,mix(uHor,uZen,.35),mix(.6*ss(.5,.8,warm),.85*ss(.38,.55,warm),big*(1.-weak)));sky=mix(sky,onFoam(sky),.7)*mix(.82,1.06,f); // by day the blue of the clear sky, or broken water in its own shade went the brown of the clouds; under a low sun the sky as it is
+ const vec3 Y=vec3(.3,.5,.2);float ls=dot(sky,Y),lu=dot(uSunCol,Y),even=big*weak*ss(.5,.75,warm); // even: a weak sun by day, behind thin cloud, as at Sunset: the light comes from everywhere, no lump throws a shade, and what gives the pile its form is how much of the sky each place sees
  S*=mix(.62+.38*n.y,0.6+0.4*n.y,even);S=max(S,.10);float in_=S/(1.-mix(.72,0.4,even)*(1.-S));
+ vec3 sc=mix(uSunCol,vec3(lu),.55*big*(1.-weak)*ss(.38,.55,warm)); // a high wave in a strong yellowish sun by day, as at Pipeline: the round heads beside it are pure white, and with the sun as it is the skin was beige plaster. Under a low sun it takes the colour of the sun
  float l=dot(n,uSun),sun=mix(ss(-.48,.90,l),ss(-.45,1.,l)*(.45+.55*max(l,0.)),.6+.4*f)*mix(.55,1.,open)*ss(-.45,.25,dot(N,uSun)+.5*h);
  float thin=(1.-air)*pow(max(dot(-V,uSun)*.5+.5,0.),3.); // light from behind comes through where it is thin
  vec3 wet=mix(mix(vec3(.52,.62,.68),uScat*1.2+vec3(.12,.16,.17),deep),vec3(.90,.915,.92),air);
- vec3 c=wet*mix(mix(vec3(.70,.86,1.),vec3(.62,.83,1.02),even),vec3(1.),in_)*mix(1.,1.04,even)*(sky*in_+uSunCol*(mix(mix(1.15,1.38,big),1.12,f)*sun+.10*in_))+uSunCol*uScat*thin*.8;c*=mix(1.,min(1.,1.3/(ls+1.38*lu)),even);
+ vec3 c=wet*mix(mix(vec3(.70,.86,1.),vec3(.62,.83,1.02),even),vec3(1.),in_)*mix(1.,1.04,even)*(sky*in_+sc*(mix(mix(1.15,1.38,big),1.12,f)*sun+.10*in_))+uSunCol*uScat*thin*.8;c*=mix(1.,min(1.,1.3/(ls+1.38*lu)),even);
  float gl=pow(max(dot(n,normalize(uSun+V)),0.),70.);c+=uSunCol*gl*mix(.7,.2,air)*sun*f;
  c=haze(c,V,dist,vPos.y);o=vec4(tone(c),1.);}`);
 // Where it thins out it ends as its own grain has it, in shreds, not where a triangle ends: that was the edge of torn paper. What is thrown away costs an Apple chip the sorting out of hidden things, so only the strips where it can thin out are drawn with this one. Just before it ends it is thin and wet, so the water shows through it and the end is no hard step. Only on a high wave: on the face of a small crumbling one it opened blue holes in the middle of the white. Its last centimetres cover a pixel only in part, by the samples of the antialiasing: nothing is blended.

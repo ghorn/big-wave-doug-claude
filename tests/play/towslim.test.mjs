@@ -1,7 +1,7 @@
-// Behind the ski on an upright phone: he stands large and whole, clear of the buttons on the right, the eye on the side of the shore, so the wave is behind him, and never in the driver's face
+// Behind the ski, on a phone and on a tablet, upright and across: he stands large and whole, clear of the buttons on the right, the eye on the side of the shore, so the wave is behind him, and never in the driver's face
 import test from 'node:test'; import assert from 'node:assert/strict'; import { field, airOf } from './helpers.mjs'; import { Game } from '../../src/play/game.js'; import { ropeEnd } from '../../src/play/parts.js'; import { PlayCamera } from '../../src/play/camera.js'; import { gearOf } from '../../src/play/parts.js';
-const A = 402 / 874, still = { update: () => ({ roll: 0, fore: 0, crouch: 0.4, twist: 0, look: null, sheet: 0, action: 0, assist: { G: 1, B: 1, H: 1, S: 0.6 } }) };
-for (const key of ['pipeline', 'teahupoo', 'sunset', 'mavericks']) test(`${key}: behind the ski, upright`, () => {
+const SHAPES = [402 / 874, 1180 / 820, 874 / 402], still = { update: () => ({ roll: 0, fore: 0, crouch: 0.4, twist: 0, look: null, sheet: 0, action: 0, assist: { G: 1, B: 1, H: 1, S: 0.6 } }) };
+for (const key of ['pipeline', 'teahupoo', 'sunset', 'mavericks']) for (const A of SHAPES) test(`${key}: behind the ski, ${A.toFixed(1)}`, () => {
   const f = field(key), g = new Game({ field: f, air: airOf(f) }); g.set({ kind: 'surf', start: 'tow', stance: 1, gear: gearOf('surf', 'tow', { big: f.def.scale * f.s.size, wind: 9, help: 1 }) }); assert.ok(g.ready(), 'no wave'); g.start(); const c = new PlayCamera(f); c.name = 'front'; let n = 0, ye = null, fast = 0;
   for (let i = 0; i < 900 && g.state === 'ride' && g.mode === 'tow'; i++) {
     const d = g.advance(1 / 60, still), e = ropeEnd(g.ride); if (g.mode !== 'tow' || !e) continue; const h = g.plan.start.heading, x = e[0] + Math.cos(h) * 1.02, z = e[2] + Math.sin(h) * 1.02, y = f.layers(x, z, g.shown ?? g.t)[0].y;

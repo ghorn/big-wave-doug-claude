@@ -20,7 +20,7 @@ export type Sea = WaveField | OpenSea;
 export interface Thumb { on?: boolean; x: number; y: number }
 export interface Asks { ends: Thumb[]; deed: Deed | null; help?: number; course?: number }
 export type Hands = (dt: number, ms?: number) => Asks;
-export interface Start { x: number; y: number; z: number; heading: number; t: number }
+export interface Start { x: number; y: number; z: number; heading: number; t: number; speed?: number /* m/s that it has already */; runs?: boolean /* a sailing boat that comes in with the wind from behind, sail out */ }
 export interface CraftInfo { speed: number; trigger?: number; [key: string]: number | undefined }
 // What a craft tells of itself for the picture; each has more of its own
 export interface Pose { p: number[]; q: number[]; mode: string; rider: { com: number[]; lean?: number }; board?: { p: number[]; q: number[] } }

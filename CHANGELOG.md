@@ -2,6 +2,31 @@
 
 Written by tools/pages.mjs from src/news.js.
 
+## Release 43, 2026-12-31 04:30 UTC
+
+- Every break starts where surfers really take off, at the peak, on the rope for now. Expect it to be harder at Mavericks, Nazaré and the Wedge, and more tubes at Pipeline
+- Steamer Lane, Rincon and Sunset start on the rope too for now. Paddle in is still there to choose: at Steamer he paddles in from the peak, elsewhere he gets a push for now
+- The controls at work, in 3D: everything he does by himself is marked while it acts, as strong as it acts. Both rails show how well they grip
+- Behind the boat: with Lean or Line chosen he now steers by Bite, as the button says
+- The wing gains height into the wind
+- Wing at Expert: your thumb is how far he leans. Let go and he comes upright
+- Experimental: try an e-foil, a jet ski, a surf kayak and a sailing dinghy. At the foot of Board
+- If he rides out over the back because you held on, the card says so
+- The view looks further ahead on the giants
+- While paused the water stands still and saves battery
+- Eleanor has rosy cheeks instead of rings under her eyes
+
+## Release 42.1, 2026-12-31 03:50 UTC
+
+- The views, slow motion and ways to steer are lists in one column that stay where they are. While one is open, time runs at a tenth. Tap to choose; steer, tap the button again or touch the water, and the list folds away and you ride on with your choice
+- No button to let go of the tow rope any more: a line says when a tap anywhere lets go
+- The thumb control no longer flashes yellow when you touch the screen beside it
+- Slow motion does not slow down paddling
+- The controls at work, in 3D: the names of the lean lines no longer jump to the bottom of the screen
+- Behind the boat: all boards are there, with the wakesurf board first. At Expert your thumb sets the edge there too, and you can choose how to steer
+- Behind the boat, Expert has full help until you let go of the rope. It is still hard: begin with Helped
+- The loose tow rope hangs in soft bows
+
 ## Release 42, 2026-12-31 03:00 UTC
 
 - The camera button slows time to a tenth and opens its menu. Tap a view and you see it at once; tap the button again and you ride on with that view

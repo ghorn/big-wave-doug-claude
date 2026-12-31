@@ -7,8 +7,8 @@ export interface Grip { leg?: Partial<Record<'mid' | 'ins' | 'outs' | 'fore1' | 
 const line = (x: number, a: number, b: number, u: number, v: number): number => mix(u, v, clamp((x - a) / (b - a), 0, 1));
 export const EMPTY = 0.05, PULL_IN = 6; // the wing hand let go; and how fast the thumb's own shaking is smoothed, full travels a second: how fast his hand is, src/ride/hands.js says (SHEETS)
 // The most lean at full thumb while his reflexes hold him. A slow board carries no lean.
-// B: how much of the lean he holds by himself. With less of it the same thumb leans him further, so half the thumb turns as hard.
-export const mostRoll = (kind: Kind, U: number, B = 1) => (kind === 'surf' ? line(U, 6, 11, 0.25, 1) * line(B, 0.6, 1, 0.45, 1) : line(U, 5, 9, 0.5, 0.9) * (kind === 'wing' ? line(B, 0.6, 1, 0.7, 1) : 1));
+// B: how much of the lean he holds by himself. With less of it the same thumb leans him further, so half the thumb turns as hard. Not with the wing: there the thumb gives a lean he holds at every setting, and it is the same one.
+export const mostRoll = (kind: Kind, U: number, B = 1) => (kind === 'surf' ? line(U, 6, 11, 0.25, 1) * line(B, 0.6, 1, 0.45, 1) : line(U, 5, 9, 0.5, 0.9));
 export const mostFore = (kind: Kind, U: number, x: number) => kind !== 'surf' ? 1 : x > 0 ? line(U, 9, 15, 0.45, 0.25) : 0.45;
 // The same standing on a wave, as [with full help, at Helped] (docs/CONTROLS.md, "Weight fore and aft"): what cost him little on six waves, 40 rides each. nose: forward; past it the nose digs on a fast wave. slow, fast: back, below and above the two speeds, m/s; slow, the full weight on the tail stalls him and may lose him the wave, which is his to choose; fast, it trips him over the tail. But not at once: for the first moment he may lean back as hard as the thumb asks, and the tail digs in within half a second; then he eases off to what he can hold (first: s, from and to). With the limit from the start a full pull at Mavericks lifted the nose by a tenth of a degree in that time.
 export const SHIFT = { nose: [0.7, 0.85], slow: 1, fast: [0.3, 0.5], from: [10, 13], first: [0.3, 1] };

@@ -56,3 +56,12 @@ The sky has `cloud: -0.4`: below 0 there are no heaped clouds, and the thin stre
 ### Cost
 
 Drawn only here. No new target, 2 pictures (256 x 256 salt, 512 x 853 dial), 4 programs. Counted: plain 3 draw calls and 11,900 triangles; full 12 and 76,700 at a face of 2 m, 14 and 146,500 at 12 m. Nothing was measured on a phone.
+
+## The slope without a picture
+
+`tools/sheet.mjs`, for node only: water running up a slope that stands still, for the controls and the hull. `new Sheet({ slopes, speed, round, crest, deep })` is a field like any other to the game and the ride; `stand(F, { ahead, heading, high, speed, board })` gives the game with him on it. The words for each are at the top of the file.
+
+- Slopes of constant angle, one or several above each other, with round bends between them: `[[15, 1.5], [40, 6]]` is 15 degrees up to 1.5 m, then 40 up to 6 m. No lip, no foam, no wind; the same along the whole length and for ever.
+- The water loses speed uphill as a thrown body does. Below the surface it is the same as on it, which is wrong in tight bends of deep water.
+- Start him with `ahead: 1.5`, on the level water before the foot. He falls back, comes up the round foot and settles there by himself: with no thumb he stays for 8 s and more at 30, 45 and 60 degrees. Put straight onto 45 degrees (`high`) he falls within a second: that start is not settled.
+- The foot decides how heavy he gets. A radius of 2 m at 10 m/s costs him his legs; left to itself it is as wide as the height allows.

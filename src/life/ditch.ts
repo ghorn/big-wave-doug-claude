@@ -74,6 +74,8 @@ export class Ditch {
     const vao = gl.createVertexArray(), buf = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null); this.G = { vao, buf, n: v.length / 4 };
   }
   get track() { const L = this.L; return L.wide / 2 + SLOPE * L.edge + COPE + TRACK; }
+  // Where the chimney of its engine is, for the ear; none without the train
+  chimney(t: number): number[] | null { const L = this.L; if (!L || !this.full) return null; const s = this.at(t) - BEHIND + 4.62, q = this.track, c = Math.cos(L.way), n = Math.sin(L.way); return [L.o[0] + c * s - n * L.side * q, L.edge + 0.50 + L.rise + 4.2, L.o[1] + n * s + c * L.side * q]; }
   // drawn with the land; the triangles
   solid(t: number, cam: Camera, vp: Float32Array | number[]) {
     this.tris = this.draws = 0; if (!this.G) return 0; const e = this.e, gl = e.gl, L = this.L, c = Math.cos(L.way), n = Math.sin(L.way), D = [c, n, -n * L.side, c * L.side], es = (cam.eye[0] - L.o[0]) * D[0] + (cam.eye[2] - L.o[1]) * D[1], S0 = ROUND * Math.round(es / ROUND), O = [L.o[0] + S0 * D[0], 0, L.o[1] + S0 * D[1], 0];

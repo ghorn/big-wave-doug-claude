@@ -1,7 +1,7 @@
 // The surfboards to choose from, as they stand in a shop: upright, side by side, all at one scale, so that one sees how long each is. The first place is for the one that suits the wave.
 import { FAMILY } from './shapes.js';
 type Key = HTMLButtonElement & { lastElementChild: Element; setAttribute(name: string, value: unknown): void };
-export const RACK = ['fish', 'tow', 'short', 'stepup', 'tow7', 'funboard', 'semigun', 'gun9', 'longboard', 'gun']; // from the shortest to the longest, and their order in pics/rack-<rider>.webp (tools/board-pictures.mjs)
+export const RACK = ['wake', 'fish', 'tow', 'short', 'stepup', 'tow7', 'funboard', 'semigun', 'gun9', 'longboard', 'gun']; // from the shortest to the longest, and their order in pics/rack-<rider>.webp (tools/board-pictures.mjs)
 export const RACKED = ['doug', 'laird', 'ryan', 'ella', 'fabriel', 'thomas']; // who rides surfboards, each of them painted in his own colours
 export const CELL = [80, 410, 3.2]; // one board in that picture: px wide, px high, and the metres that height stands for
 const HERE = new URL('./pics/', import.meta.url).href, L = (k: string) => FAMILY[k]?.length ?? 1.86, feet = (m: number) => { const n = Math.round(m / 0.0254); return `${Math.floor(n / 12)}′${n % 12}″`; }; // 'short' is no member of the family: its measures are in boards.js

@@ -73,3 +73,23 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 - It runs on too long without gas; the drag at the hump is too small. Not mended by hand.
 - Trials of 12 s, five ways to ride: every fall was at full gas over waves, by the landing (up to 16 g), over the bars, or over the side.
 - Bars thrown from stop to stop at walking pace roll it to nearly 60 degrees. More than we would expect of so wide a ski; not measured.
+
+## The surf kayak: our model
+
+`src/craft/kayak.js`, look in `src/craft/kayak-look.js`. Hull 9.5 kg of panels, 2.26 x 0.56 m, 210 l (the shop says about 189), paddler 75 kg.
+- Stroke: the blade is dragged from 0.78 m ahead to 0.30 m behind; hands pull 330 N at rest and nothing at 5.8 m/s [A], the water gives what area, drag coefficient and slip make of it. A blade in foam or air gives less or nothing.
+- Balance: hips turn the hull under the trunk with at most 90 N m, 0.06 s late [A]. The gains were found by a search for the least wobble, not measured on people.
+- Held blade: a flat plate behind him, at most 280 N [A]. He turns the wrist by how the boat rolls, as late as his hips are [A]. With the blade at one fixed angle its lift threw him over in 6 of 24 trials in flat water, with the wrist in none.
+- Roll: the blade sweeps from the bow outward, he pulls himself up on what the water gives, at most 280 N, and pulls less when he comes up fast [A]. In foam it often fails, for want of water to push on.
+- 14 s without air, then he gets out and swims [A].
+
+| flat water | ours | to compare |
+|---|---|---|
+| flat out | 1.84 m/s | slalom kayak of 3.5 m: 1.44 at 47 W, 2.49 at 492 W [M] |
+| strokes a minute | 102 | 63 to 124 [M, racing boats] |
+| held blade at 4.9 m/s | 45 degrees in 3 s, down to 2.8 m/s | nothing found |
+
+- Rolling up, 24 capsizes in flat water and swell: 18 at the first try, 23 within 20 s.
+- Waves: a simple pilot, one wave at each of Steamer Lane, Rincon, Sunset and Pipeline, 12 starts each. Faster than 12 km/h for 3 s or more in 12 of the 48, less than 1.5 s in 23. The longest: 10 s and 60 m at Steamer Lane. Where he starts decides: near the peak and just inside he goes, down the line the wave passes under him.
+- He capsized in 16 of the 48, 44 times in all: in white water he often goes over again right after a roll.
+- Not looked at: going over the bow, a direct hit by the lip.

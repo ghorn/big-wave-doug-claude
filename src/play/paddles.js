@@ -16,6 +16,8 @@ export const WAYS = [[0.35, 6.5, 0.6, 40, 0.4], [0.35, 7, 0.6, 20, 0.4], [0.35, 
 // by place and board, then by the size slider in hundredths: [wave, which way], and so on
 // The places whose list begins where surfers take off (docs/TAKEOFF.md). Only there does he paddle in by himself and does the page begin so; at the others the lists still lead to the shoulder, 120 to 240 m past the peak, and wait here until they are found anew: until then he begins behind the ski (user: "I'd rather start at the right place with a tow in")
 export const ROWED = ['steamer'];
+// Where the page begins with paddling by itself. None yet: at Steamer Lane the wave leaves him after 3 to 5 s on most waves if the thumb is only held, behind the ski it carries him for more than 10 (30 on release 43). Paddle in stands beside it, to choose
+export const LEADS = [];
 export const LIST = {
   steamer: {
     longboard: {

@@ -1,5 +1,5 @@
 // The tiled floor of Doug's Ditch, seen through the water. Only the water program built for that place has it (src/settled.js), so the others neither hold nor pay for it. It takes the place of the ground's colour (one or two picture reads) and reads none.
-// TILES[key] goes to the shader in the numbers of the kelp, which this place has not: a point of the middle line x z, nothing, and the way of the canal x | z. Set by src/ditch.js.
+// TILES[key] goes to the shader in the numbers of the kelp, which this place has not: a point of the middle line x z, nothing, and the way of the canal x | z. Set by src/life/ditch.js.
 export const TILES: Record<string, number[]> = { ditch: [0, 0, 0, 0, 1, 0, 0, 0] };
 export const layTiles = (key: string, at: number[], way: number[]) => { TILES[key] = [at[0], at[1], 0, way[0], way[1], 0, 0, 0]; };
 // Pale tiles of half a metre; dark lanes along the canal every 6 m and a dark row across every 10 m, by which one sees depth and speed. wide: metres to a pixel; what is finer than that goes over into its mean

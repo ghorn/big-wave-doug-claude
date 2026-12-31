@@ -4,9 +4,9 @@ A straight canal through a salt desert. An old steam locomotive runs beside it a
 
 | File | What |
 |---|---|
-| `src/ditch.ts` | Ground, light, steam, shadows. One entry of `engine.extras`, loaded for this place only |
-| `src/ditch-things.ts` | The meshes: engine, train, plough with its arm, dial wagon, palm, pole; the picture of dial and sign |
-| `ditch.html`, `src/ditch-page.ts` | Test page: `ditch.html?view=water&face=2&angle=45&t=30` (views water, air, side, dial, back; or `eye=` and `look=`: metres from the plough along, up, across) |
+| `src/life/ditch.ts` | Ground, light, steam, shadows. One entry of `engine.extras`, loaded for this place only |
+| `src/life/ditch-things.ts` | The meshes: engine, train, plough with its arm, dial wagon, palm, pole; the picture of dial and sign |
+| `ditch.html`, `src/life/ditch-page.ts` | Test page: `ditch.html?view=water&face=2&angle=45&t=30` (views water, air, side, dial, back; or `eye=` and `look=`: metres from the plough along, up, across) |
 
 Frame: s along the canal, the way the engine runs, y up from still water, q across, + to the bank with the track. `lie()` tells how it lies, once for each size, and makes meshes: only while loading. `at(t)` says where the plough is. Everything else is a function of the time, so a replay shows the same.
 

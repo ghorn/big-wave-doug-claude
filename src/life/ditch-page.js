@@ -1,5 +1,5 @@
 // Test page for the place of Doug's Ditch without its wave: ditch.html?view=water&face=2&angle=45&t=30 . view: water, air, side, dial, back. eye=s,y,q and look=s,y,q (from the plough) for any other
-import { loadAtlas, needAtlas } from './atlas.js'; import { WaveEngine } from './engine.js'; import { Ditch, banks } from './ditch.js';
+import { loadAtlas, needAtlas } from '../atlas.js'; import { WaveEngine } from '../engine.js'; import { Ditch, banks } from './ditch.js';
 const Q = new URLSearchParams(location.search), num = (k, d) => Q.has(k) ? +Q.get(k) : d, C = document.getElementById('c'), atlas = await loadAtlas(); await needAtlas(atlas, 'steamer');
 const engine = new WaveEngine(C, atlas, { break: 'steamer', quality: 'low', capture: true }), A = num('angle', 45) * Math.PI / 180, face = num('face', 2), speed = 6.3 * Math.sqrt(face), side = num('side', 1), way = Math.PI / 2 - A, B = banks(face);
 engine.setSky({ sunAz: num('az', 200), sunEl: num('sun', 46), zenith: [0.035, 0.13, 0.42], horizon: [0.50, 0.66, 0.84], sun: [0.86, 0.81, 0.72], haze: 0.10, cloud: num('cloud', 0.05), land: '' }); engine.only = { noWater: true, noLand: true, noSpray: true };

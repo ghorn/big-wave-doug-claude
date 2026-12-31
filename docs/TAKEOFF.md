@@ -22,21 +22,21 @@ So at Mavericks, the Wedge and Nazaré the right place is the harder one. At Naz
 
 **Jaws lets go later since then** (`most` 1.8 instead of 3.3): the lip comes 3 to 4.4 s after it, before 4.7 to 7.1, so the wave stands up behind him. Two seeds, 144 rides each: he stood in 93 and 87 (121 and 116 before), was on the wall in 43 and 33 (4 and 5), in the tube in 12 and 18 (0 and 3). With a still thumb he had fallen within 3 s in 3 of 60 before; measured on both sides of the new value, 7 (at 2.0) and 11 (at 1.6). At Nazaré the same was tried and not kept: later he is on the wall less often (14 for 20) and falls more (62 for 71 stood).
 
-**Pipeline, Teahupo'o and Jaws let go later since 31 December** (`most` 1.4, 1.7 and 1.2 instead of 3.3, 2.4 and 1.8). The place is the same; only the lip is nearer in time. Before, nothing broke near him for the first 2.5 to 3.5 s after he stood, and the player looked at a bare slope. Expert, thumb given to the board as it is (Bite), size 1, on release 48.2, seeds 41 and 53, which were not used to choose, 48 waves each, before / now:
+**Pipeline, Teahupo'o and Jaws let go later since 31 December** (`most` 1.85, 1.7 and 1.2 instead of 3.3, 2.4 and 1.8). The place is the same; only the lip is nearer in time. Before, nothing broke near him for the first 2.5 to 3.5 s after he stood, and the player looked at a bare slope. Expert, thumb given to the board as it is (Bite), size 1, on release 48.2, seeds 41 and 53, which were not used to choose, 48 waves each, before / now:
 
 | | Pipeline | Teahupo'o | Jaws |
 |---|---|---|---|
-| The lip is where he stands, s after he lets go | 4.0 / 2.4 | 3.3 / 2.5 | 4.0 / 2.7 |
-| Nearest breaking water 2 s after he stands | none / 23 m | none / 21 m | mostly none / 23 m |
-| The same after 3.5 s | 30 / 6 m | 15 / 6 m | 28 / 6 m |
+| The lip is where he stands, s after he lets go | 4.0 / 2.9 | 3.3 / 2.5 | 4.0 / 2.7 |
+| Nearest breaking water 2 s after he stands | none / 30 m | none / 21 m | mostly none / 23 m |
+| The same after 3.5 s | 30 / 13 m | 15 / 6 m | 28 / 6 m |
 | Stood for more than 2 s, of 48: no thumb | 48 / 48 | 48 / 45 | 46 / 46 |
 | half a thumb along the wave, held | 48 / 48 | 48 / 47 | 44 / 43 |
-| a full thumb, held from the first moment | 44 / 30 | 48 / 40 | 24 / 20 |
-| down first, turned along after 1.2 s | 48 / 47 | 48 / 44 | 44 / 43 |
-| Stood for more than 5 s: half a thumb | 20 / 15 | 43 / 33 | 39 / 31 |
-| down first, turned along | 21 / 4 | 38 / 28 | 27 / 27 |
+| a full thumb, held from the first moment | 44 / 31 | 48 / 40 | 24 / 20 |
+| down first, turned along after 1.2 s | 48 / 48 | 48 / 44 | 44 / 43 |
+| Stood for more than 5 s: half a thumb | 20 / 22 | 43 / 33 | 39 / 31 |
+| down first, turned along | 21 / 15 | 38 / 28 | 27 / 27 |
 
-He caught the wave in every ride. The time beside the lip, at most 25 m from it and it not yet past him, is two to four times as long with a thumb. The price: a full thumb held from the first moment throws him off sooner, most of all at Pipeline; rides are somewhat shorter, as the lip gets to him sooner; and at Teahupo'o with small waves (size .7) only half of the waves pass the try before the ride (all did), so he lets more go by. Measured with `tools/start-later.mjs`. Tried and not better: nearer to the peak (Pipeline -10 m, Jaws 0 m, Teahupo'o -8 m), at Jaws lower on the face or more along it; Mavericks does not change with this number, his start there is as late as the slope of the face allows; Waimea is late already (1.6).
+He caught the wave in every ride. The time beside the lip, at most 25 m from it and it not yet past him, is two to four times as long with a thumb. The price: a full thumb held from the first moment throws him off sooner, most of all at Pipeline; rides are somewhat shorter, as the lip gets to him sooner; and at Teahupo'o with small waves (size .7) only half of the waves pass the try before the ride (all did), so he lets more go by. Pipeline later still: down first and then along is the good way to ride it, and with 1.7 only 11 of 48 such rides last 5 s, with 1.4 only 4 (2.1: 17, 2.3: 16). Measured with `tools/start-later.mjs`. Tried and not better: nearer to the peak (Pipeline -10 m, Jaws 0 m, Teahupo'o -8 m), at Jaws lower on the face or more along it; Mavericks does not change with this number, his start there is as late as the slope of the face allows; Waimea is late already (1.6).
 
 ## The table
 

@@ -37,6 +37,6 @@ export class Controls {
     o.action = held ? 1 : 0;
     this.assist.step(dt); Object.assign(o.assist, this.help(c)); return bound(o);
   }
-  // c.learn: how much of Learn he still has, whatever is set: 1 while he paddles in and gets up, then less until his own setting is left (src/play/game.js, SAME)
+  // c.learn: how much of Learn he still has, whatever is set: 1 while he paddles in and gets up, then less until his own setting is left (learnt() in src/play/game.js)
   help(c: About): Help { const A = this.assist.now, w = c.learn || 0; if (!(w > 0)) return A; const L = this.dials(PRESETS.learn), O = this.mixed ??= {} as Help; for (const k of DIALS) O[k] = mix(A[k], Math.max(A[k], L[k]), w); return O; }
 }

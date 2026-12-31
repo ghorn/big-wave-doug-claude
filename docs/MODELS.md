@@ -112,14 +112,17 @@ Open: over the budget by 10 % near, 3 % in the middle level, 10 % far and 8 % in
 
 Her face, hands, feet and the shape of her body are those of today: they wait for a real base, so that nothing is sculpted twice. New is what stays whatever the base is:
 
-- Hair on cards (`tools/models/cards.mjs`, `tools/models/ella.mjs`; light and colour in `src/play/locks.ts`): 136 long ones for the ponytail in layers round a thin core, 62 whole strips in two layers from the hairline to the band, laid on each other like tiles, closed but for the hairline and the ends of the tail, short ones at the edge, loose ones at the temples. The ponytail swings by the rule it had (`swing()` in `body.ts`).
+- Hair on cards (`tools/models/cards.mjs`, `tools/models/ella.mjs`; light and colour in `src/play/locks.ts`): 136 long ones for the ponytail in layers round a thin core, 92 whole strips in two layers from the hairline to the band, laid on each other like tiles, closed but for the hairline and the ends of the tail, short ones at the edge, loose ones at the temples. The ponytail swings by the rule it had (`swing()` in `body.ts`).
 - The suit (`NEOPRENE` in `locks.ts`): flat seams with a zigzag thread, matt cloth, and creases that come with the bend of elbows, knees, waist and hips and end somewhere instead of running round. No map: nothing to fetch.
+- Her hair lies on a surface of its own (`LAID` in `ella.mjs`): flat on the skin at the hairline, full only some way behind it; before, it began with a step like a bathing cap. Forty single hairs stand off. Silver-blond, darker at the roots [estimated].
+- Far off, hairs end in strands some pixels wide; single ends were a rain of dots. In the shade pale hair keeps some light [estimated].
+- Teeth: single ones, darker towards the corners of the mouth.
 - The slope from neck to shoulder is filled and the shoulder caps are smaller (`move()` in `ella.mjs`).
 
 | | Near | Middle, in most rides | Far |
 |---|---|---|---|
 | Triangles | 28 247 | 5 148 | 1 879 |
 
-Download 286 kB in place of 237. With a graphics chip imitated by the processor: 1.11 times today's Ella in a ride (middle level), 1.16 close up; `figure-speed.html` measures it on a phone.
+Download 301 kB in place of 237. With a graphics chip imitated by the processor, before the newer hair (6 % more triangles close up): 1.11 times today's Ella in a ride (middle level), 1.16 close up; `figure-speed.html` measures it on a phone.
 
 What the others need to use it [E]: **Thomas**: the suit as it is, his flag panels keep their colours; short hair on cards as Doug's `hairs()`. **Fabriel**: the suit; his low tail with the cards of the ponytail and his own middle line. **Savannah**: cards combed to her knot; the top is thin cloth, so creases at half the height. **Ryan**: cards that curl, which `cards.mjs` does not do yet; creases for his rash guard at half the height. **Brent**: cards for hair and beard, with a way of combing of their own; his shorts could take the folds of Doug's.

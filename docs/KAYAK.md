@@ -141,6 +141,8 @@ Both together, six times 24 waves: capsizes 376 (376 with the arm alone), longes
 | 17 degrees | 5.5 s / 192 / 36 | 9.0 s / 258 / 62 | 4.2 s / 184 / 38 |
 | 34 degrees | 2.9 s / 139 / 33 | 6.2 s / 196 / 41 | 3.4 s / 154 / 21 |
 
+The player is told: "Paddle in a little sideways, toward the open side of the wave." It shows while he paddles and is gone for good once he has paddled that way for a second, counted from the third stroke on, for the first one swings her bow 31 degrees by itself.
+
 A hand that hardly steers while he paddles, straight in: 4.8 s / 204 / 82, 7.9 / 216 / 63, 3.9 / 176 / 45.
 
 **White water: the water met him where he was not.** With foam under him he went over in 15 of 16 waves at Steamer Lane within 5 s, always to seaward, whatever the thumb did. By parts, from 1 s on: the brace held him with some 150 N m, and the water on his own trunk and head pushed him over with 60 to 130. His weight went aside when he leaned (HIPS.high), but the places where the water carries and brakes him stayed over the middle of the boat. So a man leaning into the wave was lifted on the wrong side of his own weight. Now trunk and head are where he leans them, move with his lean, and what the water does to them turns him at his hips. No number was tuned for it; the height of his hips, 5 cm, is [A].
@@ -159,5 +161,5 @@ A hand that hardly steers while he paddles, straight in: 4.8 s / 204 / 82, 7.9 /
 
 ## Next
 
-1. Longer on the face: the start at an angle, for the player to see and to find. Then the capsizes on green water, Rincon most of all.
+1. The capsizes on green water, Rincon most of all.
 2. The jet ski's lean: it still counts from the plumb line.

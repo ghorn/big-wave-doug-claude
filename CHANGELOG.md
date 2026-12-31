@@ -2,6 +2,19 @@
 
 Written by tools/pages.mjs from src/news.js.
 
+## Release 47, 2026-12-31 10:35 UTC
+
+- Physics: new board physics, checked against towing tank tests. The rails bite and the board turns sooner for the same thumb, the tail holds, the deck stays dry at speed. Try it at Expert
+- Physics: steered at Expert, rides from the usual starts last longer at seven of eight breaks, most at Jaws and Nazaré
+- Steamer Lane: paddled starts found anew for the new board physics
+- The loading screen on a phone held sideways: along the foot of the picture, with new lettering
+- The sailing boats in the colours of eight riders, each with a number and a name
+- Jaws and Waimea: the old foam on the face is lace again, not wire
+- No more grey pane under the lip where your track runs over it
+- Physics: a dinghy, skiff or catamaran on its side stays there until somebody rights it. Thrown off the foiling dinghy, you always get back aboard
+- On the sailing boats hands haul the rope and the cleat shuts on it
+- Speed tests: "Run everything" measures all of it in one go, always at the same graphics settings, and leaves yours as they are
+
 ## Release 46.2, 2026-12-31 09:47 UTC
 
 - After a ride: how many rides, how they ended and how many bones broke, instead of metres, seconds and g. No more numbers on the spot cards

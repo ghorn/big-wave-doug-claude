@@ -112,6 +112,17 @@ function axis({ B, v, s, foot, tip, lean, turnTo, spot3, bend }: Brush, mark: Ma
   return null;
 }
 // What all six laws have in common: the frame at the board. n square to the water, t his nose laid in it, b to his right; P, the push of the water through the board, in g, and the edge between n and P, about t: what he has as an arc, what is asked as a tick in it. Over his head what his balance works with: where he aims his body, and his body. In balance and at rest they lie on each other
+// While he lies: on the water before the nose, his way, where he is asked to point off it, and where he does point. The gap between the two is what he still has to turn. On the line of his nose, how much he turns the board now
+const LYING = [1.7, 4.4] /* m from the middle of the board */, WIDE = 3; // times: the camera is low, and 7 degrees on the water were not to be seen from there. The numbers are the true ones, and the key says it
+function lies(B: Batch, v: (id: string) => number, { board: b }: Shape, height: (x: number, z: number) => number, names: Name[], now: { at: string }) {
+  const a = v('veer.on'); if (!(a > 0.02)) return; const way = v('veer.way'), ask = v('veer.ask'), got = v('veer.got'), act = v('veer.act'), side = Math.sign(ask || act) || 1;
+  const at = (deg: number, r: number): Three => { const h = way / 57.29578, q = h + WIDE * deg / 57.29578, r0 = LYING[0], x = b.p[0] + Math.cos(h) * r0 + Math.cos(q) * (r - r0), z = b.p[2] + Math.sin(h) * r0 + Math.sin(q) * (r - r0), y = height(x, z); return [x, (Number.isFinite(y) ? y : b.p[1]) + 0.12, z]; };
+  const ray = (deg: number, c: number[], wide: number, r = LYING[1], r0 = LYING[0]) => { const N = 6; for (let i = 0; i < N; i++) B.line(...at(deg, r0 + (r - r0) * i / N), ...at(deg, r0 + (r - r0) * (i + 1) / N), fade(c, a), wide); /* in pieces: it lies on the water */ return at(deg, r); };
+  now.at = 'veer.way'; names.push({ from: at(0, LYING[0]), p: ray(0, PALE, 0.025, LYING[1] + 0.5), text: 'his way', ink: '', to: -side, a });
+  now.at = 'veer.ask'; const n = Math.max(2, Math.ceil(Math.abs(ask - got) / 1.5)); for (let i = 1; i < n; i++) ray(got + (ask - got) * i / n, [...ASK.slice(0, 3), 0.25], 0.05); names.push({ from: at(ask, LYING[0]), p: ray(ask, ASK, 0.05), text: `asked ${num(ask, '\u00b0')}`, ink: 'ask', to: side, a });
+  now.at = 'veer.got'; names.push({ from: at(got, LYING[0]), p: ray(got, GOT, 0.06), text: `nose ${num(got, '\u00b0')}`, ink: 'got', to: -side, a });
+  now.at = 'veer.act'; if (Math.abs(act) > 0.02) { const o = at(got, 3), h = (way + WIDE * got) / 57.29578, d: Three = [-Math.sin(h) * act * 2, 0, Math.cos(h) * act * 2]; B.arrow(o[0], o[1] + 0.1, o[2], ...d, fade(MORE, a)); const k = named(20 * act); if (k > 0) names.push({ from: o, p: [o[0] + d[0], o[1] + 0.1, o[2] + d[2]], text: `turns ${Math.round(100 * Math.abs(act))}%`, ink: 'more', to: side, a: a * k }); }
+}
 const AXIS = 1.1;
 function framed({ B, v, names, foot, up, tip, spot3, law, s, thumb }: Brush, P: number[], now: { at: string }) {
   now.at = 'fr.axes'; for (const [p, text, to] of [[spot3(0, 0, PUSH), 'n normal', -s], [spot3(AXIS, 0, 0), 't nose', 1], [spot3(0, AXIS, 0), 'b right', 1]] as [Three, string, number][]) { B.line(...foot, ...p, fade(PALE, 0.7), 0.02); names.push({ from: foot, p, text, ink: '', to }); }
@@ -131,7 +142,7 @@ function gate(raw: Batch, names: Name[], off: Set<string>, now: { at: string }):
 }
 export function showScope(d: Marks, S: Scope, t: number, pose: Shape, height: (x: number, z: number) => number, set = 'ride', hidden: (x: number, y: number, z: number) => boolean = () => false, off: Set<string> = NOTHING): Name[] | null {
   const feet = set === 'feet';
-  const i = S.at(t), v: (id: string) => number = id => S.v(i, id), raw = d.batch(NAME, { scale: 1, width: 0.05, through: 0.5, min: 1.5, max: 6, top: 5 }).reset(), names: Name[] = [], now = { at: '' }, B = off.size ? gate(raw, names, off, now) : raw; if (i < 0) return null; const vx = v('vx'), vz = v('vz'), speed = Math.hypot(vx, vz); if (!(speed > 1) || !(v('lean.got') === v('lean.got'))) return null;
+  const i = S.at(t), v: (id: string) => number = id => S.v(i, id), raw = d.batch(NAME, { scale: 1, width: 0.05, through: 0.5, min: 1.5, max: 6, top: 5 }).reset(), names: Name[] = [], now = { at: '' }, B = off.size ? gate(raw, names, off, now) : raw; if (i < 0) return null; if (v('veer.on') === v('veer.on')) { lies(B, v, pose, height, names, now); return names; } const vx = v('vx'), vz = v('vz'), speed = Math.hypot(vx, vz); if (!(speed > 1) || !(v('lean.got') === v('lean.got'))) return null;
   const rx = -vz / speed, rz = vx / speed; /* to the right of his path */ const ask = v('turn.ask'), got = v('turn.got'), put = (x: number, y: number, z: number) => { const o = turn(pose.board.q, [x, y, z]); return o.map((q, j) => q + pose.board.p[j]) as Three; }, foot = put(v('footX') - v('orgX') + v('along.got') / 100, v('deck'), v('across.got') / 100);
   const f = turn(pose.board.q, [1, 0, 0]), n = Math.hypot(f[0], f[2]) || 1, lx = -f[2] / n, lz = f[0] / n, up = (a: number, r: number): Three => { const s = Math.sin(a / 57.29578) * r, h = Math.cos(a / 57.29578) * r; return [foot[0] + lx * s, foot[1] + h, foot[2] + lz * s]; };
   // The set Ride: only what the law he rides works with, by its own list. Everything below that is the same for all of them

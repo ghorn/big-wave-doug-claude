@@ -1,6 +1,6 @@
 // What the view of the controls shows of each law of ../ride/laws.js: only what that law works with. The numbers are the law's own, from the step in which he stood on them: asked(), got() and law() themselves are called, nothing is reckoned a second time here.
 //   VIEW[id]
-//     reads   what the law really looks at besides the thumb: [[signal, word, unit], ...]. On a wave everybody rides at Expert, so this is what it reads there; what the help still takes in the first half second on his feet is told by `holds` and `helped` in acts.js
+//     reads   what the law really looks at besides the thumb: [[signal, word, unit], ...]. On a wave everybody rides at Expert, so this is what it reads there; what the help still takes while it fades after a rope is told by `holds` and `helped` in acts.js
 //     marks   what is drawn in the scene, names of MARKS in scopescene.js. A law that does not know a circle gets no circle
 //     plots   its inputs over time, below its own plot
 //     zero    what 0 means in its unit; ref: the word for the grey line, where there is one; range: of its plot; note: what else must be said of the picture

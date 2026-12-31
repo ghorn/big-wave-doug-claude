@@ -118,7 +118,7 @@ export const BREAKS = {
     dir: 1, angle: 45, back: 1, peakWidth: 1, reach: 9000, channel: 40, wrap: 0, seaward: 0,
     crowd: 0, billows: { size: 0.1, cell: 0.3, roll: 0.8 }, scale: 4, period: 900, setSize: 3, setDepth: 0, jitter: 0, hollow: 0.5, wind: 0,
     chop: { knots: [6, 20], light: [0, 0, 0, 0], windy: [0, 0, 0, 0], face: 0 }, foamLife: 9, bed: 4, swash: 0, fringe: [0.12, 0.9, 0.7], glass: 1,
-    water: { deep: [0.002, 0.020, 0.032], scatter: [0.005, 0.082, 0.100], absorb: [0.42, 0.065, 0.060], murk: 0.02 },
+    water: { deep: [0.004, 0.050, 0.062], scatter: [0.016, 0.115, 0.125], absorb: [0.30, 0.055, 0.050], murk: 0.01 },
     sky: { sunAz: 330, sunEl: 40, zenith: [0.045, 0.15, 0.42], horizon: [0.25, 0.36, 0.55], sun: [1.0, 0.94, 0.82], haze: 0.15, cloud: 0.05, land: '' },
   },
 };

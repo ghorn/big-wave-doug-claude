@@ -1,6 +1,6 @@
 # Doug's Ditch
 
-A wave pulled along a straight canal by a machine: always the same height, the same shape and the same speed, no wind, no chop, no sets and no second wave in view. For trying out boards, physics and controls, and for fun. Open it with `play.html?break=ditch`; it is hidden from the list until the place around it is built.
+A wave pulled along a straight canal by a machine: always the same height, the same shape and the same speed, no wind, no chop, no sets and no second wave in view. For trying out boards, physics and controls, and for fun. Open it with `play.html?break=ditch`; it is hidden from the list.
 
 The wave is ours, not a copy of any wave pool. Everything here is chosen, nothing is measured on a real pool.
 
@@ -40,6 +40,10 @@ A straight canal through a salt desert. An old steam locomotive runs beside it a
 
 Frame: s along the canal, the way the engine runs, y up from still water, q across, + to the bank with the track. `lie()` tells how it lies, once for each size, and makes meshes: only while loading. `at(t)` says where the plough is. Everything else is a function of the time, so a replay shows the same.
 
+`src/play/site.ts` fetches it when somebody goes to a made place and lays it out from `canal(F)`; `engine.site` is drawn with the land, before spray and sky. Without anything in the address only canal, ruler wall, track bed and poles are there, for trying out boards and controls; `?canal=full` shows all of it.
+
+The tiled floor (`src/tiles.ts`) is written into the water program of this place alone. It reads no map: the bottom is level. Lanes every 6 m along the canal, a dark row across every 10 m.
+
 ### Size
 
 - Width 38 m up to a face of 2 m, then 19 times the face. Water 1.15 m under the edge up to a face of 1.3 m, then 0.9 times the face: the highest water is 0.82 times the face (worker 5). For a big wave the canal is dug deeper; engine, palms and poles keep their size, so one sees how big it is.
@@ -48,4 +52,4 @@ Frame: s along the canal, the way the engine runs, y up from still water, q acro
 
 ### Cost
 
-Drawn only here. No new target, 2 pictures (256 x 256 salt, 512 x 853 dial), 4 programs. Numbers: `window.done` of the test page. Nothing was measured on a phone.
+Drawn only here. No new target, 2 pictures (256 x 256 salt, 512 x 853 dial), 4 programs. Counted: plain 3 draw calls and 11,900 triangles; full 12 and 76,700 at a face of 2 m, 125,300 at 12 m. Nothing was measured on a phone.

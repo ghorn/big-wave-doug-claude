@@ -4,7 +4,7 @@
 import { canal } from './ditch.js'; import { inTurn } from '../boot.js';
 export function createSite(engine, full) {
   let D = null, coming = false, banks; const made = () => !!engine.field.def?.made;
-  const lay = () => { const F = engine.field, c = canal(F), angle = Math.atan2(F.C, F.C / F.tan), B = banks(c.face), back = B.wide / 2 / Math.tan(angle); D.lie({ o: c.at, way: Math.atan2(c.ahead[1], c.ahead[0]), side: c.ahead[0] * c.side[1] - c.ahead[1] * c.side[0] > 0 ? 1 : -1, ...B, face: c.face, speed: c.speed, angle }); D.at = t => c.s(t) - back; /* the crest meets the bank with the track that far behind where it breaks */ engine.site = D; };
+  const lay = () => { const F = engine.field, c = canal(F), angle = Math.atan2(F.C, F.C / F.tan), B = banks(c.face), back = B.wide / 2 / Math.tan(angle); D.lie({ o: c.at, way: Math.atan2(c.ahead[1], c.ahead[0]), side: c.ahead[0] * c.side[1] - c.ahead[1] * c.side[0] > 0 ? 1 : -1, ...B, face: c.face, speed: c.speed, angle, depth: c.depth }); D.at = t => c.s(t) - back; /* the crest meets the bank with the track that far behind where it breaks */ engine.site = D; };
   if (full) engine.extras.unshift({ frame: (_, t, cam, vp) => { if (engine.site && !engine.under) engine.site.steamed(t, cam, vp); } });
   return { get place() { return D; }, settle() { engine.site = null; if (!made()) return; if (D) return lay(); if (coming) return; coming = true;
     inTurn(engine, async () => { try { const M = await import('../life/ditch.js'); banks = M.banks; const d = new M.Ditch(engine, full); await d.ready(); D = d; if (made()) lay(); } finally { coming = false; } }, 'the canal', 'the canal'); } };

@@ -32,4 +32,4 @@
   const had = !!sw?.controller; if (sw) { sw.addEventListener('controllerchange', () => { if (had) renew(); }); sw.addEventListener('message', e => { if (e.data === 'renew?') { e.ports[0]?.postMessage('yes'); renew(); } }); sw.startMessages?.(); }
   window.stuck = { again, get quiet() { return quiet; }, get list() { return get<Stall[]>(local, KEY, []); } };
 }
-declare global { interface Window { RELEASE?: string; stuck?: { again(hard: boolean, how: string): Promise<void>; readonly quiet: number; readonly list: import('./watch.js').Stall[] } } }
+declare global { var RELEASE: string | undefined; interface Window { RELEASE?: string; stuck?: { again(hard: boolean, how: string): Promise<void>; readonly quiet: number; readonly list: import('./watch.js').Stall[] } } }

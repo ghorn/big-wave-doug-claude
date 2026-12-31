@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'; import { writeFileSync } from 'node
 let chromium; try { ({ chromium } = await import('playwright')); } catch { ({ chromium } = createRequire('/')('playwright')); }
 const [,, url = 'http://127.0.0.1:8080/', only = '', who = '', what = ''] = process.argv, out = new URL('../src/play/pics/', import.meta.url), W = 480, H = 348, among = (all, s) => s ? s.split(',') : all;
 // From where: metres ahead of him, above and to the side; the opening; what is looked at: metres over him, ahead and to the side. And s into the ride
-const VIEW = { wing: [-7, 1.3, 6.5, 42, 1.35], surf: [6, 1, 6, 33, -.05], surffoil: [6, 1, 6, 35, .05], boat: [-2.5, 2.4, 9, 36, -1.9, 1.6, 0], alone: [16, 1.6, 3, 42, -.2, 40, 3], wake: [21, 2.4, 9, 38, -1.4, 15.5, 1] }, SECS = { wing: 5, surf: 7, surffoil: 10, boat: 9 };
+const VIEW = { wing: [-7, 1.3, 6.5, 42, 1.35], surf: [6, 1, 6, 33, -.05], surffoil: [6, 1, 6, 35, .05], boat: [-2.5, 2.4, 9, 36, -1.9, 1.6, 0], alone: [16, 1.6, 3, 42, -.2, 40, 3], wake: [9.6, 2.4, 9.6, 41, -.4, 10, -1] }, SECS = { wing: 5, surf: 7, surffoil: 10, boat: 9 };
 const browser = await chromium.launch(), wait = ms => new Promise(f => setTimeout(f, ms));
 for (const place of among(Object.keys(PEOPLED), only)) {
   const page = await (await browser.newContext({ viewport: { width: 240, height: 174 }, serviceWorkers: 'block' })).newPage(), ev = x => page.evaluate(x), till = (x, s = 90) => page.waitForFunction(x, null, { timeout: 1000 * s });

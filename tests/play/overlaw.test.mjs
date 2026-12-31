@@ -1,0 +1,8 @@
+// The ride is over and he still stands on his board: he goes on by the way of steering he rode with, as with the thumb let go. Not by the old rule for a line of his own, by which he leaned on into his last turn until the board turned over. Nothing is asserted of how long he stands: that is the wave's business.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { field, airOf } from './helpers.mjs'; import { Game } from '../../src/play/game.js'; import { Controls } from '../../src/input/controls.js';
+for (const asks of ['bite', 'press']) test(`after a ride with ${asks} he keeps that law, thumb at rest`, () => {
+  const f = field('steamer'), g = new Game({ field: f, air: airOf(f) }), C = new Controls({ scheme: 'one', real: true, assist: 'expert' }), OFF = { on: false, x: 0, y: 0 }; g.set({ kind: 'surf', start: 'tow', stance: 1, gear: 'short' }); assert.ok(g.ready(), 'no wave'); g.start(); let on = 0, seen = 0, law = null; g.isOver = () => on > 0.5; // the end comes when the test wants it
+  const input = { intent: C.intent, update: (dt, c) => C.step(dt, [g.begun ? { on: true, x: 0.5 * g.plan.dir, y: 0 } : OFF, OFF], { kind: 'surf', ...c, asks }) };
+  for (let n = 0; n < 3000 && seen < 12; n++) { g.advance(1 / 60, input, 0); if (g.state === 'ride') { if (g.begun && g.mode === 'stand') { on += 1 / 60; law = g.ride.law; } continue; } assert.equal(g.reason, 'end'); if (g.mode !== 'stand') break; if (g.wait > 0) { assert.equal(g.hold.asks, asks); assert.equal(g.hold.line, 0); assert.equal(g.hold.roll, 0); assert.equal(g.ride.law, law); seen++; } }
+  assert.ok(seen >= 6, `he stood for ${seen} pictures after the end`);
+});

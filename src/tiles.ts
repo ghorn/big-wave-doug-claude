@@ -11,7 +11,7 @@ export const tiled = (fs: string) => [['floorAlbedo(g,q,lod)', 'tiles(q,lod,1.-(
 // lightNet: the bright moving net of a sunny pool, no picture read: lines where a sum of sines is nought, twice bent, in two sizes; the mean is taken off, so the floor gets no brighter for it. By eye, not worked out from the ripples above
 export const TILES_GLSL = `
 vec2 sway(vec2 p,float t){return .013*vec2(sin(1.1*p.y+.4*p.x+.9*t)+sin(.7*p.x-.6*t),sin(1.3*p.x-.5*p.y-.8*t)+sin(.8*p.y+.7*t));}
-vec3 froth(float h,float broad,vec3 N){vec3 a=dFdx(vPos),b=dFdy(vPos),u=cross(b,N),v=cross(N,a);float d=dot(a,u),px=max(length(a),length(b)),fi=.06*(1.-ss(.008,.03,px)),br=.5*(1.-ss(.05,.2,px));vec3 g=(d<0.?-1.:1.)*((dFdx(h)*fi+dFdx(broad)*br)*u+(dFdy(h)*fi+dFdy(broad)*br)*v)/max(abs(d),1e-8);g*=min(1.,1.1/max(length(g),1e-4));
+vec3 froth(float h,float broad,vec3 N){vec3 a=dFdx(vPos),b=dFdy(vPos),u=cross(b,N),v=cross(N,a);float d=dot(a,u),px=max(length(a),length(b)),fi=.025*(1.-ss(.006,.02,px)),br=.5*(1.-ss(.05,.2,px));vec3 g=(d<0.?-1.:1.)*((dFdx(h)*fi+dFdx(broad)*br)*u+(dFdy(h)*fi+dFdy(broad)*br)*v)/max(abs(d),1e-8);g*=min(1.,.7/max(length(g),1e-4));
  float l=dot(normalize(N-g),uSun)/max(dot(N,uSun),.25),n=1.-ss(.05,.2,px);return mix(vec3(.50,.70,.77),vec3(1.05),ss(.22,.62,h+.35*(broad-.5)))*mix(1.,clamp(.30+.70*l,.35,1.25),n);}
 float netLines(vec2 a,float t){a+=1.3*sin(a.yx*vec2(.37,.41)+vec2(.5,-.4)*t);a+=.6*sin(a.yx*vec2(1.1,.9)+vec2(-.8,.9)*t);float f=sin(a.x)+sin(a.y);return exp(-7.*f*f);}
 float silk(vec2 p,float t){vec2 d=p-uKp[0].xy,a=vec2(uKp[0].w,uKp[1].x);float s=dot(d,a),q=d.x*a.y-d.y*a.x,w=fwidth(s),x=s+.35*sin(.45*q+.21*t)+.15*sin(1.1*q-.3*t+.8*s);

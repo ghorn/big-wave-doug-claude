@@ -10,6 +10,8 @@ export const WAYS = [[0.35, 6.5, 0.6, 40, 0.4], [0.35, 7, 0.6, 20, 0.4], [0.35, 
   // Sunset at the other sizes, the same way
   [0.35, 9.1, 0.58, -10, 0], [0.61, 8.3, 0.7, 20, 0], [0.46, 7.5, 0.65, 127, 0], [0.42, 10.3, 0.66, 48, 0], [0.51, 10.4, 0.73, 81, 0], [0.48, 9.5, 0.71, 93, 0], [0.59, 8.6, 0.72, 18, 0], [0.3, 9.8, 0.7, 107, 0], [0.44, 9.9, 0.72, 86, 0], [0.72, 7.1, 0.62, 36, 0], [0.43, 9.3, 0.74, 134, 0], [0.4, 7.8, 0.65, 3, 0], [0.72, 7.8, 0.66, 31, 0], [0.49, 10.9, 0.77, 82, 0], [0.45, 9.4, 0.67, 84, 0], [0.45, 10.2, 0.73, 40, 0], [0.52, 7.7, 0.63, 108, 0], [0.47, 7.3, 0.5, 75, 0], [0.35, 9.7, 0.7, 80, 0]];
 // by place and board, then by the size slider in hundredths: [wave, which way], and so on
+// The places whose list begins where surfers take off (docs/TAKEOFF.md). Only there does he paddle in by himself and does the page begin so; at the others the lists still lead to the shoulder, 120 to 240 m past the peak, and wait here until they are found anew: until then he begins behind the ski (user: "I'd rather start at the right place with a tow in")
+export const ROWED = [];
 export const LIST = {
   steamer: {
     longboard: {

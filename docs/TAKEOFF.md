@@ -6,6 +6,16 @@ For every break: where surfers really take off, whether they paddle or are towed
 
 **Decided (31 December, the owner):** the right place comes first. Every break starts where surfers take off, on the rope wherever paddling does not work there yet; real paddling follows. A paddled start far down the wall is no substitute, not even as a fallback.
 
+**Since release 43** the ride behind the ski, and the pushed one, begin at the peak (`PEAK` in `src/play/spots.js`): he lets go 7 to 28 m along the wave from where it breaks first, at every size, at all breaks but Nazaré, which stays as it was (no source for one place, and from the peak he fell in the drop far more often). At Rincon that is off the mouth of the creek, Rivermouth: the uppermost place where the wave of the game breaks. Indicator lies farther up and has no wave here; from the top of the Cove most of the wall is behind him. The waves are the first good ones that come, no longer those with the longest wall. Sunset, Steamer Lane and Rincon begin behind the ski until the lists for paddling in are found anew at the peak (`ROWED` in `src/play/paddles.js`).
+
+What simulated players make of it at Expert: 144 rides a break (seed 3, sizes .7, 1 and 1.2, 12 waves each, four thumbs: still, and three ways of turning along the wave). A second or more on the wall after the drop, before / at the peak; in brackets half a second or more in the tube:
+
+| Jaws | Mavericks | Pipeline | Rincon | Steamer Lane | Sunset | Waimea | Wedge |
+|---|---|---|---|---|---|---|---|
+| 6 / 4 | 52 / 20 (7 / 6) | 66 / 67 (14 / 24) | 77 / 82 | 56 / 51 | 96 / 98 | 43 / 51 (2 / 13) | 78 / 42 (19 / 24) |
+
+So at Mavericks and the Wedge the right place is the harder one. Nobody came out of a tube at Teahupo'o yet, from anywhere. The table below is of release 41, before all that.
+
 ## The table
 
 Ours: size 1, the start the page offers first, 4 waves, the suggested board, no thumb, at the moment he lets go of the rope or stands. *Peak*: metres along the crest from where this wave breaks first, toward the shoulder (mean, least to most). *Lip*: seconds until the lip is where he stands. *Face*: trough to crest, at the first breaking point and where he is.

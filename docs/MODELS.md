@@ -72,3 +72,18 @@ Two checks, both against the tree before the change:
 ## Order
 
 Doug, head and shoulders. He is the first rider everybody sees, has little hair, and his glasses are kind to the eyes, so it is skin and bone that are tried. Then Ella's head: hair and a young face are the hard part. Bodies after two heads are good.
+
+## The pilot: Doug's head
+
+Seen only with `?doug=new` in the address of play.html or figure.html; the game's own Doug is unchanged. `figure-heads.html` turns today's and the new head together. Picture: `drafts/models/doug-head-before-after.webp`.
+
+Nothing was downloaded: the head is sculpted in code (`tools/models/doug-head.mjs`), and its mesh and maps are made from that by `node tools/models/doug.mjs`, in about a minute. `node tools/models/doug.mjs check 5` counts the triangles that find the wrong place on the maps.
+
+| | Near | Ride | Far |
+|---|---|---|---|
+| Triangles, the whole man | 37 242 | 6 372 | 3 565 |
+| Budget above | 30 000 | 8 000 | 2 000 |
+
+Download: mesh 455 kB, colour 62 kB, normals 182 kB, shade 16 kB, 715 kB together.
+
+Open: near and far are over the budget; small dark dashes at the lobe of the ear; collar, shirt and body are still the old ones; if the maps do not load there is nothing in their place; speed not measured, and not tried on a phone or in Safari.

@@ -20,7 +20,7 @@ export function paddleSolid(bright = '#d8542a') {
 }
 export async function createLook(engine, man) {
   const gl = engine.gl, art = artOf(man.rider), hues = art ? huesOf(art) : SPARE; await ahead(gl, [meshCode(), ...art ? [meshCode(art)] : []]); const boat = createMesh(gl, kayakSolid(hues, art), { art }), paddle = createMesh(gl, paddleSolid(hues[1])), air = createAir(engine), marks = createMarks(engine), seat = createSeat(man), out = { mode: 'swim' }, B = { p: [0, 0, 0], q: [0, 0, 0, 1] }, S = { p: [0, 0, 0], q: [0, 0, 0, 1] }; let to = null, off = 0, heading = 0, trail = null; man.suit?.(HUES[man.rider] || HUES.doug);
-  return { kind: 'surf', long: LONG, foil: false, mast: 0, spec: null, wet: null, fresh() { air.forget(); to = null; off = 0; },
+  return { kind: 'surf', long: LONG, wide: 0.56, foil: false, mast: 0, spec: null, wet: null, fresh() { air.forget(); to = null; off = 0; },
     update(pose, o) {
       B.p = pose.p; B.q = pose.q; const at = v => qrot(pose.q, v).map((x, i) => x + pose.p[i]), { c, d } = pose.shaft; const swimming = pose.mode === 'swim'; if (swimming) { if (!off) { const x = qrot(pose.q, [1, 0, 0]); heading = Math.atan2(x[2], x[0]); off = 1; trail = null; } to = swims(out, o.t, pose.rider.com, heading, 0.6); if (!trail) { trail = [...S.p]; } S.p = [trail[0], o.sea ? o.sea(trail[0], pose.p[1], trail[2], pose.p[1]) : pose.p[1], trail[2]]; S.q = [0, 0.3, 0, 0.954]; return; } off = 0;
       // the shaft lies along d, its blades look ahead, square to the way they are pulled

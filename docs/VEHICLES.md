@@ -259,8 +259,8 @@ Seven craft at Steamer Lane and at Sunset Beach, size 1, 13 knots off the land f
 | e-foil | 1 (4 with the nose held against the face) | 0 | 6 | 0 | 2 | 3 |
 | jet ski | 5 | 3, two more ran aground | 6 | 5 | 3 | 6 |
 | kayak, capsizes not counted | none there yet after 60 s, 90 to 100 m at 4 knots | 6 | 6 | none there yet, two washed back | 6 | 6 |
-| dinghy | 6 | 3 | 4 | 1 | 2 | 3 |
-| foiling dinghy | 3 | 2 | 4 | 1 | 0 | 4 |
+| dinghy | 6 | 3 | 5 | 1 | 2 | 3 |
+| foiling dinghy | 4 | 2 | 5 | 0 | 0 | 3 |
 | racing skiff | 4 | 3 | 3 | 0 | 3 | 3 |
 | catamaran | 6 | 3 | 3 | 2 | 2 | 4 |
 
@@ -270,7 +270,9 @@ In, the boats have to beat, for the wind is off the land: on the one tack they s
 - Found and mended: the catamaran at 41 knots. The breaker carried one hull, the board of the other stood in still water, and she sailed on the difference. A blade through the surface draws air when it pulls hard at speed: lift coefficient over 5 / Fn2 at Fn over 3 [M for the strut of a kite foil, as a search summed the paper up, not read; on such cavities in general: Harwood, Young, Ceccio 2016, doi 10.1017/jfm.2016.373, summary read only]; then a plate with a hollow behind it is left (Kirchhoff) [T]. 25 knots now. Nothing changes at the angles of ordinary sailing.
 - Found and mended: the ski's driver took a drop of 1 m sitting, with 0.12 m of way, and was thrown 12 of 12 times on the way out. In the air he stands up, 0.2 m [A], and lands on his legs.
 
-Not settled at the breaks: whether the e-foil falls as often as it should (the simulated hand is a plain one; 31 knots was its most, at Sunset on the way in), and the kayak held up to 6.4 s with the paddler's head under in one Sunset wave, for some of it 1 to 2.4 m deep.
+- Found and mended: the kayak was held under for up to 6.4 s at Sunset. A hull 2 to 3 m down was given the water of the surface over it (9 m/s ahead and sinking, 38 parts of air in 100) and not the water around it (3 m/s, rising, 10 parts). From 0.3 to 0.8 m down [A] it now goes over to the latter. The longest that anybody's head is under is 1.4 s, all craft, both breaks. The table is from after this.
+
+Not settled at the breaks: whether the e-foil falls as often as it should. The simulated hand is a plain one; 31 knots was its most, at Sunset on the way in.
 
 ### The catamaran over her bows
 

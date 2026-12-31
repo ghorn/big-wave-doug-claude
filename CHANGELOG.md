@@ -8,6 +8,8 @@ Written by tools/pages.mjs from src/news.js.
 - After a fall the >> button is in the lower corner, out of the picture
 - The button Same wave with another steering is gone from the page after a ride
 - Jet ski: full gas stays full while the thumb slides sideways to lean. And at Pause you choose which thumb steers and which has the gas
+- A new view of the controls, 3D only: everything in the scene, no plots
+- A small button with three coloured lines beside the speed opens the key of the scene: tap a line to hide or show that one thing. The sea runs at a tenth while it is open
 - The plots on a phone stand right under the speed, with the same left edge
 - The sound goes out quietly when you switch to another app and comes back by itself. That should end the beep; please listen on the iPhone
 - The same place on the pad now always asks for the same. Before, a thumb that had slid out past the circle and came back got less than one that pressed there

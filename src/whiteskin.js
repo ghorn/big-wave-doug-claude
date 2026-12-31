@@ -50,11 +50,13 @@ ${DOME}vec4 at(highp sampler2D s,ivec2 q,vec2 w){return mix(mix(texelFetch(s,q,0
 void main(){vec2 g=min(floor(aG),vec2(${K - 2},${ROWS - 2})),w=aG-g;ivec2 q=ivec2(g)+ivec2(0,int(uLine));vec4 b0=at(uB0,q,w),b1=at(uB1,q,w),b2=at(uB2,q,w);float m=b0.w,post=b1.w;vec3 N=normalize(b1.xyz);
  vQ=vec3(b0.x-uSkin.z,b0.y,b0.z);float lod=log2(max(uSkin.y*${f(SIDE / TILE)}*uSkin.w,1.))+.6;
  vA=textureLod(uChurn,vQ*PER.x+uLay[0],lod)-.5;float h=vA.r+.60*(textureLod(uChurn,(vQ*PER.y+uLay[1]).zxy,lod+1.).r-.5);
- float e=m*1.25+.75*h-.40,crest=exp(-pow(b2.z/.22,2.))*ss(.3,.9,b2.y);
- vec4 H=heap(vQ,post);vH=H.yzw;float up=(uSkin.x*mix(1.,1.35,crest)*max(.06,.42+2.1*h)+H.x)*ss(-.05,.85,e)*(1.-uKeep.w*(1.-ss(1.3,3.,distance(b0.xyz,uKeep.xyz+uLane*clamp(dot(b0.xyz-uKeep.xyz,uLane)/max(dot(uLane,uLane),1e-4),0.,1.)))))-.30*clamp(.04-e,0.,.6);
+ float e=m*1.25+(.75+.55*ss(0.,.2,m)*(1.-ss(.4,.8,m)))*h-.40,crest=exp(-pow(b2.z/.22,2.))*ss(.3,.9,b2.y);
+ vec4 H=heap(vQ,post);vH=H.yzw;float up=(uSkin.x*mix(1.,1.35,crest)*max(.06,.42+2.1*h)+H.x)*ss(-.05,.85,e)*(1.-uKeep.w*(1.-ss(1.3,3.,distance(b0.xyz,uKeep.xyz+uLane*clamp(dot(b0.xyz-uKeep.xyz,uLane)/max(dot(uLane,uLane),1e-4),0.,1.)))))-.30*clamp(.04-e,0.,.6)-.9*(1.-ss(0.,.14,m)); // where it has no strength it dives: its last columns stand far apart, and it lay over the dip before the wave as a loose slab
  vec3 D=normalize(mix(N,vec3(.50,.86,0.),.75*b2.x)+vec3(.20,.25,0.)*crest);
  vPos=b0.xyz+D*up;vN=normalize(mix(N,vec3(.45,.89,0.),.5*b2.x));vX=vec4(b2.x,b2.y,uHeap>0.?H.x/uHeap-.35:0.,e);vS=dome(vN);
- gl_Position=e<-.45||post<=0.?vec4(2.,2.,2.,1.):uVP*vec4(vPos,1);}
+ gl_Position=e<-.45||post<=0.?vec4(2.,2.,2.,1.):uVP*vec4(vPos,1);
+ // in the lane it lies as low as the old water: there it counts as a little nearer, or that shows through in smooth patches
+ float lane=dot(uLane,uLane);if(lane>0.&&gl_Position.w>1.){vec3 a=b0.xyz-uKeep.xyz;float pull=.4*ss(1.,2.,length(a))*(1.-ss(3.,4.,distance(a,uLane*clamp(dot(a,uLane)/lane,0.,1.))))*ss(-.05,.3,e);vec4 q=uVP*vec4(vPos+pull*normalize(uKeep.xyz+uLane-vPos),1);gl_Position.z=q.z/q.w*gl_Position.w;}}
 `, 'vPos.xz');
 export const WHITE_FS = shadedFS(`#version 300 es
 precision highp float;in vec3 vPos,vN;in highp vec3 vQ;in vec4 vX;in vec4 vA;in vec3 vS;in vec3 vH;out vec4 o;
@@ -143,8 +145,10 @@ export class WhiteSkin {
     gl.disable(gl.SCISSOR_TEST);
   }
   // Where the three layers of churn lie on a wave now
+  // Along the reef: its middle, and how far from there it begins to thin and has ended; null for a wave that has none.
+  reach(w) { return this.list.some(o => o.i === w.i) ? [this.grid[0], this.along(HALF * 1.86) - this.grid[0], this.along(2 * HALF) - this.grid[0]] : null; }
   // How high a landing lip throws the white water up, in metres; where the wave only crumbles, nothing is thrown.
-  get heap() { return this.spills ? 0 : 1.5 * Math.sqrt(this.e.field.L / 10); }
+  get heap() { return this.spills ? 0 : 2.7 * Math.sqrt(this.e.field.L / 10); }
   lay(wv, t) { return LAY.flatMap(([size, ...v]) => v.map((v, k) => { const x = wv.i * [0.317, 0.713, 0.549][k] - v * (t - wv.T) / size; return x - Math.floor(x); })); }
   // With the solid things, before the water.
   draw(t, cam, vp) {

@@ -5,3 +5,7 @@ test('few reads, no blending and nothing thrown away', () => { assert.ok(count(W
 test('the table is made by the water\'s own corner shader', () => { assert.match(BASE_FS, /void main\(\)\{aG=/); assert.doesNotMatch(BASE_FS, /gl_Position|\bin vec2 aG/); });
 test('nothing but the engine and the splashes that stand on it know it', () => { const at = new URL('../src/', import.meta.url), who = readdirSync(at).filter(f => f.endsWith('.js') && f !== 'whiteskin.js' && /from '\.\/whiteskin\.js'/.test(readFileSync(new URL(f, at), 'utf8'))); assert.deepEqual(who.sort(), ['burstcards.js', 'engine.js']); });
 test('a drop costs no read in the picture and flies by the clock alone', () => { assert.doesNotMatch(DROP_FS, /texture\(uC|discard/); assert.match(DROP_VS, /uClock/); assert.match(DROP_VS, /4\.905\*age\*age/); });
+test('the sun reaches the skin, the drops and the cards: the line that gives it was put into each', async () => {
+  const W = await import('../src/whiteskin.js'), B = await import('../src/burstcards.js');
+  for (const vs of [W.WHITE_VS, W.DROP_VS, B.CARD_VS]) assert.match(vs, /vLit=sunAt\([^;]*;\}\s*$/);
+});

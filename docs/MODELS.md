@@ -99,7 +99,7 @@ His head and clothes are sculpted in code. His forearms, hands, legs and feet ar
 
 | | Near | Ride | Far |
 |---|---|---|---|
-| Triangles, the whole man | 31 302 | 8 338 | 2 313 |
+| Triangles, the whole man | 31 302 | 8 338 | 2 373 |
 | Budget above | 30 000 | 8 000 | 2 000 |
 
 Download: 864 kB, of it the mesh 394 kB and the maps 470 kB; the budget above is 900 kB. `tidy.mjs` puts triangles that touch, and their corners, one after the other and rounds places to a quarter of a millimetre: a sixth less for the mesh, nothing to be seen.
@@ -136,7 +136,7 @@ New besides:
 |---|---|---|---|
 | Triangles | 28 905 | 5 829 | 2 116 |
 
-Download 284 kB in place of 237. With a graphics chip imitated by the processor, before the newer hair and the head (5 % more triangles close up): 1.11 times today's Ella in a ride (middle level), 1.16 close up; `figure-speed.html` measures it on a phone.
+Measured by another session, whole picture and figure alone, in a cloud container without a graphics chip, before her suit had 500 triangles more in the middle level: in a ride 10.03 ± 0.9 ms against 9.84 ± 0.6 of today's Ella, close up 88 ± 9 against 85 ± 8, so no difference beyond the noise; new Doug in a ride 1.19 times today's Doug. A phone may weigh the cards of hair more. Download 284 kB in place of 237. With a graphics chip imitated by the processor, before the newer hair and the head (5 % more triangles close up): 1.11 times today's Ella in a ride (middle level), 1.16 close up; `figure-speed.html` measures it on a phone.
 
 What the others need to use it [E]: **Thomas**: the suit as it is, his flag panels keep their colours; short hair on cards as Doug's `hairs()`. **Fabriel**: the suit; his low tail with the cards of the ponytail and his own middle line. **Savannah**: cards combed to her knot; the top is thin cloth, so creases at half the height. **Ryan**: cards that curl, which `cards.mjs` does not do yet; creases for his rash guard at half the height. **Brent**: cards for hair and beard, with a way of combing of their own; his shorts could take the folds of Doug's.
 
@@ -157,9 +157,11 @@ New Doug and new Ella, 9.3 m away in the middle level, low crouch and standing. 
 
 1. **Ella: corners on the shoulders. Fixed.** The suit of the middle and far level was cut from coarser cloth of its own. Now it is the near suit with fewer triangles (`fewer()`), and shoulder, elbow and knee keep more of them.
 2. **Ella: the shoulders stand up when the arms hang**, close up as well; today's Ella has it too. Either the skin on top of the joint stays with the chest while the arm goes down, or the pose lifts the collarbones: not yet found out which. The first is a matter of the weights, the second of the pose, which is 11's.
-3. **Cuffs: the sleeve ends in a wide ring** round a thinner wrist. It should lie on it. Neck and ankles: no seam to be seen at this distance.
+3. **Cuffs: the sleeve ended in a wide ring** round a thinner wrist. **Fixed:** it lies on it. Neck and ankles: no seam to be seen at this distance.
 4. **Doug's shorts in a low crouch**: the hem is thin and sharp like a blade and hangs away from the thigh, and between hip and knee the cloth is nearly flat. A thicker hem, and folds from the crotch that follow the bend of the hip more strongly.
 5. **Doug's sleeve in a low crouch**: the print breaks off at the shoulder seam and the light lining shows as a hard rim.
-6. **Hair on foam**: his is good, its broken edge is dark enough. Hers is nearly as bright as foam, so her head loses its outline; darker roots and a darker underside would give it one without another colour.
-7. **Stripes at Ella's elbows**: the fine creases are narrower than a point of the picture; they should fade out with distance.
-8. **Doug far off**: a dark wedge under the ear, from one large triangle that takes its colour from the wrong part of the map.
+6. **Hair on foam**: his is good, its broken edge is dark enough. Hers was nearly as bright as foam, so her head lost its outline. **Better:** the same silver-blond about a fifth darker, the roots more than the tips [by eye].
+7. **Stripes at Ella's elbows. Fixed:** the creases are half as deep and fade out with distance.
+8. **Doug far off: a dark wedge under the ear. Fixed but for a speck:** one large triangle went from the lobe to the jaw; the ear keeps more triangles now.
+
+Open: 2 (waits for word on the pose), 4 and 5. The numbers in the pictures are those of the list; they show the state before 3, 6, 7 and 8 were mended.

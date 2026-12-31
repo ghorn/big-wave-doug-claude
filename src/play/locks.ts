@@ -34,7 +34,7 @@ float rib(float x,float w){float t=abs(fract(x/w)-.5)*2.;return t*t*(3.-2.*t)-1.
 float bell(float x){return exp(-x*x);}
 float rib2(float x,float w,vec3 p){return rib(x,w)*ss(.30,.62,noise(p*vec3(19,31,19)+3.));} // a fold ends somewhere
 float creases(vec3 p,vec3 n){vec3 a=vec3(p.xy,abs(p.z)),r=a-${SHG};float al=dot(r,${AXG}),R=step(0.,p.z),wv=noise(p*22.),h=0.;r-=${AXG}*al;
- if(a.z>.20&&p.y>.90){float b=mix(uBend.y,uBend.x,R);h+=.0024*b*bell((al-.293)/.042)*ss(-.35,.5,n.x)*rib(al+.35*abs(p.y*.4)+.018*wv,.017);h+=.0011*(.35+b)*bell((al-.085)/.05)*ss(.3,-.6,n.y)*rib(al*.8+r.x*.5+.02*wv,.019);h+=.0008*bell((al-.45)/.05)*rib2(al+.03*wv,.021,p);}
+ if(a.z>.20&&p.y>.90){float b=mix(uBend.y,uBend.x,R);h+=.0013*b*bell((al-.293)/.042)*ss(-.35,.5,n.x)*rib(al+.35*abs(p.y*.4)+.018*wv,.017);h+=.0011*(.35+b)*bell((al-.085)/.05)*ss(.3,-.6,n.y)*rib(al*.8+r.x*.5+.02*wv,.019);h+=.0008*bell((al-.45)/.05)*rib2(al+.03*wv,.021,p);}
  else if(p.y<.80){float b=mix(uBend.w,uBend.z,R);h+=.0030*b*bell((p.y-.515)/.055)*ss(.25,-.5,n.x)*rib2(p.y+.25*abs(a.z-.12)+.03*wv,.026,p);h+=.0010*bell((p.y-.19)/.055)*rib2(p.y+.3*p.x+.03*wv,.024,p);}
  else{float side=max(uFold.z*sign(p.z),0.);h+=.0026*uFold.x*bell((p.y-1.075)/.075)*ss(-.1,.6,n.x)*rib2(p.y+.22*a.z+.045*wv,.036,p);h+=.0026*side*bell((p.y-1.07)/.07)*ss(.2,.8,abs(n.z))*rib2(p.y+.040*wv,.032,p);h+=.0020*abs(uFold.y)*bell((p.y-1.10)/.09)*rib2(p.y+sign(uFold.y)*p.z*.7+.045*wv,.040,p);
   h+=.0026*uFold.w*bell((p.y-.895-.45*(a.z-.10))/.035)*ss(-.2,.4,n.x)*ss(.02,.06,a.z)*rib2(p.y-.45*a.z+.022*wv,.023,p);
@@ -47,6 +47,6 @@ void neoprene(vec3 p,vec3 n,float px,bool front,vec3 c,inout Surf s){vec3 a=vec3
  if(p.y>.99&&z<.21)e+=seam(z-.098-.55*max(0.,1.445-p.y)+.9*max(0.,p.y-1.445),p.y,px)*step(1.30,p.y); // from the neck to the armpit
  if(z>.085&&al<.06&&p.y<1.30||p.y<.96&&z>.13)e+=seam(p.x+.014,p.y,px);if(p.y<.80&&z<.115)e+=seam(p.x-.006,p.y,px);
  if(al>.05&&z>.21)e+=seam(dot(a-${SHG}-${AXG}*al,vec3(1,0,0)),al,px)*step(n.y,0.);}
- s.h+=h*ss(.02,.006,px)+e.x*mid;float d=ss(-.0002,-.0022,h);
+ h*=z>.20&&p.y>.90?ss(.009,.003,px):ss(.02,.006,px);s.h+=h+e.x*mid;float d=ss(-.0002,-.0022,h);
  s.col=c*(.93+.10*noise(p*60.))*(1.-.34*d)*(1.+.30*e.y)+e.y*.035;s.ao*=1.-.42*d;s.rough=.60;s.f0=.028;s.h+=.00004*(sin(p.y*4200.+2.*sin(z*2100.)))*fine;float pit=bell(length(vec2((a.y-1.29)*.8,a.z-.165))/.062);s.ao*=1.-.75*pit;s.rough=mix(s.rough,1.,pit);s.f0*=1.-pit;if(!front)s.col*=.5;} // under the arm there is no sky to mirror
 `;

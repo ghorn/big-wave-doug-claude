@@ -191,7 +191,8 @@ The surf foil of `src/ride/`, unchanged: hull, foil, mast, legs and reflexes. Ad
 - 182 kg, main 17 m2, jib 4.15, gennaker 20, two boards of 0.19 m2 and two rudders of 0.115 [A]. Two aboard, 150 kg as one weight, at most 2.15 m out, both on the wire; at speed they go up to 0.95 m back [A].
 - Nothing tells her to lift a hull. It leaves the water when the sails heel her more than hull and crew hold down, from about 12 knots of wind upwind, at 8 to 12 degrees.
 - Sailed hard on a broad reach in 18 to 22 knots of wind she buries her bows and goes over them.
-- On her side they right her with their weight. Upside down they cannot, and the outing ends. The mast is sealed, 40 l [A].
+- On her side they right her with their weight, standing on the lower hull. Upside down it is up to the thumb: left or right sends them out on that hull (1.2 m from the middle, leaning out 0.85 m more on the line [A]), up and down of the right thumb along it. In the middle nothing happens, and after 90 s they give up. Righting needs up to some 890 N m before she lies on her side; two of them at that place have it, so she comes up in 5 to 14 s of standing there. In life it takes minutes; what is missing here is the trouble of getting on, and water in the mast. The way they stand, and the line round the beam ahead and over the upper hull, are after Hobie's own instructions for a 16-footer [T: hobie.com, sailboat righting, and the manual of the Hobie 16].
+- Righted, she would run off before the wind at 7 knots without them. They keep the line in their hands (two hold 600 N [A]); made fast ahead, it turns her bow to the wind, and along it they get to the stern. From upside down to sailing: 13 to 27 s up to 14 knots of wind; righted to the wrong side in much wind they lose her now and then, or she goes over again. The mast is sealed, 40 l [A].
 
 | speed in knots, wind | 45 degrees off | 60 | 90 | 110 | 130 | 150 |
 |---|---|---|---|---|---|---|
@@ -214,11 +215,16 @@ A stand-in for a person sailed each boat for five and a half minutes: 0.3 s late
 - The foiling dinghy came upright by herself and sailed away empty at almost 2 m/s. Now he keeps the sheet in his hand: a rope of 5 m that pulls at both, he hauls himself in to 2.7 m, above 300 N it is gone [A].
 - Climbing in over the stern he goes on his knees to the side that is up.
 - At the breaks the usual wind is 4 to 9 knots, good for surf and too little to sail. For the sailing boats the page takes 13 unless the address asks for another.
-- Left: in 13 knots at Pipeline that thumb goes over 3 to 10 or more times in the time, in the open sea up to 4 times. The catamaran sometimes ends upside down or carried off.
+- Left: in 13 knots at Pipeline that thumb goes over 3 to 10 or more times in the time, in the open sea up to 4 times. The catamaran is sometimes carried off.
+
+The same hand on the other three, 200 s each:
+- Kayak: after a roll his trunk swung on over the top and he went over the other side, again and again. Now he braces: when he feels himself fall (his lean 0.45 s ahead, from 0.3 rad on, smooth) he puts the blade flat on the water on that side, 0.95 m out, and holds himself up on what the water gives it, at most 280 N [A]. Rolls in 200 s: Steamer 20 before, 2 after; Pipeline 41 and 11; open sea 4 and none. Rolling up more gently, and snapping the hull upright with the hips while bracing, were tried and made it worse.
+- E-foil: errors in steering, pitch and course throw nobody off. Power does: a thumb that jumps between 40 and 90 % twice a second flips the push between 0 and some 365 N a metre under his feet, and he falls every 15 s or so; with jumps two fifths as large once in two minutes; with a steady thumb not at all. Left as it is. The motor now also runs down softly when the trigger is let go, in 0.6 s from full; builders of real ones set 0.4 to 1 s [T: forums of vesc-project.com and esk8.news]. It did not change the number of falls.
+- Jet ski: one fall in the open sea, none at Steamer, two at Pipeline.
 
 ## The forces are seen
 
-"Controls at work" on the page of the other craft, offered while the outing rests, draws thin green arrows on the sailing boats: sail or sails together, board or boards, on the foiling dinghy the foil and the tail foil. They are the forces the boat is moved by, gathered where they are pushed (`feel()` in sail.js) and a mean of a tenth of a second; an arrow of 4 m is the weight of boat and crew. Not drawn: hull, rudder, wind on hull and crew. E-foil, ski and kayak have none yet.
+"Controls at work" on the page of the other craft, offered while the outing rests, draws thin green arrows on the sailing boats: sail or sails together, board or boards, on the foiling dinghy the foil and the tail foil. They are the forces the boat is moved by, gathered where they are pushed (`feel()` in sail.js) and a mean of a tenth of a second; an arrow of 4 m (2 m on the e-foil) is the weight of boat and crew. Not drawn: hull, rudder, wind on hull and crew. The other three have theirs: the jet of the ski, the blade of the kayak, screw and foil of the e-foil.
 
 ## What he does by himself is seen
 

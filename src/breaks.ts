@@ -107,7 +107,7 @@ export const BREAKS: Record<string, Break> = {
   rincon: { // Rincon Point, the long right over cobble. What has a source and what is chosen: docs/RINCON.md
     name: 'Rincon', place: 'California · right · cobble point', sec: ['rincon-a', 'rincon-b'], early: true, level: 'Intermediate', // level: the word on its card, in place of the one that easy gives
     dir: 1, angle: 45, back: -0.28, peakWidth: 12, reach: 300, channel: 40, wrap: 0.0004, seaward: 90, most: 57, easy: true, spill: 0.6, // reef line and angle: the 3.3 m line of the USGS map, 45 degrees within some 15 m for the first 250 m from the creek, then 60 into the cove
-    crowd: [1.1, 1.2, 0.8, 0.5, 0.15, 0, 0.3], billows: { size: 0.17, cell: 0.2, life: 0.65, run: 0.5, keep: 1, burst: -0.5, foot: 0.03 }, scale: 6, period: 15, setSize: 5, setDepth: 0.22, jitter: 0.12, hollow: 0.3, wind: 4,
+    crowd: [1.1, 1.2, 0.8, 0.5, 0.15, 0, 0.3], billows: { size: 0.17, cell: 0.32, life: 0.65, run: 0.5, keep: 1, burst: -0.5, foot: 0.03 }, scale: 6, period: 15, setSize: 5, setDepth: 0.22, jitter: 0.12, hollow: 0.3, wind: 4,
     surge: { hold: 8, speed: 4.6, last: 20, edge: 1e4 },
     chop: { knots: [4, 18], light: [0, 0.10, 0.06, 0.04], windy: [0.1, 0.26, 0.18, 0.10], face: 0.5 }, foamLife: 9, bed: 3, swash: 0.7, beach: [138, 0.45, 0.9], fringe: [0.12, 0.9, 0.7], pieces: 1,
     water: { deep: [0.0185, 0.0295, 0.0305], scatter: [0.031, 0.048, 0.0455], absorb: [0.44, 0.16, 0.20], murk: 0.22 }, // dark grey-green without a glow, as in photographs of Little Rincon, the next point down the coast: by eye

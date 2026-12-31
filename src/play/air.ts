@@ -1,6 +1,6 @@
 // How light, haze and the edge of the water reach a thing: the sums, and the GLSL that figure, boards, ski and ropes share. src/play/sea.js fills it in from the engine.
 // A view without .air is drawn as before: open sky, no haze, no water.
-import { sub, add, scale, dot, cross, norm } from '../math.js'; import { LM, COLS } from '../layout.js';
+import { sub, add, scale, dot, cross, norm } from '../math.js'; import { LM, COLS } from '../layout.js'; import { feed } from './waterlight.js';
 import type { Uniforms } from '../draw.js';
 import type { Point, WaveField } from '../field.js';
 import type { OpenSea } from '../sea.js';
@@ -8,7 +8,7 @@ export type Water = WaveField | OpenSea;
 // The water round a thing as a bent plate. o: a place on it, n: its normal, X along and Z across the thing, k: its bend, half: how far it goes
 export interface Sheet { o: number[]; n: number[]; X: number[]; Z: number[]; k: number[]; half: number[] }
 // How a thing stands in the light. open: share of the sun and of the sky, low and high; y: from which height, and 1 / how far up; haze: 1 / metres
-export interface Air { open: number[]; y: number[]; haze: number; t: number; wall: number[]; sheet: Sheet | null; env: WebGLTexture | null; foam?: number; deep?: number[] | null; dip?: number[]; roof?: Sheet | null }
+export interface Air { open: number[]; y: number[]; haze: number; t: number; wall: number[]; sheet: Sheet | null; env: WebGLTexture | null; foam?: number; soak?: number; deep?: number[] | null; dip?: number[]; roof?: Sheet | null }
 // What everything drawn on the water is given
 export interface View { vp: Float32Array | number[]; eye: number[]; t: number; sun: number[]; sunCol: number[]; sky: number[]; ground: number[]; exposure: number; air?: Air | null }
 type Contact = (x: number, y: number, z: number) => { y: number; nx: number; ny: number; nz: number };
@@ -60,4 +60,4 @@ vec3 shore(vec3 c,vec3 p,vec3 q,vec3 lit){if(uSH.z<=0.)return c;float h=water(p)
 vec3 far(vec3 c,vec3 p,vec3 eye){if(uAir.z<=0.)return c;vec3 V=p-eye;float d=length(V);vec3 f=normalize(vec3(V.x/d,.012,V.z/d));return mix(c,textureLod(uEnv,vec2(atan(f.z,f.x)*.15915494+.5,asin(f.y)*.31830989+.5),1.5).rgb,1.-exp(-pow(d*uAir.z,1.35)));}`;
 export const NONE: Air = { open: [1, 1, 1, 1], y: [0, 0], haze: 0, t: 0, wall: [0, 0, 0], sheet: null, env: null, deep: null, roof: null }; // deep: set by sunk() of life/depths.js while the eye is under water; roof: the sheet of water over the thing then, which wets no edge
 // Every draw call of a figure, board, leash, ski or rope goes through here: solid, tested against depth and written to it, whatever was drawn before. Only the lap of sea.js then turns blending on and depth writing off, and puts both back.
-export function setAir(gl: WebGL2RenderingContext, u: Uniforms, view: { air?: Air | null }) { const a = view.air || NONE, s = a.sheet || a.deep && a.roof; if (a.deep) { gl.uniform4fv(u.uDeep, a.deep); gl.uniform2fv(u.uDip, a.dip!); } else gl.uniform4f(u.uDeep, 0, 0, 0, 0); gl.uniform4fv(u.uOpen, a.open); gl.uniform4f(u.uAir, a.y[0], a.y[1], a.env ? a.haze : 0, a.t); gl.uniform3fv(u.uWall, a.wall); gl.uniform3f(u.uSH, s ? s.half[0] : 1, s ? s.half[1] : 1, a.sheet ? a.foam! : 0); if (s) { gl.uniform3fv(u.uSO, s.o); gl.uniform3fv(u.uSN, s.n); gl.uniform3fv(u.uSX, s.X); gl.uniform3fv(u.uSK, s.k); } gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE1); if (a.env) gl.bindTexture(gl.TEXTURE_2D, a.env); gl.uniform1i(u.uEnv, 1); gl.activeTexture(gl.TEXTURE0); }
+export function setAir(gl: WebGL2RenderingContext, u: Uniforms, view: { air?: Air | null }) { const a = view.air || NONE, s = a.sheet || a.deep && a.roof; feed(gl, u, a.sheet); if (a.deep) { gl.uniform4fv(u.uDeep, a.deep); gl.uniform2fv(u.uDip, a.dip!); } else gl.uniform4f(u.uDeep, 0, 0, 0, 0); gl.uniform4fv(u.uOpen, a.open); gl.uniform4f(u.uAir, a.y[0], a.y[1], a.env ? a.haze : 0, a.t); gl.uniform3fv(u.uWall, a.wall); gl.uniform3f(u.uSH, s ? s.half[0] : 1, s ? s.half[1] : 1, a.sheet ? a.foam! : 0); if (s) { gl.uniform3fv(u.uSO, s.o); gl.uniform3fv(u.uSN, s.n); gl.uniform3fv(u.uSX, s.X); gl.uniform3fv(u.uSK, s.k); } gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE1); if (a.env) gl.bindTexture(gl.TEXTURE_2D, a.env); gl.uniform1i(u.uEnv, 1); gl.activeTexture(gl.TEXTURE0); }

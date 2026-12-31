@@ -4,7 +4,7 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1d26; color: var(--ink); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
 #gl, #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; } h2, p { margin: 0; } h2 { font-size: 24px; line-height: 1.15; } button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; } [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
-#hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px rgba(0, 20, 30, .8), 0 0 14px rgba(0, 20, 30, .5); } body[data-state=load] :is(#hud, #tools) { display: none; }
+#hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px rgba(0, 20, 30, .8), 0 0 14px rgba(0, 20, 30, .5); } body[data-state=load] :is(#hud, #tools, #rests) { display: none; }
 #speed { position: absolute; left: var(--l); top: var(--t); font-size: 15px; } #speed b { font-size: 34px; font-weight: 650; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } #gauges { position: absolute; left: var(--l); top: calc(var(--t) + 42px); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: pre; }
 #tip { position: absolute; left: var(--l); top: calc(var(--t) + 70px); width: max-content; max-width: min(300px, calc(100vw - 40px)); padding: 8px 14px; border-radius: 12px; background: var(--glass); text-wrap: pretty; text-shadow: none; } #tip:empty { display: none; }
 #tools { position: fixed; right: var(--r); top: var(--t); display: flex; gap: 8px; } .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--glass); color: inherit; text-decoration: none; font-size: 15px; } .btn.go { background: var(--on); color: #14232a; font-weight: 650; border-color: transparent; }
@@ -13,11 +13,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1d26; col
 @media (orientation: landscape) and (max-height: 560px) { #tip { left: 50%; transform: translateX(-50%); } }
 @media (orientation: landscape) and (max-height: 560px) and (min-width: 840px) { #tip { top: var(--t); } }
 @media (orientation: landscape) and (max-height: 560px) { .sheet { bottom: var(--b); } }
-#atwork { position: fixed; right: var(--r); top: calc(var(--t) + 72px); } #atwork[aria-pressed=true] { border-color: #73ffcc; color: #a5ffdd; } .help.force { color: #a5ffdd; }
+#atwork[aria-pressed=true] { border-color: #73ffcc; color: #a5ffdd; } .help.force { color: #a5ffdd; }
 .btn.red { background: #c92b24; border-color: transparent; color: #fff; }
 .pad .name { z-index: 1; } /* over the light about the thumb */
 .help { position: absolute; left: 0; top: 0; pointer-events: none; font-size: 14px; font-weight: 600; color: #ffd27a; text-shadow: 0 0 3px #04141d, 0 1px 2px #04141d; white-space: nowrap; }
 @media (min-width: 700px) { #gauges { max-width: calc(50% - 176px - var(--l)); white-space: pre-wrap; } } /* beside the hint, not under it */
 @media (max-width: 430px) { #tools:has(#crew:not([hidden])) { gap: 5px; } #tools:has(#crew:not([hidden])) .btn { padding: 6px 10px; } }
 @media (max-width: 480px) and (orientation: portrait) { #gauges { top: calc(var(--t) + 50px); } #tip { top: calc(var(--t) + 82px); } } /* a line of its own below the buttons */
+#gauges span { white-space: nowrap; } /* an arrow stays with its words */
 #gauges svg { width: 20px; height: 20px; margin: -4px 3px -4px 0; vertical-align: middle; fill: #fff; filter: drop-shadow(0 1px 2px rgba(0, 20, 30, .8)); }
+/* While the outing rests: which thumb steers and which has the gas, and Controls at work beside them, or below them where the screen is narrow */
+#rests { position: fixed; z-index: 2; right: var(--r); top: calc(var(--t) + 54px); display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: 8px; } #rests .btn { min-height: 52px; } #sides { display: flex; gap: 8px; } #sides .btn { flex-direction: column; min-width: 104px; padding: 5px 14px; line-height: 1.2; } #sides span { font-size: 12px; color: var(--dim); } #sides b { font-weight: 650; }
+@media (max-width: 480px) and (orientation: portrait) { .pad .end:is(.left, .right) { gap: 17px; transform: translateY(-9px); } } /* two small pads: the words to the sides stand below the resting thumb's spot, not on it */
+@media (max-width: 359px) { #gauges { font-size: 12.5px; } #gauges svg { width: 17px; height: 17px; } } /* three of them in one line */

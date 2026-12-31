@@ -13,6 +13,7 @@ export const KEEPS = { turn: 0.3, roll: 0.2, rate: 0.35, from: 0.35, hard: 2.2 }
 const BARS = 0.18, SIT = [-0.42, 0.74, 0]; // s in which his hands follow the thumb; the hips on the seat
 export class SkiCraft {
   static PADS = [{ name: 'Steering', left: 'Left', right: 'Right', up: 'Lean forward', down: 'Lean back' }, { name: 'Throttle', left: 'Lean left', right: 'Lean right', up: 'Gas', down: 'Reverse' }];
+  static CHOICE = { x: 'Steer', y: 'Gas', names: ['Steering and gas', 'Lean'] }; // which thumb has it is the driver's choice; the lean that lay there goes to the other one
   constructor({ ocean, air, field, gear = 'usual' }) { this.ocean = ocean; this.free = field ? oceanFor(field) : ocean; this.air = air; this.set = (SKIS)[gear] || SKIS.usual; this.info = { speed: 0 }; this.far = 8.5; this.make(); }
   make() {
     const S = this.set, X = [-1.6, -1.25, -0.9, -0.5, -0.1, 0.25, 0.55, 0.85, 1.1, 1.3, 1.48, 1.58]; this.hull = new Hull({ rings: X.map(ring), mass: S.mass, inertia: S.inertia, at: S.at, beam: 1.15, long: 3.2, rider: { ...DRIVER }, rough: 0.0032, looks: { x: [-1.5, -0.6, 0.3, 1.0, 1.6], z: [-0.5, 0, 0.5], y: -0.05 }, keel: [[-1.5, -0.22, 0], [0, -0.245, 0], [1.2, 0.05, 0]], probes: [{ p: [1.0, 0.75, 0], area: 0.5 }, { p: [-0.25, 1.15, 0], area: 0.55, man: true }, { p: [-1.2, 0.5, 0], area: 0.5 }] }, this);

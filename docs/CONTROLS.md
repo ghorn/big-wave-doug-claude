@@ -139,7 +139,7 @@ All of this is in `fit.js`, needs dials G and B high, and fades out on the way t
 
 **The wing on open water (`WINGED`):**
 
-- Kneeling and rising, the wing is canted up and pulls at most 0.4. From 1 s after he stands until he is fast enough to fly it is canted down and a full thumb pulls with all there is.
+- Kneeling and rising, the wing is canted up and pulls at most 0.4. From when he stands until he is fast enough to fly it is canted down and a full thumb pulls with all there is.
 - A held thumb ends its turn after about 0.4 rad. Press again to turn further. It does not take him closer than 0.95 rad to dead downwind, where the wing has nothing to pull with.
 - A held lean does not count under 2.5 m/s, and counts whole from 4.5 m/s.
 - Strokes of the power thumb lose speed in the ride, so no lesson of Body and power teaches them.

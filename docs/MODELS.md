@@ -90,6 +90,7 @@ Nothing was downloaded. He is sculpted in code on the bones he always had, and h
 - Colour of skin: the maps are redder than skin is (red to green 2.4 in the head, 2.8 in the body). `sculpt.ts` brings both to 2.1, and red to blue to about 3.2 [estimated for a tanned man], between the light skin (1.8, 2.4) and the dark skin (2.0, 3.0) of the ColorChecker chart, worked out from its usual sRGB values.
 - Hair: `grown()` in `doug-head.mjs` says where it grows, for the hairs and for what is painted under them: no straight edge, round at the temple, running out before the ear. One card in six stands off and breaks the outline. Grey, from nearly black to light [colours estimated]; it was close to white before.
 - Fright (`SCARES` in `doug.ts`) comes from the game or from what his body knows earlier: his balance nearly used up, the board shuddering. It comes at once and takes a second to go, since the game says it for a tenth of a second only. It moves the face alone. At the size of a ride a face is a few points wide: it is seen in the near views and in the film.
+- The mouth is a cave (`cave` in `sculpt.ts`): dark a centimetre behind the lips, the teeth darker to the sides, the back of the cheeks dark. Lit like the outside, an open mouth showed pale patches.
 - The inside of arms and legs is not drawn: at a bent knee it lay so close under the surface that it came through as light dots.
 - Under the shorts the thigh is drawn a little further off than it is, as the shorts are under the shirt; without that it came through the cloth in a ride.
 - His face at rest is a smile (`FRESH` in `doug.ts`). In a ride it goes from calm to strain by how hard he works just now, with a small slow life in brow, mouth and lids; joy and fright come from the game. His eyes are on the line, 12 m ahead. Under a raised arm the print is laid on where the cloth is, so it no longer smears; shorts under the shirt are drawn behind it.
@@ -109,16 +110,40 @@ Open: over the budget by 10 % near, 3 % in the middle level, 10 % far and 8 % in
 
 ## Ella on trial, `?ella=new`
 
-Her face, hands, feet and the shape of her body are those of today: they wait for a real base, so that nothing is sculpted twice. New is what stays whatever the base is:
+The shape of her body is that of today: it comes from the same base next. Her head, hands and feet are modelled, from a human base mesh (sources below):
 
-- Hair on cards (`tools/models/cards.mjs`, `tools/models/ella.mjs`; light and colour in `src/play/locks.ts`): 136 long ones for the ponytail in layers round a thin core, 62 whole strips in two layers from the hairline to the band, laid on each other like tiles, closed but for the hairline and the ends of the tail, short ones at the edge, loose ones at the temples. The ponytail swings by the rule it had (`swing()` in `body.ts`).
+- `tools/models/human.mjs` reads the base mesh and its ready shapes. `tools/models/ella-head.mjs` mixes them into a face of her own (oval, high cheekbones, small chin, short nose, full lips; 24 kinds of shapes with their weights stand in the file [estimated, by eye; no person was the model]), puts her eyes where our eyes are, moves the lids onto the lines of `src/play/ella-face.ts`, and turns the neck into the neck her suit is cut to. What comes out, `tools/models/ella-head.bin.gz`, is in the repository, so `node tools/models/ella.mjs` needs no download.
+- Bones, poses and muscles are the old ones. What goes with the jaw is found along the skin, since the lips touch. The inside of the mouth is a stuff of its own, dark towards the throat.
+- Skin that nobody sees (the scalp well under the hair, the sockets behind the eyes) is left out, and the middle of the suit has fewer triangles, so that the head fits into the budget.
+- Her hands: `tools/models/hand.mjs` lays the hand of the base into the hold our riders' hands have at rest, finger bone by finger bone, by the base's own table of which skin goes with which bone (spread along the skin at the knuckles, where it changed too suddenly). At the wrist it becomes the forearm under the sleeve. Our own bones move it: all four fingers together, the thumb by itself.
+- Her feet: `tools/models/foot.mjs` puts the foot of the base where our riders' foot stands, sole flat on the deck, 14 % wider than the base [estimated]. Its ankle is slimmer than ours was, so the hem of the suit is fitted to it (`hem()` in `ella.mjs`), and the shins inside the suit are gone.
+- The middle and the far head, hands and feet come from the near ones: `fewer()` in `tools/models/mesh.mjs` takes away the edges that are missed least, so nose, lips and lids keep their shape with 540 triangles.
+- Her eyes: 15.8 mm from middle to edge [estimated; a real one has about 12, the base 14.6]; they sit 6 mm further back than the others'.
+
+New besides:
+
+- Hair on cards (`tools/models/cards.mjs`, `tools/models/ella.mjs`; light and colour in `src/play/locks.ts`): 136 long ones for the ponytail in layers round a thin core, 91 whole strips in two layers from the hairline to the band, laid on each other like tiles, closed but for the hairline and the ends of the tail, short ones at the edge, loose ones at the temples. The ponytail swings by the rule it had (`swing()` in `body.ts`).
 - The suit (`NEOPRENE` in `locks.ts`): flat seams with a zigzag thread, matt cloth, and creases that come with the bend of elbows, knees, waist and hips and end somewhere instead of running round. No map: nothing to fetch.
+- Her hair lies on a surface of its own (`LAID` in `ella.mjs`): flat on the skin at the hairline, full only some way behind it; before, it began with a step like a bathing cap. Forty single hairs stand off. Silver-blond, darker at the roots [estimated].
+- Far off, hairs end in strands some pixels wide; single ends were a rain of dots. In the shade pale hair keeps some light [estimated].
+- Teeth: single ones, darker towards the corners of the mouth.
 - The slope from neck to shoulder is filled and the shoulder caps are smaller (`move()` in `ella.mjs`).
 
 | | Near | Middle, in most rides | Far |
 |---|---|---|---|
-| Triangles | 28 247 | 5 148 | 1 879 |
+| Triangles | 29 446 | 5 414 | 1 963 |
 
-Download 286 kB in place of 237. With a graphics chip imitated by the processor: 1.11 times today's Ella in a ride (middle level), 1.16 close up; `figure-speed.html` measures it on a phone.
+Download 314 kB in place of 237. With a graphics chip imitated by the processor, before the newer hair and the head (5 % more triangles close up): 1.11 times today's Ella in a ride (middle level), 1.16 close up; `figure-speed.html` measures it on a phone.
 
 What the others need to use it [E]: **Thomas**: the suit as it is, his flag panels keep their colours; short hair on cards as Doug's `hairs()`. **Fabriel**: the suit; his low tail with the cards of the ponytail and his own middle line. **Savannah**: cards combed to her knot; the top is thin cloth, so creases at half the height. **Ryan**: cards that curl, which `cards.mjs` does not do yet; creases for his rash guard at half the height. **Brent**: cards for hair and beard, with a way of combing of their own; his shorts could take the folds of Doug's.
+
+## Sources of the base
+
+| What | From | Licence | Taken | Used |
+|---|---|---|---|---|
+| MakeHuman base mesh, its shapes and its table of skin and bones (`base.obj`, `targets/`, `rigs/standard/weights.default.json`), out of `mpfb2-latest.zip`, 45 009 718 bytes, sha256 136e7727…170d | files.makehumancommunity.org/plugins/ | CC0: the mesh says so in its own head ("explicitly released as CC0 in september 2020"), the shapes as core assets by the [licence page](https://static.makehumancommunity.org/about/license.html); the table says CC0 itself | 2026-12-31 | Ella's head, hands and feet |
+| Human Base Meshes 1.4.1 of Blender Studio, 50 643 039 bytes, sha256 811f43ac…3515 | download.blender.org | CC0, by the file's own README and every asset in it; one text in it about another rig (CC BY 4.0) belongs to none of the meshes | 2026-12-31 | **nothing**: its realistic bodies, heads and hands call themselves "scan data", and we use no scans of people; the stylised ones have a cartoon's proportions |
+
+- The program code of MakeHuman and MPFB is AGPL and GPL. None of it was run or copied; `human.mjs` is our own reader of two simple text formats.
+- The raw files are not in the repository. To make the head again: unpack `mpfb2-latest.zip`, `node tools/models/ella-head.mjs …/mpfb/data`; the hands: `node tools/models/hand.mjs …/mpfb/data`; the feet: `node tools/models/foot.mjs …/mpfb/data`.
+- `download.blender.org` and `extensions.blender.org` ask automatic readers, by name, to stay away (`robots.txt`, read only after the one download above). Nothing more is fetched from there by a program. `files.makehumancommunity.org` has no such rule but little bandwidth: take a file once.

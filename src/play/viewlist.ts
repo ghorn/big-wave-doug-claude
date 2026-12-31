@@ -1,9 +1,11 @@
 // The list of the cameras that unrolls from a button: in the ride (picker.js) and in the bar of the replay (after.js).
+// In the ride it is a menu (stays): a tap opens it, a tap on a line shows that view at once, one after another as he likes, and the button again closes it. In the replay:
 // A tap takes the next one and unrolls the list, which rolls itself up again; more taps go on through it; a tap on a line takes that one. Held, the button unrolls it to stay: slide to a line and lift, or let go and tap.
 //   const list = createViewList(root, { button, keys, name, now, choose, may, hold, keep, id })
-//     keys(): the views in order. name(k): what it is called. now(): the one that is on. choose(k). may(): may it unroll now? hold(on): it stays unrolled, or no longer. keep(): what it should not cover, [{ box: [left, top, right, bottom], cost }]. bar: what the button stands in
+//     keys(): the views in order. name(k): what it is called. now(): the one that is on. choose(k). may(): may it unroll now? hold(on): it stays unrolled, or no longer. keep(): what it should not cover, [{ box: [left, top, right, bottom], cost }]. bar: what the button stands in. stays: a menu as said above; pad(x, y): is a thumb pad there?
 //   list.step(1 or -1) as a tap; list.close(): rolled up at once, hold is not told; list.mode: '', 'brief' or 'stay'
-const LONG = 380, BRIEF = 1800, DONE = 550, OUT = 14, GAP = 8, READ = 3000, TIPS = 3, WAIT = 600, KEY = 'wave-lab:views-held'; // ms of a long press; ms it stays after a tap, and after a line was chosen; px off the button that make a press a slide; px to the button; READ: ms it stays with the line about holding, which comes TIPS times or until he has held it; WAIT: ms at most for the picture of the new view
+import { beside } from './slowmenu.js';
+const LONG = 380, BRIEF = 1800, DONE = 550, OUT = 14, GAP = 8, READ = 3000, TIPS = 3, WAIT = 600, HIM = 12 /* what main.js counts for him, and more for a pad */, KEY = 'wave-lab:views-held'; // ms of a long press; ms it stays after a tap, and after a line was chosen; px off the button that make a press a slide; px to the button; READ: ms it stays with the line about holding, which comes TIPS times or until he has held it; WAIT: ms at most for the picture of the new view
 // Lines on a square of 24, one for each view of the ride and of the replay. One not known here gets a camera.
 const PICS: Record<string, string> = {
   front: 'M8 4.200a2.600 2.600 0 1 0 0 5.200 2.600 2.600 0 0 0 0-5.200zM3.500 19c.3-4.500 2-7 4.500-7s4.200 2.500 4.500 7M21 12h-5.500M18 9.500 15.500 12l2.500 2.500', wide: 'M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M12 10.400a1.600 1.600 0 1 0 0 3.200 1.600 1.600 0 0 0 0-3.200z',
@@ -32,7 +34,7 @@ export function lay({ W, H, edge = 8, b, bar = b, sizes, keep = [] }: { W: numbe
   return best!;
 }
 
-export function createViewList(root: HTMLElement, { button, keys, name = k => k, now, choose, may = () => true, hold = () => {}, keep = () => [], bar = button, id = '', drawn = null, tip = '' }: Asked) { // drawn(): how many pictures there were so far; tip: a last line about holding the button, the first few times
+export function createViewList(root: HTMLElement, { button, keys, name = k => k, now, choose, may = () => true, hold = () => {}, keep = () => [], bar = button, id = '', drawn = null, tip = '', stays = false, pad }: Asked) { // drawn(): how many pictures there were so far; tip: a last line about holding the button, the first few times
   const box = document.createElement('div'); box.className = 'viewlist'; if (id) box.id = id; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Views'); box.hidden = true; root.append(box); button.setAttribute('aria-haspopup', 'true'); button.setAttribute('aria-expanded', 'false');
   let mode = '' as Mode, timer = 0, press = 0, finger = null as Finger | null, made = '', raf = 0, down = null as { id: number } | null;
   const lines = () => [...box.querySelectorAll('button')] as Line[], note = document.createElement('p'); note.textContent = tip; let told = TIPS; try { told = +localStorage.getItem(KEY)! || 0; } catch { /* private browsing: then never */ } const tell = (n: number) => { told = n; try { localStorage.setItem(KEY, n as unknown as string); } catch { /* the same */ } };
@@ -46,23 +48,24 @@ export function createViewList(root: HTMLElement, { button, keys, name = k => k,
   const roll = (ms: number) => { clearTimeout(timer); timer = setTimeout(() => { if (mode === 'brief') shut(); }, ms); };
   function shut(tell = true) { const was = mode; mode = ''; clearTimeout(timer); clearTimeout(press); cancelAnimationFrame(raf); raf = 0; hot(null); box.classList.remove('on'); box.hidden = true; button.setAttribute('aria-expanded', 'false'); if (tell && was === 'stay') hold(false); }
   // After a tap the picture is another one, so its place is looked for when that one is drawn and it is known where he is on it: two turns of the page at least, and no longer than WAIT. It then keeps this place until it rolls up.
-  const settle = () => { const from = drawn?.(), t0 = performance.now(); let n = 0; const look = () => { raf = ++n < 2 || drawn && drawn() === from && performance.now() - t0 < WAIT ? requestAnimationFrame(look) : (put(), 0); }; raf = requestAnimationFrame(look); };
+  const free = () => { const r = box.getBoundingClientRect(), b = [r.left, r.top, r.right, r.bottom]; return !keep().some(k => k.cost >= HIM && over(b, k.box) > 0); }; // a menu he is tapping stays where it is, as long as it covers neither him nor a pad
+  const settle = () => { const from = drawn?.(), t0 = performance.now(); let n = 0; const look = () => { raf = ++n < 2 || drawn && drawn() === from && performance.now() - t0 < WAIT ? requestAnimationFrame(look) : (stays && mode === 'stay' && box.classList.contains('on') && free() || put(), 0); }; raf = requestAnimationFrame(look); };
   function open(how: 'brief' | 'stay') { if (!may()) return false; const was = mode; mode = how; build(); mark(); button.setAttribute('aria-expanded', 'true'); if (!was) { box.hidden = false; if (how === 'stay') put(); else { settle(); if (note.parentNode) tell(told + 1); } } if (how === 'stay') { clearTimeout(timer); if (was !== 'stay') hold(true); if (tip) tell(TIPS); } else roll(note.parentNode ? READ : BRIEF); return true; }
   function step(by = 1): void { if (!may()) return; choose(next(list.keys(), now(), by)); if (mode === 'stay') mark(); else open('brief'); }
-  function take(k: string) { if (!may()) return shut(); choose(k); mark(); if (mode === 'stay') { mode = 'brief'; hold(false); } hot(null); roll(DONE); }
+  function take(k: string) { if (!may()) return shut(); choose(k); mark(); if (stays && mode === 'stay') { hot(null); settle(); return; } if (mode === 'stay') { mode = 'brief'; hold(false); } hot(null); roll(DONE); }
 
   // The finger on the button. A phone makes no click of a second finger while the first one steers, so it is the finger itself that counts; a click without one is a key or a screen reader.
   const quit = () => { clearTimeout(press); press = 0; }, long = () => { press = 0; if (finger && open('stay')) finger.held = true; };
   button.addEventListener('pointerdown', e => { if (e.button || finger || !may()) return; finger = { id: e.pointerId, held: false, was: mode }; try { button.setPointerCapture(e.pointerId); } catch { /* already gone */ } quit(); press = setTimeout(long, LONG); });
   button.addEventListener('pointermove', e => { if (finger?.id !== e.pointerId) return; const x = e.clientX, y = e.clientY; if (!finger.held && !inside(button, x, y, OUT)) { quit(); long(); } if (finger?.held) { const l = lineAt(x, y); hot(l); finger.slid ||= !!l; } });
-  button.addEventListener('pointerup', e => { if (finger?.id !== e.pointerId) return; const f = finger, x = e.clientX, y = e.clientY; finger = null; quit(); if (f.held) { const l = lineAt(x, y); if (!mode) return; if (l) take(l.dataset.k!); else if (f.slid || !inside(button, x, y, OUT)) shut(); } else if (inside(button, x, y, OUT)) { if (f.was === 'stay') shut(); else step(1); } });
-  button.addEventListener('pointercancel', e => { if (finger?.id !== e.pointerId) return; finger = null; quit(); hot(null); }); button.addEventListener('click', e => { if (!e.detail) step(1); }); for (const e of [button, box]) { e.addEventListener('contextmenu', e => e.preventDefault()); e.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); }
+  button.addEventListener('pointerup', e => { if (finger?.id !== e.pointerId) return; const f = finger, x = e.clientX, y = e.clientY; finger = null; quit(); if (f.held) { const l = lineAt(x, y); if (!mode) return; if (l) take(l.dataset.k!); else if (f.slid || !inside(button, x, y, OUT)) shut(); } else if (inside(button, x, y, OUT)) { if (f.was === 'stay') shut(); else if (stays) open('stay'); else step(1); } });
+  button.addEventListener('pointercancel', e => { if (finger?.id !== e.pointerId) return; finger = null; quit(); hot(null); }); button.addEventListener('click', e => { if (e.detail) return; if (!stays) step(1); else if (mode === 'stay') shut(); else open('stay'); }); for (const e of [button, box]) { e.addEventListener('contextmenu', e => e.preventDefault()); e.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); }
   // A tap on a line
   box.addEventListener('pointerdown', e => { const l = e.target!.closest!('button') as HTMLElement | null; if (e.button || !l) return; down = { id: e.pointerId }; clearTimeout(timer); hot(l); try { box.setPointerCapture(e.pointerId); } catch { /* already gone */ } });
   box.addEventListener('pointermove', e => { if (down?.id === e.pointerId) hot(lineAt(e.clientX, e.clientY)); }); for (const n of ['pointerup', 'pointercancel'] as const) box.addEventListener(n, e => { if (down?.id !== e.pointerId) return; down = null; const l = n === 'pointerup' && lineAt(e.clientX, e.clientY); hot(null); if (l) take(l.dataset.k!); else if (mode === 'brief') roll(BRIEF); });
   box.addEventListener('click', e => { const l = e.target!.closest!('button') as HTMLElement | null; if (l && !e.detail) take(l.dataset.k!); });
-  // Anywhere else: one that stays rolls up, and the touch still does what it does there
-  addEventListener('pointerdown', e => { if (mode === 'stay' && !finger && !box.contains(e.target as Node) && !button.contains(e.target as Node)) shut(); }, true);
+  // Anywhere else: one that stays rolls up
+  beside({ open: () => mode === 'stay' && !finger, mine: e => box.contains(e) || button.contains(e), pad, close: shut });
   addEventListener('keydown', e => { if (mode && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); shut(); return; } if (e.key.toLowerCase() !== 'v' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target?.matches?.('textarea, select, input:not([type=range])') || !may()) return; e.preventDefault(); step(e.shiftKey ? -1 : 1); }, true);
   addEventListener('resize', () => { if (mode) put(); }); const list = { box, keys, step, mark, close: () => { finger = down = null; shut(false); }, get mode() { return mode; } }; return list;
 }
@@ -73,5 +76,5 @@ export interface Keep { box: number[]; cost: number }
 interface Size { cols: number; w: number; h: number }
 interface Laid extends Size { x: number; y: number }
 interface Finger { id: number; held: boolean; was: Mode; slid?: boolean }
-interface Asked { button: HTMLElement; keys(): string[]; name?(k: string): string; now(): string; choose(k: string): void; may?(): boolean; hold?(on: boolean): void; keep?(): Keep[]; bar?: HTMLElement; id?: string; drawn?: (() => number) | null; tip?: string }
+interface Asked { button: HTMLElement; keys(): string[]; name?(k: string): string; now(): string; choose(k: string): void; may?(): boolean; hold?(on: boolean): void; keep?(): Keep[]; bar?: HTMLElement; id?: string; drawn?: (() => number) | null; tip?: string; stays?: boolean; pad?: (x: number, y: number) => boolean }
 declare global { interface EventTarget { matches?(selectors: string): boolean } }

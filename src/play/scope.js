@@ -157,9 +157,9 @@ export class AimMotion {
 // supporting feet in the earlier pass can be on a different face.
 const halfKeys = ['law.n', ...leanKeys.map(k=>'mass.'+k),
   ...motionKeys.slice(0,6).map(k=>'motion.'+k),
-  'fr.nx','fr.ny','fr.nz','fr.tx','fr.ty','fr.tz'];
+  'fr.nx','fr.ny','fr.nz','fr.tx','fr.ty','fr.tz','release.requested'];
 const passKeys = [...halfKeys,'release.ox','release.oy','release.oz','release.wet',
-  'release.line','release.raw','release.requested','across.got','fr.legSolved',
+  'release.line','release.raw','across.got','fr.legSolved',
   ...courseKeys.map(k => 'fr.course.'+k)];
 const width = FIELDS.length;
 const sameInput = (a,b) => a===b || Number.isNaN(a) && Number.isNaN(b);
@@ -306,6 +306,9 @@ export class Scope {
       p[m+6+j]=R.frame.n[j];
       p[m+9+j]=R.frame.t[j];
     }
+    // Compare the accepted command and aim from the same completed tick,
+    // even between chart rows during a sweep or a real release.
+    p[m+12]=c.w?.response?.requested ?? NaN;
   }
   balanceAt(t) {
     // Display only a completed input tick. Round away timestamp noise.
@@ -366,6 +369,8 @@ export class Scope {
   reach = new ReachTrace();
   shoulder = new Shoulder();
   stops = new ShoulderStops();
+  // An exact rewind between chart samples resumes with the first
+  // four solves already complete. Game.keep saves just their pending cut.
   aimStop = new AimStop();
   thumbTurn = {};
   stroke = {};

@@ -955,6 +955,15 @@ function drawLean(B, names, v,
     line(rail(-.65),rail(.65),WATER,.044);
     B.dot(...rail(.65),PALE,.104);
     const gold=ray(angle,1.96),blue=ray(aim,1.96);
+    // A hollow diamond at the same radius as the two tips. All three
+    // use this pose's origin and followed normal, including after lift.
+    const accepted=v('release.requested');
+    if (Number.isFinite(accepted)) {
+      const centre=ray(accepted,1.96);
+      const corner=(axis,h)=>centre.map((x,i)=>x+h*axis[i]);
+      const points=[corner(n,.18),corner(b,.16),corner(n,-.18),corner(b,-.16)];
+      for (let j=0;j<4;j++) line(points[j],points[(j+1)%4],ASK,.035);
+    }
     line(Q,blue,ASK,.052);
     line(Q,gold,GOT,.036);
     if (moving) {

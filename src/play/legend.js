@@ -311,8 +311,8 @@ export function createLegend({ body, pad, parts, off, put }) {
         '<div>Compare arc angles</div>' :
         (P.some(p=>p.stance) ? '<div>● Stance　○ Fixed</div>' : '<div>● Fixed on deck</div>') +
         '<div><i></i><b>Lean</b> · <b>Aim</b> from face</div>' +
-        '<div><i class="now"></i>Bank from contact</div>' +
-        '<div><i class="rail"></i>Deck, dot on right</div>';
+        '<div><span style="color:#6caffc">◇</span> Accepted request</div>' +
+        '<div><i class="now"></i>Contact　<i class="rail"></i>Right rail</div>';
       list.replaceChildren(spotlight(rollOnly),key);
       button.classList.add('some');
       return;

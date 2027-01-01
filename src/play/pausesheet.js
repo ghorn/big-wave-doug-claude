@@ -7,7 +7,7 @@
 //          an element         a button somebody else has made
 //          null               a gap
 //   sheet.show(places, west)   puts it up to date and in place: places are those of the pads, west: his main thumb is the left one. Returns the free part of the picture, [left, top, right, bottom] as shares of the screen
-import { pill } from './sheets.js';
+import { withSound, pill } from './sheets.js';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const APART = { rim: 14, near: 10, low: 34, top: 44 }; // px: Resume from the rim of the screen, from the column, from the lower edge; the word Paused above
 // Where Resume stands, its corner in px, or null where nobody has pads: under the thumb, beside the small buttons, never on them
@@ -23,7 +23,7 @@ export function createPauseSheet(root, lines, { onResume }) {
   const fresh = ([b, l]) => { if (l.may) b.hidden = !l.may(); if (l.on) b.setAttribute('aria-pressed', l.on()); if (l.now) { b.lastElementChild.lastElementChild.textContent = l.now(); if (l.tells) b.setAttribute('aria-label', l.tells()); } };
   const add = l => {
     const b = pill(l.now ? '' : l.text, l.pic, () => { l.does?.(); if (l.on || l.now) fresh(one); }, l.red ? 'red' : l.now ? 'either' : ''), one = [b, l], say = b.lastElementChild; b.id = l.id; if (l.now) say.append(el('small', '', l.text), el('b')); else if (l.short) say.dataset.short = l.short;
-    if (l.pair) { if (!pair) column.append(pair = el('div', 'pair')); pair.append(b); } else column.append(b); all.push(one); fresh(one); return b;
+    if (l.pair) { if (!pair) column.append(pair = el('div', 'pair')); pair.append(b); } else column.append(l.id==='optPause' ? withSound(b) : b); all.push(one); fresh(one); return b;
   };
   for (const l of lines) if (!l) column.append(el('i', 'apart')); else if (l instanceof HTMLElement) column.append(l); else add(l);
   return { column, resume: next, add, fresh: () => all.forEach(fresh), show(places, west) {

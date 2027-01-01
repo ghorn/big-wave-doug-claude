@@ -118,3 +118,26 @@ body.options #options { display: grid; } body.options #paused { visibility: hidd
 #places .difficulty[data-rank="5"] { --swell: #a2b9f6; }
 #places .difficulty svg { display: block; flex: none; width: 2.4em; height: 1.333em; color: var(--swell); }
 #places .difficulty::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(203,235,237,.24), rgba(203,235,237,.06)); }
+
+/* Share a row on upright menus. In the low strip the two buttons stand
+   side by side like the other actions. The icon always has a full tap. */
+.column .sound-pair {
+  grid-template-columns: minmax(0,1fr) var(--tap);
+  gap: min(6px,var(--gap));
+  container-type: inline-size;
+}
+.column .sound-pair .pill { justify-content: center; min-width: 0; padding-inline: 0; }
+.column .pill.sound .ico { width: 1.5em; height: 1.5em; }
+.column > .pill.sound { width: var(--tap); padding-inline: 0; justify-content: center; }
+.sound[aria-pressed=true] .quieted, .sound:not([aria-pressed=true]) .audible { display: none; }
+@container (max-width: 195px) {
+  .sound-pair .pill:first-child .ico { display: none; }
+}
+/* The craft controls can include separate steer, gas and pad choices.
+   Let long rows wrap before they run under the Resume thumb. */
+@media (orientation: landscape) and (max-height: 560px) {
+  #paused .column {
+    max-width: calc(100vw - var(--l) - var(--r) - var(--big) - 12px);
+    flex-wrap: wrap;
+  }
+}

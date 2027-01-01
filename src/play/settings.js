@@ -2,7 +2,7 @@
 //   const settings = createSettings(root, { build: { instruments: { build(host), done() } } })     pages others fill: built when their tab is seen, taken down when it is left
 //   settings.open(tab)   settings.close()     the class of the page (body.options) is looked after by main.js
 import { createTabs, closeFolds } from './sheets.js';
-const TABS = { controls: ['pads', 'Controls'], instruments: ['dial', 'Instruments'], picture: ['screen', 'Picture & sound'], about: ['info', 'About'] };
+const TABS = { controls: ['pads', 'Controls'], instruments: ['dial', 'Instruments'], picture: ['screen', 'Picture'], about: ['info', 'About'] };
 export function createSettings(root, { build = {}, only = Object.keys(TABS) } = {}) {
   let on = '', up = false; const host = k => root.querySelector(`[data-host="${k}"]`), leave = () => { if (build[on]) { build[on].done?.(); host(on).replaceChildren(); } on = ''; }, fill = k => { leave(); on = k; if (build[on]) build[on].build(host(on)); };
   const tabs = createTabs(root, Object.fromEntries(only.map(k => [k, TABS[k]])), { onTab: k => { if (up) fill(k); } }); tabs.go(only[0]);

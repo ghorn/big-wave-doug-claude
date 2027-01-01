@@ -8,6 +8,33 @@ import { icon } from './icons.js';
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; }, PICS = new URL('./pics/', import.meta.url).href;
 export const pill = (name, pic, fn, cls = '') => { const b = el('button', { type: 'button', className: `pill ${cls}`.trim(), onclick: fn || null }); b.innerHTML = icon(pic); b.append(el('span', { className: 'say' }, name)); return b; };
 
+// A separate, thumb-sized switch beside Settings. Both ride pages use
+// the same button and expose the live audio preference as aria-pressed.
+export function withSound(settings) {
+  const b=el('button',{type:'button',className:'pill sound',disabled:true,title:'Sound'});
+  b.setAttribute('aria-label','Sound');
+  b.innerHTML='<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+
+    '<path d="M3 9h4l5-4v14l-5-4H3z"/>'+
+    '<path class="audible" d="M16 9a5 5 0 0 1 0 6M19 5.5a9 9 0 0 1 0 13"/>'+
+    '<path class="quieted" d="m16 10 5 5m0-5-5 5"/></svg>';
+  return settings ? el('div',{className:'pair sound-pair'},settings,b) : b;
+}
+
+// Bind once after all menus and the real mixer are ready. The temporary
+// silent rehearsal and the film mix have no say in this preference.
+export function bindMenuSound(audio) {
+  const buttons=document.querySelectorAll('button.sound');
+  const show=()=>buttons.forEach(b=>{
+    b.setAttribute('aria-pressed',String(!audio.muted));
+    b.title=audio.muted?'Turn sound on':'Mute sound';
+  });
+  show();
+  buttons.forEach(b=>{
+    b.disabled=false;
+    b.onclick=()=>{audio.mute(!audio.muted);show();};
+  });
+}
+
 export function createTabs(root, tabs, { onTab = () => {} } = {}) {
   const bar = root.querySelector('.tabs'), box = root.querySelector('.in'), all = {}, parts = [...root.querySelectorAll('[data-tab], [data-step]')], keyOf = e => e.dataset.tab || e.dataset.step; let on = '';
   for (const [k, [pic, name]] of Object.entries(tabs)) { const b = all[k] = el('button', { type: 'button', onclick: () => T.go(k) }); b.dataset.k = k; b.innerHTML = `${icon(pic)}<span><b>${name}</b><small></small></span>`; bar.append(b); }

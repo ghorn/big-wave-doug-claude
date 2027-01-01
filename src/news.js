@@ -1,5 +1,11 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '76', at: '2027-01-01T22:30Z', lines: [
+    "Tap the speaker on the main menu, on Pause or after a ride to turn sound on or off. Your choice stays with you when you change craft.",
+    "Picture now holds the graphics settings.",
+    "In 3D only, open the coloured key and choose Balance only. The blue diamond shows the request the rider accepted. The blue dot shows his moving aim. Can you ease once and let him catch up?",
+    "Loop keeps a brief limit mark when you rewind to the same moment again."
+  ] },
   { release: '75', at: '2027-01-01T21:50Z', lines: [
     "Change rails on a surfboard without straps. Can you feel when the rider starts to aim back across the board?",
     "In 3D only, tap the coloured key, then None. Try Rail request → aim with any of the six choices. The short ray shows where he aims as the request changes.",

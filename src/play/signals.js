@@ -161,6 +161,14 @@ MORE['fr.hipWeight'] = law((_l,_c,c) => upon(c.R) ? c.hipWeight ?? NaN : NaN);
 export const motionKeys = ['cx','cy','cz','qx','qy','qz','offset','rate','stance','plane','leg','water'];
 for (const [i,key] of motionKeys.entries())
   MORE['motion.' + key] = law((_l,_input,c) => c.motion?.[i] ?? NaN);
+// Q in world metres, angles in radians relative to the followed face,
+// contributions to the signed gap rate in rad/s (positive to the right).
+// Availability is a property of the selected controller. A moment with
+// no supported measurement should blank the mark, not move the button.
+MORE['mass.active'] = law((_l,_input,c) => c.w?.free && upon(c.R) && !c.R.gear.straps ? 1 : NaN);
+export const leanKeys = ['qx','qy','qz','body','aim','relative','frame','aimShift','rx','ry','rz','nx','ny','nz'];
+for (const [i,key] of leanKeys.entries())
+  MORE['mass.' + key] = law((_l,_input,c) => c.massLean?.[i] ?? NaN);
 // Unknown is not centred. Keep a genuine up distinct from a sliding thumb.
 MORE['release.even'] = law((l,_input,c) => l.law.id === 'bite' && c.w?.response && c.returnMode !== undefined ? +c.returnMode : NaN);
 MORE['release.lift'] = law((l,input,c) => l.law.id === 'bite' && c.w?.response && c.liftStart !== undefined ? c.liftStart * input.most : NaN);

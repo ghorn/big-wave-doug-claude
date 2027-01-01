@@ -22,7 +22,7 @@ export function keyMode(S, i) {
     + (S.v(i, 'law.transfer') > 0 ? 4 : 0) + (has('circle.trial') ? 8 : 0)
     + (has('foil.x') ? 16 : 0) + (has('wing.x') ? 32 : 0) + (S.v(i, 'rope') > 0 ? 64 : 0)
     + (has('lean.got') ? 128 : 0) + (has('press.stride') ? 256 : 0)
-    + (has('release.frequency') ? 512 : 0);
+    + (has('release.frequency') ? 512 : 0) + (has('mass.active') ? 4194304 : 0);
 }
 export function partsOf(S, i, set) {
   const v = id => S.v(i, id), all = [], add = (id, name, ink, how = 'line', now = 1) => all.push({ id, name, ink, how, now }), has = id => Number.isFinite(v(id)), most = id => { let m = 0; for (let j = i; j > Math.max(S.from, i - RECENT * HZ); j--) m = Math.max(m, S.v(j, id) || 0); return m; };
@@ -69,6 +69,11 @@ export function partsOf(S, i, set) {
   }
   const law = LAWS.find(l => l.log === v('law.n'));
   const axes = law && has('law.got') && set !== 'feet' && set !== 'board' && set !== 'fly';
+  if (responseView(set) && has('mass.active')) {
+    all.push({id:'mass.lean',name:'Body lean and aim',
+      ink:INK.got, how:'lean', now:1, focus:set==='scene'});
+    add('mass.rate','Gap change · mass, frame and aim',INK.more,'stages');
+  }
   if (axes) {
     add('fr.axes', 'Surface frame · n normal, t projected nose, b across to the right', PALE);
     add('fr.P', 'P · hull force, 20 ms', INK.got, 'arrow');
@@ -121,7 +126,7 @@ export function partsOf(S, i, set) {
   if (law && has('law.got') && set === 'board') acts(law.id); add('lean.got', 'Lean he has', INK.got); add('lean.ask', 'Lean asked', INK.ask); add('lean.goes', 'Lean he goes for', INK.goes); add('lean.frame', 'No turn', PALE); add('lean.ref', 'Square to the water', INK.ref, 'dash'); if (has('used.got')) add('edge', 'Edge used', INK.got, 'arrow'); if (set === 'feet' && has('across.lo')) add('feet', 'Where his feet press', PALE, 'ring'); add('way', 'His way, the next 2\u00a0s', INK.got, 'two'); if (v('rope') === 2 && has('place.x')) add('place', 'The place he makes for', INK.ask, 'dots');
   if (has('foil.x') && set !== 'board') { if (has('depth.got')) add('depth', 'Depth of the foil', INK.got, 'two'); if (Math.hypot(v('wing.x'), v('wing.y'), v('wing.z')) > 0) add('wing', 'Pull of the wing', INK.got, 'arrow'); acts(); } return all;
 }
-const sample = (c, how) => { const l = (y, c, more = '') => `<path d="M3 ${y}H31" stroke="${c}" ${more}/>`; return `<svg viewBox="0 0 34 16" aria-hidden="true" fill="none" stroke-width="3.4" stroke-linecap="round">${how === 'passes' ? l(5, c, 'stroke-dasharray="4 4"') + l(11, INK.got) : how === 'stages' ? l(2, INK.ref) + l(8, INK.less) + l(14, INK.goes) : how === 'limits' || how === 'pair' ? l(5, INK.ref) + l(11, c) : how === 'ring' ? `<circle cx="17" cy="8" r="5.6" stroke="${c}" stroke-width="2.6"/>` : how === 'arrow' ? `<path d="M3 8H21" stroke="${c}"/><path d="M20 2.4L31 8L20 13.6Z" fill="${c}"/>` : how === 'dash' ? l(8, c, 'stroke-dasharray="4.5 7"') : how === 'two' ? l(5, INK.ask) + l(11, c) : how === 'dots' ? l(8, c) + `<circle cx="28" cy="8" r="5" fill="${c}"/>` : l(8, c)}</svg>`; };
+const sample = (c, how) => { const l = (y, c, more = '') => `<path d="M3 ${y}H31" stroke="${c}" ${more}/>`; return `<svg viewBox="0 0 34 16" aria-hidden="true" fill="none" stroke-width="3.4" stroke-linecap="round">${how === 'passes' ? l(5, c, 'stroke-dasharray="4 4"') + l(11, INK.got) : how === 'stages' ? l(2, INK.ref) + l(8, INK.less) + l(14, INK.goes) : how === 'limits' || how === 'lean' ? l(5,INK.ask)+l(11,INK.got) : how === 'pair' ? l(5, INK.ref) + l(11, c) : how === 'ring' ? `<circle cx="17" cy="8" r="5.6" stroke="${c}" stroke-width="2.6"/>` : how === 'arrow' ? `<path d="M3 8H21" stroke="${c}"/><path d="M20 2.4L31 8L20 13.6Z" fill="${c}"/>` : how === 'dash' ? l(8, c, 'stroke-dasharray="4.5 7"') : how === 'two' ? l(5, INK.ask) + l(11, c) : how === 'dots' ? l(8, c) + `<circle cx="28" cy="8" r="5" fill="${c}"/>` : l(8, c)}</svg>`; };
 export function createLegend({ body, pad, parts, off, put }) {
   const make = (cls, says) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.ariaLabel = says; return b; };
   const button = make('btn', 'What is drawn in the scene: show or hide'), list = document.createElement('div'); button.id = 'atworkkey'; button.hidden = true; button.dataset.noRide = list.dataset.noRide = ''; button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-width="3" stroke-linecap="round"><path d="M4 6H9" stroke="${INK.ask}"/><path d="M4 12H9" stroke="${INK.got}"/><path d="M4 18H9" stroke="#45c79a"/><path d="M14 6H20M14 12H20M14 18H20" stroke="currentColor" stroke-width="2.2"/></svg>`; list.className = 'viewlist keylist'; list.hidden = true; list.setAttribute('role', 'group'); list.setAttribute('aria-label', 'What is drawn in the scene'); button.setAttribute('aria-haspopup', 'true'); body.append(button, list);
@@ -129,7 +134,47 @@ export function createLegend({ body, pad, parts, off, put }) {
   let open = false, mode = -1, rows = [];
   const mark = () => { for (const [id, b] of rows) b.setAttribute('aria-pressed', enabled(off,id)); button.classList.toggle('some', rows.some(([id]) => off.has(id))); }, shut = () => { if (!open) return; open = false; bounds = null; body.classList.remove('showKey'); list.hidden = true; list.classList.remove('on'); button.setAttribute('aria-expanded', false); };
   const fill = () => { const P = parts(), now = P.filter(p => p.now >= 0.5), rest = P.filter(p => p.now < 0.5), row = p => { const b = make(p.now < 0.5 ? 'part rest' : 'part', p.name); b.dataset.signal = p.id; b.innerHTML = sample(p.ink, p.how); b.append(Object.assign(document.createElement('span'), { textContent: p.name })); press(b, () => { if (!open) return; enable(off,p.id,!enabled(off,p.id)); mark(); put(); }); rows.push([p.id, b]); return b; }, both = (name, f) => { const b = make('every', `${name}: everything in this list`); b.textContent = name; press(b, () => { if (!open) return; for (const [id] of rows) f(id); mark(); put(); }); return b; };
-    rows = []; list.replaceChildren(both('All', id => enable(off,id,true)), both('None', id => enable(off,id,false)), ...now.map(row)); if (rest.length) list.append(Object.assign(document.createElement('p'), { textContent: 'Only while they act, not now' }), ...rest.map(row)); mark(); };
+    rows = [];
+    // A solo look leaves the player's full set of switches intact. Record
+    // this like any other mark so pausing or filming sees the same choice.
+    const focus = P.some(p=>p.focus);
+    const solo = focus && enabled(off,'mass.focus');
+    const balance = make('balance-key',solo ? 'Restore layers' : 'Balance only');
+    if (focus) {
+      balance.innerHTML = '<svg width="36" height="28" viewBox="0 0 36 28" aria-hidden="true" fill="none" stroke-linecap="round">' +
+        '<path d="M18 24V3M6 25l23-3" stroke="#dfeeea" stroke-width="1.5"/>' +
+        '<path d="M18 24L8 6" stroke="#6caffc" stroke-width="3"/>' +
+        '<path d="M18 24L26 5" stroke="#ffc064" stroke-width="3"/>' +
+        '<path d="M11 11Q17 7 24 10" stroke="#f4ecdc" stroke-width="1.5"/>' +
+        '<circle cx="18" cy="24" r="2.8" fill="#f4ecdc"/></svg>';
+      balance.dataset.focus = 'balance';
+      balance.append(solo ? 'Restore layers' : 'Balance only');
+      press(balance, () => {
+        if (!open) return;
+        enable(off,'mass.focus',!solo);
+        put();
+        fill();
+        list.scrollTop=0;
+        place();
+      });
+    }
+    if (solo) {
+      const key=document.createElement('div');
+      key.className='balance-guide';
+      key.innerHTML='<div><b>Body lean</b> and <b>aim</b></div>' +
+        '<div><i class="rail"></i>Deck, dot on his right</div>' +
+        '<div><i></i>Face he follows</div>' +
+        '<div><i class="now"></i>Face at contact</div>';
+      list.replaceChildren(balance,key);
+      button.classList.add('some');
+      return;
+    }
+    list.replaceChildren(both('All', id => enable(off,id,true)),
+      both('None', id => enable(off,id,false)), ...(focus?[balance]:[]), ...now.map(row));
+    if (rest.length) list.append(Object.assign(document.createElement('p'),
+      { textContent: 'Only while they act, not now' }), ...rest.map(row));
+    mark();
+  };
   // On a page that lies in the column at the edge, with the edge of his speed or of Bail, where the plots stand; on one that is upright in the sky, as wide as it goes. So he is in sight, and never over a notch. What does not go in scrolls
   const edge = () => { const W = innerWidth, s = document.getElementById('speed')?.getBoundingClientRect(), b = button.getBoundingClientRect(); return [s?.width && s.left < 0.3 * W ? s.left : b.left, b.right]; };
   const place = () => {

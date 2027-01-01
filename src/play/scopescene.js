@@ -702,6 +702,67 @@ function drawCourse(B, names, S, i, p) {
     ink:'more', to:1, mark:'frame'});
 }
 
+// Two equally long directions in the same transverse section through Q.
+// Contact and filtered surface normals are deliberately separate.
+const BODY_ONLY = new Set(['+mass.lean']);
+function drawFixedLean(B, names, v,
+  off, now) {
+  const body=enabled(off,'mass.lean'), rates=enabled(off,'mass.rate');
+  if (!body && !rates) return;
+  const angle=v('mass.body'), aim=v('mass.aim');
+  const vec=p=>['x','y','z'].map(c=>v(p+c));
+  const Q=vec('mass.q'), n=vec('fr.n'), t=vec('fr.t');
+  if (![...Q,...n,...t,angle,aim].every(Number.isFinite)) return;
+  const b=[t[1]*n[2]-t[2]*n[1],t[2]*n[0]-t[0]*n[2],t[0]*n[1]-t[1]*n[0]];
+  const pt=(h,r)=>Q.map((x,i)=>x+h*n[i]+r*b[i]);
+  const ray=(angle,h)=>pt(h*Math.cos(angle), h*Math.sin(angle));
+  const line=(p,q,c,w)=>B.line(...p,...q,c,w);
+  const D=180/Math.PI;
+  const gap=Math.atan2(Math.sin(angle-aim),Math.cos(angle-aim));
+  if (body) {
+    now.at='mass.lean';
+    line(Q,pt(2.16,0),PALE,.024);
+    const N=vec('mass.n'),R=vec('mass.r');
+    const contact=u=>Q.map((x,i)=>x+u*N[i]);
+    const rail=w=>Q.map((x,i)=>x+w*R[i]);
+    for(let j=0;j<8;j++) line(contact(j*.16),contact(j*.16+.08),WATER,.027);
+    line(rail(-.65),rail(.65),WATER,.044);
+    B.dot(...rail(.65),PALE,.104);
+    const gold=ray(angle,1.96),blue=ray(aim,1.96);
+    line(Q,blue,ASK,.052);
+    line(Q,gold,GOT,.036);
+    B.dot(...Q,PALE,.04);
+    B.dot(...blue,ASK,.108);
+    B.dot(...gold,GOT,.076);
+    for(let j=0;j<12;j++)line(ray(aim+gap*j/12,1.78),ray(aim+gap*(j+1)/12,1.78),PALE,.02);
+    const a=Math.abs(gap*D).toFixed(1);
+    // Keep the reading on one side as the gap changes sign. The label
+    // placer may still take the other side to avoid a button or hint.
+    names.push({beside:true,p:ray(aim+gap/2,2.03),ink:'got',to:-1,
+      text:+a?a+'° '+(gap>0?'right':'left')+' of aim':'on aim',track:'mass.lean',mark:'frame'});
+  }
+
+  if (rates && Number.isFinite(v('mass.relative'))) {
+    now.at='mass.rate';
+    // The same scale on all four bars. The three signed contributions
+    // add to the last one. Never clamp an outlier to a little movement.
+    const tag=(h,signed,caption,color,ink)=>{
+      const change=+(signed*D).toFixed(1);
+      const tip=pt(h,.005*D*signed);
+      line(pt(h,0),tip,color,.026);
+      B.dot(...tip,color,.04);
+      names.push({beside:true,p:tip,ink,to:signed<0?-1:1,
+        text:caption+' '+(change>0?'+':'')+change+'°/s',track:'mass.rate.'+caption,mark:'frame'});
+    };
+    const a=v('mass.relative'),f=v('mass.frame'),r=v('mass.aimShift');
+    line(pt(1.54,0),pt(2.38,0),soft(PALE),.018);
+    tag(2.29,a,'mass',GOT,'got');
+    tag(2.07,f,'frame',WATER,'ref');
+    tag(1.85,r,'−aim',ASK,'ask');
+    tag(1.63,a+f+r,'gap',MORE,'more');
+  }
+}
+
 // The line through Q and A is not generally under the rider. The plane
 // also contains the projected nose t. Drop the perpendicular from C to
 // that plane and show the component along t separately at its foot.
@@ -913,7 +974,18 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
   }
   d.clear(FALL);
   const feet = set === 'feet';
-  const i = S.at(t), v = id => S.v(i, id), raw = d.batch(NAME, { scale: 1, width: 0.05, through: 0.5, min: 1.5, max: 6, top: 5 }).reset(), names = [], now = { at: '' }, B = off.size ? gate(raw, names, off, now) : raw; if (i < 0) return null;
+  const i=S.at(t), v=id=>S.v(i,id);
+  const solo=i>=0 && set==='scene' && pose.mode==='stand' && enabled(off,'mass.focus') &&
+    Number.isFinite(v('mass.active'));
+  // The two rays can be behind the rider over their entire length.
+  // Restore the usual visibility for every other view on this same batch.
+  const raw=d.batch(NAME,{scale:1,width:0.05,through:solo ? .94 : .5,min:solo?2.3:1.5,max:6,top:5}).reset();
+  const names=[], now={at:''}, B=off.size && !solo ? gate(raw,names,off,now) : raw;
+  if(i<0)return null;
+  if(solo){
+    drawFixedLean(raw,names,v,BODY_ONLY,now);
+    return names;
+  }
   if (Number.isFinite(v('veer.on'))) {
     proneMarks(B, v, pose, names, now);
     if (!Number.isFinite(v('lean.got'))) return names;
@@ -924,6 +996,7 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
     now.at = COURSE;
     drawCourse(B,names,S,i,pose.board.p);
   }
+  if (responseView(set) && pose.mode==='stand') drawFixedLean(B,names,v,off,now);
   if (responseView(set) && Number.isFinite(v('release.frequency'))) {
     drawResponse(B,names,v,off,now,S,i);
     drawAimMotion(B,names,v,off,now);
@@ -932,7 +1005,7 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
       drawPass(B,names,S,i);
     }
   }
-  const vx = v('vx'), vz = v('vz'), speed = Math.hypot(vx, vz); if (!(speed > 1) || !(v('lean.got') === v('lean.got'))) return (now.at === COURSE || now.at === 'loop.pass' || now.at.startsWith('release.') || now.at.startsWith('motion.')) && names.length ? names : null;
+  const vx = v('vx'), vz = v('vz'), speed = Math.hypot(vx, vz); if (!(speed > 1) || !(v('lean.got') === v('lean.got'))) return (now.at === COURSE || now.at === 'loop.pass' || now.at.startsWith('release.') || now.at.startsWith('mass.') || now.at.startsWith('motion.')) && names.length ? names : null;
   const rx = -vz / speed, rz = vx / speed; /* to the right of his path */ const ask = v('turn.ask'), got = v('turn.got'), put = (x, y, z) => { const o = turn(pose.board.q, [x, y, z]); return o.map((q, j) => q + pose.board.p[j]); }, foot = put(v('footX') - v('orgX') + v('along.got') / 100, v('deck'), v('across.got') / 100);
   // The frame of ../ride/frame.js, as the law had it in that step. spot3: m along t, b and n from where he presses on the board. tip: deg from n toward b, and m: there the push of the water points when the edge is so big
   const [n3, t3, P3, S3] = ['n', 't', 'P', 'S'].map(k => [v(`fr.${k}x`), v(`fr.${k}y`), v(`fr.${k}z`)]), b3 = [t3[1] * n3[2] - t3[2] * n3[1], t3[2] * n3[0] - t3[0] * n3[2], t3[0] * n3[1] - t3[1] * n3[0]], spot3 = (x, y, z) => foot.map((q, j) => q + t3[j] * x + b3[j] * y + n3[j] * z), tip = (deg, r) => spot3(0, Math.sin(deg / 57.29578) * r, Math.cos(deg / 57.29578) * r), fr = lay(n3, t3), own = lay(n3, swing(fr, v('law.way') / 57.29578)) /* the same about his way against the wave */;

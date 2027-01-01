@@ -34,7 +34,14 @@ export function centreError(R, basis = R.frame) {
   for (let i = 0; i < 3; i++) AT[i] = R.Xr[i] - R.X[i] - M[3*i]*x - M[3*i+1]*R.deck;
   return DEG * (edgeOf(AT, basis) - R.edgeF);
 }
-export function against(R) { const M = R.R, x = R.footX() + R.u[0], y = R.deck, z = R.u[1], F = R.frame; for (let i = 0; i < 3; i++) AT[i] = R.Xr[i] - R.X[i] - M[3 * i] * x - M[3 * i + 1] * y - M[3 * i + 2] * z; return R.cross + edgeOf(AT, F); }
+export function against(R) {
+  const M=R.R, x=R.footX()+R.u[0], y=R.u[1];
+  for(let i=0;i<3;i++){
+    const bx=M[3*i], deckUp=M[3*i+1], by=M[3*i+2];
+    AT[i]=R.Xr[i]-R.X[i]-bx*x-deckUp*R.deck-by*y;
+  }
+  return R.cross+edgeOf(AT,R.frame);
+}
 
 // ZERO: from where a plot counts, said beside its name, for lean and edge are both degrees
 export const ZERO = { lean: 'from straight up', path: 'off straight in', edge: 'here all six laws meet' };

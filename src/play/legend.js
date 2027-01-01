@@ -103,6 +103,8 @@ export function partsOf(S, i, set) {
   }
   if (axes) {
     add('fr.axes', 'Surface frame · s_x projected nose, s_y right, −s_z outward', PALE);
+    if(courseView(set) && has('mass.active'))
+      add('mass.axes','Board frame · b_x nose, b_y right, −b_z up',INK.got);
     add('fr.P', 'P · hull force, 20 ms', INK.got, 'arrow');
   }
   if (responseView(set) && has('release.frequency')) {

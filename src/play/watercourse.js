@@ -28,17 +28,20 @@ export function sampleCourse(r, out) {
   // lay() can retain an old direction if the nose has no projection.
   const l = Math.hypot(sheet[0],sheet[1],sheet[2]);
   if (!(l > 1e-6 && Math.hypot(sheet[1],sheet[2]) > 1e-6*l)) return false;
-  const { n,t,b } = sense.contact;
+  // Instantaneous contact surface. Use the actual projected nose even
+  // when the rider or the local flow has a large sideways velocity.
+  const { n:outward, t:sx, b:sy } = sense.contact;
   const a = r.pa[r.SHEET].u, z = r.pb[r.SHEET].u, f = r.n % r.every / r.every;
   let along = 0, across = 0, up = 0, right = 0;
   for (let i=0; i<3; i++) {
     const v = Vr[i] - (a[i] + f*(z[i]-a[i]));
-    along += v*t[i];
-    across += v*b[i];
-    up += R[3*i+1]*n[i];
-    right += R[3*i+1]*b[i];
-    out[i] = n[i];
-    out[i+3] = t[i];
+    const deckUp=R[3*i+1]; // −b_z
+    along += v*sx[i];
+    across += v*sy[i];
+    up += deckUp*outward[i];
+    right += deckUp*sy[i];
+    out[i] = outward[i];
+    out[i+3] = sx[i];
   }
   const speed = Math.hypot(along,across);
   if (!(speed >= 0.5 && Number.isFinite(speed) && Math.hypot(up,right) > 1e-6)) return false;

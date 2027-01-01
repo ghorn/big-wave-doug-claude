@@ -1,5 +1,10 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '78', at: '2027-01-01T23:50Z', lines: [
+    "On a surfboard, open the coloured key in 3D only. Choose None, then Board frame and Surface frame. Watch the gold board axes move against the white wave axes.",
+    "Turn on Angle bands. The inner strip shows pitch at the nose. The outer strip shows roll at the right rail. Positive pitch lifts the nose and positive roll lowers the right rail.",
+    "The controls report shows new Sunset and Steamer examples with the hill setting on. Compare the movement of the pressure point with the turn over ground."
+  ] },
   { release: '77', at: '2027-01-01T23:10Z', lines: [
     "The lines in the 3D control view are finer. Open the coloured key and try Angle bands to shade the gap between two directions. Tap it again to return to lines alone.",
     "The controls report and 3D view now use b for the board and s for the wave surface. Both use x forward, y right and z down. The white arrow out of the water is −s_z.",

@@ -1,3 +1,4 @@
+import { measuredAxes } from './axes.js';
 import { LIFT } from '../input/touch.js';
 import { handView } from './reach.js';
 import { riderRadius } from '../ride/circle.js';
@@ -213,8 +214,47 @@ function axis({ B, v, s, foot, tip, lean, turnTo, spot3, bend }, mark) {
 }
 // The followed surface basis is s_x = t, s_y = b, s_z = −n. The outward ray is −s_z. P, the push of the water through the board, in g, and the edge between n and P, about t: what he has as an arc, what is asked as a tick in it. Over his head what his balance works with: where he aims his body, and his body. In balance and at rest they lie on each other
 const AXIS = 1.1;
-function framed({ bands, hidden, B, v, names, foot, up, tip, spot3, bend, law, s, thumb }, P, S, now) {
-  now.at = 'fr.axes'; for (const [p, text, to] of [[spot3(0, 0, PUSH), '−s_z outward', -s], [spot3(AXIS, 0, 0), 's_x nose', 1], [spot3(0, AXIS, 0), 's_y right', 1]]) { B.line(...foot, ...p, fade(PALE, 0.7), 0.02); names.push({ from: foot, p, text, ink: '', to }); } B.line(...spot3(0, 0, BODY + 0.2), ...spot3(0, 0, POLE), PALE, 0.045); /* n once more at the height of his poles: from it he feels his body and aims it */
+// Paired at the fixed deck station of a single supported solve. Draw it
+// even when the ground track is too short to define a travel direction.
+function drawAxes(B,names,v,off,
+    now,bands) {
+  const axes=measuredAxes(v);
+  if(!axes)return false;
+  const {origin,b,s,pitch,roll}=axes;
+  const both=enabled(off,'fr.axes');
+  const ray=(u,r)=>origin.map((x,j)=>x+r*u[j]);
+  const mark=(p,text,board)=>{
+    now.at=board?'mass.axes':'fr.axes';
+    B.line(...origin,...p,board?GOT:PALE,.022);
+    names.push({from:origin,p,text,ink:board?'got':'',to:board?1:-1,mark:'frame'});
+  };
+  const degrees=a=>{
+    const d=Math.round(a*1800/Math.PI)/10;
+    return (d>0?'+':'')+d.toFixed(1)+'°';
+  };
+  const x=ray(b.x,1.42), y=ray(b.y,1.42);
+  if(both){
+    const tx=ray(s.x,AXIS),ty=ray(s.y,AXIS);
+    mark(tx,'s_x nose',false);
+    mark(ty,'s_y right',false);
+    mark(ray(s.z,-PUSH),'−s_z outward',false);
+    if(bands){
+      angleBand(bands,origin,tx,x,PALE,GOT,.50*AXIS,.63*AXIS);
+      angleBand(bands,origin,ty,y,PALE,GOT,.77*AXIS,.90*AXIS);
+    }
+  }
+  mark(x,both?'b_x pitch '+degrees(pitch):'b_x nose',true);
+  mark(y,both?'b_y roll '+degrees(roll):'b_y right',true);
+  mark(ray(b.z,-1.78),'−b_z up',true);
+  return true;
+}
+
+function framed({ bands, hidden, B, v, names, foot, up, tip, spot3, bend, law, s, thumb }, P, S, now, paired) {
+  now.at = 'fr.axes';
+  if (!paired) for (const [p, text, to] of [[spot3(0, 0, PUSH), '−s_z outward', -s], [spot3(AXIS, 0, 0), 's_x nose', 1], [spot3(0, AXIS, 0), 's_y right', 1]]) { B.line(...foot, ...p, fade(PALE, 0.7), 0.02); names.push({ from: foot, p, text, ink: '', to }); }
+  // Only repeat outward at the top when there is a lean to compare.
+  if (!hidden.has('fr.aim') || !hidden.has('fr.body'))
+    B.line(...spot3(0, 0, BODY + 0.2), ...spot3(0, 0, POLE), PALE, 0.045);
   // All endpoints are reconstructed from this logged step, including when scrubbing.
   // Thin contact lines are in world space. P and the dot show the two readings after
   // resolving at contact and expressing the filtered components in the rider's frame.
@@ -732,8 +772,8 @@ function drawPass(B, names, S, i) {
         // Centre the two indicators on this pass's actual bank bar.
         // Dashes are the filtered aim. Solid is the rider. Only the
         // origin is translated, both angles use this solve's followed n.
-        const {angle,aim,b,n}=pose;
-        const spoke=(a,w)=>hub.map((x,j)=>x+w*(n[j]*Math.cos(a)+b[j]*Math.sin(a)));
+        const {angle,aim,sy,outward}=pose;
+        const spoke=(a,w)=>hub.map((x,j)=>x+w*(outward[j]*Math.cos(a)+sy[j]*Math.sin(a)));
         for (let j=0;j<4;j++) B.line(...spoke(aim,.185*j),...spoke(aim,.185*j+.097),soft(paint),.022);
         const top=spoke(angle,.58);
         B.line(...hub,...top,paint,.033);
@@ -956,24 +996,24 @@ const BODY_ONLY = new Set(['+mass.lean']);
 function leanPose(v,solo) {
   const aim=v('mass.aim'), fixed=v('mass.body');
   const vec=p=>['x','y','z'].map(c=>v(p+c));
-  const base=vec('mass.q'), n=vec('fr.n'), t=vec('fr.t');
-  const N=vec('mass.n'), R=vec('mass.r');
+  const base=vec('mass.q'), outward=vec('fr.n'), sx=vec('fr.t');
+  const contactUp=vec('mass.n'), by=vec('mass.r');
   // Balance always uses the moving stance. Missing support leaves
   // a gap. The ordinary layer keeps the fixed origin of the reflex.
   const Q=solo ? vec('motion.q') : base;
-  const forward=vec('mass.f');
-  if (![...base,...Q,...n,...t,...N,...R,...forward,fixed,aim].every(Number.isFinite)) return;
+  const bx=vec('mass.f');
+  if (![...base,...Q,...outward,...sx,...contactUp,...by,...bx,fixed,aim].every(Number.isFinite)) return;
   const cross=(x,y)=>[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];
   const dot=(x,y)=>x[0]*y[0]+x[1]*y[1]+x[2]*y[2];
-  const b=cross(t,n);
-  if (Math.hypot(...b)<1e-6) return;
+  const sy=cross(sx,outward);
+  if (Math.hypot(...sy)<1e-6) return;
   // Bank uses the instantaneous contact, not the delayed normal above.
   // The two normals can put the same rail on opposite sides of zero.
   let bank=NaN;
   if (solo) {
-    const u=cross(R,forward), across=cross(forward,N), span=Math.hypot(...across);
+    const deckUp=cross(by,bx), across=cross(bx,contactUp), span=Math.hypot(...across);
     if (span>1e-6) {
-      const side=dot(u,across)/span, up=dot(u,N);
+      const side=dot(deckUp,across)/span, up=dot(deckUp,contactUp);
       if (Math.hypot(side,up)>1e-6) bank=Math.atan2(side,up);
     }
   }
@@ -982,12 +1022,12 @@ function leanPose(v,solo) {
     const C=vec('motion.c');
     let up=0,right=0;
     for (let j=0;j<3;j++) {
-      const d=C[j]-Q[j]; up+=n[j]*d; right+=b[j]*d;
+      const d=C[j]-Q[j]; up+=outward[j]*d; right+=sy[j]*d;
     }
     if (!Number.isFinite(up+right) || Math.hypot(up,right)<1e-6) return;
     angle=Math.atan2(right,up);
   }
-  return {aim,base,n,N,R,Q,forward,b,bank,angle};
+  return {aim,base,outward,contactUp,by,Q,bx,sy,bank,angle};
 }
 
 // The Balance shortcut and paired Loop use the stance after shuffle.
@@ -998,8 +1038,8 @@ function drawLean(B, names, v,
   if (!body && !rates) return;
   const pose=leanPose(v,solo);
   if (!pose) return;
-  const {aim,base,n,N,R,Q,forward,b,bank,angle}=pose;
-  const pt=(h,r)=>Q.map((x,i)=>x+h*n[i]+r*b[i]);
+  const {aim,base,outward,contactUp,by,Q,bx,sy,bank,angle}=pose;
+  const pt=(h,r)=>Q.map((x,i)=>x+h*outward[i]+r*sy[i]);
   const ray=(angle,h)=>pt(h*Math.cos(angle), h*Math.sin(angle));
   const line=(p,q,c,w)=>B.line(...p,...q,c,w);
   const D=180/Math.PI;
@@ -1007,8 +1047,8 @@ function drawLean(B, names, v,
   if (body) {
     now.at='mass.lean';
     line(Q,pt(2.16,0),PALE,.024);
-    const contact=u=>Q.map((x,i)=>x+u*N[i]);
-    const rail=w=>Q.map((x,i)=>x+w*R[i]);
+    const contact=u=>Q.map((x,i)=>x+u*contactUp[i]);
+    const rail=w=>Q.map((x,i)=>x+w*by[i]);
     for(let j=0;j<8;j++) line(contact(j*.16),contact(j*.16+.08),WATER,.027);
     line(rail(-.65),rail(.65),WATER,.044);
     B.dot(...rail(.65),PALE,.104);
@@ -1019,7 +1059,7 @@ function drawLean(B, names, v,
     if (Number.isFinite(accepted)) {
       const centre=ray(accepted,1.96);
       const corner=(axis,h)=>centre.map((x,i)=>x+h*axis[i]);
-      const points=[corner(n,.18),corner(b,.16),corner(n,-.18),corner(b,-.16)];
+      const points=[corner(outward,.18),corner(sy,.16),corner(outward,-.18),corner(sy,-.16)];
       for (let j=0;j<4;j++) line(points[j],points[(j+1)%4],ASK,.035);
     }
     // The request is a hollow marker, not another measured ray.
@@ -1031,7 +1071,7 @@ function drawLean(B, names, v,
       // stays put. The open circle marks the original centreline station.
       if (Math.hypot(...Q.map((x,i)=>x-base[i]))>.003) {
         line(base,Q,soft(PALE),.014);
-        const ring=a=>base.map((x,i)=>x+.057*(Math.cos(a)*forward[i]+Math.sin(a)*R[i]));
+        const ring=a=>base.map((x,i)=>x+.057*(Math.cos(a)*bx[i]+Math.sin(a)*by[i]));
         for(let j=0;j<16;j++)line(ring(j*Math.PI/8),ring((j+1)*Math.PI/8),PALE,.012);
       }
     }
@@ -1363,16 +1403,19 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
       drawPass(B,names,S,i);
     }
   }
+  const paired=pose.mode==='stand' && courseView(set) && enabled(off,'mass.axes') &&
+    Number.isFinite(v('mass.active')) && Number.isFinite(v('law.got')) &&
+    drawAxes(B,names,v,off,now,bands);
   const vx = v('vx'), vz = v('vz'), speed = Math.hypot(vx, vz); if (!(speed > 1) || !(v('lean.got') === v('lean.got'))) return (now.at === COURSE || now.at === 'loop.pass' || now.at.startsWith('release.') || now.at.startsWith('mass.') || now.at.startsWith('motion.')) && names.length ? names : null;
   const rx = -vz / speed, rz = vx / speed; /* to the right of his path */ const ask = v('turn.ask'), got = v('turn.got'), put = (x, y, z) => { const o = turn(pose.board.q, [x, y, z]); return o.map((q, j) => q + pose.board.p[j]); }, foot = put(v('footX') - v('orgX') + v('along.got') / 100, v('deck'), v('across.got') / 100);
   // Keep the recorded columns in their original order. Positive height is outward (−s_z).
   // tip measures the angle from outward toward s_y, about s_x.
-  const [n3, t3, P3, S3] = ['n', 't', 'P', 'S'].map(k => [v(`fr.${k}x`), v(`fr.${k}y`), v(`fr.${k}z`)]), b3 = [t3[1] * n3[2] - t3[2] * n3[1], t3[2] * n3[0] - t3[0] * n3[2], t3[0] * n3[1] - t3[1] * n3[0]];
-  const sx = t3, sy = b3, outward = n3;
+  const [outward,sx,P3,S3]=['n','t','P','S'].map(k=>[v('fr.'+k+'x'),v('fr.'+k+'y'),v('fr.'+k+'z')]);
+  const sy=[sx[1]*outward[2]-sx[2]*outward[1],sx[2]*outward[0]-sx[0]*outward[2],sx[0]*outward[1]-sx[1]*outward[0]];
   const spot3 = (forward, right, height) =>
     foot.map((q, j) => q + sx[j] * forward + sy[j] * right + outward[j] * height);
-  const tip = (deg, r) => spot3(0, Math.sin(deg / 57.29578) * r, Math.cos(deg / 57.29578) * r), fr = lay(n3, t3), own = lay(n3, swing(fr, v('law.way') / 57.29578)) /* the same about his way against the wave */;
-  const f = turn(pose.board.q, [1, 0, 0]), n = Math.hypot(f[0], f[2]) || 1, lx = -f[2] / n, lz = f[0] / n, flat = v('flat'), plumb = (a, r) => { const s = Math.sin(a / 57.29578) * r, h = Math.cos(a / 57.29578) * r; return [foot[0] + lx * s, foot[1] + h, foot[2] + lz * s]; }, up = (a, r) => flat === flat && n3[0] === n3[0] ? tip(a - flat, r) /* on his feet every lean is the lean of the water and an angle to it about his nose: drawn so it is where his body is, on steep water too */ : plumb(a, r);
+  const tip = (deg, r) => spot3(0, Math.sin(deg / 57.29578) * r, Math.cos(deg / 57.29578) * r), fr = lay(outward, sx), own = lay(outward, swing(fr, v('law.way') / 57.29578)) /* the same about his way against the wave */;
+  const f = turn(pose.board.q, [1, 0, 0]), n = Math.hypot(f[0], f[2]) || 1, lx = -f[2] / n, lz = f[0] / n, flat = v('flat'), plumb = (a, r) => { const s = Math.sin(a / 57.29578) * r, h = Math.cos(a / 57.29578) * r; return [foot[0] + lx * s, foot[1] + h, foot[2] + lz * s]; }, up = (a, r) => flat === flat && outward[0] === outward[0] ? tip(a - flat, r) /* on his feet every lean is the lean of the water and an angle to it about his nose: drawn so it is where his body is, on steep water too */ : plumb(a, r);
   // The set Ride: only what the law he rides works with, by its own list. Everything below that is the same for all of them
   if (pose.mode === 'stand' && !off.has('act.hand') && !feet && set !== 'board' && set !== 'fly') {
     const target = pose.rider?.touch, ask = v('hand.raw'), filtered = v('hand.on');
@@ -1416,7 +1459,7 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
   if (pose.mode === 'stand' && set !== 'fly' && set !== 'chain') pressureView(B, names, now, v, put, feet);
   const law = LAWS.find(l => l.log === v('law.n')); if (law && v('law.got') === v('law.got') /* on the rope he has a law and it does not run */ && set !== 'feet' && set !== 'fly') { const board = set === 'board', bend = (deg, c, wide, dash, lift = 0) => { let h = 0, x = 0, y = 0, p = spot3(0, 0, 0.2 + lift); const way = [p], N = 15, d = v('law.circle') / N, SMALL = v('law.circle') / BEND; for (let q = 0; q < N; q++) { h += deg * d / 57.29578; const e = spot3(x += Math.cos(h) * d / SMALL, y += Math.sin(h) * d / SMALL, 0.2 + lift); if (c && (!dash || q % 2)) B.line(...p, ...e, c, wide); way.push(p = e); } return way; };
     let j = i; while (j > S.from && i - j < 600 && !(Math.abs(S.v(j, 'law.a')) > 0)) j--; const s = Math.sign(S.v(j, 'law.a')) || 1 /* without a thumb the side of the last one: by the sign of what he has, all of it turned over twice a second on a rough face */;
-    const K = { bands, hidden:off, B, v, law, s, hold: S.v(j, 'law.hold'), names, foot, up, tip, spot3, lean: (e, r) => { const w = aimOf(own, e / 57.29578); return foot.map((u, i) => u + w[i] * r); }, turnTo: (d, r) => { const w = swing(fr, (d - v('law.head')) / 57.29578); return foot.map((u, i) => u + w[i] * r + fr.n[i] * 0.25); }, onWay: r => foot.map((u, i) => u + own.t[i] * r + fr.n[i] * 0.1), side: [rx, rz], along: [vx / speed, vz / speed], bend, thumb: Math.abs(v('law.a')) > 0, last: (a, b) => apart(S, i, a, b) }; if (!board) { framed(K, P3, S3, now); for (const q of names) q.mark = 'frame'; } now.at = `${law.id}.`; if (!board) for (const m of viewOf(law.id).marks) { const n = names.length; MARKS[m](K); for (let i = n; i < names.length; i++) names[i].mark = m; }
+    const K = { bands, hidden:off, B, v, law, s, hold: S.v(j, 'law.hold'), names, foot, up, tip, spot3, lean: (e, r) => { const w = aimOf(own, e / 57.29578); return foot.map((u, i) => u + w[i] * r); }, turnTo: (d, r) => { const w = swing(fr, (d - v('law.head')) / 57.29578); return foot.map((u, i) => u + w[i] * r + fr.n[i] * 0.25); }, onWay: r => foot.map((u, i) => u + own.t[i] * r + fr.n[i] * 0.1), side: [rx, rz], along: [vx / speed, vz / speed], bend, thumb: Math.abs(v('law.a')) > 0, last: (a, b) => apart(S, i, a, b) }; if (!board) { framed(K, P3, S3, now, paired); for (const q of names) q.mark = 'frame'; } now.at = `${law.id}.`; if (!board) for (const m of viewOf(law.id).marks) { const n = names.length; MARKS[m](K); for (let i = n; i < names.length; i++) names[i].mark = m; }
     const mark = viewOf(law.id).marks[0], w = weights(id => shown(ACTS.find(q => `act.${q.id}` === id), law.id, set, v) ? seen(id) : 0) /* what is not of this law takes no room either */, said = few(w), X = board ? null : axis(K, mark); ACTS.forEach((q, j) => { const goes = q.id === 'late'; /* always there, thin, and stronger the further it is from what is asked: so one sees which part of the wait is his and which the body's */ const always = goes || q.id === 'nose'; if (!shown(q, law.id, set, v) || w[j] < 0.03 && !always || off.has(now.at = `act.${q.id}`) || !X && ['holds', 'cap', 'late', 'helped', 'waits'].includes(q.id)) return; const p = ACTING[q.id]({ ...K, ...X, put, mark, a: always ? 0.4 + 0.6 * w[j] : w[j] }), n = v(`act.${q.id}.n`); if (p && w[j] >= 0.03) names.push({ from: foot, p, text: q.id in SAID ? SAID[q.id](n) : q.id === 'holds' || OWN.has(q.id) ? `${q.word} ${q.id === 'holds' && law.id !== 'line' ? inUnit(law, v('law.hold')) : law.id === 'line' ? goes ? `${deg(n)} edge` : deg(n) : inUnit(law, n)}` : q.word, ink: goes ? 'goes' : q.id === 'feels' || q.id === 'slope' ? 'ref' : HELP.has(q.id) ? 'more' : 'less', to: 1, act: q.id, a: w[j] * said[j] * (q.id === 'feels' ? named(n) : 1) }); }); if (!board) return names; }
   // Behind the boat, helped: the place on the wave that the thumb means, on the water beside him. The further he is from it the stronger it is drawn, and the harder he leans for it (pocket.js)
   now.at = 'place'; const px = v('place.x'), pz = v('place.z'); if (v('rope') === 2 && px === px && pz === pz && !feet && set !== 'board' && set !== 'fly') { const far = Math.hypot(px, pz), k = Math.min(1, NEAR_PLACE / (far || 1)), x = pose.board.p[0] + px * k, z = pose.board.p[2] + pz * k, y = height(x, z) + 0.12, u = Math.min(1, far / 0.8), a = 0.3 + 0.7 * u * u * (3 - 2 * u); if (Number.isFinite(y)) { let was = [pose.board.p[0], height(pose.board.p[0], pose.board.p[2]) + 0.12, pose.board.p[2]]; for (let q = 1; q <= 6; q++) { const X = pose.board.p[0] + px * k * q / 6, Z = pose.board.p[2] + pz * k * q / 6, e = [X, height(X, Z) + 0.12, Z]; B.line(...was, ...e, fade(ASK, a), 0.03 + 0.05 * a); was = e; } B.dot(x, y, z, fade(ASK, a), 0.22 + 0.16 * a); names.push({ from: foot, p: [x, y, z], text: `makes for here ${num(far, ' m', 1)}`, ink: 'ask', to: 1 }); } }

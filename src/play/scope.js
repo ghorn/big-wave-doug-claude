@@ -42,20 +42,23 @@ export class FixedLean {
     this.step=k.n;
     this.law=law;
     const row=this.data, past=this.past, at=k.n%COUNT*5;
-    const x=k.footX(), R=k.R;
+    // Solver columns store b_x, −b_z, b_y. The contact and followed
+    // outward directions can differ even when the board is level.
+    const x=k.footX(), R=k.R, sy=F.b, outward=F.n, contactUp=s.contact.n;
     let right=0, up=0, oldRight=0, oldUp=0;
     for (let j=0;j<3;j++) {
-      row[j]=k.X[j]+x*R[3*j]+k.deck*R[3*j+1];
+      const bx=R[3*j], deckUp=R[3*j+1], by=R[3*j+2];
+      row[j]=k.X[j]+x*bx+k.deck*deckUp;
       // Deck right is a body axis. Rebuilding it from a bank angle in
       // the face plane loses its fore-aft component when pitched.
-      row[8+j]=R[3*j+2];
-      row[11+j]=s.contact.n[j];
-      row[14+j]=R[3*j];
+      row[8+j]=by;
+      row[11+j]=contactUp[j];
+      row[14+j]=bx;
       const d=k.Xr[j]-row[j];
-      right+=d*F.b[j];
-      up+=d*F.n[j];
-      oldRight+=past[at+j]*F.b[j];
-      oldUp+=past[at+j]*F.n[j];
+      right+=d*sy[j];
+      up+=d*outward[j];
+      oldRight+=past[at+j]*sy[j];
+      oldUp+=past[at+j]*outward[j];
       past[at+j]=d;
     }
     if (!(Math.hypot(up,right)>1e-6 && Number.isFinite(k.edgeF)))
@@ -64,7 +67,7 @@ export class FixedLean {
     row[4]=k.edgeF;
     // Resolve the opening mass vector in the closing plane. This splits
     // the observed change of error into motion relative to Q, rotation of
-    // the n,b frame, and motion of aim in that frame. No causal attribution.
+    // the followed surface frame, and motion of aim in that frame. No causal attribution.
     if (this.valid>=COUNT && Math.hypot(oldUp,oldRight)>1e-6) {
       const fixed=Math.atan2(oldRight,oldUp);
       const scale=1/(COUNT*k.h);
@@ -102,7 +105,7 @@ export class AimMotion {
   // Feet tap after shuffle. The stance Q belongs to legs(), and the mass
   // centre C is independent of both the animated hips and pressure point.
   record(k, aligned, law) {
-    const {frame:F,R} = k, s = F.sense, A = F.aim, t = F.t;
+    const {frame:F,R} = k, s = F.sense, A = F.aim, sx = F.t;
     if (!aligned || k.kind !== 'surf' || k.mode !== 'stand' || k.tow || k.foil || k.gear.straps ||
         k.dry || !(k.hull.wetted > 0) || !s.ready) return this.clear();
     // At this point the push and leg load are from the previous solve.
@@ -117,7 +120,7 @@ export class AimMotion {
     let offset = 0, motion = 0;
     for (let i=0; i<3; i++) {
       const a=(i+1)%3, b=(i+2)%3;
-      const right = t[a]*A[b]-t[b]*A[a];
+      const right = sx[a]*A[b]-sx[b]*A[a];
       row[i] = k.Xr[i];
       row[3+i] = k.X[i] + R[3*i]*x + R[3*i+1]*k.deck;
       const d = row[i]-row[3+i];

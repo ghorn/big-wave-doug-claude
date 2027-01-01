@@ -22,7 +22,9 @@ export function keyMode(S, i) {
     + (S.v(i, 'law.transfer') > 0 ? 4 : 0) + (has('circle.trial') ? 8 : 0)
     + (has('foil.x') ? 16 : 0) + (has('wing.x') ? 32 : 0) + (S.v(i, 'rope') > 0 ? 64 : 0)
     + (has('lean.got') ? 128 : 0) + (has('press.stride') ? 256 : 0)
-    + (has('release.frequency') ? 512 : 0) + (has('mass.active') ? 4194304 : 0);
+    + (has('release.frequency') ? 512 : 0) + (has('mass.active') ? 4194304 : 0)
+    + (has('turn.target') ? 8388608 : 0) + (has('thumbTurn.x') ? 16777216 : 0)
+    + (S.v(i,'thumbTurn.follow') === 1 ? 33554432 : 0);
 }
 export function partsOf(S, i, set) {
   const v = id => S.v(i, id), all = [], add = (id, name, ink, how = 'line', now = 1) => all.push({ id, name, ink, how, now }), has = id => Number.isFinite(v(id)), most = id => { let m = 0; for (let j = i; j > Math.max(S.from, i - RECENT * HZ); j--) m = Math.max(m, S.v(j, id) || 0); return m; };
@@ -75,6 +77,12 @@ export function partsOf(S, i, set) {
     add('mass.rate','Gap change · mass, frame and aim',INK.more,'stages');
     add('mass.roll','Board roll · feet and outside forces',INK.got,'pair');
     add('mass.stops','Pressure · request, stops and result',INK.ask,'stages');
+  }
+  if (responseView(set) && has('turn.target')) {
+    if (has('thumbTurn.x'))
+      add('twist.pad',v('thumbTurn.follow') ? 'Follow · pad and target' : 'Lead · pad, rate and target',INK.ask,'stages');
+    add('twist.solve','Shoulders · target, twist and effort',INK.got,'lean');
+    add('twist.couple','Torque at the feet · requested and given',INK.more,'limits');
   }
   if (axes) {
     add('fr.axes', 'Surface frame · n normal, t projected nose, b across to the right', PALE);
@@ -143,6 +151,57 @@ export function createLegend({ body, pad, parts, off, put }) {
     const balanceOnly = focus && enabled(off,'mass.focus');
     const rollOnly = focus && !balanceOnly && enabled(off,'mass.rollFocus');
     const solo = balanceOnly || rollOnly;
+    const shoulder = focus && P.some(p=>p.id==='twist.solve');
+    const hand = P.find(p=>p.id==='twist.pad');
+    const lead = hand?.name.startsWith('Lead');
+    const view = shoulder && !solo && enabled(off,'twist.only');
+    const show = what => {
+      if(!open) return;
+      enable(off,'twist.only',!!what);
+      enable(off,'twist.inputOnly',what==='pad');
+      enable(off,'twist.boardOnly',what==='couple');
+      put(); fill(); list.scrollTop=0; place();
+    };
+    const turn = () => {
+      const caption = view ? 'Restore layers' : 'Shoulders only';
+      const b=make('balance-key twist-key',caption);
+      b.dataset.focus='shoulder';
+      b.innerHTML='<svg width="36" height="28" viewBox="0 0 36 28" aria-hidden="true" fill="none" stroke-linecap="round">'+
+        '<path d="M5 17L31 11" stroke="#ffc064" stroke-width="3"/>'+
+        '<path d="M7 8L29 20" stroke="#81bdff" stroke-width="2"/>'+
+        '<circle cx="18" cy="14" r="3" fill="#f4ecdc"/>'+
+        '<path d="M6 22Q16 29 28 23" stroke="#dfeeea" stroke-width="1.4"/></svg>';
+      b.append(caption);
+      press(b,()=>show(view?'':'solve'));
+      return b;
+    };
+    if(view) {
+      const what=hand && enabled(off,'twist.inputOnly') ? 'pad' :
+        enabled(off,'twist.boardOnly') ? 'couple' : 'solve';
+      const bar=document.createElement('div');
+      bar.className='twist-views';
+      const option=(id,label)=>{
+        const b=make('turn-view',label);
+        b.textContent=label;
+        b.dataset.turn=id;
+        b.setAttribute('aria-pressed',String(what===id));
+        press(b,()=>show(id));
+        bar.append(b);
+      };
+      if(hand)option('pad','Pad');
+      option('solve','Twist');
+      option('couple','Feet');
+      const key=document.createElement('div');
+      key.className='balance-guide twist-guide';
+      key.innerHTML=what==='pad' ? (lead ?
+        '<div><b>Gold</b> aim · green speed</div><div>Coral limits · ±4/s</div>' :
+        '<div><b>Gold</b> follows the pad</div><div>Full pad turns 10.5°</div>') :
+        what==='couple' ? '<div>Torque about the leg</div><div>+ turns the board left</div>' :
+        '<div><b>Twist</b> and <b>target</b></div><div>↓ Spin about world down</div>';
+      list.replaceChildren(turn(),bar,key);
+      button.classList.add('some');
+      return;
+    }
     const spotlight=roll => {
       const caption=solo ? 'Restore layers' : roll ? 'Roll only' : 'Balance only';
       const b=make('balance-key'+(solo?'':' pair'),caption);
@@ -162,6 +221,7 @@ export function createLegend({ body, pad, parts, off, put }) {
       b.append(caption);
       press(b, () => {
         if (!open) return;
+        for(const id of ['twist.only','twist.inputOnly','twist.boardOnly'])enable(off,id,false);
         enable(off,'mass.focus',!solo && !roll);
         enable(off,'mass.rollFocus',!solo && roll);
         put();
@@ -188,7 +248,7 @@ export function createLegend({ body, pad, parts, off, put }) {
       return;
     }
     list.replaceChildren(both('All', id => enable(off,id,true)),
-      both('None', id => enable(off,id,false)), ...(focus?[spotlight(false),spotlight(true)]:[]), ...now.map(row));
+      both('None', id => enable(off,id,false)), ...(focus?[spotlight(false),spotlight(true)]:[]), ...(shoulder?[turn()]:[]), ...now.map(row));
     if (rest.length) list.append(Object.assign(document.createElement('p'),
       { textContent: 'Only while they act, not now' }), ...rest.map(row));
     mark();

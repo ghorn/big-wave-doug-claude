@@ -1,5 +1,7 @@
 // The only file that knows which ride and which controls the game uses, and how their words fit the game's.
-export { UPWARD } from '../ride/rider.js'; export { polar } from '../ride/wing.js'; /* the wing's lift and drag, for its cloth */ import { oceanFor } from '../ride/ocean.js'; import { createRide as make, practise, learned, knows, REASONS, GEAR } from '../ride/index.js'; export { GEAR }; export { slerp } from '../ride/math.js'; export { gearFor, cordOf, PLUG } from '../ride/gear.js'; export { Hull, beamAt } from '../ride/hull.js'; export { neutral as untouched } from '../ride/index.js'; export const still = () => import('../ride/synthetic.js'); /* plain water and steady wind, fetched only when the workshop tries something */
+// The scope traces the very same physical quantities used by the rider.
+export { clamp, DEG, dot, G } from '../ride/math.js';
+export { UPWARD, TUNED } from '../ride/rider.js'; export { polar } from '../ride/wing.js'; /* the wing's lift and drag, for its cloth */ import { oceanFor } from '../ride/ocean.js'; import { createRide as make, practise, learned, knows, REASONS, GEAR } from '../ride/index.js'; export { GEAR }; export { slerp } from '../ride/math.js'; export { gearFor, cordOf, PLUG } from '../ride/gear.js'; export { Hull, beamAt } from '../ride/hull.js'; export { neutral as untouched } from '../ride/index.js'; export const still = () => import('../ride/synthetic.js'); /* plain water and steady wind, fetched only when the workshop tries something */
 export { frame, faceTurn, lay, swing } from '../ride/frame.js';
 export { takeBalance } from '../ride/balanceloss.js';
 export { BOARDS_OF, suggest, takes, FACE } from '../ride/quiver.js';

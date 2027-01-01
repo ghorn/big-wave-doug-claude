@@ -16,10 +16,14 @@ const RIDER = 128, PRESS_FIRST = 256, SMOOTH_AIM = 512;
 // including an ordinary release. The transient event is separate from setup.
 const EVEN_RETURN = 1024, ONE_BITE = 2048;
 export const returnOf = n => n & ONE_BITE && wayOf(n) === 'bite' ? !!(n & EVEN_RETURN) : undefined;
-export const numberOf = (way, waits, riderCircle, pressFirst, smoothAim, evenReturn) =>
+// Bits 12 and 13 distinguish Follow, Lead and an unrelated input. Playback uses logged twist.
+const FOLLOW = 4096, SHOULDERS = 8192;
+export const followShouldersOf = n => n & SHOULDERS ? !!(n & FOLLOW) : undefined;
+export const numberOf = (way, waits, riderCircle, pressFirst, smoothAim, evenReturn, followShoulders) =>
   Math.max(0, WAYS.indexOf(way ?? 'turn')) + (waits ? WAITS : 0) + (way === 'curve' && riderCircle ? RIDER : 0) + (pressFirst && bites(way) ? PRESS_FIRST : 0) +
   (smoothAim && way === 'bite' ? SMOOTH_AIM : 0) +
-  (evenReturn !== undefined && way === 'bite' ? ONE_BITE + (evenReturn ? EVEN_RETURN : 0) : 0);
+  (evenReturn !== undefined && way === 'bite' ? ONE_BITE + (evenReturn ? EVEN_RETURN : 0) : 0) +
+  (followShoulders !== undefined ? SHOULDERS + (followShoulders ? FOLLOW : 0) : 0);
 export const wayOf = n => WAYS[n % WAITS] || 'turn';
 export const waitsOf = n => !!(n & WAITS);
 export const riderCircleOf = n => !!(n & RIDER) && wayOf(n) === 'curve';

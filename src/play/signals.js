@@ -7,6 +7,7 @@ import { COURSE, courseKeys } from './watercourse.js';
 import { bites } from '../input/asks.js'; import { gripOf, balanceOf, fromFeet } from './grip.js'; export { fromFeet };
 import { uncurve, DEAD } from '../input/touch.js'; import { share, CARVE, hauls } from '../ride/rider.js'; import { GAIN, LONG, REFS } from '../ride/reflex.js'; import { rockerAt } from '../ride/hull.js'; import { edgeOf, leanOf as tiltOf, aimOf } from '../ride/frame.js'; import { REASONS } from '../ride/index.js'; import { LAWS, lawOf, DEFAULT, LINE, shape } from '../ride/laws.js'; import { viewOf, rest, limits, unhelped, atEdge } from './lawview.js'; import { ACTS, SLOPE, goesFor, MOST_EDGE } from './acts.js';
 import {rollKeys,stopKeys} from './rollbudget.js';
+import { shoulderKeys } from './shoulder.js';
 export const G = 9.81, DEG = 180 / Math.PI, WHYS = Object.keys(REASONS); const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sgn = v => Math.sign(v) || 0, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), has = v => typeof v === 'number' && Number.isFinite(v);
 // Where the thumb is, from what the pad made of it: so a ride run again from its log shows the same as the live one
 const inverse = (p, a, b) => { const y = Math.min(1, Math.abs(p)); let u = y; for (let i = 0; i < 20; i++) u -= (a * u + b * u ** 3 - y) / (a + 3 * b * u * u); return y ? Math.sign(p) * (DEAD + u * (1 - DEAD)) : 0; }; // of bend() and plain() in touch.js
@@ -172,6 +173,17 @@ export const leanKeys = ['qx','qy','qz','body','aim','relative','frame','aimShif
 // load alone does not determine the sign of board roll acceleration.
 for (const [i,key] of stopKeys.entries())
   MORE['stop.' + key] = law((_l,_input,c) => c.stop?.[i] ?? NaN);
+// Preserve actual calculated twist even in a packed ride with no raw pad
+// history. The thumb display is specific to the one-thumb trial.
+export const thumbKeys = ['on','x','rate','capped','filtered','steady','lead','raw','bound','blend'];
+for (const [i,key] of shoulderKeys.entries())
+  MORE['turn.'+key] = law((_l,_input,c) => c.follow === undefined ? NaN : c.shoulder?.[i] ?? NaN);
+MORE['turn.peak'] = law((_l,_input,c) => c.follow === undefined ? NaN : c.turnPeak ?? NaN);
+MORE['thumbTurn.rateHit'] = law((_l,_input,c) => c.rateHit ?? NaN);
+MORE['thumbTurn.aimHit'] = law((_l,_input,c) => c.aimHit ?? NaN);
+MORE['thumbTurn.follow'] = law((_l,_input,c) => c.follow === undefined ? NaN : Number(c.follow));
+for (const key of thumbKeys)
+  MORE['thumbTurn.'+key] = law((_l,_input,c) => c.thumbTurn ? Number(c.thumbTurn[key]) : NaN);
 for (const [i,key] of rollKeys.entries())
   MORE['roll.' + key] = law((_l,_input,c) => c.roll?.[i] ?? NaN);
 for (const [i,key] of leanKeys.entries())

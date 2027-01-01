@@ -704,6 +704,80 @@ function drawCourse(B, names, S, i, p) {
 
 // Physical roll about the board's nose through its mass centre. These
 // axes rotate with the deck. The surface triad in drawFixedLean does not.
+import { drawTwist, drawCouple } from './twistview.js';
+
+// Shoulder trial. These are command rulers along the physical board right
+// axis. None of them is drawn as a water force or a change of course.
+export function drawThumbTurn(B, names, v,
+  now) {
+  const get = k => v('thumbTurn.'+k);
+  const x=get('x'), goal=v('turn.target');
+  if (!Number.isFinite(x) || !Number.isFinite(goal)) return;
+  const vec=p=>['x','y','z'].map(k=>v('turn.'+p+k));
+  const C=vec('c'),r=vec('r'),f=vec('f');
+  if (![...C,...r,...f].every(Number.isFinite)) return;
+  now.at='twist.pad';
+  const u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
+  const at=(y,t)=>C.map((a,i)=>a+y*u[i]+t*r[i]);
+  const line=(p,q,c,w=.022)=>B.line(...p,...q,c,w);
+  const tick=(y,t,c,h=.064)=>line(at(y-h,t),at(y+h,t),c);
+  const rule=(y,span)=>{
+    line(at(y,-span),at(y,span),soft(WATER),.014);
+    for(const p of [-span,0,span]) tick(y,p,soft(PALE),.049);
+  };
+  const say=(y,t,caption,ink,tag)=>{
+    names.push({p:at(y,t),from:at(y,0),text:caption,ink,beside:true,
+      to:t<0?-1:1,track:'twist.pad.'+tag,mark:'frame'});
+  };
+  const sign=(n,d=1)=>{const a=+n.toFixed(d); return (a>0?'+':'')+a;};
+  // The pad follows the main hand even while the pad itself is returning.
+  const y=1.25;
+  rule(y,.94);
+  line(at(y,0),at(y,.94*x),ASK,.032);
+  B.dot(...at(y,.94*x),ASK,.05);
+  say(y,.94*x,(get('on')?'pad ':'lift ')+sign(100*x,0)+'%','ask','x');
+  const follow=!!get('follow');
+  if(!follow) {
+    // Raw and capped pad speeds plus the filtered speed used by Lead.
+    // atan is only a ruler. At the ±4/s stops the tick is halfway out.
+    const speed=n=>1.88/Math.PI*Math.atan(n/4);
+    const z=.81, raw=get('rate'), cap=get('capped'), smoothed=get('filtered');
+    rule(z,.94);
+    for(const d of [-4,4])tick(z,speed(d),LESS);
+    line(at(z,0),at(z,speed(raw)),ASK,.025);
+    if(raw!==cap)line(at(z,speed(cap)),at(z,speed(raw)),LESS,.033);
+    tick(z,speed(raw),ASK);
+    // Detached coral tick for a brief stop on the skipped 120 Hz command.
+    const hit=get('rateHit');
+    if(Number.isFinite(hit) && (raw===cap || hit*raw<0))tick(z-.13,speed(hit),LESS,.045);
+    B.dot(...at(z,speed(smoothed)),MORE,.057);
+    say(z,speed(raw),sign(raw)+'/s'+(raw===cap?'':' → '+sign(cap)),raw===cap?'ask':'less','raw');
+    say(z,-Math.sign(raw||1)*.43,'60 ms '+sign(smoothed)+'/s','more','used');
+  }
+  // One thumb multiplies by 0.25 after the ±1 clamp. 70° per unit
+  // twist gives ±17.5°. During a blend only the logged target is final.
+  const z=follow ? .70 : .34, scale=.8, a=scale*get('steady'), b=scale*get('raw'),
+    c=scale*get('bound'), t=scale*goal*180/Math.PI/17.5;
+  rule(z,scale);
+  line(at(z,0),at(z,a),ASK,.033);
+  tick(z,a,ASK);
+  if(!follow)line(at(z,a),at(z,b),MORE,.027);
+  if (b!==c) {
+    line(at(z,c),at(z,b),LESS,.041);
+    tick(z,c,LESS);
+    say(z,b,'limit '+sign(17.5*get('bound'))+'°','less','cap');
+  }
+  if (!follow) {
+    const hit=get('aimHit');
+    if (Number.isFinite(hit) && (b===c || hit*b<0))tick(z-.13,scale*hit,LESS,.045);
+  }
+  const blend=get('blend');
+  if (blend<1)line(at(z,c),at(z,t),PALE,.021);
+  B.dot(...at(z,t),GOT,.063);
+  const mixing=blend<1?' · mix '+Math.round(100*blend)+'%':'';
+  say(z,t,(follow?'Follow ':'Lead ')+sign(goal*180/Math.PI)+'°'+mixing,'got','goal');
+}
+
 function drawBoardRoll(B, names, v,
   off, now) {
   const roll=enabled(off,'mass.roll'), pressure=enabled(off,'mass.stops');
@@ -1070,7 +1144,9 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
   const i=S.at(t), v=id=>S.v(i,id);
   const focus=i>=0 && set==='scene' && pose.mode==='stand' && Number.isFinite(v('mass.active'));
   const balanceOnly=focus && enabled(off,'mass.focus');
-  const solo=balanceOnly || (focus && enabled(off,'mass.rollFocus'));
+  const rollOnly=focus && enabled(off,'mass.rollFocus');
+  const shoulderOnly=focus && !balanceOnly && !rollOnly && enabled(off,'twist.only') && Number.isFinite(v('turn.target'));
+  const solo=balanceOnly || rollOnly || shoulderOnly;
   // The two rays can be behind the rider over their entire length.
   // Restore the usual visibility for every other view on this same batch.
   const raw=d.batch(NAME,{scale:1,width:0.05,through:solo ? .94 : .5,min:solo?2.3:1.5,max:6,top:5}).reset();
@@ -1078,7 +1154,11 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
   if(i<0)return null;
   if(solo){
     if (balanceOnly) drawFixedLean(raw,names,v,BODY_ONLY,now);
-    else drawBoardRoll(raw,names,v,ROLL_ONLY,now);
+    else if(rollOnly) drawBoardRoll(raw,names,v,ROLL_ONLY,now);
+    else if(enabled(off,'twist.inputOnly') && Number.isFinite(v('thumbTurn.x'))) drawThumbTurn(raw,names,v,now);
+    else if(enabled(off,'twist.boardOnly')) drawCouple(raw,names,v,now);
+    else drawTwist(raw,names,v,now);
+    if(shoulderOnly)for(const q of names)q.readout=true;
     return names;
   }
   if (Number.isFinite(v('veer.on'))) {
@@ -1094,6 +1174,11 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
   if (responseView(set) && pose.mode==='stand') {
     drawFixedLean(B,names,v,off,now);
     drawBoardRoll(B,names,v,off,now);
+    if (Number.isFinite(v('turn.target'))) {
+      if (enabled(off,'twist.pad')) drawThumbTurn(B,names,v,now);
+      if (enabled(off,'twist.solve')) drawTwist(B,names,v,now);
+      if (enabled(off,'twist.couple')) drawCouple(B,names,v,now);
+    }
   }
   if (responseView(set) && Number.isFinite(v('release.frequency'))) {
     drawResponse(B,names,v,off,now,S,i);

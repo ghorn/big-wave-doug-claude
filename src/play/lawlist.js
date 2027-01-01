@@ -24,7 +24,7 @@ export function createLaws(button, { body, now, put, riderCircle = () => false, 
       b.hidden = extra.visible?.() === false;
       b.disabled = !!extra.disabled?.();
       b.setAttribute('aria-pressed', String(on));
-      title.textContent = extra.name + (on ? ' · on' : ' · off');
+      title.textContent = extra.name + ' · ' + (extra.state?.(on) ?? (on ? 'on' : 'off'));
     };
   });
   body.append(list); button.setAttribute('aria-haspopup', 'true');

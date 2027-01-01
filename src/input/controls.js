@@ -39,7 +39,7 @@ export class Controls {
       o.asks = boatLaw(c.asks);
       o.waits = !!c.waits;
     }
-    if (this.t < 1) { this.t = Math.min(1, this.t + dt / BLEND); const f = ease(this.t); for (const k of KEYS) o[k] = mix(this.prev[k], o[k], f); if (o.look !== null && this.prev.look === null) o.look = wrap(c.heading + f * wrap(o.look - c.heading)); }
+    if (this.t < 1) { this.t = Math.min(1, this.t + dt / BLEND); const f = ease(this.t); if (c.shoulder) c.shoulder.blend = f; for (const k of KEYS) o[k] = mix(this.prev[k], o[k], f); if (o.look !== null && this.prev.look === null) o.look = wrap(c.heading + f * wrap(o.look - c.heading)); }
     o.riderCircle = o.asks === 'curve' && c.riderCircle === true;
     o.pressFirst = c.pressFirst === true && c.kind === 'surf' && bites(o.asks);
     o.smoothAim = c.smoothAim === true && c.kind === 'surf' && o.asks === 'bite';

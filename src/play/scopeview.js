@@ -197,6 +197,38 @@ export function drawNames(g, w, h, k, names, vp, C = null, keep = [], { kept = S
           if (dx !== undefined) { spot=[dx,n]; break; }
         }
       }
+      // On a short phone the key can occupy one half of the picture and
+      // the thumb the other. In a single-instrument view, place stranded
+      // readings beside the pad, still clear of buttons and coaching text.
+      if (!spot && !as && q.readout) {
+        for (const pad of keep) {
+          if(!pad.pad || e.x < pad.x || e.x>pad.x+pad.w) continue;
+          if (pad.w > .7*w) {
+            // Portrait. Only a strip above the pad can be free. Try the
+            // near edge of each obstacle so a narrow row can still fit.
+            const xs=[side(e.x,r),gap+r/2,w-gap-r/2];
+            for (const f of keep) {
+              if(f.pad) continue;
+              xs.push(f.x-gap-r/2,f.x+f.w+gap+r/2);
+            }
+            for(let y=pad.y-gap;y>s+gap;y-=s*1.2){
+              const n=(y-y0)/(s*.55);
+              const x=xs.find(x=>x>=gap+r/2 && x<=w-r/2-gap && ok((x-x0)/(90*k),n));
+              if (x!==undefined){spot=[(x-x0)/(90*k),n];break;}
+            }
+            if(spot) break;
+            continue;
+          }
+          const x=pad.x+pad.w/2 < w/2 ? pad.x+pad.w+gap+r/2 : pad.x-gap-r/2;
+          if(x<r/2+gap || x>w-r/2-gap)continue;
+          const dx=(x-x0)/(90*k);
+          for(let j=0; j<=Math.ceil(h/s); j++){
+            const n=2.5*(j%2 ? -(j+1)/2 : j/2), y=y0+n*s*.55;
+            if (y>s+gap && y<h-gap && ok(dx,n)) {spot=[dx,n];break;}
+          }
+          if(spot) break;
+        }
+      }
       if (spot) { const [dx, n] = spot, x = side(x0 + dx * 90 * k, r), y = y0 + n * s * 0.55, G = glide(was, i, e, x, y); put.push({ ...q, key, x, y, X: side(G.X, r), Y: G.Y, w: r }); now.set(key, { to, dx, n, rest: was.dx === dx && was.n === n && was.to === to ? (was.rest || 0) + (dt < 1 ? dt : 0) : 0, ...G }); done = true; break; } if (done) break; }
   }
   const across = p => w * (0.5 + 0.5 * (vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12]) / Math.max(0.1, vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15])); // where the poles stood when they were last clearly apart, so that ride, replay and film say it in one order

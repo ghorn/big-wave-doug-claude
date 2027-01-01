@@ -97,6 +97,14 @@ body.paused:not(.film) :is(#gl, #atwork):active { cursor: grabbing; }
 @media (orientation: landscape) and (max-height: 362px) {
   body.onepad:not(.padleft) #tools #law { right: calc(100% + 144px); }
   body.onepad.padleft #tools #law { left: calc(100% + 144px); }
+  /* On wider short screens the first hint used to meet the old law
+     position. Keep the direction cue below the controls on both sides. */
+  body.onepad:has(#law:not([hidden])) .hint-first:is([data-at="1"],[data-at="-1"]) {
+    top: calc(max(14px, env(safe-area-inset-top)) + 53px) !important;
+  }
+  /* The speed panel and map must clear the same extra 76px as the law. */
+  body.onepad.padleft:has(#law:not([hidden])) #west { left: calc(var(--l) + 2 * var(--own) + 164px); }
+  body.onepad:not(.padleft):has(#law:not([hidden])) .ins-right { right: calc(var(--r) + 2 * var(--own) + 164px); }
 }
 .viewlist.keylist .balance-key {
   grid-column: 1 / -1;
@@ -144,4 +152,28 @@ body.paused:not(.film) :is(#gl, #atwork):active { cursor: grabbing; }
 .keylist .balance-guide b+b { color: #81bdff; }
 @media (min-width: 600px) and (min-height: 600px) {
   .keylist .balance-guide { font-size: 17px; }
+}
+
+.viewlist.keylist .twist-views {
+  display: flex;
+  gap: 4px;
+  grid-column: 1 / -1;
+}
+.viewlist.keylist .twist-views .turn-view {
+  flex: 1 0 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  justify-content: center;
+  background: #ffffff14;
+  font-weight: 650;
+  color: #e3edeb;
+}
+.viewlist.keylist .twist-views [aria-pressed=true].turn-view {
+  color: #082433;
+  background: #ffda83;
+}
+.keylist .balance-guide.twist-guide { gap: .12em; }
+@media (max-height: 350px) {
+  .keylist .balance-guide.twist-guide { padding: 0 .45em .2em; }
 }

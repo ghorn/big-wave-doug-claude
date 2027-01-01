@@ -100,6 +100,13 @@ body[data-state=over] button.act:not(.bail) { position: fixed; z-index: 3; left:
 /* "Tap anywhere to let go" on a phone on its side: under the speed, not right above Bail, which would be tapped for it */
 @media (orientation: landscape) and (max-height: 560px) { body.onepad .act.says { bottom: auto; top: calc(max(12px, env(safe-area-inset-top)) + 58px); height: auto; } }
 
+/* Only during the airborne recovery opportunity. Same target, no pulse. */
+.act.bail.in-air {
+  color: #ffe6ac; border-color: #ffd67e;
+  background: linear-gradient(145deg, #143b49eb, #0a2534ee);
+  box-shadow: 0 0 0 4px #ffda8647, inset 0 0 0 1px #ffe1a654, 0 2px 12px #02192066;
+}
+.act.bail.in-air.on { color: #132830; background: #ffd67e; }
 .act.bail.sit-down {
   color: #e8fff9; border-color: #86f5d5; font-weight: 730;
   background: linear-gradient(#087668ed,#054d50f2);

@@ -198,6 +198,55 @@ function deckAt(B, path, ago, dt) {
 // down: where the wind blows to (unit, level), for the hand wing: thrown that way it is out of his reach and he out of its.
 const SAME_TIME = 1e-9; // identical tick from repeated addition or multiplication
 const CORD = 2.2, SINK = 2.6; // metres of cord on the hand wing; m/s at which so light and wide a thing comes down
+const joint = (r, j) => [r.x[3*j], r.x[3*j+1], r.x[3*j+2]];
+// Heading for a head- or feet-first entry is measured normal to the local
+// face. Speed along the face need not be small, especially on a steep wave.
+const intoFace = (r, s) => {
+  const f = r.at[0].on ? r.near(r.at[0], ...r.com).h : s.face;
+  return [-f.nx, -f.ny, -f.nz];
+};
+export function requestAirBail(b) {
+  const q = b.flight;
+  if (!q || q.landed || q.move || b.hit >= 0 || b.bed || b.taken || b.done) return false;
+  const r = b.body, s = b.saw;
+  const facing = dot(axis(r), intoFace(r, s));
+  q.move = s.depth >= CHOICE.shallow && facing > 0.55 && len(r.spin()) < FAST ? 'dive'
+    : facing < -0.78 && len(r.spin()) < FAST ? 'feet' : 'ball';
+  b.move = q.move;
+  b.why = q.move === 'ball' ? 'Tucks up in the air' : q.move === 'feet' ? 'Lines up feet first' : 'Reaches for a dive';
+  return true;
+}
+
+// Compare the actual joints to the posture the muscles tried to reach.
+// fit() already found the free rotation during the last muscle solve. Do
+// not apply a torque or turn him toward the water for a better score.
+function entryError(r) {
+  const g = r.goal, R = r.R;
+  if (!g) return Infinity;
+  let sum = 0;
+  for (let j = 0; j < 3*N; j += 3) for (let i = 0; i < 3; i++) {
+    const wanted = R[3*i]*g[j] + R[3*i+1]*g[j+1] + R[3*i+2]*g[j+2];
+    sum += (r.x[j+i] - r.com[i] - wanted) ** 2;
+  }
+  return Math.sqrt(sum / N) / r.size;
+}
+function enterWater(b) {
+  const q = b.flight, r = b.body;
+  // A skim of the lip can wet an extremity without stopping the flight.
+  // Body contact is the start of actual loading on the pelvis or chest.
+  if (!r.torsoWet && !b.bed && !b.taken && !b.done && b.u < MOST) return false;
+  q.landed = true;
+  if (q.move && !b.bed && !b.taken && !b.done) {
+    const into = intoFace(r, b.saw), a = axis(r);
+    const hands = [HANDL, HANDR].every(j => dot(sub(joint(r, j), joint(r, HEAD)), a) > 0);
+    const oriented = q.move === 'ball' || (q.move === 'dive' ? hands && dot(a, into) > 0.45 : dot(a, into) < -0.45);
+    q.error = entryError(r);
+    // Caption tolerances only. A button press alone cannot make the entry.
+    q.made = q.effort >= 0.5 && q.error <= 0.20 && oriented;
+  }
+  return true;
+}
+
 export function createBail({ state, sea, t, willed = true, move = null, down = null }) {
   const s = lookRound(state, sea, t), own = willed && !move && s.kind === 'surf' && (s.mode === 'stand' || s.mode === 'popup' || s.mode === 'tow' && s.lip < CHOICE.lip) ? leaves(s) : null, pick = move ? { move, why: `Asked for: ${move}` } : own ? { move: own.move, why: own.why } : willed ? choose(s) : { move: 'rag', why: '' }, M = own ? { ...MOVES[pick.move], head: true, leap: undefined, push: own.push, swim: 160 * own.dive } : MOVES[pick.move], soft = s.gentle ? 0.6 : 1, r = new Rag({ mass: s.mass, size: s.size, vest: s.vest, ...sea }), cover = willed && pick.move === 'rag' /* he meant to leave, but is out of control */, aim = own ? own.aim : pick.move === 'rag' ? null : aims(s, pick.move), g = axesQ(UP, s.Z, [0, 0, 0, 1]);
   r.o1.mild = !!s.gentle; const middle = [...s.com]; for (let n = 0; n < 4; n++) { r.x.set(standing({ ...s, com: middle })); for (let k = 0; k < 12; k++) { for (const b of r.bones) r.rod(b[0], b[1], b[2], b[2]); for (const b of r.limits) r.rod(b[0], b[1], b[2], b[3]); } r.gather(); for (let k = 0; k < 3; k++) middle[k] += s.com[k] - r.com[k]; } /* his feet stay on the deck and his middle is where it was */ r.set(r.x.slice(), s.v, s.w); r.frame(g); r.q = g; // his bones are given their length before he moves
@@ -218,7 +267,17 @@ export function createBail({ state, sea, t, willed = true, move = null, down = n
       if (board) { const q = board.q, X = rot(q, [1, 0, 0]), B = r.board ||= {}; B.p = board.p; B.v = [...board.v]; B.mass = s.board; B.X = X; B.Y = rot(q, UP); B.Z = rot(q, [0, 0, 1]); B.back = b.back; if (r.push) for (let k = 0; k < 3; k++) b.back[k] -= r.mass * r.push[k] * dt; B.half = (board.long || 1.8) / 2; B.wide = (board.wide || 0.5) / 2; B.thick = 0.07; B.feet = b.phase === 'push'; B.grips = B.feet && !!own; if (s.leash) { const c = r.cord ||= { i: s.kind === 'bodyboard' ? HANDR : s.stance < 0 ? ANKL : ANKR, long: s.kind === 'bodyboard' ? 2.5 : s.cord.long }; c.p = add3(board.deck || board.p, scale(X, s.cord.x)); c.v = board.v; } else r.cord = null; } else r.board = r.cord = null;
       let effort;
       const active = !b.wakes && !b.curls && !(wet && b.hit > M.keep);
-      if (falls && active) {
+      if (b.flight?.move && !wet) {
+        const q = b.flight, dive = q.move === 'dive', tuck = q.move === 'ball';
+        q.effort += (1 - q.effort) * (1 - Math.exp(-dt / FALLS.sees));
+        const hold = q.effort / (1 + (len(r.spin()) / LEAVES.turns) ** 2);
+        r.hold(S[MOVES[q.move].air], WEAK + (1 - WEAK) * hold);
+        const inward = intoFace(r, s);
+        effort = { go: inward, reach: dive ? 1 : 0, cover: tuck ? 1 : 0, can: hold,
+          entry: { move: q.move, effort: q.effort, errorM: entryError(r) * r.size,
+            alignment: dot(axis(r), inward) * (dive ? 1 : -1) },
+          depth: s.depth, surface: s.surface };
+      } else if (falls && active) {
         b.wish = wish = wishes(r, s, dt, wish);
         r.hold(wish.shape, WEAK + ((wet ? FALLS.wet : FALLS.most) - WEAK) * wish.knows * wish.can);
         effort = { reach: wish.reach, cover: wish.cover, can: wish.knows * wish.can, depth: s.depth, surface: s.surface };
@@ -294,7 +353,8 @@ export function createBail({ state, sea, t, willed = true, move = null, down = n
         if (effort) keep(t, effort);
         r.step(t, dt);
       }
-      const chest = -r.near(r.at[0], ...[0, 1, 2].map(k => (r.x[3 * NECK + k] + r.x[3 * WAIST + k]) / 2)).d; b.deep = chest; b.most = Math.max(b.most, chest); b.bed = r.touch; if (b.phase !== 'push' && !wet) { const foot = Math.max(r.depth(ANKR), r.depth(ANKL)), in1 = Math.max(r.depth(HIPR), r.depth(HIPL), r.depth(NECK), M.head ? Math.max(r.depth(HANDR), r.depth(HANDL), r.depth(HEAD)) : -1) > 0; clear ||= foot < -0.1 * s.size /* the sole too */; if (!in1 && (M.head || !clear)) r.struck = false; if (r.struck || in1) { b.hit = 0; b.hitSpeed = r.hitSpeed; } } /* when the water has him. Feet still wet from a low deck are no landing, and going in head first feet that skim the water are none either */ if (b.hit >= 0) { const head = r.depth(HEAD); b.phase = b.hit < 0.15 ? 'in' : head > 0.05 ? 'under' : b.phase === 'in' && b.hit < 0.4 ? 'in' : 'up'; b.out = !b.wakes || r.roofed() ? 0 : b.phase === 'up' ? (b.out || 0) + dt : Math.max(0, (b.out || 0) - dt / 3); /* a wave that washes over his face does not send him back to the start */ if (b.out > (rot(r.q, UP)[1] > 0.7 ? 0.35 : 0.7) && !(r.at[0].rough > LETS * (s.gentle ? 1 : lesser(r.com[1] + b.deep - r.bed(r.com[0], r.com[2])))) && !r.hurled() /* in the lip nobody floats */ && r.under > -0.4 /* nor in the air above the water */ || b.hit > MOST || b.u > MOST + 6 && !b.times) b.done = true; }
+      const chest = -r.near(r.at[0], ...[0, 1, 2].map(k => (r.x[3 * NECK + k] + r.x[3 * WAIST + k]) / 2)).d; b.deep = chest; b.most = Math.max(b.most, chest); b.bed = r.touch; if (b.phase !== 'push' && !wet) { const foot = Math.max(r.depth(ANKR), r.depth(ANKL)), in1 = Math.max(r.depth(HIPR), r.depth(HIPL), r.depth(NECK), M.head ? Math.max(r.depth(HANDR), r.depth(HANDL), r.depth(HEAD)) : -1) > 0; clear ||= foot < -0.1 * s.size /* the sole too */; if (!in1 && (M.head || !clear)) r.struck = false; if (b.flight && !b.flight.landed ? enterWater(b) : r.struck || in1) { b.hit = 0; b.hitSpeed = r.hitSpeed; }
+      else if (b.flight) r.struck = false; } /* when the water has him. Feet still wet from a low deck are no landing, and going in head first feet that skim the water are none either */ if (b.hit >= 0) { const head = r.depth(HEAD); b.phase = b.hit < 0.15 ? 'in' : head > 0.05 ? 'under' : b.phase === 'in' && b.hit < 0.4 ? 'in' : 'up'; b.out = !b.wakes || r.roofed() ? 0 : b.phase === 'up' ? (b.out || 0) + dt : Math.max(0, (b.out || 0) - dt / 3); /* a wave that washes over his face does not send him back to the start */ if (b.out > (rot(r.q, UP)[1] > 0.7 ? 0.35 : 0.7) && !(r.at[0].rough > LETS * (s.gentle ? 1 : lesser(r.com[1] + b.deep - r.bed(r.com[0], r.com[2])))) && !r.hurled() /* in the lip nobody floats */ && r.under > -0.4 /* nor in the air above the water */ || b.hit > MOST || b.u > MOST + 6 && !b.times) b.done = true; }
       if (r.cord) { const i = 3 * r.cord.i, T = b.tie ||= { p: [0, 0, 0], v: [0, 0, 0] }; for (let k = 0; k < 3; k++) { T.p[k] = r.x[i + k]; T.v[k] = r.v[i + k]; } } else b.tie = null;
       // t is the start of this step. A marked pose belongs to its endpoint.
       // During the push the next force is unknown until the next substep.
@@ -318,7 +378,7 @@ export function createBail({ state, sea, t, willed = true, move = null, down = n
       return { ...a.effort, strikes, t, com: a.c.map((v, i) => v + f * (c.c[i] - v)), head: point(HEAD), hands: [point(HANDR), point(HANDL)], across: sub(point(SHR), point(SHR + 1)), hips: scale(add3(point(HIPR), point(HIPL)), 0.5) };
     },
     // Him at any moment of it, for the drawing and for the replay: { mode, hips, q, limbs, mood, wind }.
-    at(t) { const { a, c, x, f } = sample(t), m = f < 0.5 ? a : c, o = r.pose.call({ x, size: s.size }, s.stance); return { mode: 'fallen', ...o, mood: s.gentle ? 'joy' : m.hit < 0 ? pick.move === 'rag' ? 'panic' : 'effort' : HURT, wind: m.hit < 0 ? scale(m.v, -1) : [0, 0, 0], hit: m.hit, v: m.v }; },
+    at(t) { const { a, c, x, f } = sample(t), m = f < 0.5 ? a : c, o = r.pose.call({ x, size: s.size }, s.stance); return { mode: 'fallen', ...o, mood: s.gentle ? 'joy' : m.hit < 0 ? pick.move === 'rag' && !m.trying ? 'panic' : 'effort' : HURT, wind: m.hit < 0 ? scale(m.v, -1) : [0, 0, 0], hit: m.hit, v: m.v }; },
     // The hand wing he let go: it blows downwind to the end of its cord, its nose to the wind, sinks as a light sheet does and then lies on the water. { p: x and z from his middle, y in the world, q }.
     sail(t) { const w = s.wing; if (!w || !down) return null; const u = Math.max(0, t - b.from), k = CORD * (1 - Math.exp(-1.6 * u)), f = Math.exp(-3 * u), n = film.length; let i = n - 1; while (i > 0 && film[i].t > t) i--; const c = film[i].c, a = sub(w.p, s.com), x = a[0] * f + down[0] * k, z = a[2] * f + down[2] * k, y = w.p[1] - SINK * (u - (1 - f) / 3), h = nearest(sea.sheets(c[0] + x, y, c[2] + z, t), [c[0] + x, y, c[2] + z]), low = h.y + 0.25, lies = clamp(1 - (y - low) / 0.8, 0, 1), Y = unit(add3(scale([h.nx, h.ny, h.nz], lies), scale(unit([down[0] * -0.35, 1, down[2] * -0.35]), 1 - lies))), q = axesQ(Y, cross(scale(down, -1), Y), [0, 0, 0, 1]), d = q[0] * w.q[0] + q[1] * w.q[1] + q[2] * w.q[2] + q[3] * w.q[3], g = Math.exp(-3.5 * u) * (d < 0 ? -1 : 1), m = q.map((v, j) => v * (1 - Math.abs(g)) + w.q[j] * g), l = Math.hypot(...m) || 1; return { p: [x, Math.max(y, low), z], q: m.map(v => v / l) }; },
     get end() { return film[film.length - 1].t; }, get hips() { return [0, 1, 2].map(k => (r.x[3 * HIPR + k] + r.x[3 * HIPL + k]) / 2); } };
@@ -354,7 +414,7 @@ export function createBail({ state, sea, t, willed = true, move = null, down = n
     // The completed impulse belongs to this endpoint. The next step may
     // replace its effort at the same time, but cannot erase that impulse.
     const last = prev && Math.abs(prev.t - t) < SAME_TIME ? film.pop() : undefined;
-    film.push({ t, strikes: last?.strikes, x: Float32Array.from(r.x), hit: b.hit, v: [...r.vel], c: [...r.com], effort });
+    film.push({ t, trying: !!b.flight?.move, strikes: last?.strikes, x: Float32Array.from(r.x), hit: b.hit, v: [...r.vel], c: [...r.com], effort });
     const i = film.length - 2;
     if (i > 1 && !film[i].strikes && !film[i].effort && !film[i - 1].effort && film[i].t - film[i - 1].t < 1 / 70) film.splice(i, 1);
   }

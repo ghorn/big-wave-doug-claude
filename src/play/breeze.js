@@ -1,8 +1,9 @@
-// The wind, made visible for who rides with a hand wing: thin streaks that drift past with the true wind where he is, as spindrift does to a slow shutter. They go where it goes and as fast, and are as long as the way it makes in LONG seconds.
-// Everything but the way of the wind is done in the vertex shader: a streak has a place in a box that goes with the picture, and lives there for a few seconds before it turns up elsewhere. So it costs the script nothing and the picture very little.
-// No streak knows the air over the waves: all of them have the wind at his height, gusts and all. src/windviz.js has the full flow, for the lab.
+// Open-water wing and sail rides use local wind histories. Breaks and the boat keep the
+// rider-sampled shader below. The graphics switch and the wing's actual loads are unchanged.
+import { WindViz } from '../windviz.js';
 import { inTurn, later } from '../boot.js';
 export const N = 110, BOX = [44, 6.5, 44], LONG = 0.5, PARTS = 9; // streaks; metres; seconds; points along a streak
+const local = e => e.localStreaks && e.field.open && e.field.key !== 'boat';
 const VS = `#version 300 es
 precision highp float;precision highp int;uniform mat4 uVP;uniform vec3 uMid,uWay,uW,uEye,uSun,uSunCol,uZen,uHor;uniform vec4 uPx;uniform float uT,uLow; // uMid: middle of the box; uWay: how far the wind has gone; uW: the wind, m/s; uPx: half the canvas, pixels to a CSS pixel, focal length; uLow: the water under him
 out vec2 vQ;out vec4 vC;out vec3 vS;
@@ -25,12 +26,28 @@ vec3 tone(vec3 c){c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(cla
 void main(){float q=1.-vQ.x*vQ.x,a=vC.a*q*q*smoothstep(0.,.75,vQ.y)*smoothstep(1.,mix(.9,.7,vS.z),vQ.y);if(vS.z>.5){float n=texture(uFoam,vec2(vS.x,vS.y+vQ.x*.035)).a;a*=clamp((n-.36)*3.4+.5*q-.1,0.,1.);}if(a<.004)discard;o=vec4(tone(vC.rgb)*a,a);}`; // faint at the tail, bright near the head: it says which way
 export class Breeze { // an entry of engine.extras
   // For the first ride with the wing, so that it does not stop for the program: src/boot.js
-  prepare(e) { if (this.asked || this.program) return; this.asked = true; inTurn(e, async () => { const P = e.program(VS, FS, []); await later(e, [[P, gl => { gl.bindVertexArray(this.vao ||= gl.createVertexArray()); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1); }, { blend: 'over', depth: false }]]); this.program ||= P; }, 'streaks of wind'); }
+  prepare(e) {
+    if (local(e)) {
+      if (e.cuts.has('breeze')) return;
+      if (!this.paths) {
+        const paths = this.paths = new WindViz(e, 'ride');
+        inTurn(e, async () => { await later(e, [[paths.compile(), gl => { paths.bind(gl); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 12, 1); }, { blend: 'over', depth: false }]]); }, 'streaks of wind');
+      }
+      return;
+    }
+    if (this.asked || this.program) return; this.asked = true; inTurn(e, async () => { const P = e.program(VS, FS, []); await later(e, [[P, gl => { gl.bindVertexArray(this.vao ||= gl.createVertexArray()); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1); }, { blend: 'over', depth: false }]]); this.program ||= P; }, 'streaks of wind'); }
   constructor() { this.on = false; this.way = [0, 0, 0]; this.w = [0, 0, 0]; this.at = [0, 0, 0]; this.low = 0; this.t = NaN; }
   // Every frame of the game: whether they show, the true wind [m/s] at him, where he is, the water under him, the time of the wave.
   follow(on, wind, at, low, t) { this.on = on; const dt = t - this.t, go = dt > 0 && dt < 0.5, k = go ? 1 - Math.exp(-dt / 0.25) : 1; this.t = t; for (let i = 0; i < 3; i++) { this.w[i] += (wind[i] - this.w[i]) * k; if (go) this.way[i] += this.w[i] * dt; this.at[i] = at[i]; } this.w[1] = 0; this.way[1] = 0; this.low += (low - this.low) * (go ? 1 - Math.exp(-dt / 0.8) : 1); for (const i of [0, 2]) if (Math.abs(this.way[i]) > 40 * BOX[i]) this.way[i] %= BOX[i]; }
   frame(e, t, cam, vp) {
-    if (!this.on || e.under) return; const gl = e.gl, W = e.canvas.width, H = e.canvas.height, L = e.L, P = this.program ||= e.program(VS, FS, []), u = P.u, f = [cam.target[0] - cam.eye[0], cam.target[2] - cam.eye[2]], l = Math.hypot(...f) || 1, ahead = Math.min(l, 0.3 * BOX[0]);
+    if (!this.on || e.under) return;
+    if (local(e)) {
+      if (!e.field.s.wind) return;
+      const paths = this.paths ||= new WindViz(e, 'ride');
+      paths.frame(e, t, { ...cam, focus: cam.target[2], wave: e.field.wave(0) }, vp);
+      return;
+    }
+    const gl = e.gl, W = e.canvas.width, H = e.canvas.height, L = e.L, P = this.program ||= e.program(VS, FS, []), u = P.u, f = [cam.target[0] - cam.eye[0], cam.target[2] - cam.eye[2]], l = Math.hypot(...f) || 1, ahead = Math.min(l, 0.3 * BOX[0]);
     gl.useProgram(P.p); gl.bindVertexArray(this.vao ||= gl.createVertexArray()); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3f(u.uMid, cam.eye[0] + f[0] / l * (ahead + 6), 0, cam.eye[2] + f[1] / l * (ahead + 6)); gl.uniform3fv(u.uWay, this.way); gl.uniform3fv(u.uW, this.w); gl.uniform1f(u.uT, t % 3600); gl.uniform1f(u.uLow, this.low);
     gl.uniform4f(u.uPx, W / 2, H / 2, W / ((e.shown?.[0] ?? e.canvas.clientWidth) || W), H / 2 / Math.tan(cam.fov * Math.PI / 360)); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, L.sun); gl.uniform3fv(u.uSunCol, L.sunCol); gl.uniform3fv(u.uZen, L.air.zen); gl.uniform3fv(u.uHor, L.air.hor); gl.uniform1f(u.uExp, e.exposure); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, e.tex.foam); gl.uniform1i(u.uFoam, 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * PARTS, N); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);

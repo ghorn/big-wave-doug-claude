@@ -1,5 +1,11 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '53', at: '2027-01-01T08:15Z', lines: [
+    "Lose the board in the air? Time slows and Bail lights up. Tap while he can still tuck or dive. The landing decides.",
+    "Pearled means the nose caught and braked while he was still riding. Falling forward is its own story.",
+    "Look under Picture in detail for Local wind paths. On open water the streaks follow the air around each sail or wing.",
+    "Copy a ride and paste it. Your cursor is ready for a note underneath."
+  ] },
   { release: '52', at: '2027-01-01T07:34Z', lines: [
     "Tap the camera, steering or clock button again to cycle. The seafoam ring marks the open menu. Tap the highlighted choice or the water to keep it.",
     "The clock opens at 0.1×. Watch each speed as you choose, all the way up to 1×.",

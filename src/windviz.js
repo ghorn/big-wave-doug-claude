@@ -4,8 +4,10 @@
 // the difference in between. A streak is that path while the shutter is open: its length is speed x exposure. Nothing is smoothed or limited.
 import { windFor } from './wind.js'; import { G } from './field.js'; import { gaze } from './seacam.js';
 // n: particles. shutter: how long it is open, as a share of the wave's own time sqrt(L / g), so 0.12 s for natural at Pipeline and 0.18 s at Nazaré; a picture of a bigger wave is taken from further off. alpha: strength. px: least thickness, CSS pixels. cm: true thickness, for a wave with L = 10 m.
-export const LEVELS = { natural: { n: 300, shutter: 0.12, alpha: 0.6, px: 1.5, cm: 1.6 }, strong: { n: 640, shutter: 0.30, alpha: 0.75, px: 1.6, cm: 2.5 } };
+export const LEVELS = { ride: { n: 110, shutter: 0.22, alpha: 0.86, px: 2.4, cm: 3.4 }, natural: { n: 300, shutter: 0.12, alpha: 0.6, px: 1.5, cm: 1.6 }, strong: { n: 640, shutter: 0.30, alpha: 0.75, px: 1.6, cm: 2.5 } };
 export const STEP = 1 / 15, AHEAD = 4, KEEP = 16, TRAIL = 6; // steps worked out beyond the one on show, so that a streak about to touch the water has faded first; steps remembered; points along a streak
+// A trail at the start of a run or after a seek can have negative sample times.
+const slot = (i, k) => (i * KEEP + ((k % KEEP) + KEEP) % KEEP) * 6;
 const FADE_IN = 0.35, FADE_OUT = 0.5, BLUR = 0.07, LEAVE = (AHEAD - 1) * STEP, CLEAR = 0.12, NEAR = 1.2, SLIP = 0.01; // seconds; seconds; seconds of notice before the water; share of the distance to the pocket where streaks are blurred away; metres off the water, metres from the eye; metres
 const winds = new WeakMap(); export const windOf = F => { let w = winds.get(F.s); if (!w) winds.set(F.s, w = windFor(F)); return w; }; // field.set() makes new settings, and with them a new wind
 
@@ -15,12 +17,12 @@ export class Streaks { // the particles alone, without graphics
   rnd() { this.seed = this.seed + 0x6d2b79f5 | 0; let s = Math.imul(this.seed ^ this.seed >>> 15, 1 | this.seed); s = s + Math.imul(s ^ s >>> 7, 61 | s) ^ s; return ((s ^ s >>> 14) >>> 0) / 4294967296; }
   // Height over the water below, or minus one in water or ground.
   over(x, y, z, t) { const o = this.F.water(x, y, z, t, this.o), g = this.F.floor; if (!o.air) return -1; return g && y < g.height(x, z) + CLEAR ? -1 : -o.depth; }
-  put(i, k, x, y, z, t) { const o = (i * KEEP + k % KEEP) * 6, N = this.node, v = this.wind(x, y, z, t, this.v); this.asked++; N[o] = x; N[o + 1] = y; N[o + 2] = z; N[o + 3] = v[0]; N[o + 4] = v[1]; N[o + 5] = v[2]; }
+  put(i, k, x, y, z, t) { const o = slot(i, k), N = this.node, v = this.wind(x, y, z, t, this.v); this.asked++; N[o] = x; N[o + 1] = y; N[o + 2] = z; N[o + 3] = v[0]; N[o + 4] = v[1]; N[o + 5] = v[2]; }
   time(i, k) { return (k + i / this.n) * STEP; } // each particle has its own moments, which spreads the work evenly over the frames
   // Whether the way between two places, both in the air, is dry. Looks half way, as a falling lip can pass between two looks, and then wherever the height over the water changes faster than the particle moves: it has passed over the edge of a lip, or through one.
   dry(i, s0, g0, s1, g1, fast, n) { if (n > 6 || n && Math.abs(g1 - g0) < 2 * fast + 0.1) return true; const s = (s0 + s1) / 2, o = this.at(i, s, this.w6), g = this.over(o[0], o[1], o[2], s); return g >= CLEAR / 3 && this.dry(i, s0, g0, s, g, fast / 2, n + 1) && this.dry(i, s, g, s1, g1, fast / 2, n + 1); }
   step(i) { // one more step: predict from the last two answers and ask there; where the air changes so fast that the guess was more than SLIP off, correct it with the new answer and ask again, twice at most
-    const N = this.node, k = this.last[i], a = (i * KEEP + k % KEEP) * 6, b = (i * KEEP + (k + KEEP - 1) % KEEP) * 6, two = k > this.first[i], h = c => two ? 1.5 * N[a + c] - 0.5 * N[b + c] : N[a + c], t = this.time(i, k + 1), c = (i * KEEP + (k + 1) % KEEP) * 6; let x = N[a] + STEP * h(3), y = N[a + 1] + STEP * h(4), z = N[a + 2] + STEP * h(5); this.put(i, k + 1, x, y, z, t);
+    const N = this.node, k = this.last[i], a = slot(i, k), b = slot(i, k - 1), two = k > this.first[i], h = c => two ? 1.5 * N[a + c] - 0.5 * N[b + c] : N[a + c], t = this.time(i, k + 1), c = slot(i, k + 1); let x = N[a] + STEP * h(3), y = N[a + 1] + STEP * h(4), z = N[a + 2] + STEP * h(5); this.put(i, k + 1, x, y, z, t);
     for (let n = 0; n < 2; n++) { const X = N[a] + STEP / 2 * (N[a + 3] + N[c + 3]), Y = N[a + 1] + STEP / 2 * (N[a + 4] + N[c + 4]), Z = N[a + 2] + STEP / 2 * (N[a + 5] + N[c + 5]); if (Math.hypot(X - x, Y - y, Z - z) < SLIP) break; x = X; y = Y; z = Z; this.put(i, k + 1, x, y, z, t); }
     let gap = this.over(x, y, z, t); this.last[i] = k + 1; const was = this.gap[i], fast = STEP * Math.hypot(N[c + 3], N[c + 4], N[c + 5]); this.gap[i] = gap;
     if (gap >= CLEAR && !this.dry(i, t - STEP, was, t, gap, fast, 0)) gap = -1;
@@ -40,14 +42,14 @@ export class Streaks { // the particles alone, without graphics
   }
   // Place and velocity on the path at time s. o: x y z, then dx dy dz per second.
   at(i, s, o) {
-    const g = s / STEP - i / this.n, k = Math.max(this.first[i], Math.min(this.last[i] - 1, Math.floor(g))), f = Math.max(0, Math.min(1, g - k)), N = this.node, a = (i * KEEP + k % KEEP) * 6, b = (i * KEEP + (k + 1) % KEEP) * 6, f2 = f * f, f3 = f2 * f, h00 = 2 * f3 - 3 * f2 + 1, h10 = (f3 - 2 * f2 + f) * STEP, h01 = 1 - h00, h11 = (f3 - f2) * STEP, d = 6 * (f2 - f) / STEP, d1 = 3 * f2 - 4 * f + 1, d2 = 3 * f2 - 2 * f;
+    const g = s / STEP - i / this.n, k = Math.max(this.first[i], Math.min(this.last[i] - 1, Math.floor(g))), f = Math.max(0, Math.min(1, g - k)), N = this.node, a = slot(i, k), b = slot(i, k + 1), f2 = f * f, f3 = f2 * f, h00 = 2 * f3 - 3 * f2 + 1, h10 = (f3 - 2 * f2 + f) * STEP, h01 = 1 - h00, h11 = (f3 - f2) * STEP, d = 6 * (f2 - f) / STEP, d1 = 3 * f2 - 4 * f + 1, d2 = 3 * f2 - 2 * f;
     for (let c = 0; c < 3; c++) { const p = N[a + c], v = N[a + 3 + c], q = N[b + c], w = N[b + 3 + c]; o[c] = h00 * p + h10 * v + h01 * q + h11 * w; o[c + 3] = d * (p - q) + d1 * v + d2 * w; } return o;
   }
   strength(i, t) { const s = Math.min(1, (t - this.born[i]) / FADE_IN, (this.dies[i] - t) / FADE_OUT, (this.stop[i] - t) / LEAVE); return s > 0 ? s * s * (3 - 2 * s) : 0; }
   turned(cam, f) { return f[0] * this.look[0] + f[1] * this.look[1] + f[2] * this.look[2] < 0.93 || Math.hypot(...cam.eye.map((v, i) => v - this.eye[i])) > 0.7 * this.L; } // looking elsewhere while time stands still
   // Brings every particle to time t. A jump in time (a seek, another break) starts them again, part way through their lives.
   update(F, t, cam, vp, lens) {
-    this.F = F; this.cam = cam; this.vp = vp; this.L = F.L; this.w = cam.wave; this.mid = cam.focus; Object.assign(this, lens); this.exposure = this.q.shutter * Math.sqrt(this.L / G); this.wind = windOf(F); this.asked = 0;
+    this.F = F; this.cam = cam; this.vp = vp; this.L = F.L; this.w = cam.wave; this.mid = cam.focus; Object.assign(this, lens); this.exposure = this.q.shutter * Math.sqrt((this.level === 'ride' ? F.L : this.L) / G); this.wind = windOf(F); this.asked = 0;
     const jump = !(t >= this.t - 1e-9 && t - this.t < 3.5 * STEP) || this.of !== F.s || t === this.t && this.turned(cam, lens.f); this.of = F.s; if (jump || t !== this.t) { this.eye = [...cam.eye]; this.look = lens.f; } if (jump) this.seed = Math.round(t * 1000) | 0; this.t = t; let shown = 0;
     for (let i = 0; i < this.n; i++) { if (jump || t >= this.dies[i] || t >= this.stop[i]) if (!this.spawn(i, t, jump)) continue; const k = Math.floor(t / STEP - i / this.n) + AHEAD; while (this.last[i] < k) this.step(i); if (this.strength(i, t) > 0) shown++; }
     return shown;
@@ -66,18 +68,35 @@ const S_FS = `#version 300 es
 precision highp float;in vec2 vQ;in vec4 vC;out vec4 o;uniform float uExp;
 vec3 tone(vec3 c){c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
 void main(){float q=1.-vQ.x*vQ.x,a=vC.a*q*q*smoothstep(0.,.6,vQ.y)*smoothstep(1.,.75,vQ.y);if(a<.002)discard;o=vec4(tone(vC.rgb)*a,a);}`;
+// Short, bright head against a cool rim. The shape in space comes only from the sampled history.
+const RIDE_FS = `#version 300 es
+precision highp float;in vec2 vQ;in vec4 vC;out vec4 o;uniform float uExp;
+void main(){
+ float r=abs(vQ.x), head=smoothstep(0.,.85,vQ.y)*(1.-smoothstep(.86,1.,vQ.y));
+ float a=vC.a*head*(1.-smoothstep(.48,1.,r));if(a<.002)discard;
+ vec3 sky=clamp(vC.rgb*uExp,0.,1.);
+ vec3 col=mix(vec3(.05,.27,.34),mix(vec3(.87,.98,1.),sky,.22),1.-smoothstep(.14,.70,r));
+ o=vec4(col*a,a);
+}`;
 export class WindViz { // engine.extras entry
   constructor(engine, level) { this.streaks = new Streaks(level); this.shown = 0; this.engine = engine; this.tmp = new Float64Array(6); }
-  set(level) { this.streaks.set(level); }
+  set(level) {
+    if ((level === 'ride') !== (this.streaks.level === 'ride')) this.free();
+    this.streaks.set(level);
+  }
+  compile() { return this.program ||= this.engine.program(S_VS, this.streaks.level === 'ride' ? RIDE_FS : S_FS, []); }
+  bind(gl) {
+    if (!this.vao) { this.vao = gl.createVertexArray(); this.buf = gl.createBuffer(); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); for (let i = 0; i < 5; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 80, i * 16); gl.vertexAttribDivisor(i, 1); } }
+    gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); if (this.size !== this.streaks.out.byteLength) { gl.bufferData(gl.ARRAY_BUFFER, this.streaks.out.byteLength, gl.DYNAMIC_DRAW); this.size = this.streaks.out.byteLength; }
+  }
   frame(e, t, cam, vp) {
     this.shown = 0; if (e.under || !cam.wave) return; const F = e.field, S = this.streaks, gl = e.gl, W = e.canvas.width, H = e.canvas.height, ty = Math.tan(cam.fov * Math.PI / 360), tx = ty * W / H, sub = (a, b) => a.map((v, i) => v - b[i]), nm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); }, cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     const f = nm(sub(cam.target, cam.eye)), r = nm(cr(f, [0, 1, 0])), up = cr(r, f), g = F.open ? gaze(cam) : null, pocket = g ? g.d : Math.hypot(cam.wave ? F.crestX(cam.wave, cam.focus, t) - cam.eye[0] : 0, cam.focus - cam.eye[2]), c0 = performance.now();
     const shown = S.update(F, t, cam, vp, { f, r, up, tx, ty, far: Math.max(5 * F.L, (g ? 3 : 1.4) * pocket), focus: pocket, ...g && { L: Math.max(F.L, Math.min(60, g.d / 4)), w: { ...cam.wave, x: g.x }, mid: g.z } }), out = S.out, o = this.tmp; let n = 0; if (!shown) return;
     for (let i = 0; i < S.n; i++) { const a = S.strength(i, t); if (!a) continue; for (let k = 0; k < TRAIL; k++) { S.at(i, t - S.exposure * (1 - k / (TRAIL - 1)), o); out[n * 20 + k * 3] = o[0]; out[n * 20 + k * 3 + 1] = o[1]; out[n * 20 + k * 3 + 2] = o[2]; } out[n * 20 + 18] = a; out[n * 20 + 19] = 0.3 + 0.7 * ((i * 0.618034) % 1) ** 2; n++; }
-    this.ms = performance.now() - c0; this.shown = n; const P = this.program ||= e.program(S_VS, S_FS, []), u = P.u, L = e.L, dpr = W / (e.canvas.clientWidth || W); gl.useProgram(P.p); if (!this.vao) { this.vao = gl.createVertexArray(); this.buf = gl.createBuffer(); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); for (let i = 0; i < 5; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 80, i * 16); gl.vertexAttribDivisor(i, 1); } }
-    gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); if (this.size !== out.byteLength) { gl.bufferData(gl.ARRAY_BUFFER, out.byteLength, gl.DYNAMIC_DRAW); this.size = out.byteLength; } gl.bufferSubData(gl.ARRAY_BUFFER, 0, out, 0, n * 20);
+    this.ms = performance.now() - c0; this.shown = n; const P = this.compile(), u = P.u, L = e.L, dpr = W / (e.canvas.clientWidth || W); gl.useProgram(P.p); this.bind(gl); gl.bufferSubData(gl.ARRAY_BUFFER, 0, out, 0, n * 20);
     gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform4f(u.uPx, W / 2, H / 2, dpr, H / 2 / ty); gl.uniform4f(u.uS, S.q.px / 2, S.q.cm / 200 * S.L / 10, 60 * S.L, S.q.alpha); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, L.sun); gl.uniform3fv(u.uSunCol, L.sunCol); gl.uniform3fv(u.uZen, L.zen); gl.uniform3fv(u.uHor, L.hor); gl.uniform1f(u.uExp, e.exposure); gl.uniform1f(u.uNear, Math.max(NEAR, BLUR * pocket)); // what is close to the lens is too far out of focus to show
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 12, n); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
   }
-  free() { const gl = this.engine.gl; if (this.vao) { gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.buf); gl.deleteProgram(this.program.p); } this.vao = this.program = null; this.size = 0; }
+  free() { const gl = this.engine.gl; if (this.vao) { gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.buf); } if (this.program) gl.deleteProgram(this.program.p); this.vao = this.program = null; this.size = 0; }
 }

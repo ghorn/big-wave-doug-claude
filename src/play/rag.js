@@ -153,6 +153,9 @@ export class Rag {
         }
       }
       /* a bump: they share the speed by their weights, and once they part at that speed nothing more is given */ for (let c = 0; c < 3; c++) { x[n + c] += D[c] * k; o[n + c] += D[c] * rest; } if (!feet) this.bumped = (this.bumped || 0) + h; } return any; }
+  // The last samples are the buoyant pelvis and chest plates. A hand,
+  // foot or the head can clip a thin sheet while he is still airborne.
+  get torsoWet() { return this.wet[LIMBS.length] > 0 || this.wet[LIMBS.length + 1] > 0; }
   // How far one point is under water, metres; below 0 in the air.
   depth(i) { const { x } = this, k = i === HEAD || i >= HANDR ? 1 : i === ANKR || i === ANKL ? 2 : 0; return -this.near(this.at[k], x[3 * i], x[3 * i + 1], x[3 * i + 2]).d; }
   energy() { let e = 0; for (let i = 0; i < N; i++) e += this.m[i] * (0.5 * (this.v[3 * i] ** 2 + this.v[3 * i + 1] ** 2 + this.v[3 * i + 2] ** 2) + G * this.x[3 * i + 1]); return e; }

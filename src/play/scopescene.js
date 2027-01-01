@@ -296,7 +296,7 @@ export function showFall(d, frame, off = NOTHING) {
     if (go) {
       const tip = plus(hips, go, 1.25);
       B.arrow(...hips, ...plus(tip, hips, -1), ASK, 0.058);
-      names.push({ p: tip, from: hips, text: 'aim', ink: 'ask', to: -1 });
+      names.push({ p: tip, from: hips, text: frame.entry ? 'into water' : 'aim', ink: 'ask', to: -1 });
     }
     if (reach > 0) for (const p of hands) B.dot(...p, fade(ASK, reach), 0.14);
     if (cover > 0) {
@@ -308,6 +308,12 @@ export function showFall(d, frame, off = NOTHING) {
     ring(hips, 0.32, soft(PALE), 1);
     ring(hips, 0.32, GOES, can);
     names.push({ p: hips, text: 'control ' + pct(can), ink: 'goes', to: 1 });
+    if (frame.entry) {
+      const e = frame.entry, move = e.move === 'ball' ? 'tuck' : e.move;
+      const angle = e.move === 'ball' ? '' : ' · ' + Math.round(Math.acos(Math.min(1, Math.max(-1, e.alignment))) * 180 / Math.PI) + '° off';
+      names.push({ p: head, text: move + ' ' + pct(e.effort) + angle, ink: 'ask', to: 1 });
+      names.push({ p: frame.com, text: 'pose ' + Math.round(100 * e.errorM) + ' cm off', ink: 'got', to: 1 });
+    }
   }
   if (frame.strikes && !off.has('fr.sample')) {
     // One line per joint, 4 cm per N·s. Only intent and push use

@@ -17,7 +17,15 @@ export async function unpack(b) {
   const n = b.length - 4; if (n < 6 || new DataView(b.buffer, b.byteOffset, b.length).getUint32(n) !== crc(b.subarray(0, n))) throw new Error(BAD); const body = b.subarray(1, n), all = b[0] ? await zip(body, DecompressionStream) : body.slice(), head = new DataView(all.buffer, all.byteOffset).getUint32(0), { record, about } = JSON.parse(new TextDecoder().decode(all.subarray(4, 4 + head)));
   return { record: { ...record, log: floats(unfold(all.subarray(4 + head), record.fields.length)) }, about };
 }
-// The same for a chat: what somebody reads first, then the code, whole on one line
-export const forChat = (code, { place = '', wave = null, rider = '', craft = '', gear = '', says = '', reason = '', length = 0, note = '', device = '', release = '' } = {}) => [`A ride from the wave game: ${[place, wave ? wave.toFixed(1) + ' m' : '', rider, craft, gear].filter(Boolean).join(', ')}. ${reason === 'going' ? `It is not over yet, after ${length.toFixed(1)} s` : `It ended after ${length.toFixed(1)} s (${reason})`}.`, ...says.split('\n').filter(l => l && !/^https?:/.test(l)).slice(1), device && `On: ${device}${release ? `; ${release}` : ''}`, note && `Note: ${note}`, 'The whole ride, to be ridden again:', code].filter(Boolean).join('\n');
+// Give short clipboard messages a chance to become a paste attachment in chat
+// composers with a 10,000-character threshold. Keep the invisible padding
+// inside the message and outside the WAVE1 payload, so ordinary trim is safe.
+// The receiving app decides how to display the paste.
+const CHAT_MIN = 10001;
+export const forChat = (code, { place = '', wave = null, rider = '', craft = '', gear = '', says = '', reason = '', length = 0, note = '', device = '', release = '' } = {}) => {
+  const summary = [`A ride from the wave game: ${[place, wave ? wave.toFixed(1) + ' m' : '', rider, craft, gear].filter(Boolean).join(', ')}. ${reason === 'going' ? `It is not over yet, after ${length.toFixed(1)} s` : `It ended after ${length.toFixed(1)} s (${reason})`}.`, ...says.split('\n').filter(l => l && !/^https?:/.test(l)).slice(1), device && `On: ${device}${release ? `; ${release}` : ''}`, note && `Note: ${note}`, 'The whole ride, to be ridden again:'].filter(Boolean).join('\n');
+  const blank = code.length >= CHAT_MIN ? 0 : Math.max(0, CHAT_MIN - code.length - 1 - Array.from(summary.normalize('NFC')).length);
+  return summary + ' '.repeat(blank) + '\n' + code;
+};
 export const toCode = b => `WAVE1:${textOf(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}:`;
 export function fromCode(text) { const m = [...text.matchAll(/WAVE1:([A-Za-z0-9_\s-]+):/g)].pop(); /* the last: a note before it may speak of one too */ if (!m) throw new Error(BAD); try { return bytesOf(m[1].replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/')); } catch { throw new Error(BAD); } }

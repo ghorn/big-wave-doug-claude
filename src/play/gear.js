@@ -188,7 +188,10 @@ export class Gear {
     if (man && (!told || told.out)) man.draw(v, to); // the man before his board: his shadow falls on it
     if (this.rests) { const L = this.things(man); if (L.length) (this.props ||= createProps(gl)).draw(v, L); }
     this.prepare(gl); set(at.p, D[0], D[1], D[2]); at.q = pose.board.q; at.rider = man; if (!none) this.boards[kind].draw(vb, at); if (wing) this.boards.wing.draw(v, wing);
-    to.hips[1] += held; const cord = pose.cord === null || told ? null : this.leash[kind], long = pose.cord?.long ?? cord?.long; if (cord && man) { const a = man.ankle(); if (Math.hypot(a.p[0] - D[0], a.p[1] - D[1], a.p[2] - D[2]) < long * STRETCH + 1) cord.draw(vb, { ankle: a, board: B, spec: this.spec || undefined, long }); }
+    to.hips[1] += held;
+    // The slack curve has no inertia. Only draw it after separation, using
+    // the same pose in live play and film. The physical tether stays attached.
+    const cord = !apart || pose.cord === null || told ? null : this.leash[kind], long = pose.cord?.long ?? cord?.long; if (cord && man) { const a = man.ankle(); if (Math.hypot(a.p[0] - D[0], a.p[1] - D[1], a.p[2] - D[2]) < long * STRETCH + 1) cord.draw(vb, { ankle: a, board: B, spec: this.spec || undefined, long }); }
     man?.keep?.out?.(t, { field: engine.field, hips: to.hips, wind: to.wind, loose: LIMP(pose.mode) || !!to.limbs, eye: cam.eye, dry, view: v }); // what he let go of (theirs.js)
     if (man?.keep?.rim) { const S = this.spill ||= createSpill(gl), K = man.keep; if (dry) { S.step(t, { field: engine.field, hips: to.hips, rim: K.rim, axis: K.axis, wind: to.wind, loose: LIMP(pose.mode) || !!to.limbs, eye: cam.eye, fill: K.fill }); if (!engine.cuts?.has('spill')) S.draw(v); } else S.clear(); } // what falls out of his cone
     if (this.tow.on > 0 && this.ski) { const s = near(craft); this.ski.draw(s, this.towed); if (this.trails) this.rope.draw(s, this.chain); }

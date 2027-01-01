@@ -1,5 +1,15 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '48.5', at: '2027-01-01T04:50Z', lines: [
+    "Tap a steering choice to keep it and get straight back to the ride.",
+    "Tap a camera angle to try it. Tap it again or tap outside to keep the view.",
+    "The stopwatch opens with one finger. Pick a speed and it takes effect right away, even while paddling.",
+    "A shorter wait on the opening screen. The water and the rider still warm up before the first ride.",
+    "In practice, the cutback and the duck under the lip start in better positions to try the move.",
+    "The leash comes into view when he leaves the board.",
+    "Copy ride keeps the same replay code and gives short rides a better chance of folding up when pasted into a chat.",
+    "The figure speed test opens offline after you download the game."
+  ] },
   { release: '48.4', at: '2027-01-01T03:14Z', lines: [
     "One way to ride from the start. Try the six steering choices on the same wave. Bite is the default.",
     "Lean, roll and steering follow the slope of the water as the wave moves underneath you.",

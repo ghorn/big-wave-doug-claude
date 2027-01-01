@@ -41,8 +41,11 @@ class Wait {
   stop() { this.finish(); this.quit?.(); }
   failed(text) { this.bad = true; this.text = text; this.note = ''; this.show(); }
   finish() { if (!this.open) return; this.plan.finish(); this.again = null; this.bad = false; this.note = ''; this.show(); this.open = false; close(this); }
-  // The end of the first screen: the bar full and "Ready" for a moment, long enough to be read, over what was there; then done(), and the screen is gone. The page itself goes on meanwhile.
-  ready(done = () => {}) { if (!this.open) return; this.text = 'Everything is here'; const b = this.box, word = b?.querySelector('.big b'); if (!b) { this.finish(); return done(); } if (word) word.textContent = 'Ready'; b.classList.add('ready'); this.plan.finish(); this.again = null; this.bad = false; this.note = ''; tell(''); this.show(); this.open = false; setTimeout(() => { b.classList.add('gone'); /* the word and the bar first, or they would stand over the menu */ setTimeout(done, 160); setTimeout(() => { if (full === this) { close(this); b.classList.remove('ready', 'gone'); if (word) word.innerHTML = BIG.slice(3, -4); } }, GONE); }, READY); }
+  // The title already has its first picture. Keep a short beat before the word fades.
+  // Other screens keep their longer Ready message.
+  ready(done = () => {}) { if (!this.open) return; this.text = 'Everything is here'; const b = this.box, word = b?.querySelector('.big b'); if (!b) { this.finish(); return done(); } if (word) word.textContent = 'Ready'; b.classList.add('ready'); this.plan.finish(); this.again = null; this.bad = false; this.note = ''; tell(''); this.show(); this.open = false;
+    const title = this === start && b.dataset.page === 'play.html' && document.body.dataset.state === 'home' && document.body.dataset.page === 'title';
+    setTimeout(() => { b.classList.add('gone'); /* the word and the bar first, or they would stand over the menu */ setTimeout(done, 160); setTimeout(() => { if (full === this) { close(this); b.classList.remove('ready', 'gone'); if (word) word.innerHTML = BIG.slice(3, -4); } }, GONE); }, title ? 150 : READY); }
   // What a smaller wait has to say while this screen covers it: its text, its way to try again, and how far it is, as the step that this one is at.
   hear(w) { this.plan.at(this.step ?? this.id, w.plan.part); this.text = w.text; this.note = w.note; this.bad = w.bad; this.again = w.again; this.last = w.last; this.show(); }
   // Nothing has come for a while: said, with a way to ask again. The bar stays where it is.

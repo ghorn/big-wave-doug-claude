@@ -1,5 +1,5 @@
 // The list of the cameras that unrolls from a button: in the ride (picker.js) and in the bar of the replay (after.js).
-// In the ride it is a menu (stays): a tap opens it, a tap on a line shows that view at once, one after another as he likes, and the button again closes it; it stands beside the button and never moves (dock). In the replay:
+// In the ride it is a menu (stays): a tap opens it, a tap on a line shows that view at once, one after another as he likes. Tap the preview again or tap away to keep it and close the list; it stands beside the button and never moves (dock). In the replay:
 // A tap takes the next one and unrolls the list, which rolls itself up again; more taps go on through it; a tap on a line takes that one. Held, the button unrolls it to stay: slide to a line and lift, or let go and tap.
 //   const list = createViewList(root, { button, keys, name, now, choose, may, hold, keep, id })
 //     keys(): the views in order. name(k): what it is called. now(): the one that is on. choose(k). may(): may it unroll now? hold(on): it stays unrolled, or no longer. keep(): what it should not cover, [{ box: [left, top, right, bottom], cost }]. bar: what the button stands in. stays: a menu as said above; pad(x, y): is a thumb pad there?
@@ -40,6 +40,7 @@ export function lay({ W, H, edge = 8, b, bar = b, sizes, keep = [] }) {
 
 export function createViewList(root, { button, keys, name = k => k, now, choose, may = () => true, hold = () => {}, keep = () => [], bar = button, id = '', drawn = null, tip = '', stays = false, pad }) { // drawn(): how many pictures there were so far; tip: a last line about holding the button, the first few times
   const box = document.createElement('div'); box.className = 'viewlist'; if (id) box.id = id; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Views'); box.hidden = true; root.append(box); button.setAttribute('aria-haspopup', 'true'); button.setAttribute('aria-expanded', 'false');
+  let preview = null;
   let mode = '', timer = 0, press = 0, finger = null, made = '', raf = 0, down = null;
   const lines = () => [...box.querySelectorAll('button')], note = document.createElement('p'); note.textContent = tip; let told = TIPS; try { told = +localStorage.getItem(KEY) || 0; } catch { /* private browsing: then never */ } const tell = n => { told = n; try { localStorage.setItem(KEY, n); } catch { /* the same */ } };
   const mark = () => { const k = now(); for (const b of lines()) b.setAttribute('aria-pressed', b.dataset.k === k); }, hot = b => { for (const l of lines()) l.classList.toggle('hot', l === b); };
@@ -50,12 +51,19 @@ export function createViewList(root, { button, keys, name = k => k, now, choose,
     box.style.gridTemplateColumns = `repeat(${p.cols}, auto)`; box.style.left = p.x + 'px'; box.style.top = p.y + 'px'; box.style.transformOrigin = `50% ${p.y >= r.bottom ? 0 : p.y + p.h <= r.top ? 100 : 50}%`; if (mode === 'brief' && !box.classList.contains('on')) roll(note.parentNode ? READ : BRIEF); /* its time counts from when it is seen */ box.classList.add('on');
   }
   const roll = ms => { clearTimeout(timer); timer = setTimeout(() => { if (mode === 'brief') shut(); }, ms); };
-  function shut(tell = true) { const was = mode; mode = ''; clearTimeout(timer); clearTimeout(press); cancelAnimationFrame(raf); raf = 0; hot(null); box.classList.remove('on'); box.hidden = true; button.setAttribute('aria-expanded', 'false'); if (tell && was === 'stay') hold(false); }
+  function shut(tell = true) { const was = mode; mode = ''; preview = null; clearTimeout(timer); clearTimeout(press); cancelAnimationFrame(raf); raf = 0; hot(null); box.classList.remove('on'); box.hidden = true; button.setAttribute('aria-expanded', 'false'); if (tell && was === 'stay') hold(false); }
   // After a tap the picture is another one, so its place is looked for when that one is drawn and it is known where he is on it: two turns of the page at least, and no longer than WAIT. It then keeps this place until it rolls up.
   const settle = () => { const from = drawn?.(), t0 = performance.now(); let n = 0; const look = () => { raf = ++n < 2 || drawn && drawn() === from && performance.now() - t0 < WAIT ? requestAnimationFrame(look) : (put(), 0); }; raf = requestAnimationFrame(look); };
   function open(how) { if (!may()) return false; const was = mode; mode = how; build(); mark(); button.setAttribute('aria-expanded', 'true'); if (!was) { box.hidden = false; if (stays || how === 'stay') put(); else { settle(); if (note.parentNode) tell(told + 1); } } if (how === 'stay') { clearTimeout(timer); if (was !== 'stay') hold(true); if (tip) tell(TIPS); } else roll(note.parentNode ? READ : BRIEF); return true; }
   function step(by = 1) { if (!may()) return; choose(next(list.keys(), now(), by)); if (mode === 'stay') mark(); else open('brief'); }
-  function take(k) { if (!may()) return shut(); choose(k); mark(); if (stays && mode === 'stay') { hot(null); return; } if (mode === 'stay') { mode = 'brief'; hold(false); } hot(null); roll(DONE); }
+  function take(k) {
+    if (!mode || !may()) return shut();
+    // The current view also gets a first preview each time the list opens.
+    const live = stays && mode === 'stay';
+    if (live && preview === k && now() === k) return shut();
+    choose(k); mark();
+    if (live) { preview = k; hot(null); return; }
+    if (mode === 'stay') { mode = 'brief'; hold(false); } hot(null); roll(DONE); }
 
   // The finger on the button. A phone makes no click of a second finger while the first one steers, so it is the finger itself that counts; a click without one is a key or a screen reader.
   const quit = () => { clearTimeout(press); press = 0; }, long = () => { press = 0; if (finger && open('stay')) finger.held = true; };

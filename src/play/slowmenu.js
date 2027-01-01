@@ -1,7 +1,7 @@
 // What the menus of the ride have in common, that of the views (viewlist.js), of the laws (lawlist.js) and of the speeds (slowmo.js): while one is open he rides on very slowly, READ, or nobody could read it, and a touch beside it closes it.
 //   const flow = createFlow()     how fast time runs, never by a jump: flow.go(goal, real) once a picture, real: s of the player since the last one => the pace now, 1: normal; flow.pace; flow.jump(p): at once, for a new ride
 //   press(button, f): f at a tap, also while a thumb steers
-//   beside({ open(), mine(target), pad(x, y), close() })     a touch beside the menu closes it. On the bare water it does nothing else; on a pad (pad(x, y)) it steers, and steering is what closes it: createSteers()
+//   beside({ open(), mine(target), pad(x, y), close() })     a touch beside the menu closes it. On the bare water it does nothing else; on a pad (pad(x, y)) it also steers. Moving a thumb that was already down closes it through createSteers()
 //   steers(open, ends, real) once a picture, real: s of the player => true when he has begun to steer since the menu opened: a thumb put on a pad, or one that lay there moved by MOVED, a key, a stick. A thumb that is on its way while the other hand taps the button has SETTLES to come to rest, and counts from there. What he chose last is taken, and he goes on
 //   const lists = createLists({ stage, places, bar })     the lists of one page and its clock, for play.html (main.js) and craft.html (craft/page.js) alike: lists.add(list), a list has open and shut(); lists.onPad(x, y): is a pad there, or so near that it takes the thumb; once a picture first lists.watch(ends, real), then lists.go(chosen, real) => the pace now. places(): the pads, { x, y, r } each or null
 // Only the clock of the page changes its pace (main.js). The steps of the ride are as long as ever, so the same thumbs give the same ride.
@@ -37,7 +37,9 @@ export function createLists({ stage, places, bar = () => null }) {
 }
 export function beside({ open, mine, pad, close }) {
   addEventListener('pointerdown', e => {
-    const at = e.target; if (!open() || mine(at) || !at.closest?.('button') /* on a phone on its side View stands within reach of the pad: a touch on it is one on it */ && pad?.(e.clientX, e.clientY)) return; close();
-    if (pad && !at.closest?.('button, a, input, select, label, [data-no-ride]')) e.stopImmediatePropagation(); // on the rope a touch beside the pads lets go: not this one
+    const at = e.target; if (!open() || mine(at)) return;
+    const steering = pad?.(e.clientX, e.clientY);
+    close();
+    if (pad && !steering && !at.closest?.('button, a, input, select, label, [data-no-ride]')) e.stopImmediatePropagation(); // on the rope a touch beside the pads lets go: not this one
   }, true);
 }

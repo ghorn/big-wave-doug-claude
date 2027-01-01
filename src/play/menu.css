@@ -31,7 +31,7 @@ body[data-state=home][data-page=setup] #home, body.picking #home, body.options #
 .step h3 { margin: 4px 2px -3px; font-size: var(--t2); font-weight: 650; } #where button, #side button { min-height: 64px; padding: 24px 10px 9px; } #where button::after, #side button::after { background: none; } #side .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } #side .cards:not(:has(:nth-child(3))) { grid-template-columns: repeat(2, minmax(0, 1fr)); } #side button { min-height: 54px; } #side b { font-size: var(--t1); } #startBox, #where, #side { display: grid; gap: 9px; } #startBox[hidden], #where[hidden], #side[hidden] { display: none; } #starts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .step > .group .row[hidden] { display: none; } .cards.skies { grid-template-columns: repeat(3, minmax(0, 1fr)); } #weathers.skies { grid-template-columns: repeat(4, minmax(0, 1fr)); } .skies .gfx-seg { display: contents !important; } .cards.skies button, .pick .cards.skies .gfx-seg button { min-height: 76px; padding: 28px 4px 7px; border-radius: var(--r1); font-size: var(--t1); font-weight: 650; text-align: center; align-items: center; color: var(--cream) !important; } .skies button::after { background: linear-gradient(transparent 40%, rgba(4, 19, 27, .8) 92%); }
 @media (min-width: 700px) and (min-height: 561px) { .cards { gap: 12px; } .cards button { min-height: 132px; padding: 38px 16px 13px; } .cards.tall { grid-template-columns: repeat(3, 1fr); } .cards.tall button { min-height: 210px; padding-inline: 13px; } .cards.skies button, .pick .cards.skies .gfx-seg button { min-height: 118px; padding: 38px 8px 11px; } .cards .tags { left: 11px; top: 11px; } .cards em { font-size: 15px; } :is(#starts, #kinds:not(:has(+ #sizes:not([hidden])))) button { min-height: 150px; } }
-@media (min-width: 900px) and (min-height: 900px) and (orientation: landscape) { #home .step[data-step=place]:not([hidden]) { min-height: 100%; grid-template-rows: auto auto auto minmax(0, 1fr); } #home #places { grid-row: 4; } #home #places.sea { grid-auto-rows: 260px; } #home #places:not(.sea) { grid-auto-rows: minmax(112px, 12vh); } #home #places:not(.sea) button { min-height: 0; } /* ten of them without scrolling */ #places { grid-auto-rows: minmax(132px, 260px); } }
+@media (min-width: 900px) and (min-height: 900px) and (orientation: landscape) { #home .step[data-step=place]:not([hidden]) { min-height: 100%; grid-template-rows: auto auto auto minmax(0, 1fr); } #home #places { grid-row: 4; grid-auto-rows: auto; align-content: start; } #home #places.sea button { min-height: min(21vh, 260px); } }
 @media (orientation: landscape) and (max-height: 560px) { .cards { gap: 7px; } .cards button { min-height: 84px; padding: 26px 9px 7px; } .cards.tall { grid-template-columns: repeat(3, 1fr); } .cards.tall button { min-height: 132px; } .cards.tall button:not(.news) small { display: none; } .cards.skies button, .pick .cards.skies .gfx-seg button { min-height: 62px; padding: 22px 3px 6px; } .cards .tags { left: 6px; top: 6px; } .cards em { padding: 2px 6px; font-size: 12.5px; letter-spacing: -.015em; } }
 
 /* ---- the card before a first ride: what he will do, a drop before each line ---- */
@@ -214,4 +214,30 @@ body.lawbeside #tools #law { position: absolute; top: 4px; right: calc(100% + 8p
   .early-detail header { padding: 8px 16px; }
   .early-detail section { padding: 12px 16px; }
   .early-detail p { font-size: 15px; }
+}
+
+/* One scale for the default ride. The sea-blue info badge is about work
+   still to do at this spot. Gold is reserved for the chosen card. */
+#places { row-gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#places .tags { padding-bottom: 1px; }
+#places .early-card { --eh: 30px; }
+.cards .early-info {
+  color: #d7efff; border-color: #c4e8ff69; background-color: #072738e6;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23cbeaff' stroke-width='1.5'%3E%3Ccircle cx='8' cy='8' r='6.6'/%3E%3Cpath d='M8 7v4M8 4v1.5'/%3E%3C/svg%3E");
+}
+.early-detail header span { color: #bce4fa; }
+@media (min-width: 700px) and (min-height: 561px) {
+  #places:not(.sea) button { min-height: clamp(94px, 9.7vh, 134px); padding: 8px 13px 10px; }
+  #places .difficulty { font-size: 15px; }
+}
+@media (max-width: 699px), (max-height: 560px) {
+  #places { row-gap: 7px; }
+  #places .difficulty { font-size: 13px; gap: 8px; margin-top: 4px; }
+  #places .difficulty i { width: 3px; }
+}
+
+@media (min-width: 900px) and (min-height: 900px) and (orientation: landscape) {
+  #home #places:not(.sea) { row-gap: 5px; }
+  #home #places .difficulty { margin-top: 2px; }
+  #home #places:not(.sea) button { min-height: clamp(86px, 9.45vh, 130px); padding-top: 6px; padding-bottom: 8px; }
 }

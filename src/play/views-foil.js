@@ -39,6 +39,9 @@ export function hides(g, ex, ey, ez, px, py, pz, room = 0) {
   const a = local(ex, ey, ez, A), b = local(px, py, pz, B), d = b[1] - a[1]; let H = 0.2, x = 0, z = 0, s = 0; for (let i = 0; i < 3; i++) { const f = Math.abs(d) < 0.03 ? 0.5 : (H - a[1]) / d; if (i === 2 && (f < 0 || f > 1.02)) return 0; x = (a[0] + (b[0] - a[0]) * f) / k; z = Math.abs(a[2] + (b[2] - a[2]) * f) / k; s = Math.min(1, z / HALF); H = 0.12 + 0.4 * s ** 1.7; } /* its tips lie higher */
   const out = Math.max(z - HALF, x - (X0 - 1.4 * s * s * s), X1 + 0.5 * s - x); return clamp(0.5 - (out - room) / (0.7 + room), 0, 1);
 }
+// Keep the breaking section in the narrow portrait frame on a surf foil.
+// Leave room for the sail in the wing view, which has its own angle.
+const SURF_WIDE = { ...WAVES.wide, az: [1, .94] };
 export class FoilViews {
   constructor(camera) { this.C = camera; this.at = new Float64Array(8); this.go = new Float64Array(8); this.b = [0, 0, 0]; this.v = [0, 0, 0]; this.need = new Float64Array(LOOK); this.pt = new Float64Array(6); this.out = new Float64Array(2 * CONTACT.stride); this.g = { p: null, q: null, area: 0 }; this.lee = 1; this.way = 1; this.to = 0; this.over = 0; this.n = 0; this.w = { az: 0, off: 8, up: 1, lens: 40, x: 0, y: 0, like: 0, swing: 0 }; }
   // Brings number i to where it should be without a kink, critically damped. T: about how long that takes, s; fast: at most so much a second; push: the most that its speed changes in a second
@@ -51,7 +54,7 @@ export class FoilViews {
     // The way he goes, slowly: a carve swings it, chop does not. Which side of that the wing is on.
     const sp = Math.hypot(pv[0], pv[2]), way = sp > 1.5 ? Math.atan2(pv[2], pv[0]) : fresh ? s.course ?? 0 : this.to; this.to = fresh ? way : wrap(this.to + (name === 'shoulder' ? wrap(way - this.to) * ease(dt, 0.08) /* over his shoulder it looks where he goes, in a turn too */ : clamp(wrap(way - this.to) * ease(dt, 1), -1.6 * dt, 1.6 * dt))); const X = Math.cos(this.to), Z = Math.sin(this.to);
     if (g) { const u = clamp((X * (g.p[2] - com[2]) - Z * (g.p[0] - com[0])) / 0.3, -1, 1); this.lee = fresh ? u : this.lee + (u - this.lee) * ease(dt, 0.7); } else if (fresh) this.lee = 1; if (on) { const d = Math.abs(pv[2]) > 2.5 ? Math.sign(pv[2]) : s.dir; this.way = fresh ? d : clamp(this.way + clamp(d - this.way, -0.7 * dt, 0.7 * dt), -1, 1); }
-    const behind = name === 'shoulder', swell = name === 'with' || name === 'against', base = swell ? swellOf(F) : this.to; if (on && !behind) this.wave(WAVES[name], tall, H, s, w); else this.open(FRAMES[name], tall, base, -this.lee, w);
+    const behind = name === 'shoulder', swell = name === 'with' || name === 'against', base = swell ? swellOf(F) : this.to; if (on && !behind) this.wave(name === 'wide' && !g ? SURF_WIDE : WAVES[name], tall, H, s, w); else this.open(FRAMES[name], tall, base, -this.lee, w);
     // The point it follows: his middle, his own speed fed in so that it does not trail, his small turns and the chop left out. He never gets far from it.
     const loose = swell ? 0.9 : 0.35; for (let i = 0; i < 3; i++) { if (fresh) { b[i] = a[i]; v[i] = pv[i]; continue; } v[i] += (pv[i] - v[i]) * ease(dt, i === 1 ? 0.5 : loose); b[i] += (i === 1 ? 0.6 : 1) * v[i] * dt + (a[i] - b[i]) * ease(dt, i === 1 ? 0.45 : loose); }
     const far = Math.tan(w.lens * RAD / 2) * w.off, m = 0.3 * far * Math.min(1, aspect), dx = a[0] - b[0], dz = a[2] - b[2], dl = Math.hypot(dx, dz); if (dl > m) { b[0] += dx * (1 - m / dl); b[2] += dz * (1 - m / dl); } b[1] = clamp(b[1], a[1] - 0.25 * far, a[1] + 0.25 * far);

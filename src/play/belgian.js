@@ -2,10 +2,61 @@
 // v: place in a drawing, 1 at its rim, x to the right and y up; K: the size of a pixel there; c: what lies under it. ss, cap and IN are those of boards.js and wing.js.
 const INK = '#17181c', GOLD = '#efab2e', CRUST = '#a3600f';
 export const DRAWN = {
-  // a paper cone of fries, the flag on it, mayonnaise on top
-  fries: `for(int j=0;j<9;j++){float f=(float(j)-4.)/4.,d=cap(v,vec2(f*.32,-.1),vec2(f*.66+.06*sin(float(j)*5.),.56+.34*fract(sin(float(j)*12.9+1.)*43.7)),.078,.070);c=mix(c,${CRUST},IN(d-.026));c=mix(c,mix(${GOLD},#ffd873,ss(-.02,.05,v.x*.3+d+.02)),IN(d));}
-  {float W=max(.02,.56*(v.y+1.02)/1.2),d=max((abs(v.x)-W)*.9,max(v.y-.16-.035*sin(v.x*7.),-1.02-v.y)),t=v.x/W,k=K/W;c=mix(c,${INK},IN(d-.035));c=mix(c,#f4ecda,IN(d));vec3 f=mix(#17181c,#f2b70a,ss(-.2-k,-.2+k,t));f=mix(f,#c4101f,ss(.2-k,.2+k,t));c=mix(c,f,IN(max(d+.01,(abs(t)-.6)*W)));}
-  {float d=min((length((v-vec2(.03,.30))/vec2(1.35,.85))-.20)*.9,cap(v,vec2(.20,.26),vec2(.23,.02),.075,.06));c=mix(c,#c9b98a,IN(d-.022));c=mix(c,#fff6d6,IN(d));c=mix(c,#ffffff,IN(length((v-vec2(-.05,.36))/vec2(1.6,.8))-.05));}`,
+  // Extra Mayo. A brass-edged roundel, the Belgian colours on the
+  // paper and the crest of a breaking wave doubling as the sauce.
+  // Use the same signed distances on sail, wing and deck. Keep the
+  // strokes legible on a distant rig without a separate decal pass.
+  fries: `{
+    vec2 uv=vec2(v.x+.104*v.y,v.y-.104*v.x)*.991;
+    float rr=length(v);
+    vec3 navy=#0a202b, bone=#fff3cf, sun=#ffbd24, fire=#e33125;
+    c=mix(c,navy,IN(rr-1.055));
+    c=mix(c,bone,IN(rr-1.014));
+    c=mix(c,navy,IN(rr-.965));
+    c=mix(c,mix(fire,sun,ss(-.85,.90,uv.y)),IN(abs(rr-.897)-.023));
+    // A rising red sun, visible between the five cut tips.
+    float rise=length(uv-vec2(0.,.135))-.655;
+    c=mix(c,mix(#be1d20,#ff5432,ss(.18,.72,uv.y)),IN(max(rise,-uv.y)));
+    for(int j=0;j<5;j++){
+      float n=float(j)-2.;
+      vec2 u=uv-vec2(.117*n,-.08);
+      float sl=.27*n, co=inversesqrt(1.+sl*sl);
+      u=vec2(u.x-sl*u.y,u.y+sl*u.x)*co;
+      float top=j==2?.90:abs(n)>1.5?.66:j==1?.77:.725;
+      float fry=max(abs(u.x)-.085,max(-u.y,u.y-top+.24*u.x));
+      c=mix(c,navy,IN(fry-.034));
+      c=mix(c,mix(#eb7122,sun,ss(-.018,.019,.045-u.x)),IN(fry));
+      c=mix(c,#fff091,IN(max(fry+.006,min(u.x+.048,top-u.y-.045-u.x*.3))));
+    }
+    // A folded paper cornet. The dark stripe meets the shirt in shadow.
+    float X=uv.x+.052,Y=uv.y+.86;
+    float cone=max((abs(X)-.69*Y)*.824,max(-Y,Y-.91-.125*X));
+    c=mix(c,navy,IN(cone-.06));
+    c=mix(c,bone,IN(cone-.016));
+    vec3 flag=mix(#121827,sun,ss(-K,K,X+.16*Y));
+    flag=mix(flag,fire,ss(-K,K,X-.19*Y));
+    c=mix(c,flag,IN(cone+.057));
+    c=mix(c,#a81622,IN(max(cone+.065,.38*Y-X)));
+    // Curl, foam and receding streak, in three cut shapes.
+    vec2 p=uv-vec2(.24,-.14);
+    float hollow=length(p-vec2(.095,-.060))-.217;
+    float lip=length(p)-.36;
+    float swell=cap(uv,vec2(-.66,.19),vec2(.032,-.088),.028,.158);
+    float wave=min(max(lip,-hollow),swell);
+    wave=max(wave,-uv.y-.333+.12*uv.x);
+    c=mix(c,navy,IN(wave-.049));
+    c=mix(c,#098e9a,IN(wave));
+    c=mix(c,bone,IN(max(wave,min(.018-uv.y-.13*uv.x,lip+.078))));
+    c=mix(c,#55dae1,IN(max(wave,abs(lip+.104)-.017)));
+    c=mix(c,navy,IN(hollow+.006));
+    c=mix(c,#23abb6,IN(max(wave,abs(lip+.119)-.028)));
+    float plume=cap(uv,vec2(-.593,.32),vec2(-.155,.18),.022,.079);
+    float tip=cap(uv,vec2(.532,.032),vec2(.55,-.073),.048,.035);
+    c=mix(c,bone,IN(min(plume,tip)));
+    c=mix(c,bone,IN(min(length(uv-vec2(-.693,.394))-.036,length(uv-vec2(.503,-.187))-.039)));
+    vec2 spark=abs(uv-vec2(.615,.523));
+    c=mix(c,bone,IN(min(spark.x+.36*spark.y,spark.y+.44*spark.x)-.048));
+  }`,
   // a black pot of mussels, steaming
   pot: `for(int j=0;j<3;j++){float x_=v.x-(float(j)-1.)*.34-.07*sin(v.y*9.+float(j)*2.);c=mix(c,#a9b4b8,.7*IN(max(abs(x_)-.026,abs(v.y-.80)-.17)));}
   for(int j=0;j<9;j++){float f=float(j),a=.9*sin(f*2.4),C=cos(a),S=sin(a);vec2 p=v-vec2((mod(f,5.)-2.)*.27+(f>4.5?.13:0.),f>4.5?.36:.17+.05*sin(f*3.));p=vec2(C*p.x+S*p.y,C*p.y-S*p.x);float d=(length(p/vec2(1.55,.80+.25*p.x))-.135)*.8;c=mix(c,#0c0f1c,IN(d-.022));c=mix(c,mod(f,2.)>.5?#26335c:#3b4a78,IN(d));if(mod(f,3.)<.5)c=mix(c,#f0862a,IN(d+.055));c=mix(c,#8ea0c8,.8*IN(max(abs(p.y-.045)-.012,abs(p.x)-.09)));}

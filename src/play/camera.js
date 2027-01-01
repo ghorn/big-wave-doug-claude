@@ -5,7 +5,14 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x, ease = (dt, tc) => 1 - Mat
 export const VIEWS = { front: 'Front', wide: 'Wide', shoulder: 'Over the shoulder', close: 'Close', with: 'With the swell', against: 'Against the swell' }; // all there are while he rides, in the order of the button
 const ONCE = { chase: 'shoulder', side: 'front', above: 'wide', eyes: 'shoulder', ski: 'front', channel: 'wide', free: 'front' }, BOARD = ['front', 'wide', 'shoulder', 'close'], WINGS = Object.keys(FOILED), FLAT = WINGS.filter(k => k !== 'with' && k !== 'against'), BACK = new Set(['front', 'wide', 'close', 'against', 'side', 'ski', 'channel']);
 export const viewsFor = ({ kind = 'surf', calm = false } = {}) => kind === 'surf' ? BOARD : calm ? FLAT : WINGS; // those that this gear has; on flat water there is no swell to look along
-export const viewOf = (name, now) => { const L = viewsFor(now), k = L.includes(name) ? name : ONCE[name]; return L.includes(k) ? k : L !== BOARD && !(now?.made && now.kind === 'surffoil') /* in the canal lip, plough and train are all behind him: there it looks back at them */ ? 'shoulder' : L[0]; }; // from what was chosen once, also under a name that is gone; if nothing was: the front, and with a wing from behind him, for it hides him from many sides
+export const viewOf = (name, now) => {
+  const list = viewsFor(now), k = list.includes(name) ? name : ONCE[name];
+  if (list.includes(k)) return k;
+  // A surf foil has no sail in the shot. Keep room to see the water
+  // under the foil, the next swell and the takeoff in the same frame.
+  if (now?.kind === 'surffoil') return 'wide';
+  return list === BOARD ? list[0] : 'shoulder';
+};
 export const backward = name => BACK.has(name); // it looks back at him: his left is on the right
 const FAR = { wide: { back: 2, out: 0.9, up: 1.6, rise: 0.35 }, above: { back: 0.6, out: 0.35, up: 1, rise: 0.9, lift: 5.5 }, shoulder: { back: 0.52, out: 0, up: 0.75, rise: 0, low: 0.2 } }; // of the usual distance and height; out and rise: more of them, in heights of the wave; lift: metres; low: upright, how far he stands above the usual height in the picture, by half its height, clear of the thumbs
 const MAN = { least: 0.13, high: 1.45 }; // he takes at least this share of the height of the picture, whatever the distance, except in the wide view: the lens grows longer for it. high: metres from his board to his head as he crouches; from above it is his whole outline, board and all, that counts

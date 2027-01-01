@@ -12,7 +12,7 @@ export const CLEAN = 8, BREATH = 0.5; // s he has to stand on a wave to have rid
 export const RECORDS = { ridden: [0.1, 0.5], wiped: [0.1, 0.5], held: [1, 3], tube: [0.1, 0.3], felt: [0.1, 1.2], bones: [1, 1] };
 // How a wave ended for him. 'ridden': he stood CLEAN seconds or more and was not thrown: he rode out of it, it left him behind and he was still up, or he jumped off when he was done, not with the lip over him. 'wiped': it threw him. '': neither, a short one that came to nothing, or the wave went on without him and he fell in behind it (down).
 const LOST = ['end', 'shore', 'slow', 'behind', 'calm'];
-export function endOf({ reason = '', cause = '', seconds = 0, lip = false, down = false } = {}) { const quiet = LOST.includes(cause || reason) || LOST.includes(reason) && !cause; if (!quiet && reason !== 'bail') return 'wiped'; if (down && reason !== 'bail') return ''; return seconds >= CLEAN && !(reason === 'bail' && lip) ? 'ridden' : ''; }
+export function endOf({ reason = '', cause = '', seconds = 0, down = false, success = false } = {}) { if (success) return 'ridden'; if (reason === 'bail') return ''; const quiet = LOST.includes(cause || reason) || LOST.includes(reason) && !cause; if (!quiet) return 'wiped'; if (down) return ''; return seconds >= CLEAN ? 'ridden' : ''; }
 
 export function createBests({ storage, units = {}, name = k => k, now: now_ = () => new Date() } = {}) {
   const shop = () => { try { return storage ?? globalThis.localStorage; } catch { return null; } }, read = k => { try { const o = JSON.parse(shop()?.getItem(k)); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch { return null; } };

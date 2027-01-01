@@ -2,7 +2,7 @@
 //   const art = artOf(rider); solid.patch(rows, { c: art ? p => [a, b, c] : '#eee', art: ON.hull }); createMesh(gl, solid, { art }) and draw(view, { ..., print: man.print })
 // A patch tells for each point its place in the painting instead of a colour:
 //   sail, jib, kite: across and up, in radii of the drawing from its middle, and the share of the height; hull: m along from the middle, share of the height from keel to edge, m across; deck: m along, m across, 0 plain, 1 to stand on, 2 the floor; stern: across and up, -1 to 1; top (a kayak seen from above): as the hull
-import { COLOURS } from '../play/wing.js'; import { MOTIF } from '../play/motifs.js'; import { DRAWN } from '../play/belgian.js'; import { paintCode } from '../play/body.js';
+import { COLOURS } from '../play/wing.js'; import { MOTIF } from '../play/motifs.js'; import { paintCode } from '../play/body.js';
 export const ON = { sail: 1, jib: 2, kite: 3, hull: 4, deck: 5, stern: 6, top: 7 };
 // In each: c, the colour so far; INK, FIELD, STRIPE, BONE of the rider; STEP(a, x): 1 from a on; BAND(a, b, x): 1 from a to b, both softened over a pixel; DRAW(v): his drawing; PRINT(u): the cloth of his shirt; WORD(q, line): 1 in the letters, line 0 the number, 1 the name
 // sail: v and h; kite: v and h; hull: x, h and z; deck: x, z, where he stands on it
@@ -48,8 +48,8 @@ const LOOK = {
     deck: 'float q=fract(x/.34);c=mix(FIELD*.85,BONE,STEP(.55,q));c=mix(c,STRIPE,BAND(.42,.50,q));' },
   // the flag, slanted, from the bow aft; a sausage roll on the big sail; a waffle to stand on
   thomas: { number: '32', name: 'EXTRA MAYO',
-    sail: 'float s=h+.030*v.x;c=mix(c,#c4101f,STEP(.70,s));c=mix(c,#f2b70a,STEP(.79,s));c=mix(c,#17181c,STEP(.88,s));' + foot('INK', '#f2b70a') + round('INK', '#f2b70a', '1.06'),
-    kite: 'c=mix(#17181c,#f2b70a,STEP(-.75,v.x));c=mix(c,#c4101f,STEP(.85,v.x));{vec2 w=v;v=(v-vec2(.05,0.))/.92;float K=fwidth(v.y)+1e-5;' + DRAWN.roll + 'v=w;}',
+    sail: 'float s=h+.030*v.x;c=mix(c,#c4101f,STEP(.70,s));c=mix(c,#f2b70a,STEP(.79,s));c=mix(c,#17181c,STEP(.88,s));' + foot('INK', '#f2b70a') + 'DRAW(v*1.08);',
+    kite: 'c=mix(#17181c,#f2b70a,STEP(-.75,v.x));c=mix(c,#c4101f,STEP(.85,v.x));DRAW(v*1.03);',
     hull: 'float s=x-.55*h;c=mix(#c4101f,#f2b70a,STEP(-.35,s));c=mix(c,#17181c,STEP(.75,s));c=mix(BONE,c,STEP(.34,h));c=mix(c,INK,BAND(.30,.34,h));',
     deck: 'vec2 g=abs(fract(vec2(x+z,x-z)/.13)-.5);float m=max(g.x,g.y);c=mix(#a5641f,#e2a64c,ss(.28,.42,m));' },
 };

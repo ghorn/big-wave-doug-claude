@@ -1,5 +1,14 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '49', at: '2027-01-01T05:31Z', lines: [
+    "Change spots and riders straight from a boat or board without a trip back through the loading screen.",
+    "When it is safe to sit down, Bail turns green. Sit down for a Clean finish, or kick out over the back and land clear of the wash.",
+    "The tally separates good finishes from falls. A long tumble in the foam can put you through the washing machine.",
+    "Pick a break by difficulty, from Beginner to Hold My Fries. Tap Early look to see what still needs work.",
+    "The wind dial shows where to point upwind on either tack. Keep the little flag in the green arc.",
+    "Stand up is next to your balance thumb on the electric foil. Surf foil starts in Wide.",
+    "Thomas has a new crest. Watch what floats up when he swims for the surface."
+  ] },
   { release: '48.5', at: '2027-01-01T04:50Z', lines: [
     "Tap a steering choice to keep it and get straight back to the ride.",
     "Tap a camera angle to try it. Tap it again or tap outside to keep the view.",
@@ -10,7 +19,7 @@ export const NEWS = [
     "Copy ride keeps the same replay code and gives short rides a better chance of folding up when pasted into a chat.",
     "The figure speed test opens offline after you download the game."
   ] },
-  { release: '48.4', at: '2027-01-01T03:14Z', lines: [
+  { release: '48.4', rolledIn: '48.3', at: '2027-01-01T03:14Z', lines: [
     "One way to ride from the start. Try the six steering choices on the same wave. Bite is the default.",
     "Lean, roll and steering follow the slope of the water as the wave moves underneath you.",
     "Steer while paddling. He shifts his weight and reaches farther with the outside hand. The 3D view shows the angle you asked for and the turn you got.",
@@ -114,4 +123,6 @@ const KEY = 'wave-lab:news', keep = () => { try { localStorage.setItem(KEY, NEWS
 export function unread() { let last = null; try { last = localStorage.getItem(KEY); } catch { return 0; } if (last === null) { let been = false; try { been = !!localStorage.getItem('wave-lab:play'); } catch { /* private browsing */ } if (!been) keep(); return been ? 1 : 0; } const n = NEWS.findIndex(r => r.release === last); return n < 0 ? NEWS.length : n; }
 export const when = at => new Date(at).toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 export const current = () => `Release ${NEWS[0].release} \u00b7 ${when(NEWS[0].at)}`;
-export function showNews(out) { const n = unread(), el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text }); out.replaceChildren(); for (const { release, eta, lines } of [...PLANNED].reverse()) { const h = el('h4', /^\d/.test(release) ? `Release ${release}` : release), l = document.createElement('ul'); h.className = l.className = 'plan'; h.append(el('time', /^\d/.test(eta) ? `about ${when(eta)}` : eta)); l.append(...lines.map(t => el('li', t))); out.append(h, l); } out.append(el('p', '\u2191 Planned, may change')); const older = document.createElement('details'); older.append(el('summary', 'Earlier releases')); NEWS.forEach(({ release, at, lines }, i) => { const h = el('h4', `Release ${release}`), l = document.createElement('ul'); if (!i) h.append(' ', el('b', 'Current')); else if (i < n) h.append(' ', el('b', 'New')); h.append(el('time', when(at))); l.append(...lines.map(t => el('li', t))); (i < 3 ? out : older).append(h, l); }); if (NEWS.length > 3) out.append(older); keep(); }
+export function showNews(out) { const n = unread(), el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text }); out.replaceChildren(); for (const { release, eta, lines } of [...PLANNED].reverse()) { const h = el('h4', /^\d/.test(release) ? `Release ${release}` : release), l = document.createElement('ul'); h.className = l.className = 'plan'; h.append(el('time', /^\d/.test(eta) ? `about ${when(eta)}` : eta)); l.append(...lines.map(t => el('li', t))); out.append(h, l); } out.append(el('p', '\u2191 Planned, may change')); const older = document.createElement('details'); older.append(el('summary', 'Earlier releases')); NEWS.forEach(({ release, at, lines, rolledIn }, i) => { const h = el('h4', `Release ${release}`), l = document.createElement('ul'); if (!i) h.append(' ', el('b', 'Current')); else if (i < n) h.append(' ', el('b', 'New')); h.append(el('time', when(at))); l.append(...lines.map(t => el('li', t))); const group = i < 3 ? out : older; group.append(h, l);
+    if (rolledIn) { const note = document.createElement('ul'); note.append(el('li', 'Rolled into release ' + release + '.')); group.append(el('h4', 'Release ' + rolledIn), note); }
+   }); if (NEWS.length > 3) out.append(older); keep(); }

@@ -6,25 +6,35 @@ import { later, inTurn } from '../boot.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, f) => a + (b - a) * f;
 export const VERDICT = { beat: { hard: 0.6, light: 0.35, play: 0.35 }, dive: 0.8, secs: 1.6, slow: 0.25, in: 0.2, out: 0.28, skip: 0.25, late: 1.2, lean: 0.17, stays: 0.5 }; // beat: real seconds at full speed before the slow moment and the word come, so that the blow itself is seen, by tone; dive: real seconds of the slow moment before the view may go under water; real seconds the slow moment lasts; share of the speed; how fast it comes and goes; from when on a tap ends it; late: real seconds more, at most, that it waits for a big wave that has yet to land on him (yet, asked each frame); how much closer the eye comes; how far the colour drains, and it stays so with the word
 // What to call it. Everything is measured or known by the game: cause and reason as in words.js, tube 0 to 1, lip: metres the falling lip is behind him, high: how far up the wave he was, 0 to 1, shut: the wave ahead of him is broken too, hit: m/s down onto the water, secs of the ride.
-export function verdictOf({ cause = '', reason = '', foil = false, tube = 0, lip = NaN, high = 0, shut = false, hit = 0, secs = 0, gentle = false } = {}) {
-  if (cause === 'calm') return null; /* he only drifted */ if (reason === 'end' || reason === 'shore') return secs >= 8 ? { word: 'CLEAN', tone: 'good' } : null;
+export function verdictOf({ cause = '', reason = '', foil = false, tube = 0, lip = NaN, high = 0, shut = false, hit = 0, secs = 0, gentle = false, sat = false, escaped = false, barrel = 0, tumbled = false } = {}) {
+  // A real seated finish takes priority. A kickout requires the landing
+  // judge, never just a launch, a long clock or a press of Bail.
+  if (sat) return { word: 'CLEAN', tone: 'good' };
+  if (escaped) return { word: 'KICKOUT!', tone: 'good' };
+  if (cause === 'calm') return null;
+  if (reason === 'end' || reason === 'shore') {
+    if (secs < 8) return null;
+    return { word: barrel >= 1 ? 'TUBULAR!' : 'RADICAL!', tone: 'good' };
+  }
   if (gentle) return { word: 'SPLASH!', tone: 'play' }; if (/bail|jump/i.test(reason)) return { word: 'BAILED', tone: 'light' };
   const k = cause || reason, near = lip < 2.5 && lip > -3, hard = word => ({ word, tone: 'hard' }), took = k === 'swept' || k === 'under';
   if (took && tube > 0.35) return hard('EATEN'); if (k === 'lip' || near && took) return hard(high > 0.7 ? 'OVER THE FALLS' : 'CRUSHED'); if (took && shut) return hard('CLOSED OUT');
-  if (k === 'nose') return hard('PEARLED'); if (k === 'behind') return hard('LEFT BEHIND'); if (foil && /stall|vent|breach|slow/.test(k)) return hard('STALLED'); if (/launch|legs|reef/.test(k) || hit > 7) return hard('SLAMMED'); return hard('WIPEOUT');
+  if (k === 'nose') return hard('PEARLED'); if (tumbled) return hard('WASHING MACHINE'); if (k === 'behind') return hard('LEFT BEHIND'); if (foil && /stall|vent|breach|slow/.test(k)) return hard('STALLED'); if (/launch|legs|reef/.test(k) || hit > 7) return hard('SLAMMED'); return hard('WIPEOUT');
 }
 // Our own letters, drawn here by hand for these words: heavy, narrow, with slits for holes and spurs at the ends of the stems. The capitals stand from 0 to 100; [width, path].
 const LETTERS = {
   A: [66, 'M17 0H49L64 88L69 100H35L39 88L37 75H28L26 88L30 100H-5L1 88ZM32.5 22L29 58H36Z'], B: [63, 'M-5 0H34Q61 1 61 24V32Q60 45 50 49Q63 53 63 68V75Q62 99 34 100H-5L0 88V12ZM27 17V41Q35 40 35 33V25Q35 18 27 17ZM27 58V83Q36 82 36 74V67Q36 59 27 58Z'],
   C: [62, 'M31 -2Q60 -2 62 24V44L36 38V24Q31.5 13 27 24V76Q31.5 87 36 76V62L62 56V76Q60 102 31 102Q3 102 0 76V24Q3 -2 31 -2Z'], D: [63, 'M-5 0H34Q63 2 63 30V70Q63 98 34 100H-5L0 88V12ZM27 17V83Q36 82 36 70V30Q36 18 27 17Z'],
   E: [53, 'M-5 0H50L54 29L45 19H27V40H40L46 33V66L40 59H27V81H45L55 70L51 100H-5L0 88V12Z'], F: [51, 'M-5 0H50L54 29L45 19H27V41H40L46 34V67L40 60H27V88L32 100H-5L0 88V12Z'],
+  G: [65, 'M32 -2Q62 -2 63 24V33L37 35V24Q32 13 27 24V76Q32 87 37 76V60H31V42H64V98H51L48 94Q41 102 29 102Q0 101 0 76V24Q2 -2 32 -2Z'],
+  K: [69, 'M-5 0H31L27 12V40L41 10L38 0H71L50 44L67 91L73 100H37L40 89L31 61L27 68V88L31 100H-5L0 88V12Z'],
   H: [63, 'M-5 0H31L27 12V40H36V12L32 0H68L63 12V88L68 100H32L36 88V59H27V88L31 100H-5L0 88V12Z'], I: [27, 'M-5 0H32L27 12V88L32 100H-5L0 88V12Z'], L: [50, 'M-5 0H32L27 12V80H41L52 66L50 100H-5L0 88V12Z'],
   M: [92, 'M-5 0H30L46 44L62 0H97L92 12V88L97 100H61L65 88V50L52 86H40L27 50V88L31 100H-5L0 88V12Z'], N: [64, 'M-5 0H26L40 44V12L35 0H69L64 12V102H40L24 56V88L29 100H-5L0 88V12Z'],
   O: [63, 'M31.5 -2Q60 -2 63 24V76Q60 102 31.5 102Q3 102 0 76V24Q3 -2 31.5 -2ZM27 24V76Q31.5 87 36 76V24Q31.5 13 27 24Z'], P: [61, 'M-5 0H34Q62 1 62 27V36Q62 62 34 63H27V88L32 100H-5L0 88V12ZM27 17V47Q36 46 36 37V27Q36 18 27 17Z'],
   R: [63, 'M-5 0H34Q62 1 62 25V33Q61 48 51 52Q63 56 63 69V88L69 100H37V72Q37 62 27 61V88L32 100H-5L0 88V12ZM27 17V45Q36 44 36 36V26Q36 18 27 17Z'], S: [60, 'M30 -2Q57 -2 59 22V41L34 34V24Q30 13 26 24Q25 32 36 39Q60 52 60 74Q58 102 30 102Q2 102 0 78V58L26 65V76Q30 87 35 76Q36 66 24 59Q1 46 1 25Q2 -2 30 -2Z'],
   T: [62, 'M0 0H62L65 33L55 20H44.5V88L50 100H12L17.5 88V20H7L-3 33Z'], U: [63, 'M-5 0H31L27 12V76Q31.5 87 36 76V12L32 0H68L63 12V76Q60 102 31.5 102Q3 102 0 76V12Z'], V: [65, 'M-5 0H31L27 12L33 60L38 12L35 0H70L64 12L47 102H18L1 12Z'],
   W: [98, 'M-5 0H31L27 12L31 56L37 12L33 0H66L62 12L68 56L71 12L67 0H103L97 12L84 102H57L49.5 50L42 102H14L1 12Z'], '!': [30, 'M0 0H30L23 64H7ZM2 74H28V100H2Z'] };
-const INK = { hard: '#c41e1b', light: '#4d9fd8', play: '#35b3a4', good: '#d8a52c' }; // as in verdict.css
+const INK = { hard: '#ff725f', light: '#4d9fd8', play: '#35b3a4', good: '#49deb1' }; // as in verdict.css
 const SLIM = 0.88, GAP = 7, SPACE = 26, EDGE = 14; // how much narrower they are set, between letters, between words, room for the black edge
 // One word as large as the picture allows; a long one in two rows, and in one for a phone on its side: verdict.css shows the one that fits
 const lettering = word => word.length > 10 ? [set(word.split(/ (?=\S+$)/), 'two'), set([word], 'one')] : [set([word], '')];

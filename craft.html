@@ -7,6 +7,7 @@
 <meta name="description" content="Early look: an e-foil, a jet ski, a surf kayak and sailing boats on the waves of the wave engine.">
 <meta name="theme-color" content="#0b1d26"><link rel="icon" href="icons/seal-192.png">
 <link rel="stylesheet" href="src/play/instruments.css"><link rel="stylesheet" href="src/play/kit.css"><link rel="stylesheet" href="src/play/pausesheet.css"><link rel="stylesheet" href="src/craft/page.css"><link rel="stylesheet" href="src/play/picker.css"><link rel="stylesheet" href="src/play/replaybar.css"><link rel="stylesheet" href="src/play/after.css"><link rel="stylesheet" href="src/play/sendsheet.css"><link rel="stylesheet" href="src/loading.css">
+<link rel="stylesheet" href="src/craft/menu.css">
 </head>
 <body data-state="load">
 <canvas id="gl" role="img" aria-label="The water and who rides on it"></canvas>
@@ -16,6 +17,35 @@
 <div id="tools"><span id="viewName" role="status"></span><button id="slower" class="btn" type="button"></button><button id="view" class="btn" type="button" aria-label="Change the view" data-ico="view"></button><button id="pause" class="btn" type="button" aria-label="Pause"><i></i><i></i></button></div>
 <button class="act" id="act" type="button" hidden></button>
 <div id="loading" class="loading" data-steps="code:25 wave:40 build:10 land:5 rider:15 first:5"><div class="in"><p class="big"><b>Loading<i>.</i><i>.</i><i>.</i></b></p><p class="what">Fetching the craft</p></div></div>
+<dialog id="home" class="pick" aria-label="Surfer &amp; spot">
+  <header class="head"><button id="toTitle" type="button" class="round" aria-label="Back" data-ico="back" autofocus></button><p id="leaves" role="status"></p></header>
+  <div class="in">
+    <section class="step tab" data-step="place"><div id="places" class="cards" role="group" aria-label="Spot"></div></section>
+    <section class="step tab" data-step="rider">
+      <div id="riders" class="cards" role="group" aria-label="Surfer"></div>
+      <div class="group" id="capeBox"><button class="tog" type="button" id="cape">Cape</button></div>
+    </section>
+    <section class="step tab" data-step="gear"><div id="kinds" class="cards" role="group" aria-label="Craft"></div></section>
+    <section class="step tab" data-step="set">
+      <div id="crewBox" class="group"><div class="ask"><span>Aboard</span><div id="crew" class="seg" role="group" aria-label="Aboard"></div></div></div>
+      <div id="awayBox" class="group" hidden></div>
+      <div id="padBox" class="group"><div id="padPicture"></div><div id="padSides"></div></div>
+      <div id="boardBox" class="group"><button class="tog" type="button" id="review"><span>Review setup before riding<small>Choose a board, start or wave in Play</small></span></button></div>
+    </section>
+    <section class="step tab" data-step="sky">
+      <div id="seaConditions" class="group">
+        <label class="row" id="sizeRow"><span id="sizeName">Wave size</span><output id="sizeOut"></output><input type="range" id="size"></label>
+        <label class="row" id="windRow">Wind<output id="windOut"></output><input type="range" id="wind"></label>
+        <button class="line" type="button" id="resetSea">Usual conditions</button>
+      </div>
+      <div id="waveBox" class="group"><button class="tog" type="button" id="waveReview">Review wave settings before riding</button></div>
+      <h3>Time of day</h3><div id="lights" class="cards" role="group" aria-label="Time of day"></div>
+      <h3>Sky</h3><div id="weathers" class="cards" role="group" aria-label="Sky"></div>
+    </section>
+  </div>
+  <nav class="tabs" aria-label="Who rides, where and on what"></nav>
+  <div class="foot"><button class="go" type="button" id="go" data-start="">Ride</button></div>
+</dialog>
 <script type="module" src="src/craft/page.js"></script>
 </body>
 </html>

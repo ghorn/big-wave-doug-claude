@@ -3,7 +3,7 @@
 import { over } from './air.js';
 import { fingers } from './reach.js';
 import { createCape } from './cape.js';
-import { HUES as VESTS } from './vest.js'; import { qrot, BI } from './body.js'; import { deckAt } from './shapes.js'; import { SLED } from './fetch.js'; import { createLift, createSlip, handAt, slipAt } from './handover.js'; import { GEAR, gearFor, slerp as turned } from './parts.js'; import { V, axes, set, ease, cross, dot, clamp } from './limbs.js'; import { ahead, NC } from './body.js'; import { createBoard, SPEC, boardCode, cut } from './boards.js'; import { foilShape } from './shapes.js'; import { createRope, ropeCode, SKI } from './ski.js'; import { createChain } from './ropechain.js'; import { createFall, createClimb } from './falls.js'; import { createHold } from './hold.js'; import { createAir } from './sea.js'; import { createMarks, wetted } from './marks.js'; import { STRAP, AREA, HALF } from './outline.js'; import { createSign, createVeil } from './sign.js'; import { stand, pole, NONE, STANDS } from '../stand.js'; import { createLeash, leashCode, STRETCH } from './leash.js'; import { createCarry } from './carry.js'; import { createProps, createSlab, held, propsCode } from './props.js'; import { createSplash } from './splash.js'; import { createSpill } from './spill.js'; import { sunk } from '../life/depths.js';
+import { HUES as VESTS } from './vest.js'; import { qrot, BI } from './body.js'; import { deckAt } from './shapes.js'; import { SLED } from './fetch.js'; import { createLift, createSlip, handAt, slipAt } from './handover.js'; import { GEAR, gearFor, slerp as turned } from './parts.js'; import { V, axes, set, ease, cross, dot, clamp } from './limbs.js'; import { ahead, NC } from './body.js'; import { createBoard, SPEC, boardCode, cut } from './boards.js'; import { foilShape } from './shapes.js'; import { createRope, ropeCode, SKI } from './ski.js'; import { createChain } from './ropechain.js'; import { createFall, createClimb } from './falls.js'; import { createHold } from './hold.js'; import { createAir } from './sea.js'; import { createMarks, wetted } from './marks.js'; import { STRAP, AREA, HALF } from './outline.js'; import { createSign, createVeil } from './sign.js'; import { stand, pole, NONE, STANDS } from '../stand.js'; import { createLeash, leashCode, STRETCH } from './leash.js'; import { createCarry } from './carry.js'; import { createProps, createSlab, held, propsCode } from './props.js'; import { createSplash } from './splash.js'; import { createSpill } from './spill.js'; import { Depths, sunk } from '../life/depths.js';
 // Which drawn board goes with which gear of the ride.
 const BARE = { kind: 'surf', gear: 'body' }, bare = o => o.kind === BARE.kind && o.gear === BARE.gear; // body surfing: there is no board, he is the hull
 // The ride has a flat deck, the board that is drawn rises towards its ends: there his feet stood in it, by up to 3 cm. How far each sole has to come up, as a way in the world, for the figure alone: the ride, the pranks and his cape go on with to.feet as the ride has them.
@@ -51,7 +51,7 @@ export class Gear {
   ahead(gl, art = this.man?.rider || '', tick) { if (bare(this)) return ahead(gl, this.rope ? [] : [ropeCode()], tick); const b = boardOf(this.kind, this.gear), had = art === this.art ? this.boards : {}, wing = this.kind === 'wing' && 'wing'; return ahead(gl, [...[b, wing].filter(k => k && !had[k]).map(k => boardCode(k, art)), this.gear === 'lounger' && !this.props && propsCode(), !this.rope && ropeCode(), this.leash[b] === undefined && leashCode(b)].filter(Boolean), tick); }
   // What he does right now that can be heard: 'ember' when Thomas draws on his roll, 'sigh' when he breathes out, 'chord' when Doug plays his, 'peel' when Fabriel takes a piece of his orange, 'duck' when Eleanor's crab drops into the bucket, else ''. Each once.
   puff() { const K = this.man?.keep, D = K?.drag || K, e = D?.says || ''; if (e) D.says = ''; return e; }
-  // What he never puts down, in the world, as drawn, live and in the replay: cone the middle of its rim, up the way it opens, r its radius; tip the end that burns, dir from the mouthpiece to it. Null for everybody who holds nothing. The object is the same each time.
+  // What he carries, in the world, as drawn, live and in the replay: cone the middle of its rim, up the way it opens, r its radius; tip the end that burns, dir from the mouthpiece to it. Null without the cone or once the roll has gone. The object is the same each time.
   snack(o = this.snack2 ||= {}) { const K = this.man?.keep; if (!K?.rim || !K.tip) return null; o.cone = K.rim; o.up = K.axis; o.r = K.wide; o.tip = K.tip; o.dir = K.dir; return o; }
   // On a free surfboard use the unamplified pose. Moving a camera must
   // not lower a hand through water or enter its measured velocity.
@@ -174,7 +174,21 @@ export class Gear {
     const body = air.at(sea, this.to.hips, apart || none ? {} : B), hull = apart ? air.at(sea, B.p, { ...B, who: 'board' }) : body, near = h => ({ ...wet(h), vp: this.near, sail: pose.wing ? this.sail : null }), K = this.tow.on > 0 && this.ski ? { p: this.towed.p, q: this.towed.q, kind: 'ski' } : null, craft = K && air.at(sea, K.p, { ...K, half: [2.1, 0.6], who: 'ski' });
     to.face = this.to.face = this.kind === 'surf' && !apart && !none && !this.pulls ? body.air?.sheet : null;
     to.touch = this.to.touch = this.to.style === 'tube' ? pose.rider.touch || air.hand(sea, this.to.hips, this.to.q, this.stance) : null;
-    const man = this.visible ? this.man : null, D = pose.board.deck, at = this.at, wing = pose.wing ? this.sail : null; const held = man && engine.under ? this.held || 0 : 0; to.hips[1] -= held; to.deep = !!engine.under; this.dress(); this.cloak(); if (man) { man.place(to); this.at0 = [...to.hips]; } else this.at0 = null;
+    const man = this.visible ? this.man : null, D = pose.board.deck, at = this.at, wing = pose.wing ? this.sail : null; const held = man && engine.under ? this.held || 0 : 0; to.hips[1] -= held; to.deep = !!engine.under; this.dress(); this.cloak(); if (man) {
+      const swim = man.keep?.swim;
+      if (swim) {
+        if (!man.last) this.spill?.clear();
+        const free = LIMP(pose.mode) && LIMP(to.mode) && !this.hold && !this.climb;
+        const dive = !dry && free ? engine.extras?.find(x => x instanceof Depths)?.plunge : null;
+        const white = dive?.under && !engine.cuts?.has('white') ? dive.white || 0 : 0;
+        const pace = dive?.under && 'rush' in dive && typeof dive.rush === 'number' ? dive.rush : 1;
+        // The linked body still says 'fallen' when it starts stroking. Its
+        // live wakes flag is not a reading for an earlier frame in the film.
+        const swimming = !this.floats || this.floats.end - t > 0.1 || !!this.floats.wakes;
+        swim.watch(t, !dry && free ? engine.field : null, to.hips, cam.eye, white, pace, swimming, !man.last || !LIMP(pose.mode));
+      }
+      man.place(to); swim?.finish(man); this.at0 = [...to.hips];
+    } else this.at0 = null;
     if (dry) {
     if (apart) { if (man) marks.shadow(body, { rider: man }); marks.shadow(hull, { board: B, wing, who: 'board' }); } else marks.shadow(body, { board: none ? null : B, rider: man, wing }); if (!swims) { const K = { ...B, carve: apart ? 0 : this.carve || 0, wet: apart ? null : this.wet }, sp = none ? null : this.spec || SPEC[kind]; if (!sp) this.wet = null; else if (hull.air.sheet) this.wet = wetted(hull.air.sheet, B.p, B.q, sp, this.fresh ? {} : this.wet || {}, t - (this.wetAt ?? t)); this.wetAt = t; marks.wake(hull, K); if (sp) marks.wash(hull, K, this.wet); } if (craft) { marks.shadow(craft, { board: K, who: 'ski' }); marks.wake(craft, K); air.lap(craft, { board: K }); } if (apart) { air.lap(hull, { board: B }); if (man) air.lap(body, { rider: man }); } else air.lap(body, { board: none ? null : B, rider: man });
     }
@@ -193,7 +207,16 @@ export class Gear {
     // the same pose in live play and film. The physical tether stays attached.
     const cord = !apart || pose.cord === null || told ? null : this.leash[kind], long = pose.cord?.long ?? cord?.long; if (cord && man) { const a = man.ankle(); if (Math.hypot(a.p[0] - D[0], a.p[1] - D[1], a.p[2] - D[2]) < long * STRETCH + 1) cord.draw(vb, { ankle: a, board: B, spec: this.spec || undefined, long }); }
     man?.keep?.out?.(t, { field: engine.field, hips: to.hips, wind: to.wind, loose: LIMP(pose.mode) || !!to.limbs, eye: cam.eye, dry, view: v }); // what he let go of (theirs.js)
-    if (man?.keep?.rim) { const S = this.spill ||= createSpill(gl), K = man.keep; if (dry) { S.step(t, { field: engine.field, hips: to.hips, rim: K.rim, axis: K.axis, wind: to.wind, loose: LIMP(pose.mode) || !!to.limbs, eye: cam.eye, fill: K.fill }); if (!engine.cuts?.has('spill')) S.draw(v); } else S.clear(); } // what falls out of his cone
+    if (man?.keep?.rim) {
+      const S = this.spill ||= createSpill(gl), K = man.keep;
+      if (dry) {
+        S.step(t, { field: engine.field, hips: to.hips, rim: K.rim, axis: K.axis, wind: to.wind, loose: LIMP(pose.mode) || !!to.limbs, eye: cam.eye, fill: K.fill });
+        if (!engine.cuts?.has('spill')) S.draw(v);
+      } else {
+        S.clear();
+        if (K.swim?.chips.length && !engine.cuts?.has('spill')) S.draw(v, K.swim.chips, K.swim.far);
+      }
+    }
     if (this.tow.on > 0 && this.ski) { const s = near(craft); this.ski.draw(s, this.towed); if (this.trails) this.rope.draw(s, this.chain); }
     if (dry && !engine.cuts?.has('splash')) splash.draw({ ...sea, air: body.air }); if (told) sign.frame(engine, vp, told); if (sign.kind && !early) sign.gauge(engine, t, told?.under && !told.rides && (this.deepish = told.level - told.hips[1] > (this.deepish ? 0.7 : 1)) ? told.level - told.hips[1] : NaN, this.scale) /* so near the top there is nothing to measure: it stood there at 0 m beside a man who paddles */; // last: it lies over everything and writes no depth
   }

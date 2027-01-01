@@ -28,3 +28,11 @@ body .ins-right { top: var(--t); } @media (orientation: landscape) and (max-heig
 .squarepads .pad { border-radius: 26px; } .squarepads .pad s { display: none; } /* the ski's pads as squares: Pause, "Pads" */
 /* Seen again: only the bar (replaybar.css) */ body[data-state=again] :is(#tools, #hud, .act, .pad, .ins-right) { display: none; } .after :is(output, input, button) { font-family: inherit; }
 /* While he shares: only that sheet, and nothing of the page behind a film that is being drawn */ body.sending :is(#paused, #paused *) { visibility: hidden !important; } body.film #stage, body.film #hud { visibility: hidden; }
+
+body #act.balance-side {
+  width: var(--access-size); min-width: 0; height: var(--access-size);
+  padding: 0 8px; border-radius: 50%; line-height: 1.1;
+  font-size: clamp(14px, calc(var(--access-size) * .215), 18px);
+  left: var(--access-x); top: var(--access-y); bottom: auto;
+  transform: translate(-50%, -50%);
+}

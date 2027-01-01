@@ -1,6 +1,10 @@
 // Player-facing companion to docs/EARLY-LOOK.md. Separate measured limits
 // and omissions from questions that still need a ride or a reference.
 export const EARLY = {
+  surffoil: {
+    known: 'Takeoff, height control and the transition back onto the water still need tuning. The balance between steering and pitch can be hard to read.',
+    check: 'Try lifting off, holding a low flight through a turn and settling back down. Check both directions and several speeds.'
+  },
   sunset: {
     known: 'How often the west peak breaks and how uneven the wall gets are estimates. Paddle starts cover a limited range of sizes on the nine-foot gun.',
     check: 'Compare the first turn and the timing of the inside bowl across different swells. Check how smoothly it plays on a phone.'

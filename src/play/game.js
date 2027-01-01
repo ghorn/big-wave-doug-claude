@@ -5,6 +5,8 @@ import { numberOf, wayOf, waitsOf, riderCircleOf, lawOf, HILL } from '../input/a
 import { CONTACT } from '../field.js'; import { beside, eases, stands, thumbOf } from './ropeline.js'; import { balance } from '../input/assist.js'; import { flies } from '../input/schemes.js'; import { createBones, GROUND, hash } from './bones.js'; import { DEEDS, can, lies, flagged } from '../input/deed.js'; const LIE = { under: 7, secs: 1.5 }; import { RUN, runIn, LIFT, lifts, Scout, PADDLE, carried, TRY, MOST, DEEP, LONGER, reach, footOf, firstOf } from './spots.js'; import { EVERY, Moments, keep, put } from './moments.js'; import { createBail, TOSSED, lesser, knows, measure, stateOf, seaOf } from './bail.js'; import { createFetch } from './fetch.js'; import { createLineup } from './lineup.js'; import { Hers } from './hers.js'; import { createRide, createOcean, fallen, heading, neutral, suggest, takes, FACE, practise } from './parts.js';
 import { readRail } from './grip.js';
 import { clearFall, liveFall, observeFall, forgetFall } from './bailview.js';
+import { HELD } from './held.js';
+import { HEAD, HIPL, HIPR, NECK, WAIST } from './rag.js';
 const CALM = { wind: 12, under: 2.5, secs: 30 }; // knots, as the menu's warning; m/s over the ground; s. Below that wind nobody who had been that slow for 8 s flew again, pumping or not (docs/CONTROLS.md)
 const SWIMS = { under: 2.5, secs: 2 }; // m/s over the ground, s
 export const STEP = 1 / 120, LONGEST = 0.1, DRIFT = { after: 2.5, deep: 0.7, steps: 4, longest: 4.2 / 30 }; // DRIFT: s after he hit the water, metres of water over his chest, small steps in one long one, and LONGEST while he goes by those. Seconds. A frame that took longer than LONGEST slows the game down instead of skipping: the ride itself always sees the same small steps
@@ -37,6 +39,118 @@ const ROW_TIME = STEP * SCOPE_STEPS, RAIL_EASE = 1 - Math.exp(-ROW_TIME / 0.1);
 // row, since quantisation belongs to the control path even without a tape.
 const VALIDATE = Symbol('tow trial');
 export class Game {
+  // Only primitive observations travel through keep/put. Neither the rider
+  // nor his film is rewound to decide an exit.
+  rodeFront = false;
+  landing = false;
+  quietExit = 0;
+  landedAhead = 0;
+  tossedFor = 0;
+  verdict = 'bail';
+  satClean = false;
+  washing = false;
+  rollX = 0;
+  rollZ = 0;
+  tumbled = false;
+  get awaitingFinish() { return this.bailExit === 'pending' || this.state === 'over' && this.washing; }
+  // Count a sustained underwater tumble. Yaw around vertical, aerial
+  // rotations, ordinary diving and rocking back and forth do not qualify.
+  watchTumble() {
+    const b = this.body;
+    if (!b || b.done || b.bed || b.u >= 1.65) { this.washing = false; return; }
+    const r = b.body;
+    if (b.hit < 0 || !(r.depth(NECK) > 0) || !((r.at[0].rough ?? 0) >= HELD.wave || r.roofed())) {
+      this.rollX = this.rollZ = 0;
+      return;
+    }
+    const { I, L } = r, w = r.spin();
+    r.I = I; r.L = L;
+    this.rollX += w[0] * this.span;
+    this.rollZ += w[2] * this.span;
+    if (this.rollX ** 2 + this.rollZ ** 2 >= Math.PI ** 2) {
+      this.tumbled = true;
+      this.washing = false;
+    }
+  }
+  get bailExit() {
+    return this.state === 'over' && (this.reason === 'bail' || this.reason === 'launch') ? this.verdict : null;
+  }
+  get canSitDown() {
+    const R = this.ride;
+    return this.state === 'ride' && this.begun && this.mode === 'stand' && !this.field.table &&
+      R?.mode === 'stand' && R.deed === 'sit' && !R.dry && !!R.info.wetted && R.info.height <= OVER.air;
+  }
+  // Ahead of the *planned* crest at his own z, in wave scales. After
+  // departure the board and its last sight can both be on the other side.
+  aheadOfWave(p) {
+    const f = this.field, P = this.plan, size = this.ocean.size;
+    if (!P || P.open || 'open' in f || f.table || P.wave == null || !size || !f.wave || !f.crestX) return NaN;
+    return (p[0] - f.crestX(f.wave(P.wave), p[2], this.t)) / size;
+  }
+  beginExit() {
+    const b = this.body;
+    this.verdict = 'bail';
+    this.tumbled = false;
+    this.rollX = this.rollZ = 0;
+    this.washing = !!b && this.reason !== 'bail' && this.reason !== 'launch' && !this.falls?.gentle &&
+      ['swept', 'under', 'rail', 'slip', 'flip'].includes(this.cause || this.reason) &&
+      ((b.body.at[0].rough ?? 0) >= HELD.wave || b.body.roofed() || this.cause === 'swept' || this.cause === 'under');
+    this.landing = false;
+    this.tossedFor = this.quietExit = 0;
+    if (!b || !this.rodeFront || b.saw.kind !== 'surf' || b.saw.mode !== 'stand' ||
+        (this.reason !== 'bail' && this.reason !== 'launch')) return;
+    // A neighbouring wave must not get credit for the one he rode.
+    const f = this.field;
+    if ('owner' in f && f.owner(b.com[0], b.com[2], this.t).w.i !== this.plan?.wave) return;
+    if (Number.isFinite(this.aheadOfWave(b.com))) this.verdict = 'pending';
+  }
+  judgeExit() {
+    const b = this.body, bones = this.bones;
+    if (!b || !bones || b.taken || b.bed || b.times || b.curls || bones.list.length ||
+        Object.values(bones.top).some(load => load >= 1)) return 'bail';
+    const r = b.body;
+    if (r.roofed() || r.at[0].rough >= TOSSED) return 'bail';
+    // Fail closed if the simulation lost contact data. A full wave
+    // period without a landing cannot establish an exit on this wave.
+    if (!Number.isFinite(b.deep + b.u + b.hit) || 'open' in this.field) return 'bail';
+    if (b.hit < 0) return !b.done && b.u < this.field.s.period ? 'pending' : 'bail';
+    const ahead = this.aheadOfWave(b.com);
+    if (!(ahead < -OVER.by)) return 'bail';
+    // First splash sets the side. Wait for the body too. A skimming foot
+    // or hand by itself cannot qualify him.
+    if (!this.landing) {
+      this.landedAhead = ahead;
+      this.landing = [HIPR, HIPL, WAIST, NECK, HEAD].some(i => r.depth(i) > 0);
+      if (!this.landing) return b.done ? 'bail' : 'pending';
+    }
+    // spin() writes scratch inertia and momentum. Leave both as found.
+    const { I, L } = r, speed = Math.hypot(...r.spin());
+    r.I = I; r.L = L;
+    // At his own moving position, check both the surface over him and
+    // the submerged turbulence the rag actually felt (rms m/s). A folded
+    // lip is not quiet water. A dive can still be going down in clear water.
+    const layers = this.field.layers(b.com[0], b.com[2], this.t);
+    if (layers.length !== 1 || !layers[0].up) return 'bail';
+    const churn = Math.max(layers[0].turbulence, r.at[0].rough ?? 0);
+    const turning = speed >= 2.5; // same quiet spin as rag recovery, rad/s
+    const hurled = r.hurled();
+    // Only continuous loss of control counts. Swimming turns don't add up.
+    this.tossedFor = turning || hurled || churn >= HELD.wave ? this.tossedFor + this.span : 0;
+    if (this.tossedFor >= HELD.gulp) return 'bail';
+    const calm = !turning && !hurled && churn <= HELD.calm && !(r.foam > OVER.white) && r.under > -0.4;
+    this.quietExit = calm ? this.quietExit + this.span : 0;
+    // Hold the over-back margin throughout and finish at least as far
+    // behind the tracked crest as at entry. No need to swim back up first.
+    if (this.quietExit >= OVER.secs && ahead <= this.landedAhead) return 'win';
+    return b.done ? 'bail' : 'pending';
+  }
+  // Only when skipping the fall. The same ticks and damage checks run
+  // as in live play, with no elapsed display time or guessed landing.
+  resolveBailExit() {
+    while (this.awaitingFinish) this.tick(null);
+    return this.bailExit;
+  }
+
   towGame;
   // Also in the finder job key. Keep the current ride and its rewind intact.
   steering(law, hill, scheme, riderCircle = false) {
@@ -165,6 +279,8 @@ export class Game {
     while (!setup.next().done) {}
   }
   *placing(s, t, incremental = false) {
+    this.satClean = this.rodeFront = false;
+    this.verdict = 'bail';
     this.previousRail = this.railTips = this.railRaw = this.railCue = 0;
     const c = this.choice; this.warm(); clearFall(this.watch); this.body = this.bones = this.fetch = this.gave = this.lineup = null; /* nothing of the last ride: what the controls are told, what the thumbs held, what only a body surfer's pose has */ Object.assign(this.tell, TOLD()); Object.assign(this.hold, newIntent(), { deed: null }); Object.assign(this.hold.assist, balance(flies(this.choice.kind))); this.a.rider.glide = this.a.rider.lead = undefined; this.moments.clear(); this.rope_.t = -9; this.rope_.to = 0; this.her.reset(); this.a.rider.hers = this.b.rider.hers = null; this.ride.extBoard?.fill(0); this.t = this.from = this.shown = t; /* a new ride: the camera must not see the jump in time */ this.left = 0; this.span = STEP; this.adrift = this.lull = 0; this.side = 0; this.gybed = -99; this.drew = 0; this.metres = this.uphill = this.leapt = this.leaned = this.thumb = this.fast = this.pace = 0; this.stranded = null; this.sitting = false; this.ripe = NaN; this.flat = this.ran = 0; this.ranAt = this.clungAt = -99; this.clung = 0; this.past = -1; this.behind = false; this.cause = ''; this.lieAt = null; this.count = 0; this.top = 0; this.idle = 0; this.reason = ''; this.off = null; this.begun = false; this.length = 0; if (c.kind === 'wing' && this.air) { this.air(s.x, s.y + 3, s.z, t, this.wind); c.stance = footOf(this.wind, s.heading); this.ride.stance = c.stance; } const boat = this.field.table ? this.field : null; if (boat) boat.runsBy(t, BEHIND.lead); this.left_ = 0; const at = { ...s, heading: heading(s.heading), t, wave: boat ? 0 : (this.field).C, ...(boat && { y: undefined }) }; this.held = c.kind === 'wing' ? this.settled(at) : null; if (incremental) yield* this.ride.resetting(at); else this.ride.reset(at); if (boat && s.start === 'tow') hitch(this.ride, boat, t); this.ride.pose(this.a); copyPose(this.b, this.a); blendPose(this.pose, this.a, this.b, 1); this.holdWing(); this.vel[0] = Math.cos(s.heading) * s.speed; this.vel[1] = 0; this.vel[2] = Math.sin(s.heading) * s.speed; this.mode = this.pose.mode;
   }
@@ -192,7 +308,7 @@ export class Game {
   keep() { const g = {}; for (const k of Object.keys(this)) if (typeof this[k] !== 'object' && !OURS.has(k)) g[k] = this[k]; const R = this.ride; return { g, held: this.held, wave: this.wave, off: this.off, stranded: this.stranded, lieAt: this.lieAt /* null at first, so not in g */, all: keep([R, this.rope_, this.her, this.a, this.b, this.vel, this.hold, this.tell, this.blow, this.gale, this.wave, this.was, this.row, ...(this.parts || [])], [this.ocean, this.air, this.field, R.table, R.gear]) }; }
   put(m) { clearFall(this.watch); this.body = this.fetch = this.gave = this.lineup = null; Object.assign(this, m.g); this.held = m.held; this.wave = m.wave; this.off = m.off; this.stranded = m.stranded; this.lieAt = m.lieAt; put(m.all); this.left = 0; this.span = STEP; this.shown = this.t; }
   start() { if (this.state === 'ready') this.go('ride'); }
-  home() { clearFall(this.watch); this.paused = false; this.fetch = this.gave = null; this.ride = null; this.plan = null; this.next = null; this.job = null; this.replay = null; this.go('home'); }
+  home() { this.satClean = false; clearFall(this.watch); this.paused = false; this.fetch = this.gave = null; this.ride = null; this.plan = null; this.next = null; this.job = null; this.replay = null; this.go('home'); }
   pause(on = !this.paused) { if (this.state === 'ride' || !on) this.paused = on; }
   // Moves everything on by the time a frame took. input: { intent, update(dt, info, at) }; now: the page's clock in ms, so that each step gets the touches of its own moment. Returns how far the clock went.
   // Held down for long he, the board and the ski go by steps of LONG small ones: nobody sees more of a body that drifts deep in green water, and time that runs on quickly there (plunge.js) must not cost more than time that does not. Only what the sum itself knows decides it, never the picture or the camera: the same fall takes the same steps in the replay and in the film.
@@ -228,6 +344,7 @@ export class Game {
     if (read) { for (let k = 0; k < NT; k++) I[THUMBS[k]] = Number.isFinite(W[k]) ? W[k] : 0; I.deed = DEEDS[W[DEED]] ?? null; for (let k = 0; k < DIALS.length; k++) I.assist[DIALS[k]] = W[NT + k]; I.asks = wayOf(W[F - LEAN]); I.waits = waitsOf(W[F - LEAN]); I.riderCircle = riderCircleOf(W[F - LEAN]); I.look = Number.isFinite(W[F - 2]) ? W[F - 2] : null; I.line = Number.isFinite(W[F - 1]) ? W[F - 1] : null; } else { const asks = I.asks, waits = I.waits, riderCircle = I.riderCircle, held = over && this.choice.kind === 'surf' && this.mode === 'stand' && I.line !== null; neutral(I); Object.assign(I.assist, balance(flies(this.choice.kind))); if (held) { I.asks = asks; I.waits = waits; I.riderCircle = riderCircle; I.line = 0; } /* the ride is over and he still stands: as with the thumb let go, by the law he rode with. Without it he went on by the old rule for a line of his own, leaned on into his last turn and tipped over the rail in 40 of 50 rides over the back */ I.deed = null; for (let k = 0; k < NT; k++) W[k] = I[THUMBS[k]] || 0; for (let k = 0; k < DIALS.length; k++) W[NT + k] = I.assist[DIALS[k]] ?? 1; W[F - LEAN] = 0; W[F - 2] = W[F - 1] = NaN; }
     if (L && read) this.asked(I); if (!over && n < ROWS && this.log.length) for (let k = 0; k < F; k++) this.log[n * F + k] = W[k]; // the ride is given the rounded 32 bit numbers, so that a replay is given exactly the same ones
     if (over) { if (this.sitting && this.mode === 'stand' && R.deed === 'sit') I.deed = 'sit'; this.wait += H; const deep = this.mode === 'swim' && R.wbs?.[3].ok && R.wbs[3].d < -0.8; if (this.wait > 4.2 && this.mode === 'swim' && !this.fetch && !deep) I.action = 1; /* held under he only wants up */ this.paddle(R, I); } // he swims to the board and climbs on, as long as the player looks on
+    const lowering = R.lowers;
     copyPose(this.a, this.b); measure(R, this.was); I.busy = this.lounging ? this.her.busy : 0; R.slack = many > 1 ? 2 : 1; if (R.tap !== this.watch?.tap) R.tap = this.watch?.tap; /* who looks on, see scope.js; again at each step, for an earlier moment that comes back brings the one of its time */ R.step(this.t, H, I); this.t += H; R.pose(this.b); if (this.body) this.carry(R); if (over && (this.fetch || this.gave)) this.ferry(R); for (let i = 0; i < 3; i++) this.vel[i] = (this.b.board.p[i] - this.a.board.p[i]) / H; if (this.lounging) { this.her.step(H, over ? 0 : I.hers, { vel: this.vel, begun: this.begun /* she comes with a full glass */, over: over || fallen(this.b.mode) }); this.her.write(this.b.rider); } this.count += many;
     if (over || R.mode !== 'stand' || R.tow || R.dry || !R.info.wetted) {
       this.previousRail = this.railTips = this.railRaw = this.railCue = 0;
@@ -235,9 +352,29 @@ export class Game {
       this.previousRail = this.railCue;
       readRail(this, R, I, this.b.rider.feel?.[4] ?? 0, RAIL_EASE);
     }
-    if (!over) this.watch?.take(this); const info = R.info; this.mode = this.b.mode; if (over) return; if (this.replay?.bail === this.count) return this.bail();
+    if (!over) this.watch?.take(this); const info = R.info; this.mode = this.b.mode;
+    if (over) {
+      if (this.verdict === 'pending') this.verdict = this.judgeExit();
+      if (this.washing) this.watchTumble();
+      return;
+    }
+    // Confirm a real ride on the front before either kind of departure.
+    if (!this.rodeFront && this.begun && R.mode === 'stand' && this.mode === 'stand' && this.choice.kind === 'surf' &&
+        R.sight?.on && info.wetted && !R.dry && this.aheadOfWave(this.b.rider.com) > OVER.by) this.rodeFront = true;
+    if (this.replay?.bail === this.count) return this.bail();
     this.top = Math.max(this.top, info.speed || 0); if (!this.begun && !(waits(R, this.mode, this.plan, this.t) || this.mode === 'kneel' || this.mode === 'swim')) { this.begun = true; this.since = this.t; } if (this.begun) { this.length = this.t - this.since; this.metres += Math.hypot(this.vel[0], this.vel[2]) * STEP; } this.pace += ((info.waterSpeed || 0) - this.pace) * STEP / 0.6; /* over the water, the last second or so */ { const S = R.sight; if (this.begun && this.mode === 'stand' && this.choice.kind === 'surf' && !this.plan?.open && S?.on && S.ahead > FLAT.by && Math.abs(R.headingNow()) < FLAT.nose) { this.flat += STEP; if (this.flat >= FLAT.long) { this.ran = this.flat; this.ranAt = this.t; } } else this.flat = 0; } this.stranded = this.begun && this.pace > 4 ? 0 : this.stranded !== null && this.pace < 2.5 ? this.stranded + STEP : this.stranded; /* s since the wave he had left him lying there */ if (info.tack) { if (this.side && info.tack !== this.side && this.pace > 4) { this.gybed = this.t; this.drew = 0; } this.side = info.tack; this.drew += I.sheet * STEP; } /* when the wing last changed sides under way, and how much he has pulled since */ this.fast = Math.max(info.speed || 0, this.fast * (1 - STEP)); { const q = this.b.board.q, off = Math.abs(Math.atan2(2 * (q[0] * q[2] - q[1] * q[3]), 1 - 2 * (q[1] * q[1] + q[2] * q[2]))); this.uphill = off > UPHILL ? this.uphill + STEP : Math.max(0, this.uphill - STEP / 2); this.leapt = info.height > (this.choice.kind === 'surf' ? 0.25 : 1) ? 0.6 : Math.max(0, this.leapt - STEP); } this.leaned = Math.max(this.thumb, this.leaned * (1 - STEP)); // how far a thumb went sideways in the last second or so
-    if (fallen(this.mode)) return this.end(info.reason || 'water'); const p = this.b.board.p, slow = (info.waterSpeed || 0) < 1.4 && this.begun; this.idle = slow && this.choice.kind !== 'wing' ? this.idle + STEP : 0; if (this.idle > (lies(R) && !R.gear.lies.child ? 8 : 2.5)) /* lying he may wait for the wave and kick */ return this.end('end'); if (this.isOver(R)) return this.end('end', 'end'); if (this.leftBehind()) return this.end('end', 'behind'); if (this.hitsBoat()) { R.fall('boat'); R.pose(this.b); this.mode = this.b.mode; return this.end('boat'); } if (this.swims()) return this.end('end'); if (this.becalmed(info)) return this.end('end', 'calm'); if (this.begun && p[1] - this.field.bottom(p[0], p[2]) < 0.45) this.end('shore');
+    if (fallen(this.mode)) return this.end(info.reason || 'water'); const p = this.b.board.p, slow = (info.waterSpeed || 0) < 1.4 && this.begun; this.idle = slow && this.choice.kind !== 'wing' ? this.idle + STEP : 0;
+    // The displayed pose says sit halfway down. Wait for the completed
+    // descent, with boat, shore and fall checks still in effect.
+    const seated = lowering && R.mode === 'sit';
+    if (!R.lowers && !seated) {
+      if (this.idle > (lies(R) && !R.gear.lies.child ? 8 : 2.5)) /* lying he may wait for the wave and kick */ return this.end('end'); if (this.isOver(R)) return this.end('end', 'end'); if (this.leftBehind()) return this.end('end', 'behind');
+    }
+    if (this.hitsBoat()) { R.fall('boat'); R.pose(this.b); this.mode = this.b.mode; return this.end('boat'); } if (this.swims()) return this.end('end'); if (this.becalmed(info)) return this.end('end', 'calm'); if (this.begun && p[1] - this.field.bottom(p[0], p[2]) < 0.45) return this.end('shore');
+    if (seated) {
+      this.satClean = true;
+      return this.end('end', 'end');
+    }
   }
   // Whoever surfs with his body alone can swim on for ever: once the wave has gone from under him (glide 0) and he is this slow over the ground for this long, his ride is over. A lull on the wave is faster (docs/CONTROLS.md, "When a body surfer's ride is over")
   // The same with a wing in too little wind: with full help he does not even fall, and drifts for minutes. Only with full help: whoever rides without it may wait for a gust as long as he likes
@@ -291,7 +428,7 @@ export class Game {
   // White water over whoever swims there already: he is a body again. Not while he holds his board or the sled. Looked at 30 times a second.
   tossed(R) { if (this.span === STEP && this.count & 3 || R.mode !== 'swim' || R.hug || this.fetch?.man || this.reason === 'shore') return false; const c = this.b.rider.com, o = this.wash ||= {}; o.body = o.free = true; o.mild = !!this.falls.gentle; this.ocean.water(c[0], c[1], c[2], this.t, o); if (!(o.wet && o.rough > TOSSED * (o.mild ? 1 : lesser(c[1] - o.d - this.ocean.bed(c[0], c[2])))) && !(this.field.layers && this.field.layers(c[0], c[2], this.t).some(l => l.up === false && Math.abs(l.y - c[1]) < 3) /* the lip has him */)) return false; this.body.again(this.t - this.span, c.map((x, i) => x - R.Vr[i] * this.span) /* where he was before this step: the body takes it now */, R.Vr); return true; }
   // Every ride ends here and nowhere else: reason, length (s), metres and top (m/s) are then known.
-  end(reason, cause) { this.reason = reason; this.stop = this.count; this.cause = cause || this.causeOf(reason); this.wait = 0; if (fallen(this.b.mode)) this.leave(reason === 'bail'); if (this.skis && this.choice.start === 'tow' && fallen(this.b.mode) && this.plan && !this.plan.open) this.fetch = createFetch(this.field, this.plan.dir || 1); this.go('over'); }
+  end(reason, cause) { this.reason = reason; this.stop = this.count; this.cause = cause || this.causeOf(reason); this.wait = 0; if (fallen(this.b.mode)) this.leave(reason === 'bail'); this.beginExit(); if (this.skis && this.choice.start === 'tow' && fallen(this.b.mode) && this.plan && !this.plan.open) this.fetch = createFetch(this.field, this.plan.dir || 1); this.go('over'); }
   // Lying on his board again he paddles back out to where he started (lineup.js), again and again.
   paddle(R, I) {
     R.rests = 0; const P = this.plan, m = this.mode; if (!P || P.open || this.fetch || this.choice.kind === 'wing' || R.gear.lies?.body || this.reason === 'shore' || this.body && !this.body.done && !this.body.taken) return;
@@ -315,6 +452,6 @@ export class Game {
     }
     return L;
   }
-  record() { const F = FIELDS.length, n = Math.min(this.count, ROWS), b = new Uint8Array(this.log.buffer, 0, n * F * 4); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return { fields: FIELDS, help: this.helps.map(h => [...h]), choice: { ...this.choice }, place: this.where, plan: { ...this.plan, breaks: this.plan?.breaks, start: { ...this.plan?.start } }, steps: n, bail: this.off, log: btoa(s) }; }
+  record() { const F = FIELDS.length, n = Math.min(this.state === 'over' ? this.stop : this.count, ROWS), b = new Uint8Array(this.log.buffer, 0, n * F * 4); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return { fields: FIELDS, help: this.helps.map(h => [...h]), choice: { ...this.choice }, place: this.where, plan: { ...this.plan, breaks: this.plan?.breaks, start: { ...this.plan?.start } }, steps: n, bail: this.off, log: btoa(s) }; }
   play(r) { const s = atob(r.log), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); this.set(r.choice); this.plan = { ...r.plan }; if (this.plan.until === null) this.plan.until = Infinity; this.replay = { log: new Float32Array(b.buffer), bail: r.bail ?? null }; this.place(this.plan.start, this.plan.t); this.helps = (r.help || []).map(h => [...h]); this.go('ready'); this.start(); }
 }

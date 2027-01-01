@@ -13,6 +13,45 @@ const KEY = 'wave-lab:instruments', FIRST = { numbers: false, foil: true, dial: 
 const el = (tag, cls = '', ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; }, svg = (html, box, cls) => { const e = document.createElementNS(SVG, 'svg'); e.setAttribute('viewBox', box); e.setAttribute('class', cls); e.setAttribute('aria-hidden', 'true'); e.innerHTML = html; return e; }, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 const say = (e, s) => { if (e.last !== s) e.textContent = e.last = s; }, hide = (e, v) => { if (e.hidden !== v) e.hidden = v; }, move = (e, s) => { if (e.last !== s) e.setAttribute('transform', e.last = s); }, load = () => { try { const o = JSON.parse(localStorage.getItem(KEY)) || {}; return Object.fromEntries(Object.entries(FIRST).map(([k, v]) => [k, typeof o[k] === typeof v && (k !== 'speed' || SPEEDS[o[k]]) ? o[k] : v])); } catch { return { ...FIRST }; } };
 const line = name => { const v = el('b'), e = el('p', 'ins-line', name, v); e.value = v; return e; };
+// Wind at the dial in knots, angles FROM the bow in degrees (+ starboard).
+// Approximate centres and half-widths of the useful upwind VMG plateau at
+// 6.5, 10.75 and 15 kn locally. Flat-water samples, see tests/craft/upwind.test.mjs.
+// A small change in felt angle takes the cat through a larger change of heading.
+const UPWIND = {
+  sail:   [29, 2.5, 29, 3.5, 32.5, 5],
+  skiff:  [26.5, 2, 26.5, 4.5, 31, 2],
+  cat:    [21.5, 1.5, 22, 2, 25.5, 2.5],
+  foiler: [36, 2, 32, 2.5, 33, 2]
+};
+const apparentWind = s => s.info.apparent || [s.wind[0] - s.vel[0], 0, s.wind[2] - s.vel[2]];
+export function upwind(kind, s, felt = apparentWind(s)) {
+  const { info, wind, vel } = s, h = info.heading;
+  if (!Object.hasOwn(UPWIND, kind) || !s.up || info.mode !== 'sail' || h === undefined) return null;
+  const x = Math.cos(h), z = Math.sin(h), from = w => Math.atan2(z * w[0] - x * w[2], -x * w[0] - z * w[2]) * 180 / Math.PI;
+  const speed = Math.hypot(wind[0], wind[2]), truth = from(wind), side = Math.sign(truth), angle = from(felt), course = Math.abs(truth);
+  // Apparent wind can be well forward on a fast reach. Check both heading
+  // and motion over ground before offering a target. The slow foiler at
+  // 41° true can see the same 30° apparent as a good run at 48°. Speeds in m/s.
+  const forward = x * vel[0] + z * vel[2], across = x * vel[2] - z * vel[0];
+  if (!(speed >= 2 && Math.hypot(felt[0], felt[2]) >= 1 && side * angle > 0 && side * angle < 90 &&
+    course >= (kind === 'foiler' ? 45 : 30) && course <= (kind === 'foiler' ? 67 : 62) &&
+    forward > 0.7 && Math.abs(across) < 0.36 * forward && -(vel[0] * wind[0] + vel[2] * wind[2]) > 0.25 * speed)) return null;
+  const knots = speed * KNOT, row = UPWIND[kind], k = knots < 10.75 ? 0 : 2, u = clamp((knots - (k ? 10.75 : 6.5)) / 4.25, 0, 1);
+  const mix = i => row[i] + u * (row[i + 2] - row[i]);
+  let target = mix(k);
+  if (kind === 'foiler') {
+    // Once flying, a faster boat sees the wind further ahead.
+    const flying = clamp(((info.height || 0) - 0.05) / 0.3, 0, 1);
+    target += flying * (clamp(19 + knots, 29, target) - target);
+  }
+  // Steer toward the pole to centre it on either tack. The pennant trails to lee.
+  const half = mix(k + 1), error = angle - side * target;
+  // The central 15 units of the arc are the band, leaving room for a
+  // 10-unit pennant at either end of the 60-unit viewBox.
+  const offset = clamp(7.5 * error / half, -18.5, 18.5);
+  return { side, angle, truth, target, half, error, offset, inside: Math.abs(error) <= half };
+}
+
 // One picture for each instrument: [what it switches, its name, the drawing in a box of 24]
 const PICS = [['numbers', 'Numbers', '<path d="M4 8l3-2v12M12 8q0-2 3-2t3 2.500q0 2-6 9.500h7"/>'], ['foil', 'Foil height', '<path d="M5 5h14M12 5v11M6 17q6-2 12 0M2 11q2-1.500 4 0t4 0M14 11q2-1.500 4 0t4 0"/>'], ['dial', 'Heading', '<circle cx="12" cy="12" r="9"/><path d="M12 6l3.500 10-3.500-2-3.500 2z"/>'], ['map', 'Map', '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>'], ['arrows', 'Arrows', '<path d="M3 17L10 10M10 10H6M10 10v4M12 20l9-9M21 11h-5M21 11v5M12 9l5-5M17 4h-3.500M17 4v3.500"/>'], ['forces', 'Lift and drag', '<path d="M5 3v16h16M8 15q2-9 6-8t5-3"/>'], ['rate', 'Frame rate', '<path d="M4 20v-6M8 20V9M12 20v-8M16 20V5M20 20v-9"/>']], SHOWN = ['numbers', 'foil', 'dial', 'map', 'forces', 'rate', 'water'], ARROWS = ['water', 'wind', 'drift'], BARE = ['foil'], SOME = ['numbers', 'foil'];
 export const FORCES = { hull: ['Board', '#ffffff'], foil: ['Foil', '#4fd8c4'], wing: ['Wing', '#c3b6ff'] };
@@ -30,9 +69,33 @@ export function createInstruments(hud, { engine, wind, tell = s => s, times = ()
   // ---- what stands on the screen ----
   const what = el('p', 'ins-word'), through = line('Through water'), wave = line('Wave here'), power = line('Wing pulls'), angle = line('To the wind'), numbers = el('div', 'ins-box ins-numbers', what, through, wave, power, angle);
   const foil = svg('<path class="sea" d="M0 26q7-5 15 0t15 0 15 0 15 0V64H0Z"/><g class="it"><path class="mast" d="M29 0h3v32h-3z"/><path class="wings" d="M12 31q18-5 37 0l-1 3q-17-3-35 0z"/><rect class="deck" x="8" y="-4" width="45" height="6" rx="3"/></g>', '0 0 60 64', 'ins-pic'), fly = foil.querySelector('.it'), foilText = el('b'), foilBox = el('div', 'ins-box ins-gauge', foil, foilText);
-  const dial = svg('<circle class="ring" cx="30" cy="32" r="27"/><path class="board" d="M30 17q7 9 5.500 24h-11Q23 26 30 17z"/><g class="from"><path d="M30 7l5.500 9h-3.500v7h-4v-7h-3.500z"/></g><g class="true"><path d="M30 6v17M25.500 12L30 6l4.500 6"/></g>', '0 0 60 64', 'ins-pic'), from = dial.querySelector('.from'), real = dial.querySelector('.true'), dialText = el('b'), dialNote = el('span'), dialBox = el('div', 'ins-box ins-gauge', dial, dialText, dialNote);
+  const dial = svg(`<g class="bearings">
+    <circle class="ring" cx="30" cy="32" r="27"/><path class="board" d="M30 17q7 9 5.500 24h-11Q23 26 30 17z"/>
+    <g class="from"><path d="M30 7l5.500 9h-3.500v7h-4v-7h-3.500z"/></g><g class="true"><path d="M30 6v17M25.500 12L30 6l4.500 6"/></g>
+  </g><g class="upwind">
+    <path d="M5 24.024A48 48 0 0 1 55 24.024"/>
+    <path class="band" d="M22.5 17.59A48 48 0 0 1 37.5 17.59"/>
+    <path d="M30 18v4"/>
+    <g class="flag"><path d="M0 0v-15"/><path class="pennant" d="M0-15l10 4.5L0-6Z"/></g>
+  </g>`, '0 0 60 64', 'ins-pic'), from = dial.querySelector('.from'), real = dial.querySelector('.true'), dialText = el('b'), dialNote = el('span'), dialBox = el('div', 'ins-box ins-gauge', dial, dialText, dialNote);
+  const flag = dial.querySelector('.flag');
+  let windLabel = '';
+  const vane = (s, a, apparentKnots, trueKnots) => {
+    const guide = upwind(kind, s, a);
+    dial.classList.toggle('guiding', !!guide);
+    let label = `Apparent wind ${apparentKnots} knots. True wind ${trueKnots} knots.`;
+    if (guide) {
+      const { side, angle, truth, target, half, error, offset, inside } = guide;
+      const y = 65 - Math.sqrt(48 * 48 - offset * offset);
+      move(flag, `translate(${(30 + offset).toFixed(1)} ${y.toFixed(1)}) scale(${-side} 1)`);
+      flag.classList.toggle('inside', inside);
+      const action = inside ? 'In range' : error > 0 ? 'Steer right' : 'Steer left';
+      label += ` Wind from ${side > 0 ? 'starboard' : 'port'}. True ${Math.round(Math.abs(truth))} degrees. Apparent ${Math.round(Math.abs(angle))} degrees. Upwind target ${Math.round(target)} degrees apparent, within ${Math.round(half * 2) / 2} degrees. ${action}.`;
+    }
+    if (windLabel !== label) dialBox.setAttribute('aria-label', windLabel = label);
+  };
   const mapBox = el('button', 'ins-box ins-map'); mapBox.type = 'button'; mapBox.setAttribute('aria-label', 'Map of the ride. Tap to make it larger'); const plot = document.createElement('canvas'), forces = el('div', 'ins-box ins-forces', plot), bars = document.createElement('canvas'), rateText = el('b'), rate = el('div', 'ins-box ins-rate', bars, rateText), scale = el('div', 'ins-box ins-scale');
-  angle.classList.add('ins-angle'); const left = el('div', 'ins ins-left', numbers, el('div', 'ins-pair', foilBox, dialBox), scale), right = el('div', 'ins ins-right', mapBox, forces, rate); const west = el('div'); west.id = 'west'; west.append(...hud.querySelectorAll(':scope > #speed, :scope > #lip, :scope > #tries, :scope > #gauges'), left); hud.prepend(west); hud.append(right); /* the stack in the left corner */ left.setAttribute('aria-hidden', 'true');
+  angle.classList.add('ins-angle'); const left = el('div', 'ins ins-left', numbers, el('div', 'ins-pair', foilBox, dialBox), scale), right = el('div', 'ins ins-right', mapBox, forces, rate); const west = el('div'); west.id = 'west'; west.append(...hud.querySelectorAll(':scope > #speed, :scope > #lip, :scope > #tries, :scope > #gauges'), left); hud.prepend(west); hud.append(right); /* the stack in the left corner */ for (const e of [numbers, foilBox, scale]) e.setAttribute('aria-hidden', 'true');
   // ---- room for a hint ----
   const moved = [numbers, foilBox, dialBox, scale, mapBox, forces, rate], hintsOf = () => [document.getElementById('hint'), document.querySelector('.hint-first')].filter(e => e?.classList.contains('on') && e.offsetWidth).slice(0, 1); /* only one shows, hints.css */
   // Where a box stands without the way it has been moved, also while it still moves. A hint slides in from up to 6 px higher
@@ -48,6 +111,7 @@ export function createInstruments(hud, { engine, wind, tell = s => s, times = ()
   const wide = new Map([[plot, [0, 0]], [bars, [0, 0]]]), eye = new ResizeObserver(l => { for (const { target: c } of l) wide.set(c, [c.clientWidth, c.clientHeight]); tick = 0; }); eye.observe(plot); eye.observe(bars);
   // ---- parts that are fetched when they are first wanted ----
   const fetchMap = () => asked.map ||= import('./ridemap.js').then(m => { map = new m.RideMap(mapBox, engine, track, on); map.still = m.stillMap; if (plan) map.start(plan); }, e => { asked.map = null; console.warn('no map', e); }), fetchFlows = () => asked.flows ||= Promise.all([import('./flows.js'), import('../debug.js')]).then(([m, d]) => { flows = new m.Flows(engine); flows.stops = d.STOPS; }, e => { asked.flows = null; console.warn('no arrows', e); });
+  const sailing = () => lives.winds && !!lives.sits && Object.hasOwn(UPWIND, kind);
   const fits = { foil: () => lives.foil, drift: () => !!engine.field.open && Math.hypot(...engine.field.current || [0, 0]) > 0.02 }, arrows = () => on.water || on.wind || on.drift && fits.drift();
   const apply = () => { numbers.hidden = !on.numbers; power.hidden = angle.hidden = !lives.winds; foilBox.hidden = !(on.foil && fits.foil()); dialBox.hidden = !on.dial; dialBox.classList.toggle('winds', lives.winds); mapBox.hidden = !on.map; rate.hidden = !(on.rate && times()); forces.hidden = !(on.forces && last?.info.forces); if (on.map || on.card) fetchMap(); if (!on.map) map?.grow(false); if (arrows()) fetchFlows(); else flows?.clear(); hud.style.setProperty('--ins-back', on.back / 100); tick = 0; scale.key = ''; scaleText(); };
   // ---- the graph of lift and drag, each as a share of his weight ----
@@ -67,7 +131,13 @@ export function createInstruments(hud, { engine, wind, tell = s => s, times = ()
   const graph = (dt, info) => { if (!on.forces || !info.forces) return; hide(forces, false); if (dt > 0) drawForces(info); };
   const ins = {
     track, on, get unit() { return SPEEDS[on.speed][0]; }, speed: v => speedText(v, on.speed), get word() { return word.now; },
-    start(P, k, does = { winds: k === 'wing', foil: k !== 'surf' }) { plan = P; kind = k; lives = does; last = null; mean = {}; track.clear(); word.clear(); for (const n in trails) trails[n].length = 0; map?.start(P); apply(); },
+    start(P, k, does = { winds: k === 'wing', foil: k !== 'surf' }) { plan = P; kind = k; lives = does;
+      dial.classList.remove('guiding');
+      dialBox.setAttribute('aria-hidden', String(!sailing()));
+      if (sailing()) dialBox.setAttribute('role', 'img');
+      else dialBox.removeAttribute('role');
+      dialBox.removeAttribute('aria-label'); windLabel = '';
+      last = null; mean = {}; track.clear(); word.clear(); for (const n in trails) trails[n].length = 0; map?.start(P); apply(); },
     // info: ride.info. vel: of the board, m/s. board: [x, y, z]. gap: metres of air under the board. ny: upright part of the water's normal. rise: his speed upward. white: turbulence of the water there. tube 0..1. tall: height of the wave beside him. wind: true wind at his chest. up: he stands. real: seconds for who reads it, more than dt in slow motion. shown: the ride is on the screen, not the menu or the card
     frame(dt, t, s) {
       const first = !last; last = s; const { info, vel, board } = s; if (first) apply(); if (dt > 0) { for (const k in FORCES) { const f = info.forces?.[k], m = mean[k]; mean[k] = f ? { lift: follow(m?.lift, f.lift, dt), drag: follow(m?.drag, f.drag, dt) } : null; } mean.power = follow(mean.power, info.power || 0, dt, 0.4); } if (dt > 0 && s.shown) track.push(t, board[0], board[2], s.speed ?? Math.hypot(vel[0], vel[2]), s.up); flows?.frame(t, on, board, vel, s.tall, wind, s.shown); if (!s.shown) return; makeRoom(); if (map && on.map) map.frame(t, board[0], board[2], info.heading || 0, lives.winds ? s.wind : null);
@@ -76,7 +146,18 @@ export function createInstruments(hud, { engine, wind, tell = s => s, times = ()
       if ((tick -= s.real ?? dt) > 0 && dt > 0) { turn++; if (turn === 1) graph(dt, info); else if (turn === 2 && !rate.hidden) drawRate(); return; } tick = TICK; const still = !(dt > 0); if (still || !turn) graph(dt, info); if ((still || turn < 2) && !rate.hidden) drawRate(); turn = 0;
       if (on.numbers) { say(what, tell(w.charAt(0).toUpperCase() + w.slice(1))); say(through.value, speedText(info.waterSpeed, on.speed)); hide(wave, !(s.tall > 0.05)); say(wave.value, lengthText(s.tall, on.len)); if (lives.winds) { const W = Math.round((mean.power || 0) / 10) * 10 || 0, thin = innerWidth < 780 && innerHeight <= 560, name = W < 0 ? thin ? 'Brakes' : 'Wing brakes' : thin ? 'Pulls' : 'Wing pulls'; if (power.firstChild.data !== name) power.firstChild.data = name; say(power.value, `${Math.abs(W)} W`); } hide(power, !lives.winds || info.power === undefined); if (lives.winds) say(angle.value, `${offOf(info.heading || 0, Math.atan2(s.wind[2], s.wind[0]))}\u00b0`); }
       if (!foilBox.hidden) { const G = gaugeOf(info, on.len); move(fly, `translate(0 ${(26 - 30 * G.share).toFixed(1)})`); foilBox.classList.toggle('near', G.near && !!s.up && !(lives.sits && !(info.height > 0.02))); say(foilText, G.text); }
-      if (!dialBox.hidden) { const a = info.apparent || [s.wind[0] - vel[0], 0, s.wind[2] - vel[2]], wing = lives.winds, to = wing ? Math.atan2(a[2], a[0]) : plan?.open ? F.head || 0 : 0, h = info.heading || 0; move(from, `rotate(${turnOf(h, to)} 30 32) translate(0 34)`); if (from.wing !== wing) { from.wing = wing; from.setAttribute('class', wing ? 'from air' : 'from'); real.style.display = wing ? '' : 'none'; } if (wing) { move(real, `rotate(${turnOf(h, Math.atan2(s.wind[2], s.wind[0]))} 30 32) translate(0 34)`); say(dialText, `felt ${Math.round(Math.hypot(a[0], a[2]) * KNOT)}`); say(dialNote, `true ${Math.round(Math.hypot(s.wind[0], s.wind[2]) * KNOT)}`); } /* two winds, both drawn the way the air goes: the one that blows, and the one he feels on the move */ else { say(dialText, `${180 - offOf(h, to)}\u00b0`); say(dialNote, 'to wave'); } }
+      if (!dialBox.hidden) {
+        const a = apparentWind(s), wing = lives.winds, to = wing ? Math.atan2(a[2], a[0]) : plan?.open ? F.head || 0 : 0, h = info.heading || 0;
+        move(from, `rotate(${turnOf(h, to)} 30 32) translate(0 34)`);
+        if (from.wing !== wing) { from.wing = wing; from.setAttribute('class', wing ? 'from air' : 'from'); real.style.display = wing ? '' : 'none'; }
+        if (wing) {
+          // Both arrows point the way the air goes. The guide reads where it comes from.
+          move(real, `rotate(${turnOf(h, Math.atan2(s.wind[2], s.wind[0]))} 30 32) translate(0 34)`);
+          const apparentKnots = Math.round(Math.hypot(a[0], a[2]) * KNOT), trueKnots = Math.round(Math.hypot(s.wind[0], s.wind[2]) * KNOT);
+          say(dialText, `felt ${apparentKnots}`); say(dialNote, `true ${trueKnots}`);
+          if (sailing()) vane(s, a, apparentKnots, trueKnots);
+        } else { say(dialText, `${180 - offOf(h, to)}\u00b0`); say(dialNote, 'to wave'); }
+      }
       if (arrows()) scaleText();
     },
     card(host, t) { host.hidden = true; host.replaceChildren(); if (!on.card || !map) return false; host.hidden = false; const p = map.still(host, engine, track, t, on); host.hidden = !p; return !!p; },
@@ -99,7 +180,7 @@ export function createInstruments(hud, { engine, wind, tell = s => s, times = ()
       const button = (text, get, fn) => { const b = el('button', '', text); b.type = 'button'; b.get = get; b.onclick = () => { const was = b.getBoundingClientRect().top, page = host.closest('.in'); fn(); show(); if (page) page.scrollTop += b.getBoundingClientRect().top - was; /* a row that comes or goes above does not move this one from under the finger */ apply(); save(); }; return b; }, flip = (k, text, note = '') => { const b = button(text, () => on[k], () => { on[k] = !on[k]; }); if (note) { const s = el('span', '', text); s.append(el('small', '', tell(note))); b.replaceChildren(s); } return b; }, one = (k, v, text) => button(text, () => on[k] === v, () => { on[k] = v; }), group = (name, cls, ...b) => { const e = el('div', cls, ...b); e.setAttribute('role', 'group'); e.setAttribute('aria-label', name); return e; };
       const show = () => { for (const b of host.querySelectorAll('button')) if (b.get) b.setAttribute('aria-pressed', !!b.get()); for (const [row, of] of needs) row.hidden = !of.some(k => on[k] && (!fits[k] || fits[k]())); }, needs = [], only = (row, ...of) => { needs.push([row, of]); return row; }, back = el('input'), much = el('output', '', `${on.back} %`), ask = (cls, text, note, ...seg) => { const s = el('span', '', text); if (note) s.append(el('small', '', note)); return el('div', 'ask' + cls, s, group(text, 'seg', ...seg)); }; back.type = 'range'; back.min = 0; back.max = 100; back.step = 5; back.value = on.back; back.oninput = () => { on.back = +back.value; much.textContent = `${on.back} %`; hud.style.setProperty('--ins-back', on.back / 100); save(); };
       const set = (...b) => el('div', 'ins-set', ...b); /* what belongs together, under its heading */ const drift = flip('drift', 'Current', ''); drift.hidden = !fits.drift(); const fo = flip('foil', 'Foil height', ''); fo.hidden = !fits.foil(); const lift = flip('forces', 'Lift and drag', 'As a graph'); lift.hidden = !last?.info.forces; const fps = flip('rate', 'Frame rate', ''); fps.hidden = !times();
-      host.replaceChildren(el('h3', '', 'Numbers and graphs'), set(group('Numbers', 'ins-chips', flip('numbers', 'Numbers', lives.winds ? 'Speed through the water, the wave, power, angle to the wind' : tell('Speed through the water, and the wave where he is')), fo, lives.winds ? flip('dial', 'Wind dial', 'Where the wind comes from, seen from the board') : flip('dial', 'Heading', ''), lift, fps), only(el('label', 'row', el('span', '', 'Dark behind the numbers'), much, back), 'numbers', 'foil', 'dial', 'map', 'forces', 'rate')),
+      host.replaceChildren(el('h3', '', 'Numbers and graphs'), set(group('Numbers', 'ins-chips', flip('numbers', 'Numbers', lives.winds ? 'Speed through the water, the wave, power, angle to the wind' : tell('Speed through the water, and the wave where he is')), fo, lives.winds ? flip('dial', 'Wind dial', sailing() ? 'Upwind, steer toward the flagpole to centre it. The thick arc marks the target for felt wind.' : 'Where the wind comes from, seen from the board') : flip('dial', 'Heading', ''), lift, fps), only(el('label', 'row', el('span', '', 'Dark behind the numbers'), much, back), 'numbers', 'foil', 'dial', 'map', 'forces', 'rate')),
         el('h3', '', 'Map'), set(group('Map', 'ins-chips', flip('map', 'During the ride', ''), flip('card', 'After the ride', '')), only(ask(' pair', 'Top of the map', '', one('north', false, 'Shore'), one('north', true, 'North')), 'map', 'card')),
         el('h3', '', 'On the water'), set(extra, group('Arrows', 'ins-chips', flip('water', 'Arrows for the water', ''), flip('wind', 'Arrows for the wind', ''), drift), only(ask('', 'Arrows show the motion', '', one('his', false, 'Seen from land'), one('his', true, tell('As he feels it'))), 'water', 'wind', 'drift')),
         el('h3', '', 'Units'), set(ask('', 'Speed', '', one('speed', 'kmh', 'km/h'), one('speed', 'mph', 'mph'), one('speed', 'kn', 'knots')), ask(' pair', 'Height and length', '', one('len', 'm', 'Metres'), one('len', 'ft', 'Feet')))); show();

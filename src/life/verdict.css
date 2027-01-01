@@ -1,6 +1,6 @@
 /* The word on the picture when he falls, src/life/verdict.js. It slams in, stands still, and stays until he goes on. */
-.verdict { position: fixed; inset: 0; z-index: 3; pointer-events: none; visibility: hidden; opacity: 0; display: grid; align-content: start; justify-items: center; padding-top: calc(env(safe-area-inset-top) + 5vh); transition: opacity .22s, visibility 0s .22s; --ink: #c41e1b; color: #f1ede2; }
-.verdict[data-tone=light] { --ink: #4d9fd8; } .verdict[data-tone=play] { --ink: #35b3a4; } .verdict[data-tone=good] { --ink: #d8a52c; }
+.verdict { position: fixed; inset: 0; z-index: 3; pointer-events: none; visibility: hidden; opacity: 0; display: grid; align-content: start; justify-items: center; padding-top: calc(env(safe-area-inset-top) + 5vh); transition: opacity .22s, visibility 0s .22s; --ink: #ff725f; color: #f1ede2; }
+.verdict[data-tone=light] { --ink: #4d9fd8; } .verdict[data-tone=play] { --ink: #35b3a4; } .verdict[data-tone=good] { --ink: #49deb1; }
 .verdict.on { visibility: visible; opacity: 1; transition: none; } body:has(.after[data-state=replay]) .verdict, body.film .verdict { display: none; }
 .verdict .word { position: relative; display: block; box-sizing: border-box; --high: min(calc(var(--rows, 1) * 17vh), calc(var(--rows, 1) * 170px)); width: min(92vw, calc(var(--high) * var(--shape, 4))); aspect-ratio: var(--shape, 4); height: auto; overflow: visible; opacity: .7; /* as one piece: the wave shows through letters and rim alike */ } .verdict .one { display: none; }
 .verdict .word path { fill: var(--ink); fill-rule: evenodd; } .verdict .edge path { fill: none; stroke: #050505; stroke-width: 13; stroke-linejoin: round; }

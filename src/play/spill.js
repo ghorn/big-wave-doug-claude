@@ -34,10 +34,14 @@ export function createSpill(gl) {
         const n = Math.hypot(...f.s) * dt; if (n > 1e-6) { const x = norm(f.s), c = Math.cos(n), s = Math.sin(n); f.d = norm(add(add(scale(f.d, c), scale(cross(x, f.d), s)), scale(x, dot(x, f.d) * (1 - c)))); }
       }
     },
-    draw(view) {
-      if (!gl || !L.length || 0.08 * gl.drawingBufferHeight * Math.hypot(view.vp[1], view.vp[5], view.vp[9]) < 2 * SMALL * far) return; if (!vao) make(); if (!D) return; const { p, u } = D; L.forEach((f, i) => { const o = 8 * i, q = facing(Math.abs(f.d[1]) > 0.98 ? [1, 0, 0] : [0, 1, 0], f.d); data.set([...f.p, f.l, ...q], o); });
+    draw(view, batch = L, distance = far) {
+      if (!gl || !batch.length || 0.08 * gl.drawingBufferHeight * Math.hypot(view.vp[1], view.vp[5], view.vp[9]) < 2 * SMALL * distance) return; if (!vao) make(); if (!D) return; const { p, u } = D;
+      // Negative half-length selects a thicker cut underwater (15 mm across
+      // instead of 10), still one batch, box and material at every distance.
+      const sign = batch === L ? 1 : -1;
+      batch.forEach((f, i) => { const o = 8 * i, q = facing(Math.abs(f.d[1]) > 0.98 ? [1, 0, 0] : [0, 1, 0], f.d); data.set([...f.p, sign * f.l, ...q], o); });
       gl.useProgram(p); gl.uniformMatrix4fv(u.uVP, false, view.vp); gl.uniform3fv(u.uEye, view.eye); gl.uniform3fv(u.uSun, view.sun); gl.uniform3fv(u.uSunCol, view.sunCol); gl.uniform3fv(u.uSky, view.sky); gl.uniform3fv(u.uGround, view.ground); gl.uniform1f(u.uExp, view.exposure ?? 0.92); setAir(gl, u, view);
-      gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, 8 * L.length); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, L.length); gl.disable(gl.CULL_FACE); gl.bindVertexArray(null);
+      gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, 8 * batch.length); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, batch.length); gl.disable(gl.CULL_FACE); gl.bindVertexArray(null);
     },
     prepare() { if (gl && !vao) make(); },
     dispose() { if (vao) gl.deleteVertexArray(vao); if (ib) gl.deleteBuffer(ib); if (vb) gl.deleteBuffer(vb); if (D) gl.deleteProgram(D.p); D = vao = ib = vb = null; L.length = 0; }
@@ -51,7 +55,7 @@ const VS = `#version 300 es
 precision highp float;layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aAt;layout(location=3) in vec4 aQ;uniform mat4 uVP;uniform vec3 uEye;out vec3 vP,vN,vR;
 ${WATER}
 vec3 rot(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
-void main(){float w=.0050;vec3 r=aP*vec3(w,aAt.w,w);vR=r*1000.+float(gl_InstanceID)*37.;vP=aAt.xyz+rot(aQ,r);vN=rot(aQ,aN);gl_Position=seen(uVP,vP,uEye,0.);}`;
+void main(){float w=aAt.w<0. ? .0075 : .0050;vec3 r=aP*vec3(w,abs(aAt.w),w);vR=r*1000.+float(gl_InstanceID)*37.;vP=aAt.xyz+rot(aQ,r);vN=rot(aQ,aN);gl_Position=seen(uVP,vP,uEye,0.);}`;
 const FS = `#version 300 es
 precision highp float;in vec3 vP,vN,vR;uniform vec3 uEye,uSun,uSunCol,uSky,uGround;uniform float uExp;out vec4 o;
 float h3(vec3 p){return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.5);}

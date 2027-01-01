@@ -102,3 +102,21 @@ body.options #options { display: grid; } body.options #paused { visibility: hidd
 @media (orientation: landscape) and (max-height: 560px) { body .pick.pick:has(> .tabs) { grid-template: 'back in' auto 'tabs in' minmax(0, 1fr) 'note in' auto 'foot in' auto / 74px minmax(0, 1fr); column-gap: 10px; align-items: stretch; } .pick:has(> .tabs) > .head .round { justify-self: center; } }
 #options > .in { overflow-anchor: none; } .ins-set > [hidden] { display: none !important; }
 @media (max-width: 359px) and (orientation: portrait), (orientation: landscape) and (max-height: 350px) { .pick :is(.seg, .gfx-seg) button { padding-inline: 0; letter-spacing: -.02em; font-size: 12.5px; } }
+
+/* Spot headings in Play and in the on-water chooser. */
+#places .difficulty {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 9px;
+  font: 650 14px/18px system-ui, sans-serif; letter-spacing: .008em;
+  text-transform: none; color: var(--cream); margin: 5px 1px 0; padding: 0;
+  --rank: #68e3c0;
+}
+#places .difficulty[hidden] { display: none; }
+#places .difficulty:first-child { margin-top: 0; }
+#places .difficulty[data-rank="2"] { --rank: #7dd8f7; }
+#places .difficulty[data-rank="3"] { --rank: #b5bbff; }
+#places .difficulty[data-rank="4"] { --rank: #ffae84; }
+#places .difficulty[data-rank="5"] { --rank: #ff8590; }
+#places .difficulty::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(203,235,237,.24), rgba(203,235,237,.06)); }
+#places .difficulty span { display: flex; align-items: end; gap: 2px; transform: skewX(-11deg); }
+#places .difficulty i { display: block; width: 4px; background: #ffffff29; border-radius: 1.5px; }
+#places .difficulty .filled { background: var(--rank); }

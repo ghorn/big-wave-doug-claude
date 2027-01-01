@@ -619,6 +619,60 @@ function drawCourse(B, names, S, i, p) {
     ink:'more', to:1, mark:'frame'});
 }
 
+// The line through Q and A is not generally under the rider. The plane
+// also contains the projected nose t. Drop the perpendicular from C to
+// that plane and show the component along t separately at its foot.
+function drawAimMotion(B, names, v,
+  off, now) {
+  const gap = enabled(off,'motion.gap'), split = enabled(off,'motion.split');
+  if (!gap && !split) return;
+  const offset = v('motion.offset');
+  if (!Number.isFinite(offset)) return;
+  const axis = prefix => ['x','y','z'].map(a => v(prefix+a));
+  const Q = axis('motion.q'), C = axis('motion.c'), A = axis('fr.aim'), t = axis('fr.t');
+  if (![...Q,...C,...A,...t].every(Number.isFinite)) return;
+  const right = [t[1]*A[2]-t[2]*A[1],t[2]*A[0]-t[0]*A[2],t[0]*A[1]-t[1]*A[0]];
+  const move = (p, dir, amount) =>
+    p.map((x,i) => x+dir[i]*amount);
+  const along = h => move(Q,A,h);
+  const line = (a, b, ink, width=.018) =>
+    B.line(...a,...b,ink,width);
+  const label = (p, text, ink, to) =>
+    names.push({beside:true,p,text,ink,to,track:now.at+'.'+ink});
+  if (gap) {
+    now.at = 'motion.gap';
+    const foot = move(C,right,-offset);
+    const h = A.reduce((y,x,i) => y+x*(C[i]-Q[i]),0);
+    line(Q,along(1.17),soft(ASK));
+    B.dot(...Q,PALE,.041);
+    line(along(h),foot,PALE,.017);
+    for (const sign of [-1,1]) line(along(1.17),move(along(1.17),t,sign*.19),ASK,.018);
+    B.dot(...foot,ASK,.04);
+    line(foot,C,GOT,.034);
+    B.dot(...C,GOT,.058);
+    const side = Math.round(Math.abs(offset)*1000) ? offset>0?' right':' left' : '';
+    label(C,side ? (100*Math.abs(offset)).toFixed(1)+' cm'+side+' of aim' : 'on aim','got',1);
+    label(Q,'leg '+v('motion.leg').toFixed(2)+'× · hull '+v('motion.water').toFixed(2)+'×','ref',-1);
+  }
+  const rate = v('motion.rate');
+  if (split && Number.isFinite(rate)) {
+    now.at = 'motion.split';
+    // Equal lengths mean equal speeds. Keep the closing sign of t × A
+    // for all three bars, including the signed contribution of aim motion.
+    const bar = (h, x, title, ink, tone, to) => {
+      const start=along(h), tip=move(start,right,.42*x);
+      line(start,tip,ink,.032);
+      B.dot(...tip,ink,.042);
+      const n = +x.toFixed(2);
+      label(tip,title+' '+(n>0?'+':'')+n.toFixed(2)+(title==='net'?' m/s':''),tone,to);
+    };
+    line(along(1.18),along(1.69),PALE,.013);
+    bar(1.63,v('motion.stance'),'rider',WATER,'ref',-1);
+    bar(1.45,v('motion.plane'),'aim shift',ASK,'ask',1);
+    bar(1.27,rate,'net',GOT,'got',-1);
+  }
+}
+
 // Geometry and numbers come from one recorded solve. Angles and the
 // acceleration scale follow the white frame. Pressure follows the deck.
 function drawResponse(B, names, v,
@@ -636,7 +690,7 @@ function drawResponse(B, names, v,
   const line = (a, z, ink, width = .023) =>
     B.line(...a,...z,ink,width);
   const note = (p, text, ink, to) =>
-    names.push({beside:true,p,text,ink,to});
+    names.push({beside:true,p,text,ink,to,track:now.at+'.'+to});
   const signed = (x, places = 1) => {
     const num = +x.toFixed(places);
     return (num>0?'+':'')+num.toFixed(places);
@@ -752,9 +806,11 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
     now.at = COURSE;
     drawCourse(B,names,S,i,pose.board.p);
   }
-  if (responseView(set) && Number.isFinite(v('release.frequency')))
+  if (responseView(set) && Number.isFinite(v('release.frequency'))) {
     drawResponse(B,names,v,off,now);
-  const vx = v('vx'), vz = v('vz'), speed = Math.hypot(vx, vz); if (!(speed > 1) || !(v('lean.got') === v('lean.got'))) return (now.at === COURSE || now.at.startsWith('release.')) && names.length ? names : null;
+    drawAimMotion(B,names,v,off,now);
+  }
+  const vx = v('vx'), vz = v('vz'), speed = Math.hypot(vx, vz); if (!(speed > 1) || !(v('lean.got') === v('lean.got'))) return (now.at === COURSE || now.at.startsWith('release.') || now.at.startsWith('motion.')) && names.length ? names : null;
   const rx = -vz / speed, rz = vx / speed; /* to the right of his path */ const ask = v('turn.ask'), got = v('turn.got'), put = (x, y, z) => { const o = turn(pose.board.q, [x, y, z]); return o.map((q, j) => q + pose.board.p[j]); }, foot = put(v('footX') - v('orgX') + v('along.got') / 100, v('deck'), v('across.got') / 100);
   // The frame of ../ride/frame.js, as the law had it in that step. spot3: m along t, b and n from where he presses on the board. tip: deg from n toward b, and m: there the push of the water points when the edge is so big
   const [n3, t3, P3, S3] = ['n', 't', 'P', 'S'].map(k => [v(`fr.${k}x`), v(`fr.${k}y`), v(`fr.${k}z`)]), b3 = [t3[1] * n3[2] - t3[2] * n3[1], t3[2] * n3[0] - t3[0] * n3[2], t3[0] * n3[1] - t3[1] * n3[0]], spot3 = (x, y, z) => foot.map((q, j) => q + t3[j] * x + b3[j] * y + n3[j] * z), tip = (deg, r) => spot3(0, Math.sin(deg / 57.29578) * r, Math.cos(deg / 57.29578) * r), fr = lay(n3, t3), own = lay(n3, swing(fr, v('law.way') / 57.29578)) /* the same about his way against the wave */;

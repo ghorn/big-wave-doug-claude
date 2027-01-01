@@ -75,6 +75,8 @@ export function partsOf(S, i, set) {
     add('release.aim','Rail request → aim',INK.goes,'stages');
     add('release.drive','Aim · pull, damping and limit',INK.more,'limits');
     add('release.feet','Across the deck · pressure and hip',INK.got,'pair');
+    add('motion.gap','Rider to aim · gap and loads',INK.got,'pair');
+    add('motion.split','Rider from feet + moving aim · right is positive',INK.more,'stages');
   }
   if (law && axes) {
     if (courseView(set) && !has('fr.onFeet'))

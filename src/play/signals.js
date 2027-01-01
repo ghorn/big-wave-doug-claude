@@ -156,6 +156,11 @@ MORE['fr.seenRate'] = law((_l,_c,c) => upon(c.R) ? c.seenRate ?? NaN : NaN);
 MORE['fr.legSolved'] = law((_l,_c,{R}) => upon(R) ? R.lastN/(R.mr*G) : NaN);
 MORE['fr.centreError'] = law((_l,_c,c) => upon(c.R) ? c.centreError ?? NaN : NaN);
 MORE['fr.hipWeight'] = law((_l,_c,c) => upon(c.R) ? c.hipWeight ?? NaN : NaN);
+// Geometry at the feet tap, trailing rates in m/s and loads from the
+// matching solve. The two loads have different denominators (see Scope).
+export const motionKeys = ['cx','cy','cz','qx','qy','qz','offset','rate','stance','plane','leg','water'];
+for (const [i,key] of motionKeys.entries())
+  MORE['motion.' + key] = law((_l,_input,c) => c.motion?.[i] ?? NaN);
 // Read the exact free-standing solution. Include live zeros after release.
 for (const key of ['line','smooth','frequency','start','velocity','spring','damping','limit','applied','rate','aim','raw','requested'])
   MORE['release.' + key] = law((l,_input,c) =>

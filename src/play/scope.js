@@ -5,11 +5,79 @@
 //   const job = S.fill(game, make)                 when it was switched on late, or for a ride that is over: rides it again from its log, in another game made by make(), one step for each next(). Rides are deterministic, so that gives the same numbers
 //   S.csv(a, b)                                    the rows as a table
 // The rows go by the count of steps, not by the clock: whoever goes back in the ride and rides on writes over what is not true any more.
-import { SIGNALS, INDEX, leanOf, runsFree, centreError, G } from './signals.js'; import { ACTS, FADE } from './acts.js'; import { FIELDS, STEP, SCOPE_STEPS } from './game.js'; import { meantBy } from './ropeline.js'; import { meantBy as meantBehind, pocketOf } from './pocket.js';
+import { SIGNALS, INDEX, motionKeys, leanOf, runsFree, centreError, G } from './signals.js'; import { ACTS, FADE } from './acts.js'; import { FIELDS, STEP, SCOPE_STEPS } from './game.js'; import { meantBy } from './ropeline.js'; import { meantBy as meantBehind, pocketOf } from './pocket.js';
 import { courseKeys, sampleCourse } from './watercourse.js';
 import { frame } from './parts.js';
 export const EACH = SCOPE_STEPS, HZ = 1 / (EACH * STEP); const N = SIGNALS.length, PART = 512; // steps to a row; rows a second; rows in one piece of the store, made when it is needed
+// Measure where the rider is relative to his aimed plane, without feeding
+// the result back. Keep eight consecutive 480 Hz intervals, even on steps
+// that will not get a row. State is local to this observer, never the ride.
+const COUNT = 8;
+const dot3 = (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+export class AimMotion {
+  last;
+  step = -1;
+  valid = 0;
+  history = new Float64Array(COUNT * 4);
+  sample = new Float64Array(motionKeys.length);
+
+  clear() { this.last = undefined; this.valid = 0; this.step = -1; }
+
+  // Feet tap after shuffle. The stance Q belongs to legs(), and the mass
+  // centre C is independent of both the animated hips and pressure point.
+  record(k, aligned) {
+    const {frame:F,R} = k, s = F.sense, A = F.aim, t = F.t;
+    if (!aligned || k.kind !== 'surf' || k.mode !== 'stand' || k.tow || k.foil || k.gear.straps ||
+        k.dry || !(k.hull.wetted > 0) || !s.ready) return this.clear();
+    // At this point the push and leg load are from the previous solve.
+    // Test them in its own basis. Never differentiate across a missed solve.
+    if (k !== this.last || k.n !== this.step+1 || !s.valid ||
+        !(k.lastN > 0 && dot3(s.raw,s.normal) > 0)) this.valid = 0;
+    this.step = k.n;
+    this.last = k;
+    const past = this.history, at = k.n%COUNT * 4, row = this.sample;
+    const x = k.footX()+k.shift;
+    let offset = 0, motion = 0;
+    for (let i=0; i<3; i++) {
+      const a=(i+1)%3, b=(i+2)%3;
+      const right = t[a]*A[b]-t[b]*A[a];
+      row[i] = k.Xr[i];
+      row[3+i] = k.X[i] + R[3*i]*x + R[3*i+1]*k.deck;
+      const d = row[i]-row[3+i];
+      offset += d*right;
+      motion += (d-past[at+i])*right;
+      past[at+i] = d;
+    }
+    // Exact split with the closing direction. Rotation of the board is
+    // included in the stance term. A changing aim can move the plane too.
+    const dt = COUNT*k.h;
+    row[6] = offset;
+    row[7] = this.valid >= COUNT ? (offset-past[at+3])/dt : NaN;
+    row[8] = this.valid >= COUNT ? motion/dt : NaN;
+    row[9] = row[7]-row[8];
+    past[at+3] = offset;
+    this.valid = Math.min(COUNT, this.valid+1);
+  }
+
+  read(k) {
+    if (this.last !== k || k.mode !== 'stand' || k.n !== this.step+1) {
+      this.clear();
+      return;
+    }
+    const wet = dot3(k.pushed,k.frame.sense.contact.n);
+    if (!(wet > 0 && k.lastN > 0)) {
+      this.clear();
+      return;
+    }
+    this.sample[10] = k.lastN/(k.mr*G);
+    this.sample[11] = wet;
+    return this.sample;
+  }
+}
+
 export class Scope {
+  motion = new AimMotion();
+  resetMotion() { this.motion.clear(); this.c.motion = undefined; }
   constructor() {
     this.parts = []; this.plan = null; this.from = 0; this.n = -1; this.t0 = 0; this.edition = 0; const C = this.c = { R: null, I: null, w: null, f: null, l: null, h: null, swing: 0, rise: 0, tilt: 0, fall: 0, rope: null, acts: {}, used: NaN };
     // The chart decimates several solves. Keep the immediately preceding
@@ -58,7 +126,13 @@ export class Scope {
         } else previous = null;
         // trunk() uses the last completed solve, before legs() updates it.
         C.hipWeight = r ? r.lastN / (r.mr * G) : NaN;
-      } else C.f = o;
+      } else {
+        C.f = o;
+        const r = C.l?.c.k;
+        if (r && C.l?.law.id === 'bite' && C.w?.free && C.w.response)
+          this.motion.record(r, !!C.w.aligned);
+        else this.motion.clear();
+      }
     }; // held by the ride: a function, for then no copy of the ride (moments.js) looks inside
   }
   row(i) { const p = this.parts[Math.floor(i / PART)]; return p ? p.subarray(i % PART * N, (i % PART + 1) * N) : null; }
@@ -69,6 +143,7 @@ export class Scope {
   whole(game) { return this.plan === game.plan && this.from <= 1 && this.n >= Math.floor(this.last(game) / EACH) - 1; } // from its start to its end: it may have been off for a while
   // After each step of the game that is not after the end of the ride
   take(game) {
+    this.c.motion = this.motion.read(game.ride);
     const C = this.c, n = game.count; const down = game.ride.mode === 'swim' && !(this.v(this.n, 'fell') > 0) /* the step in which he falls is the last one of the ride: it has a row in any case, for it says why */; if (n !== 1 && n % EACH && !down) { C.w = C.f = C.l = null; return; } const i = down ? Math.ceil(n / EACH) : Math.floor(n / EACH), R = C.R = game.ride; C.I = game.hold; this.kind = R.kind; if (this.plan !== game.plan || n === 1 || i > this.n + 1 || i < this.from) { this.plan = game.plan; this.from = i; this.n = i - 1; this.edition++; }
     this.t0 = game.t - n * STEP; const before = i > this.from ? i - 1 : -1, vx = this.v(before, 'vx'), vz = this.v(before, 'vz'), old = this.v(before, 'swing'), x = R.Vr[0], z = R.Vr[2], v = Math.hypot(x, z), a = vx === vx && v > 0.5 ? ((z - vz) * x - (x - vx) * z) / v * HZ : 0; C.swing = (old || 0) + (a - (old || 0)) * Math.min(1, 1 / HZ / 0.1); // m/s2 across his path, from above, + to the right. From the row before, not from a number kept here: so it is right after going back, too
     const w = R.pb?.[R.SHEET], ny = w?.ok ? w.n[1] : 0, part = Math.min(1, 1 / HZ / 0.1), soft = (id, now, first) => { const was = this.v(before, id); return was === was ? was + (now - was) * part : first; }, vy = this.v(before, 'vy'); C.rise = soft('rise', vy === vy ? (R.Vr[1] - vy) * HZ : 0, 0); // m/s2 up

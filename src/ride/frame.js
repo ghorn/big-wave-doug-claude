@@ -3,8 +3,14 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const frame = () => ({ n: new Float64Array([0, 1, 0]), t: new Float64Array([1, 0, 0]), b: new Float64Array([0, 0, 1]) });
 // n: a normal, of any length; nose: a direction, need not lie in the surface. Straight up along n there is no such way: then the frame stays as it was
 export function lay(n, nose, o = frame()) {
-  const l = Math.hypot(n[0], n[1], n[2]), N = o.n, t = o.t, b = o.b; if (!(l > 1e-9)) return o; const x = n[0] / l, y = n[1] / l, z = n[2] / l, d = nose[0] * x + nose[1] * y + nose[2] * z, tx = nose[0] - d * x, ty = nose[1] - d * y, tz = nose[2] - d * z, m = Math.hypot(tx, ty, tz); if (!(m > 1e-6)) return o;
-  N[0] = x; N[1] = y; N[2] = z; t[0] = tx / m; t[1] = ty / m; t[2] = tz / m; b[0] = t[1] * z - t[2] * y; b[1] = t[2] * x - t[0] * z; b[2] = t[0] * y - t[1] * x; return o;
+  tryLay(n, nose, o);
+  return o;
+}
+// A held basis is intentional for continuity. Measurements must be able
+// to distinguish it from a newly defined direction on the current face.
+export function tryLay(n, nose, o) {
+  const l = Math.hypot(n[0], n[1], n[2]), N = o.n, t = o.t, b = o.b; if (!(l > 1e-9)) return false; const x = n[0] / l, y = n[1] / l, z = n[2] / l, d = nose[0] * x + nose[1] * y + nose[2] * z, tx = nose[0] - d * x, ty = nose[1] - d * y, tz = nose[2] - d * z, m = Math.hypot(tx, ty, tz); if (!(m > 1e-6)) return false;
+  N[0] = x; N[1] = y; N[2] = z; t[0] = tx / m; t[1] = ty / m; t[2] = tz / m; b[0] = t[1] * z - t[2] * y; b[1] = t[2] * x - t[0] * z; b[2] = t[0] * y - t[1] * x; return true;
 }
 // Signed nose turn on the face, radians toward b. Carry the previous tangent
 // by the shortest rotation between normals, with no extra spin around n.
@@ -81,6 +87,7 @@ export function followPush(F, water,
   // filters now describe forces along the same three axes the rider actually uses.
   resolve(F.P, F, s.felt);
   resolve(F.Q, F, s.shown);
-  if (water) lay(water, nose, at);
+  const aligned = !!water && tryLay(water, nose, at);
   s.ready = !!water;
+  return aligned;
 }

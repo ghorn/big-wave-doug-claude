@@ -90,6 +90,7 @@ const shortArc=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // the result back. Keep eight consecutive 480 Hz intervals, even on steps
 // that will not get a row. State is local to this observer, never the ride.
 export class AimMotion {
+  law = '';
   last;
   step = -1;
   valid = 0;
@@ -100,16 +101,17 @@ export class AimMotion {
 
   // Feet tap after shuffle. The stance Q belongs to legs(), and the mass
   // centre C is independent of both the animated hips and pressure point.
-  record(k, aligned) {
+  record(k, aligned, law) {
     const {frame:F,R} = k, s = F.sense, A = F.aim, t = F.t;
     if (!aligned || k.kind !== 'surf' || k.mode !== 'stand' || k.tow || k.foil || k.gear.straps ||
         k.dry || !(k.hull.wetted > 0) || !s.ready) return this.clear();
     // At this point the push and leg load are from the previous solve.
     // Test them in its own basis. Never differentiate across a missed solve.
-    if (k !== this.last || k.n !== this.step+1 || !s.valid ||
+    if (k !== this.last || k.n !== this.step+1 || law !== this.law || !s.valid ||
         !(k.lastN > 0 && dot3(s.raw,s.normal) > 0)) this.valid = 0;
     this.step = k.n;
     this.last = k;
+    this.law = law;
     const past = this.history, at = k.n%COUNT * 4, row = this.sample;
     const x = k.footX()+k.shift;
     let offset = 0, motion = 0;
@@ -275,6 +277,13 @@ export class AimStop {
       this.row[0]=total;
       this.row[1]=a.applied;
     }
+  }
+  // The temporary replay ends here. Carry only the unfinished interval
+  // back to the live rider, never a reference to the replay's rider.
+  resume(source, rider) {
+    if (!source.ride || rider.n!==source.step+1 || !(source.loss>0)) return;
+    this.ride=rider; this.step=source.step; this.law=source.law;
+    this.peak=source.peak; this.loss=source.loss; this.row.set(source.row);
   }
   take(r) {
     const ok=this.ride===r && r.n===this.step+1 && this.loss>0;
@@ -475,8 +484,10 @@ export class Scope {
         else this.reach.clear();
         if (r && C.l && C.w?.free && C.w.aligned) this.legTap(r,o);
         else this.clearLeg();
-        if (r && C.l?.law.id === 'bite' && C.w?.free && C.w.response)
-          this.motion.record(r, !!C.w.aligned);
+        // The leg root moves in every free surf strategy. Use the same
+        // post-shuffle instant as the forces, even between chart rows.
+        if (r && C.l && C.w?.free && C.w.response)
+          this.motion.record(r, !!C.w.aligned, C.l.law.id);
         else this.motion.clear();
       }
     }; // held by the ride: a function, for then no copy of the ride (moments.js) looks inside
@@ -545,6 +556,9 @@ export class Scope {
     // tail. Never stitch unplayed data onto the new pass.
     if (this.generation !== generation || this.last(game)<n ||
         game.plan!==plan || log.some((v,i)=>!sameInput(v,game.log[i]))) return; /* he is on another ride by now, or went back in it and rode on another way */ if (this.plan !== plan) { this.n = S.n; this.plan = plan; this.mids=[]; this.through=-1; }
+    // Inspection was enabled while paused halfway through a chart row.
+    if (game.watch===this && game.ride && game.count===n && S.through===n && n%EACH)
+      this.aimStop.resume(S.aimStop,game.ride);
     // An observer can still be recording while the earlier rows rebuild.
     // Do not overwrite the newer suffix or expose an old, truncated one.
     if (this.through<=S.through) this.mids=S.mids;

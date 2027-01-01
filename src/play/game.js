@@ -354,7 +354,14 @@ export class Game {
     const P = this.plan, F = FIELDS.length, most = Math.min(ROWS, this.state === 'over' ? this.stop : this.count) - 1, n = Math.round((t - P?.t) / STEP); if (!P || !(n > 0) || n > most) return null; this.watch?.trimAt?.(n);
     const lifts = new Map(this.keptLifts(n)), hands = this.hands.before(n);
     for (const row of this.lifts.keys()) if (row >= n) this.lifts.delete(row);
-    const log = this.log.slice(0, n * F), bail = this.off, near = this.ride && this.moments.before(n); /* the last one kept before it, or from the start */ if (near) this.put(near.m); else this.place(P.start, P.t); this.hands = hands; this.state = 'again'; this.replay = { log, bail, lifts }; while (this.count < n && this.state === 'again') this.tick(null); this.replay = null; if (this.state !== 'again') return null; if (!this.inFlight) this.moments.add(n, this.keep()); /* once more to the same place, as in a loop, and nothing has to be gone over */
+    const log = this.log.slice(0, n * F), bail = this.off;
+    let near = this.ride && this.moments.before(n);
+    // A mid-row snapshot made with inspection off has no pending stop.
+    // Replay from the preceding complete row or a matching observer.
+    const pending = this.watch?.aimStop;
+    while (near && pending && near.n % SCOPE_STEPS && !near.m.all.includes(pending))
+      near = this.moments.before(near.n - 1);
+    if (near) this.put(near.m); else this.place(P.start, P.t); this.hands = hands; this.state = 'again'; this.replay = { log, bail, lifts }; while (this.count < n && this.state === 'again') this.tick(null); this.replay = null; if (this.state !== 'again') return null; if (!this.inFlight) this.moments.add(n, this.keep()); /* once more to the same place, as in a loop, and nothing has to be gone over */
     blendPose(this.pose, this.a, this.b, 1); this.holdWing(); this.shown = this.t; this.go('ready'); return P;
   }
   // From the start of P with the thumbs of log, n steps on, one for each next(), without a picture: into the middle of a ride that was never ridden here (scenes.js). True when he is still riding then; backTo(P.t + n * STEP) puts him there as often as wanted.

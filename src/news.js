@@ -1,5 +1,11 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '77', at: '2027-01-01T23:10Z', lines: [
+    "The lines in the 3D control view are finer. Open the coloured key and try Angle bands to shade the gap between two directions. Tap it again to return to lines alone.",
+    "The controls report and 3D view now use b for the board and s for the wave surface. Both use x forward, y right and z down. The white arrow out of the water is −s_z.",
+    "In Balance only, all six steering choices show lean from the moving stance. The open ring marks the fixed point on the board. The blue request diamond stays in this view.",
+    "If you turn the charts on partway through a Loop, the orange aim limit mark now survives a rewind."
+  ] },
   { release: '76', at: '2027-01-01T22:30Z', lines: [
     "Tap the speaker on the main menu, on Pause or after a ride to turn sound on or off. Your choice stays with you when you change craft.",
     "Picture now holds the graphics settings.",

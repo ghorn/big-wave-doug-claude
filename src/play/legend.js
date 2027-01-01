@@ -17,15 +17,9 @@ function mixedPair(S, i) {
   const prior=S.previous?.v(i,'law.n'), now=S.v(i,'law.n');
   return Number.isFinite(prior) && Number.isFinite(now) && (prior===biteCode)!==(now===biteCode);
 }
-// The Balance origin comes from the last completed input tick, which
-// can be either side of the nearest chart row when switching controls.
-function stanceAt(S, i, time) {
-  const exact = time === undefined ? NaN : S.balanceAt(time)('law.n');
-  return (Number.isFinite(exact) ? exact : S.v(i,'law.n')) === biteCode;
-}
 // Rebuild an open key only on a change of controls. Crossing a threshold or
 // correcting a turn should never replace the row under the second thumb.
-export function keyMode(S, i, time) {
+export function keyMode(S, i) {
   const has = k => Number.isFinite(S.v(i, k));
   const law = has('law.got') ? S.v(i, 'law.n') || 0 : 0;
   // An option can change the rows without changing the lateral law.
@@ -38,10 +32,9 @@ export function keyMode(S, i, time) {
     + (has('turn.target') ? 8388608 : 0) + (has('thumbTurn.x') ? 16777216 : 0)
     + (S.v(i,'thumbTurn.follow') === 1 ? 33554432 : 0)
     + (has('leg.length') ? 67108864 : 0) + (has('stroke.y') ? 134217728 : 0)
-    + (S.v(i,'stroke.separate')===1 ? 268435456 : 0)
-    + (time !== undefined && has('mass.active') && stanceAt(S,i,time) ? 1073741824 : 0);
+    + (S.v(i,'stroke.separate')===1 ? 268435456 : 0);
 }
-export function partsOf(S, i, set, time) {
+export function partsOf(S, i, set) {
   const v = id => S.v(i, id), all = [], add = (id, name, ink, how = 'line', now = 1) => all.push({ id, name, ink, how, now }), has = id => Number.isFinite(v(id)), most = id => { let m = 0; for (let j = i; j > Math.max(S.from, i - RECENT * HZ); j--) m = Math.max(m, S.v(j, id) || 0); return m; };
   if (S.previous && responseView(set) && has('release.frequency'))
     add('loop.pass',mixedPair(S,i)
@@ -92,7 +85,7 @@ export function partsOf(S, i, set, time) {
   const axes = law && has('law.got') && set !== 'feet' && set !== 'board' && set !== 'fly';
   if (responseView(set) && has('mass.active')) {
     all.push({id:'mass.lean',name:'Lean from fixed point and aim',
-      ink:INK.got, how:'lean', now:1, focus:set==='scene', stance:stanceAt(S,i,time)});
+      ink:INK.got, how:'lean', now:1, focus:set==='scene'});
     add('mass.rate','Gap change · mass, frame and aim',INK.more,'stages');
     add('mass.roll','Board roll · feet and outside forces',INK.got,'pair');
     add('mass.stops','Pressure · request, stops and result',INK.ask,'stages');
@@ -109,7 +102,7 @@ export function partsOf(S, i, set, time) {
     add('twist.couple','Torque at the feet · requested and given',INK.more,'limits');
   }
   if (axes) {
-    add('fr.axes', 'Surface frame · n normal, t projected nose, b across to the right', PALE);
+    add('fr.axes', 'Surface frame · s_x projected nose, s_y right, −s_z outward', PALE);
     add('fr.P', 'P · hull force, 20 ms', INK.got, 'arrow');
   }
   if (responseView(set) && has('release.frequency')) {
@@ -149,7 +142,7 @@ export function partsOf(S, i, set, time) {
       add('fr.capacity', 'Full push · now and after 150 ms smoothing', INK.less, 'limits');
     if (law.id === 'curve' && has('fr.rawCurve')) add('fr.rawCurve', 'Rail at contact, before 20 ms smoothing', INK.ref, 'dash');
     if (law.id === 'curve' && v('fr.curveSpeed') < 3) add('fr.floor', 'Speed and 3 m/s gauge floor', INK.less, 'limits');
-    if (law.id !== 'bite' && law.id !== 'line') add('fr.edge', 'Edge, from n to P', INK.got, 'two'); add('fr.aim', 'Target lean', INK.goes); add('fr.body', 'Rider lean · feet to center of mass', INK.got); add(`${law.id}.got`, 'Got', INK.got); add(`${law.id}.ask`, 'Asked', INK.ask); for (const m of viewOf(law.id).marks) for (const [k, name, how] of FRAME[m]) add(`${law.id}.${k}`, name, k === 'ref' ? INK.ref : PALE, how); acts(law.id); return all; }
+    if (law.id !== 'bite' && law.id !== 'line') add('fr.edge', 'Edge, from −s_z to P', INK.got, 'two'); add('fr.aim', 'Target lean', INK.goes); add('fr.body', 'Rider lean · feet to center of mass', INK.got); add(`${law.id}.got`, 'Got', INK.got); add(`${law.id}.ask`, 'Asked', INK.ask); for (const m of viewOf(law.id).marks) for (const [k, name, how] of FRAME[m]) add(`${law.id}.${k}`, name, k === 'ref' ? INK.ref : PALE, how); acts(law.id); return all; }
   if (set === 'feet' && law?.id === 'curve' && has('fr.frameDelta')) {
     add('fr.moving', 'Lean error rate · estimate, frame correction, measured, reflex', INK.goes, 'stages');
     add('fr.support', 'Hip ±90 Nm · leg load before and after', INK.got, 'pair');
@@ -272,6 +265,30 @@ export function createLegend({ body, pad, parts, off, put }) {
       button.classList.add('some');
       return;
     }
+    // This is a drawing preference. It never selects a measurement.
+    const angleKey=() => {
+      const b=make('angle-key','Angle bands');
+      b.dataset.angles='bands';
+      b.innerHTML='<svg width="28" height="22" viewBox="0 0 28 22" aria-hidden="true">'+
+        '<defs><linearGradient id="angle-tints"><stop stop-color="#83c7ff"/><stop offset="1" stop-color="#ffc064"/></linearGradient></defs>'+
+        '<path d="M3 5Q14 -1 25 5L19 13Q14 10 9 13Z" fill="url(#angle-tints)"/>'+
+        '<path d="M14 20L2 4" stroke="#83c7ff" stroke-width="1.5"/><path d="M14 20L26 4" stroke="#ffc064" stroke-width="1.5"/></svg>';
+      const label=document.createElement('span');
+      b.append(label);
+      const update=()=>{
+        const on=off.has('+angle.bands');
+        b.setAttribute('aria-pressed',String(on));
+        label.textContent='Angle bands · '+(on?'On':'Off');
+      };
+      update();
+      press(b,()=>{
+        if(!open)return;
+        const tag='+angle.bands';
+        if(off.has(tag))off.delete(tag); else off.add(tag);
+        update();put();
+      });
+      return b;
+    };
     const spotlight=roll => {
       const caption=solo ? 'Restore layers' : roll ? 'Roll only' : 'Balance only';
       const b=make('balance-key'+(solo?'':' key-half'),caption);
@@ -309,16 +326,17 @@ export function createLegend({ body, pad, parts, off, put }) {
         '<div>+ lowers the right rail</div>' +
         '<div>Gyro and yaw count too</div>' +
         '<div>Compare arc angles</div>' :
-        (P.some(p=>p.stance) ? '<div>● Stance　○ Fixed</div>' : '<div>● Fixed on deck</div>') +
+        '<div>● Stance　○ Fixed</div>' +
         '<div><i></i><b>Lean</b> · <b>Aim</b> from face</div>' +
         '<div><span style="color:#6caffc">◇</span> Accepted request</div>' +
         '<div><i class="now"></i>Contact　<i class="rail"></i>Right rail</div>';
-      list.replaceChildren(spotlight(rollOnly),key);
+      list.replaceChildren(spotlight(rollOnly),key,...(balanceOnly?[angleKey()]:[]));
       button.classList.add('some');
       return;
     }
     list.replaceChildren(both('All', id => enable(off,id,true)),
-      both('None', id => enable(off,id,false)), ...(focus?[spotlight(false),spotlight(true)]:[]), ...(shoulder?[turn()]:[]), ...(pump?[legs()]:[]), ...now.map(row));
+      both('None', id => enable(off,id,false)), ...(focus?[spotlight(false),spotlight(true)]:[]), ...(shoulder?[turn()]:[]), ...(pump?[legs()]:[]),
+      ...(P.some(p=>p.id==='fr.body'||p.id==='mass.lean')?[angleKey()]:[]), ...now.map(row));
     if (rest.length) list.append(Object.assign(document.createElement('p'),
       { textContent: 'Only while they act, not now' }), ...rest.map(row));
     mark();

@@ -11,15 +11,69 @@ import { BALANCE_LIMIT } from '../ride/balanceloss.js';
 import { COURSE, courseAt, courseView, enabled, responseView } from './watercourse.js';
 import { HZ, EACH } from './scope.js';
 import { INK } from './scopeview.js'; import { LAWS, PULL } from '../ride/laws.js'; import { viewOf } from './lawview.js'; import { lay, swing, aimOf } from '../ride/frame.js'; import { ACTS, up as up_, weights, few, shown, MOST_EDGE } from './acts.js'; const NOTHING = new Set(), NAME = 'scope', LONG = 1.7 /* m that stand for 1 g: longer, it reaches the buttons */, BODY = 1.75, POLE = 2.5 /* m: the poles are thin before him and thick above his head */, SOON = 2, DOTS = 24, hex = (c, a = 1) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).concat(a), ASK = hex(INK.ask), GOES = hex(INK.goes), GOT = hex(INK.got), WATER = hex(INK.ref), LESS = hex(INK.less), MORE = hex(INK.more), PALE = [0.96, 0.93, 0.86, 0.85], soft = c => [c[0], c[1], c[2], c[3] * 0.5];
+// The pale datum, delivered angle and command have independent keys.
+// When both comparisons are visible their colours occupy disjoint radii.
+function railBands(bands, hidden, law, foot,
+    at, radius, got, ask) {
+  if(!bands || hidden.has(law+'.got') || !Number.isFinite(got))return;
+  const flat=!hidden.has(law+'.frame');
+  const request=Number.isFinite(ask) && !hidden.has(law+'.ask');
+  const achieved=at(got,radius);
+  if(flat)angleBand(bands,foot,at(0,radius),achieved,PALE,GOT,
+    request ? .50*radius : 0,request ? .63*radius : .90*radius);
+  if(request)angleBand(bands,foot,achieved,at(ask,radius),GOT,ASK,
+    flat ? .77*radius : 0,.90*radius);
+}
+
 const turn = (q, v) => { const [x, y, z, w] = q, [a, b, c] = v, tx = 2 * (y * c - z * b), ty = 2 * (z * a - x * c), tz = 2 * (x * b - y * a); return [a + w * tx + y * tz - z * ty, b + w * ty + z * tx - x * tz, c + w * tz + x * ty - y * tx]; };
+// Actual directions in 3D, without projecting to the screen or opening
+// a small angle for legibility. The sector takes the shorter way around.
+// A shared origin has no unique colour. Use the mean on its single point.
+export function angleBand(batch, origin, start, end,
+    from, to, inner, outer) {
+  const unit=p => {
+    const d=p.map((v,i)=>v-origin[i]);
+    const r=Math.hypot(...d);
+    return r>1e-8 ? d.map(x=>x/r) : null;
+  };
+  const a=unit(start), b=unit(end);
+  if (!a || !b || !(outer>inner && inner>=0)) return;
+  const dot=a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const normal=b.map((x,i)=>x-dot*a[i]);
+  const sin=Math.hypot(...normal);
+  if (!(sin>1e-7)) return; // coincident or ambiguous half turn
+  const theta=Math.atan2(sin,dot);
+  const count=Math.max(2,Math.ceil(theta/(Math.PI/60)));
+  const colour=t=>[...from.slice(0,3).map((x,j)=>x+(to[j]-x)*t),.3];
+  const centre=colour(.5);
+  let c=colour(0), p=origin.map((x,j)=>x+outer*a[j]), q=origin.map((x,j)=>x+inner*a[j]);
+  for(let i=1;i<=count;i++){
+    const t=i/count, u=Math.cos(t*theta), v=Math.sin(t*theta)/sin;
+    const d=a.map((x,j)=>x*u+normal[j]*v);
+    const r=origin.map((x,j)=>x+outer*d[j]), s=origin.map((x,j)=>x+inner*d[j]), k=colour(t);
+    batch.fillVertex(q,inner?c:centre);
+    batch.fillVertex(p,c);
+    batch.fillVertex(r,k);
+    if(inner){
+      batch.fillVertex(q,c);
+      batch.fillVertex(r,k);
+      batch.fillVertex(s,k);
+    }
+    c=k;p=r;q=s;
+  }
+}
 // The marks of the laws, by the names in lawview.js. Each says the numbers of the law as the log has them: v('law.ask'), v('law.got'), and where it has one v('law.ref') and its limits
 const named = d => up_(2, 4, Math.abs(d)) /* the water beside what he feels is drawn from 1 deg on and named from about 3: or it would talk all the time */, FELT = 1.7 /* m: how far out it is drawn */, NEAR_PLACE = 4 /* m: no further off than this is it drawn */, WIDER = 3, PUSH = 1.5 /* m for 1 g, whatever pushes */, fade = (c, a) => [c[0], c[1], c[2], (c[3] ?? 1) * a], num = (a, unit, d = 0) => { const s = Math.abs(a).toFixed(d); return `${a < 0 && +s ? '\u2212' : ''}${s}${unit}`; }, end = (v, side) => v(side > 0 ? 'law.hi' : 'law.lo'), toward = (x, s, thumb, small) => thumb && Math.abs(x) > small ? Math.sign(x) : s /* where a name stands: not by the bare sign of a number that shakes about nothing */;
 const ROSE = 2.4 /* m */, RAIL = 1.2 /* m: the edge in Line */, BEND = 3 /* m, as it is drawn */;
 export const MARKS = {
   // Bite. A protractor at the raised rail: from the water, on which the board would lie flat, up to the most; a full thumb is all of it
-  fan({ B, v, names, tip: up, thumb, s }) {
+  fan({ B, v, names, tip: up, thumb, s, law, hidden, bands }) {
     const most = end(v, s), R = 2, ray = (e, r = R) => up(e - 90 * s, r) /* about t, from the water: as far as the push of the water stands off n */, draw = (e, c, wide, r = R) => B.line(...up(0, 0), ...ray(e, r), c, wide), n = Math.max(3, Math.round(Math.abs(most) / 3));
-    draw(0, PALE, 0.025); draw(most, PALE, 0.025); for (let i = 0; i < n; i++) B.line(...ray(most * i / n), ...ray(most * (i + 1) / n), PALE, 0.03); const got = v('law.got'), m = Math.max(2, Math.round(Math.abs(got) / 1.5)); for (let i = 0; i <= m; i++) draw(got * i / m, [...GOT.slice(0, 3), 0.28], 0.05, R * 0.8); /* what he has, filled */ draw(got, GOT, 0.055); if (thumb) draw(v('law.ask'), ASK, 0.05);
+    draw(0, PALE, 0.025); draw(most, PALE, 0.025); for (let i = 0; i < n; i++) B.line(...ray(most * i / n), ...ray(most * (i + 1) / n), PALE, 0.03);
+    const got=v('law.got'),ask=v('law.ask');
+    draw(got,GOT,.032);
+    if(thumb)draw(ask,ASK,.032);
+    railBands(bands,hidden,law.id,up(0,0),ray,R,got,thumb?ask:NaN);
     names.push({ from: up(0, 0), p: ray(0), text: 'flat', ink: '', to: -s }, { from: up(0, 0), p: ray(most), text: `most ${num(most, '\u00b0')}`, ink: '', to: -s }, { from: up(0, 0), p: ray(got), text: `got ${num(got, '\u00b0')}`, ink: 'got', to: -s }); if (thumb) names.push({ from: up(0, 0), p: ray(v('law.ask')), text: `asked ${num(v('law.ask'), '\u00b0')}`, ink: 'ask', to: -s }); for (const q of names) if (q.from) q.rail = s > 0 ? 'r' : 'l'; /* over the other rail it is another fan: its names come up there, they do not fly across */
   },
   // Force. Resolve the displayed 20 ms vector on n and b. Using the
@@ -33,12 +87,12 @@ export const MARKS = {
       if (Math.abs(L) > 0.05) { B.line(...foot, ...e, PALE, 0.04); B.arrow(...foot, ...e.map((u, i) => u - foot[i]), PALE); names.push({ from: foot, p: e, text: `load ${L.toFixed(1)} g`, ink: '', tint: v('act.light'), to: -s }); for (let i = 0; i < 6; i++) B.line(...spot3(0, got * PUSH * (i + 0.2) / 6, PUSH * L), ...spot3(0, got * PUSH * (i + 0.8) / 6, PUSH * L), fade(GOT, 0.6), 0.02); } } if (most === most) { bar(most, LESS); names.push({ from: foot, p: spot(most, -0.5), text: 'holds', ink: '', to: s }); } shaft(got, 0, GOT); names.push({ from: foot, p: spot(got, 0), text: `got ${num(got, ' g', 2)}`, ink: 'got', to: to(got) }); if (thumb) { shaft(ask, 0.5, ASK); names.push({ from: foot, p: spot(ask, 0.5), text: `asked ${num(ask, ' g', 2)}`, ink: 'ask', to: to(ask) }); }
   },
   // Line. A compass around the board that lies in the face as the law sees it, a little above the water, told from straight down it: where the thumb points, where his nose points and where it will be in a moment
-  rays({ B, v, names, foot, tip, thumb, s, turnTo }) {
+  rays({ B, v, names, foot, tip, thumb, s, turnTo, hidden, law, bands }) {
     const spot = turnTo, ray = (deg, long, c, wide, text, ink, dash) => { if (deg !== deg) return; const N = Math.round(long / 0.2), way = Array.from({ length: N + 1 }, (_, i) => spot(deg, long * i / N)); if (!dash) B.line(...way[0], ...way[N], c, wide); else for (let i = 1; i < N; i += 2) B.line(...way[i], ...way[i + 1], c, wide); if (text) names.push({ from: foot, p: way[N], way, text, ink, to: toward(deg, s, true, 5) }); }, got = v('law.got'), ask = v('law.ask'), soon = v('law.soon'), full = v('law.full'), arc = (a, b, r, c, wide) => { const n = Math.max(1, Math.round(Math.abs(b - a) / 5)); for (let i = 0; i < n; i++) B.line(...spot(a + (b - a) * i / n, r), ...spot(a + (b - a) * (i + 1) / n, r), c, wide); };
     arc(-90, 90, ROSE, fade(PALE, 0.5), 0.02); for (const q of [-90, -60, -30, 30, 60, 90]) B.line(...spot(q, ROSE - 0.12), ...spot(q, ROSE + 0.12), fade(PALE, 0.6), 0.02);
     ray(0, ROSE + 0.2, PALE, 0.03, 'straight down', '', true); ray(v('law.ref'), ROSE + 0.2, PALE, 0.04, `wave carries ${num(v('law.ref'), '\u00b0')}`, '', true); if (Math.abs(soon - got) > 2) { arc(got, soon, ROSE - 0.5, soft(GOT), 0.05); B.line(...spot(soon, ROSE - 0.65), ...spot(soon, ROSE - 0.35), GOT, 0.05); } /* how far he has turned in LINE.sees s */ ray(got, ROSE + 0.3, GOT, 0.055, `nose ${num(got, '\u00b0')}`, 'got');
     if (thumb) { ray(v('law.free'), ROSE, WATER, 0.035, 'without thumb', 'ref', true); /* the thumb counts from here */ ray(ask, ROSE + 0.4, ASK, 0.055, `asked ${num(ask, '\u00b0')}`, 'ask'); if ((ask - soon) * ask > 0) arc(soon, ask, ROSE - 0.5, ASK, 0.02 + 0.1 * full); /* the law itself: from there what is still to turn, as thick as the rail is laid over for it. It is thin as he comes to his line, and gone past it */ }
-    { const e = v('edge.got'), w = v('edge.ask'), at = (d, r = RAIL) => tip(d - 90 * s, r); if (e === e) { /* the edge that his law has made of it, small, at the rail: another angle than the course, so it has a place of its own, and it stays without a thumb, for he carries edge then too */ B.line(...foot, ...at(0), PALE, 0.02); const m = Math.max(2, Math.round(Math.abs(e) / 1.5)); for (let i = 0; i <= m; i++) B.line(...foot, ...at(e * i / m, RAIL * 0.8), [...GOT.slice(0, 3), 0.28], 0.035); B.line(...foot, ...at(e), GOT, 0.045); if (thumb && w === w) B.line(...foot, ...at(w), ASK, 0.04); names.push({ from: foot, p: at(e), text: thumb && w === w ? `edge ${num(e, '\u00b0')} of ${num(w, '\u00b0')}` : `edge ${num(e, '\u00b0')}`, ink: 'got', to: -s, rail: s > 0 ? 'r' : 'l' }); } }
+    { const e = v('edge.got'), w = v('edge.ask'), at = (d, r = RAIL) => tip(d - 90 * s, r); if (e === e) { /* the edge that his law has made of it, small, at the rail: another angle than the course, so it has a place of its own, and it stays without a thumb, for he carries edge then too */ B.line(...foot, ...at(0), PALE, 0.02); railBands(bands,hidden,law.id,foot,at,RAIL,e,thumb?w:NaN); B.line(...foot, ...at(e), GOT, 0.045); if (thumb && w === w) B.line(...foot, ...at(w), ASK, 0.04); names.push({ from: foot, p: at(e), text: thumb && w === w ? `edge ${num(e, '\u00b0')} of ${num(w, '\u00b0')}` : `edge ${num(e, '\u00b0')}`, ink: 'got', to: -s, rail: s > 0 ? 'r' : 'l' }); } }
   },
   // Press. A post square on the water, as high as his middle; from its top, how far out over the rail his weight is, drawn WIDER times as far, or it would be lost in his shirt
   reach({ B, v, names, tip: up, thumb, s }) {
@@ -46,8 +100,9 @@ export const MARKS = {
     B.line(...up(0, 0), ...spot(0, high + 0.35), PALE, 0.035); const got = v('law.got'), ask = v('law.ask'); names.push({ from: spot(0, high), p: spot(0, high + 0.35), text: `height ${num(v('law.high'), ' cm')}`, ink: '', to: -s }); if (most === most) { B.line(...spot(most, high - 0.2), ...spot(most, high + 0.4), LESS, 0.04); names.push({ from: spot(0, high), p: spot(most, high + 0.4), text: 'holds', ink: '', to: s }); } shaft(got, high, GOT); names.push({ from: spot(0, high), p: spot(got, high), text: `got ${num(got, ' cm')}`, ink: 'got', to: toward(got, s, thumb, 8) }); if (thumb) { shaft(ask, high + 0.3, ASK); names.push({ from: spot(0, high), p: spot(ask, high + 0.3), text: `asked ${num(ask, ' cm')}`, ink: 'ask', to: s }); }
   },
   // Lean. Poles from his feet, told from the one that stands square to the face. They lean about the line on the water, his way against the wave: what of it lies across the board is edge, the rest is weight on nose or tail
-  poles({ B, v, names, foot, lean: up, onWay, thumb, last }) {
+  poles({ B, v, names, foot, lean: up, onWay, thumb, last, bands, hidden, law }) {
     const zero = 0, L = POLE + 0.1, pole = (e, c, wide, as, text, ink, more) => { B.line(...up(zero + e, 0), ...up(zero + e, BODY), soft(c), wide * 0.6); B.line(...up(zero + e, BODY), ...up(zero + e, L), c, wide); names.push({ p: up(zero + e, L), as: up(zero + as, L), text, ink, ...more }); }, arc = (e, r, c) => { const n = Math.max(2, Math.round(Math.abs(e) / 3)); for (let i = 0; i < n; i++) B.line(...up(zero + e * i / n, r), ...up(zero + e * (i + 1) / n, r), c, 0.035); }, got = v('law.got'), ask = v('law.ask'), [asG, asA] = last('law.got', 'law.ask');
+    railBands(bands,hidden,law.id,foot,up,BODY,got,thumb?ask:NaN);
     pole(0, PALE, 0.03, 0, 'square to the wave', '', { tint: v('act.slow') }); { const w = onWay(2.2); B.line(...onWay(-0.8), ...w, WATER, 0.04); names.push({ from: foot, p: w, text: 'his way on the wave', ink: 'ref', to: 1 }); } pole(got, GOT, 0.06, asG, `got ${num(got, '\u00b0')}`, 'got'); arc(got, BODY + 0.3, GOT); if (thumb) { pole(ask, ASK, 0.055, asA, `asked ${num(ask, '\u00b0')}`, 'ask'); arc(ask, BODY + 0.5, ASK); }
   },
   // Curve. The bend of his way: asked of the rail, and what the rail gives. What the slope adds the law leaves alone, so it is not here. As much of it as the circle of a full thumb is wide from its middle, drawn BEND m long: so a full thumb bends it by 57 degrees at every break, on 15 m and on 41. In the face of the wave (t and b), around the face as the law sees it: as they are, on the water, they ran far ahead and nearly in one line for the eye. A steady turn is a circle, and its radius is written on it
@@ -156,10 +211,10 @@ function axis({ B, v, s, foot, tip, lean, turnTo, spot3, bend }, mark) {
   if (mark === 'push' || mark === 'reach') { const high = v('law.high') / 100, on = mark === 'push' ? g => spot3(0.25, g * PUSH, 0.06) : x => spot3(0, x / 100 * WIDER, high + 0.15); return { asks: v('law.ask'), on, line(e, c, w) { const p = on(e); if (c) B.line(p[0], p[1] - 0.4, p[2], p[0], p[1] + 0.4, p[2], c, w); return [p[0], p[1] + 0.4, p[2]]; } }; }
   return null;
 }
-// What all six laws have in common: the frame at the board. n square to the water, t his nose laid in it, b to his right; P, the push of the water through the board, in g, and the edge between n and P, about t: what he has as an arc, what is asked as a tick in it. Over his head what his balance works with: where he aims his body, and his body. In balance and at rest they lie on each other
+// The followed surface basis is s_x = t, s_y = b, s_z = −n. The outward ray is −s_z. P, the push of the water through the board, in g, and the edge between n and P, about t: what he has as an arc, what is asked as a tick in it. Over his head what his balance works with: where he aims his body, and his body. In balance and at rest they lie on each other
 const AXIS = 1.1;
-function framed({ B, v, names, foot, up, tip, spot3, bend, law, s, thumb }, P, S, now) {
-  now.at = 'fr.axes'; for (const [p, text, to] of [[spot3(0, 0, PUSH), 'n face normal', -s], [spot3(AXIS, 0, 0), 't nose', 1], [spot3(0, AXIS, 0), 'b across', 1]]) { B.line(...foot, ...p, fade(PALE, 0.7), 0.02); names.push({ from: foot, p, text, ink: '', to }); } B.line(...spot3(0, 0, BODY + 0.2), ...spot3(0, 0, POLE), PALE, 0.045); /* n once more at the height of his poles: from it he feels his body and aims it */
+function framed({ bands, hidden, B, v, names, foot, up, tip, spot3, bend, law, s, thumb }, P, S, now) {
+  now.at = 'fr.axes'; for (const [p, text, to] of [[spot3(0, 0, PUSH), '−s_z outward', -s], [spot3(AXIS, 0, 0), 's_x nose', 1], [spot3(0, AXIS, 0), 's_y right', 1]]) { B.line(...foot, ...p, fade(PALE, 0.7), 0.02); names.push({ from: foot, p, text, ink: '', to }); } B.line(...spot3(0, 0, BODY + 0.2), ...spot3(0, 0, POLE), PALE, 0.045); /* n once more at the height of his poles: from it he feels his body and aims it */
   // All endpoints are reconstructed from this logged step, including when scrubbing.
   // Thin contact lines are in world space. P and the dot show the two readings after
   // resolving at contact and expressing the filtered components in the rider's frame.
@@ -275,7 +330,11 @@ function framed({ B, v, names, foot, up, tip, spot3, bend, law, s, thumb }, P, S
   if (law.id !== 'bite' && law.id !== 'line') { now.at = 'fr.edge'; /* Bite and Line have it as their own mark, over the rail */ const got = v('edge.got'), ask = v('edge.ask'), r = 0.75, n = Math.max(2, Math.round(Math.abs(got) / 4)); if (got === got && g > 0.05) for (let i = 0; i < n; i++) B.line(...tip(got * i / n, r), ...tip(got * (i + 1) / n, r), GOT, 0.05); if (thumb && ask === ask) B.line(...tip(ask, r - 0.2), ...tip(ask, r + 0.45), ASK, 0.045); }
   const aim = v('aim'), body = v('lean.got'), pole = (at, a, c, wide, text, ink, to) => { if (a !== a) return; now.at = at; // A plumb-line angle loses a component on an inclined face. Use the actual aim.
     const atHeight = r => at === 'fr.aim' ? vector('aim',r) : up(a,r);
-    const o = atHeight(BODY + 0.2), p = atHeight(POLE); B.line(...o, ...p, c, wide); names.push({ from: o, p, text, ink, to }); }; /* each has its side: a name that goes by which is further over jumps, for they lie on each other most of the time */ pole('fr.body', body, GOT, 0.09, 'body lean', 'got', -s); pole('fr.aim', aim, GOES, 0.045, 'aim', 'goes', s);
+    const o = atHeight(BODY + 0.2), p = atHeight(POLE); B.line(...o, ...p, c, wide); names.push({ from: o, p, text, ink, to }); }; /* each has its side: a name that goes by which is further over jumps, for they lie on each other most of the time */ pole('fr.body', body, GOT, .032, 'body lean', 'got', -s);
+  pole('fr.aim', aim, GOES, .032, 'aim', 'goes', s);
+  if (bands && !hidden.has('fr.aim') && !hidden.has('fr.body') &&
+      Number.isFinite(aim+body+v('flat')))
+    angleBand(bands,foot,vector('aim',POLE),up(body,POLE),GOES,GOT,BODY+.2,POLE);
 }
 // At the transition into a live fall the plots close after Game has
 // drawn that frame. A paused view or film owns both batches instead.
@@ -361,7 +420,7 @@ const FALL = 'bail';
 export function showFall(d, frame, off = NOTHING, loss, set = 'ride') {
   if (off.has('fr.balanceLoss') || set === 'chain' || set === 'fly') loss = undefined;
   if (!frame && !loss) { d.clear(FALL); return null; }
-  const B = d.batch(FALL, { scale: 1, width: 0.045, through: 0.65, min: 2, max: 10, top: 6 }).reset();
+  const B = d.batch(FALL, { scale: 1, width: 0.045, through: 0.65, min: 1.55, max: 6, casing: .55, fine: true, top: 6 }).reset();
   const names = [];
   if (loss) drawBalance(B,names,loss,set);
   if (!frame) return names;
@@ -899,10 +958,9 @@ function leanPose(v,solo) {
   const vec=p=>['x','y','z'].map(c=>v(p+c));
   const base=vec('mass.q'), n=vec('fr.n'), t=vec('fr.t');
   const N=vec('mass.n'), R=vec('mass.r');
-  // Decide the origin by the controller, never by whether the latest
-  // solve happens to be supported. A gap should remain a gap.
-  const moving=solo && LAWS.some(l=>l.id==='bite' && l.log===v('law.n'));
-  const Q=moving ? vec('motion.q') : base;
+  // Balance always uses the moving stance. Missing support leaves
+  // a gap. The ordinary layer keeps the fixed origin of the reflex.
+  const Q=solo ? vec('motion.q') : base;
   const forward=vec('mass.f');
   if (![...base,...Q,...n,...t,...N,...R,...forward,fixed,aim].every(Number.isFinite)) return;
   const cross=(x,y)=>[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];
@@ -920,7 +978,7 @@ function leanPose(v,solo) {
     }
   }
   let angle=fixed;
-  if (moving) {
+  if (solo) {
     const C=vec('motion.c');
     let up=0,right=0;
     for (let j=0;j<3;j++) {
@@ -929,18 +987,18 @@ function leanPose(v,solo) {
     if (!Number.isFinite(up+right) || Math.hypot(up,right)<1e-6) return;
     angle=Math.atan2(right,up);
   }
-  return {aim,base,n,N,R,moving,Q,forward,b,bank,angle};
+  return {aim,base,n,N,R,Q,forward,b,bank,angle};
 }
 
 // The Balance shortcut and paired Loop use the stance after shuffle.
 // The ordinary layers keep their fixed origin and its frame-rate split.
 function drawLean(B, names, v,
-  off, now, solo=false) {
+  off, now, solo=false, bands) {
   const body=enabled(off,'mass.lean'), rates=enabled(off,'mass.rate');
   if (!body && !rates) return;
   const pose=leanPose(v,solo);
   if (!pose) return;
-  const {aim,base,n,N,R,moving,Q,forward,b,bank,angle}=pose;
+  const {aim,base,n,N,R,Q,forward,b,bank,angle}=pose;
   const pt=(h,r)=>Q.map((x,i)=>x+h*n[i]+r*b[i]);
   const ray=(angle,h)=>pt(h*Math.cos(angle), h*Math.sin(angle));
   const line=(p,q,c,w)=>B.line(...p,...q,c,w);
@@ -955,18 +1013,20 @@ function drawLean(B, names, v,
     line(rail(-.65),rail(.65),WATER,.044);
     B.dot(...rail(.65),PALE,.104);
     const gold=ray(angle,1.96),blue=ray(aim,1.96);
-    // A hollow diamond at the same radius as the two tips. All three
-    // use this pose's origin and followed normal, including after lift.
-    const accepted=v('release.requested');
+    // Only Balance has the accepted command at this exact input tick.
+    // The ordinary fixed layer uses chart rows and shows the reflex gap.
+    const accepted=solo ? v('release.requested') : NaN;
     if (Number.isFinite(accepted)) {
       const centre=ray(accepted,1.96);
       const corner=(axis,h)=>centre.map((x,i)=>x+h*axis[i]);
       const points=[corner(n,.18),corner(b,.16),corner(n,-.18),corner(b,-.16)];
       for (let j=0;j<4;j++) line(points[j],points[(j+1)%4],ASK,.035);
     }
-    line(Q,blue,ASK,.052);
+    // The request is a hollow marker, not another measured ray.
+    if (bands) angleBand(bands,Q,blue,gold,ASK,GOT,solo?0:1.38,1.76);
+    line(Q,blue,ASK,.036);
     line(Q,gold,GOT,.036);
-    if (moving) {
+    if (solo) {
       // The rider's feet can move along the board, even while pressure
       // stays put. The open circle marks the original centreline station.
       if (Math.hypot(...Q.map((x,i)=>x-base[i]))>.003) {
@@ -978,7 +1038,7 @@ function drawLean(B, names, v,
     B.dot(...Q,PALE,.04);
     B.dot(...blue,ASK,.108);
     B.dot(...gold,GOT,.076);
-    for(let j=0;j<12;j++)line(ray(aim+gap*j/12,1.78),ray(aim+gap*(j+1)/12,1.78),PALE,.02);
+    if(!bands)for(let j=0;j<12;j++)line(ray(aim+gap*j/12,1.78),ray(aim+gap*(j+1)/12,1.78),PALE,.02);
     const a=Math.abs(gap*D).toFixed(1);
     // Keep the reading on one side as the gap changes sign. The label
     // placer may still take the other side to avoid a button or hint.
@@ -986,7 +1046,7 @@ function drawLean(B, names, v,
       const k=Math.round(D*value);
       return Math.abs(k)+'°'+(k>0?' R':k<0?' L':'');
     };
-    const label=solo ? (moving?'Lean ':'Fixed ')+reading(angle)+' · Aim '+reading(aim) :
+    const label=solo ? 'Lean '+reading(angle)+' · Aim '+reading(aim) :
       +a?a+'° '+(gap>0?'right':'left')+' of aim':'on aim';
     names.push({beside:true,p:ray(aim+gap/2,2.03),ink:'got',to:-1,
       text:label,track:'mass.lean',mark:'frame'});
@@ -1253,11 +1313,12 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
   const solo=balanceOnly || rollOnly || shoulderOnly || pumpOnly;
   // The two rays can be behind the rider over their entire length.
   // Restore the usual visibility for every other view on this same batch.
-  const raw=d.batch(NAME,{scale:1,width:0.05,through:solo ? .94 : .5,min:solo?2.3:1.5,max:6,top:5}).reset();
+  const raw=d.batch(NAME,{scale:1,width:0.05,through:solo ? .94 : .5,min:1.55,max:6,casing:.55,fine:true,top:5}).reset();
+  const bands=off.has('+angle.bands') ? raw : undefined;
   const names=[], now={at:''}, B=off.size && !solo ? gate(raw,names,off,now) : raw;
   if(i<0)return null;
   if(solo){
-    if (balance && balanceOnly) drawLean(raw,names,balance,BODY_ONLY,now,true);
+    if (balance && balanceOnly) drawLean(raw,names,balance,BODY_ONLY,now,true,bands);
     else if(rollOnly) drawBoardRoll(raw,names,v,ROLL_ONLY,now);
     else if (pumpOnly) {
       if (enabled(off,'pump.inputOnly') && Number.isFinite(v('stroke.y'))) drawPumpPad(raw,names,v,now);
@@ -1281,7 +1342,7 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
     drawCourse(B,names,S,i,pose.board.p);
   }
   if (responseView(set) && pose.mode==='stand') {
-    drawLean(B,names,v,off,now);
+    drawLean(B,names,v,off,now,false,bands);
     drawBoardRoll(B,names,v,off,now);
     if (Number.isFinite(v('leg.length'))) {
       if (enabled(off,'pump.pad')) drawPumpPad(B,names,v,now);
@@ -1304,8 +1365,13 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
   }
   const vx = v('vx'), vz = v('vz'), speed = Math.hypot(vx, vz); if (!(speed > 1) || !(v('lean.got') === v('lean.got'))) return (now.at === COURSE || now.at === 'loop.pass' || now.at.startsWith('release.') || now.at.startsWith('mass.') || now.at.startsWith('motion.')) && names.length ? names : null;
   const rx = -vz / speed, rz = vx / speed; /* to the right of his path */ const ask = v('turn.ask'), got = v('turn.got'), put = (x, y, z) => { const o = turn(pose.board.q, [x, y, z]); return o.map((q, j) => q + pose.board.p[j]); }, foot = put(v('footX') - v('orgX') + v('along.got') / 100, v('deck'), v('across.got') / 100);
-  // The frame of ../ride/frame.js, as the law had it in that step. spot3: m along t, b and n from where he presses on the board. tip: deg from n toward b, and m: there the push of the water points when the edge is so big
-  const [n3, t3, P3, S3] = ['n', 't', 'P', 'S'].map(k => [v(`fr.${k}x`), v(`fr.${k}y`), v(`fr.${k}z`)]), b3 = [t3[1] * n3[2] - t3[2] * n3[1], t3[2] * n3[0] - t3[0] * n3[2], t3[0] * n3[1] - t3[1] * n3[0]], spot3 = (x, y, z) => foot.map((q, j) => q + t3[j] * x + b3[j] * y + n3[j] * z), tip = (deg, r) => spot3(0, Math.sin(deg / 57.29578) * r, Math.cos(deg / 57.29578) * r), fr = lay(n3, t3), own = lay(n3, swing(fr, v('law.way') / 57.29578)) /* the same about his way against the wave */;
+  // Keep the recorded columns in their original order. Positive height is outward (−s_z).
+  // tip measures the angle from outward toward s_y, about s_x.
+  const [n3, t3, P3, S3] = ['n', 't', 'P', 'S'].map(k => [v(`fr.${k}x`), v(`fr.${k}y`), v(`fr.${k}z`)]), b3 = [t3[1] * n3[2] - t3[2] * n3[1], t3[2] * n3[0] - t3[0] * n3[2], t3[0] * n3[1] - t3[1] * n3[0]];
+  const sx = t3, sy = b3, outward = n3;
+  const spot3 = (forward, right, height) =>
+    foot.map((q, j) => q + sx[j] * forward + sy[j] * right + outward[j] * height);
+  const tip = (deg, r) => spot3(0, Math.sin(deg / 57.29578) * r, Math.cos(deg / 57.29578) * r), fr = lay(n3, t3), own = lay(n3, swing(fr, v('law.way') / 57.29578)) /* the same about his way against the wave */;
   const f = turn(pose.board.q, [1, 0, 0]), n = Math.hypot(f[0], f[2]) || 1, lx = -f[2] / n, lz = f[0] / n, flat = v('flat'), plumb = (a, r) => { const s = Math.sin(a / 57.29578) * r, h = Math.cos(a / 57.29578) * r; return [foot[0] + lx * s, foot[1] + h, foot[2] + lz * s]; }, up = (a, r) => flat === flat && n3[0] === n3[0] ? tip(a - flat, r) /* on his feet every lean is the lean of the water and an angle to it about his nose: drawn so it is where his body is, on steep water too */ : plumb(a, r);
   // The set Ride: only what the law he rides works with, by its own list. Everything below that is the same for all of them
   if (pose.mode === 'stand' && !off.has('act.hand') && !feet && set !== 'board' && set !== 'fly') {
@@ -1350,7 +1416,7 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
   if (pose.mode === 'stand' && set !== 'fly' && set !== 'chain') pressureView(B, names, now, v, put, feet);
   const law = LAWS.find(l => l.log === v('law.n')); if (law && v('law.got') === v('law.got') /* on the rope he has a law and it does not run */ && set !== 'feet' && set !== 'fly') { const board = set === 'board', bend = (deg, c, wide, dash, lift = 0) => { let h = 0, x = 0, y = 0, p = spot3(0, 0, 0.2 + lift); const way = [p], N = 15, d = v('law.circle') / N, SMALL = v('law.circle') / BEND; for (let q = 0; q < N; q++) { h += deg * d / 57.29578; const e = spot3(x += Math.cos(h) * d / SMALL, y += Math.sin(h) * d / SMALL, 0.2 + lift); if (c && (!dash || q % 2)) B.line(...p, ...e, c, wide); way.push(p = e); } return way; };
     let j = i; while (j > S.from && i - j < 600 && !(Math.abs(S.v(j, 'law.a')) > 0)) j--; const s = Math.sign(S.v(j, 'law.a')) || 1 /* without a thumb the side of the last one: by the sign of what he has, all of it turned over twice a second on a rough face */;
-    const K = { B, v, law, s, hold: S.v(j, 'law.hold'), names, foot, up, tip, spot3, lean: (e, r) => { const w = aimOf(own, e / 57.29578); return foot.map((u, i) => u + w[i] * r); }, turnTo: (d, r) => { const w = swing(fr, (d - v('law.head')) / 57.29578); return foot.map((u, i) => u + w[i] * r + fr.n[i] * 0.25); }, onWay: r => foot.map((u, i) => u + own.t[i] * r + fr.n[i] * 0.1), side: [rx, rz], along: [vx / speed, vz / speed], bend, thumb: Math.abs(v('law.a')) > 0, last: (a, b) => apart(S, i, a, b) }; if (!board) { framed(K, P3, S3, now); for (const q of names) q.mark = 'frame'; } now.at = `${law.id}.`; if (!board) for (const m of viewOf(law.id).marks) { const n = names.length; MARKS[m](K); for (let i = n; i < names.length; i++) names[i].mark = m; }
+    const K = { bands, hidden:off, B, v, law, s, hold: S.v(j, 'law.hold'), names, foot, up, tip, spot3, lean: (e, r) => { const w = aimOf(own, e / 57.29578); return foot.map((u, i) => u + w[i] * r); }, turnTo: (d, r) => { const w = swing(fr, (d - v('law.head')) / 57.29578); return foot.map((u, i) => u + w[i] * r + fr.n[i] * 0.25); }, onWay: r => foot.map((u, i) => u + own.t[i] * r + fr.n[i] * 0.1), side: [rx, rz], along: [vx / speed, vz / speed], bend, thumb: Math.abs(v('law.a')) > 0, last: (a, b) => apart(S, i, a, b) }; if (!board) { framed(K, P3, S3, now); for (const q of names) q.mark = 'frame'; } now.at = `${law.id}.`; if (!board) for (const m of viewOf(law.id).marks) { const n = names.length; MARKS[m](K); for (let i = n; i < names.length; i++) names[i].mark = m; }
     const mark = viewOf(law.id).marks[0], w = weights(id => shown(ACTS.find(q => `act.${q.id}` === id), law.id, set, v) ? seen(id) : 0) /* what is not of this law takes no room either */, said = few(w), X = board ? null : axis(K, mark); ACTS.forEach((q, j) => { const goes = q.id === 'late'; /* always there, thin, and stronger the further it is from what is asked: so one sees which part of the wait is his and which the body's */ const always = goes || q.id === 'nose'; if (!shown(q, law.id, set, v) || w[j] < 0.03 && !always || off.has(now.at = `act.${q.id}`) || !X && ['holds', 'cap', 'late', 'helped', 'waits'].includes(q.id)) return; const p = ACTING[q.id]({ ...K, ...X, put, mark, a: always ? 0.4 + 0.6 * w[j] : w[j] }), n = v(`act.${q.id}.n`); if (p && w[j] >= 0.03) names.push({ from: foot, p, text: q.id in SAID ? SAID[q.id](n) : q.id === 'holds' || OWN.has(q.id) ? `${q.word} ${q.id === 'holds' && law.id !== 'line' ? inUnit(law, v('law.hold')) : law.id === 'line' ? goes ? `${deg(n)} edge` : deg(n) : inUnit(law, n)}` : q.word, ink: goes ? 'goes' : q.id === 'feels' || q.id === 'slope' ? 'ref' : HELP.has(q.id) ? 'more' : 'less', to: 1, act: q.id, a: w[j] * said[j] * (q.id === 'feels' ? named(n) : 1) }); }); if (!board) return names; }
   // Behind the boat, helped: the place on the wave that the thumb means, on the water beside him. The further he is from it the stronger it is drawn, and the harder he leans for it (pocket.js)
   now.at = 'place'; const px = v('place.x'), pz = v('place.z'); if (v('rope') === 2 && px === px && pz === pz && !feet && set !== 'board' && set !== 'fly') { const far = Math.hypot(px, pz), k = Math.min(1, NEAR_PLACE / (far || 1)), x = pose.board.p[0] + px * k, z = pose.board.p[2] + pz * k, y = height(x, z) + 0.12, u = Math.min(1, far / 0.8), a = 0.3 + 0.7 * u * u * (3 - 2 * u); if (Number.isFinite(y)) { let was = [pose.board.p[0], height(pose.board.p[0], pose.board.p[2]) + 0.12, pose.board.p[2]]; for (let q = 1; q <= 6; q++) { const X = pose.board.p[0] + px * k * q / 6, Z = pose.board.p[2] + pz * k * q / 6, e = [X, height(X, Z) + 0.12, Z]; B.line(...was, ...e, fade(ASK, a), 0.03 + 0.05 * a); was = e; } B.dot(x, y, z, fade(ASK, a), 0.22 + 0.16 * a); names.push({ from: foot, p: [x, y, z], text: `makes for here ${num(far, ' m', 1)}`, ink: 'ask', to: 1 }); } }

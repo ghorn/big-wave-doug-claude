@@ -233,3 +233,19 @@ body.paused:not(.film) :is(#gl, #atwork):active { cursor: grabbing; }
     max-width: 42vw;
   }
 }
+
+.viewlist.keylist .angle-key {
+  grid-column: 1 / -1;
+  justify-content: center;
+  color: #dae7eb;
+  margin: 1px;
+  font-weight: 600;
+  border: 1px solid #84b7c453;
+  background: #153541;
+}
+.viewlist.keylist .angle-key[aria-pressed=true] {
+  color: #fff;
+  border-color: #b2dfedbc;
+  background: linear-gradient(105deg,#235877,#3d4d52 55%,#715336);
+}
+.angle-key[aria-pressed=false] svg { opacity: .68; }

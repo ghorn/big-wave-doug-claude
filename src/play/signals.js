@@ -46,15 +46,23 @@ export const FRAMES = { pad: 'the pad under the thumb: right and up are +', path
 // What his thumb means at the moment, in its own quantity: as the ride tells it (edged() in rider.js), with the law it came from
 const told = f => c => { const L = c.h?.free && steers(c.R) ? c.R.turning?.show.law : null; return L ? f(L, c) : NaN; }, UNITS = { deg: '°' };
 // And what the law looked at in that step, from the same place: { law, c, raw, edge }, see lawview.js. thumbless: no thumb asks for nothing
-const law = f => c => c.l && c.h?.free && steers(c.R) ? f(c.l, c.l.c, c) : NaN, thumbs = c => Math.abs(c.I.line) > 0.01;
+const law = f => c => c.l && c.h?.free && steers(c.R) ? f(c.l, c.l.c, c) : NaN, thumbs = c => Math.abs(c.I.line) > 0; // same condition as edged(), including a tiny live correction
 // The first plot as it is for one law: name, unit, scale and words are the law's. n: its number, as in signal 'law.n'
 const MADE = new Map(); export const lawPlot = n => { const l = LAWS.find(l => l.log === n); if (!l) return PLOT.law; if (!MADE.has(n)) { const v = viewOf(l.id); MADE.set(n, { ...PLOT.law, fixed: l.id === 'bite', zero: '', nought: v.zero, words: { ref: v.ref }, name: l.name, unit: UNITS[l.unit] || l.unit, range: [-v.range, v.range], say: `${l.says}. 0: ${v.zero}. ${v.note ? v.note + ' ' : ''}${PLOT.law.say}` }); } return MADE.get(n); };
 // Logged controller sample, before the integrator advances the nose again.
 const veer = f => ({ R }) =>
   R.veer && (R.mode === 'prone' || R.mode === 'popup') && R.veer.share > 0 ? f(R.veer) : NaN;
+const drive = f =>
+  law((_l,_input,c) => upon(c.R) && c.w?.response ? f(c.w.response) : NaN);
 export const PLOTS = [
   P('law', 'What the thumb asks', '', [-1, 1], { ask: told((L, c) => L.id === 'line' && !thumbs(c) ? NaN /* no thumb asks for no line */ : L.asked), ref: law(l => rest(l)), goes: law((l, q, c) => l.law.id === 'line' ? NaN /* a line is not an edge: see Edge */ : c.acts.late[1]) /* the wish as he follows it: he does not jump to it */, got: told(L => L.got), lo: law(l => limits(l)[0]), hi: law(l => limits(l)[1]) }, 'p', 'path', 'Asked: what your thumb asks for. Goes for: the same as he lets it come, for he does not jump to it. Got: what the board does. From asked to goes for is the controller, from there to got is his body. + is to his right. Band: where the law stops. How long got takes to follow, and how far it goes past, is what the controller is worth.'),
   P('edge', 'Edge', '°', [-45, 45], { in: thinks(c => c.h.free ? DEG * (c.l ? unhelped(c.l) : c.h.thumb - c.R.cross) : NaN), ask: thinks(c => c.h.free ? DEG * (c.h.ask - c.R.cross) : NaN), goes: law((l, q, c) => DEG * goesFor(l, c.R)), got: told(L => DEG * L.edge) /* the push of the water now; what a law feels of it comes .1 s later and is not this */ }, 'E', 'face', 'What every law ends in: the angle about the nose between square to the water (n) and the push of the water (P). 0: the board only pushes square to the water, however steep it is. Asked: what the law makes of his thumb. Orange: what the hill across the board holds back of it. Goes for: what is given, as he lets it come. Got: the push of the water now, over 0.02 s. From here on all six laws are the same: his feet, his weight and the water. See Feet.', { in: 'thumb' }),
+  P('drive', 'Aim acceleration', 'rad/s²', [-20,20], {
+    goes: drive(a=>a.spring), more: drive(a=>a.damping),
+    ask: drive(a=>a.spring+a.damping), got: drive(a=>a.applied),
+    lo: drive(a=>-a.limit), hi: drive(a=>a.limit)
+  }, 'α', 'face', 'How quickly the aim changes its rate about the projected nose. Right is positive. Pull plus damping asks for acceleration. The stops cap it. An orange tick marks the biggest cut since the last sample, even if it ended between samples.',
+    {goes:'pull', more:'damping', ask:'sum', got:'applied'}),
   P('holds', 'Most edge', '°', [0, 40], { got: law((l, c) => DEG * (l.law.id === 'accel' ? c.holds : c.most)) }, 'E_max', 'face', 'The law reads this. Always the same, but in Force, where a thumb is a share of what holds now.'),
   { ...P('slope', 'Slope across the board', '°', [-25, 25], { got: law((l, c, q) => DEG * SLOPE.felt(q.R)), ref: law((l, c, q) => DEG * SLOPE.water(q.R)) }, 'θ', 'upright', 'The lean from the plumb line at which the board lies flat on the water, + is a face that falls to his right. Water: at this moment. Feels: the same as he has it, late, over 1.5 m of his way. In the frame it is the zero of every edge: no law reckons with it, but the slope alone already turns him down the wave. The gap is what he does not know yet.', { ref: 'water', got: 'feels' }), fixed: true },
   P('off', 'Nose off his way on the wave', '°', [-90, 90], { got: law((l, c) => -DEG * c.way) }, 'χ', 'face', 'The law reads this: how far the nose of the board points off the way he goes against the wave, counted in the face, + to his right. He leans about that way. Along it the lean is all edge; the further off, the less of it is edge and the more is weight on nose or tail.'),
@@ -205,10 +213,13 @@ MORE['release.left'] = law((l,_input,c) => l.law.id === 'bite' && c.w?.response 
 // Read the exact free-standing solution. Include live zeros after release.
 for (const key of ['line','smooth','one','frequency','start','velocity','spring','damping','limit','applied','rate','aim','raw','requested'])
   MORE['release.' + key] = law((l,_input,c) =>
-    l.law.id === 'bite' && upon(c.R) && c.w?.free ? c.w.response?.[key] ?? NaN : NaN);
+    (key!=='smooth' && key!=='one' || l.law.id==='bite') && upon(c.R) && c.w?.free ? c.w.response?.[key] ?? NaN : NaN);
 for (const [i, key] of ['ox','oy','oz','fx','fy','fz','rx','ry','rz','wet'].entries())
   MORE['release.' + key] = law((l,_input,c) =>
-    l.law.id === 'bite' && upon(c.R) && c.w?.response ? c.responsePose?.[i] ?? NaN : NaN);
+    upon(c.R) && c.w?.response ? c.responsePose?.[i] ?? NaN : NaN);
+for (const [i,key] of ['peak','cut','ago'].entries())
+  MORE['release.'+key] = law((_l,_input,c) =>
+    upon(c.R) && c.w?.response ? c.aimStop?.[i] ?? NaN : NaN);
 MORE['fr.feltLoad'] = law((_l, _input, {R}) => R.frame.sense.valid ? R.frame.sense.felt[1] : NaN);
 for (const [k, f] of Object.entries({ aim: R => R.frame.aim, n: R => R.frame.n, t: R => R.frame.t, P: R => R.frame.Q /* now, as edge.got */, S: R => R.frame.P /* the same over .1 s, as he feels it: where its name stands */ })) for (const j of [0, 1, 2]) MORE[`fr.${k}${'xyz'[j]}`] = (c => upon(c.R) || c.l || (k === 'n' || k === 't') && c.R.veer && (c.R.mode === 'prone' || c.R.mode === 'popup') ? f(c.R)[j] : NaN); MORE.flat = c => upon(c.R) ? DEG * c.R.cross : NaN; /* the lean of a flat board, from which his own is counted about the nose: only on his feet */ MORE.aim = told((L, c) => DEG * c.R.bankRef); // the frame he steers in (../ride/frame.js), in the world, and where he aims his body, deg, as his balance gets it: the lean of the water, and from there about his nose
 for (const q of ACTS) { MORE[`act.${q.id}`] = c => c.acts[q.id][0]; MORE[`act.${q.id}.n`] = c => c.acts[q.id][1]; } // what acts between wish and deed

@@ -249,6 +249,41 @@ export class PreviousPass {
 const halfIndex = new Map(halfKeys.map((k,i)=>[k,i]));
 const halfWidth = halfKeys.length;
 const blank=_id=>NaN;
+// The moving aim can hit its acceleration stop and leave it again before
+// the next chart sample. Keep the greatest signed cut within that row,
+// using the interval's own stop. Age counts completed physics steps.
+export class AimStop {
+  ride;
+  step = -1;
+  law = '';
+  peak = -1;
+  loss = 0;
+  row = new Float64Array(3);
+
+  clear() {
+    this.ride=undefined;
+    this.loss=0;
+  }
+  record(r, law, a) {
+    const total=a.spring+a.damping, cut=Math.abs(total-a.applied);
+    if (!Number.isFinite(cut)) { this.clear(); return; }
+    if (r!==this.ride || law!==this.law || r.n!==this.step+1) this.clear();
+    this.ride=r; this.law=law; this.step=r.n;
+    if (cut>0 && cut>=this.loss) {
+      this.loss=cut;
+      this.peak=r.n;
+      this.row[0]=total;
+      this.row[1]=a.applied;
+    }
+  }
+  take(r) {
+    const ok=this.ride===r && r.n===this.step+1 && this.loss>0;
+    this.clear();
+    if (!ok) return;
+    this.row[2]=(this.step-this.peak)*r.h*1000;
+    return this.row;
+  }
+}
 export class Scope {
   mids = [];
   through = -1;
@@ -290,7 +325,7 @@ export class Scope {
   // longer ours when backTo restores an exact moment without any tap.
   trimAt(tick) {
     this.through=Math.min(this.through,tick);
-    this.stops.clear();
+    this.stops.clear(); this.aimStop.clear();
     this.generation++;
     this.previous=undefined;
     if (this.n*EACH>tick) {
@@ -331,6 +366,7 @@ export class Scope {
   reach = new ReachTrace();
   shoulder = new Shoulder();
   stops = new ShoulderStops();
+  aimStop = new AimStop();
   thumbTurn = {};
   stroke = {};
   legStep;
@@ -372,7 +408,7 @@ export class Scope {
   }
   roll = new Float64Array(rollKeys.length);
   motion = new AimMotion();
-  resetMotion() { this.clearLeg(); this.generation++; this.previous=undefined; this.motion.clear(); this.c.motion = undefined; this.massLean.clear(); this.c.massLean=undefined; this.c.roll=undefined; this.shoulder.clear(); this.stops.clear(); this.c.turnPeak=NaN; this.c.shoulder=this.c.thumbTurn=this.c.follow=undefined; this.reach.clear(); this.c.stop=undefined; }
+  resetMotion() { this.aimStop.clear(); this.clearLeg(); this.generation++; this.previous=undefined; this.motion.clear(); this.c.motion = undefined; this.massLean.clear(); this.c.massLean=undefined; this.c.roll=undefined; this.shoulder.clear(); this.stops.clear(); this.c.turnPeak=NaN; this.c.shoulder=this.c.thumbTurn=this.c.follow=undefined; this.reach.clear(); this.c.stop=undefined; }
   constructor() {
     this.parts = []; this.plan = null; this.from = 0; this.n = -1; this.t0 = 0; this.edition = 0; const C = this.c = { R: null, I: null, w: null, f: null, l: null, h: null, swing: 0, rise: 0, tilt: 0, fall: 0, rope: null, acts: {}, used: NaN };
     // The chart decimates several solves. Keep the immediately preceding
@@ -390,7 +426,8 @@ export class Scope {
         // The fixed foot origin and deck axes belong to this solve, before
         // integration. A seek, orbit or interpolated drawing must not move them.
         C.responsePose = undefined;
-        if (o.response && r) {
+        if (o.response && r && C.l) {
+          this.aimStop.record(r,C.l.law.id,o.response);
           const x = r.footX();
           for (let i=0; i<3; i++) {
             responsePose[i] = r.X[i] + x*r.R[3*i] + r.deck*r.R[3*i+1];
@@ -399,7 +436,7 @@ export class Scope {
           }
           responsePose[9] = !r.dry && r.hull.wetted > 0 && r.frame.sense.ready ? 1 : 0;
           C.responsePose = responsePose;
-        }
+        } else this.aimStop.clear();
         if (r && C.l) this.massLean.record(r, !!o.aligned, C.l.law.id);
         else this.massLean.clear();
         C.course = r && sampleCourse(r,course) ? course : undefined;
@@ -471,6 +508,7 @@ export class Scope {
     const C = this.c, n = game.count; const down = game.ride.mode === 'swim' && !(this.v(this.n, 'fell') > 0) /* the step in which he falls is the last one of the ride: it has a row in any case, for it says why */;
     const plot = n === 1 || n % EACH === 0 || down;
     this.readLeg(game,plot);
+    if (plot) C.aimStop=this.aimStop.take(game.ride);
     C.turnPeak=this.stops.take(game.ride,C.follow,plot,C.thumbTurn);
     C.rateHit=this.stops.skippedRate;
     C.aimHit=this.stops.skippedAim;

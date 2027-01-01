@@ -1,5 +1,11 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '75', at: '2027-01-01T21:50Z', lines: [
+    "Change rails on a surfboard without straps. Can you feel when the rider starts to aim back across the board?",
+    "In 3D only, tap the coloured key, then None. Try Rail request → aim with any of the six choices. The short ray shows where he aims as the request changes.",
+    "Try Aim · pull, damping and limit. The bottom bar shows how fast his aim can change speed. An orange mark with a time shows an earlier cut.",
+    "Last vs now in Loop can now compare a turn across steering choices. Small Line requests also show up as you ease through centre."
+  ] },
   { release: '74', at: '2027-01-01T21:15Z', lines: [
     "Try a turn in Bite. Loop it and ease back a little earlier. In 3D only, open the coloured key and tap None, then Last vs now.",
     "On both tries, watch the rider come back over the board. Solid shows his lean, dashed where he aims. Has the board started coming back yet?",

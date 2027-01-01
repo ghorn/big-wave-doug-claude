@@ -116,6 +116,8 @@ export function partsOf(S, i, set, time) {
     if (has('release.even')) add('release.return','Thumb lift · edge and time left',INK.ask,'stages');
     add('release.aim','Rail request → aim',INK.goes,'stages');
     add('release.drive','Aim · pull, damping and limit',INK.more,'limits');
+  }
+  if (responseView(set) && has('release.one')) {
     add('release.feet','Across the deck · pressure and hip',INK.got,'pair');
     add('motion.gap','Rider to aim · gap and loads',INK.got,'pair');
     add('motion.split','Rider from feet + moving aim · right is positive',INK.more,'stages');

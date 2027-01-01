@@ -1076,8 +1076,8 @@ function drawResponse(B, names, v,
     o.map((x,i) => x + side*b[i] + height*n[i]);
   const line = (a, z, ink, width = .023) =>
     B.line(...a,...z,ink,width);
-  const note = (p, text, ink, to) =>
-    names.push({beside:true,p,text,ink,to,track:now.at+'.'+to,
+  const note = (p, text, ink, to, key=String(to)) =>
+    names.push({beside:true,p,text,ink,to,track:now.at+'.'+key,
       readout:now.at==='release.aim' || now.at==='release.drive'});
   const signed = (x, places = 1) => {
     const num = +x.toFixed(places);
@@ -1133,8 +1133,12 @@ function drawResponse(B, names, v,
     const aim = ray('aim',1.26,GOT);
     line(sent,aim,soft(GOES),.014);
     const hand = value('line');
-    const mode = value('one') ? 'steady' : value('smooth') ? 'smooth' : 'stock';
-    note(raw,mode+' · cmd '+signed(hand*100,2)+'% · edge '+deg(value('raw'))+' → '+deg(value('requested'))+'°','ask',1);
+    const mode = Number.isFinite(value('one'))
+      ? value('one') ? 'steady' : value('smooth') ? 'smooth' : 'stock'
+      : LAWS.find(l=>l.log===v('law.n'))?.name ?? '';
+    // Keep the change readable beside the pad. One angle when unaltered.
+    const angles = deg(value('raw'))+(value('raw')===value('requested')?'':'→'+deg(value('requested')));
+    note(raw,mode+' · cmd '+signed(hand*100,2)+'% · '+angles+'°','ask',1);
     const state = value('wet') ? 'aim ' : 'dry · aim ';
     note(aim,state+deg(value('aim'))+'° · '+deg(value('rate'))+'°/s','got',-1);
   }
@@ -1154,12 +1158,20 @@ function drawResponse(B, names, v,
     bar(1.88,a+d,GOES);
     const applied = bar(1.77,end,GOT);
     for (const x of [-limit,limit]) line(pt(x*scale,1.71),pt(x*scale,1.93),LESS,.016);
+    // The peak belongs to an earlier solve. Draw only the lost segment
+    // against the same signed scale. Never extend the current bars with it.
+    if (value('ago')>0) {
+      const from=pt(scale*value('peak'),1.61), to=pt(scale*value('cut'),1.61);
+      line(from,to,LESS,.032);
+      B.dot(...to,LESS,.037);
+      note(to,value('ago').toFixed(1)+' ms ago · '+signed(value('peak'),2)+' → '+signed(value('cut'),2),'less',1,'earlier');
+    }
     const limited = Math.abs(a+d-end)>.00001;
     if (limited) line(pt(scale*(a+d),1.88),applied,LESS);
     note(pull,value('frequency').toFixed(2)+'/s · pull '+signed(a)+' · damp '+signed(d),'ask',-1);
     note(applied,signed(a+d)+' → '+signed(end)+' rad/s² · ±'+limit.toFixed(1),limited?'less':'got',1);
   }
-  if (active('feet')) {
+  if (active('feet') && Number.isFinite(value('one'))) {
     now.at = 'release.feet';
     const station = v('along.got')/100, lo = v('across.lo'), hi = v('across.hi');
     const x = v('across.ask'), z = v('across.got'), cut = Math.min(hi,Math.max(lo,x));
@@ -1275,7 +1287,7 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
   }
   if (responseView(set) && Number.isFinite(v('release.frequency'))) {
     drawResponse(B,names,v,off,now,S,i);
-    drawAimMotion(B,names,v,off,now);
+    if (Number.isFinite(v('release.one'))) drawAimMotion(B,names,v,off,now);
     if (S.previous && enabled(off,'loop.pass') && pose.mode==='stand') {
       now.at='loop.pass';
       drawPass(B,names,S,i);
@@ -1328,8 +1340,8 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
   const seen = id => off.has(id) ? 0 : v(id); /* what is hidden takes no room from the names of the others */
   if (pose.mode === 'stand' && set !== 'fly' && set !== 'chain') pressureView(B, names, now, v, put, feet);
   const law = LAWS.find(l => l.log === v('law.n')); if (law && v('law.got') === v('law.got') /* on the rope he has a law and it does not run */ && set !== 'feet' && set !== 'fly') { const board = set === 'board', bend = (deg, c, wide, dash, lift = 0) => { let h = 0, x = 0, y = 0, p = spot3(0, 0, 0.2 + lift); const way = [p], N = 15, d = v('law.circle') / N, SMALL = v('law.circle') / BEND; for (let q = 0; q < N; q++) { h += deg * d / 57.29578; const e = spot3(x += Math.cos(h) * d / SMALL, y += Math.sin(h) * d / SMALL, 0.2 + lift); if (c && (!dash || q % 2)) B.line(...p, ...e, c, wide); way.push(p = e); } return way; };
-    let j = i; while (j > S.from && i - j < 600 && !(Math.abs(S.v(j, 'law.a')) > 0.02)) j--; const s = Math.sign(S.v(j, 'law.a')) || 1 /* without a thumb the side of the last one: by the sign of what he has, all of it turned over twice a second on a rough face */;
-    const K = { B, v, law, s, hold: S.v(j, 'law.hold'), names, foot, up, tip, spot3, lean: (e, r) => { const w = aimOf(own, e / 57.29578); return foot.map((u, i) => u + w[i] * r); }, turnTo: (d, r) => { const w = swing(fr, (d - v('law.head')) / 57.29578); return foot.map((u, i) => u + w[i] * r + fr.n[i] * 0.25); }, onWay: r => foot.map((u, i) => u + own.t[i] * r + fr.n[i] * 0.1), side: [rx, rz], along: [vx / speed, vz / speed], bend, thumb: Math.abs(v('law.a')) > 0.02, last: (a, b) => apart(S, i, a, b) }; if (!board) { framed(K, P3, S3, now); for (const q of names) q.mark = 'frame'; } now.at = `${law.id}.`; if (!board) for (const m of viewOf(law.id).marks) { const n = names.length; MARKS[m](K); for (let i = n; i < names.length; i++) names[i].mark = m; }
+    let j = i; while (j > S.from && i - j < 600 && !(Math.abs(S.v(j, 'law.a')) > 0)) j--; const s = Math.sign(S.v(j, 'law.a')) || 1 /* without a thumb the side of the last one: by the sign of what he has, all of it turned over twice a second on a rough face */;
+    const K = { B, v, law, s, hold: S.v(j, 'law.hold'), names, foot, up, tip, spot3, lean: (e, r) => { const w = aimOf(own, e / 57.29578); return foot.map((u, i) => u + w[i] * r); }, turnTo: (d, r) => { const w = swing(fr, (d - v('law.head')) / 57.29578); return foot.map((u, i) => u + w[i] * r + fr.n[i] * 0.25); }, onWay: r => foot.map((u, i) => u + own.t[i] * r + fr.n[i] * 0.1), side: [rx, rz], along: [vx / speed, vz / speed], bend, thumb: Math.abs(v('law.a')) > 0, last: (a, b) => apart(S, i, a, b) }; if (!board) { framed(K, P3, S3, now); for (const q of names) q.mark = 'frame'; } now.at = `${law.id}.`; if (!board) for (const m of viewOf(law.id).marks) { const n = names.length; MARKS[m](K); for (let i = n; i < names.length; i++) names[i].mark = m; }
     const mark = viewOf(law.id).marks[0], w = weights(id => shown(ACTS.find(q => `act.${q.id}` === id), law.id, set, v) ? seen(id) : 0) /* what is not of this law takes no room either */, said = few(w), X = board ? null : axis(K, mark); ACTS.forEach((q, j) => { const goes = q.id === 'late'; /* always there, thin, and stronger the further it is from what is asked: so one sees which part of the wait is his and which the body's */ const always = goes || q.id === 'nose'; if (!shown(q, law.id, set, v) || w[j] < 0.03 && !always || off.has(now.at = `act.${q.id}`) || !X && ['holds', 'cap', 'late', 'helped', 'waits'].includes(q.id)) return; const p = ACTING[q.id]({ ...K, ...X, put, mark, a: always ? 0.4 + 0.6 * w[j] : w[j] }), n = v(`act.${q.id}.n`); if (p && w[j] >= 0.03) names.push({ from: foot, p, text: q.id in SAID ? SAID[q.id](n) : q.id === 'holds' || OWN.has(q.id) ? `${q.word} ${q.id === 'holds' && law.id !== 'line' ? inUnit(law, v('law.hold')) : law.id === 'line' ? goes ? `${deg(n)} edge` : deg(n) : inUnit(law, n)}` : q.word, ink: goes ? 'goes' : q.id === 'feels' || q.id === 'slope' ? 'ref' : HELP.has(q.id) ? 'more' : 'less', to: 1, act: q.id, a: w[j] * said[j] * (q.id === 'feels' ? named(n) : 1) }); }); if (!board) return names; }
   // Behind the boat, helped: the place on the wave that the thumb means, on the water beside him. The further he is from it the stronger it is drawn, and the harder he leans for it (pocket.js)
   now.at = 'place'; const px = v('place.x'), pz = v('place.z'); if (v('rope') === 2 && px === px && pz === pz && !feet && set !== 'board' && set !== 'fly') { const far = Math.hypot(px, pz), k = Math.min(1, NEAR_PLACE / (far || 1)), x = pose.board.p[0] + px * k, z = pose.board.p[2] + pz * k, y = height(x, z) + 0.12, u = Math.min(1, far / 0.8), a = 0.3 + 0.7 * u * u * (3 - 2 * u); if (Number.isFinite(y)) { let was = [pose.board.p[0], height(pose.board.p[0], pose.board.p[2]) + 0.12, pose.board.p[2]]; for (let q = 1; q <= 6; q++) { const X = pose.board.p[0] + px * k * q / 6, Z = pose.board.p[2] + pz * k * q / 6, e = [X, height(X, Z) + 0.12, Z]; B.line(...was, ...e, fade(ASK, a), 0.03 + 0.05 * a); was = e; } B.dot(x, y, z, fade(ASK, a), 0.22 + 0.16 * a); names.push({ from: foot, p: [x, y, z], text: `makes for here ${num(far, ' m', 1)}`, ink: 'ask', to: 1 }); } }

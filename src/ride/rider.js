@@ -235,10 +235,12 @@ export function reflex(k, I) {
         holds = Math.max(-limit, C.bias + Math.atan(U * Math.sin(e1) * C.quick / G)); small = (1 - big) * own; }
       }
     const free = k.free && k.kind === 'surf' && !k.foil && k.mode === 'stand' && !k.tow && I.look === null && I.line !== null;
-    const inspect = !!free && !k.gear.straps && I.asks === 'bite';
+    // All six use the same filter. Only Bite can choose its response.
+    const observe = !!free && !k.gear.straps;
+    const inspect = observe && I.asks === 'bite';
     const one = inspect && I.oneResponse === true;
     const centred = inspect && !one && I.smoothAim === true;
-    const response = inspect && k.tap ? { line: I.line, smooth: +centred, one: +one } : undefined;
+    const response = observe && k.tap ? { line: I.line, smooth: +centred, one: +one } : undefined;
     const baseResponse = k.kind === 'wing' ? A.B >= 0.5 && k.byWas && Math.abs(k.byF) > 0.05 ? ANSWER.wing : ANSWER.off : k.foil ? (k.kind === 'surffoil' && k.bitten > 0 && I.line !== null ? Math.abs(I.line) > 0.05 ? STEER.quick : ANSWER.foil /* out of it slower: a foil's nose swings up the face as he comes upright, and at 5.5 it went 18 degrees further after half a thumb */ : ANSWER.foil) : on ? ANSWER.rail : I.asks === 'lean' ? ANSWER.holds : ANSWER.board /* behind the boat his own balance asks for the lean, the thumb only for the place (src/play/pocket.js): it was found with this quickness, and with a slower one he met the boat on his way home */, B = k.byWas || k.stays || steers || k.kind === 'wing' || k.free && k.kind === 'surf' && !k.foil && !k.tow ? 1 /* a lean is a lean at every level, with the wing too, never a rate of lean */ : A.B /* a lean that goes with the wing is his own */, leans = on && I.asks === 'lean', thumb = leans ? Math.sign(roll) * Math.min(Math.abs(roll) * mix(CARVE.lean[0], CARVE.lean[1], g), top(Math.sign(roll))) : on ? Math.sign(roll) * share(Math.abs(roll), wide(Math.sign(roll)), top(Math.sign(roll))) : roll * top(Math.sign(roll)), wish = mix(thumb, upper, nigh), asked = small > 0 ? mix(wish, toward * Math.min(toward * thumb, holds), small) : wish, turning = steers && Math.abs(I.line) > 0.05, spent = k.bitten = steers || k.bitten ? clamp((k.bitten || 0) + h * (turning ? 1 / STEER.spent : -1 / STEER.back), 0, 1) : 0, some = mix(STEER.first, STEER.held, spent), less = turning ? Math.max(some, Math.min(STEER.most, some * (k.U / STEER.slow) ** 2)) : 1, goes = k.goes = steers ? (k.goes ?? k.bankRef) + (asked * less / (less + (1 - less) * Math.abs(I.line) ** 2) - (k.goes ?? k.bankRef)) * (1 - Math.exp(-h / (turning ? STEER.in : 0.02))): null, edge = free ? edged(k, I, h, Math.min(far < 9 ? far : 1, round), most) : null, to = edge ?? goes ?? asked;
     // One keeps the neutral response. Smooth centres the transition on
     // the old switch. Both use the same aim state and acceleration limit rule.

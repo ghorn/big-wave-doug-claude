@@ -7,6 +7,7 @@ import { COURSE, courseKeys } from './watercourse.js';
 import { bites } from '../input/asks.js'; import { gripOf, balanceOf, fromFeet } from './grip.js'; export { fromFeet };
 import { uncurve, DEAD } from '../input/touch.js'; import { share, CARVE, hauls } from '../ride/rider.js'; import { GAIN, LONG, REFS } from '../ride/reflex.js'; import { rockerAt } from '../ride/hull.js'; import { edgeOf, leanOf as tiltOf, aimOf } from '../ride/frame.js'; import { REASONS } from '../ride/index.js'; import { LAWS, lawOf, DEFAULT, LINE, shape } from '../ride/laws.js'; import { viewOf, rest, limits, unhelped, atEdge } from './lawview.js'; import { ACTS, SLOPE, goesFor, MOST_EDGE } from './acts.js';
 import {rollKeys,stopKeys} from './rollbudget.js';
+import { legKeys } from './legsolve.js';
 import { shoulderKeys } from './shoulder.js';
 export const G = 9.81, DEG = 180 / Math.PI, WHYS = Object.keys(REASONS); const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sgn = v => Math.sign(v) || 0, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), has = v => typeof v === 'number' && Number.isFinite(v);
 // Where the thumb is, from what the pad made of it: so a ride run again from its log shows the same as the live one
@@ -176,6 +177,15 @@ for (const [i,key] of stopKeys.entries())
 // Preserve actual calculated twist even in a packed ride with no raw pad
 // history. The thumb display is specific to the one-thumb trial.
 export const thumbKeys = ['on','x','rate','capped','filtered','steady','lead','raw','bound','blend'];
+// Keep the raw motion and the final request separate. The latter also
+// exists on a compact replay, with neither a touch nor a filter invented.
+for (const key of legKeys)
+  MORE['leg.'+key] = law((_l,_input,c) => c.leg?.[key] ?? NaN);
+MORE['leg.unload'] = law((_l,_input,c) => c.leg ? c.unload ?? NaN : NaN);
+MORE['leg.clip'] = law((_l,_input,c) => c.leg ? c.clip ?? NaN : NaN);
+MORE['stroke.separate'] = law((_l,_input,c) => c.leg ? Number(c.pump) : NaN);
+for (const key of ['on','weight','y','mean','delta','crouch','blend'])
+  MORE['stroke.'+key] = law((_l,_input,c) => c.leg && c.stroke ? Number(c.stroke[key]) : NaN);
 for (const [i,key] of shoulderKeys.entries())
   MORE['turn.'+key] = law((_l,_input,c) => c.follow === undefined ? NaN : c.shoulder?.[i] ?? NaN);
 MORE['turn.peak'] = law((_l,_input,c) => c.follow === undefined ? NaN : c.turnPeak ?? NaN);

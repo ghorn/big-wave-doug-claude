@@ -24,7 +24,9 @@ export function keyMode(S, i) {
     + (has('lean.got') ? 128 : 0) + (has('press.stride') ? 256 : 0)
     + (has('release.frequency') ? 512 : 0) + (has('mass.active') ? 4194304 : 0)
     + (has('turn.target') ? 8388608 : 0) + (has('thumbTurn.x') ? 16777216 : 0)
-    + (S.v(i,'thumbTurn.follow') === 1 ? 33554432 : 0);
+    + (S.v(i,'thumbTurn.follow') === 1 ? 33554432 : 0)
+    + (has('leg.length') ? 67108864 : 0) + (has('stroke.y') ? 134217728 : 0)
+    + (S.v(i,'stroke.separate')===1 ? 268435456 : 0);
 }
 export function partsOf(S, i, set) {
   const v = id => S.v(i, id), all = [], add = (id, name, ink, how = 'line', now = 1) => all.push({ id, name, ink, how, now }), has = id => Number.isFinite(v(id)), most = id => { let m = 0; for (let j = i; j > Math.max(S.from, i - RECENT * HZ); j--) m = Math.max(m, S.v(j, id) || 0); return m; };
@@ -77,6 +79,11 @@ export function partsOf(S, i, set) {
     add('mass.rate','Gap change · mass, frame and aim',INK.more,'stages');
     add('mass.roll','Board roll · feet and outside forces',INK.got,'pair');
     add('mass.stops','Pressure · request, stops and result',INK.ask,'stages');
+  }
+  if (responseView(set) && has('leg.length')) {
+    if (has('stroke.y')) add('pump.pad',v('stroke.separate')?'Separate pump · stroke and mean':'Auto pump · weight and mean',INK.ask,'stages');
+    add('pump.leg','Leg length · target, speed and reach',INK.got,'limits');
+    add('pump.load','Foot pressure · load and release',INK.more,'pair');
   }
   if (responseView(set) && has('turn.target')) {
     if (has('thumbTurn.x'))
@@ -151,12 +158,56 @@ export function createLegend({ body, pad, parts, off, put }) {
     const balanceOnly = focus && enabled(off,'mass.focus');
     const rollOnly = focus && !balanceOnly && enabled(off,'mass.rollFocus');
     const solo = balanceOnly || rollOnly;
+    const pump = P.some(p=>p.id==='pump.leg');
+    const stroke = P.find(p=>p.id==='pump.pad');
+    const legView = pump && !solo && enabled(off,'pump.only');
+    const clearViews=()=> {
+      for(const id of ['twist.only','twist.inputOnly','twist.boardOnly',
+            'pump.only','pump.inputOnly','pump.loadOnly','mass.focus','mass.rollFocus'])enable(off,id,false);
+    };
+    const pumpView=what=>{
+      if(!open)return;
+      clearViews();
+      enable(off,'pump.only',!!what);
+      enable(off,'pump.inputOnly',what==='pad');
+      enable(off,'pump.loadOnly',what==='load');
+      put(); fill(); list.scrollTop=0; place();
+    };
+    const legs=()=>{
+      const caption=legView?'Restore layers':'Pump only';
+      const b=make('balance-key pump-key',caption);
+      b.dataset.focus='pump';
+      b.innerHTML='<svg width="36" height="28" viewBox="0 0 36 28" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">'+
+        '<path d="M11 4L23 12L15 23" stroke="#ffc064" stroke-width="3"/>'+
+        '<path d="M5 24L31 21M11 3L15 22" stroke="#dfeeea" stroke-width="1.5"/>'+
+        '<path d="M29 5V15M26 8L29 5L32 8" stroke="#81bdff" stroke-width="2"/></svg>';
+      b.append(caption); press(b,()=>pumpView(legView?'':'leg'));return b;
+    };
+    if(legView) {
+      const what=stroke && enabled(off,'pump.inputOnly')?'pad':enabled(off,'pump.loadOnly')?'load':'leg';
+      const bar=document.createElement('div');bar.className='twist-views';
+      for(const [id,label] of [['pad','Pad'],['leg','Leg'],['load','Feet']]) {
+        if(!stroke&&id==='pad')continue;
+        const b=make('turn-view',label);
+        b.textContent=label;b.dataset.pump=id;
+        b.setAttribute('aria-pressed',String(what===id));
+        press(b,()=>pumpView(id));bar.append(b);
+      }
+      const key=document.createElement('div');
+      key.className='balance-guide twist-guide';
+      key.innerHTML=what==='pad' ?
+        '<div><b>'+ (stroke?.name.startsWith('Separate')?'Separate':'Auto')+'</b> · pad and mean</div><div>Up stretches, down folds</div>' :
+        what==='load'?'<div><b>Gold</b> · pressure on deck</div><div>No load, no pressure dot</div>' :
+        '<div>Blue aim · <b>gold length</b></div><div>Coral marks a limit</div>';
+      list.replaceChildren(legs(),bar,key);button.classList.add('some');return;
+    }
     const shoulder = focus && P.some(p=>p.id==='twist.solve');
     const hand = P.find(p=>p.id==='twist.pad');
     const lead = hand?.name.startsWith('Lead');
     const view = shoulder && !solo && enabled(off,'twist.only');
     const show = what => {
       if(!open) return;
+      clearViews();
       enable(off,'twist.only',!!what);
       enable(off,'twist.inputOnly',what==='pad');
       enable(off,'twist.boardOnly',what==='couple');
@@ -221,7 +272,7 @@ export function createLegend({ body, pad, parts, off, put }) {
       b.append(caption);
       press(b, () => {
         if (!open) return;
-        for(const id of ['twist.only','twist.inputOnly','twist.boardOnly'])enable(off,id,false);
+        clearViews();
         enable(off,'mass.focus',!solo && !roll);
         enable(off,'mass.rollFocus',!solo && roll);
         put();
@@ -248,7 +299,7 @@ export function createLegend({ body, pad, parts, off, put }) {
       return;
     }
     list.replaceChildren(both('All', id => enable(off,id,true)),
-      both('None', id => enable(off,id,false)), ...(focus?[spotlight(false),spotlight(true)]:[]), ...(shoulder?[turn()]:[]), ...now.map(row));
+      both('None', id => enable(off,id,false)), ...(focus?[spotlight(false),spotlight(true)]:[]), ...(shoulder?[turn()]:[]), ...(pump?[legs()]:[]), ...now.map(row));
     if (rest.length) list.append(Object.assign(document.createElement('p'),
       { textContent: 'Only while they act, not now' }), ...rest.map(row));
     mark();
@@ -281,6 +332,17 @@ export function createLegend({ body, pad, parts, off, put }) {
         }
       }
     }
+    // Keep the live key above BOTH hands. The usual left column is
+    // also where the stroke (or mirrored steering) and Bail now live.
+    const split = W > H && down && body.classList.contains('pump-pads') &&
+      !body.classList.contains('paused');
+    if (split) {
+      const pads = parseFloat(body.style.getPropertyValue('--pads')) || 0;
+      const bail = document.querySelector('.act.bail')?.getBoundingClientRect();
+      const edge = Math.min(H - pads, bail?.width ? bail.top : H);
+      height = Math.min(height,Math.max(52,Math.floor(edge - top - 4)));
+    }
+    list.classList.toggle('compact-pads',split && height<160);
     list.style.maxWidth = Math.floor(r-l)+'px';
     list.classList.toggle('narrow', W <= H && r-l < 348);
     list.style.maxHeight = Math.round(Math.min(height,down ? foot-top : high))+'px';

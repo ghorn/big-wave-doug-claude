@@ -704,6 +704,7 @@ function drawCourse(B, names, S, i, p) {
 
 // Physical roll about the board's nose through its mass centre. These
 // axes rotate with the deck. The surface triad in drawFixedLean does not.
+import { drawPumpPad, drawPumpLeg, drawPumpLoad } from './pumpview.js';
 import { drawTwist, drawCouple } from './twistview.js';
 
 // Shoulder trial. These are command rulers along the physical board right
@@ -1146,7 +1147,9 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
   const balanceOnly=focus && enabled(off,'mass.focus');
   const rollOnly=focus && enabled(off,'mass.rollFocus');
   const shoulderOnly=focus && !balanceOnly && !rollOnly && enabled(off,'twist.only') && Number.isFinite(v('turn.target'));
-  const solo=balanceOnly || rollOnly || shoulderOnly;
+  const pumpOnly=i>=0 && set==='scene' && pose.mode==='stand' && !balanceOnly && !rollOnly &&
+    enabled(off,'pump.only') && Number.isFinite(v('leg.length'));
+  const solo=balanceOnly || rollOnly || shoulderOnly || pumpOnly;
   // The two rays can be behind the rider over their entire length.
   // Restore the usual visibility for every other view on this same batch.
   const raw=d.batch(NAME,{scale:1,width:0.05,through:solo ? .94 : .5,min:solo?2.3:1.5,max:6,top:5}).reset();
@@ -1155,10 +1158,15 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
   if(solo){
     if (balanceOnly) drawFixedLean(raw,names,v,BODY_ONLY,now);
     else if(rollOnly) drawBoardRoll(raw,names,v,ROLL_ONLY,now);
+    else if (pumpOnly) {
+      if (enabled(off,'pump.inputOnly') && Number.isFinite(v('stroke.y'))) drawPumpPad(raw,names,v,now);
+      else if(enabled(off,'pump.loadOnly')) drawPumpLoad(raw,names,v,now);
+      else drawPumpLeg(raw,names,v,now);
+    }
     else if(enabled(off,'twist.inputOnly') && Number.isFinite(v('thumbTurn.x'))) drawThumbTurn(raw,names,v,now);
     else if(enabled(off,'twist.boardOnly')) drawCouple(raw,names,v,now);
     else drawTwist(raw,names,v,now);
-    if(shoulderOnly)for(const q of names)q.readout=true;
+    if(shoulderOnly || pumpOnly)for(const q of names)q.readout=true;
     return names;
   }
   if (Number.isFinite(v('veer.on'))) {
@@ -1174,6 +1182,11 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
   if (responseView(set) && pose.mode==='stand') {
     drawFixedLean(B,names,v,off,now);
     drawBoardRoll(B,names,v,off,now);
+    if (Number.isFinite(v('leg.length'))) {
+      if (enabled(off,'pump.pad')) drawPumpPad(B,names,v,now);
+      if (enabled(off,'pump.leg')) drawPumpLeg(B,names,v,now);
+      if (enabled(off,'pump.load')) drawPumpLoad(B,names,v,now);
+    }
     if (Number.isFinite(v('turn.target'))) {
       if (enabled(off,'twist.pad')) drawThumbTurn(B,names,v,now);
       if (enabled(off,'twist.solve')) drawTwist(B,names,v,now);

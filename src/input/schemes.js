@@ -28,7 +28,27 @@ export const SCHEMES = {
     learn: { lie: ['lean', 'brake'], surf: ['lean', 'fore'], surffoil: ['lean', 'height', 'stroke'] }, ends: { lie: [pad('Body', ['Nose', 'Brake'])], surf: [pad('', K)], surffoil: [pad('Board', N)] },
     map(b, o, m, c, dt, out) {
       if (c.kind === 'lie') { const down = Math.max(0, -b.y); out.roll = b.x; out.fore = b.y > 0 ? b.y : -0.4 * down; out.crouch = 0.35 + 0.65 * down; out.twist = 0.5 * b.x * (1 - down); return; } // braking: both legs down and his weight back. The inner leg helps him turn
-      const s = slope(m, 'x', b.x, dt); out.roll = b.x; out.fore = b.y; out.crouch = c.kind === 'surf' ? 0.4 - 0.4 * (b.y - low(m, 'y', b.y, dt, 0.5)) /* a held thumb is weight alone, his legs find their own height; a quick stroke still stretches and folds them, that is pumping */ : 0.45 + 0.6 * b.y;
+      const s = slope(m, 'x', b.x, dt); out.roll = b.x; out.fore = b.y;
+      if (c.kind === 'surf') {
+        const p = c.pump, hand = p?.separate ? o : b;
+        // A change of hand preserves the remaining stroke and lets it decay.
+        // Keep the ordinary weight mean current for leaving the trial.
+        if (p && p.separate !== (m.pumpY !== undefined)) {
+          const start = hand.y - (m.stroke ?? 0);
+          if (p.separate) m.pumpY = start;
+          else m.y = start;
+        }
+        const weight = low(m, 'y', b.y, dt, 0.5);
+        const mean = p?.separate ? low(m, 'pumpY', o.y, dt, 0.5) : weight;
+        if (!p?.separate) m.pumpY = undefined;
+        const delta = hand.y - mean;
+        out.crouch = 0.4 - 0.4 * delta;
+        m.stroke = p ? delta : undefined;
+        if (p) {
+          p.on = hand.on; p.weight = b.y; p.y = hand.y; p.mean = mean;
+          p.delta = delta; p.crouch = out.crouch; p.blend = 1;
+        }
+      } else out.crouch = 0.45 + 0.6 * b.y;
       // Keep the same memory through a held switch. Follow omits only the lead.
       const q = c.shoulder, capped = clamp(s, -4, 4), filtered = low(m, 's', capped, dt, 0.06);
       const steady = 0.6 * b.x, lead = q?.follow ? 0 : 0.15 * filtered;

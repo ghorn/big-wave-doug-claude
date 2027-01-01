@@ -3,7 +3,7 @@ import { waveSide } from './directions.js';
 import { simClock } from '../doing.js';
 import { Controls } from '../input/controls.js';
 import { gearFor } from './parts.js';
-import { numberOf, wayOf, waitsOf, riderCircleOf, pressFirstOf, smoothAimOf, returnOf, followShouldersOf, lawOf, HILL } from '../input/asks.js';
+import { numberOf, wayOf, waitsOf, riderCircleOf, pressFirstOf, smoothAimOf, returnOf, followShouldersOf, separatePumpOf, lawOf, HILL } from '../input/asks.js';
 import { CONTACT } from '../field.js'; import { beside, eases, stands, thumbOf } from './ropeline.js'; import { balance } from '../input/assist.js'; import { flies } from '../input/schemes.js'; import { createBones, GROUND, hash } from './bones.js'; import { DEEDS, can, lies, flagged } from '../input/deed.js'; const LIE = { under: 7, secs: 1.5 }; import { RUN, runIn, LIFT, lifts, Scout, PADDLE, carried, TRY, MOST, DEEP, LONGER, reach, footOf, firstOf } from './spots.js'; import { EVERY, Moments, keep, put } from './moments.js'; import { createBail, requestAirBail, TOSSED, lesser, knows, measure, stateOf, seaOf } from './bail.js'; import { createFetch } from './fetch.js'; import { createLineup } from './lineup.js'; import { Hers } from './hers.js'; import { createRide, createOcean, fallen, heading, neutral, suggest, takes, FACE, practise } from './parts.js';
 import { readRail } from './grip.js';
 import { clearFall, liveFall, observeFall, forgetFall, keepBalance } from './bailview.js';
@@ -44,6 +44,10 @@ const VALIDATE = Symbol('tow trial');
 export class Game {
   hands = new HandTrace();
   lifts = new Map();
+  get pumpMode() {
+    if (!this.count || this.count > ROWS) return undefined;
+    return separatePumpOf(this.log[this.count * FIELDS.length - LEAN]);
+  }
   get shoulderMode() {
     if (!this.count || this.count > ROWS) return undefined;
     return followShouldersOf(this.log[this.count * FIELDS.length - LEAN]);
@@ -391,17 +395,17 @@ export class Game {
     if (this.choice.kind === 'wing') { const p = this.b.board.p, v = this.air(p[0], p[1] + 1.3, p[2], this.t, this.gale ||= V3()) || this.gale, m = this.blow, f = 1 - Math.exp(-STEP); if (n) { m[0] += (v[0] - m[0]) * f; m[1] += (v[2] - m[1]) * f; } else { m[0] = v[0]; m[1] = v[2]; } c.down = Math.hypot(m[0], m[1]) > 1 ? Math.atan2(m[1], m[0]) : NaN; c.tack = R.info.tack || c.tack; } // where the wind blows to, over the last second; also on the way back into a ride, where no thumb asks for it
     if (L) { if (!over && (n + 1) * F <= L.length) { for (let k = 0; k < F; k++) W[k] = L[n * F + k]; read = true; } }
     else if (input) { const q = this.b.board.q; c.heading = Math.atan2(2 * (q[0] * q[2] - q[1] * q[3]), 1 - 2 * (q[1] * q[1] + q[2] * q[2])); c.speed = R.info.speed || 0; if (this.choice.kind === 'wing') this.choice.stance = R.stance; /* he changed feet */ c.stance = this.choice.stance; c.water = R.info.waterSpeed; c.carries = R.info.carries; c.mode = this.does; c.flagged = flagged(R); c.wave = this.plan && !this.plan.open && (!this.plan.into || c.flagged) /* under the wing he needs its pull, and only then the wave drives him */ ? this.run(this.plan) : null; c.steers = !!R.tow && (R.tow.rides || !!this.field.table) && this.choice.kind === 'surf'; /* on a rope that is let go soon after, he only hangs */ c.behind = !!this.field.table && this.choice.kind === 'surf'; /* behind the boat it is open water, and still a wave he steers on: keeps() */ input.can?.(this.can()); const o = this.keeps(input.update(STEP, c, at) || input.intent); if (over && o.deed === 'sit' && this.sitsAfter()) this.sitting = true; this.thumb = input.ends ? Math.max(...input.ends.map(e => Math.abs(e.x) || 0)) : Math.abs(o.roll) || 0; /* the thumb itself: the controls cut the lean to what the speed carries */ const own = input.controls?.asked || o; if (this.begun && !over && own.roll * (this.plan?.dir || 0) > CLING.from && !(Math.abs(own.fore) > CLING.off)) { this.clung = this.t - this.clungAt < CLING.gap ? this.clung + STEP : STEP; this.clungAt = this.t; } if (!over) { for (let k = 0; k < NT; k++) W[k] = +o[THUMBS[k]] || 0; W[DEED] = Math.max(0, DEEDS.indexOf(o.deed ?? null)); for (let k = 0; k < DIALS.length; k++) W[NT + k] = o.assist ? +(o.assist[DIALS[k]] ?? (k > 3 ? 1 : 0)) || 0 : I.assist[DIALS[k]] ?? 1; const mode = input.thumbs?.returnMode;
-      W[F - LEAN] = numberOf(o.asks, o.waits, o.riderCircle, o.pressFirst, o.smoothAim, mode ? mode==='even' : undefined, input.shoulder?.follow); W[F - 2] = o.look ?? NaN; W[F - 1] = o.line ?? NaN; read = true; if (!W[ACT] && this.nudge()) W[ACT] = 1; } }
+      W[F - LEAN] = numberOf(o.asks, o.waits, o.riderCircle, o.pressFirst, o.smoothAim, mode ? mode==='even' : undefined, input.shoulder?.follow, input.pump?.separate); W[F - 2] = o.look ?? NaN; W[F - 1] = o.line ?? NaN; read = true; if (!W[ACT] && this.nudge()) W[ACT] = 1; } }
     if (read) for (let k = 0; k < F; k++) W[k] = Math.round(W[k] * FINE) / FINE + 0; // a hundredth of a pixel of the thumb's way: finer than any finger, and the code of the ride is a quarter as long
     if (read) { for (let k = 0; k < NT; k++) I[THUMBS[k]] = Number.isFinite(W[k]) ? W[k] : 0; I.deed = DEEDS[W[DEED]] ?? null; for (let k = 0; k < DIALS.length; k++) I.assist[DIALS[k]] = W[NT + k]; I.asks = wayOf(W[F - LEAN]); I.waits = waitsOf(W[F - LEAN]); I.riderCircle = riderCircleOf(W[F - LEAN]); I.pressFirst = pressFirstOf(W[F - LEAN]); I.smoothAim = smoothAimOf(W[F - LEAN]); I.look = Number.isFinite(W[F - 2]) ? W[F - 2] : null; I.line = Number.isFinite(W[F - 1]) ? W[F - 1] : null; } else { const asks = I.asks, waits = I.waits, riderCircle = I.riderCircle, pressFirst = I.pressFirst, smoothAim = I.smoothAim, held = over && this.choice.kind === 'surf' && this.mode === 'stand' && I.line !== null; neutral(I); Object.assign(I.assist, balance(flies(this.choice.kind))); if (held) { I.asks = asks; I.waits = waits; I.riderCircle = riderCircle; I.pressFirst = pressFirst; I.smoothAim = smoothAim; I.line = 0; } /* the ride is over and he still stands: as with the thumb let go, by the law he rode with. Without it he went on by the old rule for a line of his own, leaned on into his last turn and tipped over the rail in 40 of 50 rides over the back */ I.deed = null; for (let k = 0; k < NT; k++) W[k] = I[THUMBS[k]] || 0; for (let k = 0; k < DIALS.length; k++) W[NT + k] = I.assist[DIALS[k]] ?? 1; W[F - LEAN] = 0; W[F - 2] = W[F - 1] = NaN; }
     if (L && read) this.asked(I); if (!over && n < ROWS && this.log.length) {
-      if (!L && input?.shoulder) this.hands.write(n, input.shoulder);
+      if (!L && input?.shoulder) this.hands.write(n, input.shoulder, input.pump);
       const event = this.replay?.lifts?.get(n);
       if (event) this.lifts.set(n,event);
       else if (!L && input?.thumbs && returnOf(W[F-LEAN]) !== undefined) {
-        const a = input.thumbs.a[0].lift;
+        const j = input.thumbs.primary, a = input.thumbs.a[j].lift;
         if (a && a.part > 0 && a.part <= 1)
-          this.lifts.set(n,[a.start * input.thumbs.flip[0], a.part]);
+          this.lifts.set(n,[a.start * input.thumbs.flip[j], a.part]);
       }
       for (let k = 0; k < F; k++) this.log[n * F + k] = W[k];
     } // the ride is given the rounded 32 bit numbers, so that a replay is given exactly the same ones
@@ -560,10 +564,10 @@ export class Game {
   laws() { const F = FIELDS.length, n = Math.min(this.state === 'over' ? this.stop : this.count, ROWS), L = [];
     for (let i = 0; i < n; i++) {
       const value = this.log[i * F + F - LEAN], id = wayOf(value);
-      const trial = riderCircleOf(value), pressure = pressFirstOf(value), smooth = smoothAimOf(value), even = !!returnOf(value), follow = !!followShouldersOf(value), last = L.at(-1);
-      if (lawOf(id) && (last?.[1] !== id || !!last[2] !== trial || !!last[3] !== pressure || !!last[4] !== smooth || !!last[5] !== even || !!last[6] !== follow)) {
+      const trial = riderCircleOf(value), pressure = pressFirstOf(value), smooth = smoothAimOf(value), even = !!returnOf(value), follow = !!followShouldersOf(value), pump = !!separatePumpOf(value), last = L.at(-1);
+      if (lawOf(id) && (last?.[1] !== id || !!last[2] !== trial || !!last[3] !== pressure || !!last[4] !== smooth || !!last[5] !== even || !!last[6] !== follow || !!last[7] !== pump)) {
         const at = +(i * STEP).toFixed(1);
-        L.push(follow ? [at, id, trial, pressure, smooth, even, true] : even ? [at, id, trial, pressure, smooth, true] : smooth ? [at, id, trial, pressure, true] : pressure ? [at, id, trial, true] : trial ? [at, id, true] : [at, id]);
+        L.push(pump ? [at, id, trial, pressure, smooth, even, follow, true] : follow ? [at, id, trial, pressure, smooth, even, true] : even ? [at, id, trial, pressure, smooth, true] : smooth ? [at, id, trial, pressure, true] : pressure ? [at, id, trial, true] : trial ? [at, id, true] : [at, id]);
       }
     }
     return L;

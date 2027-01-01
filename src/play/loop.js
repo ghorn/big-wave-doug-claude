@@ -9,7 +9,7 @@
 //   loop.tries, loop.top              the last ones, newest last: { n, round, g, secs, kept, fell, met }; and the leaders for angle, acceleration and speed kept
 //   showTries(box, loop)              them as a small table; nothing where there are none
 // points: as Line in turns.js gives them, { t, x, z }
-import { wayOf, waitsOf, riderCircleOf, pressFirstOf, smoothAimOf, returnOf, followShouldersOf, lawOf } from '../input/asks.js';
+import { wayOf, waitsOf, riderCircleOf, pressFirstOf, smoothAimOf, returnOf, followShouldersOf, separatePumpOf, lawOf } from '../input/asks.js';
 
 export function usedSteering(log, fields, first, stop) {
   const width = fields.length, key = fields.indexOf('asks'), out = [];
@@ -23,7 +23,7 @@ export function usedSteering(log, fields, first, stop) {
     const law = lawOf(wayOf(code));
     if (!law) continue;
     const steering = law.id === 'curve' ? riderCircleOf(code) ? 'Curve B' : 'Curve A' : law.name;
-    const name = steering + (followShouldersOf(code) ? ' · Follow' : '') + (returnOf(code) ? ' · Even return' : '') + (smoothAimOf(code) ? ' · Smooth centre' : '') + (pressFirstOf(code) ? ' · Press first' : '');
+    const name = steering + (separatePumpOf(code) ? ' · Separate pump' : '') + (followShouldersOf(code) ? ' · Follow' : '') + (returnOf(code) ? ' · Even return' : '') + (smoothAimOf(code) ? ' · Smooth centre' : '') + (pressFirstOf(code) ? ' · Press first' : '');
     const hill = waitsOf(code), last = out.at(-1);
     if (!last || last.name !== name || last.hill !== hill) out.push({name,hill});
   }

@@ -1,5 +1,10 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '71', at: '2027-01-01T19:20Z', lines: [
+    "Want to shift back without crouching? On a surfboard without straps, use One thumb, tap the steering name and set Pump to Separate.",
+    "Steer and shift your weight as usual. On the new pad, stroke up to stretch or down to crouch. Auto puts both jobs back on one thumb.",
+    "In 3D only, tap the coloured key, then Pump only. Follow your thumb to his legs and see when his feet go light."
+  ] },
   { release: '70', at: '2027-01-01T18:40Z', lines: [
     "On a surfboard without straps, use One thumb and tap the steering name. Try Shoulders. Lead responds to how fast you sweep. Follow uses thumb position alone.",
     "In 3D only, tap the coloured key, then Shoulders only. Follow the turn from your thumb to his shoulders and down to his feet.",

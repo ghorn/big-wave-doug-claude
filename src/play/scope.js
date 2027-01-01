@@ -6,6 +6,7 @@
 //   S.csv(a, b)                                    the rows as a table
 // The rows go by the count of steps, not by the clock: whoever goes back in the ride and rides on writes over what is not true any more.
 import { Shoulder, ShoulderStops } from './shoulder.js';
+import { legBefore, legAfter } from './legsolve.js';
 import { rollKeys, sampleRollBudget, ReachTrace } from './rollbudget.js';
 import { SIGNALS, INDEX, leanKeys, motionKeys, leanOf, runsFree, centreError, G } from './signals.js'; import { ACTS, FADE } from './acts.js'; import { FIELDS, STEP, SCOPE_STEPS } from './game.js'; import { returnOf } from '../input/asks.js'; import { meantBy } from './ropeline.js'; import { meantBy as meantBehind, pocketOf } from './pocket.js';
 import { courseKeys, sampleCourse } from './watercourse.js';
@@ -283,9 +284,47 @@ export class Scope {
   shoulder = new Shoulder();
   stops = new ShoulderStops();
   thumbTurn = {};
+  stroke = {};
+  legStep;
+  legRide;
+  unloaded = 0;
+  clipped = NaN;
+  clearLeg() {
+    this.legStep=undefined; this.legRide=undefined;
+    this.unloaded=0; this.clipped=NaN;
+    this.c.leg=this.c.pump=this.c.stroke=this.c.unload=this.c.clip=undefined;
+  }
+  // Before legs() the previous load still belongs to the preceding
+  // substep. Count each substep exactly once across the 60 Hz sample.
+  legTap(r, foot) {
+    const b=legBefore(r,foot);
+    if (!b) { this.clearLeg(); return; }
+    if(this.legRide!==r || this.legStep?.n!==b.n-1)this.clearLeg();
+    else if(b.priorN===0 && b.priorWet>0)this.unloaded+=r.h;
+    this.legStep=b; this.legRide=r;
+    if(Math.abs(b.wantRate)>b.cap && !(Math.abs(this.clipped)>=Math.abs(b.wantRate)))
+      this.clipped=b.wantRate;
+  }
+  readLeg(g,plot) {
+    const r=g.ride, b=this.legStep, mode=g.pumpMode, C=this.c;
+    if(mode===undefined||!b||this.legRide!==r||b.n!==r.n-1){this.clearLeg();return;}
+    // The pad layout can change between two 120 Hz ticks. The feet
+    // still carried the preceding load, even if this is their first
+    // stroke on a different pad. Keep the full physical interval.
+    if (!plot) return;
+    const row=legAfter(r,b);
+    if (!row) { this.clearLeg(); return; }
+    C.leg=row; C.pump=mode; C.clip=this.clipped;
+    const p=g.hands?.stroke?.(g.count-1,this.stroke);
+    C.stroke=p?.separate===mode?p:undefined;
+    C.unload=this.unloaded+row.gap*r.h;
+    this.unloaded=0; this.clipped=NaN;
+    // No credit next time for the force already read at this boundary.
+    this.legStep=undefined;
+  }
   roll = new Float64Array(rollKeys.length);
   motion = new AimMotion();
-  resetMotion() { this.generation++; this.previous=undefined; this.motion.clear(); this.c.motion = undefined; this.massLean.clear(); this.c.massLean=undefined; this.c.roll=undefined; this.shoulder.clear(); this.stops.clear(); this.c.turnPeak=NaN; this.c.shoulder=this.c.thumbTurn=this.c.follow=undefined; this.reach.clear(); this.c.stop=undefined; }
+  resetMotion() { this.clearLeg(); this.generation++; this.previous=undefined; this.motion.clear(); this.c.motion = undefined; this.massLean.clear(); this.c.massLean=undefined; this.c.roll=undefined; this.shoulder.clear(); this.stops.clear(); this.c.turnPeak=NaN; this.c.shoulder=this.c.thumbTurn=this.c.follow=undefined; this.reach.clear(); this.c.stop=undefined; }
   constructor() {
     this.parts = []; this.plan = null; this.from = 0; this.n = -1; this.t0 = 0; this.edition = 0; const C = this.c = { R: null, I: null, w: null, f: null, l: null, h: null, swing: 0, rise: 0, tilt: 0, fall: 0, rope: null, acts: {}, used: NaN };
     // The chart decimates several solves. Keep the immediately preceding
@@ -344,6 +383,8 @@ export class Scope {
         else { this.shoulder.clear(); this.stops.clear(); }
         if (r && C.l && this.massLean.current(r)) this.reach.record(r,C.l.law.id,o);
         else this.reach.clear();
+        if (r && C.l && C.w?.free && C.w.aligned) this.legTap(r,o);
+        else this.clearLeg();
         if (r && C.l?.law.id === 'bite' && C.w?.free && C.w.response)
           this.motion.record(r, !!C.w.aligned);
         else this.motion.clear();
@@ -381,6 +422,7 @@ export class Scope {
     }
     const C = this.c, n = game.count; const down = game.ride.mode === 'swim' && !(this.v(this.n, 'fell') > 0) /* the step in which he falls is the last one of the ride: it has a row in any case, for it says why */;
     const plot = n === 1 || n % EACH === 0 || down;
+    this.readLeg(game,plot);
     C.turnPeak=this.stops.take(game.ride,C.follow,plot,C.thumbTurn);
     C.rateHit=this.stops.skippedRate;
     C.aimHit=this.stops.skippedAim;

@@ -52,8 +52,33 @@ class Thumb {
 
 export class Thumbs {
   returnMode = null;
+  separate = false;
+  get primary() { return this.separate && !this.west ? 1 : 0; }
+  // Screen order stays left then right. A captured steering finger keeps
+  // its original centre, radius and release even if the layout changes.
+  layout(single, west, separate = false) {
+    const was = this.primary, changed = this.separate !== separate;
+    // Two ordinary pads and two trial pads share the same screen slots.
+    const dual = !this.one && !single;
+    if (dual && changed) this.stopLift();
+    this.one = single && !separate; this.west = west; this.separate = separate;
+    if (!dual && was !== this.primary) {
+      this.a.reverse(); this.flip.reverse(); this.key.reverse();
+    }
+    if (!dual && changed) {
+      this.spare = null;
+      const j = 1 - this.primary, id = this.a[j].id;
+      if (id !== null) {
+        this.down.delete(id);
+        this.queue = this.queue.filter(q => q.id !== id);
+      }
+      this.a[j] = new Thumb(); this.key[j].fill(0);
+      // sticks() previously duplicated a single stick in both slots.
+      this.pad[j].fill(0);
+    }
+  }
   stopLift() {
-    this.a[0].forgetLift();
+    this.a[this.primary].forgetLift();
     // An up may have been queued while paused or on a different pass.
     // The stock queue still owns the fingers and tap gestures.
     for (const q of this.queue) if (q.type==='up') q.skipLift = true;
@@ -64,9 +89,9 @@ export class Thumbs {
     this.returnMode = mode;
   }
   canLift() {
-    const [x,y] = this.pad[0];
-    return this.one && !this.bars[0] && !x && !y && !this.key[0][0] && !this.key[0][1]
-      && !this.keys.size;
+    const i = this.primary, [x,y] = this.pad[i];
+    return (this.one || this.separate) && !this.bars[i] && !x && !y && !this.key[i][0] && !this.key[i][1]
+      && (this.separate ? !KEYS[i].some(k => this.keys.has(k)) : !this.keys.size);
   }
   // size() -> { w, h, left, right, top, bottom } the screen and its safe areas; one: there is a single pad
   constructor(size) { this.size = size; this.a = [new Thumb(), new Thumb()]; this.queue = []; this.down = new Set(); this.bars = [false, false]; /* which of the two is a strip for power (throttle.js) */ this.travel = TRAVEL; this.flips = [false, false]; this.flip = [1, 1]; /* flips: the way of the picture is wanted on this pad, where the eye looks back at him; flip: what it is now, -1 turned round. It turns only between two touches, never under a thumb or a held key */ this.one = false; this.west = false; this.soft = false; /* a key held for a turn comes to the whole of it more slowly */ this.held = false; this.bail = false; this.lastTap = -1e9; this.t = 0; this.keys = new Set(); this.hits = new Map(); /* keys and buttons pressed since the last step, and when, ms */ this.by = ''; /* what he plays with: 'keys' or 'touch' */ this.button = false; this.key = [[0, 0], [0, 0]]; this.pad = [[0, 0], [0, 0]]; this.out = [{ on: false, x: 0, y: 0 }, { on: false, x: 0, y: 0 }]; this.struck = false; this.aside = false; this.spare = null; /* a second finger on the only pad, before the first has left */ this.log = { touches: 0, beside: 0, cancelled: 0, palms: 0, extra: 0, samples: 0 }; }
@@ -86,26 +111,26 @@ export class Thumbs {
     if (type === 'down') {
       if (A.some(a => a.id === id)) return; const L = this.places(), bars = L.map((p, k) => this.bar(k, p)), near = L.map((p, k) => p ? Math.max(Math.abs(x - p.x) - p.r, bars[k] ? Math.abs(y - bars[k].y) - bars[k].h / 2 : Math.abs(y - p.y) - p.r) : Infinity), i = near[0] <= near[1] ? 0 : 1; // the nearer pad, as its outline is a square
       if (near[i] > REACH) { this.log.beside++; this.struck = true; return; } if (A[i].id !== null) { this.log.extra++; this.struck = true; if (this.one) this.spare = { id, x, y }; return; } this.log.touches++;
-      this.turn(i); A[i].tap = t - this.lastTap < 320; this.lastTap = -1e9; A[i].down(id, x, y, t, L[i], bars[i]); return;
+      this.turn(i); if (!this.separate || i === this.primary) { A[i].tap = t - this.lastTap < 320; this.lastTap = -1e9; } A[i].down(id, x, y, t, L[i], bars[i]); return;
     }
     const a = A.find(q => q.id === id), S = this.spare; if (S?.id === id) { if (type === 'move') { S.x = x; S.y = y; } else this.spare = null; } if (!a) { if (type === 'move' && this.one && A[0].id === null) { this.lastTap = -1e9; this.apply({ type: 'down', id, x, y, t }); } return; } // with one thumb the finger that is still there takes over, once it is on the pad
     if (type === 'move') { a.now(t); a.move(x, y); return; }
-    if (type === 'cancel') this.log.cancelled++; else if (t - a.at < 180 && a.moved < 10) this.lastTap = t; // a tap, then a touch that stays: the action, for as long as it stays
-    const real = type === 'up' && !skipLift && !S && a === A[0] && this.returnMode && this.canLift();
+    if (type === 'cancel') this.log.cancelled++; else if ((!this.separate || a === A[this.primary]) && t - a.at < 180 && a.moved < 10) this.lastTap = t; // a tap, then a touch that stays: the action, for as long as it stays
+    const real = type === 'up' && !skipLift && !S && a === A[this.primary] && this.returnMode && this.canLift();
     a.tap = false; a.up(t, real ? this.returnMode : null); if (S && S.id !== id && type === 'up') { this.spare = null; this.lastTap = -1e9; this.apply({ type: 'down', id: S.id, x: S.x, y: S.y, t }); } // it takes over at once, also when it lies still
   }
   // Every finger is gone: another app, a call, a turned screen.
   drop(t = this.t) { this.stopLift(); for (const q of this.queue) if (q.t <= t) this.apply(q); this.queue.length = 0; this.down.clear(); for (const a of this.a) if (a.id !== null) { a.tap = false; a.up(t); this.log.cancelled++; } this.keys.clear(); this.hits.clear(); this.spare = null; this.struck = this.aside = false; this.dropped = true; this.bail = false; }
   // The two ends of the screen, left first, as they are at time t (ms).
   read(t, dt = 0) {
-    if (this.a[0].lift && !this.canLift()) this.stopLift();
+    if (this.a[this.primary].lift && !this.canLift()) this.stopLift();
     this.t = Math.max(this.t, t); while (this.queue.length && this.queue[0].t <= t) this.apply(this.queue.shift());
     for (let i = 0; i < 2; i++) { const a = this.a[i], o = this.out[i], k = this.key[i], K = this.keys, P = this.pad[i]; a.now(t);
       const on = i || this.one ? KEYS[1] : [], more = i ? [] : KEYS[0], hit = n => (K.has(on[n]) || K.has(more[n])) ? 1 : 0, bar = this.bars[i], to = bar ? [0, hit(2)] : [hit(1) - hit(0), hit(2) - hit(3)];
       // Keys move a thumb of their own over the pad, at the pace of a real one, inside the circle; its place goes through the same curve as a finger's. So a short tap gives less than a long one.
-      if (a.on) to[0] = to[1] = 0; const far = Math.hypot(...to), full = (this.half ? HALF : 1) / Math.max(1, far), dx = to[0] * full - k[0], dy = to[1] * full - k[1], d = Math.hypot(dx, dy), go = d ? Math.min(1, dt / STROKE / d) : 0, x0 = k[0]; k[0] += dx * go; if (this.soft && to[0] && k[0] * to[0] > FAR && k[0] * to[0] > x0 * to[0]) k[0] = to[0] * Math.min(Math.abs(to[0] * full), Math.max(FAR, x0 * to[0]) + dt * (1 - FAR) / LAST); k[1] += dy * go;
+      if (this.separate && i !== this.primary) to[0] = 0; if (a.on) to[0] = to[1] = 0; const far = Math.hypot(...to), full = (this.half ? HALF : 1) / Math.max(1, far), dx = to[0] * full - k[0], dy = to[1] * full - k[1], d = Math.hypot(dx, dy), go = d ? Math.min(1, dt / STROKE / d) : 0, x0 = k[0]; k[0] += dx * go; if (this.soft && to[0] && k[0] * to[0] > FAR && k[0] * to[0] > x0 * to[0]) k[0] = to[0] * Math.min(Math.abs(to[0] * full), Math.max(FAR, x0 * to[0]) + dt * (1 - FAR) / LAST); k[1] += dy * go;
       if (this.one && i) { o.on = false; o.x = o.y = 0; k[0] = k[1] = 0; continue; }
-      o.x = clamp(a.x + curve(k[0]) + P[0]); o.y = clamp(a.y + (bar ? k[1] : curve(k[1])) + P[1]); if (bar) { o.x = 0; o.y = Math.max(0, o.y); } o.on = a.on || !!(to[0] || to[1] || P[0] || P[1]); if (!o.on && this.flips[i] !== this.flip[i] < 0) { this.turn(i); o.x *= -1; } }
+      o.x = clamp(a.x + curve(k[0]) + P[0]); o.y = clamp(a.y + (bar ? k[1] : curve(k[1])) + P[1]); if (this.separate && i !== this.primary) o.x = 0; if (bar) { o.x = 0; o.y = Math.max(0, o.y); } o.on = a.on || !!(to[0] || to[1] || P[0] || P[1]); if (!o.on && this.flips[i] !== this.flip[i] < 0) { this.turn(i); o.x *= -1; } }
     this.aside = this.struck; this.struck = false; /* a finger came down beside the pads, or a second one on a pad, since the last step: on the rope that lets go */ this.tapped = this.a.some(a => a.on && a.tap); this.pressed = this.keys.has('Space') || this.keys.has('Enter') || this.button; this.held = this.tapped || this.pressed; return this.out;
   }
   // Standard gamepad: left stick and right stick are the two thumbs.

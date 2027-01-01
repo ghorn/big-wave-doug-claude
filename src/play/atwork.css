@@ -177,3 +177,42 @@ body.paused:not(.film) :is(#gl, #atwork):active { cursor: grabbing; }
 @media (max-height: 350px) {
   .keylist .balance-guide.twist-guide { padding: 0 .45em .2em; }
 }
+
+/* On a short landscape phone the live inspection strip must fit above
+   both thumbs. Pausing gives back the whole explanatory key. */
+.viewlist.keylist.compact-pads:has(.twist-views) {
+  width: 248px;
+  padding: 3px;
+  gap: 4px;
+  grid-template-columns: 72px 1fr;
+}
+.keylist.compact-pads:has(.twist-views) .balance-key {
+  grid-column: auto;
+  margin: 0;
+  padding: 0 3px;
+  font-size: 13px;
+  line-height: 1.08;
+  text-align: center;
+}
+.keylist.compact-pads:has(.twist-views) .balance-key svg,
+.keylist.compact-pads .twist-guide { display: none; }
+.viewlist.keylist.compact-pads .twist-views { grid-column: auto; }
+
+/* The second pad lifts the tools into the free corner used by the
+   first-ride arrow. Leave both the steering and pace buttons visible. */
+@media (min-width: 600px) and (min-height: 561px) {
+  body.pump-pads .hint-first:is([data-at="1"],[data-at="-1"]) {
+    top: max(14px, env(safe-area-inset-top)) !important;
+    left: calc(50% - 22px);
+    right: auto;
+    transform: translateX(-50%);
+    max-width: clamp(150px, 100vw - 640px, 326px);
+  }
+}
+@media (min-width: 600px) and (max-width: 899px) and (min-height: 561px) {
+  body.pump-pads .hint-first:is([data-at="1"],[data-at="-1"]) {
+    top: calc(max(14px, env(safe-area-inset-top)) + 90px) !important;
+    left: 40%;
+    max-width: 42vw;
+  }
+}

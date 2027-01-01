@@ -3,29 +3,41 @@
 //   drawThumbs(g, w, h, t, T, { two, west, till, foot })     two: both pads; west: the one pad stands left; till: when the ride ended, there they fade; foot: px that are taken below
 //   settingsLine(g, w, h, parts, from) writes the settings along the bottom and gives the height it took
 import { FIELDS } from './game.js'; import { DEEDS, NAMES } from '../input/deed.js'; import { gauge } from '../input/pads.js'; import { uncurve, DEAD } from '../input/touch.js'; import { eases } from './ropeline.js'; import { RIM } from '../input/controls.js';
-const N = 14, F = Object.fromEntries(FIELDS.map((k, i) => [k, i])), WORDS = ['', ...DEEDS.slice(1).map(k => k === 'bail' ? 'Bail' : NAMES[k])], num = v => Number.isFinite(v) ? v : 0, lim = v => Math.max(-1, Math.min(1, num(v)));
+const N = 15, F = Object.fromEntries(FIELDS.map((k, i) => [k, i])), WORDS = ['', ...DEEDS.slice(1).map(k => k === 'bail' ? 'Bail' : NAMES[k])], num = v => Number.isFinite(v) ? v : 0, lim = v => Math.max(-1, Math.min(1, num(v)));
 export const TRAIL = 0.5, SAID = 1.1, FADE = 0.4; // s: the way of the thumb that is still seen; how long the word of a button stays; how fast they go when the ride is over
 // A ride run again from its log has no fingers: the log says where they were, ten times a second, see short below
 const EVERY = 12 /* steps */, FINE = 50, NONE = 99;
 export function fromLog(his, count) { if (!his) return null; const P = [0, 1].map(j => { const a = his[j] || [], i = Math.min(Math.floor(count / EVERY), a.length / 2 - 1), n = Math.min(i + 1, a.length / 2 - 1), f = count / EVERY - i; if (i < 0 || a[2 * i] === NONE) return [false, 0, 0]; const v = k => (a[2 * i + k] + (a[2 * n] === NONE || f > 1 ? 0 : f * (a[2 * n + k] - a[2 * i + k]))) / FINE; return [true, v(0), v(1)]; }), S = his[2] || []; P.flip = 1; for (let i = 0; i < S.length && S[i] <= count / EVERY; i += 2) P.flip = S[i + 1]; return P; }
 // Where they are now: fingers, or the keys, whose thumbs move on the pads as well
 export const fingersOf = (a, ends) => [0, 1].map(i => { const f = a[i], v = ends?.[i]; return f?.on ? [true, f.m[0].v, lim(-f.m[1].v)] /* a finger counts up, a canvas down */ : [!!v?.on, uncurve(v?.x || 0), lim(-uncurve(v?.y || 0))]; });
-export function readThumbs(input, game, log) {
-  const two = !input.thumbs.one, again = !!game.replay, I = game.hold, P = again ? fromLog(log.his, game.count) : fingersOf(input.thumbs.a, input.ends); const flip = again ? P?.flip ?? 1 : input.flip; if (P) log.write(game.count, P, flip); // flip: -1 while left on the glass is his right, see picture() in input/index.js
+export function readThumbs(input, game, log, recorded) {
+  // A switched pump pad moves the steering thumb to the other slot.
+  // The film can span both layouts, even on one continuous touch.
+  const again = !!game.replay, pump = again ? game.pumpMode : input.thumbs.separate,
+    // Another device may steer with the opposite hand. On a one-thumb
+    // take the extra pad exists only on the steps with a separate stroke.
+    saved = again && recorded || null,
+    two = again && pump !== undefined ? pump : saved?.controls === 'one' ? false :
+      saved?.hands ? saved.hands === 'two thumbs' : !input.thumbs.one,
+    west = saved?.side ? saved.side === 'left' : !!input.thumbs.west,
+    layout = (west ? -1 : 1) * (pump ? 3 : two ? 2 : 1),
+    I = game.hold, P = again ? fromLog(log.his, game.count) : fingersOf(input.thumbs.a, input.ends); const flip = again ? P?.flip ?? 1 : input.flip;
+  if (P && pump) P[west ? 1 : 0][1] = 0; // transverse drift does not work the leg
+  if (P) log.write(game.count, P, flip); // flip: -1 while left on the glass is his right, see picture() in input/index.js
   let word = 0; const n = Math.min(game.count, Math.floor(game.log.length / FIELDS.length)); for (let i = Math.max(0, log.count > n ? n : log.count); i < n; i++) word = game.log[i * FIELDS.length + F.deed] || word; log.count = n; // a press lasts one step of the ride, and a picture may stand for several
   const c = game.gauge ?? game.ride?.info.carve; if (c?.least && log.his && !two) { const x = P[0][0] ? P[0][1] : 0, u = Math.max(0, Math.min(1, (Math.abs(x) - DEAD) / (1 - DEAD))); c.ask = flip * Math.sign(x) * u * eases(game.plan.release - game.t, game.beside_) * c.full; } // on the rope, where the lean says too little: from where the finger was, ten times a second
-  const G = game.state === 'ride' && gauge(c, I.asks === 'lean', flip); return { P, G, word: game.state === 'over' && game.reason === 'bail' && !log.bailed ? (log.bailed = true, DEEDS.indexOf('bail')) : word, over: G && I.line !== null ? (I.over || 0) * (Math.sign(I.line) || 1) * flip : 0 };
+  const G = game.state === 'ride' && gauge(c, I.asks === 'lean', flip); return { P, G, layout, word: game.state === 'over' && game.reason === 'bail' && !log.bailed ? (log.bailed = true, DEEDS.indexOf('bail')) : word, over: G && I.line !== null ? (I.over || 0) * (Math.sign(I.line) || 1) * flip : 0 };
 }
 export class ThumbLog {
   constructor(room = 120 * 60 + 2) { this.room = room; this.d = new Float64Array(room * N); this.clear(); }
   clear(count = 0) { this.n = this.head = 0; this.count = count; this.bailed = false; this.last = -Infinity; const keep = 2 * Math.floor(count / EVERY); this.short = [0, 1].map(j => this.short?.[j].slice(0, keep) || []); const S = this.turns || [], n = S.findIndex((v, i) => i % 2 === 0 && 2 * v >= keep); this.turns = n < 0 ? S : S.slice(0, n); } // from the middle of a ride: what he did before it stays in the log
   write(count, P, flip = 1) { const i = Math.floor(count / EVERY); if ((this.turns.at(-1) ?? 1) !== flip) this.turns.push(i, flip); P.forEach(([on, x, y], j) => { const a = this.short[j], v = on ? [Math.round(x * FINE), Math.round(y * FINE)] : [NONE, 0]; while (a.length < 2 * i) a.push(...(a.length ? a.slice(-2) : [NONE, 0])); if (a.length === 2 * i) a.push(...v); }); } // for the ride's log: x, y of each thumb in fiftieths of the pad, right and down +; 99: not on the screen. turns: from which of them on left and right are turned round, [i, -1, k, 1, ...]
   get told() { const S = this.turns; return S.length ? [...this.short, S] : this.short[1].some((v, i) => i % 2 === 0 && v !== NONE) ? this.short : [this.short[0]]; }
-  push(t, { P, G, word = 0, over = 0 }) { if (t <= this.last || !P) return; const d = this.d, o = this.head * N; d[o] = this.last = t; for (let i = 0; i < 2; i++) { d[o + 1 + 3 * i] = P[i][0] ? 1 : 0; d[o + 2 + 3 * i] = P[i][1]; d[o + 3 + 3 * i] = P[i][2]; } d[o + 7] = G ? G.got : NaN; d[o + 8] = G ? G.ask : 0; d[o + 9] = G && G.hold !== null ? G.hold : NaN; d[o + 10] = G && G.there ? 1 : 0; d[o + 11] = over; d[o + 12] = word; d[o + 13] = G && G.demand || 0; this.head = (this.head + 1) % this.room; this.n = Math.min(this.n + 1, this.room); }
+  push(t, { P, G, layout = 0, word = 0, over = 0 }) { if (t <= this.last || !P) return; const d = this.d, o = this.head * N; d[o] = this.last = t; for (let i = 0; i < 2; i++) { d[o + 1 + 3 * i] = P[i][0] ? 1 : 0; d[o + 2 + 3 * i] = P[i][1]; d[o + 3 + 3 * i] = P[i][2]; } d[o + 7] = G ? G.got : NaN; d[o + 8] = G ? G.ask : 0; d[o + 9] = G && G.hold !== null ? G.hold : NaN; d[o + 10] = G && G.there ? 1 : 0; d[o + 11] = over; d[o + 12] = word; d[o + 13] = G && G.demand || 0; d[o + 14] = layout; this.head = (this.head + 1) % this.room; this.n = Math.min(this.n + 1, this.room); }
   slot(i) { return (this.head - this.n + i + this.room) % this.room * N; }
   find(t) { let a = 0, b = this.n; while (a < b) { const m = a + b >> 1; if (this.d[this.slot(m)] <= t + 1e-9) a = m + 1; else b = m; } return a - 1; }
-  at(t) { const i = this.find(t); if (i < 0) return null; const d = this.d, o = this.slot(i), way = [[], []]; let word = 0, since = 0; for (let k = i; k >= 0; k--) { const q = this.slot(k), age = t - d[q]; if (age > Math.max(TRAIL, SAID)) break; if (!word && d[q + 12] && age <= SAID) { word = d[q + 12]; since = age; } if (age <= TRAIL) for (const j of [0, 1]) if (d[q + 1 + 3 * j]) way[j].push([d[q + 2 + 3 * j], d[q + 3 + 3 * j], age]); }
-    return { P: [0, 1].map(j => ({ on: !!d[o + 1 + 3 * j], x: d[o + 2 + 3 * j], y: d[o + 3 + 3 * j], way: way[j] })), G: d[o + 7] === d[o + 7] ? { got: d[o + 7], ask: d[o + 8], hold: d[o + 9] === d[o + 9] ? d[o + 9] : null, there: !!d[o + 10], demand: d[o + 13] } : null, over: d[o + 11], word: WORDS[word] || '', since }; }
+  at(t) { const i = this.find(t); if (i < 0) return null; const d = this.d, o = this.slot(i), way = [[], []]; let word = 0, since = 0, same = true; for (let k = i; k >= 0; k--) { const q = this.slot(k), age = t - d[q]; if (age > Math.max(TRAIL, SAID)) break; if (!word && d[q + 12] && age <= SAID) { word = d[q + 12]; since = age; } if (d[o+14] !== d[q+14]) same = false; if (same && age <= TRAIL) for (const j of [0, 1]) if (d[q + 1 + 3 * j]) way[j].push([d[q + 2 + 3 * j], d[q + 3 + 3 * j], age]); }
+    return { layout: d[o+14], P: [0, 1].map(j => ({ on: !!d[o + 1 + 3 * j], x: d[o + 2 + 3 * j], y: d[o + 3 + 3 * j], way: way[j] })), G: d[o + 7] === d[o + 7] ? { got: d[o + 7], ask: d[o + 8], hold: d[o + 9] === d[o + 9] ? d[o + 9] : null, there: !!d[o + 10], demand: d[o + 13] } : null, over: d[o + 11], word: WORDS[word] || '', since }; }
 }
 const CREAM = '244,236,220', GOLD = '255,212,121', DARK = '0,18,28', FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif', turn = a => (a - 90) * Math.PI / 180;
 function pad(g, X, Y, r, k, p, G, over) {
@@ -39,6 +51,16 @@ function pad(g, X, Y, r, k, p, G, over) {
 const ink = (g, text, x, y, size) => { g.lineWidth = size * 0.22; g.lineJoin = 'round'; g.strokeStyle = 'rgba(3,17,25,.65)'; g.strokeText(text, x, y); g.fillText(text, x, y); };
 export function drawThumbs(g, w, h, t, log, { two = false, west = false, till = NaN, foot = 0 } = {}) {
   const gone = t > till ? (t - till) / FADE : 0, s = log.at(t); if (!s || gone >= 1 && !(s.word && s.since < SAID)) return false; const k = Math.min(w, h) / 390, r = 43 * k, m = 16 * k, Y = h - foot - m - r, L = m + r, R = w - m - r; g.save(); g.lineCap = 'round'; const see = Math.max(0, 1 - gone);
+  if (s.layout) { two = Math.abs(s.layout) > 1; west = s.layout < 0; }
+  if (s.layout && Math.abs(s.layout) === 3) {
+    // Pump is purely vertical. Mark that track and put the rail gauge on the other hand.
+    const x = west ? R : L;
+    g.globalAlpha = see; g.strokeStyle = 'rgba(244,236,220,.55)'; g.lineWidth = 2*k;
+    g.beginPath(); g.moveTo(x,Y-r*.8); g.lineTo(x,Y+r*.8); g.stroke();
+    g.font = '700 '+13*k+'px '+FONT; g.textAlign='center'; g.fillStyle='rgb('+CREAM+')';
+    ink(g,'Pump',x,Y-r-9*k,13*k);
+    west = !west;
+  }
   if (see > 0) { g.globalAlpha = see; if (two) { pad(g, L, Y, r, k, s.P[0], west ? null : s.G, s.over); pad(g, R, Y, r, k, s.P[1], west ? s.G : null, s.over); } else pad(g, west ? L : R, Y, r, k, s.P[0], s.G, s.over); }
   if (s.word) { const right = two || !west, size = 15 * k; g.globalAlpha = Math.min(1, (SAID - s.since) / 0.35); g.font = `700 ${size}px ${FONT}`; g.textBaseline = 'alphabetic'; g.textAlign = right ? 'right' : 'left'; g.fillStyle = `rgb(${GOLD})`; ink(g, s.word, right ? R - r - 8 * k : L + r + 8 * k, Y + size * 0.35, size); }
   g.restore(); return true;

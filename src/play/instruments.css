@@ -132,3 +132,18 @@ body[data-state=over] button.act:not(.bail) { position: fixed; z-index: 3; left:
 @media (orientation: landscape) and (max-height: 560px) {
   .act.says.let-go span { width: 108px; }
 }
+
+/* The one thumb pad can reach the far margin on a narrow portrait phone.
+   Move the buttons up together as the side gap closes. */
+@media (orientation: portrait) and (max-width: 599px) {
+  body.onepad:not(.nest) button.act {
+    --room: calc(100vw - var(--pads-side, 180px) - max(var(--l), var(--r)) - 14px);
+    --raise: clamp(0px, 48px - var(--room), 28px);
+    --d: clamp(48px, var(--room), 104px);
+    bottom: calc(var(--pads, 170px) - 18px + var(--raise));
+  }
+  body.onepad:not(.nest) button.act.bail {
+    --d: clamp(48px, var(--room), 88px);
+    bottom: calc(var(--pads, 170px) - 34px - var(--d) + var(--raise));
+  }
+}

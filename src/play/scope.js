@@ -5,7 +5,7 @@
 //   const job = S.fill(game, make)                 when it was switched on late, or for a ride that is over: rides it again from its log, in another game made by make(), one step for each next(). Rides are deterministic, so that gives the same numbers
 //   S.csv(a, b)                                    the rows as a table
 // The rows go by the count of steps, not by the clock: whoever goes back in the ride and rides on writes over what is not true any more.
-import { SIGNALS, INDEX, motionKeys, leanOf, runsFree, centreError, G } from './signals.js'; import { ACTS, FADE } from './acts.js'; import { FIELDS, STEP, SCOPE_STEPS } from './game.js'; import { meantBy } from './ropeline.js'; import { meantBy as meantBehind, pocketOf } from './pocket.js';
+import { SIGNALS, INDEX, motionKeys, leanOf, runsFree, centreError, G } from './signals.js'; import { ACTS, FADE } from './acts.js'; import { FIELDS, STEP, SCOPE_STEPS } from './game.js'; import { returnOf } from '../input/asks.js'; import { meantBy } from './ropeline.js'; import { meantBy as meantBehind, pocketOf } from './pocket.js';
 import { courseKeys, sampleCourse } from './watercourse.js';
 import { frame } from './parts.js';
 export const EACH = SCOPE_STEPS, HZ = 1 / (EACH * STEP); const N = SIGNALS.length, PART = 512; // steps to a row; rows a second; rows in one piece of the store, made when it is needed
@@ -83,7 +83,7 @@ const passKeys = ['release.ox','release.oy','release.oz','release.wet',
   ...courseKeys.map(k => 'fr.course.'+k)];
 const width = FIELDS.length;
 const sameInput = (a,b) => a===b || Number.isNaN(a) && Number.isNaN(b);
-const FORE = FIELDS.indexOf('fore');
+const FORE = FIELDS.indexOf('fore'), SETUP = FIELDS.indexOf('asks');
 export class PreviousPass {
   data;
   log;
@@ -272,6 +272,17 @@ export class Scope {
   take(game) {
     this.previous?.observe(game);
     this.c.motion = this.motion.read(game.ride);
+    this.c.returnMode = game.returnMode;
+    this.c.lift = game.lifts?.get(game.count - 1);
+    // At one tenth speed the 150 ms release may occupy a single
+    // command between two 60 Hz chart rows. Retain the up, never a
+    // stale "time left" or a fabricated intermediate steering sample.
+    this.c.liftStart = this.c.lift?.[0];
+    if (!this.c.lift && this.c.returnMode !== undefined && game.lifts?.size) {
+      const previous = game.count - 2;
+      const code = game.log[previous*width + SETUP];
+      if (returnOf(code) === this.c.returnMode) this.c.liftStart = game.lifts.get(previous)?.[0];
+    }
     const C = this.c, n = game.count; const down = game.ride.mode === 'swim' && !(this.v(this.n, 'fell') > 0) /* the step in which he falls is the last one of the ride: it has a row in any case, for it says why */; if (n !== 1 && n % EACH && !down) { C.w = C.f = C.l = null; return; } const i = down ? Math.ceil(n / EACH) : Math.floor(n / EACH), R = C.R = game.ride; C.I = game.hold; this.kind = R.kind; if (this.plan !== game.plan || n === 1 || i > this.n + 1 || i < this.from) { this.plan = game.plan; this.from = i; this.n = i - 1; this.edition++; }
     this.t0 = game.t - n * STEP; const before = i > this.from ? i - 1 : -1, vx = this.v(before, 'vx'), vz = this.v(before, 'vz'), old = this.v(before, 'swing'), x = R.Vr[0], z = R.Vr[2], v = Math.hypot(x, z), a = vx === vx && v > 0.5 ? ((z - vz) * x - (x - vx) * z) / v * HZ : 0; C.swing = (old || 0) + (a - (old || 0)) * Math.min(1, 1 / HZ / 0.1); // m/s2 across his path, from above, + to the right. From the row before, not from a number kept here: so it is right after going back, too
     const w = R.pb?.[R.SHEET], ny = w?.ok ? w.n[1] : 0, part = Math.min(1, 1 / HZ / 0.1), soft = (id, now, first) => { const was = this.v(before, id); return was === was ? was + (now - was) * part : first; }, vy = this.v(before, 'vy'); C.rise = soft('rise', vy === vy ? (R.Vr[1] - vy) * HZ : 0, 0); // m/s2 up
@@ -291,7 +302,7 @@ export class Scope {
   }
   *fill(game, make) {
     const generation=this.generation;
-    const n = this.last(game); if (this.whole(game) || !(n > 1) || !game.plan) return; const S = new Scope(), g = make(), log = game.log.slice(0, n * FIELDS.length), plan = game.plan; g.set({ ...game.choice }); g.watch = S; yield* g.lead(plan, log, n);
+    const n = this.last(game); if (this.whole(game) || !(n > 1) || !game.plan) return; const S = new Scope(), g = make(), log = game.log.slice(0, n * FIELDS.length), plan = game.plan; g.set({ ...game.choice }); g.watch = S; yield* g.lead(plan, log, n, new Map(game.lifts));
     // A rewind may leave the same plan and identical bytes in the old
     // tail. Never stitch unplayed data onto the new pass.
     if (this.generation !== generation || this.last(game)<n ||

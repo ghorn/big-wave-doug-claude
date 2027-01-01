@@ -50,7 +50,10 @@ export function createAtWork({ body, game, make, engine, height, held, set: was 
       if (!still && !end && !plan.told) { plan.told = true; const { boxes, col, page, pages } = plan; as = JSON.stringify({ set, k: size(), plan: { boxes, col, page, pages }, keep: room.fixed }); } // when the plan is new
       const g = C.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); boxes = set === SCENE ? [] : drawScope(g, w, h, now, S, { set, k: size(), plan, ahead: still ? AHEAD : 0, view: at?.far && at.b.a !== undefined ? [at.b.a, at.b.b] : null, open: still ? open : null, still });
     },
-    names(r_) { if (!names || !C || C.hidden) return; const r = C.width / innerWidth, g = C.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); drawNames(g, innerWidth, innerHeight, size(), names, engine.vp, plan?.col, tags?.bounds ? [...(plan?.room.fixed || []), { ...tags.bounds, said: true }] : plan?.room.fixed, { kept: here, now: ticks(r_) }); if (r_ !== undefined) write(); }, // after the scene is drawn: the camera is known only then
+    names(r_) { if (!names || !C || C.hidden) return; const r = C.width / innerWidth, g = C.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); drawNames(g, innerWidth, innerHeight, size(), names, engine.vp, plan?.col, [
+      ...(plan?.room.fixed || []), ...(plan?.room.words || []),
+      ...(tags?.bounds ? [{ ...tags.bounds, said: true }] : [])
+    ], { kept: here, now: ticks(r_) }); if (r_ !== undefined) write(); }, // after the scene is drawn: the camera is known only then
     setAt(t) { let k = ''; for (let i = 0; i < said.length && said[i] <= t + 1e-6; i += 2) k = said[i + 1]; return k || set; },
     async whole(any) { if (!any && !set && !said.some(v => v && typeof v === 'string')) return; S ||= new Scope(); start(); while (!go(12)) await new Promise(r => setTimeout(r)); },
     get as() { return as; }, get free() { return free; },

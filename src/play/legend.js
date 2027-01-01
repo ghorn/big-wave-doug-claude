@@ -18,7 +18,7 @@ export function keyMode(S, i) {
   const law = has('law.got') ? S.v(i, 'law.n') || 0 : 0;
   // An option can change the rows without changing the lateral law.
   // A real zero after lifting the thumb is still a live response sample.
-  return (S.previous ? 1048576 : 0) + law * 1024 + (has('veer.got') ? 1 : 0) + (has('fr.onFeet') ? 2 : 0)
+  return (S.previous ? 1048576 : 0) + (has('release.even') ? 2097152 : 0) + law * 1024 + (has('veer.got') ? 1 : 0) + (has('fr.onFeet') ? 2 : 0)
     + (S.v(i, 'law.transfer') > 0 ? 4 : 0) + (has('circle.trial') ? 8 : 0)
     + (has('foil.x') ? 16 : 0) + (has('wing.x') ? 32 : 0) + (S.v(i, 'rope') > 0 ? 64 : 0)
     + (has('lean.got') ? 128 : 0) + (has('press.stride') ? 256 : 0)
@@ -74,6 +74,7 @@ export function partsOf(S, i, set) {
     add('fr.P', 'P · hull force, 20 ms', INK.got, 'arrow');
   }
   if (responseView(set) && has('release.frequency')) {
+    if (has('release.even')) add('release.return','Thumb lift · edge and time left',INK.ask,'stages');
     add('release.aim','Rail request → aim',INK.goes,'stages');
     add('release.drive','Aim · pull, damping and limit',INK.more,'limits');
     add('release.feet','Across the deck · pressure and hip',INK.got,'pair');

@@ -1,7 +1,9 @@
 // Fingers, keys and sticks to two thumbs: { on, x, y } each, x right, y up, -1..1. Nothing here is smoothed while a finger is down.
 import { clamp } from './intent.js';
 export const TRAVEL = 144, DEAD = 0.04, LIFT = 0.15, PALM = 160, REACH = 44, RIM = 10, GAP = 12, STROKE = 0.17, HALF = 0.5, FAR = 0.7, LAST = 0.25; // px from the middle of a pad for full (24 mm on an iPhone; it was 96, 16 mm, and before that 72, and the player wanted it wider each time; Settings, Controls has a slider for it), dead zone, seconds to ease in and out, px across that is no thumb, px beside a pad that still count, px kept free at the screen's edge and between two pads, seconds a key's thumb takes from the middle to the outline, how far it goes with Shift; how far a key goes at that pace where the thumb asks for a turn, about half of all he can ask, and the seconds for the rest
-export const curve = d => { const a = Math.abs(d); if (!(a > DEAD)) return 0; const u = Math.min(1, (a - DEAD) / (1 - DEAD)); return Math.sign(d) * (0.35 * u + 0.65 * u * u * u); };
+// Active travel after the dead zone. Do not apply the dead zone twice.
+const encoded = u => 0.35 * u + 0.65 * u * u * u;
+export const curve = d => { const a = Math.abs(d); if (!(a > DEAD)) return 0; const u = Math.min(1, (a - DEAD) / (1 - DEAD)); return Math.sign(d) * encoded(u); };
 export const uncurve = p => { const a = Math.min(1, Math.abs(p)); if (!a) return 0; let u = a; for (let i = 0; i < 30; i++) u -= (0.35 * u + 0.65 * u ** 3 - a) / (0.35 + 1.95 * u * u); return Math.sign(p) * (DEAD + u * (1 - DEAD)); }; // the drag that gives p
 export const plain = p => { const a = Math.abs(p); return a ? Math.sign(p) * Math.max(0, (Math.abs(uncurve(p)) - DEAD) / (1 - DEAD)) : 0; }; // the same thumb without the curve: half way out is half
 export const bend = p => { const u = plain(p); return 0.6 * u + 0.4 * u * u * u; }; // the same thumb where it asks for a turn on a surfboard: half way out is a third, not a quarter. More near the middle turned him sooner, by about 0.3 s for the first 10 degrees, and still more threw many more off (docs/CONTROLS.md)
@@ -21,28 +23,65 @@ export const lever = (y, b) => clamp((b.y + b.h / 2 - ENDS_OF_BAR - y) / (b.h - 
 export const reach = (m, p) => { m.p = p; return m.v = clamp(p); };
 // One thumb on a pad that stays where it is: its value is the thumb's place against the middle of the pad. All times in milliseconds.
 class Thumb {
+  lift;
+  forgetLift() {
+    // If the input scheme changes midway, continue from the last actual
+    // value over the remaining time. Keep fore/aft and its clock intact.
+    if (this.lift?.even && this.lift.part > 0) this.left[0] = this.x / this.lift.part;
+    this.lift = undefined;
+  }
   constructor() { this.id = null; this.on = false; this.x = this.y = 0; this.left = [0, 0]; this.leftAt = -1e9; this.raw = [0, 0]; this.o = [0, 0]; this.r = TRAVEL; this.p = [0, 0]; this.m = [{ p: 0, v: 0 }, { p: 0, v: 0 }]; }
-  down(id, x, y, t, place, bar = null) { this.now(t); this.bar = bar; this.left = [this.x, this.y]; this.leftAt = t; this.id = id; this.on = true; this.o = [place.x, place.y]; this.r = place.r; this.at = t; this.from = [x, y]; this.moved = 0; for (const m of this.m) m.p = m.v = 0; this.move(x, y); this.now(t); }
+  down(id, x, y, t, place, bar = null) { this.now(t); this.lift = undefined; this.bar = bar; this.left = [this.x, this.y]; this.leftAt = t; this.id = id; this.on = true; this.o = [place.x, place.y]; this.r = place.r; this.at = t; this.from = [x, y]; this.moved = 0; for (const m of this.m) m.p = m.v = 0; this.move(x, y); this.now(t); }
   move(x, y) { this.p = [x, y]; this.moved = Math.max(this.moved, Math.abs(x - this.from[0]), Math.abs(y - this.from[1])); this.raw = this.bar ? [0, reach(this.m[1], lever(y, this.bar))] : [curve(reach(this.m[0], (x - this.o[0]) / this.r)), curve(reach(this.m[1], -(y - this.o[1]) / this.r))]; }
-  up(t) { this.now(t); this.left = [this.x, this.y]; this.leftAt = t; this.id = null; this.on = false; this.raw = [0, 0]; }
-  now(t) { const f = clamp(1 - (t - this.leftAt) / (LIFT * 1000), 0, 1); this.x = clamp(this.raw[0] + (this.left[0] - this.raw[0]) * f); this.y = clamp(this.raw[1] + (this.left[1] - this.raw[1]) * f); } // from what it was when the thumb landed or left to where the thumb is now, so nothing jumps. A thumb that has been there longer is followed at once
+  up(t, mode = null) {
+    this.now(t);
+    this.lift = mode && this.x ? {start:plain(this.x), even:mode==='even', part:1} : undefined;
+    this.left = [this.x, this.y]; this.leftAt = t; this.id = null; this.on = false; this.raw = [0, 0]; }
+  now(t) { const f = clamp(1 - (t - this.leftAt) / (LIFT * 1000), 0, 1); this.x = clamp(this.raw[0] + (this.left[0] - this.raw[0]) * f);
+    if (this.lift) {
+      if (f <= 0) this.lift = undefined;
+      else {
+        this.lift.part = f;
+        // The ordinary release eases the curved input. Ease the requested
+        // edge instead, then pass through the same Bite input mapping.
+        if (this.lift.even && f < 1) this.x = encoded(this.lift.start * f);
+      }
+    }
+    this.y = clamp(this.raw[1] + (this.left[1] - this.raw[1]) * f); } // from what it was when the thumb landed or left to where the thumb is now, so nothing jumps. A thumb that has been there longer is followed at once
 }
 
 export class Thumbs {
+  returnMode = null;
+  stopLift() {
+    this.a[0].forgetLift();
+    // An up may have been queued while paused or on a different pass.
+    // The stock queue still owns the fingers and tap gestures.
+    for (const q of this.queue) if (q.type==='up') q.skipLift = true;
+  }
+  setReturn(mode) {
+    if (mode === this.returnMode) return;
+    this.stopLift();
+    this.returnMode = mode;
+  }
+  canLift() {
+    const [x,y] = this.pad[0];
+    return this.one && !this.bars[0] && !x && !y && !this.key[0][0] && !this.key[0][1]
+      && !this.keys.size;
+  }
   // size() -> { w, h, left, right, top, bottom } the screen and its safe areas; one: there is a single pad
   constructor(size) { this.size = size; this.a = [new Thumb(), new Thumb()]; this.queue = []; this.down = new Set(); this.bars = [false, false]; /* which of the two is a strip for power (throttle.js) */ this.travel = TRAVEL; this.flips = [false, false]; this.flip = [1, 1]; /* flips: the way of the picture is wanted on this pad, where the eye looks back at him; flip: what it is now, -1 turned round. It turns only between two touches, never under a thumb or a held key */ this.one = false; this.west = false; this.soft = false; /* a key held for a turn comes to the whole of it more slowly */ this.held = false; this.bail = false; this.lastTap = -1e9; this.t = 0; this.keys = new Set(); this.hits = new Map(); /* keys and buttons pressed since the last step, and when, ms */ this.by = ''; /* what he plays with: 'keys' or 'touch' */ this.button = false; this.key = [[0, 0], [0, 0]]; this.pad = [[0, 0], [0, 0]]; this.out = [{ on: false, x: 0, y: 0 }, { on: false, x: 0, y: 0 }]; this.struck = false; this.aside = false; this.spare = null; /* a second finger on the only pad, before the first has left */ this.log = { touches: 0, beside: 0, cancelled: 0, palms: 0, extra: 0, samples: 0 }; }
-  turn(i) { const f = this.flips[i] ? -1 : 1; if (this.flip[i] === f) return; this.flip[i] = f; this.a[i].left[0] *= -1; this.a[i].x *= -1; this.key[i][0] *= -1; } // what is left of the last touch goes on the way it went for him
+  turn(i) { const f = this.flips[i] ? -1 : 1; if (this.flip[i] === f) return; this.flip[i] = f; const lift = this.a[i].lift; if (lift) lift.start *= -1; this.a[i].left[0] *= -1; this.a[i].x *= -1; this.key[i][0] *= -1; } // what is left of the last touch goes on the way it went for him
   get half() { return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'); }
   places() { return places(this.size(), this.one, this.travel, this.west); }
   bar(i, p = this.places()[i]) { return this.bars[i] && p ? barOf(p, this.size()) : null; }
   // type: down, move, up, cancel. Samples wait here until the ride's clock reaches them, so two samples in one frame reach two different steps.
-  push(type, id, x, y, t, width = 0) {
+  push(type, id, x, y, t, width = 0, skipLift = false) {
     if (type !== 'down' && !this.down.has(id)) return false; // a mouse that only passes by, or a finger that was let go of
     if (width > PALM && type === 'down') { this.log.palms++; return false; } // a finger once taken is never lost for lying flat
-    if (!Number.isFinite(x + y) || !Number.isFinite(t)) { if (type === 'down' || type === 'move') return false; x = y = 0; t = this.t; }
-    if (type === 'down') this.down.add(id); else if (type !== 'move') this.down.delete(id); this.queue.push({ type, id, x, y, t }); return true;
+    if (!Number.isFinite(x + y) || !Number.isFinite(t)) { if (type === 'down' || type === 'move') return false; x = y = 0; t = this.t; skipLift = true; }
+    if (type === 'down') this.down.add(id); else if (type !== 'move') this.down.delete(id); this.queue.push({ type, id, x, y, t, skipLift }); return true;
   }
-  apply({ type, id, x, y, t }) {
+  apply({ type, id, x, y, t, skipLift }) {
     this.log.samples++; const A = this.a;
     if (type === 'down') {
       if (A.some(a => a.id === id)) return; const L = this.places(), bars = L.map((p, k) => this.bar(k, p)), near = L.map((p, k) => p ? Math.max(Math.abs(x - p.x) - p.r, bars[k] ? Math.abs(y - bars[k].y) - bars[k].h / 2 : Math.abs(y - p.y) - p.r) : Infinity), i = near[0] <= near[1] ? 0 : 1; // the nearer pad, as its outline is a square
@@ -52,12 +91,14 @@ export class Thumbs {
     const a = A.find(q => q.id === id), S = this.spare; if (S?.id === id) { if (type === 'move') { S.x = x; S.y = y; } else this.spare = null; } if (!a) { if (type === 'move' && this.one && A[0].id === null) { this.lastTap = -1e9; this.apply({ type: 'down', id, x, y, t }); } return; } // with one thumb the finger that is still there takes over, once it is on the pad
     if (type === 'move') { a.now(t); a.move(x, y); return; }
     if (type === 'cancel') this.log.cancelled++; else if (t - a.at < 180 && a.moved < 10) this.lastTap = t; // a tap, then a touch that stays: the action, for as long as it stays
-    a.tap = false; a.up(t); if (S && S.id !== id && type === 'up') { this.spare = null; this.lastTap = -1e9; this.apply({ type: 'down', id: S.id, x: S.x, y: S.y, t }); } // it takes over at once, also when it lies still
+    const real = type === 'up' && !skipLift && !S && a === A[0] && this.returnMode && this.canLift();
+    a.tap = false; a.up(t, real ? this.returnMode : null); if (S && S.id !== id && type === 'up') { this.spare = null; this.lastTap = -1e9; this.apply({ type: 'down', id: S.id, x: S.x, y: S.y, t }); } // it takes over at once, also when it lies still
   }
   // Every finger is gone: another app, a call, a turned screen.
-  drop(t = this.t) { for (const q of this.queue) if (q.t <= t) this.apply(q); this.queue.length = 0; this.down.clear(); for (const a of this.a) if (a.id !== null) { a.tap = false; a.up(t); this.log.cancelled++; } this.keys.clear(); this.hits.clear(); this.spare = null; this.struck = this.aside = false; this.dropped = true; this.bail = false; }
+  drop(t = this.t) { this.stopLift(); for (const q of this.queue) if (q.t <= t) this.apply(q); this.queue.length = 0; this.down.clear(); for (const a of this.a) if (a.id !== null) { a.tap = false; a.up(t); this.log.cancelled++; } this.keys.clear(); this.hits.clear(); this.spare = null; this.struck = this.aside = false; this.dropped = true; this.bail = false; }
   // The two ends of the screen, left first, as they are at time t (ms).
   read(t, dt = 0) {
+    if (this.a[0].lift && !this.canLift()) this.stopLift();
     this.t = Math.max(this.t, t); while (this.queue.length && this.queue[0].t <= t) this.apply(this.queue.shift());
     for (let i = 0; i < 2; i++) { const a = this.a[i], o = this.out[i], k = this.key[i], K = this.keys, P = this.pad[i]; a.now(t);
       const on = i || this.one ? KEYS[1] : [], more = i ? [] : KEYS[0], hit = n => (K.has(on[n]) || K.has(more[n])) ? 1 : 0, bar = this.bars[i], to = bar ? [0, hit(2)] : [hit(1) - hit(0), hit(2) - hit(3)];
@@ -75,11 +116,11 @@ export const KEYS = [['KeyA', 'KeyD', 'KeyW', 'KeyS'], ['ArrowLeft', 'ArrowRight
 // Listens on one element. Returns a function that stops listening.
 export function listen(el, thumbs, { win = el.ownerDocument.defaultView, onDown = () => {}, onDrop = () => {}, active = () => true } = {}) { // active: whether keys are for the thumbs now; else they are left to the page
   const now = () => win.performance.now(), stamp = e => { const t = e.timeStamp; return t > 0 && t <= now() + 1 ? t : now(); }, offs = [], on = (t, k, f, o) => { t.addEventListener(k, f, o); offs.push(() => t.removeEventListener(k, f, o)); };
-  const put = (type, e) => { const r = el.getBoundingClientRect(); return thumbs.push(type, e.pointerId, e.clientX - r.left, e.clientY - r.top, stamp(e), e.pointerType === 'mouse' ? 0 : Math.max(e.width || 0, e.height || 0)); };
+  const put = (type, e, lost = false) => { const r = el.getBoundingClientRect(); return thumbs.push(type, e.pointerId, e.clientX - r.left, e.clientY - r.top, stamp(e), e.pointerType === 'mouse' ? 0 : Math.max(e.width || 0, e.height || 0), lost); };
   const other = e => e.target !== el && !!e.target?.closest?.('button, a, input, select, textarea, label, summary, [data-no-ride]'); // a button inside the element keeps its touches
   on(el, 'pointerdown', e => { if (other(e)) return; if (e.pointerType === 'mouse' && e.button) return; e.preventDefault(); if (e.pointerType !== 'mouse') thumbs.by = 'touch'; try { el.setPointerCapture(e.pointerId); } catch { /* a finger that is already gone */ } if (put('down', e)) onDown(e); });
   on(el, 'pointermove', e => { const many = e.getCoalescedEvents?.() ?? []; if (many.length) for (const c of many) put('move', { pointerId: e.pointerId, clientX: c.clientX, clientY: c.clientY, timeStamp: c.timeStamp, pointerType: e.pointerType, width: c.width, height: c.height }); else put('move', e); });
-  on(el, 'pointerup', e => put('up', e)); on(el, 'pointercancel', e => put('cancel', e)); on(el, 'lostpointercapture', e => put('up', e)); // after a normal release this finds nobody to lift
+  on(el, 'pointerup', e => put('up', e)); on(el, 'pointercancel', e => put('cancel', e)); on(el, 'lostpointercapture', e => put('up', e, true)); // after a normal release this finds nobody to lift
   const stop = e => { if (e.cancelable && !other(e)) e.preventDefault(); }; for (const k of ['touchstart', 'touchmove', 'touchend']) on(el, k, stop, { passive: false }); for (const k of ['gesturestart', 'contextmenu', 'dblclick']) on(el, k, stop);
   const drop = () => { thumbs.drop(now()); onDrop(); }; on(win, 'blur', drop); on(win, 'pagehide', drop); on(win.document, 'visibilitychange', () => { if (win.document.hidden) drop(); });
   // A turned screen: the numbers from before mean other places now. A small change of height (a browser bar) is not a turn.

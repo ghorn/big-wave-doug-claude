@@ -189,6 +189,14 @@ export function drawNames(g, w, h, k, names, vp, C = null, keep = [], { kept = S
       const x0 = side(e.x + to * (r / 2 + space), r), xs = first(was.dx, [0, ...[0.25, 0.5, 0.75, 1, 1.25].flatMap(f => [-to * f, to * f])]);
       const ok = (dx, n, near = 1) => { const x = side(x0 + dx * 90 * k, r), y = y0 + n * s * 0.55; return open(x, y, r) && !hits(x, y, r, near); }, home = (dx, n) => Math.hypot(dx * 90 * k, n * s * 0.55), far = (dx, n) => was.n === undefined || was.dx === undefined ? 0 : Math.hypot((dx - was.dx) * 90 * k, (n - was.n) * s * 0.55) + 0.3 * Math.hypot(dx * 90 * k, n * s * 0.55); let spot = as && [as.dx, as.n], least = Infinity;
       const stays = !spot && was.n !== undefined && was.dx !== undefined && ok(was.dx, was.n, 0.7) /* where it stood it may be touched a little, before it goes elsewhere */, out = stays ? home(was.dx, was.n) : 0; if (stays) spot = [was.dx, was.n]; if (stays && out > 2.5 * s && (was.rest || 0) > 0.6 /* s: it is read before it goes again, or it went back and forth */) { /* it had to go far from its mark: back, when there is a place much nearer, with room about it */ let near = out - 1.8 * s; for (const dx of xs) for (const n of UPS) { const d = home(dx, n); if (d < near && ok(dx, n, 1.4)) { spot = [dx, n]; near = d; } } } if (!stays && !as) for (const dx of xs) { for (const n of UPS) { const d = far(dx, n); if (d < least && ok(dx, n)) { spot = [dx, n]; least = d; } } if (spot && was.n === undefined) break; } // the nearest free place from where it stands, up or aside: only up or down, a name bounced over and under the others as they went past
+      // An anchored pair can be exactly under a coaching hint on a narrow
+      // phone. Try just past its edges before dropping either measurement.
+      if (!spot && !as && q.beside && keep.some(f => f.said)) {
+        for (const n of [-7,7,-8,8,-9,9,-10,10,-11,11,-12,12]) {
+          const dx = xs.find(dx => ok(dx,n));
+          if (dx !== undefined) { spot=[dx,n]; break; }
+        }
+      }
       if (spot) { const [dx, n] = spot, x = side(x0 + dx * 90 * k, r), y = y0 + n * s * 0.55, G = glide(was, i, e, x, y); put.push({ ...q, key, x, y, X: side(G.X, r), Y: G.Y, w: r }); now.set(key, { to, dx, n, rest: was.dx === dx && was.n === n && was.to === to ? (was.rest || 0) + (dt < 1 ? dt : 0) : 0, ...G }); done = true; break; } if (done) break; }
   }
   const across = p => w * (0.5 + 0.5 * (vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12]) / Math.max(0.1, vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15])); // where the poles stood when they were last clearly apart, so that ride, replay and film say it in one order

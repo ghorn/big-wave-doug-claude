@@ -1,5 +1,9 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '67', at: '2027-01-01T16:45Z', lines: [
+    "On a surfboard without straps, choose One thumb and Bite. Try Even return to ease off the rail at a steady rate when you lift your thumb.",
+    "In 3D only, turn on Thumb lift to see where you let go and how much of the turn you still ask for. Try touching down again halfway through."
+  ] },
   { release: '66', at: '2027-01-01T16:10Z', lines: [
     "With Bite on a surfboard without straps, turn on 3D only. Pause after a turn and tap Loop 6 s.",
     "Back on your feet, open the key and choose None, then Last vs now. Compare your last turn in green with this one in gold. Try lifting your thumb, then steering back next time."

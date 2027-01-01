@@ -1,3 +1,4 @@
+import { LIFT } from '../input/touch.js';
 import { handView } from './reach.js';
 import { riderRadius } from '../ride/circle.js';
 // The controls at work, in the scene itself: what is asked in blue and what comes of it in amber, as in the plots (scopeview.js says so on the picture). It only reads: the log of signals (scope.js), the pose that is shown, and the height of the water.
@@ -758,10 +759,10 @@ function drawAimMotion(B, names, v,
 // Geometry and numbers come from one recorded solve. Angles and the
 // acceleration scale follow the white frame. Pressure follows the deck.
 function drawResponse(B, names, v,
-  off, now) {
+  off, now, S, i) {
   const value = key => v('release.' + key);
   const active = key => enabled(off,'release.' + key);
-  if (!active('aim') && !active('drive') && !active('feet')) return;
+  if (!active('aim') && !active('drive') && !active('feet') && !active('return')) return;
   const vector = prefix => ['x','y','z'].map(a => v(prefix+a));
   const o = vector('release.o'), f = vector('release.f'), r = vector('release.r');
   const n = vector('fr.n'), t = vector('fr.t');
@@ -778,6 +779,41 @@ function drawResponse(B, names, v,
     return (num>0?'+':'')+num.toFixed(places);
   };
   const deg = a => signed(a*180/Math.PI);
+  if (active('return') && Number.isFinite(value('even'))) {
+    now.at = 'release.return';
+    const even = value('even');
+    const left = value('left');
+    const live = Number.isFinite(left);
+    // Draw at today's support in the *current* face frame. Fade the
+    // signed up tick briefly so the event remains legible at 0.1×.
+    // A fresh thumb or an expired return has no running countdown.
+    const tail = Math.round(.38*HZ);
+    let j = i;
+    while (j>i-tail && !Number.isFinite(S.v(j,'release.lift')) &&
+           S.v(j-1,'release.even')===even) j--;
+    const up = S.v(j,'release.lift');
+    if (Number.isFinite(up) && j>i-tail) {
+      const onArc = (a, r) => pt(r*Math.sin(a),r*Math.cos(a));
+      const tick = (a, colour, w) =>
+        line(onArc(a,1.88),onArc(a,2.12),colour,w);
+      const fade = live ? 1 : .65*(1-(i-j)/tail);
+      const pale = [...PALE.slice(0,3),fade*.8];
+      const mode = even ? 'Even' : 'Usual';
+      const u = onArc(up,2);
+      tick(up,pale,.027);
+      for (let step=1;step<=10;step++)
+        line(onArc(up*(step-1)/10,2),onArc(up*step/10,2),pale,.012);
+      if (live) {
+        const raw = value('raw'), q = onArc(raw,2);
+        tick(raw,ASK,.039);
+        B.dot(...q,ASK,.065);
+        note(u,mode+' · lift '+deg(up)+'°','ref',up<0?-1:1);
+        note(q,deg(raw)+'° · '+Math.ceil(left*LIFT*1000)+' ms left','ask',up<0?1:-1);
+      } else {
+        note(u,mode+' · last lift '+deg(up)+'°','ref',up<0?-1:1);
+      }
+    }
+  }
   if (active('aim')) {
     now.at = 'release.aim';
     const ray = (key, length, ink) => {
@@ -889,7 +925,7 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
     drawCourse(B,names,S,i,pose.board.p);
   }
   if (responseView(set) && Number.isFinite(v('release.frequency'))) {
-    drawResponse(B,names,v,off,now);
+    drawResponse(B,names,v,off,now,S,i);
     drawAimMotion(B,names,v,off,now);
     if (S.previous && enabled(off,'loop.pass') && pose.mode==='stand') {
       now.at='loop.pass';

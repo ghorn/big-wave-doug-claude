@@ -10,7 +10,13 @@ export function createPlace({ body, held = () => false }) {
     if (over) for (const e of document.querySelectorAll('.after .words > *, .verdict.on .word, .verdict.on p')) { const r = rect(e); if (r.w > 3 && r.h > 3) fixed.push(r); } // the word of the fall, which is a drawing and has no offsetWidth, and what is said of it
     if (live && !tall) { const [half, high] = LINE[+!slab], top = document.getElementById('speed')?.getBoundingClientRect().top ?? 8, wide = w > h; fixed.push({ x: Math.max(8, w / 2 - half), y: wide && !slab ? top - 6 : top + 70, w: Math.min(w - 16, 2 * half), h: high, soft: true }); } /* the place of the hint: or all would jump with each word */
     for (const s of FREE) { const e = document.querySelector(s); if (!e || e.hidden || e.classList.contains('big') /* the map made large lies over all, until it is tapped again */ || !e.offsetWidth || !e.offsetHeight || !e.classList.contains('away') && !e.classList.contains('unseen') && !seen(e)) continue; others.push({ id: s, sizes: [[px(e.offsetWidth), px(e.offsetHeight)]], at: s === '.ins-map' || s === '.ins-forces' || s === '.ins-rate' ? ['tr', 'tl', 'br', 'bl'] : ['tl', 'tr', 'bl', 'br'] }); }
-    const edge = { t: Math.max(8, inset('--sat')), r: Math.max(8, inset('--sar')), b: Math.max(8, inset('--sab')), l: Math.max(8, inset('--sal')) }, told = JSON.stringify([fixed.map(r => [r.x, r.y, r.w, r.h].map(Math.round)), others.map(o => [o.id, o.sizes])]); if (last?.key === full && last.told === told) { last.at = now; return last; } return last = { key: full, on: innerWidth + ',' + innerHeight, at: now, told, fixed, others, edge };
+    // A coaching hint is transient. Keep arrow labels clear of its actual
+    // position without moving instruments or replanning the plots. Reuse the
+    // same layout read as for the buttons, never measure at frame rate.
+    const words = [...document.querySelectorAll('#hint.on, .hint-first.on')]
+      .filter(e => e.offsetWidth && e.offsetHeight && getComputedStyle(e).visibility !== 'hidden')
+      .map(e => ({...rect(e), said: true}));
+    const edge = { t: Math.max(8, inset('--sat')), r: Math.max(8, inset('--sar')), b: Math.max(8, inset('--sab')), l: Math.max(8, inset('--sal')) }, told = JSON.stringify([fixed.map(r => [r.x, r.y, r.w, r.h].map(Math.round)), others.map(o => [o.id, o.sizes])]); if (last?.key === full && last.told === told) { last.at = now; last.words = words; return last; } return last = { key: full, on: innerWidth + ',' + innerHeight, at: now, told, fixed, words, others, edge };
   };
   const put = (at, out = []) => {
     const E = FREE.map(s => [s, at?.[s], at?.[s] || moved.has(s) || off.has(s) || out.includes(s) ? document.querySelector(s) : null]).filter(q => q[2]), W = E.map(([s, p, e]) => p && !moved.has(s) && s !== '.ins-map' ? e.offsetWidth : 0); // all are asked before the first is taken out: the others would change with it

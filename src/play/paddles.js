@@ -119,10 +119,18 @@ export const LIST = {
 
 // Accept slider round-off, but don't round an arbitrary setup URL onto a tested size.
 const byPlace = LIST;
+// Candidate positions that differ from the neighbours in the rack.
+// At 120%, the rounded pin catches wave 3 from the upper Cove line.
+const candidate = { rincon: { pin: { 120: byPlace.rincon.longboard[120] } } };
 export function paddleList(place, board, size) {
   const n = Math.round(size * 100);
   if (!ROWED.includes(place) || !Number.isFinite(size) || Math.abs(size * 100 - n) > 1e-6) return;
-  const waves = byPlace[place]?.[board]?.[n];
+  // Reuse launch positions, never a successful ride or motion. The
+  // scout checks the actual board under arm power at every start. If
+  // nothing catches, the ready card still reports the tow fallback.
+  const launch = place === 'sunset' && ['stepup', 'mini', 'semigun', 'gun8', 'gun86'].includes(board) ? 'gun9'
+    : place === 'rincon' && ['short', 'pin'].includes(board) ? 'funboard' : board;
+  const waves = candidate[place]?.[board]?.[n] ?? byPlace[place]?.[launch]?.[n];
   return waves?.length ? waves : undefined;
 }
 // No list means no choice on this board at this size. The saved preference survives the visit.

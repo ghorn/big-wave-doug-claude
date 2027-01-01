@@ -31,12 +31,21 @@ export function foilShape({ board: b, foil: f }) {
   return { L, half: b.beam / 2, thick: b.thick, wide: 0.02, nose: [3.0, 0.62], tail: [3.6, 1], cut: 0.62, rock: [b.nose, b.tail], fins: [], leash: cordOf(b).long,
     mast: at - 0.1, deep: b.thick + f.mast, chord: f.chord, stout: f.thick, front: { x: at, ...blade(f.area, f.aspect, 0.415) }, back: { x: at - f.arm, ...blade(f.stab, STAB, 0.56) } };
 }
-// Length, width, thickness and straps as in src/ride/gear.js, where the water has them; the bend is taken from there. The family, in feet and inches: 9'2, 7'6, 5'8, 6'8, 7'6, 9'0, 10'0, and two to be towed on, 6'0 and 7'0, narrow and heavy. The 6'1 is 'short' in boards.js.
+// The ride and the drawing use the same dimensions and foot strap positions. The shortboard is in boards.js.
 export const FAMILY = {
   longboard: { length: 2.79, width: 0.572, thick: 0.073, nose: [0.462, 0.50], tail: 'round', end: 0.395, fins: 'single', look: 'long' },
   funboard: { length: 2.29, width: 0.559, thick: 0.073, wide: 0.02, nose: [0.405, 0.56], tail: 'round', end: 0.385, look: 'fun' },
   fish: { length: 1.73, width: 0.521, thick: 0.059, wide: 0.05, nose: [0.395, 0.64], tail: 'swallow', end: 0.410, fins: 'twin', look: 'fish' },
   stepup: { length: 2.03, width: 0.495, thick: 0.067, wide: 0.02, nose: 0.295, tail: 'round', end: 0.345, look: 'step' },
+  grovel: { length: 1.63, width: 0.527, thick: 0.062, wide: 0.025, nose: [0.41, 0.61], tail: 'squash', end: 0.421, fins: 'quad', look: 'fish' },
+  hybrid: { length: 1.78, width: 0.506, thick: 0.061, wide: 0.025, nose: 0.348, tail: 'squash', end: 0.378, look: 'fun' },
+  pin: { length: 1.93, width: 0.489, thick: 0.064, wide: 0.025, nose: 0.29, tail: 'round', end: 0.311, look: 'step' },
+  mini: { length: 2.13, width: 0.505, thick: 0.069, wide: 0.046, nose: 0.293, tail: 'pin', end: 0.326, fins: 'quad', look: 'semi' },
+  gun8: { length: 2.44, width: 0.521, thick: 0.075, wide: 0.072, nose: 0.291, tail: 'pin', end: 0.310, fins: 'quad', look: 'gun9' },
+  gun86: { length: 2.59, width: 0.524, thick: 0.080, wide: 0.085, nose: 0.286, tail: 'pin', end: 0.299, fins: 'quad', look: 'gun' },
+  gun96: { length: 2.90, width: 0.533, thick: 0.084, wide: 0.115, nose: 0.295, tail: 'pin', end: 0.288, fins: 'quad', look: 'gun9' },
+  gun106: { length: 3.20, width: 0.546, thick: 0.090, wide: 0.138, nose: 0.297, tail: 'pin', end: 0.283, fins: 'quad', look: 'gun' },
+  tow510: { length: 1.78, width: 0.432, thick: 0.047, wide: 0.03, nose: 0.252, tail: 'pin', end: 0.266, fins: 'quad', straps: [[0.08, 0.35], [-0.62, 0.05]], look: 'tow' },
   semigun: { length: 2.29, width: 0.508, thick: 0.070, wide: 0.05, nose: 0.295, tail: 'pin', end: 0.315, look: 'semi' },
   gun9: { length: 2.74, width: 0.525, thick: 0.081, wide: 0.10, nose: 0.292, tail: 'pin', end: 0.290, fins: 'quad', look: 'gun9' },
   gun: { length: 3.05, width: 0.52, thick: 0.082, wide: 0.13, nose: 0.295, tail: 'pin', end: 0.285, look: 'gun' },

@@ -5,7 +5,12 @@
 import { later, inTurn } from '../boot.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, f) => a + (b - a) * f;
 export const VERDICT = { beat: { hard: 0.6, light: 0.35, play: 0.35 }, dive: 0.8, secs: 1.6, slow: 0.25, in: 0.2, out: 0.28, skip: 0.25, late: 1.2, lean: 0.17, stays: 0.5 }; // beat: real seconds at full speed before the slow moment and the word come, so that the blow itself is seen, by tone; dive: real seconds of the slow moment before the view may go under water; real seconds the slow moment lasts; share of the speed; how fast it comes and goes; from when on a tap ends it; late: real seconds more, at most, that it waits for a big wave that has yet to land on him (yet, asked each frame); how much closer the eye comes; how far the colour drains, and it stays so with the word
-// What to call it. Everything is measured or known by the game: cause and reason as in words.js, tube 0 to 1, lip: metres the falling lip is behind him, high: how far up the wave he was, 0 to 1, shut: the wave ahead of him is broken too, hit: m/s down onto the water, secs of the ride.
+// What to call it. Everything is measured or known by the game: cause and reason as in words.js, tube 0 to 1, lip: metres the falling lip is behind him, high: how far up the wave he was, 0 to 1, shut: the wave ahead of him is broken too, hit: m/s down onto the water. The face drop excludes towing and the back of the wave.
+// A fifth of the measured face is a provisional catch threshold. Getting
+// inside the barrel is independent evidence even on a high line. Time
+// spent gliding, distance and turns on the crest cannot qualify a wave.
+export const tookWave = (wave, drop, barrel) =>
+  Number.isFinite(wave) && wave > 0 && (drop >= wave / 5 || barrel >= 1);
 export function verdictOf({ cause = '', reason = '', foil = false, tube = 0, lip = NaN, high = 0, shut = false, hit = 0, secs = 0, gentle = false, sat = false, escaped = false, barrel = 0, drop = 0, wave = 0, hardTurns = 0, tumbled = false } = {}) {
   // A real seated finish takes priority. A kickout requires the landing
   // judge, never just a launch, a long clock or a press of Bail.
@@ -15,12 +20,11 @@ export function verdictOf({ cause = '', reason = '', foil = false, tube = 0, lip
   if (reason === 'end' && cause === 'behind') return { word: 'LEFT BEHIND', tone: 'hard' };
   if (reason === 'end' || reason === 'shore') {
     if (barrel >= 1) return { word: 'TUBULAR!', tone: 'good' };
-    // A tow high on the shoulder can run a long way and turn sharply
-    // while barely descending. Let the ordinary end card speak for it.
-    // For a big call require a real descent and a committed turn. Use
-    // the score's standing drop (metres) and completed hard turns.
-    if (secs >= 8 && wave > 0 && drop >= wave / 3 && hardTurns > 0)
-      return { word: 'RADICAL!', tone: 'good' };
+    // isOver() supplies this pair only for a board clearing the crest.
+    const back = !foil && wave > 0 && reason === 'end' && cause === 'end';
+    if (back && !tookWave(wave, drop, barrel)) return { word: 'MISSED WAVE', tone: 'light' };
+    if (wave > 0 && drop >= wave / 3 && hardTurns > 0) return { word: 'RADICAL!', tone: 'good' };
+    if (back) return { word: 'KICKOUT!', tone: 'good' };
     return null;
   }
   if (gentle) return { word: 'SPLASH!', tone: 'play' }; if (/bail|jump/i.test(reason)) return { word: 'BAILED', tone: 'light' };

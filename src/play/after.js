@@ -20,9 +20,9 @@
 //   after.hide()            whenever something else takes over
 import { REPLAY_CAMERAS } from './replay.js'; import { resultText } from './share.js'; import { ring, skip, strip, lite, choice, FEW, LITE } from './ring.js'; import { icon } from './icons.js'; import { pill, whoButton, boardNote } from './sheets.js'; import { createReplayBar } from './replaybar.js';
 export const LONGEST = 12000 /* ms: at a slow speed the fall takes longer to see, but the page never waits longer than this */, SEEN = 1500, LAY = 70 /* ms after the fall the ring is laid out, still unseen: that frame has enough to do */, MAP = 150, CALM = 300, TAPS = 700, SHOW = 12, SOON = 7; // SHOW: s of pictures at most without the small buttons. ms: how long the fall is seen; for how long after the ring came by itself a tap on Next wave does not count, and how long if the thumb was tapping just before: it was meant for what stood there before. The map, which comes up where Skip was, waits TAPS every time
-const BEST = ' Your best here.', el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
+const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 
-// Three lines of up to six: how long and why it ended, then what was a best, then the rest, told in their own order.
+// Keep the finish and wave together, with any advice after them.
 export function choose({ lines = [], isBest = [], head = 0 } = {}, most = head + 3) { // head: how many lines at the top say what happened; they always stay
   const top = Math.max(1, head); return lines.map((text, i) => ({ text, best: !!isBest[i], i })).sort((a, b) => +(b.i < top) - +(a.i < top) || +b.best - +a.best || a.i - b.i).slice(0, most).sort((a, b) => a.i - b.i); }
 

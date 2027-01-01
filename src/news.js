@@ -1,5 +1,12 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '51', at: '2027-01-01T06:51Z', lines: [
+    "Nine more boards, from a 5′4″ groveler to a 10′6″ gun. Try the 8′6″ between the semi-gun and the big guns.",
+    "Setup suggests a board for the break, wave size and how you get in. Paddling and towing call for different boards.",
+    "Your record at each break is the biggest wave you rode and finished. No stopwatch. Glide over the back without taking the drop and it's a missed wave.",
+    "Watch the rescue sled on the way out. Thomas reaches for a fry and Fabriel sneaks a bite of his baguette.",
+    "Using Force with the hill rule? Open Feet to see what the hips and feet can still do as the board gets light."
+  ] },
   { release: '50', at: '2027-01-01T06:09Z', lines: [
     "On the e-foil, set the power and lift your thumb. It stays put until you change it or fall off. Ease off gently to keep your balance.",
     "Come up on one knee, then stand. Tap twice quickly to go straight through.",

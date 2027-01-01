@@ -6,11 +6,11 @@
 //   loop.goal = { what, least }       what counts in a scene (scenes.js), or null: what is one of the numbers of a try, round in degrees. A try in which he fell does not meet it
 //   loop.tag, loop.at                 what he rides now, in words (tune.js), and the moment at a as he first came to it; the page's
 //   loop.how                          what a lesson wants to be told (practice.js), or null
-//   loop.tries, loop.top              the last ones, newest last: { n, round, g, secs, kept, fell, met }; and which of them was the most in each number
+//   loop.tries, loop.top              the last ones, newest last: { n, round, g, secs, kept, fell, met }; and the leaders for angle, acceleration and speed kept
 //   showTries(box, loop)              them as a small table; nothing where there are none
 // points: as Line in turns.js gives them, { t, x, z }
 export const SECS = 6, REST = 0.9, READ = 1.6, PAST = 2, LEAST = 1.5, MOST = 28, ROWS = 4, LINES = 5; // s: how long it is when no end is marked; how much of a fall is seen; and in a lesson, where a line says what happened; how far past the place where he fell the end lies, so that he can do better; the shortest and the longest one (the states kept go back 30 s); tries in the table; lines of them with what was tuned
-const G = 9.81, KEYS = ['round', 'g', 'secs', 'kept'], wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const G = 9.81, KEYS = ['round', 'g', 'kept'], wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Loop {
   constructor() { this.on = false; this.goal = this.how = null; this.a = this.b = this.cut = NaN; /* cut: when this one try ends sooner, for it can no longer succeed */ this.tries = []; this.n = 0; }
   set(a, b) { this.a = Math.max(a, b - MOST); this.b = Math.max(b, this.a + LEAST); this.tries.length = this.n = 0; this.goal = this.at = this.how = null; this.tag = ''; this.on = true; return this; }
@@ -27,12 +27,14 @@ export function tellTry(points, a, b) {
   let lo = Infinity, hi = -Infinity, g = 0; for (let i = 0; i < N; i++) { lo = Math.min(lo, C[i]); hi = Math.max(hi, C[i]); g = Math.max(g, Math.abs(V[i] * slope(C, i, 0.15)) / G); } const mean = q => q.reduce((s, v) => s + v, 0) / q.length, k = Math.min(5, N >> 1), v0 = mean(V.slice(0, k)), v1 = mean(V.slice(-k));
   return { round: hi - lo, g, secs: P[N - 1].t - P[0].t, kept: v0 > 0.5 ? v1 / v0 : NaN };
 }
-const HEAD = ['Try', 'Turned', 'G-force', 'Rode', 'Speed kept'];
-export const GOALS = { round: n => `Turn him ${n}\u00b0`, g: n => `Turn harder: ${n} g`, secs: n => `Ride on for ${n} s`, kept: n => `Keep his speed (${Math.round(n * 100)} %)` }, goalText = g => g ? GOALS[g.what](g.least) : '';
+const HEAD = ['Try', 'Turned', 'G-force', 'Speed kept'];
+export const GOALS = { round: n => `Turn him ${n}\u00b0`, g: n => `Turn harder: ${n} g`, secs: () => 'Stay on the wave', kept: n => `Keep his speed (${Math.round(n * 100)} %)` }, goalText = g => g ? GOALS[g.what](g.least) : '';
 export function showTries(box, loop) {
   box.hidden = !loop.on || !loop.tries.length && !loop.goal; if (box.hidden) return; const top = loop.top, doc = box.ownerDocument, row = (tag, cells) => { const r = doc.createElement('tr'); for (const [text, best] of cells) { const c = doc.createElement(tag); c.textContent = text; if (best) c.className = 'top'; r.append(c); } return r; };
   const said = text => { const r = doc.createElement('tr'), c = doc.createElement('td'); r.className = 'what'; c.colSpan = HEAD.length; c.textContent = text; r.append(c); return r; }; /* what was tuned from here on */
-  const goal = loop.goal && doc.createElement('tr'); if (goal) { const c = doc.createElement('td'); c.colSpan = HEAD.length; goal.className = 'goal'; c.textContent = `${goalText(loop.goal)}${loop.tries.some(q => q.met) ? ' \u2713' : ''}`; goal.append(c); }
+  // Older practice scenes still check a time target internally. Show the cue without awarding time.
+  const achieved = q => loop.goal?.what !== 'secs' && q.met;
+  const goal = loop.goal && doc.createElement('tr'); if (goal) { const c = doc.createElement('td'); c.colSpan = HEAD.length; goal.className = 'goal'; c.textContent = `${goalText(loop.goal)}${loop.tries.some(achieved) ? ' \u2713' : ''}`; goal.append(c); }
   const list = [...loop.tries], tags = L => L.filter((q, i) => q.tag && q.tag !== L[i - 1]?.tag).length; while (list.length > 1 && list.length + tags(list) > LINES) list.shift();
-  box.replaceChildren(...(goal ? [goal] : []), ...(loop.tries.length ? [row('th', HEAD.map(h => [h]))] : []), ...list.flatMap((q, i) => [...(q.tag && q.tag !== list[i - 1]?.tag ? [said(q.tag)] : []), row('td', [[`${q.n}${q.met ? ' \u2713' : ''}`], [`${Math.round(q.round * 180 / Math.PI)}\u00b0`, top.round === q.n], [`${q.g.toFixed(1)} g`, top.g === q.n], [`${q.secs.toFixed(1)} s${q.fell ? ', fell' : ''}`, top.secs === q.n && !q.fell], [Number.isFinite(q.kept) ? `${Math.round(q.kept * 100)} %` : '\u2013', top.kept === q.n]])]));
+  box.replaceChildren(...(goal ? [goal] : []), ...(loop.tries.length ? [row('th', HEAD.map(h => [h]))] : []), ...list.flatMap((q, i) => [...(q.tag && q.tag !== list[i - 1]?.tag ? [said(q.tag)] : []), row('td', [[`${q.n}${q.fell ? ' fell' : achieved(q) ? ' \u2713' : ''}`], [`${Math.round(q.round * 180 / Math.PI)}\u00b0`, top.round === q.n], [`${q.g.toFixed(1)} g`, top.g === q.n], [Number.isFinite(q.kept) ? `${Math.round(q.kept * 100)} %` : '\u2013', top.kept === q.n]])]));
 }

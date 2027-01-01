@@ -74,6 +74,11 @@ export function partsOf(S, i, set) {
     if (law.id === 'curve' && has('fr.rawCurve')) add('fr.rawCurve', 'Rail at contact, before 20 ms smoothing', INK.ref, 'dash');
     if (law.id === 'curve' && v('fr.curveSpeed') < 3) add('fr.floor', 'Speed and 3 m/s gauge floor', INK.less, 'limits');
     if (law.id !== 'bite' && law.id !== 'line') add('fr.edge', 'Edge, from n to P', INK.got, 'two'); add('fr.aim', 'Target lean', INK.goes); add('fr.body', 'Rider lean · feet to center of mass', INK.got); add(`${law.id}.got`, 'Got', INK.got); add(`${law.id}.ask`, 'Asked', INK.ask); for (const m of viewOf(law.id).marks) for (const [k, name, how] of FRAME[m]) add(`${law.id}.${k}`, name, k === 'ref' ? INK.ref : PALE, how); acts(law.id); return all; }
+  if (set === 'feet' && law?.id === 'accel' && has('fr.hipWeight')) {
+    add('fr.rates', 'Lean error rate · estimate, measured, reflex', INK.goes, 'stages');
+    add('fr.pressRate', 'Rate contribution · pressure and hip', INK.more, 'arrow');
+    add('fr.hipRate', 'Hip torque · asked, delivered, rate term', INK.got, 'pair');
+  }
   if (law && has('law.got') && set === 'board') acts(law.id); add('lean.got', 'Lean he has', INK.got); add('lean.ask', 'Lean asked', INK.ask); add('lean.goes', 'Lean he goes for', INK.goes); add('lean.frame', 'No turn', PALE); add('lean.ref', 'Square to the water', INK.ref, 'dash'); if (has('used.got')) add('edge', 'Edge used', INK.got, 'arrow'); if (set === 'feet' && has('across.lo')) add('feet', 'Where his feet press', PALE, 'ring'); add('way', 'His way, the next 2\u00a0s', INK.got, 'two'); if (v('rope') === 2 && has('place.x')) add('place', 'The place he makes for', INK.ask, 'dots');
   if (has('foil.x') && set !== 'board') { if (has('depth.got')) add('depth', 'Depth of the foil', INK.got, 'two'); if (Math.hypot(v('wing.x'), v('wing.y'), v('wing.z')) > 0) add('wing', 'Pull of the wing', INK.got, 'arrow'); acts(); } return all;
 }

@@ -1,7 +1,7 @@
 // Ella's lidded cup and Fabriel's baguette. Both are just for show.
 // The rider supplies the resting position of the lips. The prop asks for
 // a pose before solve, then follows the actual joints for drawing.
-import { add, sub, scale, cross, dot, norm } from '../math.js'; import { Mesh } from '../life/figures.js'; import { BI, qrot, qmul, qbetween, EDGE, shaken, slerp, facing, ss, clamp, compileLater } from './body.js'; import { moves, place, keepDry } from './keep.js'; import { WATER, setAir, over } from './air.js'; import { things, plain, ring } from './theirs.js';
+import { add, sub, scale, cross, dot, norm } from '../math.js'; import { Mesh } from '../life/figures.js'; import { BI, qrot, qmul, qbetween, EDGE, shaken, slerp, facing, ss, clamp, compileLater } from './body.js'; import { moves, place, keepDry, passenger } from './keep.js'; import { WATER, setAir, over } from './air.js'; import { things, plain, ring } from './theirs.js';
 const len = v => Math.hypot(...v), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), UP = [0, 1, 0], flip = p => [p[0], p[1], -p[2]], rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const level = v => { const l = Math.hypot(v[0], v[2]); return l > 1e-3 ? [v[0] / l, 0, v[2] / l] : [1, 0, 0]; };
 const out = (rig, S) => { const n = norm(cross(rig.stem, rig.dir)); return S === 'R' ? n : flip(n); }; // out of the palm
@@ -94,12 +94,42 @@ export function createBread(gl, mouth) {
   const W = things(gl, { loaf, bitten }), O = { S: 'R' }, B = BREAD;
   const teeth = add(mouth, [0.026, 0, 0.075]), across = facing([1, 0, 0], [0, 0, -1]);
   let Q = quiet(B.all, 113), bread, cut = false, tip = B.tip, arm = 0, transfer = 0, since = 0;
+  let before, carried = 0;
   const K = {
-    ...plain, get arm() { return arm; }, get when() { return Q.t; }, get away() { return O.at ?? 1; },
+    ...plain, passenger: true, get arm() { return arm; }, get when() { return Q.t; }, get away() { return O.at ?? 1; },
     get at() { return bread?.p; }, get q() { return bread?.q; }, get bitten() { return cut; },
     ask(fig, pose, A, dt, on, far) {
       if (!on) { Q = quiet(B.all, 113); cut = false; }
       const r = A.R, c = fig.solved, f = fig.felt, st = fig.styleAt;
+      const ride = passenger(pose, A);
+      carried = 0;
+      if (!on || ride === null) before = undefined;
+      if (ride !== null) {
+        // Take the loaf crosswise from the teeth, bring it clear of his
+        // cheek, turn the tip in for a bite and put it back before regripping.
+        before ??= cut;
+        const t = ride, reach = fig.from ? 0 : ss(0, 0.42, t) * ss(3.46, 3.04, t);
+        const out = ss(0.52, 1.02, t) * ss(2.94, 2.44, t);
+        carried = reach * ss(0.42, 0.52, t) * ss(3.04, 2.94, t);
+        arm = carried * ss(1.10, 1.68, t) * ss(2.38, 1.98, t);
+        cut = before || t >= 1.86;
+        O.at = O.k = 1 - carried; O.g = transfer = since = 0;
+        const open = ss(1.39, 1.68, t) * ss(1.89, 1.76, t);
+        const chew = ss(1.86, 1.98, t) * ss(2.87, 2.63, t);
+        K.bite = open ? [0.13, open] : chew ? [0.015 - 0.043 * Math.cos(15 * (t - 1.86)), chew] : [-0.032, O.k];
+        if (!reach) return;
+        const lip = place(fig, c, 'head', mouth), face = c.q[BI.head];
+        const side = add(lip, qrot(face, [0.12, 0.035, 0.32]));
+        const end = before ? B.bitten : B.tip + (B.bitten - B.tip) * ss(1.78, 1.88, t);
+        const bite = add(lip, qrot(face, scale(norm([0.71, -0.10, 0.70]), end)));
+        const goal = mix(place(fig, c, 'head', teeth), mix(side, bite, arm), out);
+        r.grip = far(mix(c.joints.R.grip, goal, reach));
+        r.hand = mix(r.hand, far(add(goal, sub(c.joints.R.wrist, c.joints.R.grip))), reach);
+        r.elbow = norm(mix(r.elbow, qrot(pose.q, [-0.1, 0.40, 1]), reach));
+        r.palm = norm(mix(r.palm, qrot(face, [-0.6, 0.25, -0.8]), reach));
+        r.curl += (0.50 - r.curl) * reach;
+        return;
+      }
       // Keep it crosswise in the teeth when the hands have another job.
       // The arm response is the last value appended by body.answers().
       const busy = pose.mode !== 'stand' || !!(pose.bar || pose.hands || pose.limbs || pose.flies || pose.tied ||
@@ -147,7 +177,11 @@ export function createBread(gl, mouth) {
     set(fig, pose, s) {
       const w = ss(0, 1, O.k), head = s.q[BI.head];
       let at = place(fig, s, 'head', teeth), rot = qmul(head, across);
-      if (w < 1) {
+      if (carried) {
+        at = mix(at, s.joints.R.grip, carried);
+        const toward = norm(sub(place(fig, s, 'head', mouth), at));
+        rot = qmul(slerp([0, 0, 0, 1], qbetween(qrot(rot, UP), toward), arm), rot);
+      } else if (w < 1) {
         at = mix(palm(fig.rig, s), at, w);
         const carry = qmul(s.q[BI.chest], inHand);
         rot = slerp(carry, rot, Math.max(w, transfer));

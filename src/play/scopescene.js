@@ -516,6 +516,39 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
   now.at = 'edge'; const tilt = v('tilt'), used = v('used.got') / 100, most = Math.min(1.2, Math.tan(v('most') / 57.29578)); if (used === used && most === most && tilt === tilt) { const n = Math.hypot(1, tilt), b = [rx / n, tilt / n, rz / n], s = v('lean.got') < v('lean.ref') ? -1 : 1, o = [foot[0], foot[1] + 0.12, foot[2]], e = o.map((q, j) => q + b[j] * s * most * LONG); B.line(...o, ...e, PALE, 0.02); B.line(e[0], e[1] - 0.2, e[2], e[0], e[1] + 0.2, e[2], PALE, 0.035); if (used > 0.03) B.arrow(...o, ...b.map(q => q * s * Math.min(1.3, used) * most * LONG), GOT); names.push({ p: [e[0], e[1] + 0.34, e[2]], text: `edge ${Math.round(used * 100)}%`, ink: 'got', to: 0.001 }); }
   const mid = v('footX') - v('orgX'), high = v('deck') + 0.02, spot = (z, x) => put(mid + x / 100, high, z / 100), tie = (a, b, c, wide) => B.line(...a, ...b, c, wide); /* how far his feet reach on the deck, where they should press and where they do */
   now.at = 'feet'; if (feet && v('across.lo') === v('across.lo')) { const a = v('across.lo'), b = v('across.hi'), e = v('along.lo'), f = v('along.hi'), q = [spot(a, e), spot(b, e), spot(b, f), spot(a, f)]; q.forEach((p, n) => tie(p, q[(n + 1) % 4], PALE, 0.012)); const A = spot(v('across.ask'), v('along.ask')), O = spot(v('across.got'), v('along.got')); B.dot(...A, ASK, 0.12); B.dot(...O, GOT, 0.08); }
+  // Force in Feet. The upper scales run along b from the centre pole.
+  // They compare signed readings. The pressure segment lies on the deck.
+  if (feet && law?.id === 'accel' && Number.isFinite(v('fr.hipWeight'))) {
+    const reading = x => Number.isFinite(x) ? String(Math.round(x)) : '–';
+    const bar = (z, amount, ink, width) => {
+      if (!Number.isFinite(amount)) return;
+      const at = spot3(0, amount, z);
+      B.line(...spot3(0, 0, z), ...at, ink, width);
+      B.dot(...at, ink, 0.046);
+    };
+    now.at = 'fr.rates';
+    const estimate = v('fr.leanRate') - v('fr.targetRate'), residual = v('fr.balanceRate');
+    const old = i > S.from + 1 && S.v(i-1,'law.n') === law.log ? S.v(i-1,'fr.centreError') : NaN;
+    const observed = Number.isFinite(old) ? (v('fr.centreError') - old) / (S.time(i) - S.time(i-1)) : NaN;
+    bar(2.08, estimate/100, GOES, 0.022);
+    bar(2.00, observed/100, GOT, 0.04);
+    bar(1.92, residual/100, MORE, 0.024);
+    names.push({p:spot3(0,0,2.08), text:`rate ${reading(estimate)} est · ${reading(observed)} seen · ${reading(residual)} used °/s`, ink:'goes', to:1});
+    now.at = 'fr.hipRate';
+    const asked = v('hip.ask'), actual = v('hip.got'), term = v('fr.rateHip');
+    bar(1.18, asked/120, ASK, 0.022);
+    bar(1.10, actual/120, GOT, 0.04);
+    bar(1.02, term/120, MORE, 0.024);
+    const weight = v('fr.hipWeight'), load = Math.max(0,Math.min(1,weight));
+    const limited = load === weight ? '' : ` → ×${load}`;
+    names.push({p:spot3(0,0,1.1), text:`hip ${reading(asked)} → ${reading(actual)} Nm · ${reading(weight*100)}% BW${limited}`, ink:'got', to:-1});
+    now.at = 'fr.pressRate';
+    const cm = v('fr.ratePress'), to = spot(v('across.ask'),v('along.ask'));
+    const from = spot(v('across.ask')-cm,v('along.ask'));
+    tie(from,to,MORE,0.024);
+    B.dot(...from,MORE,0.045);
+    names.push({p:to,from,text:`from rate ${cm.toFixed(1)} cm · ${reading(term)} Nm`,ink:'more',to:1});
+  }
   // Where he will be if it stays like this: as asked, and as it is, with a mark at each second. A steady turn is a circle
   const way = (a, c, ink) => { const w = a / 57.29578, h0 = Math.atan2(vz, vx); let x = pose.board.p[0] + f[0] * 1.2, z = pose.board.p[2] + f[2] * 1.2, y = height(x, z) + 0.1; for (let k = 1; k <= DOTS; k++) { const h = h0 + w * SOON * (k - 0.5) / DOTS, x1 = x + Math.cos(h) * speed * SOON / DOTS, z1 = z + Math.sin(h) * speed * SOON / DOTS, y1 = height(x1, z1) + 0.1; if (hidden(x1, y1, z1)) break; if (Number.isFinite(y + y1)) { B.line(x, y, z, x1, y1, z1, [c[0], c[1], c[2], 1 - 0.7 * k / DOTS], 0.045); if (k % (DOTS / SOON) === 0) { B.dot(x1, y1, z1, c, 0.3); if (ink) names.push({ p: [x1, y1, z1], text: `${k * SOON / DOTS} s`, ink, to: 1 }); } } x = x1; y = y1; z = z1; } };
   // On a foil: how deep it runs, as the water on the mast, and how deep he wants it. And the pull of the wing, at his chest, 1 m for 100 N

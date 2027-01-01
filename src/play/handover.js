@@ -16,6 +16,14 @@ const part = (q, k) => { const p = [q[0] * k, q[1] * k, q[2] * k, 1 - k + q[3] *
 export function handAt(u, side) { const out = [-0.74, 0.76, 0.74 * side], met = [-0.80, 0.62, 0.74 * side], swung = [-0.98, 0.64, 0.58 * side]; return u < LIFT.meet ? mixv(out, met, ss(0, LIFT.meet, u)) : mixv(met, swung, ss(LIFT.meet, LIFT.lets, u)); }
 // Their hands slip: they meet, both pull, the grip slides off, the driver tips back with his arm in the air and holds it out again. When the grip goes, when the man is deepest, and the end, s
 export const SLIP = { meet: 0.25, goes: 0.45, deep: 0.78, over: 1.15 };
+// SeenAs already records hold. Below zero the hands slip, then the grab
+// counts up from zero. From 9 on he is aboard. Use the time since they
+// first drove off, as fetch.at can restart when they dodge another wave.
+export const ABOARD = 9;
+export function liftTime(f) {
+  if (f.phase === 'away') return ABOARD + (f.v >= 2 ? Math.max(0, f.s - f.took) : 0);
+  return f.phase === 'grab' ? f.at : f.slip < SLIP.over ? -Math.max(f.slip, 0.001) : 0;
+}
 export function slipAt(u, side) { const out = [-0.74, 0.76, 0.74 * side], met = [-0.80, 0.62, 0.74 * side], pull = [-0.74, 0.74, 0.66 * side], up = [-0.50, 1.36, 0.42 * side]; return u < SLIP.meet ? mixv(out, met, ss(0, SLIP.meet, u)) : u < SLIP.goes ? mixv(met, pull, ss(SLIP.meet, SLIP.goes, u)) : mixv(mixv(pull, up, ss(SLIP.goes, SLIP.goes + 0.16, u)), out, ss(SLIP.goes + 0.28, SLIP.over, u)); }
 export function reachOf(hand, give, side) {
   const s = side < 0 ? -1 : 1, D = DRIVER, k = clamp(give, 0, 1), [turn, back, lean] = TURNS;
@@ -30,8 +38,10 @@ function arm(hand, s, trunk, k, down) { const D = DRIVER, m = p => [p[0], p[1], 
   return { upper, fore: part(fore, k), palm: add(D.waist, qrot(trunk, sub(palm, D.waist))) }; }
 // The man. step(dt, { p, q, water }): the ski itself, not the sled. size: his, as in createClimb. It returns what createClimb returns; hands [front, back] of his, either may be null.
 export function createLift({ hips, q: facing, stance = 1, size = 1, ...rest } = {}) {
-  let climb = null, side = 0, start = null, u = 0; const L = { u: 0, side: 0, done: false, step(dt, { p = [0, 0, 0], q = [0, 0, 0, 1], water = p[1] } = {}) {
+  let climb = null, side = 0, start = null, u = 0; const L = { u: 0, side: 0, done: false, step(dt, { p = [0, 0, 0], q = [0, 0, 0, 1], water = p[1], aboard = false } = {}) {
     dt = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.1); u = L.u += dt; const at = v => add(p, qrot(q, v)), own = v => qrot(qconj(q), sub(v, p)); if (!side) { start = own(hips); side = L.side = start[2] < 0 ? -1 : 1; climb = createClimb({ hips, q: facing, stance, size, ...rest, time: LIFT.on }); }
+    // A replay can begin on the moving sled, well after the hand-off.
+    if (aboard && !L.done) climb.u = u = L.u = LIFT.over;
     const C = climb.step(dt, { p: at(SLED), q, water }), h = reachOf(handAt(u, side), 1, side).palm, sea = clamp(water - p[1], -0.4, 0.3);
     // First with his chest up beside the stern, then swung back and up, half on the sled when they let go
     const near = [-1.62 + 0.10 * (1 - size), sea - 0.16, 1.02 * side], half = [-2.12, 0.02, 0.66 * side], mine = u < LIFT.meet ? mixv([start[0], Math.min(start[1], sea - 0.10), start[2]], near, ss(0, LIFT.meet, u)) : mixv(near, half, ss(LIFT.meet, LIFT.lets, u)), k = 1 - ss(LIFT.lets - 0.15, LIFT.lets + 0.45, u), w = k * ss(0, 0.15, u);

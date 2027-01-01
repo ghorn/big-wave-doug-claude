@@ -4,7 +4,7 @@
 //     each line: c => number, in the unit of the plot; NaN where it means nothing now (nothing is drawn then, rather than a zero). + is to his right, up, forward
 //   c: { R the ride, I what the thumbs say, w what the rider had in his head at this step (rider.js, k.tap), h leanOf() of it, was: v => the value one row before, dt }
 import { bites } from '../input/asks.js'; import { gripOf, balanceOf, fromFeet } from './grip.js'; export { fromFeet };
-import { uncurve, DEAD } from '../input/touch.js'; import { share, CARVE, hauls } from '../ride/rider.js'; import { LONG } from '../ride/reflex.js'; import { rockerAt } from '../ride/hull.js'; import { edgeOf, leanOf as tiltOf, aimOf } from '../ride/frame.js'; import { REASONS } from '../ride/index.js'; import { LAWS, lawOf, DEFAULT, LINE, shape } from '../ride/laws.js'; import { viewOf, rest, limits, unhelped, atEdge } from './lawview.js'; import { ACTS, SLOPE, goesFor, MOST_EDGE } from './acts.js';
+import { uncurve, DEAD } from '../input/touch.js'; import { share, CARVE, hauls } from '../ride/rider.js'; import { GAIN, LONG, REFS } from '../ride/reflex.js'; import { rockerAt } from '../ride/hull.js'; import { edgeOf, leanOf as tiltOf, aimOf } from '../ride/frame.js'; import { REASONS } from '../ride/index.js'; import { LAWS, lawOf, DEFAULT, LINE, shape } from '../ride/laws.js'; import { viewOf, rest, limits, unhelped, atEdge } from './lawview.js'; import { ACTS, SLOPE, goesFor, MOST_EDGE } from './acts.js';
 export const G = 9.81, DEG = 180 / Math.PI, WHYS = Object.keys(REASONS); const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sgn = v => Math.sign(v) || 0, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), has = v => typeof v === 'number' && Number.isFinite(v);
 // Where the thumb is, from what the pad made of it: so a ride run again from its log shows the same as the live one
 const inverse = (p, a, b) => { const y = Math.min(1, Math.abs(p)); let u = y; for (let i = 0; i < 20; i++) u -= (a * u + b * u ** 3 - y) / (a + 3 * b * u * u); return y ? Math.sign(p) * (DEAD + u * (1 - DEAD)) : 0; }; // of bend() and plain() in touch.js
@@ -21,6 +21,15 @@ export function leanOf(R, I, w, rope) {
 
 // On his feet on a surfboard he feels all this about the board, against the water (`upon` in ../ride/rider.ts). So it is told in the same measure: his angle to the water about his nose, and to that the lean of the water. From the plumb line his own part of it would read 15 percent more with the nose 30 degrees down
 const upon = R => R.kind === 'surf' && !R.foil && R.mode === 'stand', AT = new Float64Array(3);
+// At the standing reflex tap, after the new aim and before integration.
+// upon() observes the rider from the fixed deck centreline. The Lean plot
+// instead starts at the moving pressure point. Differencing it would count
+// a foot correction as if the rider had tipped.
+export function centreError(R) {
+  const x = R.footX(), M = R.R;
+  for (let i = 0; i < 3; i++) AT[i] = R.Xr[i] - R.X[i] - M[3*i]*x - M[3*i+1]*R.deck;
+  return DEG * (edgeOf(AT, R.frame) - R.edgeF);
+}
 export function against(R) { const M = R.R, x = R.footX() + R.u[0], y = R.deck, z = R.u[1], F = R.frame; for (let i = 0; i < 3; i++) AT[i] = R.Xr[i] - R.X[i] - M[3 * i] * x - M[3 * i + 1] * y - M[3 * i + 2] * z; return R.cross + edgeOf(AT, F); }
 
 // ZERO: from where a plot counts, said beside its name, for lean and edge are both degrees
@@ -56,7 +65,10 @@ export const PLOTS = [
   P('across', 'Pressure, side to side', 'cm', [-20, 20], { ask: feet(f => 100 * f.az), got: leads(c => 100 * c.R.u[1]), lo: feet(f => 100 * f.left), hi: feet(f => 100 * f.right) }, 'z_p', 'deck', 'Where his feet press on the deck. To lean right he first presses left of his weight. The band is how far his feet reach.'),
   P('along', 'Pressure, nose to tail', 'cm', [-40, 40], { ask: feet(f => 100 * f.ax), got: leads(c => 100 * c.R.u[0]), lo: feet(f => 100 * f.back), hi: feet(f => 100 * f.front) }, 'x_p', 'deck', 'The same along the board, from the middle of his stance.'),
   P('roll', 'Board roll', '°', [-20, 20], { ask: stands(c => DEG * (c.R.refs[LONG + 2] + c.R.lean0)), got: leads(c => DEG * (c.R.lat[2] + c.R.lean0)) }, 'ρ', 'upright', 'Right rail down is +, counted as his lean: the lean of the water and the angle of the board to it. Asked: the roll that goes with this lean in a steady turn.'),
-  P('hip', 'Counter-swing of the hips', 'N m', [-200, 200], { got: stands(c => 100 * c.R.hip[1]) }, 'M_h', 'upright', 'To catch himself he bends to the side at the hips, + to the right: that pushes the board over the other way, for a moment.'),
+  P('hip', 'Counter-swing of the hips', 'N m', [-200, 200], {
+    ask: stands(c => 100 * c.R.hip[1]),
+    got: stands(({R}) => R.T.M[0]*R.T.f[0] + R.T.M[1]*R.T.f[1] + R.T.M[2]*R.T.f[2])
+  }, 'M_h', 'upright', 'Torque about the level nose axis. Asked is the hip command. Got is the torque on the trunk after the limits on bending and the load through his legs.'),
   P('step', 'Feet stepped across', 'cm', [-20, 20], { got: stands(c => 100 * c.R.aside) }, 'z_f', 'deck', 'His feet move slowly toward the rail he presses.'),
   P('legs', 'Push of the legs', '× weight', [0, 2], { got: stands(c => c.R.info.loads.legs) }, 'N / m g', 'feet', '1 is standing still. Grey: under 0.3 he is so light that nothing he does with his feet turns the board.'),
   P('pitch', 'Board pitch on the water', '°', [-5, 15], { ask: stands(c => DEG * c.R.refs[2]), got: stands(c => DEG * c.R.long[2]) }, 'β', 'water', 'Nose up from the water he meets.'),
@@ -117,6 +129,17 @@ MORE['hand.wet'] = stands(c => c.R.arm.wet);
 // Load point in world metres. Zero moment arm while unloaded.
 for (const [j, axis] of ['x', 'y', 'z'].entries()) MORE['hand.' + axis] = stands(({ R }) =>
   R.Xr[j] + (R.dipped > 0 ? R.arm.at[j] - R.arm.d[j] * R.arm.deep : 0));
+// Scalar terms of the actual lateral feedback sum, before reach, lag
+// or the trunk's stops and load multiplier. Pressure in cm, hip in N m.
+const rateTerm = (R, row) =>
+  -100 * R.skill * R.refs[REFS + row*GAIN + LONG+1] * R.miss[LONG+1];
+MORE['fr.ratePress'] = law((_l,_c,{R}) => upon(R) ? rateTerm(R,1) : NaN);
+MORE['fr.rateHip'] = law((_l,_c,{R}) => upon(R) ? rateTerm(R,3) : NaN);
+MORE['fr.balanceRate'] = law((_l,_c,{R}) => upon(R) ? DEG * R.miss[LONG+1] : NaN);
+MORE['fr.leanRate'] = law((_l,_c,{R}) => upon(R) ? DEG * R.lat[1] : NaN);
+MORE['fr.targetRate'] = law((_l,_c,{R}) => upon(R) ? DEG * R.bankRate : NaN);
+MORE['fr.centreError'] = law((_l,_c,c) => upon(c.R) ? c.centreError ?? NaN : NaN);
+MORE['fr.hipWeight'] = law((_l,_c,c) => upon(c.R) ? c.hipWeight ?? NaN : NaN);
 MORE['fr.feltLoad'] = law((_l, _input, {R}) => R.frame.sense.valid ? R.frame.sense.felt[1] : NaN);
 for (const [k, f] of Object.entries({ aim: R => R.frame.aim, n: R => R.frame.n, t: R => R.frame.t, P: R => R.frame.Q /* now, as edge.got */, S: R => R.frame.P /* the same over .1 s, as he feels it: where its name stands */ })) for (const j of [0, 1, 2]) MORE[`fr.${k}${'xyz'[j]}`] = (c => upon(c.R) || c.l || (k === 'n' || k === 't') && c.R.veer && (c.R.mode === 'prone' || c.R.mode === 'popup') ? f(c.R)[j] : NaN); MORE.flat = c => upon(c.R) ? DEG * c.R.cross : NaN; /* the lean of a flat board, from which his own is counted about the nose: only on his feet */ MORE.aim = told((L, c) => DEG * c.R.bankRef); // the frame he steers in (../ride/frame.js), in the world, and where he aims his body, deg, as his balance gets it: the lean of the water, and from there about his nose
 for (const q of ACTS) { MORE[`act.${q.id}`] = c => c.acts[q.id][0]; MORE[`act.${q.id}.n`] = c => c.acts[q.id][1]; } // what acts between wish and deed

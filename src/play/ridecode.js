@@ -22,8 +22,12 @@ export async function unpack(b) {
 // inside the message and outside the WAVE1 payload, so ordinary trim is safe.
 // The receiving app decides how to display the paste.
 const CHAT_MIN = 10001;
-export const forChat = (code, { place = '', wave = null, rider = '', craft = '', gear = '', says = '', reason = '', length = 0, note = '', device = '', release = '' } = {}) => {
-  const summary = [`A ride from the wave game: ${[place, wave ? wave.toFixed(1) + ' m' : '', rider, craft, gear].filter(Boolean).join(', ')}. ${reason === 'going' ? `It is not over yet, after ${length.toFixed(1)} s` : `It ended after ${length.toFixed(1)} s (${reason})`}.`, ...says.split('\n').filter(l => l && !/^https?:/.test(l)).slice(1), device && `On: ${device}${release ? `; ${release}` : ''}`, note && `Note: ${note}`, 'The whole ride, to be ridden again:'].filter(Boolean).join('\n');
+export const forChat = (code, { place = '', rider = '', craft = '', gear = '', says = '', reason = '', note = '', device = '', release = '' } = {}) => {
+  // The planned face is in the log. Only the judged result can say it was ridden.
+  // Surf supplies a heading, craft supplies an empty first line.
+  const details = [place, rider, craft, gear].filter(Boolean).join(', ');
+  const ending = !reason || reason === 'going' ? 'In progress.' : `It ended (${reason}).`;
+  const summary = [`A ride from the wave game${details ? ': ' + details : ''}. ${ending}`, ...says.split('\n').slice(1).filter(l => l && !/^https?:/.test(l)), device && `On: ${device}${release ? `; ${release}` : ''}`, note && `Note: ${note}`, 'The whole ride, to be ridden again:'].filter(Boolean).join('\n');
   const blank = code.length >= CHAT_MIN ? 0 : Math.max(0, CHAT_MIN - code.length - 1 - Array.from(summary.normalize('NFC')).length);
   return summary + ' '.repeat(blank) + '\n' + code;
 };

@@ -5,12 +5,21 @@
 //   const job = S.fill(game, make)                 when it was switched on late, or for a ride that is over: rides it again from its log, in another game made by make(), one step for each next(). Rides are deterministic, so that gives the same numbers
 //   S.csv(a, b)                                    the rows as a table
 // The rows go by the count of steps, not by the clock: whoever goes back in the ride and rides on writes over what is not true any more.
-import { SIGNALS, INDEX, leanOf, runsFree } from './signals.js'; import { ACTS, FADE } from './acts.js'; import { FIELDS, STEP, SCOPE_STEPS } from './game.js'; import { meantBy } from './ropeline.js'; import { meantBy as meantBehind, pocketOf } from './pocket.js';
+import { SIGNALS, INDEX, leanOf, runsFree, centreError, G } from './signals.js'; import { ACTS, FADE } from './acts.js'; import { FIELDS, STEP, SCOPE_STEPS } from './game.js'; import { meantBy } from './ropeline.js'; import { meantBy as meantBehind, pocketOf } from './pocket.js';
 export const EACH = SCOPE_STEPS, HZ = 1 / (EACH * STEP); const N = SIGNALS.length, PART = 512; // steps to a row; rows a second; rows in one piece of the store, made when it is needed
 export class Scope {
   constructor() {
     this.parts = []; this.plan = null; this.from = 0; this.n = -1; this.t0 = 0; this.edition = 0; const C = this.c = { R: null, I: null, w: null, f: null, l: null, h: null, swing: 0, rise: 0, tilt: 0, fall: 0, rope: null, acts: {}, used: NaN };
-    this.tap = o => { if (o.law) C.l = o; else if ('asked' in o) C.w = o; else C.f = o; }; // held by the ride: a function, for then no copy of the ride (moments.js) looks inside
+    this.tap = o => {
+      if (o.law) C.l = o;
+      else if ('asked' in o) {
+        C.w = o;
+        const r = o.free && C.l?.c.k;
+        C.centreError = r && r.frame.sense.ready ? centreError(r) : NaN;
+        // trunk() uses the last completed solve, before legs() updates it.
+        C.hipWeight = r ? r.lastN / (r.mr * G) : NaN;
+      } else C.f = o;
+    }; // held by the ride: a function, for then no copy of the ride (moments.js) looks inside
   }
   row(i) { const p = this.parts[Math.floor(i / PART)]; return p ? p.subarray(i % PART * N, (i % PART + 1) * N) : null; }
   v(i, id) { return i < this.from || i > this.n ? NaN : this.parts[Math.floor(i / PART)][i % PART * N + INDEX[id]]; }

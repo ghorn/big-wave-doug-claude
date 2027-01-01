@@ -1,7 +1,7 @@
 // The thumbs in a shared film: small and see-through in the lower corners, the same round pads as on the screen, so that one sees what he asked for and what came of it. It only writes down and draws.
 //   const T = new ThumbLog();   each picture of the ride: T.push(t, readThumbs(input, game, T))      T.at(t) => what was kept nearest before t, or null
 //   drawThumbs(g, w, h, t, T, { two, west, till, foot })     two: both pads; west: the one pad stands left; till: when the ride ended, there they fade; foot: px that are taken below
-//   settingsLine(g, w, h, parts, from) writes the settings beside the seconds and gives the height it took
+//   settingsLine(g, w, h, parts, from) writes the settings along the bottom and gives the height it took
 import { FIELDS } from './game.js'; import { DEEDS, NAMES } from '../input/deed.js'; import { gauge } from '../input/pads.js'; import { uncurve, DEAD } from '../input/touch.js'; import { eases } from './ropeline.js'; import { RIM } from '../input/controls.js';
 const N = 14, F = Object.fromEntries(FIELDS.map((k, i) => [k, i])), WORDS = ['', ...DEEDS.slice(1).map(k => k === 'bail' ? 'Bail' : NAMES[k])], num = v => Number.isFinite(v) ? v : 0, lim = v => Math.max(-1, Math.min(1, num(v)));
 export const TRAIL = 0.5, SAID = 1.1, FADE = 0.4; // s: the way of the thumb that is still seen; how long the word of a button stays; how fast they go when the ride is over
@@ -43,7 +43,7 @@ export function drawThumbs(g, w, h, t, log, { two = false, west = false, till = 
   if (s.word) { const right = two || !west, size = 15 * k; g.globalAlpha = Math.min(1, (SAID - s.since) / 0.35); g.font = `700 ${size}px ${FONT}`; g.textBaseline = 'alphabetic'; g.textAlign = right ? 'right' : 'left'; g.fillStyle = `rgb(${GOLD})`; ink(g, s.word, right ? R - r - 8 * k : L + r + 8 * k, Y + size * 0.35, size); }
   g.restore(); return true;
 }
-// In as few lines as fit beside the seconds; what is one thing stays on one line
+// In as few lines as fit across the film; what is one thing stays on one line
 export function settingsLine(g, w, h, parts, from) {
   const s = Math.min(w, h) * 0.032, size = s * 0.9, room = w - s - from; g.save(); g.font = `550 ${size}px ${FONT}`; g.textBaseline = 'alphabetic'; g.fillStyle = 'rgba(255,255,255,.88)'; const L = ['']; for (const p of parts.filter(Boolean)) { const next = L.at(-1) ? `${L.at(-1)}, ${p}` : p; if (g.measureText(next).width > room && L.at(-1)) L.push(p); else L[L.length - 1] = next; }
   L.forEach((l, i) => ink(g, l + (i < L.length - 1 ? ',' : ''), from, h - s - (L.length - 1 - i) * size * 1.3, size)); g.restore(); return s + L.length * size * 1.3;

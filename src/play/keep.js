@@ -10,6 +10,12 @@ export const keepDry = (pose, l, dry, far) => { if (!l.hand || l.grip || !pose.h
 const TAKE = 0.26, BACK = 0.34, WAIT = 0.55; // s: to the place, from it again, and how long after he stood up
 // For anything a rider has of his own (theirs.js too). free: may his hands hold it, in this pose?   place: a place of the resting body, in the world now
 export const free = pose => { const m = pose.mode || 'stand'; return m === 'stand' || m === 'tow' || m === 'fallen' || !!pose.bar; };
+// Only the settled passenger may let go of the right loop. The driver,
+// a swimmer, a hand-off and the slap on the sled have no departure time.
+export function passenger(p, a) {
+  return p.away !== undefined && p.mode === 'prone' && p.hands?.[0] && p.hands[1] &&
+    !p.bar && !p.limbs && !p.rows && !p.touch && !a.L.grip && !a.R.grip ? p.away - 0.9 : null;
+}
 export const place = (fig, s, b, p) => { const i = BI[b], by = fig.rig.by ? fig.rig.by[i] : 1; return add(s.o[i], qrot(s.q[i], scale(sub(p, fig.rig.org[i]), by))); };
 // Putting it away and taking it again. o.at: 1 it is put away, 0 he has it; o.g: how far the hand is on its way there; o.k: the change from one to the other. want: where it should be; held: the hand holds a bar and cannot go; since: s in this pose
 export const moves = (o, want, held, on, dt, since) => { if (!on || o.at === undefined) { o.at = o.k = want; o.g = 0; } const goes = want !== o.at && (want || held || since > WAIT); if (goes && held) o.at = want; o.g = clamp(o.g + (goes && !held ? dt / TAKE : -dt / BACK), 0, 1); if (goes && o.g >= 1) o.at = want; o.k = clamp(o.k + (o.at ? dt : -dt) / 0.10, 0, 1); return o; };
@@ -143,56 +149,87 @@ class Munch {
   wait = FIRST;
   age = 0;
   taken = 0;
+  before;
   belt = null;
   fry = null;
   lips;
   constructor(lips) { this.lips = lips; }
-  ask(fig, pose, a, dt, on, keep, busy) {
+  ask(fig, pose, a, dt, on, keep, busy, left, far) {
     const l = a.R, s = fig.solved;
     if (this.age) keep.bite = [0, 0];
-    if (!on) { this.wait = FIRST; this.age = this.taken = 0; }
-    // The normal wrist target and the previous rim must both clear the water.
-    // Leave the solver's physical grip, stance, support and gaze alone.
-    if (!on || !s || !keep.rim || !l.hand || !pose.feet?.[0] || !pose.feet[1] || (pose.mode || 'stand') !== 'stand' || pose.flies || pose.deep ||
-        pose.hands || pose.bar || pose.rows || pose.limbs || pose.touch || pose.wall || pose.cup || (pose.style && pose.style !== 'trim') || l.grip || a.L.grip ||
-        busy || fig.from || (pose.rest || 0) > 0 || pose.mood === 'panic' || a.eff > 0.85 ||
-        (pose.face && (over(pose.face, l.hand) < 0.54 || over(pose.face, add(a.hips, sub(keep.rim, s.hips))) < 0.36))) {
-      if (this.age) this.wait = FIRST;
-      this.age = 0;
-      return;
+    if (!on) { this.wait = FIRST; this.age = this.taken = 0; this.before = undefined; }
+    const ride = passenger(pose, a);
+    if (ride !== null) {
+      // One fry, also if the same frame is drawn twice or the film seeks
+      // into the middle of the bite. Never refill a cone emptied in the swim.
+      this.before ??= this.taken;
+      const has = left > this.before / 18;
+      this.taken = this.before + +(has && ride >= PICK);
+      this.age = has && ride > 0 && ride < DONE && !fig.from ? ride : 0;
+      if (!this.age) return;
+      this.pouch(fig, s, fig.rig.by?.[BI.handR] || 1);
+    } else {
+      this.before = undefined;
+      // The normal wrist target and the previous rim must both clear the water.
+      // Leave the solver's physical grip, stance, support and gaze alone.
+      if (!on || !s || !keep.rim || !l.hand || !pose.feet?.[0] || !pose.feet[1] || (pose.mode || 'stand') !== 'stand' || pose.flies || pose.deep ||
+          pose.hands || pose.bar || pose.rows || pose.limbs || pose.touch || pose.wall || pose.cup || (pose.style && pose.style !== 'trim') || l.grip || a.L.grip ||
+          busy || fig.from || (pose.rest || 0) > 0 || pose.mood === 'panic' || a.eff > 0.85 ||
+          (pose.face && (over(pose.face, l.hand) < 0.54 || over(pose.face, add(a.hips, sub(keep.rim, s.hips))) < 0.36))) {
+        if (this.age) this.wait = FIRST;
+        this.age = 0;
+        return;
+      }
+      if (!this.age) {
+        if (!(keep.fill > 0) || a.eff > 0.58) return;
+        this.wait = Math.max(0, this.wait - dt);
+        if (this.wait) return;
+      }
+      const prev = this.age, t = prev + dt;
+      this.age = t;
+      if (t >= DONE) { this.age = 0; this.wait = 12; return; }
+      if (prev < PICK && t >= PICK) this.taken++;
     }
-    if (!this.age) {
-      if (!(keep.fill > 0) || a.eff > 0.58) return;
-      this.wait = Math.max(0, this.wait - dt);
-      if (this.wait) return;
-    }
-    const prev = this.age, t = prev + dt;
-    this.age = t;
-    if (t >= DONE) { this.age = 0; this.wait = 12; return; }
-    if (prev < PICK && t >= PICK) this.taken++;
+    const t = this.age;
     // Last frame's grasp measured from the hips, carried forward with him.
     // Subtract wrist-to-grasp, since the arm asks for the wrist, not the palm.
     const arm = ss(0, PICK - 0.07, t) * ss(2.15, GONE, t), lift = ss(PICK + 0.06, LIPS, t);
     if (arm) {
       const head = s.q[BI.head], C = v => qrot(a.chest, v);
-      const rim = add(keep.rim, qrot(s.q[BI.heldR], [0.018, 0.031, 0.022]));
+      const sled = ride !== null, size = fig.rig.by?.[BI.handR] || 1;
+      const edge = sled ? add(s.o[BI.heldR], qrot(s.q[BI.heldR], [0, 0.135 * size, 0])) : keep.rim;
+      const rim = add(edge, qrot(s.q[BI.heldR], [0.018, 0.031, 0.022]));
       const push = ss(LIPS + 0.02, GONE, t) * ss(1.84, GONE, t);
       // When he looks over the pouch his lips approach that shoulder. Bring
       // the fry in from the front of his chest so the elbow can still fold.
       const right = ss(0, 0.65, dot(qrot(head, [1, 0, 0]), C([0, 0, 1])));
       const offset = mix(qrot(head, [0.073, -0.037, 0.033]), C([0.087, -0.018, 0.011]), right);
       const mouth = add(place(fig, s, 'head', this.lips), scale(offset, 1 - (0.32 - right * 0.25) * push));
-      const arch = Math.sin(Math.PI * lift), reach = add(mix(rim, mouth, lift), C([0.16 * arch, 0.047 * arch, 0.096 * arch]));
-      const at = add(a.hips, scale(sub(add(reach, sub(s.joints.R.wrist, s.joints.R.grip)), s.hips), 1 / (fig.rig.size || 1)));
-      l.hand = mix(l.hand, at, arm);
-      l.elbow = norm(mix(l.elbow, C(mix([-0.28, -0.42, 1], [0.13, -1, 0.64], lift)), arm));
-      l.palm = norm(mix(l.palm, C(mix([-0.1, -0.84, -0.5], [-0.5, 0.2, -1], lift)), arm));
+      const arch = Math.sin(Math.PI * lift);
+      if (sled) {
+        // The chest is now nearly horizontal. Sweep round the shoulder,
+        // keeping the elbow and paper clear of the deck as the wrist passes it.
+        const boat = v => qrot(pose.q, v), round = 4 * arm * (1 - arm) * (1 - lift);
+        const ahead = add(s.hips, boat([0.71, 0, 0.50]));
+        const reach = mix(mix(rim, ahead, ss(0, 0.8, lift)), mouth, ss(0.22, 1, lift));
+        const goal = add(mix(s.joints.R.grip, reach, arm), boat([0, 0, 0.20 * round]));
+        l.grip = far(goal);
+        l.hand = far(add(goal, sub(s.joints.R.wrist, s.joints.R.grip)));
+        l.elbow = norm(mix(l.elbow, boat([0, 1.3, 1]), arm));
+        l.palm = norm(mix(l.palm, boat([-0.5, -0.5, -1]), arm));
+      } else {
+        const reach = add(mix(rim, mouth, lift), C([0.16 * arch, 0.047 * arch, 0.096 * arch]));
+        const at = add(a.hips, scale(sub(add(reach, sub(s.joints.R.wrist, s.joints.R.grip)), s.hips), 1 / (fig.rig.size || 1)));
+        l.hand = mix(l.hand, at, arm);
+        l.elbow = norm(mix(l.elbow, C(mix([-0.28, -0.42, 1], [0.13, -1, 0.64], lift)), arm));
+        l.palm = norm(mix(l.palm, C(mix([-0.1, -0.84, -0.5], [-0.5, 0.2, -1], lift)), arm));
+      }
       l.curl += (0.12 + 0.40 * ss(0.35, PICK, t) * ss(1.77, GONE, t) - l.curl) * arm;
     }
     const open = ss(0.98, LIPS, t) * ss(GONE + 0.07, GONE - 0.09, t), chew = ss(GONE, 1.72, t) * ss(DONE, 2.28, t);
     keep.bite = open > chew ? [0.155, open] : [0.006 - 0.049 * Math.cos(16 * (t - GONE)), chew];
   }
-  set(fig, s, size) {
+  pouch(fig, s, size) {
     const q = s.q[BI.waist], p = place(fig, s, 'waist', POUCH.belt);
     // Allow for the 24 mm of impact foam. Move the pocket with its straps,
     // leaving the paper, fries and spill radius at their original size.
@@ -200,6 +237,10 @@ class Munch {
     this.belt = { kind: 'band', p, q, size: web };
     s.o[BI.heldR] = add(p, qrot(q, scale(POUCH.pocket, web)));
     s.q[BI.heldR] = qmul(q, POUCH.tilt);
+  }
+  set(fig, s, size) {
+    this.pouch(fig, s, size);
+    const q = s.q[BI.waist];
     this.fry = null;
     const t = this.age;
     if (t < PICK || t >= GONE) return;
@@ -215,7 +256,7 @@ export function createKeep(gl, { mouth, point = [0, 0, 0], art }) {
   const munch = new Munch(add(mouth, [0, 0, 0.024])), T = { roll: { S: 'L' } };
   let stock = 1, mode0 = '', since = 9, lit = 1, deep = false, D = null, vao = null, tip = null, t = 0, q0 = null, fromWrist = [0, 0, 0] /* from his left wrist to what its fingers hold */; const drag = createDrag(), swim = new Swim();
   const keep = {
-    glow: 1, bite: [0, 0], drag, swim, T, munch,
+    passenger: true, glow: 1, bite: [0, 0], drag, swim, T, munch,
     // The gulls count eighteen in a full cone (fries.js). An external refill replaces the stock.
     get fill() { return Math.max(0, stock - munch.taken / 18); },
     set fill(n) { stock = n; munch.taken = 0; },
@@ -230,7 +271,7 @@ export function createKeep(gl, { mouth, point = [0, 0, 0], art }) {
       { const b = dt > 0 ? pose.beat ?? dt : 0, q = pose.q || [0, 0, 0, 1]; let d = 1; if (q0) d = Math.abs(q[0] * q0[0] + q[1] * q0[1] + q[2] * q0[2] + q[3] * q0[3]); q0 = [...q]; if (!on) drag.stop(); drag.step(b, { rest: pose.bar ? 0 : pose.rest || 0, turn: b > 0 ? 2 * Math.acos(Math.min(1, d)) / b : 0, ready: lit > 0.9 && (m === 'stand' || m === 'tow') /* not while he strokes: he needs his breath */ && (T.roll.k === 0 || T.roll.k === 1), lips: T.roll.at === 1 }); }
       const o = T.roll, l = a.L, held = !!l.grip || !!(pose.limbs && pose.hands);
       moves(o, may ? 0 : 1, held, on, dt, since);
-      munch.ask(fig, pose, a, dt, on, keep, !!(o.k || o.g || drag.arm || Number.isFinite(drag.breath) || swim.lost));
+      munch.ask(fig, pose, a, dt, on, keep, !!(o.k || o.g || drag.arm || Number.isFinite(drag.breath) || swim.lost), stock - swim.next / LEAK.length, far);
       const open = swim.lost ? swim.sea ? ss(0, 0.18, swim.seen - swim.released) : 1 : 0;
       if (open === 1) return;
       const h = !o.at ? ss(0, 1, drag.arm) : 0, g = Math.max(ss(0, 1, o.g), h);

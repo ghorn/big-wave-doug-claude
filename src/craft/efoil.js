@@ -8,6 +8,7 @@ export { EFOILS };
 const THROUGH = { at: 0.11 /* m behind the mast, the disc */, up: 0.10 /* m over the fuselage */ }; // the disc of the screw, from the mast and the fuselage
 // Only the rider's estimates lag, never the throttle. Times in seconds, rise in multiples of the support speed.
 export const HAND = { knows: 0.25, feels: 0.3, rise: 1.2 };
+const proneInput = request => clamp(request / 0.2, -1.7, 1.7);
 // Deck contact estimates in metres relative to the stance centre. Front sole forward, rear knee aft.
 // The rear shin trails along the board. The patch widens to two soles as he extends.
 const PLANT = { front: 0.30, rear: -0.14, across: 0.04, half: 0.07, lifted: 0.62 };
@@ -17,8 +18,7 @@ export function efoilOf(g) {
 }
 export class EFoil extends Ride {
   constructor(o) { const { trained = true, later = false } = o, own = efoilOf(o.gear); super({ ...o, kind: 'surffoil', gear: own, trained: false, later: true }); this.gear.motor = own.motor; this.motor = new Motor(MOTORS[own.motor]); this.trigger = this.push1 = 0; this.gives = this.takes = 0; this.lessons = !trained;
-    const f = this.foil, d = f.f.mast, x = f.mastX - THROUGH.at, y = f.at[1] + THROUGH.up, apply = f.apply.bind(f); this.screw = [x, y];
-    f.apply = (k, dt) => { apply(k, dt); this.thrusts(dt); };
+    const f = this.foil, d = f.f.mast, x = f.mastX - THROUGH.at, y = f.at[1] + THROUGH.up; this.screw = [x, y];
     this.lever = this.deck - y; if (trained) { const t = learn(this, EFoil), own = L => Object.assign(L.map(e => ({ ...e, at: e.at.map(a => Float64Array.from(a)) })), { rise: (L).rise * HAND.rise, foot: (L).foot, low: (L).low, ...((L).cross && { cross: own((L).cross) }) }); this.table = own(t); this.stances = [this.table, this.table.cross].flatMap(L => (L || []).flatMap(e => e.at)); } if (!later) this.reset({}); }
   *resetting(o) { this.motor?.reset(); this.disarmed = o?.start === 'swim'; this.pressure = [0, 0];
     this.contact.fill(0);
@@ -162,7 +162,7 @@ export class EFoil extends Ride {
     if (!planted) {
       this.feedback = fore * 0.2 + fwd;
       this.feed = this.command * this.lever / (this.mr * G);
-      I.fore = clamp((this.feedback + this.feed) / 0.2, -1.7, 1.7);
+      I.fore = proneInput(this.feedback + this.feed);
     }
     this.short = clamp((this.gives - this.takes) / this.weight, -0.4, 0.4);
     super.sub(I); I.fore = fore;
@@ -210,7 +210,21 @@ export class EFoilCraft {
     // Signed requests in metres, displayed at the same scale as felt push.
     // The reflex drives a lagged actuator. Show the command terms separately
     // from its eventual pressure request and the actual plant constraints.
-    if (detail && r.upright()) a.push(offset('feedback', 1.02, r.feedback - r.shift), offset('feedforward', 1.26, r.feed));
+    if (detail) {
+      const planted = r.upright(), feedback = r.feedback - (planted ? r.shift : 0);
+      a.push(offset('feedback', 1.02, feedback), offset('feedforward', 1.26, r.feed));
+      if (!planted) {
+        const asked = feedback + r.feed, used = 0.2 * proneInput(asked);
+        if (Math.abs(asked - used) > 1e-9) a.push(offset('hand limit', 1.50, used));
+      }
+      // Same origin along the pod and same 2 m per weight as the screw.
+      // Offset the two estimates above the shaft. Only the screw is a force.
+      const estimate = (word, y, t) => ({
+        word, at: [r.screw[0] - r.org[0], r.screw[1] - r.org[1] + y, 0],
+        v: [2 * t / r.weight, 0, 0], how: 6 * Math.abs(t) / r.weight
+      });
+      a.push(estimate('thrust felt', 0.14, r.gives), estimate('thrust +' + Math.round(1000 * (r.r.lag ?? TUNED.LAG)) + ' ms', 0.28, r.expected));
+    }
     if (r.upright()) {
       if (detail && r.shiftCan !== r.shiftWant) a.push(offset('reach asked', 1.50, r.shiftWant), offset('reach limit', 1.74, r.shiftCan));
       const point = (word, h, v) => ({ word, at: [at + r.shift, y + h, 0], v: [v[0] - r.shift, 0, v[1]], how: 1 });

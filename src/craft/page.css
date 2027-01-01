@@ -11,6 +11,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1d26; col
 .act { position: fixed; z-index: 2; left: 50%; transform: translateX(-50%); bottom: calc(var(--pads, 170px) + 12px); min-width: 104px; height: 64px; padding: 0 20px; border-radius: 32px; border: 1px solid var(--on); background: rgba(9, 24, 32, .7); font-weight: 650; touch-action: none; } body.nest .act { left: var(--nest-x); top: var(--nest); bottom: auto; width: 80px; height: 80px; min-width: 0; padding: 0 6px; border-radius: 50%; line-height: 1.1; transform: translate(-50%, 0); }
 @media (orientation: landscape) and (max-height: 560px) { #hint { top: var(--t); left: calc((100vw + var(--l) - var(--r)) / 2 + 44px); max-width: min(460px, calc(100vw - var(--l) - var(--r) - 340px)); } body #gauges { margin-top: -4px; padding: 1px 12px 2px; font-size: 14px; } } /* between the numbers and the round buttons, above the boat: lower it lay over her */
 .help.force { color: #a5ffdd; }
+.help.leader { font-size: 13px; line-height: 18px; background: rgba(6,27,37,.74); padding: 0 6px; border-radius: 6px; }
+.help.leader::before { content: ""; position: absolute; top: 50%; left: var(--origin); height: 1px; width: var(--length); background: currentColor; opacity: .75; transform-origin: left center; transform: rotate(var(--angle)); }
+@media (min-height: 460px) { .help.leader { font-size: 14px; line-height: 20px; } }
+@media (max-width: 599px) and (orientation: portrait) {
+  #stage.electric + #hud #hint { left: calc(var(--l) + 142px); transform: none; top: calc(var(--t) + 88px); max-width: calc(100vw - var(--l) - var(--r) - 142px); padding: 6px 8px; font-size: 13px; }
+}
+@media (max-width: 739px) { .help.leader { font-size: 12px; padding: 0 4px; line-height: 17px; } }
 .btn.red { background: #c92b24; border-color: transparent; color: #fff; }
 .pad .name { z-index: 1; } /* over the light about the thumb */
 .help { position: absolute; left: 0; top: 0; pointer-events: none; font-size: 14px; font-weight: 600; color: #ffd27a; text-shadow: 0 0 3px #04141d, 0 1px 2px #04141d; white-space: nowrap; }

@@ -156,7 +156,9 @@ export class EFoil extends Ride {
     const planted = this.upright(), planting = this.planting;
     this.push1 = (this.gives - this.takes) * this.lever / (this.mr * G);
     const fwd = clamp(this.push1, -0.3, 0.3), fore = I.fore;
-    if (this.n % this.every === 0) this.stand0(planted ? fwd : 0);
+    // Match every stance lookup in reflex(), including its first unscheduled
+    // sample after the hands let go. They already carry this same felt drive.
+    if (this.n % this.every === 0 || (planted && !this.recalled)) this.stand0(planted ? fwd : 0);
     // The hand transfer uses grip(), with its own reach and rate. Feed it the
     // prediction from the preceding substep through the usual prone weight input.
     if (!planted) {
@@ -215,7 +217,8 @@ export class EFoilCraft {
     if (detail) {
       const planted = r.upright(), feedback = r.feedback - (planted ? r.shift : 0);
       a.push(offset('feedback', 1.02, feedback), offset('feedforward', 1.26, r.feed));
-      if (!planted) {
+      if (planted) a.push(offset('trim used', 1.98, r.leant_ || 0));
+      else {
         const asked = feedback + r.feed, used = 0.2 * proneInput(asked);
         if (Math.abs(asked - used) > 1e-9) a.push(offset('hand limit', 1.50, used));
       }

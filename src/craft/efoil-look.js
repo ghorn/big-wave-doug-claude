@@ -13,14 +13,24 @@ export function remoteSolid() {
   const s = new Solid(); s.tube([[-0.004, -0.058, 0], [0.002, 0.0, 0], [0.004, 0.046, 0]], 0.0155, { sides: 10, c: '#1e2226', rough: 0.6 }); s.tube([[-0.030, 0.060, 0], [0.042, 0.064, 0]], 0.021, { sides: 10, c: '#2b3137', rough: 0.45, coat: 0.4 });
   s.tube([[0.040, 0.046, 0], [0.034, 0.018, 0], [0.042, -0.004, 0]], 0.006, { sides: 6, c: '#e3a51f', rough: 0.4 }); s.tube([[-0.018, 0.082, 0], [0.018, 0.084, 0]], 0.008, { sides: 6, wide: 1.6, c: '#9fd8e6', rough: 0.2 }); return s;
 }
-// Effective heel and forefoot (fore, up) from the nearest skinned meshes,
-// in metres relative to the rig's sole. Depth of the kneecap below the
-// joint at thigh angles -0.25, 0.25 and 0.80 rad forward of vertical.
-// Sampled offline in efoil-knee-pose.mjs. Other skins use the base rig.
-const CONTACT = {
-  doug:  { heel: [-0.083, 0.006], toe: [0.059, 0.0035], cap: [0.060, 0.060, 0.066] },
-  ella:  { heel: [-0.084, 0.003], toe: [0.089, 0.0025], cap: [0.042, 0.048, 0.053] },
-  laird: { heel: [-0.104, 0.0005], toe: [0.126, 0.002], cap: [0.059, 0.062, 0.068] }
+// Effective heel and forefoot (fore, up) in metres relative to the rig's sole.
+const SOLE = {
+  doug: { heel: [-0.083, 0.006], toe: [0.059, 0.0035] },
+  ella: { heel: [-0.084, 0.003], toe: [0.089, 0.0025] },
+  base: { heel: [-0.104, 0.0005], toe: [0.126, 0.002] }
+};
+// Metres below the rear knee joint at thigh angles -0.25, 0.25 and 0.80 rad
+// forward of vertical. Estimated from the nearest skinned meshes. The low
+// point can roll onto the upper shin or leggings. See efoil-knee-pose.mjs.
+const KNEE = {
+  doug: [0.060, 0.060, 0.066],
+  ella: [0.042, 0.048, 0.053],
+  laird: [0.059, 0.062, 0.068],
+  ryan: [0.056, 0.059, 0.064],
+  thomas: [0.057, 0.061, 0.064],
+  brent: [0.055, 0.060, 0.063],
+  fabriel: [0.0575, 0.0615, 0.065],
+  savannah: [0.0485, 0.051, 0.0555]
 };
 // Recorded state, including in a film. Let the normal skeleton blend prone → one knee → standing.
 export function takeStance(gear, pose, info, o) {
@@ -44,10 +54,8 @@ export function takeStance(gear, pose, info, o) {
       // Sole spans the local rocker from heel to toe. Rear animation target
       // is 40 cm behind the pressure station (EFoil.soles).
       const who = gear.man?.rider;
-      // Only the sculpted feet use their own sole positions. The other
-      // meshes share Laird's base foot, independently of knee size.
-      const { heel, toe } = CONTACT[who === 'doug' || who === 'ella' ? who : 'laird'];
-      const { cap } = CONTACT[who === 'ella' || who === 'laird' ? who : 'doug'];
+      const { heel, toe } = SOLE[who === 'doug' || who === 'ella' ? who : 'base'];
+      const cap = who && Object.hasOwn(KNEE, who) ? KNEE[who] : KNEE.doug;
       const a = height(x + heel[0], z) - heel[1], b = height(x + toe[0], z) - toe[1];
       const slope = (b - a) / (toe[0] - heel[0]);
       gear.to.kneeFit = { slope, sole: a - heel[0] * slope, knee: height(rear + 0.40, side), cap };

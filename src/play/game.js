@@ -247,7 +247,7 @@ export class Game {
   // The picture interpolates one physics step behind. Resolve half-row ties
   // exactly as Scope.at does, without requiring the scope to be open.
   railAt(t) {
-    if (this.count % SCOPE_STEPS) return this.railCue;
+    if (this.count % SCOPE_STEPS) return this.previousRail;
     const row = Math.round((t - (this.t - this.count * STEP)) * (1 / ROW_TIME));
     return row < this.count / SCOPE_STEPS ? this.previousRail : this.railCue;
   }
@@ -385,10 +385,12 @@ export class Game {
     }
     const lowering = R.lowers;
     copyPose(this.a, this.b); measure(R, this.was); I.busy = this.lounging ? this.her.busy : 0; R.slack = many > 1 ? 2 : 1; if (R.tap !== this.watch?.tap) R.tap = this.watch?.tap; /* who looks on, see scope.js; again at each step, for an earlier moment that comes back brings the one of its time */ R.step(this.t, H, I); this.t += H; R.pose(this.b); if (this.body) this.carry(R); if (over && (this.fetch || this.gave)) this.ferry(R); for (let i = 0; i < 3; i++) this.vel[i] = (this.b.board.p[i] - this.a.board.p[i]) / H; if (this.lounging) { this.her.step(H, over ? 0 : I.hers, { vel: this.vel, begun: this.begun /* she comes with a full glass */, over: over || fallen(this.b.mode) }); this.her.write(this.b.rider); } this.count += many;
+    // At 120 Hz the intervening step still shows the preceding 60 Hz
+    // sample. Save it before dry contact can reset the live filter.
+    if (this.count % SCOPE_STEPS) this.previousRail = this.railCue;
     if (over || R.mode !== 'stand' || R.tow || R.dry || !R.info.wetted) {
-      this.previousRail = this.railTips = this.railRaw = this.railCue = 0;
+      this.railTips = this.railRaw = this.railCue = 0;
     } else if (this.count % SCOPE_STEPS === 0) {
-      this.previousRail = this.railCue;
       readRail(this, R, I, this.b.rider.feel?.[4] ?? 0, RAIL_EASE);
     }
     if (!over) this.watch?.take(this); const info = R.info; this.mode = this.b.mode;

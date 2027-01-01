@@ -12,7 +12,7 @@ export const CHARTS = {
     names: [[330, -350, 'Pass', 'water'], [560, 330, 'Lagoon', 'water'], [-560, 60, 'Outer slope', 'water']] },
   pipeline: { small: [-290, 210, -300, 115], large: [-430, 300, -400, 400], tides: [-0.28, 0.31], levels: [1, 2, 3, 4, 5, 6, 8, 10, 12, 14], few: [3, 5, 10], credit: 'USACE',
     names: [[168, 20, "'Ehukai Beach", 'land']] },
-  mavericks: { small: [-330, 700, -560, 380], large: [-270, 770, -625, 425], tides: [-0.91, 0.80], levels: [2, 5, 10, 15, 20, 25], few: [5, 10, 20], credit: 'USGS',
+  mavericks: { small: [-480, 550, -560, 380], large: [-420, 620, -625, 425], tides: [-0.91, 0.80], levels: [2, 5, 10, 15, 20, 25], few: [5, 10, 20], credit: 'USGS',
     names: [[365, -132, 'Sail Rock', 'rock'], [560, -520, 'Pillar Point', 'land']] },
   jaws: { small: [-200, 820, -420, 520], large: [-300, 1070, -600, 680], tides: [-0.34, 0.35], levels: [2, 5, 10, 15, 20, 25, 30, 35, 40], few: [10, 20, 30], credit: 'USACE, NOAA NCEI',
     names: [[850, 90, "Pe\u02bbahi", 'land']] },

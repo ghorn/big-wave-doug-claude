@@ -42,7 +42,7 @@ export { known };
 export class EFoilCraft {
   static PADS = [{ name: 'Power', left: '', right: '', up: '', down: 'Off', bar: 'trigger' }, { name: 'Balance', left: 'Left', right: 'Right', up: 'Nose down', down: 'Nose up' }];
   static CHOICE = { x: 'Balance', y: 'Power', names: [], whole: true }; // the hand remote is held in the left or in the right hand
-  constructor({ ocean, air, gear = 'easy', stance = 1 }) { this.make = () => { this.ride = new EFoil({ kind: 'surffoil', gear, ocean, air, stance }); this.hands = new Controls({ scheme: 'one', assist: 'ride', real: true }); this.help = undefined; this.info = this.ride.info; }; this.make(); this.told = { kind: 'surffoil', heading: 0, speed: 0, stance, tack: 1, wave: null }; }
+  constructor({ ocean, air, gear = 'easy', stance = 1 }) { this.make = () => { this.ride = new EFoil({ kind: 'surffoil', gear, ocean, air, stance }); this.hands = new Controls({ scheme: 'one', assist: 'expert', real: true }); this.info = this.ride.info; }; this.make(); this.told = { kind: 'surffoil', heading: 0, speed: 0, stance, tack: 1, wave: null }; }
   // A new ride each time: one that is used again keeps traces of the last outing, some micrometres, and a replay has to be the same to the last bit
   begin(s) { this.make(); this.ride.reset({ ...s, start: 'prone', speed: 0 }); this.over = ''; this.stood = 0; this.full = false; }
   // What he could have done, for the card after the fall: full power just after he stood up lifts the board before he stands firm, and he goes over the nose, off the tail or out of the water
@@ -52,8 +52,8 @@ export class EFoilCraft {
   // Seen with "Controls at work": the screw's push and what the foil carries; 2 m of arrow are the weight of board and rider
   forces() { const R = this.ride, W = R.weight; return this.over || R.mode === 'swim' || R.mode === 'mount' ? [] : [{ word: 'screw', at: [R.screw[0] - R.org[0], R.screw[1] - R.org[1], 0], v: [2 * R.gives / W, 0, 0], how: 6 * Math.abs(R.gives) / W, force: true }, { word: 'foil', at: [R.foilX, -R.gear.foil.mast, 0], v: [0, 2 * (R.info.liftShare || 0), 0], how: 2 * Math.abs(R.info.liftShare || 0), force: true }]; }
   get deed() { return this.ride.deed; } get at() { return this.ride.X; }
-  step(t, dt, [left, right], deed, help) {
-    const R = this.ride, c = this.told; c.heading = R.headingNow(); c.speed = R.info.speed || 0; c.water = R.info.waterSpeed; c.mode = R.mode; c.carries = R.info.carries; if (help !== this.help) { this.help = help; this.hands.use({ assist: help >= 0.5 ? 'ride' : 'expert' }, true); }
+  step(t, dt, [left, right], deed, _help) {
+    const R = this.ride, c = this.told; c.heading = R.headingNow(); c.speed = R.info.speed || 0; c.water = R.info.waterSpeed; c.mode = R.mode; c.carries = R.info.carries;
     const I = this.hands.step(dt, [right, left], c); I.sheet = clamp(left.y, 0, 1); I.deed = deed; const up = R.mode === 'stand'; R.step(t, dt, I); if (up) this.stood += dt; else if (R.mode === 'prone') this.stood = 0; if (up) this.full = I.sheet > 0.85; if (!this.over && R.shown() === 'fallen') this.over = R.info.reason || 'water';
   }
   pose(o) { return this.ride.pose((o.board ? o : Object.assign(o, blank()))); }

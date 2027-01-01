@@ -7,6 +7,10 @@ import { KELP } from './kelp.js';
 export const G = 9.81, CH = 8, SHORE = 30; const THIN = 22, LEAST = 30; // metres
 // The last lips off the end of the reef fall late (passing() below), so they have run further in by then, 30 to 90 m past the reef line at Pipeline. They shrink EARLY metres sooner before a beach than other waves, or they would be thrown onto the sand. Chosen, by measuring where they land.
 export const EARLY = 30;
+// Public scales for planning waves and showing their settings. One unit of
+// wave time is sqrt(L/g) seconds. Distance is along the direction of travel.
+export const offshoreSpeed = length => C0 * Math.sqrt(G * length);
+export const offshoreDistance = length => C0 * length;
 const FAR_OFF = 400, CLEAR = 60; // m along the reef; m of water left before the beach, and two wave lengths
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f;
 export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -83,7 +87,7 @@ export class WaveField {
     const s = { size: 1, period: b.period, angle: b.angle, hollow: b.hollow, wind: b.wind, windDir: 180, sets: 1, swell: 0, seed: 1, lull: 180, ...settings };
     this.atlas = atlasOf(this.all, key); this.key = key; this.def = b; this.s = s;
     this.air = shoreWind(b, s); this.caps = null; // holds the wave up or crumbles it: docs/SEA.md
-    this.L = b.scale * s.size; this.C = C0 * Math.sqrt(G * this.L);
+    this.L = b.scale * s.size; this.C = offshoreSpeed(this.L);
     this.tan = Math.tan(clamp(s.angle, 12, 75) * Math.PI / 180);
     this.ia = this.atlas.index[b.sec[0]]; this.ib = this.atlas.index[b.sec[1]];
     this.tda = this.atlas.sections[this.ia].td; this.tdb = this.atlas.sections[this.ib].td;

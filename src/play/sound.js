@@ -11,6 +11,10 @@ const PLAYED = { calls: false };
 export const EVENTS = ['slap', 'takeoff', 'land', 'lip', 'spit', 'fall', 'bury', 'surface', 'thud', 'word', 'good', 'heart', 'gasp', 'sip', 'slurp', 'page', 'bud', 'dip', 'ember', 'sigh', 'cone', 'chord', 'peel', 'duck', 'grab', 'puff'], MUTED = 'wave-sound-muted';
 const BIG = 15; // metres of face at which the wave is as loud as it gets: Nazare and Mavericks on a big day
 
+// Keep at least this share of the smooth press. Move at most TEAR to the
+// existing torn-water voice. Chatter keeps its old peak gain. Estimated levels, pending a listening check.
+const SILK = 0.8, TEAR = 0.10, CHAT = 0.34;
+
 // State in, targets out: linear gains and Hz. Finite and bounded whatever comes in.
 export function levels(s = {}, out = {}) {
   const w = s.wave || {}, H = num(w.height, 0, 30), d = num(w.dist, 0, 3000, 400), b = num(w.breaking, 0, 1), U = num(s.speed, 0, 30), V = num(s.wind, 0, 40), y = num(s.height, -2, 3), tube = num(s.inTube, 0, 1), under = num(s.under, 0, 1), spray = num(s.spray, 0, 1), carve = num(s.carve, 0, 1), foil = s.kind === 'surffoil' || s.kind === 'wing';
@@ -26,10 +30,15 @@ export function levels(s = {}, out = {}) {
   // His rail, s.rail in g and s.slip 0 to 1, from the forces of the ride and not from what is pressed. The more he has on it, the fuller it presses, low and dense, under the hiss. Where it slides the pressing gives way, and the water tears off in rags. So one hears how much it still holds before one sees it
   const rail = num(s.rail, 0, 3), slip = num(s.slip, 0, 1), go = wet * air * Math.min(1.2, U / 9); out.press = foil ? 0 : 0.9 * go * ease(0.06, 0.25, rail) * Math.tanh(0.9 * rail) * (1 - 0.8 * slip); out.pressHz = 520 - 130 * ease(0.2, 1.3, rail);
   // Between lying in the water and running on it a board pushes a heap of water: it rushes, dull and full, and is behind him once it runs. That is the moment a wave takes him (carve.js: heap)
+  const press = out.press;
   const heap = foil ? 0 : air * num(s.heap, 0, 1); out.press = Math.hypot(out.press, mix(0.15, 0.45, ease(0.5, 4.5, H)) * heap); /* a small wave pushes less */ out.pressHz += 160 * heap * (1 - ease(0.2, 0.5, rail));
-  // Close to letting go, s.near 0 to 1 (carve.js: nearly): the edge draws air, lets go for an instant and holds again, a quiet quick chatter. Only while water really pushes on the rail, and a slide takes its place
-  out.chat = foil ? 0 : 0.34 * go * num(s.near, 0, 1) * ease(0.05, 0.25, rail) * (1 - 0.8 * slip); out.chatHz = 560 + 18 * U;
-  out.skid = foil ? 0 : 0.4 * go * slip; out.skidHz = 1100 + 60 * U; out.hiss *= 1 - 0.35 * slip;
+  // The signed 3D mark already includes contact and load. Do not gate it a
+  // second time by Carve's path acceleration. Standalone near inputs need that gate.
+  const cue = foil ? 0 : s.railCue === undefined ? num(s.near, 0, 1) * ease(0.05, 0.25, rail) : Math.abs(num(s.railCue, -1, 1, 0));
+  const tear = cue * Math.min((1 - SILK) * press, TEAR * go * (1 - slip));
+  out.press -= tear;
+  out.chat = CHAT * go * cue * (1 - 0.8 * slip); out.chatHz = 560 + 18 * U;
+  out.skid = foil ? 0 : 0.4 * go * slip + tear; out.skidHz = 1100 + 60 * U; out.hiss *= 1 - 0.35 * slip;
   // Still water laps at him and at what he stands on: what is left when nothing breaks and he hardly moves. Wind makes more of it; at speed the board's own hiss takes its place. A pause has no wind, and none of this. How loud: by judgement, some 15 dB under a small wave near by
   out.lap = V > 0 && !s.only && s.kind ? air * (1 - 0.9 * tube) * mix(0.016, 0.034, ease(0, 9, V)) * (1 - 0.75 * ease(2, 9, U)) * mix(1, 0.5, ease(0.1, 0.6, y)) : 0; out.lapHz = 1500 + 160 * V;
   // Wind in the ears: 46 dB for ten times the wind (measured at ears: 45 to 50)
@@ -189,7 +198,7 @@ export function createSound({ win = globalThis, doc = win.document, storage, con
     // A toy of src/play/mischief.js: kind, strength 0 to 1, side -1 (left) to 1, far: metres from him. A kind that has no sound is silent.
     toy(kind, strength = 1, side = 0, far = 0) { const k = num(strength, 0, 1, 1), m = num(far, 0, 2000, 0); return !!N && !silent() && Object.hasOwn(TOYS, kind) && k >= 0.03 && k * near(m) >= 0.01 && (!!context || ctx.state === 'running') && N.toy(kind, k, num(side, -1, 1, 0) * 0.7, m); },
     // A jet ski, each frame while it is there: { d: m to the ear, side: -1 to 1, speed: m/s, gas: 0 to 1 }, and null when it is gone. who: whose ski it is. It is heard with the next update.
-    motor(m, who = 'toy') { const old = skis[who]; if (m && old && N && !silent() && m.hits > old.hits) { const d = num(m.d, 0, 2000, 50), k = (num(m.hit, 0, 9.5) / 9.5) ** 0.5 * ease(0.5, 2, num(m.hit, 0, 9.5)) * 14 / (14 + d); /* small ones come by twos and threes: they sink into the noise of the hull */ /* so big a thing carries farther than a small one */ if (k > 0.02) N.knock('hull', k, d / 340, 0.7 * num(m.side, -1, 1, 0)); } /* it has come down on the water. hits: how often so far, hit: how fast, m/s */ skis[who] = m && N && (!!context || ctx.state === 'running') ? Object.assign(old || {}, { who, d: num(m.d, 0, 2000, 50), side: num(m.side, -1, 1, 0), speed: num(m.speed, 0, 40), gas: who === 'boat' && !(m.gas >= 0) ? NaN : num(m.gas, 0, 1), air: num(m.air, 0, 60), rpm: num(m.rpm, 0, 9000), watts: num(m.watts, 0, 20000), wet: num(m.wet, 0, 1, 1), load: num(m.load, 0.4, who === 'train' ? 5000 : 2, 1.2), hits: num(m.hits, 0, 1e6), t: ctx.currentTime }) : null; },
+    motor(m, who = 'toy') { const old = skis[who]; if (m && old && N && !silent() && m.hits > old.hits) { const d = num(m.d, 0, 2000, 50), k = (num(m.hit, 0, 9.5) / 9.5) ** 0.5 * ease(0.5, 2, num(m.hit, 0, 9.5)) * 14 / (14 + d); /* small ones come by twos and threes: they sink into the noise of the hull */ /* so big a thing carries farther than a small one */ if (k > 0.02) N.knock('hull', k, d / 340, 0.7 * num(m.side, -1, 1, 0)); } /* it has come down on the water. hits: how often so far, hit: how fast, m/s */ skis[who] = m && N && (!!context || ctx.state === 'running') ? Object.assign(old || {}, { who, train: m.train, d: num(m.d, 0, 2000, 50), side: num(m.side, -1, 1, 0), speed: num(m.speed, 0, 40), gas: who === 'boat' && !(m.gas >= 0) ? NaN : num(m.gas, 0, 1), air: num(m.air, 0, 60), rpm: num(m.rpm, 0, 9000), watts: num(m.watts, 0, 20000), wet: num(m.wet, 0, 1, 1), load: num(m.load, 0.4, who === 'train' ? 5000 : 2, 1.2), hits: num(m.hits, 0, 1e6), t: ctx.currentTime }) : null; },
     // Somebody on the water calls: see src/life/voices.js.
     call(name, o) { return PLAYED.calls && !!N && !silent() && !!CALLS[name] && (!!context || ctx.state === 'running') && N.call(name, o); },
     // An animal calls: see src/life/cries.js. kind: of takes.js. soon: only fetch it. While its recording is on the way it stays silent.

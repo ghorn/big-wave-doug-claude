@@ -85,7 +85,17 @@ export class Boat {
 export class Train {
   constructor() { this.out = { engine: 0, jet: 0, rate: 1, engineHz: 900, jetHz: 600, pan: 0, of: 'train' }; }
   // load: how many engines pull. A bigger wave needs a longer row of them, 17.4 m from one to the next. The first is heard to beat; those behind it, each with a beat of its own, run together into one roar
-  step(dt, { d = 45, side = 0, speed = 9, load: many = 1 }) { let rest = 0; for (let i = 1; i < Math.min(many, 40); i++) rest += (25 / (25 + Math.hypot(d, 17.4 * i))) ** 2; const o = this.out, near = 25 / (25 + d), air = Math.exp(-d / 160); o.rate = clamp(speed / paceOf(speed), 0.8, 1.25); o.engine = 0.75 * near; o.jet = Math.hypot(0.12 * near * clamp(speed / 12, 0.4, 1.5), 0.3 * Math.sqrt(rest)); o.engineHz = 350 + 2600 * air; o.jetHz = 300 + 3500 * air; o.pan = 0.7 * clamp(side, -1, 1) * Math.min(1, d / 5); return o; }
+  step(dt, { d = 45, side = 0, speed = 9, load: many = 1, train = 'steam' }) {
+    // Only the steam engines have a blast. Reuse the rolling track bed
+    // for the two short commuter trains with a quieter electric pass.
+    if (train !== 'steam') {
+      const electric = train === 'electric', o = this.out;
+      o.rate = clamp(speed / paceOf(speed), 0.8, 1.25);
+      o.engine = 0; o.jet = (electric ? .25 : .38) * 25 / (25 + d) * clamp(speed / 12, .4, 1.5);
+      o.engineHz = 350; o.jetHz = 300 + (electric ? 3300 : 1800) * Math.exp(-d/160);
+      o.pan = .7 * clamp(side,-1,1); return o;
+    }
+    let rest = 0; for (let i = 1; i < Math.min(many, 40); i++) rest += (25 / (25 + Math.hypot(d, 17.4 * i))) ** 2; const o = this.out, near = 25 / (25 + d), air = Math.exp(-d / 160); o.rate = clamp(speed / paceOf(speed), 0.8, 1.25); o.engine = 0.75 * near; o.jet = Math.hypot(0.12 * near * clamp(speed / 12, 0.4, 1.5), 0.3 * Math.sqrt(rest)); o.engineHz = 350 + 2600 * air; o.jetHz = 300 + 3500 * air; o.pan = 0.7 * clamp(side, -1, 1) * Math.min(1, d / 5); return o; }
 }
 // The e-foil from moment to moment. rpm, watts: as its motor has them; wet: how much of the screw is in water, 0 to 1. Deep under him next to nothing; when the screw comes up it draws air, races and is heard, and the water at it hisses.
 export class Foil {

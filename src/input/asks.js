@@ -6,4 +6,12 @@ export const boatLaw = id => id === 'line' || id === 'tilt' ? 'bite' : id; // be
 export const lawOf = id => LAWS.find(l => l.id === id) || null, bites = way => way === 'edge' || !!lawOf(way); // bites: the thumb goes to the ride as it is, at every level of help
 // Whether he gives a rail its edge as the hill allows (givenOf in src/ride/rider.js) is his choice too, and stands in the log in the same number: WAITS more. So a ride from before there was the choice runs again as it did
 export const HILL = true; // "Edge as speed and hill allow" where he has not chosen yet: the page and the report of the controls both read it here (17)
-export const WAITS = 64, numberOf = (way, waits) => Math.max(0, WAYS.indexOf(way ?? 'turn')) + (waits ? WAITS : 0), wayOf = n => WAYS[n % WAITS] || 'turn', waitsOf = n => n >= WAITS;
+// The low six bits still identify the law. Bit 7 records Curve B independently
+// of bit 6 (hill), so a paused change starts on exactly the next input.
+export const WAITS = 64;
+const RIDER = 128;
+export const numberOf = (way, waits, riderCircle) =>
+  Math.max(0, WAYS.indexOf(way ?? 'turn')) + (waits ? WAITS : 0) + (way === 'curve' && riderCircle ? RIDER : 0);
+export const wayOf = n => WAYS[n % WAITS] || 'turn';
+export const waitsOf = n => !!(n & WAITS);
+export const riderCircleOf = n => !!(n & RIDER) && wayOf(n) === 'curve';

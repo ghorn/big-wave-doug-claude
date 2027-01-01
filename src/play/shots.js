@@ -117,7 +117,33 @@ export class Shots {
     // From angle q: out beyond the foot of the wave, where there is room for that, so that all of the face lies before it; then the height of the picture at him, in metres, that they all need. A long lens makes up for the way.
     const gone = big * g(17, s.lip < -0.2 * H && s.lip > -90 ? 1 : 0, 0.8); const from = q => { let d = N * mix(K.near[0], K.near[1], big); if (F >= 0) d = Math.max(d, slim * Math.min(75, K.back * fx / Math.max(0.35, Math.sin(q)))); for (let i = 0; i < 2; i++) { if (F >= 0) { const m = Math.min(fx, 0.75 * d * Math.sin(q)); set(F, m, fy * m / fx, 0, slim * K.foot * mix(1, mix(SOLO, 1, lipOn), big * K.waits)); } this.span(q, d, h, D); this.want = d * Math.max((this.up - this.dn) / box[1], 2 * (this.hi - this.lo) / (box[0] + right) / aspect, 2 * this.hi / (right + rR) / aspect, -2 * this.lo / (box[0] + rL) / aspect); /* he has his own place, not too near the edge: so all that lies to one side of him must fit beside him there */ this.size = clamp(this.want, small, least); const e = this.size / max; if (e <= d) break; d = e; } return Math.max(d, BACK * gone); };
     const soon = Math.atan2(Math.max(0, -0.65 * cx), mix(FAR[0], FAR[1], tall)) + ASIDE, /* it will break on the front of the crest, and that can lie far out behind him */ line = Math.max(Math.atan2(Math.max(0, -lx), l + 1) + ASIDE, soon * ss(8, 25, l) * lipOn * (1 - g(18, on ? 1 : 0, 1.2))), like = mix(mix(Math.max(sized(K.like), clamp(soon, 0, 0.55) * tall), clamp(line, K.turn[0], K.turn[1]), tall * lipOn), 0.3, tube), /* upright: he before the break, on one line with it */ lo = mix(K.turn[0], 0.2, tube), hi = mix(K.turn[1], 0.6, tube), old = this.at[10]; let best = 1e9, turn = like; for (let i = 0; i <= 14; i++) { const q = lo + (hi - lo) * i / 14; from(q); const cost = this.size / small + 12 * Math.max(0, this.want / this.size - 1) + 1.5 * (q - like) * (q - like) + 0.5 * Math.abs(q - like) + WRONG * tall * lipOn * Math.max(0, line - q) + STEEP * mid * big * Math.max(0, q - SLANT) + (fresh ? 0 : 0.4 * Math.abs(q - old)); if (cost < best) { best = cost; turn = q; } }
-    const q = this.from = g(10, turn, mix(1.3, 1, tall), 7 / Math.max(9, Math.min(20, this.at[11] || 9))), d = g(11, from(q), 1.1, 14), size = g(15, this.size, 0.9), vh = size / 2 / d, vw = vh * aspect;
+    // On a large wave the breaking point can run across a narrow picture
+    // faster than the smoothed bearing. Follow the measured bearing when
+    // it pulls ahead, still easing the eye and limiting the speed round him.
+    const bearing = name === 'wide' && on && s.lip > 0 ? Math.atan2(-(s.lipX || 0), s.lip) : 0;
+    const closing = fresh ? 0 : tall * big * ss(0.03, 0.20, bearing - old);
+    turn = mix(turn, clamp(bearing, lo, hi), closing);
+    const normal = g(10, turn, mix(mix(1.3, 1, tall), 0.24, closing), mix(7, 16, closing) / Math.max(9, Math.min(20, this.at[11] || 9))), d = g(11, from(normal), 1.1, 14), size = g(15, this.size, 0.9), vh = size / 2 / d, vw = vh * aspect;
+    // On a flat face with a high pad, panning alone crowds the
+    // rider. Turn along the wave, keeping the chosen distance and lens.
+    const pads = s.pads;
+    let q = normal;
+    if (K.give && !s.made) {
+      let aside = 0;
+      const rim = pads ? D > 0 ? pads.r : -pads.l : 1;
+      if (pads && rim < 1 && far > 0 && flat > 0) {
+        const room = rim - K.give - D * clamp((pads.l + pads.r) / 2, -0.35, 0.35) - 0.05;
+        // alpha is the angle the curl may span from him at the eye.
+        // Solve the triangle for the angle at him. Before the lip is
+        // located allow for a distant one, then give the near view back.
+        const alpha = Math.atan(Math.max(0, room) * vw);
+        const length = mix(WAY[1], Math.max(WAY[0], l), lipOn) + BESIDE * H, dx = lx * lipOn;
+        const limit = alpha + Math.asin(clamp(d * Math.sin(alpha) / Math.hypot(length, dx), 0, 1)) - Math.atan2(dx, length);
+        aside = Math.max(0, normal - Math.max(K.turn[0], limit)) * ss(0, 0.5, flat) * far * ss(-0.2, 0.2, pads.top) * (on ? ss(WAY[0], WAY[1], s.lip) : 1);
+      }
+      q = Math.max(K.turn[0], normal - g(21, aside, 0.9, 6 / d));
+    }
+    this.from = q;
     // It goes along with him, but not with each of his turns
     const b = this.b, v = this.v; if (fresh) { b[0] = a[0]; b[1] = a[2]; v[0] = pv[0]; v[1] = pv[2]; } const f = 1 - Math.exp(-dt / 0.55), e = 1 - Math.exp(-dt / 0.5); for (let j = 0; j < 2; j++) { v[j] += (pv[2 * j] - v[j]) * e; b[j] += v[j] * dt + (a[2 * j] - b[j]) * f; }
     const x = b[0] + Math.sin(q) * d, z = b[1] + D * Math.cos(q) * d, wet = Math.max(C.top(x, z, t), C.field.bottom(x, z)), y = g(12, Math.max(a[1] + h, wet + K.high[1] * low1), 0.7) + g(16, Math.max(this.over(x, z, a[1] + h, s.pose.rider.com, t, d), name === 'wide' ? this.rises(x, z, a[1] + h, s, t, d, fresh) : 0), 0.6, 6); c.eye[0] = x; c.eye[2] = z; c.eye[1] = C.views.settle(x, y, z, t, dt, s, 1.6 * low1, fresh);

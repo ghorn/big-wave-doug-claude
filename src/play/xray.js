@@ -1,6 +1,6 @@
 // The X-ray after a fall: a small skeleton whose broken bones light up one after the other, each with its name and a dry word. From the front, as such a picture hangs on the wall: his right is on the left. It fills the box it is put in, from 80 x 130 px up; its look is in xray.css.
 //   const xray = createXray({ tell });   place(xray.el)      xray.show(list, { year: broken this year, before this fall, note })   list: bones.list of src/play/bones.js; called again with a longer list it goes on where it was      xray.most()     it was a record      xray.clear()
-import { BONES, SOFT, nameOf, count } from './bones.js';
+import { BONES, SOFT, nameOf, count, reportable } from './bones.js';
 const NS = 'http://www.w3.org/2000/svg', make = (n, a = {}, ...kids) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); e.append(...kids); return e; };
 const f = v => Math.round(v * 100) / 100;
 // A long bone from a to b: a shaft w wide with a head at each end.
@@ -17,8 +17,8 @@ for (let n = 0; n < 8; n++) { const y = 46.5 + n * 4.3, w = [8, 11.4, 13.6, 15, 
 const RIBS = [4, 3, 5, 2, 6]; // which of them go first
 const MID = [
   ['skull', 'M60 3Q49 3 48.6 14.4Q48.6 19 51 21.4L51.8 26.4Q53 32 57 33L63 33Q67 32 68.2 26.4L69 21.4Q71.4 19 71.4 14.4Q71 3 60 3ZM55.4 15Q58.6 15.4 58.4 18.6Q56.6 21 53.4 20Q51.6 16 55.4 15ZM64.6 15Q61.4 15.4 61.6 18.6Q63.4 21 66.6 20Q68.4 16 64.6 15ZM55.6 27.2L64.4 27.2L63.8 28.8L56.2 28.8Z', [63.5, 8.6]], ['nose', 'M60 18.6L62.4 24Q60 25.6 57.6 24Z', [60, 22]],
-  ['neck', [0, 1, 2].map(n => block(60, 34.4 + n * 2.9, 5 + n * 0.4, 2.4)).join(''), [60, 38.4]], ['', 'M58.6 44L61.4 44L61.2 66Q60 69.4 58.8 66Z', 0], ['', [0, 1, 2].map(n => block(60, 70 + n * 3.4, 5.2, 2.8)).join(''), 0], ['back', [0, 1, 2, 3].map(n => block(60, 80.4 + n * 4, 6.6 + n * 0.4, 3.4)).join(''), [60, 87.6]],
-  ['tail', 'M56.4 97L63.6 97L61.8 106L60.8 111.4Q60 112.4 59.2 111.4L58.2 106Z', [60, 105]]
+  ['', [0, 1, 2].map(n => block(60, 34.4 + n * 2.9, 5 + n * 0.4, 2.4)).join(''), 0], ['', 'M58.6 44L61.4 44L61.2 66Q60 69.4 58.8 66Z', 0], ['', [0, 1, 2].map(n => block(60, 70 + n * 3.4, 5.2, 2.8)).join(''), 0], ['', [0, 1, 2, 3].map(n => block(60, 80.4 + n * 4, 6.6 + n * 0.4, 3.4)).join(''), 0],
+  ['', 'M56.4 97L63.6 97L61.8 106L60.8 111.4Q60 112.4 59.2 111.4L58.2 106Z', 0]
 ];
 const crack = ([x, y], k) => make('path', { class: 'crack', d: `M${f(x - 4 * k)} ${f(y - 1.6 * k)}L${f(x - 1.4 * k)} ${f(y + 0.9 * k)}L${f(x + 0.6 * k)} ${f(y - 1.2 * k)}L${f(x + 4 * k)} ${f(y + 1.4 * k)}` });
 const LINE = 32; // px below the big word for the line that says how long he was under
@@ -32,7 +32,7 @@ export function createXray({ tell = s => s, pace = 1100, calm = !!globalThis.mat
   // In a small box only the half of him that is hurt, or nothing could be made out; the whole of him as soon as both are.
   const LOW = ['shin', 'ankle', 'heel', 'thigh'], look = () => { const L = list.slice(0, nth), low = L.some(b => LOW.includes(b.id)), up = L.some(b => !LOW.includes(b.id)), small = box.clientHeight < 280; svg.setAttribute('viewBox', !small || low === up ? '14 0 92 202' : low ? '20 92 80 110' : '14 0 92 116'); };
   const x = { el: box, get busy() { return !!timer; }, get shown() { return !box.hidden; },
-    show(L, o = {}) { if (!L?.length) return false; list = [...L]; year = o.year || 0; box.hidden = false; x.stand(); if (calm) { while (nth < list.length) { clearTimeout(timer); step(); } clearTimeout(timer); timer = 0; } else if (!timer && nth < list.length) timer = setTimeout(step, nth ? pace : 350); total(); return true; },
+    show(L, o = {}) { if (!L?.length) return false; const current = L.filter(reportable); if (!current.length) { x.clear(); return false; } list = current; year = o.year || 0; box.hidden = false; x.stand(); if (calm) { while (nth < list.length) { clearTimeout(timer); step(); } clearTimeout(timer); timer = 0; } else if (!timer && nth < list.length) timer = setTimeout(step, nth ? pace : 350); total(); return true; },
     most() { best = true; total(); }, // a record: said in place of the sum of the year
     // Beside the map of the ring, away from the edge; on an upright screen above it. of() gives the map, the big button and the words, wherever they are just now.
     by(of) { ring = of; }, again() { if (!list.length) return; clearTimeout(timer); nth = 0; for (const e of svg.querySelectorAll('.broken')) e.classList.remove('broken', 'now'); x.stand(); if (calm) while (nth < list.length) { step(); clearTimeout(timer); timer = 0; } else timer = setTimeout(step, 350); }, // from the first one: it is opened

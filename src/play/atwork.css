@@ -19,3 +19,21 @@ body.atwork #lip { display: none; } /* how far the break is stands in the plots 
 @media (min-width: 600px) and (min-height: 600px) { #atworkkey { width: 54px; height: 54px; border-radius: 18px; } #atworkkey svg { width: 30px; height: 30px; } .viewlist.keylist { width: 560px; } .viewlist.keylist button { min-height: 50px; font-size: 17px; } }
 @media (orientation: landscape) { .viewlist.keylist { width: 238px; max-height: none; } .viewlist.keylist .part, .viewlist.keylist p { grid-column: 1 / -1; } } /* one column at the edge, where the plots stand: he stays in sight, and what a tap takes away is seen at once */
 @media (orientation: landscape) and (min-height: 600px) { .viewlist.keylist { width: 320px; } }
+/* Inspecting a frozen ride. Keep Resume beside the key and expose the
+   water for a drag. Closing the key brings back the usual pause sheet. */
+body.paused.showKey #paused .column { visibility: hidden; }
+body.paused.showKey #paused #resume {
+  transform: none !important; animation: none; top: var(--key-y); left: var(--l);
+  width: auto; min-width: 92px; height: 44px; padding: 0 14px; border-radius: 14px; font-size: 16px;
+}
+body.paused.showKey #paused::after {
+  content: 'Drag to turn · Pinch to zoom'; position: absolute; top: var(--key-y);
+  left: calc(var(--l) + 101px); right: calc(var(--r) + 62px); height: 44px;
+  display: grid; place-items: center; color: var(--cream); font-size: var(--t1);
+  text-shadow: var(--lit); font-weight: 600; text-align: center; text-wrap: balance;
+}
+@media (hover: hover) and (pointer: fine) {
+  body.paused.showKey #paused::after { content: 'Drag to turn · Scroll to zoom'; }
+}
+body.paused:not(.film) :is(#gl, #atwork) { touch-action: none; cursor: grab; }
+body.paused:not(.film) :is(#gl, #atwork):active { cursor: grabbing; }

@@ -11,11 +11,17 @@ export function seenAt(d, look, fov, aspect, roll = 0) {
 export class GiveWay {
   constructor() { this.by = [0, 0]; this.g = [0, 0, 0]; this.cam = { eye: [0, 0, 0], target: [0, 0, 0] }; }
   stop() { this.by[0] = this.by[1] = 0; }
-  view(dt, cam, at, room, aspect) {
+  view(dt, cam, at, room, aspect, centre = false) {
     const by = this.by; if (!room && Math.abs(by[0]) + Math.abs(by[1]) < 1e-3) { by[0] = by[1] = 0; this.was = null; return cam; }
     const d = at.map((v, i) => v - cam.eye[i]), look = cam.target.map((v, i) => v - cam.eye[i]), n = seenAt(d, look, cam.fov, aspect, cam.roll || 0); if (!n) return cam;
-    const to = [0, 0]; if (room) { const b = WAY.body / Math.hypot(...d) / Math.tan(cam.fov * Math.PI / 360), M = WAY.most, a = b / aspect; to[0] = clamp(n[0], Math.max(-M, 2 * room[0] - 1 + a), Math.min(M, 2 * room[2] - 1 - a)) - n[0]; const top = Math.min(M, 1 - 2 * room[1] - b); to[1] = clamp(n[1], Math.min(top, Math.max(-M, 1 - 2 * room[3] + b)), top) - n[1]; /* too big for the room he stands right under the word, his legs may go behind the buttons: half of what was too much of him hid his head */ }
-    const w = this.was, cut = w && Math.hypot(...cam.eye.map((v, i) => v - w[i])) > 4; this.was = [...cam.eye]; const off = Math.hypot(to[0] - by[0], to[1] - by[1]), e = cut ? 1 : 1 - Math.exp(-dt / WAY.secs * (1 + 8 * Math.max(0, off - 0.08))); /* the further he is from his place the faster: a surge of water must not carry him behind the word */ /* after a cut to another view he is in his place at once */ for (let i = 0; i < 2; i++) by[i] += (to[i] - by[i]) * e; if (Math.abs(by[0]) + Math.abs(by[1]) < 1e-3) return cam;
+    const to = [0, 0];
+    if (room && centre) {
+      // The key can occupy an entire side of the screen. Aim for an absolute
+      // position, even if a plot or a pad already nudged the ride camera.
+      to[0] = room[0] + room[2] - 1 - n[0];
+      to[1] = 1 - room[1] - room[3] - n[1];
+    } else if (room) { const b = WAY.body / Math.hypot(...d) / Math.tan(cam.fov * Math.PI / 360), M = WAY.most, a = b / aspect; to[0] = clamp(n[0], Math.max(-M, 2 * room[0] - 1 + a), Math.min(M, 2 * room[2] - 1 - a)) - n[0]; const top = Math.min(M, 1 - 2 * room[1] - b); to[1] = clamp(n[1], Math.min(top, Math.max(-M, 1 - 2 * room[3] + b)), top) - n[1]; /* too big for the room he stands right under the word, his legs may go behind the buttons: half of what was too much of him hid his head */ }
+    const w = this.was, cut = w && Math.hypot(...cam.eye.map((v, i) => v - w[i])) > 4; this.was = [...cam.eye]; const off = Math.hypot(to[0] - by[0], to[1] - by[1]), e = cut ? 1 : 1 - Math.exp(-dt / WAY.secs * (1 + 8 * Math.max(0, off - 0.08))); /* the further he is from his place the faster: a surge of water must not carry him behind the word */ /* after a cut to another view he is in his place at once */ for (let i = 0; i < 2; i++) by[i] = centre && off < 1e-4 ? to[i] : by[i] + (to[i] - by[i]) * e; if (Math.abs(by[0]) + Math.abs(by[1]) < 1e-3) return cam;
     aimAt(d, n[0] + by[0], n[1] + by[1], cam.fov, aspect, cam.roll || 0, this.g); const { eye, target } = this.cam, c = this.cam = { ...cam, eye, target } /* anew each time: what another camera said of itself (dry, near) must not stay */, l = Math.hypot(...look) || 1; for (let i = 0; i < 3; i++) { c.eye[i] = cam.eye[i]; c.target[i] = cam.eye[i] + this.g[i] * l; } return c;
   }
 }

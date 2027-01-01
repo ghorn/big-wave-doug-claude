@@ -2,7 +2,8 @@
 // so it stays right when the waves change shape, when a place is added, or when there is no wave at all.
 // Scout.plan() is a generator: the game runs it a few milliseconds per frame, while the last ride is still going on.
 import { START as BEHIND } from './pocket.js'; import { CONTACT, FLOW } from '../field.js';
-import { WAYS, LIST, ROWED } from './paddles.js';
+import { WAYS, ROWED, paddleList } from './paddles.js';
+import { takes } from './parts.js';
 const S = CONTACT.stride, g = 9.81, clamp = (x, a, b) => x < a ? a : x > b ? b : x, ok = (v, d) => Number.isFinite(v) ? v : d;
 const N = 40, points = new Float64Array(3 * N), out = new Float64Array(S * N), flow = new Float64Array(FLOW.stride * N);
 export const LEAD = { most: 3.3, tow: 1.5, prone: 0.35, short: 0.3, own: { mavericks: 1.05 } }, HURRY = ['wedge']; // how long before the lip comes he may start at most, in units of the time a drop from the height of the wave takes; and seconds on the rope or lying down before that. tow: long enough to choose when to let go; the rides after it are as long as after 0.3 s (4 waves at each of 8 breaks, thumb at rest), but for those in HURRY, where many waves then have no start: short. own: at Mavericks the wave under him at the end of the rope is 7.2 m with 1.0 s, 6.9 with 1.5 (means of 12 waves each); with 1 s or less there is no time for the line that says he may let go (ROPE in main.js). Lying down 1 s and more cost seconds of the ride at Mavericks, Teahupo'o and the Wedge
@@ -140,7 +141,16 @@ export class Scout {
   // The next ride at or after time t. kind: surf | surffoil | wing. start: prone | tow | kneel | stand. After last (a wave number) if given. wish: 1 or -1 for a side, if he wants one: then he waits for a wave that runs to it, and takes the other side only if none of them does.
   // room: seconds this wave gives someone who goes along it as fast as he can. So long, and no longer, the lip stays behind him.
   *plan(t, kind, start, last, { wish = 0, trial = null, deep = 0, secs = TRY.secs, short = false, strokes = '', shoulder = false, more = MORE } = {}) { const peak = !shoulder && kind === 'surf' && PEAK[this.f.key]; /* shoulder: the usual start of before, from which the ways of paddles.js are measured */
-    { const list = strokes && trial && !this.open && this.f.wave && ROWED.includes(this.f.key) && LIST[this.f.key]?.[strokes]?.[Math.round(100 * this.f.s.size)]; if (list) { const P = (yield* this.paddle(list, t, kind, start, last, { wish, trial })) || (yield* this.paddle(list, 0, kind, start, -1, { wish, trial, tries: PADDLE.again })); if (P) return P; } } // after the last wave of the list the set begins again: the sea is the same every time. Who paddles is not given a start that already glides because the list has run out
+    if (kind === 'surf' && start === 'prone' && typeof strokes === 'string' && strokes && trial && !this.open && this.f.wave && ROWED.includes(this.f.key) && takes('surf', strokes, 'tow')) {
+      const list = paddleList(this.f.key, strokes, this.f.s?.size ?? 1);
+      if (list) {
+        const P = (yield* this.paddle(list, t, kind, start, last, { wish, trial })) || (yield* this.paddle(list, 0, kind, start, -1, { wish, trial, tries: PADDLE.again }));
+        if (P) return P;
+      }
+      // A failed search must never put the rider straight into a glide. Show the real tow on the ready screen.
+      const tow = yield* this.plan(t, kind, 'tow', last, { wish, trial, secs });
+      return { ...tow, paddleMiss: true };
+    }
     if (this.f.def?.made && kind !== 'wing') return this.made(kind, start);
     if (kind === 'wing' && start === 'wave' && !this.open && this.f.wave) return yield* this.into(t, last);
     if (this.open || kind === 'wing' || !this.f.wave) return yield* this.flat(t, kind, start);

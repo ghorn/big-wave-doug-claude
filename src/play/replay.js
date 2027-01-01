@@ -4,7 +4,7 @@
 import { createCinema, CINEMA, placeOf } from './cinema.js';
 const RATE = 30, MODES = ['stand', 'prone', 'kneel', 'tow', 'swim', 'fallen', 'sit'], HUGS = [null, 'turtle', 'duck', 'up'], clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, f) => a + (b - a) * f;
 // [path, how many numbers, q for a rotation]
-const CORE = [['board.p', 3], ['board.q', 4, 'q'], ['rider.com', 3], ['rider.lean', 1], ['rider.crouch', 1], ['rider.twist', 1], ['rider.feet.0', 3], ['rider.feet.1', 3], ['wing.p', 3], ['wing.q', 4, 'q'], ['wing.sheet', 1], ['rider.arms', 3] /* last: the places of the others are read by number */];
+const CORE = [['board.p', 3], ['board.q', 4, 'q'], ['rider.com', 3], ['rider.lean', 1], ['rider.crouch', 1], ['rider.twist', 1], ['rider.feet.0', 3], ['rider.feet.1', 3], ['wing.p', 3], ['wing.q', 4, 'q'], ['wing.sheet', 1], ['rider.arms', 4] /* last: the places of the others are read by number */];
 export const REPLAY_CAMERAS = { director: 'Film', heli: 'Helicopter', channel: 'Boat', cliff: 'Cliff', water: 'In the water', barrel: 'Inside the barrel', nose: 'Nose of the board' }; // camera() also knows drone and close
 
 // The wave under a pose at time t: which way it breaks, its size, and the lowest place for an eye there. Works with WaveField.
@@ -15,6 +15,10 @@ export function waveOf(field, t, pose) { const p = pose.board.p, { w } = field.o
 export function createReplay(seconds = 12, { extra = [], learns = false } = {}) {
   const does = [...MODES], modeOf = m => { let i = does.indexOf(m); if (i < 0 && learns && m) i = does.push(m) - 1; return Math.max(0, i); };
   const F = [...CORE, ...extra].map(([path, n, q]) => ({ keys: path.split('.'), n, q })); let size = 0; for (const f of F) { f.at = size; size += f.n; }
+  // Optional target from the drag model, stored relative to the rider.
+  // Keep the stroke channels (including signed reach) in their original slots.
+  const touch = size;
+  if (!learns) size += 4;
   const room = Math.ceil(clamp(seconds, 1, 120) * RATE) + 2, D = new Float32Array(room * size), T = new Float64Array(room), M = new Uint8Array(room), W = new Uint8Array(room), B = new Float32Array(2 * room); let head = 0, n = 0, now = 0, view = null, any = null, /* a wing somewhere in it; null: not looked yet */ about = NaN, cord; /* the leash of this ride: its length, as drawn */ const out = { board: { p: [0, 0, 0], q: [0, 0, 0, 1] }, rider: { feet: [[0, 0, 0], [0, 0, 0]], arms: [0, 0, 0] }, wing: null, mode: 'stand' }, wing = {};
   const slot = i => (head - n + i + 2 * room) % room, get = (o, keys) => { for (const k of keys) { if (o === null || o === undefined) return o; o = o[k]; } return o; };
   const put = (o, keys, v) => { for (let i = 0; i < keys.length - 1; i++) o = o[keys[i]] ??= {}; o[keys[keys.length - 1]] = v; };
@@ -41,10 +45,23 @@ export function createReplay(seconds = 12, { extra = [], learns = false } = {}) 
     // All of it as plain numbers, to be sent from one thread to another; load() only into one made with the same length and the same extra.
     save() { return { seconds, D: D.slice(), T: T.slice(), M: M.slice(), W: W.slice(), B: B.slice(), head, n, cord }; }, load(o) { if (o.D.length !== D.length) throw new Error('a recording of another shape'); replay.clear(); D.set(o.D); T.set(o.T); M.set(o.M); W.set(o.W); B.set(o.B); head = o.head; n = o.n; cord = o.cord; return replay; },
     clear() { n = head = 0; view = any = null; cine.clear(); about = NaN; cord = undefined; return replay; },
-    // Call it for every drawn frame: it keeps 30 a second. A clock that runs backwards, or a jump by more than a second, starts a new recording.
+    // Keep 30 pictures a second plus the first frame of a new posture.
+    // In a pop-up the standing feet can land between two regular samples.
+    // A clock that runs backwards or jumps by over a second starts a new take.
     push(t, pose, lip = null) {
-      if (!Number.isFinite(t) || !pose?.board) return false; if (n) { const d = t - replay.end; if (d < 0 || d > 1) replay.clear(); else if (d < 1 / RATE - 0.004) return false; }
-      const o = head * size; for (const f of F) { const v = get(pose, f.keys); for (let j = 0; j < f.n; j++) { const x = f.n === 1 ? v : v?.[j]; D[o + f.at + j] = Number.isFinite(x) ? x : f.q && j === 3 ? 1 : 0; } } B[2 * head] = lip ? lip.c : NaN; B[2 * head + 1] = lip ? lip.z : NaN; T[head] = t; M[head] = modeOf(pose.mode); W[head] = (pose.wing ? 1 : 0) + (pose.cord === null ? 2 : 0) + 4 * Math.max(0, HUGS.indexOf(pose.hug || null)); if (pose.cord) cord = { long: pose.cord.long }; head = (head + 1) % room; n = Math.min(n + 1, room); view = any = null; cine.clear(); return true;
+      if (!Number.isFinite(t) || !pose?.board) return false;
+      const mode = modeOf(pose.mode);
+      if (n) {
+        const d = t - replay.end;
+        if (d < 0 || d > 1) replay.clear();
+        else if (!d || (d < 1 / RATE - 0.004 && mode === M[slot(n - 1)])) return false;
+      }
+      if (!learns) {
+        const k = head * size + touch, r = pose.rider, p = mode === 0 && r?.touch;
+        D[k] = +!!p;
+        if (p) for (let j = 0; j < 3; j++) D[k + 1 + j] = p[j] - r.com[j];
+      }
+      const o = head * size; for (const f of F) { const v = get(pose, f.keys); for (let j = 0; j < f.n; j++) { const x = f.n === 1 ? v : v?.[j]; D[o + f.at + j] = Number.isFinite(x) ? x : f.q && j === 3 ? 1 : 0; } } B[2 * head] = lip ? lip.c : NaN; B[2 * head + 1] = lip ? lip.z : NaN; T[head] = t; M[head] = mode; W[head] = (pose.wing ? 1 : 0) + (pose.cord === null ? 2 : 0) + 4 * Math.max(0, HUGS.indexOf(pose.hug || null)); if (pose.cord) cord = { long: pose.cord.long }; head = (head + 1) % room; n = Math.min(n + 1, room); view = any = null; cine.clear(); return true;
     },
     // The pose at time t, the same object each time. Null when nothing was kept.
     frame(t) {
@@ -52,7 +69,16 @@ export function createReplay(seconds = 12, { extra = [], learns = false } = {}) 
       // Between two kept poses along a curve through their neighbours, not along a line: seen at a quarter of the speed he would change his way with a jerk 30 times a second of the ride.
       const E = slot(Math.max(0, i - 1)), G = slot(Math.min(n - 1, i + 2)), h = T[b] - T[a], soft = f === whole && h > 0 && T[b] - T[E] < 0.2 && T[G] - T[a] < 0.2 && M[E] === M[a] && M[a] === M[b] && M[b] === M[G] && W[E] === W[G] && W[a] === W[b] && W[a] === W[E] && ![[E, a], [b, G]].some(([p, q]) => Math.hypot(D[p * size] - D[q * size], D[p * size + 1] - D[q * size + 1], D[p * size + 2] - D[q * size + 2]) > 90 * Math.abs(T[q] - T[p]) + 0.5), f2 = f * f, f3 = f2 * f, h1 = 2 * f3 - 3 * f2 + 1, h2 = f3 - 2 * f2 + f, h3 = 3 * f2 - 2 * f3, h4 = f3 - f2, ka = soft ? h / (T[b] - T[E]) : 0, kb = soft ? h / (T[G] - T[a]) : 0;
       const at4 = (j, s = 1, s0 = 1, s3 = 1) => { const p = D[A + j], q = s * D[B + j]; return soft ? h1 * p + h2 * ka * (q - s0 * D[E * size + j]) + h3 * q + h4 * kb * (s3 * D[G * size + j] - p) : mix(p, q, f); }, side = (o, j) => { let d = 0; for (let l = 0; l < 4; l++) d += D[A + j + l] * D[o * size + j + l]; return d < 0 ? -1 : 1; };
-      const near = f < 0.5 ? a : b; out.wing = wing; for (const { keys, n: m, at, q } of F) { if (m === 1) { put(out, keys, at4(at)); continue; } let v = get(out, keys); if (!v) put(out, keys, v = new Array(m).fill(0)); const s = q ? side(b, at) : 1, s0 = q ? side(E, at) : 1, s3 = q ? side(G, at) : 1; let l = 0; for (let j = 0; j < m; j++) { v[j] = at4(at + j, s, s0, s3); l += v[j] * v[j]; } if (q) { l = Math.sqrt(l) || 1; for (let j = 0; j < 4; j++) v[j] /= l; } }
+      // Change posture at the recorded instant. The stroke phase remains
+      // continuous, but do not fade a loaded pull into a different posture.
+      const transition = M[a] !== M[b] && f < 1;
+      const near = transition || f < 0.5 ? a : b; out.wing = wing; for (const { keys, n: m, at, q } of F) { if (m === 1) { put(out, keys, at4(at)); continue; } let v = get(out, keys); if (!v) put(out, keys, v = new Array(m).fill(0)); const s = q ? side(b, at) : 1, s0 = q ? side(E, at) : 1, s3 = q ? side(G, at) : 1; let l = 0; for (let j = 0; j < m; j++) { v[j] = transition && keys[1] === 'arms' && j > 0 ? D[A + at + j] : at4(at + j, s, s0, s3); l += v[j] * v[j]; } if (q) { l = Math.sqrt(l) || 1; for (let j = 0; j < 4; j++) v[j] /= l; } }
+      if (!learns) {
+        // Never interpolate through an absent target or across a posture change.
+        const k = (f < 1 ? A : B) + touch;
+        out.rider.touch = D[k] ? out.rider.com.map((x, j) => x + (D[A + touch] && D[B + touch]
+          ? mix(D[A + touch + j + 1], D[B + touch + j + 1], f) : D[k + j + 1])) : null;
+      }
       if (!(W[near] & 1)) out.wing = null; out.cord = W[near] & 2 ? null : cord; /* null: no leash, or none any more */ out.mode = does[M[near]]; out.hug = HUGS[W[near] >> 2]; /* the board in his hands under a wave */ return out;
     },
     // close: from the same boat through a longer lens, for what he does on the board. As he falls it opens to the lens of the boat: the white water takes him, and so near there is nothing else to see.

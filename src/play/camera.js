@@ -1,6 +1,6 @@
 // The cameras of the game. They follow a pose, not a wave, and keep clear of the water by asking the ocean where it is, so they work on any wave and on none.
 // The views he rides by are in two files: shots.js for a surfboard on a wave, views-foil.js for what flies. What is here follows the rider for them, serves what they need, and takes over where they give up: in the tube over his shoulder, after a fall, on open water without a foil. Its own names: side, from ahead on the shore side, and chase, from behind; views.js has a few more that the ride no longer offers. No garbage per frame.
-import { CONTACT } from '../field.js'; import { Views, MORE } from './views.js'; import { Shots, SHOTS } from './shots.js'; import { FoilViews, FOILED } from './views-foil.js'; import { Rest, homeward } from './rest.js'; import { aimAt } from '../life/plunge.js'; import { seenAt } from './giveway.js';
+import { CONTACT } from '../field.js'; import { Views, MORE } from './views.js'; import { Shots, SHOTS, INSIDE } from './shots.js'; import { FoilViews, FOILED } from './views-foil.js'; import { Rest, homeward } from './rest.js'; import { aimAt } from '../life/plunge.js'; import { seenAt } from './giveway.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, ease = (dt, tc) => 1 - Math.exp(-dt / tc), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a, b, f) => a + (b - a) * f, S = CONTACT.stride;
 export const VIEWS = { front: 'Front', wide: 'Wide', shoulder: 'Over the shoulder', close: 'Close', with: 'With the swell', against: 'Against the swell' }; // all there are while he rides, in the order of the button
 const ONCE = { chase: 'shoulder', side: 'front', above: 'wide', eyes: 'shoulder', ski: 'front', channel: 'wide', free: 'front' }, BOARD = ['front', 'wide', 'shoulder', 'close'], WINGS = Object.keys(FOILED), FLAT = WINGS.filter(k => k !== 'with' && k !== 'against'), BACK = new Set(['front', 'wide', 'close', 'against', 'side', 'ski', 'channel']);
@@ -67,7 +67,132 @@ export class PlayCamera {
     if (s.over && L.has && L.s < LINGER && s.crest > 0 && (L.held || this.J.T >= 9 /* a cut, not the glide */ && Math.hypot(e[0] - m[0] - L.r[0], e[1] - m[1] - L.r[1], e[2] - m[2] - L.r[2]) > LEAP)) { const h = L.cam; for (let i = 0; i < 3; i++) { h.eye[i] = m[i] + L.r[i]; h.target[i] = m[i] + L.k[i]; } h.fov = L.fov; const [x, y, z] = h.eye; if (this.field.water(x, y, z, t, this.W).air !== false && this.field.water(x, y - 0.3, z, t, this.W).air !== false) { L.held = true; return h; } /* what turned the look away from pads and plots is in L.k already */ L.s = 9; }
     L.held = false; L.has = !this.fresh; for (let i = 0; i < 3; i++) { L.r[i] = e[i] - m[i]; L.k[i] = c.target[i] - m[i]; } L.fov = c.fov; return c; }
   update(dt, t, s, aspect) { return this.linger(this.look_(dt, t, s, aspect), dt, t, s, aspect); }
-  look_(dt, t, s, aspect) { this.half = this.half ? 0 : 1; const from = this.shown, cut = this.fresh; this.cam.placed = false; const c = this.join(this.frame(dt, t, s, aspect), dt, t, cut, this.shown !== from); if (this.shown === 'rest' || this.J.cam === c && (s.over || this.shown.startsWith('shot '))) this.shots.hold(c, s.at || s.pose.rider.com, aspect, 0.74, 0.88); /* on the way from one view into the other too he stays in the picture */ return this.offPads(this.clearOf(c, dt, t, s, aspect), dt, s, aspect); }
+  // In a closing tube the low lip can run across the camera's arc. Look
+  // ahead along the moving shot and keep to the air on the rider's side.
+  inPocket = false;
+  pocketX = 0;
+  pocketY = 0;
+  pocketBlend = 0;
+  pocketZ = 0;
+  pocketHold = 0;
+  pocket(c, dt, t, s, aspect, fresh) {
+    const e = c.eye, m = s.pose.rider.com, F = this.field, v = this.pv;
+    const x = e[0], y = e[1], lead = 0.14;
+    const under = this.roof(m[0], m[1], m[2], t) < 1e3;
+    const u = 0.12, p = this.then;
+    for (let j = 0; j < 3; j++) p[j] = m[j] + v[j] * u;
+    const entering = !under && this.roof(p[0], p[1], p[2], t + u) < 1e3;
+    // Start farther along the open end of the tube, where the leading
+    // edge still has room beneath it. Come back along it more slowly.
+    const look = 0.22;
+    const coming = !under && this.roof(m[0] + v[0] * look, m[1] + v[1] * look, m[2] + v[2] * look, t + look) < 1e3;
+    const out = coming ? clamp(INSIDE.off[1] - Math.abs(e[2] - m[2]), 0, 2) : 0;
+    if (fresh) this.pocketZ = out;
+    this.pocketZ += clamp((out - this.pocketZ) * ease(dt, coming ? 0.1 : 0.3), -10 * dt, 10 * dt);
+    const z = e[2] + s.dir * this.pocketZ;
+    let aim = 0;
+    if (under) {
+      // Along a section the wall is seaward and the lip is shoreward.
+      // Prefer the nearest slot with headroom now and in the next
+      // fraction of a second. When none stays open, keep the shot.
+      let best = 0;
+      for (let i = 0; i <= 6; i++) {
+        const dx = -0.5 * i;
+        const A = F.sheets(x + dx, z, t);
+        const B = F.sheets(x + dx + v[0] * lead, z + v[2] * lead, t + lead);
+        // A wide gap high on the wall would lift the eye behind the crest.
+        if (A.length < 3 || B.length < 3 || A[A.length - 1].y > m[1]) continue;
+        const gap = Math.min(A[A.length - 2].y - A[A.length - 1].y, B[B.length - 2].y - B[B.length - 1].y);
+        const score = Math.min(gap, 1.8) - Math.abs(dx) * 0.22;
+        if (score > best) { best = score; aim = dx; }
+        if (score >= 1.8) break;
+      }
+    } else if (coming || entering || fresh) {
+      // Before the roof reaches him, look past its edge from the open side.
+      const X = x + v[0] * u, Y = y + v[1] * u, Z = z + v[2] * u;
+      const ahead = !entering && !this.sees(X, Y, Z, p, t + u, this.half);
+      if (ahead || !this.sees(x, y, z, m, t, this.half)) {
+        for (let i = 1; i <= 3; i++) {
+          if (this.clear(x + i, y, z, t) && (ahead ? this.sees(X + i, Y, Z, p, t + u) : this.sees(x + i, y, z, m, t))) { aim = i; break; }
+        }
+      }
+    }
+    const clearance = 0.34;
+    // When the leading edge lands, there can still be a slit of air at
+    // either end of a frame with water across the path between them.
+    // From open water, ease shoreward before that edge reaches the eye.
+    // Keep the lead briefly so clearing it does not undo the move at once.
+    if (fresh || under) this.pocketHold = 0;
+    else {
+      this.pocketHold = Math.max(0, this.pocketHold - dt);
+      const X = x + this.pocketX;
+      if (F.sheets(X, z, t).length < 3) {
+        for (let j = 1; j <= 3 && this.pocketHold < u / 2; j++) {
+          const h = u * j / 3;
+          // Test the return as well. The displaced eye can be clear only
+          // because it has moved aside, with the edge still in its way back.
+          const back = clamp((aim - this.pocketX) * ease(h, 0.10), -10 * h, 0);
+          const A = F.sheets(X + back + v[0] * h, z + v[2] * h, t + h);
+          if (A.length > 2 && A[A.length - 2].y - A[A.length - 1].y < 2 * clearance) {
+            this.pocketHold = u;
+            break;
+          }
+        }
+        if (this.pocketHold > 0) aim = Math.max(aim, 1.5); // m, with the usual 10 m/s limit
+      }
+    }
+    if (fresh) { this.pocketX = aim; this.pocketY = y - m[1]; }
+    this.pocketX += clamp((aim - this.pocketX) * ease(dt, 0.10), -10 * dt, 10 * dt);
+    // Give height back gradually too, even when the last horizontal
+    // offset goes through zero while the two shots differ in height.
+    const weight = entering ? 1 : Math.min(1, Math.hypot(this.pocketX, this.pocketZ) / 0.3);
+    this.pocketBlend = fresh ? weight : Math.max(weight, this.pocketBlend * Math.exp(-dt / 0.12));
+    if (this.pocketBlend < 0.01) { this.pocketY = y - m[1]; return; }
+    const moved = x + this.pocketX, L = F.sheets(moved, z, t);
+    const floor = Math.max(L[L.length - 1].y, F.bottom(moved, z));
+    const roof = L.length > 2 ? L[L.length - 2].y : Infinity;
+    if (!(roof > floor)) return;
+    const room = Math.min(clearance, (roof - floor) / 2);
+    // Duck before the edge reaches the eye. Keep the water and the real
+    // pose in frame even when the last opening to him has closed.
+    const duck = entering || under && L.length < 3;
+    const wish = duck ? floor + room : clamp(under ? Math.min(y, m[1] + INSIDE.up) : y, floor + room, roof - room);
+    this.pocketY += clamp((wish - m[1] - this.pocketY) * ease(dt, 0.10), -9 * dt, 9 * dt);
+    const height = clamp(mix(y, m[1] + this.pocketY, this.pocketBlend), floor + room, roof - room);
+    // Sheets can intersect when the lip lands. A gap in the sorted
+    // heights alone does not prove the point is in air.
+    if (!F.water(moved, height, z, t, this.W).air) return;
+    e[0] = moved; e[1] = height; e[2] = z;
+    this.shots.hold(c, m, aspect, 0.74, 0.88);
+  }
+  // The inside view can survey its options over several frames. Finish
+  // that search now if carrying the shoulder eye forward would submerge it.
+  canWait(dt, t, s) {
+    if (this.shown !== 'shot shoulder' || s.foil || s.made) return true;
+    const e = this.cam.eye, v = this.pv;
+    return this.field.water(e[0] + dt * v[0], e[1] + dt * v[1], e[2] + dt * v[2], t, this.W).air;
+  }
+  look_(dt, t, s, aspect) {
+    this.half = this.half ? 0 : 1; const from = this.shown, cut = this.fresh; this.cam.placed = false; const shot = this.frame(dt, t, s, aspect);
+    const pocket = this.name === 'shoulder' && this.shown === 'inside' && !s.over && !s.made && !s.foil;
+    if (pocket) this.pocket(shot, dt, t, s, aspect, cut || !this.inPocket);
+    this.inPocket = pocket;
+    const c = this.join(shot, dt, t, cut, this.shown !== from);
+    if (this.shown === 'rest' || this.J.cam === c && (s.over || this.shown.startsWith('shot '))) {
+      const m = s.at || s.pose.rider.com, wide = 0.74;
+      this.shots.hold(c, m, aspect, wide, 0.88);
+      // On the way out after a fall, turning and tilting together can put him beyond the side even when each angle fits on its own. Keep his height in the picture.
+      if (this.shown === 'rest' && this.J.cam === c) {
+        const e = c.eye, d = m.map((v, i) => v - e[i]), look = c.target.map((v, i) => v - e[i]), n = seenAt(d, look, c.fov, aspect, c.roll);
+        if (n && Math.abs(n[0]) > wide) {
+          const l = Math.hypot(...look);
+          aimAt(d, clamp(n[0], -wide, wide), n[1], c.fov, aspect, c.roll, look);
+          for (let i = 0; i < 3; i++) c.target[i] = e[i] + look[i] * l;
+        }
+      }
+    }
+    return this.offPads(this.clearOf(c, dt, t, s, aspect), dt, s, aspect);
+  }
   // While he rides he stands neither beside nor under the thumb pads, however large they are: the look turns softly, just so far that he is clear of them. s.pads: see padsOf()
   offPads(c, dt, s, aspect) {
     const O = this.off_ ||= { by: [0, 0], go: [0, 0], plots: false, was: null, eye: [0, 0, 0], target: [0, 0, 0], g: [0, 0, 0] }, none = s.over || s.card || this.shown === 'tow', P = none ? null : s.pads, B = none || this.shown === 'eyes' ? null : s.plots, e = c.eye, T = c.target, by = O.by; if (B) O.plots = true; const back = O.plots && s.over && Math.abs(by[0]) + Math.abs(by[1]) >= 1e-3; /* he falls: the look goes back from there softly too */ if (!back && (!P && !B && Math.abs(by[0]) + Math.abs(by[1]) < 1e-3 || s.over) || !s.pose.rider) { O.plots = false; by[0] = by[1] = O.go[0] = O.go[1] = 0; O.was = this.shown === 'tow' ? [...e] /* when he lets go he glides clear of the pads, no hop */ : null; return c; }
@@ -90,7 +215,17 @@ export class PlayCamera {
   // The height on the way: over the water, but where a lip hangs over the eye, over the water under it. The lip is no ground to be lifted onto
   // On the way in under the lip: it sees the lip coming and is down before it is there, and comes up softly after it; k: how much of this is left, 0 at the end of the way, where the view itself sees to it
   under(x, y, z, dt, t, k) { const J = this.J, F = this.field, vx = J.x === undefined ? 0 : (x - J.x) / dt, vz = J.x === undefined ? 0 : (z - J.z) / dt, far = Math.hypot(vx, vz) > 60 ? 0 : 1; { const L = F.sheets(x, z, t); if (L.length) y = Math.max(y, L[L.length - 1].y + 0.5 + 0.7 * k, this.field.bottom(x, z) + 0.5); } let to = y; for (let u = 0.05; u < 0.7; u += 0.05) { const L = F.sheets(x + vx * u * far, z + vz * u * far, t + u), n = L.length; if (n > 2) to = Math.min(to, y - Math.max(0, y - Math.max(L[n - 2].y - 0.5, L[n - 1].y + 0.4)) * Math.min(1, (0.7 + 0.1 - u) / 0.7)); /* the nearer it is, the lower */ } if (J.x === undefined) J.v = 0; const W = 2 / 0.18, d = J.h - to, q = J.v + W * d, e = Math.exp(-W * dt); J.v = (J.v - W * q * dt) * e; J.x = x; J.z = z; const soft = (to + (d + q * dt) * e) * k + y * (1 - k), L = F.sheets(x, z, t), n = L.length; return Math.max(n > 2 && soft > L[n - 2].y - 0.1 && soft < L[0].y + 0.2 ? Math.min(soft, L[n - 2].y - 0.1) : soft, n ? L[n - 1].y + 0.3 : -1e9); }
-  between(x, y, z, t) { this.shut = false; if (this.J?.low) { const L = this.field.sheets(x, z, t); if (L.length > 2) { const h = Math.max(y, Math.max(L[L.length - 1].y, this.field.bottom(x, z)) + 0.6); const lip = L[L.length - 2].y; if (h < lip - 0.2) return h; if (lip > L[L.length - 1].y + 0.6) return Math.min(h, lip - 0.12); /* the edge of the lip just comes over it: it ducks, or it would be up on the lip for one picture and under it again */ this.shut = true; /* the lip has come down on it */ if (this.shown === 'inside' && L[0].y < this.J.h + 0.4) return Math.max(y, L[0].y + 0.2, this.J.h - 22 * this.J.dt); /* the thin edge passes just under it: it stays there, or it would leap onto the lip for one picture and under it again */ } else { const a = this.a, w = this.field.water(a[0], a[1], a[2], t, this.W); this.shut = !w.air && w.depth > 0.5 || this.field.sheets(a[0], a[2], t).length > 2; } /* on top of it, with him under it: from there nothing is to be seen */ } /* into the tube or out of it: under the lip all the way, no hop onto it */ const top = Math.max(this.top(x, z, t), this.field.bottom(x, z)) + 1.2; if (y >= top) return y; const L = this.field.sheets(x, z, t); if (L.length > 2) { const low = Math.max(L[L.length - 1].y, this.field.bottom(x, z)) + 1; if (this.clear(x, Math.max(y, low), z, t, 0.35)) return Math.max(y, low); } return top; }
+  between(x, y, z, t) { this.shut = false; if (this.J?.low) { const L = this.field.sheets(x, z, t); if (L.length > 2) { const h = Math.max(y, Math.max(L[L.length - 1].y, this.field.bottom(x, z)) + 0.6); const lip = L[L.length - 2].y; if (h < lip - 0.2) return h; if (lip > L[L.length - 1].y + 0.6) return Math.min(h, lip - 0.12); /* the edge of the lip just comes over it: it ducks, or it would be up on the lip for one picture and under it again */ this.shut = true; /* the lip has come down on it */ if (this.shown === 'inside' && L[0].y < this.J.h + 0.4) return Math.max(y, L[0].y + 0.2, this.J.h - 22 * this.J.dt); /* the thin edge passes just under it: it stays there, or it would leap onto the lip for one picture and under it again */ } else { const a = this.a, w = this.field.water(a[0], a[1], a[2], t, this.W); this.shut = !w.air && w.depth > 0.5 || this.field.sheets(a[0], a[2], t).length > 2; } /* on top of it, with him under it: from there nothing is to be seen */ } /* into the tube or out of it: under the lip all the way, no hop onto it */
+    const surface = this.top(x, z, t), top = Math.max(surface, this.field.bottom(x, z)) + 1.2;
+    if (y >= top) return y;
+    const L = this.field.sheets(x, z, t);
+    if (L.length > 2) {
+      const h = Math.max(y, Math.max(L[L.length - 1].y, this.field.bottom(x, z)) + 1);
+      // Keep the extra room over the lip on the way out after a fall. Under it the eye still has to fit between two sheets.
+      if (this.clear(x, h, z, t, 0.35)) return this.shown === 'rest' && !this.J?.low && h >= surface ? Math.max(h, surface + CLEAR) : h;
+    }
+    return top;
+  }
   // Behind the ski, for the views from in front: from the shoulder of the ski back to him, so that he stands large and alone on his rope, with the swell behind him and nobody before him. When he lets go the eye glides to the view that was chosen
   towed(dt, t, s, aspect, fresh) {
     const K = TOW, c = this.cam, e = c.eye, T = c.target, a = this.a, k = s.ski, G = this.tw ||= { n: 1, y: 0 }, X = k.x - a[0], Z = k.z - a[2], r = Math.hypot(X, Z); if (!(r > 3 && r < 40)) return null; const side = (Math.sin(k.h) * X - Math.cos(k.h) * Z) / r, h = Math.cos(k.h) * X + Math.sin(k.h) * Z > 0 ? LINE * (1 - clamp(side * (fresh ? 0 : G.n) / 0.4, 0, 0.8)) : 0 /* out on the side of the eye the two would stand too far apart for one picture: there it goes round with him */, U = X / r * (1 - h) + Math.cos(k.h) * h, W_ = Z / r * (1 - h) + Math.sin(k.h) * h, l_ = Math.hypot(U, W_), u = U / l_, w = W_ / l_; /* mostly along the way of the ski, and not along the rope: or the eye went round with him, and his way out to the side was not to be seen */ if (fresh) G.n = s.dir * u > 0 ? 1 : -1; /* on the side to which the eye goes when he lets go: so it never crosses the way of the ski */
@@ -117,7 +252,7 @@ export class PlayCamera {
       const j = pv[i] * dt - d, B = q + w * j; a[i] = com[i] + (j + B * dt) * ex; v[i] = pv[i] + (q - w * B * dt) * ex; }
     const bare = (this.name === 'shoulder' || this.name === 'front' && s.made && aspect < 0.85 /* upright the foil's own stands so far round that neither lip nor plough is in it */) && !s.pose.wing; /* no sail to look past: the same view as on a surfboard */ if (s.foil && FOILED[this.name] && !bare) { const as = 'foil-' + this.name, c3 = this.foiled.look(this.name, dt, t, s, aspect, this.fresh || this.shown !== as); if (c3) { this.shown = as; this.fresh = false; this.was = false; return c3; } }
     if (!s.foil && SHOTS[this.name] && s.towing && s.ski?.on > 0 && !s.ski.out && (aspect < 0.85 || this.name === 'front' || this.name === 'close' /* there the ski stood in front of him, or out of the picture */) && !s.over) { const c0 = this.towed(dt, t, s, aspect, this.fresh || this.shown !== 'tow'); if (c0) { this.shown = 'tow'; this.fresh = false; this.was = false; return c0; } }
-    if (!s.foil && SHOTS[this.name] || bare) { const c2 = this.shots.look(this.name, dt, t, s, aspect, this.fresh || this.shown !== 'shot ' + this.name); if (c2) { this.shown = 'shot ' + this.name; /* not the name alone: wide is in both files, and views.js would go on from where its eye was in some earlier ride */ this.fresh = false; this.was = false; return c2; } if (this.shots.within && !s.over && s.crest > 0) { if (!this.fresh && this.shown !== 'inside' && this.shots.waits(dt, t, s, aspect)) { for (let i = 0; i < 3; i++) { this.cam.eye[i] += this.pv[i] * dt; this.cam.target[i] += this.pv[i] * dt; } return this.cam; } /* on its way in: so long it goes along with him */ const c5 = this.shots.inside(dt, t, s, aspect, this.fresh || this.shown !== 'inside'); this.shown = 'inside'; this.fresh = false; this.was = false; return c5; } } if ((MORE[this.name] || this.name === 'wide' && s.crest > 0) && !homeward(s, this.field)) { const c2 = this.views.look(this.name, dt, t, s, aspect, this.fresh || this.shown !== this.name); if (c2) { this.shown = this.name; this.fresh = false; this.was = false; return c2; } } if (s.over && s.crest > 0) { const c4 = (this.rested ||= new Rest(this)).look(dt, t, s, aspect, this.fresh || this.shown !== 'rest'); this.shown = 'rest'; this.fresh = false; this.was = false; return c4; } if (this.shown !== 'near') { this.shown = 'near'; if (!this.fresh) { this.fresh = true; this.k = 1; this.lift = this.away = this.bank = this.swing = this.goal = this.dist = this.big = this.near = 0; this.side = s.dir; this.pace = 1; this.gone = 8; } }
+    if (!s.foil && SHOTS[this.name] || bare) { const c2 = this.shots.look(this.name, dt, t, s, aspect, this.fresh || this.shown !== 'shot ' + this.name); if (c2) { this.shown = 'shot ' + this.name; /* not the name alone: wide is in both files, and views.js would go on from where its eye was in some earlier ride */ this.fresh = false; this.was = false; return c2; } if (this.shots.within && !s.over && s.crest > 0) { if (!this.fresh && this.shown !== 'inside' && this.shots.waits(dt, t, s, aspect) && this.canWait(dt, t, s)) { for (let i = 0; i < 3; i++) { this.cam.eye[i] += this.pv[i] * dt; this.cam.target[i] += this.pv[i] * dt; } return this.cam; } /* on its way in: so long it goes along with him */ const c5 = this.shots.inside(dt, t, s, aspect, this.fresh || this.shown !== 'inside'); this.shown = 'inside'; this.fresh = false; this.was = false; return c5; } } if ((MORE[this.name] || this.name === 'wide' && s.crest > 0) && !homeward(s, this.field)) { const c2 = this.views.look(this.name, dt, t, s, aspect, this.fresh || this.shown !== this.name); if (c2) { this.shown = this.name; this.fresh = false; this.was = false; return c2; } } if (s.over && s.crest > 0) { const c4 = (this.rested ||= new Rest(this)).look(dt, t, s, aspect, this.fresh || this.shown !== 'rest'); this.shown = 'rest'; this.fresh = false; this.was = false; return c4; } if (this.shown !== 'near') { this.shown = 'near'; if (!this.fresh) { this.fresh = true; this.k = 1; this.lift = this.away = this.bank = this.swing = this.goal = this.dist = this.big = this.near = 0; this.side = s.dir; this.pace = 1; this.gone = 8; } }
     // Direction of view: along the wave with a turn toward where the rider really goes; on open water, along the course.
     const rx = pv[0] - s.crest, rz = pv[2], rl = Math.hypot(rx, rz) || 1e-6; let yaw; if (s.crest > 0) { this.side += (Math.sign(rz || s.dir) - this.side) * ease(dt, Math.abs(rz) > 2 ? 1.6 : 30); const way = this.side >= 0 ? 1 : -1, g = 0.4 * clamp(rl / 6, 0, 1); const T0 = Math.max(1, s.tall || 0); /* a giant that has broken past him stands over him: up to it, then */ const giant = clamp((T0 - 11) / 3, 0, 1); this.nigh += ((s.lip < 1.5 * T0 && s.lip > -2 * T0 ? clamp((1.5 * T0 - s.lip) / (0.7 * T0), 0, 1) * mix(1, clamp(1.4 + 2 * s.lip / T0, 0, 1), giant) : 0) - this.nigh) * (this.fresh ? 1 : ease(dt, 0.3)); const face = s.peak && this.name !== 'side' ? mix(0.16, mix(FRAME.turn[0], FRAME.turn[1] + 0.25 * clamp((-(s.peak.x) - 26) / 8, 0, 1) /* its crest is still far off */, tall), (1 - clamp(s.tube || 0, 0, 1)) * (1 - this.nigh)) : 0.16; yaw = Math.atan2(0.75 * way + g * rz / rl, -face + g * rx / rl); } else yaw = rl > 0.7 ? Math.atan2(rz, rx) : s.course ?? this.yaw;
     if (this.fresh) this.yaw = yaw; const err = wrap(yaw - this.yaw); this.yaw = wrap(this.yaw + clamp(err * ease(dt, 0.5 / (1 + 2.5 * Math.abs(err))), -2.4 * dt, 2.4 * dt));

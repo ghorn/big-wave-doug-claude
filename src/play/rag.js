@@ -36,7 +36,7 @@ export class Rag {
   // sheets(x, y, z, t) -> [{ y, nx, ny, nz, u, v, w }] every surface over and under (x, z); water(x, y, z, t, o) -> { u, v, w, air } in it; bed(x, z)
   constructor({ mass = 80, size = 1, lift = 50, vest = 0, sheets, water, bed, torn = null }) {
     this.size = size; this.mass = mass; this.lift = lift * mass / 80; this.vest = vest; this.sheets = sheets; this.water = water; this.bed = bed; this.torn = torn; this.x = new Float64Array(3 * N); this.v = new Float64Array(3 * N); this.o = new Float64Array(3 * N); this.m = SHARE.map(s => s * mass / SHARE.reduce((a, b) => a + b)); this.bones = BONES.map(([i, j, l]) => [i, j, l * size]); this.limits = LIMITS.map(([i, j, a, b]) => [i, j, a * size, b * size]);
-    this.q = [0, 0, 0, 1]; this.goal = null; this.E = [0, 0, 0]; this.tip = this.cover = this.low = 0; this.mid = [0, 0, 0]; this.strong = 1; this.wet = new Float64Array(LIMBS.length + TRUNK.length); this.at = [0, 1, 2].map(() => ({ on: false, p: [0, 0, 0], S: [], t: 0, u: [0, 0, 0], air: 0, deep: false })); this.du = [0, 0, 0]; this.now = 0; this.n = 0; this.com = [0, 0, 0]; this.vel = [0, 0, 0]; this.hitSpeed = 0; this.touch = false; this.ground = 0; this.struck = false; this.under = 0; this.push = null; this.twist = null; this.kick = null; this.cord = null; this.board = null; this.o1 = { body: true, free: true }; this.V = [0, 0, 0]; this.K = [0, 0, 0]; this.R = new Float64Array(9);
+    this.q = [0, 0, 0, 1]; this.goal = null; this.mid = [0, 0, 0]; this.strong = 1; this.wet = new Float64Array(LIMBS.length + TRUNK.length); this.at = [0, 1, 2].map(() => ({ on: false, p: [0, 0, 0], S: [], t: 0, u: [0, 0, 0], air: 0, deep: false })); this.du = [0, 0, 0]; this.now = 0; this.n = 0; this.com = [0, 0, 0]; this.vel = [0, 0, 0]; this.hitSpeed = 0; this.touch = false; this.ground = 0; this.struck = false; this.under = 0; this.push = null; this.twist = null; this.kick = null; this.cord = null; this.board = null; this.o1 = { body: true, free: true }; this.V = [0, 0, 0]; this.K = [0, 0, 0]; this.E = [0, 0, 0]; this.tip = this.cover = this.low = 0; this.R = new Float64Array(9);
   }
   // Puts him where the points say, moving as one stiff body: v at the centre, w his spin (rad/s, world).
   set(points, v, w = NONE) { this.x.set(points); this.gather(); const c = this.com, x = this.x; for (let i = 0; i < N; i++) { const a = x[3 * i] - c[0], b = x[3 * i + 1] - c[1], d = x[3 * i + 2] - c[2]; this.v[3 * i] = v[0] + w[1] * d - w[2] * b; this.v[3 * i + 1] = v[1] + w[2] * a - w[0] * d; this.v[3 * i + 2] = v[2] + w[0] * b - w[1] * a; } this.gather(); this.fresh = true; return this; }
@@ -64,9 +64,10 @@ export class Rag {
   // Small steps are for blows: he strikes the water, foam throws him about, or the board is close. Falling free and drifting need half as many.
   rough() { const b = this.board, u = this.at[0].u, v = this.vel; if (b && Math.hypot(b.p[0] - this.com[0], b.p[1] - this.com[1], b.p[2] - this.com[2]) < b.half + 1.2) return true; const s = Math.hypot(v[0] - u[0], v[1] - u[1], v[2] - u[2]); return s > 2.5 && this.under > -1.2 - 0.05 * s; }
   // One step of dt (s) at time t.
-  step(t, dt) {
+  step(t, dt, support) {
+    this.strikes = undefined;
     if (this.fresh) { this.fresh = false; this.now = t; for (const k of [0, 1, 2]) this.look(k, t); this.n = 0; this.first = true; } else { const every = this.under > 0.5 ? 2 : 1; /* near the surface one place each 1/60 s, half a metre down each 1/30 s: asking the ocean is a good part of his cost */ if (dt > 0.02) this.look(EVERY[this.n & 3], t); /* a long step: one place in each, which is as often */ else if (!(this.n & 2 * every - 1)) this.look(EVERY[(this.n / (2 * every) | 0) & 3], t); } this.n++; const SUB = (this.rough() ? FINE : EASY) * Math.max(1, Math.round(dt * 120)) /* a long step has more of them */, h = dt / SUB, { x, v, o } = this; for (let s = 0; s < SUB; s++) { this.now = t + s * h;
-      this.forces(h, s === 0); if (this.goal) this.muscle(h); for (let i = 0; i < 3 * N; i++) { o[i] = x[i]; x[i] += v[i] * h; } for (let r = 0; r < 3; r++) { for (const b of this.bones) this.rod(b[0], b[1], b[2], b[2]); for (const b of this.limits) this.rod(b[0], b[1], b[2], b[3]); this.poles(); } if (this.board && this.clear(h)) for (let r = 0; r < 2; r++) for (const b of this.bones) this.rod(b[0], b[1], b[2], b[2]); this.floor(h); for (let i = 0; i < 3 * N; i++) v[i] = (x[i] - o[i]) / h; this.rub(h); }
+      if (support) support(s * h, h); this.forces(h, s === 0); if (this.goal) this.muscle(h); for (let i = 0; i < 3 * N; i++) { o[i] = x[i]; x[i] += v[i] * h; } for (let r = 0; r < 3; r++) { for (const b of this.bones) this.rod(b[0], b[1], b[2], b[2]); for (const b of this.limits) this.rod(b[0], b[1], b[2], b[3]); this.poles(); } if (this.board && this.clear(h)) for (let r = 0; r < 2; r++) for (const b of this.bones) this.rod(b[0], b[1], b[2], b[2]); this.floor(h); for (let i = 0; i < 3 * N; i++) v[i] = (x[i] - o[i]) / h; if (this.board?.grips) this.even(); this.rub(h); }
     this.gather();
   }
   rod(i, j, a, b) { const { x, m } = this, X = x[3 * i] - x[3 * j], Y = x[3 * i + 1] - x[3 * j + 1], Z = x[3 * i + 2] - x[3 * j + 2], l = Math.sqrt(X * X + Y * Y + Z * Z), w = l < a ? a : l > b ? b : l; if (w === l || l < 1e-9) return; const k = (w - l) / (l * (m[i] + m[j])), p = k * m[j], q = k * m[i]; x[3 * i] += X * p; x[3 * i + 1] += Y * p; x[3 * i + 2] += Z * p; x[3 * j] -= X * q; x[3 * j + 1] -= Y * q; x[3 * j + 2] -= Z * q; }
@@ -88,7 +89,7 @@ export class Rag {
     // the water over the whole of him, from the places asked: which of the three is nearest to a limb
     const u = this.K, grip = (E, X, Y, Z, r) => { /* E: which way a limb points and half its length: it is as wet as the part of it that is under water */ let b = at[0], e = Infinity; for (const A of at) { const q = (A.p[0] - X) ** 2 + (A.p[1] - Y) ** 2 + (A.p[2] - Z) ** 2; if (q < e) { e = q; b = A; } } const s = this.near(b, X, Y, Z), dips = E ? E[0] * s.h.nx + E[1] * s.h.ny + E[2] * s.h.nz : 0, w = clamp(0.5 - s.d / (2 * (r + Math.abs(dips))), 0, 1); this.tip = -dips * (1 - w) / (r + Math.abs(dips)); /* and there the water has hold of it: -1 its far end, 0 its middle, 1 its near end */ this.cover = -s.d - Math.abs(dips); this.low = Math.max(0, Math.abs(dips) - s.d); /* m of water over its upper end and over its lower end */ if (w > 0) { if (b.deep || s.d > -0.25) { u[0] = b.u[0]; u[1] = b.u[1]; u[2] = b.u[2]; } else { u[0] = at[0].u[0]; u[1] = at[0].u[1]; u[2] = at[0].u[2]; } this.foam = b.air; this.top = s.h; } return w; };
     const Rho = () => RHO * (1 - this.foam), S = this.size, S2 = S * S, S3 = S2 * S, vol = this.mass / 985 , D = this.du, lift = (n, w, pts, share) => { const f = Rho() * vol * share * w * h, c = share * w * (this.lift + (this.vest && n > LIMBS.length ? this.vest / share : 0) + this.mass * G - RHO * vol * G) * h / G; /* what he is lighter than the water, as volume: it is pushed the way the pressure falls, square to a steep face, and not at all in water that falls freely */ let M = 0; for (const i of pts) M += m[i]; for (const i of pts) { v[3 * i] += (f + c) * D[0] / M; v[3 * i + 1] += (f + c) * (G + D[1]) / M; v[3 * i + 2] += (f + c) * D[2] / M; } };
-    LIMBS.forEach(([a, b, r, L, share, A, B], n) => { const X = (x[3 * a] + x[3 * b]) / 2, Y = (x[3 * a + 1] + x[3 * b + 1]) / 2, Z = (x[3 * a + 2] + x[3 * b + 2]) / 2, E = this.E, w = (E[0] = (x[3 * a] - x[3 * b]) / 2, E[1] = (x[3 * a + 1] - x[3 * b + 1]) / 2, E[2] = (x[3 * a + 2] - x[3 * b + 2]) / 2, grip(E, X, Y, Z, Math.max(r, 0.07) * S)), was = this.wet[n]; this.wet[n] = w; if (!(w > 0)) return; const t = this.tip; const z = Math.abs(t), end = t > 0 ? a : b, ga = (1 + t) / 2, gb = (1 - t) / 2; let ex = x[3 * a] - x[3 * b], ey = x[3 * a + 1] - x[3 * b + 1], ez = x[3 * a + 2] - x[3 * b + 2]; const l = Math.hypot(ex, ey, ez) || 1; ex /= l; ey /= l; ez /= l;
+    LIMBS.forEach(([a, b, r, L, share, A, B], n) => { const X = (x[3 * a] + x[3 * b]) / 2, Y = (x[3 * a + 1] + x[3 * b + 1]) / 2, Z = (x[3 * a + 2] + x[3 * b + 2]) / 2, E = this.E, w = (E[0] = (x[3 * a] - x[3 * b]) / 2, E[1] = (x[3 * a + 1] - x[3 * b + 1]) / 2, E[2] = (x[3 * a + 2] - x[3 * b + 2]) / 2, grip(E, X, Y, Z, Math.max(r, 0.07) * S)), was = this.wet[n]; this.wet[n] = w; if (!(w > 0)) return; const t = this.tip; this.lee(X + t * E[0], Y + t * E[1], Z + t * E[2], u); const z = Math.abs(t), end = t > 0 ? a : b, ga = (1 + t) / 2, gb = (1 - t) / 2; let ex = x[3 * a] - x[3 * b], ey = x[3 * a + 1] - x[3 * b + 1], ez = x[3 * a + 2] - x[3 * b + 2]; const l = Math.hypot(ex, ey, ez) || 1; ex /= l; ey /= l; ez /= l;
       const p = v[3 * a] * ga + v[3 * b] * gb - u[0], q = v[3 * a + 1] * ga + v[3 * b + 1] * gb - u[1], s = v[3 * a + 2] * ga + v[3 * b + 2] * gb - u[2], along = p * ex + q * ey + s * ez, cx = p - along * ex, cy = q - along * ey, cz = s - along * ez, sp = Math.sqrt(p * p + q * q + s * s), M = (m[a] * (a >= ANKR ? 1 : 0.5) + m[b] * 0.5) * (1 - z) + m[end] * z, add = this.shut * Rho() * Math.PI * r * r * L * S3, slam = Math.max(0, w - was) * add / (M + w * add), k = 1 - (1 - slam) * Math.exp(-0.5 * Rho() * this.shut * A * (n < 8 ? trails(this.cover / (2 * r * S), this.low, sp, A / (2 * r * L)) : 1) * S2 * w * sp * h / (M + w * add)), j = 1 - Math.exp(-0.5 * Rho() * B * S2 * w * sp * h / M); this.felt(n, sp, w, was);
       const fx = -(k * cx + j * along * ex), fy = -(k * cy + j * along * ey), fz = -(k * cz + j * along * ez); for (const i of [a, b]) { const c = M * ((1 - z) / (m[a] + m[b]) + (i === end ? z / m[i] : 0)); v[3 * i] += fx * c; v[3 * i + 1] += fy * c; v[3 * i + 2] += fz * c; } lift(n, w, [a, b], share); });
     // the trunk: a plate with a front, a side and an end
@@ -98,12 +99,60 @@ export class Rag {
     if (this.kick) this.shove(this.kick.map(a => a * h / this.mass)); // his own strokes, in newtons
     if (this.cord) { const c = this.cord, i = 3 * c.i, d = [c.p[0] - x[i], c.p[1] - x[i + 1], c.p[2] - x[i + 2]], l = Math.hypot(...d), s = l - c.long; if (s > 0) { const vr = ((c.v[0] - v[i]) * d[0] + (c.v[1] - v[i + 1]) * d[1] + (c.v[2] - v[i + 2]) * d[2]) / l, P = clamp(400 * s + 60 * vr, 0, 1500), M = m[c.i] + m[c.i - 2] * 0.5; for (let k = 0; k < 3; k++) v[i + k] += P * d[k] / l * h / M; } }
   }
+  // Close over the deck the water goes with the board: the hull has pushed it aside. u: the water at that place, at the edges more and more the water of the wave.
+  lee(X, Y, Z, u) { const B = this.board; if (!B?.v || !B.grips) return; const a = X - B.p[0], b = Y - B.p[1], c = Z - B.p[2], on = A => a * A[0] + b * A[1] + c * A[2], y = on(B.Y), k = clamp((B.half - Math.abs(on(B.X))) / 0.1 + 0.5, 0, 1) * clamp((B.wide - Math.abs(on(B.Z))) / 0.1 + 0.5, 0, 1) * clamp(y / 0.05 + 1, 0, 1) * clamp((0.35 - y) / 0.2, 0, 1); for (let i = 0; i < 3; i++) u[i] += (B.v[i] - u[i]) * k; }
   felt(n, sp, w, was) { if (was === 0 && w > 0 && !this.struck) { this.struck = true; this.hitSpeed = sp; } }
   // The bottom stops him and holds him by rubbing.
   floor(h) { const { x } = this, one = this.n % 4 === 0 || !this.beds; if (one) { this.beds ||= new Float64Array(3); [WAIST, HEAD, ANKR].forEach((i, k) => this.beds[k] = this.bed(x[3 * i], x[3 * i + 2])); } this.on = 0; for (let i = 0; i < N; i++) { const b = this.beds[i === HEAD || i === NECK || i >= ELBR ? 1 : i >= KNEER && i <= ANKL ? 2 : 0] + (i <= SHL ? 0.10 : 0.05) * this.size; if (x[3 * i + 1] < b) { const down = -(x[3 * i + 1] - this.o[3 * i + 1]) / h; if (!this.touch) this.touch = true; if (i === HEAD) this.head = Math.max(this.head || 0, down); this.ground = Math.max(this.ground, down); x[3 * i + 1] = Math.min(b, x[3 * i + 1] + 4 * h); this.on |= 1 << i; } } }
   rub(h) { if (!this.on) return; for (let i = 0; i < N; i++) if (this.on >> i & 1) { const v = this.v, s = Math.hypot(v[3 * i], v[3 * i + 2]), k = s > 1e-6 ? Math.max(0, 1 - 0.6 * (G * h + Math.abs(Math.min(0, v[3 * i + 1]))) / s) : 0; v[3 * i] *= k; v[3 * i + 2] *= k; v[3 * i + 1] = clamp(v[3 * i + 1], 0, 1); } }
+  // [A] The ankle stands 9 cm over a flat sole. On the ball of the foot
+  // it can rise another 6 cm. A foot below the deck cannot pull on it.
+  support() {
+    const B = this.board;
+    const feet = this.soles ||= [ANKR, ANKL].map(() => ({ x: 0, z: 0, gap: Infinity, load: 0, on: false, p: [] }));
+    for (const [j, foot] of feet.entries()) {
+      const n = 3 * (ANKR + j), ankle = [this.x[n], this.x[n + 1], this.x[n + 2]];
+      foot.load = 0;
+      if (!B?.deck) { foot.on = false; foot.gap = Infinity; foot.p = ankle; continue; }
+      const d = sub(ankle, B.deck), x = dot(d, B.X), z = dot(d, B.Z), y = dot(d, B.Y);
+      foot.gap = y - 0.09 * this.size;
+      foot.p = sub(ankle, scale(B.Y, y));
+      const on = Math.abs(x) < B.half + 0.05 * this.size && Math.abs(z) < B.wide + 0.08 * this.size && y > 0 && foot.gap < 0.06 * this.size;
+      if (!on || !foot.on) { foot.x = x; foot.z = z; }
+      foot.on = on;
+    }
+    return feet;
+  }
+  get stands() { return this.soles?.reduce((sum, foot) => sum + (foot.on ? 0.5 : 0), 0) ?? 0; }
+  // Slip is limited by each sole's actual normal force. This is an internal
+  // correction of the legs only, balanced in even() after the bone solve.
+  stand(i, h) {
+    const { x, m } = this, B = this.board, S = this.soles[i - ANKR], n = 3 * i;
+    if (!S.load) return false;
+    const d = sub([x[n], x[n + 1], x[n + 2]], add3(B.deck, scale(B.v || NONE, h)));
+    const du = S.x - dot(d, B.X), dw = S.z - dot(d, B.Z), l = Math.hypot(du, dw);
+    const most = 0.9 * S.load * h * h / m[i], f = l > most ? most / l : 1;
+    const up = clamp(0.09 * this.size - dot(d, B.Y), 0, 3 * h);
+    S.x -= du * (1 - f); S.z -= dw * (1 - f);
+    const D = [0, 0, 0];
+    for (let c = 0; c < 3; c++) { const dx = B.X[c] * du * f + B.Z[c] * dw * f + B.Y[c] * up; x[n + c] += dx; D[c] = m[i] * dx / h; }
+    const J = this.heels ||= [0, 0, 0, 0, 0, 0], C = this.com, X = x[n] - C[0], Y = x[n + 1] - C[1], Z = x[n + 2] - C[2];
+    J[0] += D[0]; J[1] += D[1]; J[2] += D[2]; J[3] += Y * D[2] - Z * D[1]; J[4] += Z * D[0] - X * D[2]; J[5] += X * D[1] - Y * D[0]; return true;
+  }
+  // What the deck gives him is in push and twist already. That it keeps his feet where they are only moves his legs: the rest of him takes the other side of it.
+  even() { const J = this.heels; if (!J) return; this.gather(); this.spin(); this.shove([-J[0] / this.mass, -J[1] / this.mass, -J[2] / this.mass]); this.turn(this.free(-J[3], -J[4], -J[5], [0, 0, 0])); J.fill(0); }
   // The board is not in his way: what would lie in it is moved out, no faster than a push, and leaves it at half a metre a second at most: nothing is thrown.
-  clear(h) { const { x, o, m, board: B } = this, { p, X, Y, Z, half, wide, thick, feet, v: bv = NONE } = B; let any = false; for (let i = 0; i < N; i++) { if (feet && (i === ANKR || i === ANKL)) continue; const a = x[3 * i] - p[0], b = x[3 * i + 1] - p[1], c = x[3 * i + 2] - p[2], u = a * X[0] + b * X[1] + c * X[2], w = a * Z[0] + b * Z[1] + c * Z[2], y = a * Y[0] + b * Y[1] + c * Y[2], r = i <= NECK ? 0.09 : 0.05; if (Math.abs(u) > half || Math.abs(w) > wide + r || y < -r || y > thick + r) continue; const up = thick + r - y, down = y + r, out = wide + r - Math.abs(w), e = Math.min(up, down, out), k = Math.min(e, 3 * h), D = e === up ? Y : e === down ? Y.map(v => -v) : w > 0 ? Z : Z.map(v => -v); const n = 3 * i, off = ((x[n] - o[n]) * D[0] + (x[n + 1] - o[n + 1]) * D[1] + (x[n + 2] - o[n + 2]) * D[2]) / h - (bv[0] * D[0] + bv[1] * D[1] + bv[2] * D[2]), part = Math.min(k / h, Math.max(0, 0.5 - off)), M = B.mass || 1e3, his = M / (M + m[i]), rest = k - part * his * h; any = true; if (B.back) for (let c = 0; c < 3; c++) { B.back[c] -= D[c] * part * his * m[i]; bv[c] -= D[c] * part * (1 - his); } /* a bump: they share the speed by their weights, and once they part at that speed nothing more is given */ for (let c = 0; c < 3; c++) { x[n + c] += D[c] * k; o[n + c] += D[c] * rest; } if (!feet) this.bumped = (this.bumped || 0) + h; } return any; }
+  clear(h) { const { x, o, m, board: B } = this, { p, X, Y, Z, half, wide, thick, feet, v: bv = NONE } = B; let any = false; for (let i = 0; i < N; i++) { if (feet && (i === ANKR || i === ANKL)) { if (B.grips) any = this.stand(i, h) || any; continue; } const a = x[3 * i] - p[0], b = x[3 * i + 1] - p[1], c = x[3 * i + 2] - p[2], u = a * X[0] + b * X[1] + c * X[2], w = a * Z[0] + b * Z[1] + c * Z[2], y = a * Y[0] + b * Y[1] + c * Y[2], r = i <= NECK ? 0.09 : 0.05; if (Math.abs(u) > half || Math.abs(w) > wide + r || y < -r || y > thick + r) continue; const up = thick + r - y, down = y + r, out = wide + r - Math.abs(w), e = Math.min(up, down, out), k = Math.min(e, 3 * h), D = e === up ? Y : e === down ? Y.map(v => -v) : w > 0 ? Z : Z.map(v => -v); const n = 3 * i, off = ((x[n] - o[n]) * D[0] + (x[n + 1] - o[n + 1]) * D[1] + (x[n + 2] - o[n + 2]) * D[2]) / h - (bv[0] * D[0] + bv[1] * D[1] + bv[2] * D[2]), part = Math.min(k / h, Math.max(0, 0.5 - off)), M = B.mass || 1e3, his = M / (M + m[i]), rest = k - part * his * h; any = true;
+      // One finished step, per joint, including overlap with zero impulse.
+      // This is the impulse on the rider. The leg push is accounted for separately.
+      if (B.back) {
+        const strike = (this.strikes ||= [])[i] ||= [0, 0, 0];
+        for (let c = 0; c < 3; c++) {
+          strike[c] += D[c] * part * his * m[i];
+          B.back[c] -= D[c] * part * his * m[i]; bv[c] -= D[c] * part * (1 - his);
+        }
+      }
+      /* a bump: they share the speed by their weights, and once they part at that speed nothing more is given */ for (let c = 0; c < 3; c++) { x[n + c] += D[c] * k; o[n + c] += D[c] * rest; } if (!feet) this.bumped = (this.bumped || 0) + h; } return any; }
   // How far one point is under water, metres; below 0 in the air.
   depth(i) { const { x } = this, k = i === HEAD || i >= HANDR ? 1 : i === ANKR || i === ANKL ? 2 : 0; return -this.near(this.at[k], x[3 * i], x[3 * i + 1], x[3 * i + 2]).d; }
   energy() { let e = 0; for (let i = 0; i < N; i++) e += this.m[i] * (0.5 * (this.v[3 * i] ** 2 + this.v[3 * i + 1] ** 2 + this.v[3 * i + 2] ** 2) + G * this.x[3 * i + 1]); return e; }

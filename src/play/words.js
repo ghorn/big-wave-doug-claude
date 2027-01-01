@@ -19,7 +19,7 @@ const TURNED = ['nose', 'tail', 'rail', 'flip', 'balance', 'slip', 'slow', 'stal
 const SEATED = ['Seated. There is no better end.', 'He sat down before the sea could do it.', 'The best seat on the coast.'], RARE = 4;
 export const seated = n => n % RARE ? '' : SEATED[n / RARE % SEATED.length];
 // kept: a small child who stayed on until the wave went on without her: that is no mistake, and nothing to do better.
-// clung: he held his thumb along the wave without a break (Game.clinging). Off the rope at the peak, Helped, Bite, Line and Curve, 6 waves each, mean seconds at Steamer Lane, Rincon, Sunset: held all the way 4.3, 4.4, 5.4, let go for 2 s after each second 9.7, 14.5, 10.1; at .75 of the way 9.2, 10.1, 7.8 and 23.7, 15.0, 16.8; at half of it 14.1, 16.5, 11.1 and (2 s on, 2 s off) 22.4, 14.3, 14.8
+// clung: he held his thumb along the wave without a break (Game.clinging). Historical trials off the rope at the peak with the retired Helped preset, Bite, Line and Curve, 6 waves each, mean seconds at Steamer Lane, Rincon, Sunset: held all the way 4.3, 4.4, 5.4, let go for 2 s after each second 9.7, 14.5, 10.1; at .75 of the way 9.2, 10.1, 7.8 and 23.7, 15.0, 16.8; at half of it 14.1, 16.5, 11.1 and (2 s on, 2 s off) 22.4, 14.3, 14.8
 export function why(key, { leaned = 1, speed = 9, turned = null, kept = false, flat = false, clung = false } = {}) { if (kept) return ['He rode it to the end', '']; if (flat) return REASONS.flat; if (clung && key === 'end') return REASONS.clung; if (clung && key === 'tail') return [REASONS.tail[0], REASONS.clung[1]]; const [a, b] = cause(key); if (turned !== null && TURNED.includes(key)) return [a, 'He came out of the turn slowly. ' + (turned > 0.7 ? 'Get up speed before the next one.' : 'Keep pulling right through it.')]; return LEAN.includes(key) && leaned < 0.3 ? [a, speed < 3 ? 'He had no speed left. Keep some, and he stays up.' : key === 'balance' ? 'It was not a turn that did it.' : 'He lost his balance. It was not a turn that did it.'] : [a, b]; }
 function cause(key) { if (!key) return REASONS.water; if (Object.hasOwn(REASONS, key)) return REASONS[key]; const s = String(key).trim(); if (/\s/.test(s)) return [s[0].toUpperCase() + s.slice(1), '']; const d = DETAIL.find(([r]) => r.test(s)); if (d) return REASONS[d[1]]; const plain = s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ').toLowerCase(); return [plain[0].toUpperCase() + plain.slice(1), '']; }
 export const VEHICLES = {
@@ -31,11 +31,12 @@ export const VEHICLES = {
 export const CRAFTS = {
   boogie: { name: 'Boogie board', about: '', own: 'brings a boogie board and will not hear of another.' },
   body: { name: 'Body surfing', about: '', own: 'brings two swim fins. No board needed.' },
-  lounger: { name: 'Pool lounger', about: '', own: 'rides a pool lounger, and nothing else.' },
+  lounger: { name: 'Pool lounger', about: '', own: 'rides a pool lounger on every wave.' },
 };
 export const LIES = { name: 'Kick in', about: '' };
 export const TOO_FAST = 'Tow only: this wave outruns his arms'; // on the card of a start that is shut, TOWED in spots.js
 export const NO_WAVE = 'Tow only on this board and size'; // the same card where no wave is known that he can paddle into: LISTED in paddles.js
+export const NOT_YET = 'Tow only for now: his arms fall short'; // and where that is so on every board and at every size
 // Where he paddles in, if that is another place than where the rope lets him go. Shown under Paddle in, so that nobody is moved without being told
 export const FROM = { rincon: 'Top of the Cove' };
 export const STARTS = { prone: { name: 'Paddle in', about: '' }, tow: { name: 'Tow in', about: '' }, kneel: { name: 'From the knees', about: 'Experimental' }, stand: { name: 'Standing', about: '' }, wave: { name: 'Into a wave', about: 'Wind from behind, 15 knots' } };
@@ -52,7 +53,7 @@ export const line = (dir, turned, hold) => `${turned ? 'Other side now. ' : ''}$
 export const LEANS = { nose: (foil, rise) => `Thumb ${foil && rise ? 'up' : 'down'} puts his weight back.`, tail: (foil, rise) => `Thumb ${foil && rise ? 'down' : 'up'} puts his weight forward.` };
 // With a wing and too little wind, knots: the notice on the title, or null. With a steady pull he flew 3 quarters of a minute at 14, a third of it at 13, a fifth at 12
 export const FLIES = 14, calm = (kind, wind) => kind === 'wing' && Math.abs(wind) < FLIES ? { now: 'Too little wind', back: `${Math.floor(Math.abs(wind))} knots. Use 18` } : null;
-// On the rope: now, and not "when it gets steep". Behind the ski he has 1.1 to 1.5 s until his moment. Earlier costs nothing, waiting costs the ride. Surf foil at Helped, off within 4 s: Steamer Lane, Pipeline and Teahupo'o, 17 waves: up to 1.2 s early 0, on time 0, .5 to 2 s late 1, never 8; Mavericks, Waimea and Jaws, 15 waves: 2, 2, 7 to 12, 15 (so it was with the help of his level; since then everybody has the full help on the rope: SAME in game.js).
+// On the rope: now, and not "when it gets steep". Behind the ski he has 1.1 to 1.5 s until his moment. Earlier costs nothing, waiting costs the ride. Historical surf foil trials with the retired Helped preset, off within 4 s: Steamer Lane, Pipeline and Teahupo'o, 17 waves: up to 1.2 s early 0, on time 0, .5 to 2 s late 1, never 8; Mavericks, Waimea and Jaws, 15 waves: 2, 2, 7 to 12, 15.
 export const HELP = { prone: '', offKeys: 'Space: let go', off: 'Tap anywhere to let go' /* it stands where the button was, for as long as he can: main.js */, kneel: 'Let the wing pull you, then press Stand up', flat: 'Stay on the rope: turn left and right' };
 export const FLATS = { wing: 'Start here if you are new' }, FLATTEN = 'Turn left and right behind the ski'; // what practice water is good for, by board
 export const notOnPad = l => !/^(Slide left or right: he turns that way|Up: weight forward\. Down: weight back|Slide down to brake with the legs)$/.test(l); // the pad itself says those

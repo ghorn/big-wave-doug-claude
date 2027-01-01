@@ -48,9 +48,12 @@ export function oceanFor(field, { turbulence = true } = {}) {
   return {
     torn: tear,
     // d: distance to the surface, + in the air; x y z: the point on it; n: from water to air; u v w: velocity of the water there; a: its acceleration (skipped when out.brief is set)
+    // surfaceFlow is the field velocity carrying this sheet, before the added eddies. Its normal
+    // component estimates how fast the surface moves. The board still meets the full flow u, v, w.
     surface(x, y, z, t, hint, o) {
       const { h, X, Z, d } = near(x, y, z, t, hint); o.d = d; o.x = x - d * h.nx; o.y = y - d * h.ny; o.z = z - d * h.nz; o.nx = h.nx; o.ny = h.ny; o.nz = h.nz; const q = h.turbulence || 0; o.u = h.u; o.v = h.v; o.w = h.w; o.rough = q; const deep = q > 0.02 ? Math.max(0.3, h.y - field.bottom(X, Z)) : 1; o.air = foam(q, 0, deep); let whole = 1; if (tear && o.free) { o.air = Math.max(o.air, put(h, 0, X, Z, o)); whole = 1 - tear.on; } o.ax = o.ay = o.az = 0;
       if (!o.brief) { const e = 0.03, L = field.layers(X + h.u * e, Z + h.w * e, t + e); let b = null, low = 1; for (const s of L) { const far = Math.abs(s.y - h.y - h.v * e) + 0.5 * (1 - (s.nx * h.nx + s.ny * h.ny + s.nz * h.nz)); if (far < low) { low = far; b = s; } } if (b) { o.ax = whole * clamp((b.u - h.u) / e, -30, 30); o.ay = whole * clamp((b.v - h.v) / e, -30, 30); o.az = whole * clamp((b.w - h.w) / e, -30, 30); } } // the same water a moment later
+      const flow = o.surfaceFlow ??= [0, 0, 0]; flow[0] = h.u; flow[1] = h.v; flow[2] = h.w;
       if (turbulence) stir(o, o.x, o.y, o.z, t, q, 0, deep); return o;
     },
     water(x, y, z, t, o) {

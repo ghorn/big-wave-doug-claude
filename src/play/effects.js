@@ -1,16 +1,21 @@
 // The spray: thin sheets off both rails that tear into threads and drops, the one on the outside of a turn by far the larger, mist that goes with the wind, and the splash of a fall. How much, how fast and to which side is worked out in carve.js, from the forces of the ride. Pictures only: nothing here is read by the ride or by the ocean. Shadow and track of the board are in marks.js.
+import { crossing, handView } from './reach.js';
+import { add, cross, dot, scale, sub } from '../math.js';
 import { later, inTurn } from '../boot.js'; import { Carve, MASS } from './carve.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const LANDS = 40, STAYS = 1.1; // places where the sheet has come down, at most; seconds one is seen (by eye)
 const SLAP = 1.2; // m/s, how fast the water has to come up under the ski (by eye)
 const DROPS = 1300, D = 11, V = 9, ROWS = 24, COLS = 13, Q = 8, KEEP = 0.30, WIND = 0.03, ROW = 19, RATE = q => q * Math.min(1, 0.3 + 1.4 * q); // rows of the sheet, one for each moment it left the board; places along the rail; numbers of a corner: x y z, along the rail, age as a share, strength, m flown, m along the pattern; KEEP: s until it has all torn into drops; WIND: 1/m, how hard the air pushes a sheet: half its density over the weight of a square metre, 1.2 / 2 / (1000 * .006), and a third of that since it flies half edge on (estimate)
 // drop: x y z u v w age life size alpha mist (0 a clear drop, 1 mist, 2 and something: a swarm of small drops that fly together, the something is which); what is drawn: x y z size, u v w seen from the board, alpha, mist
-const KEPT = ['drops', 'sheets', 'lands', 'arms', 'wet', 'jet', 'next', 'owed', 'more', 'live', 'seed', 'age', 'loose', 'busy', 'lost', 'puff', 'handT', 'dip'];
+const KEPT = ['drops', 'sheets', 'lands', 'arms', 'wet', 'jet', 'next', 'owed', 'more', 'live', 'seed', 'age', 'loose', 'busy', 'lost', 'puff', 'handT', 'dip', 'skim', 'land', 'turn'];
 export class Effects {
   constructor() { this.drops = new Float32Array(DROPS * D); this.draw = new Float32Array(DROPS * V); this.carve = new Carve(); this.sheets = [1, -1].map(to => ({ to, rows: new Float32Array(ROWS * ROW), n: 0, head: 0, q: 0, T: [0, 0, 0], up: [0, 0, 0], flown: 0 })); this.net = new Float32Array(2 * ROWS * COLS * Q); this.puff = 0; this.lands = Array.from({ length: LANDS }, () => ({ on: 0 })); this.spots = new Float32Array(LANDS * 12); this.arms = [0, 1].map(() => ({ on: 0, d: 0, wet: 0, slip: 0, due: 0, p: [0, 0, 0], v: [0, 0, 0] })); this.palms = null; this.wet = null; this.top = [0, 0, 0]; this.n = [0, 1, 0]; this.reset(); }
   get sheet() { return Math.max(this.sheets[0].n, this.sheets[1].n); } // rows in the air
   get track() { const C = this.carve; return C.side > 0 ? C.hard : -C.hard; } // for marks.js: how deep the rail cuts, + when it is the right one
-  reset() { this.jet = null; this.next = 0; this.owed = this.more = 0; this.live = 0; this.seed = 1; this.age = 0; this.loose = this.busy = this.askew = 0; this.lost = 0; this.owed = this.puff = 0; for (const S of this.sheets || []) { S.n = S.head = S.q = S.flown = S.owed = S.fine = S.due = 0; S.keep = KEEP; } for (const a of this.lands || []) a.on = 0; this.handT = NaN; this.dip = 0; this.carve?.reset(); for (let i = 0; i < DROPS; i++) this.drops[i * D + 7] = 0; }
+  reset() {
+    this.land = this.turn = 0;
+    this.skim = { last: null, wet: [], due: [0, 0], trail: [0, 0] };
+    this.jet = null; this.next = 0; this.owed = this.more = 0; this.live = 0; this.seed = 1; this.age = 0; this.loose = this.busy = this.askew = 0; this.lost = 0; this.owed = this.puff = 0; for (const S of this.sheets || []) { S.n = S.head = S.q = S.flown = S.owed = S.fine = S.due = 0; S.keep = KEEP; } for (const a of this.lands || []) a.on = 0; this.handT = NaN; this.dip = 0; this.carve?.reset(); for (let i = 0; i < DROPS; i++) this.drops[i * D + 7] = 0; }
   // All that is in the air, to be put back: a film or a replay begins in the middle, and what flew before is there. some 80 KB, once in a ride
   keep() { const k = { carve: { ...this.carve } }; for (const n of KEPT) if (this[n] !== undefined) k[n] = this[n]; return structuredClone(k); }
   again(k) { const { carve, ...rest } = structuredClone(k); Object.assign(this.carve, carve); Object.assign(this, rest); }
@@ -80,10 +85,43 @@ export class Effects {
       if (F && !mild) { const x = d[o] - F.o[0], y = d[o + 1] - F.o[1], z = d[o + 2] - F.o[2], a = clamp(x * F.X[0] + y * F.X[1] + z * F.X[2], -4, 4), b = clamp(x * F.Z[0] + y * F.Z[1] + z * F.Z[2], -2.5, 2.5); if (x * x + z * z < 64 /* the ski's fall elsewhere, and there the water hides them */ && x * F.n[0] + y * F.n[1] + z * F.n[2] - F.k[0] * a * a - F.k[1] * a * b - F.k[2] * b * b < -0.08) { d[o + 7] = 0; continue; } } // fallen back into the water, by its shape about him (sheet() in air.js): gone, or it would be seen through it
       const a = d[o + 6] / d[o + 7], e = m++ * V, f = d[o + 10]; this.draw[e] = d[o]; this.draw[e + 1] = d[o + 1]; this.draw[e + 2] = d[o + 2]; this.draw[e + 3] = d[o + 8] * (1 + 2.6 * a * Math.min(1, f)); for (let k = 0; k < 3; k++) this.draw[e + 4 + k] = d[o + 3 + k] - s.v[k]; this.draw[e + 7] = d[o + 9] * (f === 1 ? 1 - a : 1 - a * a) * Math.min(1, 0.35 + a * 12); this.draw[e + 8] = f; } this.live = this.busy = m;
   }
+  // A narrow trail of bubbles and drops at the standing rider's fingers.
+  // Emission per metre through water, launch fractions and size are estimates.
+  flick(F, t, dt) {
+    const K = this.skim, was = K.last, now = K.last = this.fingers?.() || null;
+    if (!now && !was) return;
+    if (!now || !F) { K.wet.length = 0; K.due.fill(0); K.trail.fill(0); return; }
+    for (const i of [0, 1]) {
+      const previous = K.wet[i], h = K.wet[i] = crossing(F, t, dt, now[i], was?.[i] ?? null);
+      if (!h?.v) { K.due[i] = K.trail[i] = 0; continue; }
+      if (previous) h.seconds = previous.seconds + dt; // consecutive observed crossings on this arm
+      const { p, v, u, n, deep } = h, speed = Math.hypot(...v), slip = sub(v, scale(n, dot(v, n))), side = cross(n, slip);
+      const wet = smooth(0, 0.06, deep), strength = wet * smooth(0, 4, speed);
+      K.trail[i] += dt * Math.hypot(...slip) * wet;
+      if (K.trail[i] >= 0.32) {
+        K.trail[i] %= 0.32;
+        const a = this.lands[this.land = ((this.land || 0) + 1) % LANDS];
+        a.on = a.hand = 1; a.t = t; [a.x, a.y, a.z] = p;
+        a.r = 0.10 + 0.08 * strength; a.k = 0.75 * strength; a.s = this.rand();
+        [a.dx, a.dy, a.dz] = add(u, scale(slip, 0.16));
+      }
+      K.due[i] += dt * Math.min(240, 24 * speed) * wet;
+      while (K.due[i] >= 1) {
+        K.due[i]--;
+        const fan = add(scale(side, 0.28 * (this.rand() - 0.5)), scale(slip, 0.18 + 0.32 * this.rand()));
+        const V = add(u, add(fan, scale(n, Math.min(speed, 14) * (0.07 + 0.16 * this.rand()))));
+        this.drop(p[0], p[1], p[2], V[0], V[1], V[2], 0.006 + 0.011 * this.rand(), 0.19 + 0.14 * this.rand(), 0.9 * strength, 0);
+      }
+    }
+  }
   // The water at the hands of one who paddles, from the way each palm goes through the surface and nothing else (gear.palms(), asked once the figure is placed), so a replay shows the same. In: a few drops as fast as the hand goes down, and a palm's breadth of foam. In the pull: where the hand slips through the water it leaves a swirl behind. Out: it lifts a little water, and what clings to it drips off on the way forward, ever less.
   // How many drops, how much clings and how soon it is gone (.22 s): by eye, small on purpose.
   strokes(e, t) {
-    const past = t - this.handT; if (past === 0) return; this.handT = t; const O = this.palms?.(), F = e.field; if (!O || !F || !(past > 0 && past < 0.1)) { this.arms[0].on = this.arms[1].on = 0; return; } // on: s since this hand is followed, 0 when it is not
+    const past = t - this.handT;
+    if (past !== 0) this.flick(e.field, t, past);
+    if (e.marks && this.skim.last) handView.get(e.marks)?.(t, this.skim.last, this.skim.wet);
+    if (past === 0) return;
+    this.handT = t; const O = this.palms?.(), F = e.field; if (!O || !F || !(past > 0 && past < 0.1)) { this.arms[0].on = this.arms[1].on = 0; return; } // on: s since this hand is followed, 0 when it is not
     for (const i of [0, 1]) { const h = this.arms[i], p = O.p[i], g = F.contact(p[0], p[1], p[2], t).surface, d = (g.y - p[1]) * g.ny, was = h.d, on = h.on, r = () => this.rand(), v = h.v, w = [g.u || 0, g.v || 0, g.w || 0]; for (let k = 0; k < 3; k++) { v[k] = (p[k] - h.p[k]) / past - w[k]; h.p[k] = p[k]; } h.d = d; h.on = on && Math.hypot(...v) < 20 ? on + past : 1e-9; if (h.on < 0.15) { h.wet = h.slip = 0; continue; } // no hand is that fast: he was set down somewhere else. Until his arms are in the stroke (s since then) the pose only settles, and that is no slap on the water
       const up = v[0] * g.nx + v[1] * g.ny + v[2] * g.nz, flat = Math.sqrt(Math.max(0, v[0] * v[0] + v[1] * v[1] + v[2] * v[2] - up * up)), foam = (R, k, back) => { const a = this.lands[this.land = ((this.land || 0) + 1) % LANDS]; a.on = 1; a.hand = 1; a.t = t; a.x = p[0]; a.y = g.y; a.z = p[2]; a.r = R; a.k = k; a.s = r(); a.dx = w[0] + v[0] * back; a.dy = w[1]; a.dz = w[2] + v[2] * back; };
       const toss = (n, out, rise, go) => { while (n-- > 0) { const a = 6.283 * r(), q = r(), s = out * (0.3 + 0.7 * r()); this.drop(p[0] + 0.05 * Math.cos(a), g.y + 0.01, p[2] + 0.05 * Math.sin(a), w[0] + v[0] * go + s * Math.cos(a), w[1] + rise * (0.35 + 0.65 * r()), w[2] + v[2] * go + s * Math.sin(a), n % 5 ? 0.006 + 0.010 * q * q : 0.05 + 0.05 * q, 0.28 + 0.22 * r(), n % 5 ? 0.95 : 0.55, n % 5 ? 0 : 2 + 0.9 * r()); } };

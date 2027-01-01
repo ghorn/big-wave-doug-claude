@@ -4,22 +4,20 @@
 // foil: what is different on the foils of src/ride/. With the surfboard's Expert he was down after 2 s there whatever the thumb did, so there he has some help.
 import { mix } from './intent.js'; import { ease } from './balance.js';
 export const PRESETS = {
-  learn: { name: 'Learn', line: 'He balances by himself, you only steer', G: 1, B: 1, H: 1, S: 0.6, T: 0.6 },
-  ride: { name: 'Helped', line: 'He leans no harder than the water can hold', G: 0.625, B: 0.6, H: 0.5, S: 0.3, T: 0.5, foil: { G: 1, B: 1, H: 1, S: 0.6, T: 0.6, line: 'He balances by himself, you only steer' } },
-  raw: { name: 'Raw', line: 'Nearly every bump, and little help to steer', G: 0.125, B: 0, H: 0.2, S: 0, T: 0.3, foil: { G: 0.35, B: 0.3 } },
   expert: { name: 'Expert', line: 'How hard he leans is up to you', G: 0, B: 0, H: 0, S: 0, T: 0, foil: { G: 0.35, B: 0.3, H: 0.2, T: 0.3, line: 'Lean and height are mostly up to you' } }
 };
-// What the ride really gets of a preset, as Controls.dials() has it: on a foil its own numbers, and the wing's trim from T
-export const helpOf = (id, foil) => { const o = PRESETS[id]; return o ? { ...o, ...(foil && o.foil), S: o.T } : { S: 0.6 }; };
-export const OFFERED = ['ride', 'expert']; // the two a player can choose (user, 30 Dec: "only two actual modes"). Learn is what everybody has until he stands on the wave (src/play/game.js, SAME); Raw is only for rides of older releases
-// A surfboard on a wave has one level, Expert, and nothing to choose (user, 31 Dec: develop only that one until it is right). Until he stands everybody has full help there, and it is gone .55 s later (src/play/game.js, SAME). own: who rides lying down with help of their own. Foils, the wing, the boat's wake and open water keep the two
-export const oneLevel = (kind, wave, own = false) => kind === 'surf' && wave && !own;
-export const presetsFor = kind => OFFERED.map(id => ({ id, ...PRESETS[id], ...(kind === 'surf' ? {} : PRESETS[id].foil) })); // as they are on a board
+// One balance setup. Foils use their own Expert gains throughout the run.
+// Individual dials remain available to controller experiments.
+export function balance(foil) {
+  const p = PRESETS.expert, f = foil ? p.foil : undefined;
+  return { G: f?.G ?? p.G, B: f?.B ?? p.B, H: f?.H ?? p.H, S: f?.T ?? p.T };
+}
+export const presetsFor = kind => [{ id: 'expert', ...PRESETS.expert, ...(kind === 'surf' ? {} : PRESETS.expert.foil) }];
 export const DIALS = ['G', 'B', 'H', 'S'];
-export const gainOf = G => 0.4 + 1.6 * G; // the reflex gain of the balance law: Learn 2, Ride 1.4, Raw 0.6, Expert 0.4. Above 1 he stands by himself
+export const gainOf = G => 0.4 + 1.6 * G; // the reflex gain of the balance law: Expert 0.4 on a surfboard. Above 1 he stands by himself
 export const FADE = 1; // seconds from one setting to another
 export class Assist {
-  constructor(d = PRESETS.learn) { this.now = {}; this.from = {}; this.to = {}; this.t = 1; for (const k of DIALS) this.now[k] = this.from[k] = this.to[k] = d[k]; }
+  constructor(d = PRESETS.expert) { this.now = {}; this.from = {}; this.to = {}; this.t = 1; for (const k of DIALS) this.now[k] = this.from[k] = this.to[k] = d[k]; }
   set(d, instant = false) { let same = true; for (const k of DIALS) { same &&= this.to[k] === d[k]; } if (same && !instant) return; for (const k of DIALS) { this.from[k] = this.now[k]; this.to[k] = d[k]; if (instant) this.now[k] = d[k]; } this.t = instant ? 1 : 0; }
   finish() { this.t = 1; Object.assign(this.now, this.to); }
   step(dt) { if (this.t < 1) { this.t = Math.min(1, this.t + dt / FADE); const f = ease(this.t); for (const k of DIALS) this.now[k] = this.t < 1 ? mix(this.from[k], this.to[k], f) : this.to[k]; } return this.now; }

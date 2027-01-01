@@ -1,5 +1,6 @@
 // Lying down for the whole ride: a rider who hangs over the tail of a short board with his legs in the water behind it. docs/RIDE.md, "Bodyboard".
-import { G, RHO, clamp, mix, cross, copy, toWorld } from './math.js'; import { look } from './eyes.js';
+import { G, RHO, clamp, mix, smooth, cross, copy, toWorld } from './math.js'; import { look } from './eyes.js';
+import { faceTurn } from './frame.js';
 export const LIE = { mass: 80, height: 1.8 }; // the rider whose sizes the numbers of lying were first written for; others go by mass and height
 // Sitting astride. word: under this speed the button says so, and again no more over that one, m/s; past: the same once the wave has gone on without him: nobody rides on from there, and the sooner he is low the better he stays on a board that skids; foam: and with no more air than that in the water under his board; down: s from standing to his seat [A]; turn: s from belly to seat and back [A]; high: his centre of mass over the deck, legs hanging (from Winter's segment masses: 0.24 m); back: so far behind the place where the still board lies level, so that the nose comes up a little, as they all sit [A]; lean: how far he can carry his middle over his seat by bending his back, fore and aft and to the side, m [A: 0.4 m of trunk over the hips, 20 to 25 degrees; to the side his hands on the rails carry him too, and no farther out than those are]; firm: how much of that he uses, m per rad that the board tips and per rad/s, along it, and sway across it; nose: how far up he lets the nose stand, rad, on a board that floats him by itself, and what is added on one that floats nothing; hinge: share of the board's tilt that his hips take up, so that his back stays upright [A]; legs: what thighs and shanks astride of it add to the board's inertia, kg m2 about its three axes (8 kg a thigh 0.2 m out, 4.9 kg a shank and foot at SHANK.at, for 80 kg; Winter); press: how he steadies it with his feet against the water, N m per rad and per rad/s, and the most: 40 N a foot at 0.36 m, a fraction of what a treading leg gives; hips: for so many s his trunk can take a push up in its swing; with at most so many N m on his feet, where the roll of the board is the stretch of his back and hips, and so many on his seat, where it is the bend to the side; N m per rad/s to calm the board; the most swing his trunk takes up, N m s (some 10 kg m2 at 3 rad/s), and the s in which he gives it back [A]
 export const SIT = { word: [3.5, 4.2], past: [7, 8], foam: [0.1, 0.2], down: 0.8, turn: 0.9, high: 0.24, back: 0.12, lean: [0.16, 0.25], firm: [0.7, 0.25], sway: [0.9, 0.2], nose: [0.12, 0.45], hinge: 0.7, legs: [2.8, 2.6, 1.6], press: [150, 20, 30], hips: [0.3, 250, 150, 60, 30, 0.6] }, SHANK = { at: [0.22, -0.27, 0.36], volume: 0.0048, high: 0.44, area: [0.045, 0.012, 0.045], drag: 1.1 }; // SHANK: shank and foot of one leg that hangs in the water: its middle, from his seat (ahead, over the deck, out), m; m3, 6 % of his mass (Winter); how long it hangs down, m; what it shows to the water along each way of the board, m2, and the drag coefficient of a cylinder across the flow (Hoerner)
@@ -37,15 +38,59 @@ export function limbsHold(k, I, lie) {
 // pull: the part of its cycle in which a hand pulls; mean: N of thrust, both arms, over a cycle; gone: m/s from which the water outruns the hands, and at which nothing is left; beat: cycles a minute at no speed, and more for every m/s (36 at 0.6 m/s, 54 at 2 m/s, measured); most: cycles a minute; down: share of a pull that presses down as the hand goes in, and lifts water as it comes out; out: m from the rail to the middle of the hand and forearm, which go in and come out beside it; under: m further in, under the board, in the middle of the pull; deep: m under the deck; from, to: m before his hips where a pull begins and ends; arm: share of his weight in one arm, borne by him while it is out of the water; trunk: kg m2 of a man of 80 kg who lies on the deck and turns with it, about his long axis and about the vertical one; early: s ahead of a stroke that his weight goes over against it, for he knows his own strokes, and it takes so long to get there; share: how much of their rolling he meets; more than all of it, because the pull on one side also turns the board, and the water then rolls it the same way.
 export const ARMS = { pull: [0.14, 0.62], mean: 115, gone: [1.8, 4.5], beat: [28, 13], most: 60, down: 0.25, out: 0, under: 0, deep: 0.3, from: 0.85, to: -0.05, arm: 0.05, trunk: [1.2, 12], early: 0.24, share: 1.4 };
 export const beatOf = U => Math.min(ARMS.most, ARMS.beat[0] + ARMS.beat[1] * Math.max(0, U)) / 60; // cycles a second
+// Prone surfboard steering [estimates]. Radians, seconds, metres, + right.
+// Shift the weight and widen the outside pull without changing its thrust.
+// At 12 cm the drawn wrist stays underwater through the middle of the
+// pull, even across a wide board. See tests/play/paddling.test.mjs.
+export const VEER = { most: 0.06, near: 0.5, calm: 0.3, from: 0.15, keeps: 0.3, follows: 0.5, wide: 0.12, lean: 0.03 };
+export function veers(k, I, hands) {
+  if (!k.free || I.line == null || I.look !== null || k.tow || k.lost || k.kind !== 'surf' || k.foil || k.gear.lies ||
+      !(k.mode === 'prone' || k.mode === 'popup' && !k.down && k.fromMount === 'prone')) return k.veer = null;
+  const { R, frame: F, h } = k, x = I.line, sign = Math.sign(x);
+  const s = k.veer ??= { n: [0,0,0], t: [0,0,0], ask: 0, got: 0, rate: 0, raw: 0,
+    act: 0, share: 0, gain: 0, arm: 0, contact: 0, projection: 0 };
+  const previous = s.contact * s.projection;
+  // The same wetted fraction as the stroke model. Fade near a vanishing
+  // projected nose, where lay() retains its previous axes.
+  s.contact = k.dry ? 0 : smooth(0, 0.05, k.hull.wetted);
+  s.projection = smooth(1e-6, 0.2, R[0]*F.t[0] + R[3]*F.t[1] + R[6]*F.t[2]);
+  const support = s.contact * s.projection;
+  const delta = previous && support ? faceTurn(s.n, s.t, F) : NaN;
+  copy(s.n, F.n);
+  copy(s.t, F.t);
+  s.gain = Math.min(1, Math.abs(x) / VEER.from);
+  s.share = hands;
+  s.ask = VEER.most * x;
+  // Offset from the recent direction carried on this face. Never integrate
+  // an airborne gap or differentiate a stale sample after landing.
+  const decay = Math.exp(-h / mix(VEER.keeps, VEER.follows, s.gain));
+  s.got = Number.isFinite(delta) ? (s.got + delta) * decay : 0;
+  s.rate = Number.isFinite(delta) ? delta / h : 0;
+  s.raw = (s.ask - s.got - VEER.calm * s.rate) / VEER.near;
+  s.act = hands * support * s.gain * clamp(s.raw, Math.min(0, sign), Math.max(0, sign));
+  s.arm = 0;
+  return s;
+}
+// Signed extra offset of the outside pull (m). Keep the target between pulls
+// for the drawing. The moment uses it only during the loaded part of the stroke.
+export const outsidePull = steer => -VEER.wide * steer;
+const reach = (g, steer) => Math.max(0, g * outsidePull(steer));
 // What the arms do to his roll at a point of the stroke, N m: a pull presses down on its side as the hand goes in, the arm in the air weighs on the other.
-function rolls(stroke, most, z, mass) { const A = ARMS, [a, b] = A.pull; let m = 0; for (const g of [1, -1]) { const p = (stroke + (g < 0 ? 0.5 : 0)) % 1, s = (p - a) / (b - a); if (s > 0 && s < 1) m -= g * (z - A.under * Math.sin(Math.PI * s)) * most * A.down * Math.sin(Math.PI * s) * Math.cos(Math.PI * s); else if (s >= 1) m += g * z * A.arm * mass * G * Math.sin(Math.PI * (p - b) / (1 - b)); } return m; }
+function rolls(stroke, most, z, mass, steer) { const A = ARMS, [a, b] = A.pull; let m = 0; for (const g of [1, -1]) { const p = (stroke + (g < 0 ? 0.5 : 0)) % 1, s = (p - a) / (b - a); if (s > 0 && s < 1) m -= g * (z + reach(g, steer) - A.under * Math.sin(Math.PI * s)) * most * A.down * Math.sin(Math.PI * s) * Math.cos(Math.PI * s); else if (s >= 1) m += g * z * A.arm * mass * G * Math.sin(Math.PI * (p - b) / (1 - b)); } return m; }
 // The moment of his arms about his middle, on top of the thrust that is returned, N. rests: 0..1, how far the arms do something else (play/lineup.js).
 export function paddle(k) {
+  const steer = k.veer?.act ?? 0;
   const { T, R, h } = k, A = ARMS, U = Math.max(0, k.U), on = k.rests ? 1 - k.rests : 1; k.stroke = (k.stroke || 0) + h * beatOf(k.U); k.pulls = clamp((A.gone[1] - U) / (A.gone[1] - A.gone[0]), 0, 1) * on; if (!(k.hull.wetted > 0.05) || k.lost) k.pulls = 0; let push = 0; k.meets = 0; copy(k.strokes, [0, 0, 0]); if (!k.pulls) return 0;
   const [a, b] = A.pull, most = A.mean * Math.PI / (4 * (b - a)) * k.pulls, z = k.gear.board.beam / 2 + A.out, M = T.a; M[0] = M[1] = M[2] = 0;
-  k.meets = -A.share * rolls(k.stroke + A.early * beatOf(k.U), most, z, k.r.mass * k.pulls) / (k.r.mass * G); /* m to the side */ M[0] = rolls(k.stroke, most, z, k.r.mass * k.pulls);
+  k.meets = -A.share * rolls(k.stroke + A.early * beatOf(k.U), most, z, k.r.mass * k.pulls, steer) / (k.r.mass * G); /* m to the side */ M[0] = rolls(k.stroke, most, z, k.r.mass * k.pulls, steer);
   for (const g of [1, -1]) { const p = (k.stroke + (g < 0 ? 0.5 : 0)) % 1, s = (p - a) / (b - a);
-    if (s > 0 && s < 1) { const f = most * Math.sin(Math.PI * s), up = f * A.down * Math.cos(Math.PI * s), x = mix(A.from, A.to, s); push += f; M[1] += g * (z - A.under * Math.sin(Math.PI * s)) * f; M[2] += x * up + A.deep * f; } }
+    if (s > 0 && s < 1) {
+      const f = most * Math.sin(Math.PI * s), up = f * A.down * Math.cos(Math.PI * s);
+      const x = mix(A.from, A.to, s), extra = reach(g, steer);
+      if (k.veer && f > 0) k.veer.arm = g * extra;
+      push += f; M[1] += g * (z + extra - A.under * Math.sin(Math.PI * s)) * f; M[2] += x * up + A.deep * f;
+    }
+  }
   toWorld(R, M, T.b); copy(k.strokes, T.b); for (let i = 0; i < 3; i++) T.Mo[i] += T.b[i]; return push;
 }
 // Kicking: thrust falls evenly from standing still to the speed at which the feet no longer outrun the water. wet: share of the hull in the water.

@@ -94,6 +94,11 @@ body.paused:not(.film) :is(#gl, #atwork):active { cursor: grabbing; }
     right: max(10px, env(safe-area-inset-right));
     left: auto;
   }
+  /* With Bite beside the clock, leave room for both buttons. */
+  body.atwork.onepad.lawbeside:has(#atworkbar [data-k="scene"][aria-pressed="true"]) .hint-first:is([data-at="1"],[data-at="-1"]) {
+    max-width: min(230px, 58vw, calc(100vw - 172px));
+    padding: 4px 6px;
+  }
 }
 /* Below 600px in landscape the direction tip took a full line across
    the rider. Leave the centre of the picture for the turn. */

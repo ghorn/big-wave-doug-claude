@@ -236,13 +236,56 @@ export class PreviousPass {
   current(i) { return i>=this.first && i*EACH<=this.through; }
 }
 
+// A 120 Hz pause or rewind can stop between two 60 Hz chart points.
+// Save only the intervening Balance geometry. Reusing the previous full
+// row for those taps can report a load which the legs have already lost.
+const halfKeys = ['law.n', ...leanKeys.map(k=>'mass.'+k),
+  ...motionKeys.slice(0,6).map(k=>'motion.'+k),
+  'fr.nx','fr.ny','fr.nz','fr.tx','fr.ty','fr.tz'];
+const halfIndex = new Map(halfKeys.map((k,i)=>[k,i]));
+const halfWidth = halfKeys.length;
+const blank=_id=>NaN;
 export class Scope {
+  mids = [];
+  through = -1;
+  // Index by the preceding chart row. A blank law means unavailable
+  // rig. A present law with blank geometry is an unsupported tick.
+  between(i, R) {
+    const c=this.c, eligible=c.w?.free && c.l && R.kind==='surf' &&
+      R.mode==='stand' && !R.foil && !R.tow && !R.gear.straps && !R.gear.lies;
+    const block=Math.floor(i/PART), a=i%PART*halfWidth;
+    if (!eligible && !this.mids[block]) return;
+    const p=this.mids[block] ||= new Float32Array(PART*halfWidth).fill(NaN);
+    p.fill(NaN,a,a+halfWidth);
+    if (!eligible) return;
+    p[a]=c.l.law.log;
+    if (!c.massLean) return;
+    p.set(c.massLean,a+1);
+    const m=a+1+leanKeys.length;
+    if(c.motion) for (let j=0;j<6;j++) p[m+j]=c.motion[j];
+    for(let j=0;j<3;j++) {
+      p[m+6+j]=R.frame.n[j];
+      p[m+9+j]=R.frame.t[j];
+    }
+  }
+  balanceAt(t) {
+    // Display only a completed input tick. Round away timestamp noise.
+    const tick=Math.floor((t-this.t0)/STEP+1e-6);
+    const i=Math.floor(tick/EACH);
+    if (tick<1 || tick>this.through || i<this.from || i>this.n) return blank;
+    // The first full chart row is the end of tick one.
+    if (tick===1 || !(tick%EACH)) return id=>this.v(i,id);
+    const p=this.mids[Math.floor(i/PART)], a=i%PART*halfWidth;
+    if (!p || !Number.isFinite(p[a])) return blank;
+    return id=>id==='mass.active'?1:p[a+(halfIndex.get(id)??NaN)]??NaN;
+  }
   previous;
   // Unlike edition this counts discontinuities, not ordinary new rows.
   generation = 0;
   // The same plan can be ridden differently on a loop. Its tail is no
   // longer ours when backTo restores an exact moment without any tap.
   trimAt(tick) {
+    this.through=Math.min(this.through,tick);
     this.stops.clear();
     this.generation++;
     this.previous=undefined;
@@ -257,6 +300,7 @@ export class Scope {
     if (this.n<0) return;
     this.previous=undefined;
     this.plan=null;
+    this.mids=[]; this.through=-1;
     this.n=-1;
     this.from=0;
     this.edition++;
@@ -426,7 +470,11 @@ export class Scope {
     C.turnPeak=this.stops.take(game.ride,C.follow,plot,C.thumbTurn);
     C.rateHit=this.stops.skippedRate;
     C.aimHit=this.stops.skippedAim;
-    if (!plot) { C.w = C.f = C.l = null; return; } C.stop=this.reach.read(game.ride,!!C.roll); const i = down ? Math.ceil(n / EACH) : Math.floor(n / EACH), R = C.R = game.ride; C.I = game.hold; this.kind = R.kind; if (this.plan !== game.plan || n === 1 || i > this.n + 1 || i < this.from) { this.plan = game.plan; this.from = i; this.n = i - 1; this.edition++; }
+    this.through=n;
+    // An odd fall also writes a chart row. Clear that half-row here:
+    // a prior pass through this tick may still have had support.
+    if (n%EACH && this.plan===game.plan && n>1) this.between(Math.floor(n/EACH), game.ride);
+    if (!plot) { C.w = C.f = C.l = null; return; } C.stop=this.reach.read(game.ride,!!C.roll); const i = down ? Math.ceil(n / EACH) : Math.floor(n / EACH), R = C.R = game.ride; C.I = game.hold; this.kind = R.kind; if (this.plan !== game.plan || n === 1 || i > this.n + 1 || i < this.from) { this.mids=[]; this.plan = game.plan; this.from = i; this.n = i - 1; this.edition++; }
     this.t0 = game.t - n * STEP; const before = i > this.from ? i - 1 : -1, vx = this.v(before, 'vx'), vz = this.v(before, 'vz'), old = this.v(before, 'swing'), x = R.Vr[0], z = R.Vr[2], v = Math.hypot(x, z), a = vx === vx && v > 0.5 ? ((z - vz) * x - (x - vx) * z) / v * HZ : 0; C.swing = (old || 0) + (a - (old || 0)) * Math.min(1, 1 / HZ / 0.1); // m/s2 across his path, from above, + to the right. From the row before, not from a number kept here: so it is right after going back, too
     const w = R.pb?.[R.SHEET], ny = w?.ok ? w.n[1] : 0, part = Math.min(1, 1 / HZ / 0.1), soft = (id, now, first) => { const was = this.v(before, id); return was === was ? was + (now - was) * part : first; }, vy = this.v(before, 'vy'); C.rise = soft('rise', vy === vy ? (R.Vr[1] - vy) * HZ : 0, 0); // m/s2 up
     C.tilt = v > 0.5 && ny > 0.15 ? soft('tilt', (w.n[0] * z - w.n[2] * x) / v / ny, (w.n[0] * z - w.n[2] * x) / v / ny) : NaN; // how the face climbs to the right of his path, m a m: over 0.1 s, a metre or so of his way
@@ -449,7 +497,18 @@ export class Scope {
     // A rewind may leave the same plan and identical bytes in the old
     // tail. Never stitch unplayed data onto the new pass.
     if (this.generation !== generation || this.last(game)<n ||
-        game.plan!==plan || log.some((v,i)=>!sameInput(v,game.log[i]))) return; /* he is on another ride by now, or went back in it and rode on another way */ if (this.plan !== plan) { this.n = S.n; this.plan = plan; } this.n = Math.max(this.n, S.n); this.t0 = S.t0;
+        game.plan!==plan || log.some((v,i)=>!sameInput(v,game.log[i]))) return; /* he is on another ride by now, or went back in it and rode on another way */ if (this.plan !== plan) { this.n = S.n; this.plan = plan; this.mids=[]; this.through=-1; }
+    // An observer can still be recording while the earlier rows rebuild.
+    // Do not overwrite the newer suffix or expose an old, truncated one.
+    if (this.through<=S.through) this.mids=S.mids;
+    else for(let i=S.from;i*EACH+1<=S.through;i++) {
+      const k=Math.floor(i/PART), a=i%PART*halfWidth, p=S.mids[k];
+      if (p) (this.mids[k] ||= new Float32Array(PART*halfWidth).fill(NaN))
+        .set(p.subarray(a,a+halfWidth),a);
+      else this.mids[k]?.fill(NaN,a,a+halfWidth);
+    }
+    this.through=Math.max(this.through,S.through);
+    this.n = Math.max(this.n, S.n); this.t0 = S.t0;
     for (let i = S.from; i <= Math.min(S.n, this.n); i++) (this.parts[Math.floor(i / PART)] ||= new Float32Array(PART * N)).set(S.row(i), i % PART * N); this.from = Math.min(S.from, this.from); this.edition++;
   }
   csv(a = this.from, b = this.n) { const L = ['t,' + SIGNALS.map(s => s.id + (s.plot ? ` [${s.plot.unit}]` : '')).join(',')]; for (let i = Math.max(a, this.from); i <= Math.min(b, this.n); i++) L.push((i / HZ).toFixed(3) + ',' + [...this.row(i)].map(v => v === v ? +v.toPrecision(5) : '').join(',')); return L.join('\n'); }

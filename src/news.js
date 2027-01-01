@@ -1,5 +1,11 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '73', at: '2027-01-01T20:40Z', lines: [
+    "What happens when you shift back and change rails? Try Bite with 3D only, open the coloured key and tap Balance only.",
+    "Gold shows how far he leans from his feet. Blue shows where he aims. The little white ring marks the fixed point on the deck.",
+    "Read Bank beside the rail. The board can roll one way while he leans the other. Pause and turn the view for a closer look.",
+    "On small phones the first turn hint now fits beside the steering button when it sits next to the clock."
+  ] },
   { release: '72', at: '2027-01-01T20:00Z', lines: [
     "How does a small correction feel as you change rails? Ride a surfboard without straps, choose Bite and tap Bite again.",
     "Try Steady. He aims just as quickly past centre as he does near it. Smooth eases into the slower response. Stock keeps the old feel.",

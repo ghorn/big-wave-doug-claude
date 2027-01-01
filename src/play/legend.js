@@ -74,8 +74,8 @@ export function partsOf(S, i, set) {
   const law = LAWS.find(l => l.log === v('law.n'));
   const axes = law && has('law.got') && set !== 'feet' && set !== 'board' && set !== 'fly';
   if (responseView(set) && has('mass.active')) {
-    all.push({id:'mass.lean',name:'Body lean and aim',
-      ink:INK.got, how:'lean', now:1, focus:set==='scene'});
+    all.push({id:'mass.lean',name:'Lean from fixed point and aim',
+      ink:INK.got, how:'lean', now:1, focus:set==='scene', stance:law?.id==='bite'});
     add('mass.rate','Gap change · mass, frame and aim',INK.more,'stages');
     add('mass.roll','Board roll · feet and outside forces',INK.got,'pair');
     add('mass.stops','Pressure · request, stops and result',INK.ask,'stages');
@@ -290,10 +290,10 @@ export function createLegend({ body, pad, parts, off, put }) {
         '<div>+ lowers the right rail</div>' +
         '<div>Gyro and yaw count too</div>' +
         '<div>Compare arc angles</div>' :
-        '<div><b>Body lean</b> and <b>aim</b></div>' +
-        '<div><i class="rail"></i>Deck, dot on his right</div>' +
-        '<div><i></i>Face he follows</div>' +
-        '<div><i class="now"></i>Face at contact</div>';
+        (P.some(p=>p.stance) ? '<div>● Stance　○ Fixed</div>' : '<div>● Fixed on deck</div>') +
+        '<div><i></i><b>Lean</b> · <b>Aim</b> from face</div>' +
+        '<div><i class="now"></i>Bank from contact</div>' +
+        '<div><i class="rail"></i>Deck, dot on right</div>';
       list.replaceChildren(spotlight(rollOnly),key);
       button.classList.add('some');
       return;

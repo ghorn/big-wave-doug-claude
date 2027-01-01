@@ -873,15 +873,46 @@ function drawBoardRoll(B, names, v,
 // surface normals are deliberately separate.
 const ROLL_ONLY = new Set(['+mass.roll']);
 const BODY_ONLY = new Set(['+mass.lean']);
-function drawFixedLean(B, names, v,
-  off, now) {
+// Only the Balance shortcut uses the stance after the rider has stepped.
+// The ordinary layers keep their fixed origin and its frame-rate split.
+function drawLean(B, names, v,
+  off, now, solo=false) {
   const body=enabled(off,'mass.lean'), rates=enabled(off,'mass.rate');
   if (!body && !rates) return;
-  const angle=v('mass.body'), aim=v('mass.aim');
+  const aim=v('mass.aim'), fixed=v('mass.body');
   const vec=p=>['x','y','z'].map(c=>v(p+c));
-  const Q=vec('mass.q'), n=vec('fr.n'), t=vec('fr.t');
-  if (![...Q,...n,...t,angle,aim].every(Number.isFinite)) return;
-  const b=[t[1]*n[2]-t[2]*n[1],t[2]*n[0]-t[0]*n[2],t[0]*n[1]-t[1]*n[0]];
+  const base=vec('mass.q'), n=vec('fr.n'), t=vec('fr.t');
+  const N=vec('mass.n'), R=vec('mass.r');
+  // Decide the origin by the controller, never by whether the latest
+  // solve happens to be supported. A gap should remain a gap.
+  const moving=solo && LAWS.some(l=>l.id==='bite' && l.log===v('law.n'));
+  const Q=moving ? vec('motion.q') : base;
+  const forward=vec('mass.f');
+  if (![...base,...Q,...n,...t,...N,...R,...forward,fixed,aim].every(Number.isFinite)) return;
+  const cross=(x,y)=>[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];
+  const dot=(x,y)=>x[0]*y[0]+x[1]*y[1]+x[2]*y[2];
+  const b=cross(t,n);
+  if (Math.hypot(...b)<1e-6) return;
+  // Bank uses the instantaneous contact, not the delayed normal above.
+  // The two normals can put the same rail on opposite sides of zero.
+  let bank=NaN;
+  if (solo) {
+    const u=cross(R,forward), across=cross(forward,N), span=Math.hypot(...across);
+    if (span>1e-6) {
+      const side=dot(u,across)/span, up=dot(u,N);
+      if (Math.hypot(side,up)>1e-6) bank=Math.atan2(side,up);
+    }
+  }
+  let angle=fixed;
+  if (moving) {
+    const C=vec('motion.c');
+    let up=0,right=0;
+    for (let j=0;j<3;j++) {
+      const d=C[j]-Q[j]; up+=n[j]*d; right+=b[j]*d;
+    }
+    if (!Number.isFinite(up+right) || Math.hypot(up,right)<1e-6) return;
+    angle=Math.atan2(right,up);
+  }
   const pt=(h,r)=>Q.map((x,i)=>x+h*n[i]+r*b[i]);
   const ray=(angle,h)=>pt(h*Math.cos(angle), h*Math.sin(angle));
   const line=(p,q,c,w)=>B.line(...p,...q,c,w);
@@ -890,7 +921,6 @@ function drawFixedLean(B, names, v,
   if (body) {
     now.at='mass.lean';
     line(Q,pt(2.16,0),PALE,.024);
-    const N=vec('mass.n'),R=vec('mass.r');
     const contact=u=>Q.map((x,i)=>x+u*N[i]);
     const rail=w=>Q.map((x,i)=>x+w*R[i]);
     for(let j=0;j<8;j++) line(contact(j*.16),contact(j*.16+.08),WATER,.027);
@@ -899,6 +929,15 @@ function drawFixedLean(B, names, v,
     const gold=ray(angle,1.96),blue=ray(aim,1.96);
     line(Q,blue,ASK,.052);
     line(Q,gold,GOT,.036);
+    if (moving) {
+      // The rider's feet can move along the board, even while pressure
+      // stays put. The open circle marks the original centreline station.
+      if (Math.hypot(...Q.map((x,i)=>x-base[i]))>.003) {
+        line(base,Q,soft(PALE),.014);
+        const ring=a=>base.map((x,i)=>x+.057*(Math.cos(a)*forward[i]+Math.sin(a)*R[i]));
+        for(let j=0;j<16;j++)line(ring(j*Math.PI/8),ring((j+1)*Math.PI/8),PALE,.012);
+      }
+    }
     B.dot(...Q,PALE,.04);
     B.dot(...blue,ASK,.108);
     B.dot(...gold,GOT,.076);
@@ -906,8 +945,16 @@ function drawFixedLean(B, names, v,
     const a=Math.abs(gap*D).toFixed(1);
     // Keep the reading on one side as the gap changes sign. The label
     // placer may still take the other side to avoid a button or hint.
+    const reading=value=>{
+      const k=Math.round(D*value);
+      return Math.abs(k)+'°'+(k>0?' R':k<0?' L':'');
+    };
+    const label=solo ? (moving?'Lean ':'Fixed ')+reading(angle)+' · Aim '+reading(aim) :
+      +a?a+'° '+(gap>0?'right':'left')+' of aim':'on aim';
     names.push({beside:true,p:ray(aim+gap/2,2.03),ink:'got',to:-1,
-      text:+a?a+'° '+(gap>0?'right':'left')+' of aim':'on aim',track:'mass.lean',mark:'frame'});
+      text:label,track:'mass.lean',mark:'frame'});
+    if (Number.isFinite(bank)) names.push({beside:true,p:rail(.65),ink:'goes',to:1,
+      text:'Bank '+reading(bank),track:'mass.bank',mark:'frame'});
   }
 
   if (rates && Number.isFinite(v('mass.relative'))) {
@@ -1145,7 +1192,11 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
   const feet = set === 'feet';
   const i=S.at(t), v=id=>S.v(i,id);
   const focus=i>=0 && set==='scene' && pose.mode==='stand' && Number.isFinite(v('mass.active'));
-  const balanceOnly=focus && enabled(off,'mass.focus');
+  const balance=i>=0 && set==='scene' && pose.mode==='stand' && enabled(off,'mass.focus')
+    ? S.balanceAt(t) : undefined;
+  // A missing tap during fill or the first unsupported tick is a gap.
+  // Keep solo mode across that gap without displaying the regular layers.
+  const balanceOnly=balance && (focus || Number.isFinite(balance('mass.active')));
   const rollOnly=focus && enabled(off,'mass.rollFocus');
   const shoulderOnly=focus && !balanceOnly && !rollOnly && enabled(off,'twist.only') && Number.isFinite(v('turn.target'));
   const pumpOnly=i>=0 && set==='scene' && pose.mode==='stand' && !balanceOnly && !rollOnly &&
@@ -1157,7 +1208,7 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
   const names=[], now={at:''}, B=off.size && !solo ? gate(raw,names,off,now) : raw;
   if(i<0)return null;
   if(solo){
-    if (balanceOnly) drawFixedLean(raw,names,v,BODY_ONLY,now);
+    if (balance && balanceOnly) drawLean(raw,names,balance,BODY_ONLY,now,true);
     else if(rollOnly) drawBoardRoll(raw,names,v,ROLL_ONLY,now);
     else if (pumpOnly) {
       if (enabled(off,'pump.inputOnly') && Number.isFinite(v('stroke.y'))) drawPumpPad(raw,names,v,now);
@@ -1181,7 +1232,7 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
     drawCourse(B,names,S,i,pose.board.p);
   }
   if (responseView(set) && pose.mode==='stand') {
-    drawFixedLean(B,names,v,off,now);
+    drawLean(B,names,v,off,now);
     drawBoardRoll(B,names,v,off,now);
     if (Number.isFinite(v('leg.length'))) {
       if (enabled(off,'pump.pad')) drawPumpPad(B,names,v,now);

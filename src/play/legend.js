@@ -4,7 +4,7 @@
 // What is taken out is kept by name. What the laws have in common has one name for all of them; what each draws in its own way ("bite.frame") is taken out for that law alone.
 // Which things act changes from moment to moment. So the list is sorted when it opens and then stands still under his finger: first what has been in the picture in the last RECENT s, then the rest, paler.
 import { ACTS, shown } from './acts.js'; import { LAWS } from '../ride/laws.js'; import { viewOf } from './lawview.js'; import { INK } from './scopeview.js'; import { beside, press } from './slowmenu.js'; import { HELP } from './scopescene.js';
-import { COURSE, courseView, enabled, enable } from './watercourse.js';
+import { COURSE, courseView, responseView, enabled, enable } from './watercourse.js';
 import { balanceAt, fallView } from './bailview.js';
 const PALE = '#f5eddb', RECENT = 6, HZ = 60;
 // The marks of a law: [colour, words, line]. ask and got are the same for all
@@ -16,10 +16,13 @@ const colour = id => id === 'late' ? INK.goes : id === 'feels' || id === 'slope'
 export function keyMode(S, i) {
   const has = k => Number.isFinite(S.v(i, k));
   const law = has('law.got') ? S.v(i, 'law.n') || 0 : 0;
-  return law * 256 + (has('veer.got') ? 1 : 0) + (has('fr.onFeet') ? 2 : 0)
+  // An option can change the rows without changing the lateral law.
+  // A real zero after lifting the thumb is still a live response sample.
+  return law * 1024 + (has('veer.got') ? 1 : 0) + (has('fr.onFeet') ? 2 : 0)
     + (S.v(i, 'law.transfer') > 0 ? 4 : 0) + (has('circle.trial') ? 8 : 0)
     + (has('foil.x') ? 16 : 0) + (has('wing.x') ? 32 : 0) + (S.v(i, 'rope') > 0 ? 64 : 0)
-    + (has('lean.got') ? 128 : 0);
+    + (has('lean.got') ? 128 : 0) + (has('press.stride') ? 256 : 0)
+    + (has('release.frequency') ? 512 : 0);
 }
 export function partsOf(S, i, set) {
   const v = id => S.v(i, id), all = [], add = (id, name, ink, how = 'line', now = 1) => all.push({ id, name, ink, how, now }), has = id => Number.isFinite(v(id)), most = id => { let m = 0; for (let j = i; j > Math.max(S.from, i - RECENT * HZ); j--) m = Math.max(m, S.v(j, id) || 0); return m; };
@@ -62,7 +65,18 @@ export function partsOf(S, i, set) {
       add('stance.move', 'Foot travel · speed and acceleration limits', INK.more, 'limits');
     }
   }
-  const law = LAWS.find(l => l.log === v('law.n')); if (law && has('law.got') && set !== 'feet' && set !== 'board' && set !== 'fly') { add('fr.axes', 'Surface frame · n normal, t projected nose, b across to the right', PALE); add('fr.P', 'P · hull force, 20 ms', INK.got, 'arrow');
+  const law = LAWS.find(l => l.log === v('law.n'));
+  const axes = law && has('law.got') && set !== 'feet' && set !== 'board' && set !== 'fly';
+  if (axes) {
+    add('fr.axes', 'Surface frame · n normal, t projected nose, b across to the right', PALE);
+    add('fr.P', 'P · hull force, 20 ms', INK.got, 'arrow');
+  }
+  if (responseView(set) && has('release.frequency')) {
+    add('release.aim','Rail request → aim',INK.goes,'stages');
+    add('release.drive','Aim · pull, damping and limit',INK.more,'limits');
+    add('release.feet','Across the deck · pressure and hip',INK.got,'pair');
+  }
+  if (law && axes) {
     if (courseView(set) && !has('fr.onFeet'))
       add(COURSE,'Rider through water · turn in 0.1\u00a0s · deck bank (+\u00a0right)',INK.more,'arrow');
     if (has('law.use') && has('law.near'))
@@ -113,8 +127,38 @@ export function createLegend({ body, pad, parts, off, put }) {
     rows = []; list.replaceChildren(both('All', id => enable(off,id,true)), both('None', id => enable(off,id,false)), ...now.map(row)); if (rest.length) list.append(Object.assign(document.createElement('p'), { textContent: 'Only while they act, not now' }), ...rest.map(row)); mark(); };
   // On a page that lies in the column at the edge, with the edge of his speed or of Bail, where the plots stand; on one that is upright in the sky, as wide as it goes. So he is in sight, and never over a notch. What does not go in scrolls
   const edge = () => { const W = innerWidth, s = document.getElementById('speed')?.getBoundingClientRect(), b = button.getBoundingClientRect(); return [s?.width && s.left < 0.3 * W ? s.left : b.left, b.right]; };
-  const place = () => { const B = button.getBoundingClientRect(), W = innerWidth, H = innerHeight, c = getComputedStyle(list), side = s => Math.max(8, parseFloat(s) || 0), l = side(c.scrollMarginLeft), r = W - side(c.scrollMarginRight), t = side(c.scrollMarginTop), foot = H - side(c.scrollMarginBottom), w = list.offsetWidth; const x = W > H ? B.left + B.width / 2 < W / 2 ? edge()[0] : edge()[1] - w : Math.max(l, Math.min(r - w, B.left)), low = foot - B.bottom - 8, high = B.top - 8 - t, down = low >= Math.min(300, high); list.style.maxHeight = `${Math.round(Math.min(down ? low : high, W > H ? 1e4 : Math.max(170, 0.38 * H - B.bottom - 8)))}px`; const h = list.offsetHeight; // Measure the layout, independent of the half-open animation.
-    bounds = { x: Math.round(Math.max(l, Math.min(r - w, x))), y: Math.round(down ? B.bottom + 8 : B.top - 8 - h), w, h };
+  const place = () => {
+    const B = button.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+    const c = getComputedStyle(list), side = s => Math.max(8, parseFloat(s) || 0);
+    let l = side(c.scrollMarginLeft), r = W - side(c.scrollMarginRight);
+    const foot = H - side(c.scrollMarginBottom), high = B.top - 8 - side(c.scrollMarginTop);
+    let top = B.bottom + 8;
+    const low = foot - top, down = low >= Math.min(300, high);
+    let height = Math.min(down ? low : high, W > H ? Infinity : Math.max(170, .38 * H - top));
+    // In portrait the stack above the steering thumb can overlap the key.
+    // Leave it reachable on either side, even with the law beside the clock.
+    if (W <= H && down && !body.classList.contains('paused')) {
+      const tools = document.getElementById('tools')?.getBoundingClientRect();
+      if (tools?.width && tools.top < top + height + 8 && tools.bottom > top) {
+        const room = tools.top - top - 8;
+        if (room >= 148) height = room;
+        else {
+          if (tools.left + tools.right > W) r = Math.min(r,tools.left - 8);
+          else l = Math.max(l,tools.right + 8);
+          const law = document.getElementById('law')?.getBoundingClientRect();
+          if (law?.width && law.right > l && law.left < r && law.bottom + 8 > top) {
+            height = Math.max(148,height - (law.bottom + 8 - top));
+            top = law.bottom + 8;
+          }
+        }
+      }
+    }
+    list.style.maxWidth = Math.floor(r-l)+'px';
+    list.classList.toggle('narrow', W <= H && r-l < 348);
+    list.style.maxHeight = Math.round(Math.min(height,down ? foot-top : high))+'px';
+    const w = list.offsetWidth, h = list.offsetHeight;
+    const x = W <= H ? B.left : B.left + B.width / 2 < W / 2 ? edge()[0] : edge()[1] - w;
+    bounds = { x: Math.round(Math.max(l, Math.min(r - w, x))), y: Math.round(down ? top : B.top - 8 - h), w, h };
     list.style.left = bounds.x+'px'; list.style.top = bounds.y+'px';
     body.style.setProperty('--key-y', Math.round(B.top)+'px');
     list.classList.add('on');

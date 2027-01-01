@@ -15,6 +15,7 @@ export class Scope {
     // The chart decimates several solves. Keep the immediately preceding
     // basis in this observer, outside the ride and all its saved moments.
     const course = new Float64Array(courseKeys.length);
+    const responsePose = new Float64Array(10);
     const prior = frame(), D = 180/Math.PI;
     const wrap = deg => D*Math.atan2(Math.sin(deg/D), Math.cos(deg/D));
     let previous = null, step = -1, error = NaN, previousLaw = '';
@@ -23,6 +24,19 @@ export class Scope {
       else if ('asked' in o) {
         C.w = o;
         const r = o.free && C.l?.c.k;
+        // The fixed foot origin and deck axes belong to this solve, before
+        // integration. A seek, orbit or interpolated drawing must not move them.
+        C.responsePose = undefined;
+        if (o.response && r) {
+          const x = r.footX();
+          for (let i=0; i<3; i++) {
+            responsePose[i] = r.X[i] + x*r.R[3*i] + r.deck*r.R[3*i+1];
+            responsePose[3+i] = r.R[3*i];
+            responsePose[6+i] = r.R[3*i+2];
+          }
+          responsePose[9] = !r.dry && r.hull.wetted > 0 && r.frame.sense.ready ? 1 : 0;
+          C.responsePose = responsePose;
+        }
         C.course = r && sampleCourse(r,course) ? course : undefined;
         C.centreError = r && r.frame.sense.ready ? centreError(r) : NaN;
         C.frameDelta = C.seenRate = NaN;

@@ -9,6 +9,7 @@ export function createLaws(button, { body, now, put, riderCircle = () => false, 
     const line = document.createElement('small');
     b.type = 'button';
     b.className = 'also';
+    b.setAttribute('aria-label', extra.name);
     line.textContent = extra.says;
     b.append(title, line);
     press(b, () => {
@@ -40,8 +41,27 @@ export function createLaws(button, { body, now, put, riderCircle = () => false, 
     for (const update of toggles) update();
   }, shut = () => { if (!open && list.hidden) return; open = false; list.classList.remove('on'); list.hidden = true; button.setAttribute('aria-expanded', false); };
   // Beside the button, or, where too little room is there, over or under it; never in a notch. Not by a transform: the unrolling has one of its own, and it flew in from the corner
-  const put_ = () => { const B = button.getBoundingClientRect(), c = getComputedStyle(list), W = innerWidth, H = innerHeight, side = v => Math.max(8, parseFloat(v) || 0), t = side(c.scrollMarginTop), l = side(c.scrollMarginLeft), r = W - side(c.scrollMarginRight), west = B.left + B.width / 2 > W / 2, room = west ? B.left - 10 - l : r - B.right - 10, by = room >= 230; list.style.maxWidth = Math.floor(by ? room : r - l) + 'px'; const w = list.offsetWidth, h = list.offsetHeight, x = !by ? (W - w) / 2 : west ? B.left - w - 10 : B.right + 10, y = by ? B.top + B.height / 2 - h / 2 : B.top - h - 10 >= t ? B.top - h - 10 : B.bottom + 10; list.style.left = Math.round(Math.max(l, Math.min(r - w, x))) + 'px'; list.style.top = Math.round(Math.max(t, Math.min(H - h - 8, y))) + 'px'; list.classList.add('on'); };
-  const unroll = () => { if (!may()) return; shut(); show(); open = true; list.hidden = false; button.setAttribute('aria-expanded', true); put_(); };
+  const put_ = () => {
+    const B = button.getBoundingClientRect(), c = getComputedStyle(list);
+    const side = v => Math.max(8,parseFloat(v) || 0);
+    const t = side(c.scrollMarginTop), bottom = innerHeight - side(c.scrollMarginBottom);
+    const l = side(c.scrollMarginLeft), r = innerWidth - side(c.scrollMarginRight);
+    const west = B.left + B.right > innerWidth;
+    const room = west ? B.left - 10 - l : r - B.right - 10, by = room >= 230;
+    // Keep the cycle button out of the scrolling list, including on a short
+    // phone with the control beside the clock and all trial switches enabled.
+    const above = B.top - 10 - t, below = bottom - B.bottom - 10;
+    list.style.maxWidth = Math.floor(by ? room : r - l) + 'px';
+    list.style.maxHeight = Math.floor(by ? bottom-t : Math.max(above,below)) + 'px';
+    const w = list.offsetWidth, h = list.offsetHeight;
+    const x = !by ? (innerWidth - w) / 2 : west ? B.left - w - 10 : B.right + 10;
+    const y = by ? B.top + (B.height - h)/2 : above >= h ? B.top - h - 10 : B.bottom + 10;
+    list.style.left = Math.round(Math.max(l,Math.min(r-w,x)))+'px';
+    list.style.top = Math.round(Math.max(t,Math.min(bottom-h,y)))+'px';
+    list.classList.add('on');
+  };
+  const reveal = () => items.find(b => b.dataset.law === now())?.scrollIntoView({block:'nearest', inline:'nearest'});
+  const unroll = () => { if (!may()) return; shut(); show(); open = true; list.hidden = false; button.setAttribute('aria-expanded', true); put_(); reveal(); };
   press(button, () => {
     if (!open) return unroll();
     if (!may()) return;
@@ -50,7 +70,7 @@ export function createLaws(button, { body, now, put, riderCircle = () => false, 
     const law = available[(available.findIndex(l => l.id === now()) + 1) % available.length];
     if (law.id !== now()) put(law.id);
     show();
-    items.find(b => b.dataset.law === law.id)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    put_(); reveal();
   }); beside({ open: () => open, mine: e => list.contains(e) || button.contains(e), pad, close: shut });
   show(); return { get open() { return open; }, shut, show };
 }

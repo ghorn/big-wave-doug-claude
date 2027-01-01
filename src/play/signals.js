@@ -156,6 +156,13 @@ MORE['fr.seenRate'] = law((_l,_c,c) => upon(c.R) ? c.seenRate ?? NaN : NaN);
 MORE['fr.legSolved'] = law((_l,_c,{R}) => upon(R) ? R.lastN/(R.mr*G) : NaN);
 MORE['fr.centreError'] = law((_l,_c,c) => upon(c.R) ? c.centreError ?? NaN : NaN);
 MORE['fr.hipWeight'] = law((_l,_c,c) => upon(c.R) ? c.hipWeight ?? NaN : NaN);
+// Read the exact free-standing solution. Include live zeros after release.
+for (const key of ['line','smooth','frequency','start','velocity','spring','damping','limit','applied','rate','aim','raw','requested'])
+  MORE['release.' + key] = law((l,_input,c) =>
+    l.law.id === 'bite' && upon(c.R) && c.w?.free ? c.w.response?.[key] ?? NaN : NaN);
+for (const [i, key] of ['ox','oy','oz','fx','fy','fz','rx','ry','rz','wet'].entries())
+  MORE['release.' + key] = law((l,_input,c) =>
+    l.law.id === 'bite' && upon(c.R) && c.w?.response ? c.responsePose?.[i] ?? NaN : NaN);
 MORE['fr.feltLoad'] = law((_l, _input, {R}) => R.frame.sense.valid ? R.frame.sense.felt[1] : NaN);
 for (const [k, f] of Object.entries({ aim: R => R.frame.aim, n: R => R.frame.n, t: R => R.frame.t, P: R => R.frame.Q /* now, as edge.got */, S: R => R.frame.P /* the same over .1 s, as he feels it: where its name stands */ })) for (const j of [0, 1, 2]) MORE[`fr.${k}${'xyz'[j]}`] = (c => upon(c.R) || c.l || (k === 'n' || k === 't') && c.R.veer && (c.R.mode === 'prone' || c.R.mode === 'popup') ? f(c.R)[j] : NaN); MORE.flat = c => upon(c.R) ? DEG * c.R.cross : NaN; /* the lean of a flat board, from which his own is counted about the nose: only on his feet */ MORE.aim = told((L, c) => DEG * c.R.bankRef); // the frame he steers in (../ride/frame.js), in the world, and where he aims his body, deg, as his balance gets it: the lean of the water, and from there about his nose
 for (const q of ACTS) { MORE[`act.${q.id}`] = c => c.acts[q.id][0]; MORE[`act.${q.id}.n`] = c => c.acts[q.id][1]; } // what acts between wish and deed

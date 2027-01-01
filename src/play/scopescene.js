@@ -7,7 +7,7 @@ import { VEER } from '../ride/prone.js';
 import { smooth as edgeRamp } from '../ride/math.js';
 import { balanceAt, fallView } from './bailview.js';
 import { BALANCE_LIMIT } from '../ride/balanceloss.js';
-import { COURSE, courseAt, courseView, enabled } from './watercourse.js';
+import { COURSE, courseAt, courseView, enabled, responseView } from './watercourse.js';
 import { HZ } from './scope.js';
 import { INK } from './scopeview.js'; import { LAWS, PULL } from '../ride/laws.js'; import { viewOf } from './lawview.js'; import { lay, swing, aimOf } from '../ride/frame.js'; import { ACTS, up as up_, weights, few, shown, MOST_EDGE } from './acts.js'; const NOTHING = new Set(), NAME = 'scope', LONG = 1.7 /* m that stand for 1 g: longer, it reaches the buttons */, BODY = 1.75, POLE = 2.5 /* m: the poles are thin before him and thick above his head */, SOON = 2, DOTS = 24, hex = (c, a = 1) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).concat(a), ASK = hex(INK.ask), GOES = hex(INK.goes), GOT = hex(INK.got), WATER = hex(INK.ref), LESS = hex(INK.less), MORE = hex(INK.more), PALE = [0.96, 0.93, 0.86, 0.85], soft = c => [c[0], c[1], c[2], c[3] * 0.5];
 const turn = (q, v) => { const [x, y, z, w] = q, [a, b, c] = v, tx = 2 * (y * c - z * b), ty = 2 * (z * a - x * c), tz = 2 * (x * b - y * a); return [a + w * tx + y * tz - z * ty, b + w * ty + z * tx - x * tz, c + w * tz + x * ty - y * tx]; };
@@ -619,6 +619,95 @@ function drawCourse(B, names, S, i, p) {
     ink:'more', to:1, mark:'frame'});
 }
 
+// Geometry and numbers come from one recorded solve. Angles and the
+// acceleration scale follow the white frame. Pressure follows the deck.
+function drawResponse(B, names, v,
+  off, now) {
+  const value = key => v('release.' + key);
+  const active = key => enabled(off,'release.' + key);
+  if (!active('aim') && !active('drive') && !active('feet')) return;
+  const vector = prefix => ['x','y','z'].map(a => v(prefix+a));
+  const o = vector('release.o'), f = vector('release.f'), r = vector('release.r');
+  const n = vector('fr.n'), t = vector('fr.t');
+  if (![...o,...f,...r,...n,...t].every(Number.isFinite)) return;
+  const b = [t[1]*n[2]-t[2]*n[1],t[2]*n[0]-t[0]*n[2],t[0]*n[1]-t[1]*n[0]];
+  const pt = (side, height) =>
+    o.map((x,i) => x + side*b[i] + height*n[i]);
+  const line = (a, z, ink, width = .023) =>
+    B.line(...a,...z,ink,width);
+  const note = (p, text, ink, to) =>
+    names.push({beside:true,p,text,ink,to});
+  const signed = (x, places = 1) => {
+    const num = +x.toFixed(places);
+    return (num>0?'+':'')+num.toFixed(places);
+  };
+  const deg = a => signed(a*180/Math.PI);
+  if (active('aim')) {
+    now.at = 'release.aim';
+    const ray = (key, length, ink) => {
+      const a = value(key), end = pt(length*Math.sin(a),length*Math.cos(a));
+      line(o,end,ink);
+      B.dot(...end,ink,.054);
+      return end;
+    };
+    line(o,pt(0,1.78),PALE,.014);
+    const raw = ray('raw',1.7,ASK);
+    const sent = ray('requested',1.5,GOES);
+    const aim = ray('aim',1.26,GOT);
+    line(sent,aim,soft(GOES),.014);
+    const hand = value('line');
+    const mode = value('smooth') ? 'smooth ' : 'stock ';
+    note(raw,mode+signed(hand*100,2)+'% · edge '+deg(value('raw'))+' → '+deg(value('requested'))+'°','goes',1);
+    const state = value('wet') ? 'aim ' : 'dry · aim ';
+    note(aim,state+deg(value('aim'))+'° · '+deg(value('rate'))+'°/s','got',-1);
+  }
+  if (active('drive')) {
+    now.at = 'release.drive';
+    const a = value('spring'), d = value('damping'), end = value('applied');
+    const scale = 1/32, limit = value('limit');
+    const bar = (h, x, ink) => {
+      const p=pt(scale*x,h);
+      line(pt(0,h),p,ink,.032);
+      B.dot(...p,ink,.042);
+      return p;
+    };
+    line(pt(0,1.67),pt(0,2.15),PALE,.016);
+    const pull = bar(2.1,a,ASK);
+    bar(1.99,d,WATER);
+    bar(1.88,a+d,GOES);
+    const applied = bar(1.77,end,GOT);
+    for (const x of [-limit,limit]) line(pt(x*scale,1.71),pt(x*scale,1.93),LESS,.016);
+    const limited = Math.abs(a+d-end)>.00001;
+    if (limited) line(pt(scale*(a+d),1.88),applied,LESS);
+    note(pull,value('frequency').toFixed(2)+'/s · pull '+signed(a)+' · damp '+signed(d),'ref',-1);
+    note(applied,signed(a+d)+' → '+signed(end)+' rad/s² · ±'+limit.toFixed(1),limited?'less':'got',1);
+  }
+  if (active('feet')) {
+    now.at = 'release.feet';
+    const station = v('along.got')/100, lo = v('across.lo'), hi = v('across.hi');
+    const x = v('across.ask'), z = v('across.got'), cut = Math.min(hi,Math.max(lo,x));
+    const pos = cm => o.map((a,i) => a + f[i]*station + r[i]*cm/100);
+    const deck = (cm, ink, size) => B.dot(...pos(cm),ink,size);
+    if (![station,lo,hi,x,z].every(Number.isFinite)) return;
+    line(pos(lo),pos(hi),PALE);
+    deck(lo,PALE,.03); deck(hi,PALE,.03);
+    if (cut!==x) line(pos(x),pos(cut),LESS,.035);
+    line(pos(cut),pos(z),GOES);
+    deck(x,ASK,.04); deck(cut,GOES,.033); deck(z,GOT,.052);
+    const shift = v('fr.legSolved')>0 ? 'press ' : 'unloaded ';
+    note(pos(z),shift+signed(x)+' → '+signed(cut)+' → '+signed(z)+' cm','got',1);
+    const ask = v('hip.ask'), got = v('hip.got');
+    const bar = (y, amount, ink) => {
+      const p = pt(amount/160,y);
+      line(pt(0,y),p,ink,.032);
+      B.dot(...p,ink,.04);
+    };
+    bar(.69,ask,ASK);bar(.58,got,GOT);
+    for (const x of [-90,90]) line(pt(x/160,.52),pt(x/160,.75),LESS,.015);
+    const weight = Math.max(0,Math.min(1,v('fr.hipWeight')));
+    note(pt(0,.64),'hip '+signed(ask,0)+' → '+signed(got,0)+' Nm · ×'+weight.toFixed(2),'got',-1);
+  }
+}
 export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => false, off = NOTHING) {
   handView.delete(d);
   live.delete(d);
@@ -663,7 +752,9 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
     now.at = COURSE;
     drawCourse(B,names,S,i,pose.board.p);
   }
-  const vx = v('vx'), vz = v('vz'), speed = Math.hypot(vx, vz); if (!(speed > 1) || !(v('lean.got') === v('lean.got'))) return now.at === COURSE && names.length ? names : null;
+  if (responseView(set) && Number.isFinite(v('release.frequency')))
+    drawResponse(B,names,v,off,now);
+  const vx = v('vx'), vz = v('vz'), speed = Math.hypot(vx, vz); if (!(speed > 1) || !(v('lean.got') === v('lean.got'))) return (now.at === COURSE || now.at.startsWith('release.')) && names.length ? names : null;
   const rx = -vz / speed, rz = vx / speed; /* to the right of his path */ const ask = v('turn.ask'), got = v('turn.got'), put = (x, y, z) => { const o = turn(pose.board.q, [x, y, z]); return o.map((q, j) => q + pose.board.p[j]); }, foot = put(v('footX') - v('orgX') + v('along.got') / 100, v('deck'), v('across.got') / 100);
   // The frame of ../ride/frame.js, as the law had it in that step. spot3: m along t, b and n from where he presses on the board. tip: deg from n toward b, and m: there the push of the water points when the edge is so big
   const [n3, t3, P3, S3] = ['n', 't', 'P', 'S'].map(k => [v(`fr.${k}x`), v(`fr.${k}y`), v(`fr.${k}z`)]), b3 = [t3[1] * n3[2] - t3[2] * n3[1], t3[2] * n3[0] - t3[0] * n3[2], t3[0] * n3[1] - t3[1] * n3[0]], spot3 = (x, y, z) => foot.map((q, j) => q + t3[j] * x + b3[j] * y + n3[j] * z), tip = (deg, r) => spot3(0, Math.sin(deg / 57.29578) * r, Math.cos(deg / 57.29578) * r), fr = lay(n3, t3), own = lay(n3, swing(fr, v('law.way') / 57.29578)) /* the same about his way against the wave */;

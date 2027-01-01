@@ -10,10 +10,13 @@ export const HILL = true; // "Edge as speed and hill allow" where he has not cho
 // of bit 6 (hill), so a paused change starts on exactly the next input.
 export const WAITS = 64;
 // Bit 8 keeps the fore/aft allocation independent of both steering choices.
-const RIDER = 128, PRESS_FIRST = 256;
-export const numberOf = (way, waits, riderCircle, pressFirst) =>
-  Math.max(0, WAYS.indexOf(way ?? 'turn')) + (waits ? WAITS : 0) + (way === 'curve' && riderCircle ? RIDER : 0) + (pressFirst && bites(way) ? PRESS_FIRST : 0);
+// Bit 9 records the optional response around neutral, only with Bite.
+const RIDER = 128, PRESS_FIRST = 256, SMOOTH_AIM = 512;
+export const numberOf = (way, waits, riderCircle, pressFirst, smoothAim) =>
+  Math.max(0, WAYS.indexOf(way ?? 'turn')) + (waits ? WAITS : 0) + (way === 'curve' && riderCircle ? RIDER : 0) + (pressFirst && bites(way) ? PRESS_FIRST : 0) +
+  (smoothAim && way === 'bite' ? SMOOTH_AIM : 0);
 export const wayOf = n => WAYS[n % WAITS] || 'turn';
 export const waitsOf = n => !!(n & WAITS);
 export const riderCircleOf = n => !!(n & RIDER) && wayOf(n) === 'curve';
+export const smoothAimOf = n => !!(n & SMOOTH_AIM) && wayOf(n) === 'bite';
 export const pressFirstOf = n => !!(n & PRESS_FIRST) && bites(wayOf(n));

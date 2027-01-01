@@ -9,13 +9,15 @@ export const courseView = set => set === 'ride' || set === 'scene' || set === 'a
 const D = 180/Math.PI;
 
 // Preserve old saved and film filters. Only an explicit positive entry
-// switches this optional row on. No change in the meaning of any old id.
+// switches these inspection rows on. Keep the other filters unchanged.
+export const responseView = set => courseView(set) || set === 'feet';
+const optional = id => id === COURSE || id.startsWith('release.');
 export const enabled = (off, id) =>
-  id === COURSE ? off.has('+'+id) : !off.has(id);
+  optional(id) ? off.has('+'+id) : !off.has(id);
 export function enable(off, id, on) {
-  if (id === COURSE) off.delete(id);
-  const key = id === COURSE ? '+'+id : id;
-  if (id === COURSE ? on : !on) off.add(key);
+  if (optional(id)) off.delete(id);
+  const key = optional(id) ? '+'+id : id;
+  if (optional(id) ? on : !on) off.add(key);
   else off.delete(key);
 }
 

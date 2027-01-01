@@ -19,6 +19,16 @@ body:has(.hint-first.on) #hint { top: calc(max(14px, env(safe-area-inset-top)) +
 @media (orientation: landscape) and (min-width: 600px) and (min-height: 561px) and (max-height: 760px) { body.lawbeside:not(.padleft):has(#law:not([hidden])) .hint-first[data-at="1"] { right: 330px; } }
 @media (max-width: 359px) { .lawbeside:has(#law:not([hidden])) .hint-first[data-at="1"], .lawbeside:has(#law:not([hidden])) .hint-first[data-at="-1"] { top: calc(max(14px, env(safe-area-inset-top)) + 100px) !important; } }
 @media (max-width: 359px), (orientation: landscape) and (max-height: 560px) and (max-width: 599px) { .padleft .hint-first[data-at="1"], .padleft .hint-first[data-at="-1"] { left: auto; right: max(10px, env(safe-area-inset-right)); } } /* the buttons are on the left there */
+/* Keep the first direction hint beside the control column when the
+   tablet has the law above the clock. Its position follows the thumb. */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 600px) {
+  body:not(.lawbeside,.padleft):has(#law:not([hidden])) .hint-first[data-at="1"] {
+    right: max(10px, env(safe-area-inset-right), calc(100vw - var(--tools-x,100vw) + 66px));
+  }
+  .padleft:not(.lawbeside):has(#law:not([hidden])) .hint-first[data-at="-1"] {
+    left: max(10px, env(safe-area-inset-left), calc(var(--tools-x,0px) + 66px));
+  }
+}
 /* A tablet is held further away */
 @media (min-width: 600px) and (min-height: 600px) { .hint-first { top: calc(max(14px, env(safe-area-inset-top)) + 114px); max-width: 480px; min-height: 60px; padding-left: 22px; border-radius: 22px; font-size: 20px; } .hint-first[data-side="1"] p, .hint-first[data-side="-1"] p { font-size: 23px; } .hint-first button { width: 54px; height: 54px; font-size: 30px; } body:has(.hint-first.on) #hint { top: calc(max(14px, env(safe-area-inset-top)) + 190px); } .hint-first[data-at="1"], .hint-first[data-at="-1"] { max-width: 300px; min-height: 42px; padding: 7px 16px; border-radius: 15px; } .hint-first[data-at="1"] p, .hint-first[data-at="-1"] p { font-size: 18px; } }
 @media (prefers-reduced-motion: reduce) { .hint-first, .hint-first.on { transform: translate(-50%, 0); transition: none; } .hint-first i { animation: none; } }

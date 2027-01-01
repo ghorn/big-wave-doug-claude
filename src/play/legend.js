@@ -4,6 +4,7 @@
 // What is taken out is kept by name. What the laws have in common has one name for all of them; what each draws in its own way ("bite.frame") is taken out for that law alone.
 // Which things act changes from moment to moment. So the list is sorted when it opens and then stands still under his finger: first what has been in the picture in the last RECENT s, then the rest, paler.
 import { ACTS, shown } from './acts.js'; import { LAWS } from '../ride/laws.js'; import { viewOf } from './lawview.js'; import { INK } from './scopeview.js'; import { beside, press } from './slowmenu.js'; import { HELP } from './scopescene.js';
+import { balanceAt, fallView } from './bailview.js';
 const PALE = '#f5eddb', RECENT = 6, HZ = 60;
 // The marks of a law: [colour, words, line]. ask and got are the same for all
 const FRAME = { fan: [['frame', 'Flat, and the most', 'line']], push: [['frame', 'Zero and normal load · 20 ms', 'arrow']], rays: [['frame', 'Compass in the face, straight down', 'dash'], ['ref', 'His line without a thumb', 'dash']], reach: [['frame', 'Height of his middle', 'line']], poles: [['frame', 'Square to the wave', 'line'], ['ref', 'His way on the wave', 'line']], circle: [] };
@@ -21,6 +22,10 @@ export function keyMode(S, i) {
 }
 export function partsOf(S, i, set) {
   const v = id => S.v(i, id), all = [], add = (id, name, ink, how = 'line', now = 1) => all.push({ id, name, ink, how, now }), has = id => Number.isFinite(v(id)), most = id => { let m = 0; for (let j = i; j > Math.max(S.from, i - RECENT * HZ); j--) m = Math.max(m, S.v(j, id) || 0); return m; };
+  const body = fallView(S)?.body();
+  if (body && set !== 'chain' && set !== 'fly' &&
+      balanceAt(body, i < 0 || i === S.n || i === S.at(body.from) ? body.from : S.time(i)))
+    add('fr.balanceLoss','At balance loss · limit, leg and hull contact',INK.less,'limits');
   const acts = law => {
     for (const q of ACTS) {
       // The end stops on the law scale use the same mark as its hold limit.

@@ -5,7 +5,8 @@ import { riderRadius } from '../ride/circle.js';
 //   hideScope(debug)
 import { VEER } from '../ride/prone.js';
 import { smooth as edgeRamp } from '../ride/math.js';
-import { fallView } from './bailview.js';
+import { balanceAt, fallView } from './bailview.js';
+import { BALANCE_LIMIT } from '../ride/balanceloss.js';
 import { INK } from './scopeview.js'; import { LAWS, PULL } from '../ride/laws.js'; import { viewOf } from './lawview.js'; import { lay, swing, aimOf } from '../ride/frame.js'; import { ACTS, up as up_, weights, few, shown, MOST_EDGE } from './acts.js'; const NOTHING = new Set(), NAME = 'scope', LONG = 1.7 /* m that stand for 1 g: longer, it reaches the buttons */, BODY = 1.75, POLE = 2.5 /* m: the poles are thin before him and thick above his head */, SOON = 2, DOTS = 24, hex = (c, a = 1) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).concat(a), ASK = hex(INK.ask), GOES = hex(INK.goes), GOT = hex(INK.got), WATER = hex(INK.ref), LESS = hex(INK.less), MORE = hex(INK.more), PALE = [0.96, 0.93, 0.86, 0.85], soft = c => [c[0], c[1], c[2], c[3] * 0.5];
 const turn = (q, v) => { const [x, y, z, w] = q, [a, b, c] = v, tx = 2 * (y * c - z * b), ty = 2 * (z * a - x * c), tz = 2 * (x * b - y * a); return [a + w * tx + y * tz - z * ty, b + w * ty + z * tx - x * tz, c + w * tz + x * ty - y * tx]; };
 // The marks of the laws, by the names in lawview.js. Each says the numbers of the law as the log has them: v('law.ask'), v('law.got'), and where it has one v('law.ref') and its limits
@@ -272,14 +273,78 @@ function gate(raw, names, off, now) {
   const hid = c => off.has(partOf(now.at, TINTS.find(([q]) => q[0] === c[0] && q[1] === c[1])?.[1] || 'frame')), B = Object.create(raw); B.line = (...q) => { if (!hid(q[6])) raw.line(...q); }; B.arrow = (...q) => { if (!hid(q[6])) raw.arrow(...q); }; B.dot = (...q) => { if (!hid(q[3])) raw.dot(...q); };
   Object.defineProperty(names, 'push', { value: (...q) => Array.prototype.push.apply(names, q.filter(n => !off.has(partOf(now.at, n.text.startsWith('holds') ? 'less' : n.ink || 'frame')))) }); return B;
 }
+// Frozen at the loss solve. Nothing follows the body or predicts the
+// eventual outcome of an air bail. The existing bail batch owns clearing.
+function drawBalance(B, names, q, set) {
+  const along = (p, v, s) => p.map((x,i)=>x+s*v[i]);
+  const degrees = v => (Math.abs(v)*180/Math.PI).toFixed(2)+'°';
+  const speed = x => (x >= .005 ? '+' : '')+(Math.abs(x)<.005 ? 0 : x).toFixed(2)+' m/s';
+  const value = q.lateral ? q.side : q.fore;
+  const direction = q.lateral ? value > 0 ? 'Right' : 'Left' : value > 0 ? 'Nose' : 'Tail';
+  const tip = along(q.centre,q.limit,1.18);
+  B.line(...q.centre,...tip,LESS,0.025);
+  B.dot(...tip,LESS,0.09);
+  B.line(...q.centre,...q.projected,GOT,0.045);
+  B.line(...q.projected,...q.com,PALE,0.022);
+  B.dot(...q.com,GOT,0.10);
+  B.dot(...q.pressure,PALE,0.08);
+  const limit = degrees(BALANCE_LIMIT);
+  const reading = degrees(value) === limit ? '<0.01° past '+limit : degrees(value)+' · limit '+limit;
+  names.push({from:q.centre,p:tip,text:direction+' balance '+reading,ink:'less',to:-1});
+  const f = q.face, wet = !q.wet ? 'dry hull' : (q.wet < .005 ? '<1' : Math.round(q.wet*100))+'% wet';
+  names.push({p:q.pressure,text:'At loss · '+wet+' · leg '+Math.round(q.legForce)+' N',ink:'got',to:1});
+  // No force vectors from a later swim step. All velocity lines below
+  // use 0.20 m per m/s. The axes and the short poles have fixed lengths.
+  const pole = (o, axis, v, c) => {
+    const p = along(o,axis,.20*v);
+    B.line(...o,...p,c,.045);
+    B.dot(...p,c,.075);
+    return p;
+  };
+  if (set === 'feet' || set === 'all') {
+    const deck = along(q.feet,q.deck,.62);
+    B.line(...q.feet,...deck,GOES,.03);
+    B.dot(...deck,GOES,.08);
+    const tip = pole(q.com,q.right,q.across,WATER);
+    const stretch = pole(q.feet,q.leg,q.extension,GOT);
+    names.push({p:deck,from:q.feet,text:'Leg '+Math.round(q.tilt*180/Math.PI)+'° from deck normal',ink:'goes',to:-1});
+    names.push({p:tip,from:q.com,text:'Across deck '+speed(q.across),ink:'ref',to:1});
+    names.push({p:stretch,from:q.feet,text:'Length rate '+speed(q.extension),ink:'got',to:-1});
+    const reach = Math.round(Math.abs(q.reach)*100)+' cm';
+    names.push({p:q.feet,text:q.beyond ? 'Over reach '+reach+' · '+Math.round(q.beyond*1000)+' ms' : 'Reach left '+reach,ink:'goes',to:1});
+  }
+  if (!f || !(set === 'scene' || set === 'board' || set === 'all')) return;
+  // White axes belong to the current fitted face, never the rolling
+  // deck. t and b read fluid motion. n follows the moving boundary.
+  B.dot(...f.p,WATER,.10);
+  names.push({p:f.p,text:'Load on n '+f.load.toFixed(2)+' g',ink:'ref',to:-1});
+  if (set === 'all') {
+    const p = pole(q.com,f.b,f.riderSide,GOES);
+    names.push({p,from:q.com,text:'Rider vs wet hull · b '+speed(f.riderSide),ink:'goes',to:1});
+  }
+  const axis = (v, x, label, c, ink, side) => {
+    const p = along(f.p,v,.85);
+    B.line(...f.p,...p,PALE,.024);
+    pole(f.p,v,x,c);
+    names.push({from:f.p,p,text:label+speed(x),ink,to:side});
+  };
+  axis(f.n,f.normal,'n · off face ',GOT,'got',-1);
+  axis(f.t,f.along,'t · along water ',GOES,'goes',1);
+  axis(f.b,f.side,'b · across water ',WATER,'ref',1);
+}
+
 // This layer follows the simulated body, including the time between two
 // pictures. The recorded direction is dimensionless, the reaction is in N.
 // A dim sole can be over the board without bearing any weight.
 const FALL = 'bail';
-export function showFall(d, frame, off = NOTHING) {
-  if (!frame) { d.clear(FALL); return null; }
+export function showFall(d, frame, off = NOTHING, loss, set = 'ride') {
+  if (off.has('fr.balanceLoss') || set === 'chain' || set === 'fly') loss = undefined;
+  if (!frame && !loss) { d.clear(FALL); return null; }
   const B = d.batch(FALL, { scale: 1, width: 0.045, through: 0.65, min: 2, max: 10, top: 6 }).reset();
-  const names = [], { go, hips, head, hands, can, cover, reach, feet, force, depth, surface, support } = frame;
+  const names = [];
+  if (loss) drawBalance(B,names,loss,set);
+  if (!frame) return names;
+  const { go, hips, head, hands, can, cover, reach, feet, force, depth, surface, support } = frame;
   const plus = (a, b, k = 1) => a.map((v, i) => v + k * b[i]);
   const pct = v => Math.round(100 * v) + '%';
   const ring = (p, radius, c, part) => {
@@ -438,10 +503,10 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
   if (view) {
     // Live falls have no plot canvas. In a pause, film or replay this call
     // owns the clock instead. Never reuse the last live sample after a seek.
-    view.draw = frame => {
-      if (frame) live.add(d);
+    view.draw = (frame, loss) => {
+      if (frame || loss) live.add(d);
       else live.delete(d);
-      showFall(d, frame, off);
+      showFall(d, frame, off, loss, set);
     };
     const body = view.body();
     if ((body && t >= body.from) || pose.mode === 'fallen' || pose.mode === 'swim') {
@@ -449,8 +514,12 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
       const frame = body?.marks(t);
       // Replays resample the board and rider at display rate. Reject a
       // different rider or an unrelated film even if its clock overlaps.
-      return showFall(d, frame && pose.mode === 'fallen' && pose.rider?.com &&
-        Math.hypot(...frame.com.map((v, i) => v - pose.rider.com[i])) < 0.25 ? frame : null, off);
+      // The exact separation sample can precede the first effort mark.
+      const loss = balanceAt(body,t);
+      const com = frame?.com ?? (loss && body && Math.abs(t-body.from)<1e-6 ? body.saw.com : null);
+      const same = com && pose.mode === 'fallen' && pose.rider?.com &&
+        Math.hypot(...com.map((v,i)=>v-pose.rider.com[i])) < 0.25;
+      return showFall(d, same && frame ? frame : null, off, same ? loss : undefined, set);
     }
   } else if (pose.mode === 'fallen' || pose.mode === 'swim') {
     // A different recording can use the same renderer without this body.

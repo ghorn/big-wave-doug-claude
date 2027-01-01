@@ -1,5 +1,10 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '54', at: '2027-01-01T08:52Z', lines: [
+    "Wide and Front ease closer when he loses the board in midair. Watch him tuck or stretch for the dive.",
+    "Lost your balance? In 3D, see which way he tipped, how far and how much weight was still on his feet. The marks stay where he lost it.",
+    "A fresh install keeps Doug’s new face and suit for the first wave offline."
+  ] },
   { release: '53', at: '2027-01-01T08:15Z', lines: [
     "Lose the board in the air? Time slows and Bail lights up. Tap while he can still tuck or dive. The landing decides.",
     "Pearled means the nose caught and braked while he was still riding. Falling forward is its own story.",

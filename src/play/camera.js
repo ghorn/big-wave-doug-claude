@@ -49,7 +49,59 @@ const NEARBY = 12; // m: into the tube the eye glides only from as near as this.
 const JOIN = 1.5, SWIFT = 45; // seconds from one view into the next; and after a ride no faster than about so many m/s on the way: from far off it takes up to twice as long
 const glide = (o, k, to, dt, T, fast = 1e9) => { const go = o.go; if (o.fresh || !(dt > 0)) { if (o.fresh) { o[k] = to; go[k] = 0; } return; } const w = 2 / T, d = o[k] - to, v = go[k] || 0, e = Math.exp(-w * dt), q = v + w * d; o[k] = to + (d + q * dt) * e; go[k] = clamp((v - w * q * dt) * e, -fast, fast); };
 const HEAD = (e, a) => { e[0] = a[0]; e[1] = a[1] + 0.55; e[2] = a[2]; return e; };
+// Make a small airborne rider legible in the two distant shots. This is
+// a lens correction after composition. The eye stays above the same water.
+// Preserve his screen position while narrowing the lens, leaving room for
+// the loose board. Time is in simulation seconds, so pause holds the lens.
+export class FlightLens {
+  zoom = 1;
+  rate = 0;
+  out = { eye: [0, 0, 0], target: [0, 0, 0], fov: 60, near: 0.12, roll: 0, dry: true };
+  reset() { this.zoom = 1; this.rate = 0; }
+  frame(c, s, dt, aspect) {
+    if (!s.flight && this.zoom === 1) return c;
+    const e = c.eye, m = s.at || s.pose.rider.com;
+    const d = m.map((v, i) => v - e[i]), look = c.target.map((v, i) => v - e[i]);
+    const a = seenAt(d, look, c.fov, aspect, c.roll);
+    if (!a) { this.reset(); return c; }
+    const vh = Math.tan(c.fov * Math.PI / 360);
+    let want = 1;
+    if (s.flight && !(s.tube > 0.3)) {
+      // Aim for 15% of frame height at full stretch. A coiled rider
+      // getting smaller must never cause a second zoom.
+      const half = vh * Math.hypot(...d), b = s.pose.board.p.map((v, i) => v - e[i]);
+      const board = seenAt(b, look, c.fov, aspect, c.roll);
+      if (board) {
+        const radius = 1.5 / Math.max(0.01, vh * Math.hypot(...b));
+        const x = (0.94 - Math.abs(a[0])) / (Math.abs(board[0] - a[0]) + radius / aspect);
+        const y = (0.92 - Math.abs(a[1])) / (Math.abs(board[1] - a[1]) + radius);
+        want = Math.max(1, Math.min(2.25, 0.15 * half / 0.875, x, y));
+      }
+    }
+    // Critically damp log magnification. Small skips above the water
+    // hardly tighten the frame. On entry unwind through the same lens.
+    if (dt > 0) {
+      const w = s.flight ? 10 : 7, decay = Math.exp(-w * dt);
+      const x = Math.log(this.zoom / want), k = this.rate + w * x;
+      this.rate = (this.rate - w * k * dt) * decay;
+      this.zoom = want * Math.exp((x + k * dt) * decay);
+      if (this.zoom < 1.001 && want === 1) { this.reset(); return c; }
+    }
+    if (this.zoom <= 1) return c;
+    const out = this.out, len = Math.hypot(...look);
+    out.fov = 360 / Math.PI * Math.atan(vh / this.zoom);
+    aimAt(d, a[0], a[1], out.fov, aspect, c.roll, out.target);
+    for (let i = 0; i < 3; i++) {
+      out.eye[i] = e[i];
+      out.target[i] = e[i] + out.target[i] * len;
+    }
+    out.roll = c.roll; out.near = c.near; out.dry = c.dry; out.placed = c.placed;
+    return out;
+  }
+}
+
 export class PlayCamera {
+  airborne;
   constructor(field) {
     this.field = field; this.name = 'chase'; this.cam = { eye: [0, 5, 0], target: [1, 0, 0], fov: 60, roll: 0, near: 0.12, dry: true };
     this.a = [0, 0, 0]; this.v = [0, 0, 0]; this.last = [0, 0, 0]; this.pv = [0, 0, 0]; this.yaw = 0; this.side = 1; this.k = 1; this.lift = 0; this.away = 0; this.bank = 0; this.open = 0; this.swing = this.goal = this.turnNo = this.blind = this.outside = 0; this.found = 1; this.big = this.near = 0; this.pace = 1; this.gone = 8; this.try = [0, 0, 0]; this.from = [0, 0, 0]; this.arm = [0, 0, 0]; this.look = [0, 0, 0]; this.want = [0, 0, 0]; this.tried = this.nigh = this.over = this.dist = this.dip = this.dipNo = this.lo = this.hi = 0; this.W = { brief: true }; this.pt = new Float64Array(12); this.out = new Float64Array(S * 4); this.e = [0, 0, 0]; this.fresh = true; this.pan = this.az = this.far = this.crown = this.rise = this.floor = 0; this.then = [0, 0, 0]; this.rest = [0, 0, 0]; this.since = this.asks = 0; this.foam = false; this.sail = 0; this.sill = this.sillTo = this.riseTo = 0; this.go = {}; this.slip = [0, 0, 0]; this.stay = [0, 0, 0]; this.slid = 0; this.stand = 1; this.zoom = 1; this.views = new Views(this); this.shots = new Shots(this); this.foiled = new FoilViews(this); this.shown = '';
@@ -82,7 +134,16 @@ export class PlayCamera {
   linger(c, dt, t, s, aspect) { const L = this.L ||= { s: 0, has: false, held: false, r: [0, 0, 0], k: [0, 0, 0], fov: 0, cam: { eye: [0, 0, 0], target: [0, 0, 0], fov: 50, roll: 0 } }, m = s.at || s.pose.rider.com, e = c.eye; L.s = s.over ? L.s + dt : 0; if (!s.over) L.held = false;
     if (s.over && L.has && L.s < LINGER && s.crest > 0 && (L.held || this.J.T >= 9 /* a cut, not the glide */ && Math.hypot(e[0] - m[0] - L.r[0], e[1] - m[1] - L.r[1], e[2] - m[2] - L.r[2]) > LEAP)) { const h = L.cam; for (let i = 0; i < 3; i++) { h.eye[i] = m[i] + L.r[i]; h.target[i] = m[i] + L.k[i]; } h.fov = L.fov; const [x, y, z] = h.eye; if (this.field.water(x, y, z, t, this.W).air !== false && this.field.water(x, y - 0.3, z, t, this.W).air !== false) { L.held = true; return h; } /* what turned the look away from pads and plots is in L.k already */ L.s = 9; }
     L.held = false; L.has = !this.fresh; for (let i = 0; i < 3; i++) { L.r[i] = e[i] - m[i]; L.k[i] = c.target[i] - m[i]; } L.fov = c.fov; return c; }
-  update(dt, t, s, aspect) { return this.linger(this.look_(dt, t, s, aspect), dt, t, s, aspect); }
+  update(dt, t, s, aspect) {
+    if (this.fresh) this.airborne?.reset();
+    const c = this.linger(this.look_(dt, t, s, aspect), dt, t, s, aspect);
+    if (!s.flight && !this.airborne) return c;
+    if (this.name !== 'wide' && this.name !== 'front' || !s.flight && !s.over) {
+      this.airborne?.reset();
+      return c;
+    }
+    return (this.airborne ??= new FlightLens()).frame(c, s, dt, aspect);
+  }
   // In a closing tube the low lip can run across the camera's arc. Look
   // ahead along the moving shot and keep to the air on the rider's side.
   inPocket = false;

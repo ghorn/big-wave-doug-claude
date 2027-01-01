@@ -1,3 +1,4 @@
+import { BALANCE_LIMIT, beginBalance, recordBalance } from './balanceloss.js';
 import { followCircle, riderRadius } from './circle.js';
 // The rider: legs, trunk, reflexes, grip, falling, swimming. He is a point mass above a pressure point that his feet can move about; everything he does to the board goes through that point.
 import { lawOf, freed, MOST } from './laws.js';
@@ -175,6 +176,7 @@ function slopes(k, h) {
 function upon(k) {
   const F = k.frame, { c: e, v, p: P, b: up } = k.T, { R, W, Xr } = k, a = part(e, F.b), c = part(e, F.n), d = Math.hypot(Xr[0] - P[0], Xr[1] - P[1], Xr[2] - P[2]), flat = k.cross - k.lean0; set(up, R[1], R[4], R[7]);
   k.lat[0] = Math.atan2(a, c) + flat; k.lat[1] = (c * part(v, F.b) - a * part(v, F.n)) / (a * a + c * c) / d; k.lat[2] = edgeOf(up, F) + flat; toWorld(R, W, up); k.lat[5] = -part(up, F.n);
+  if (Math.abs(k.lat[0]) > BALANCE_LIMIT || Math.abs(k.long[4]) > BALANCE_LIMIT) beginBalance(k);
 }
 function edged(k, I, h, far, most) {
   const E = EDGE, side = Math.sign(I.line) || 1, a = wayOf(Math.min(1, Math.abs(I.line))), S = k.sight;
@@ -363,7 +365,10 @@ export function judge(k, I) {
     if (k.mode === 'kneel' && I.action & 2 && k.since > 0.3) { k.mode = 'popup'; k.since = 0; } else if (k.mode === 'popup' && k.since > 1.25) { k.mode = 'stand'; k.since = 0; }
     bad.slow = !k.footContact && k.kind !== 'wing' && k.mode === 'stand' && !k.tow && k.since > 0.5 && k.U < 2 ? bad.slow + h : 0; /* a surfer without a wave under him sinks */
     bad.air = k.legLen > r.most ? bad.air + h : 0; const lean = Math.abs(k.lat[0] - 0), out = k.footContact ? Math.atan2(Math.hypot(k.T.eb[0], k.T.eb[2]), k.T.eb[1]) : Math.max(lean, Math.abs(k.long[4]));
-    const why = k.legLen < (k.mode === 'stand' ? r.least : 0.2) && k.lastN > 0 ? 'legs folded' : bad.air > (k.legLen > 1.6 ? 0 : 0.25) ? 'left the board' : k.slide[1] > 0.12 ? 'feet slipped' : out > 1.15 ? 'lost balance' : k.soaked > 0 && len(k.T.a) > 0 && k.wa[3].ok && k.wbs[3].ok && k.wbs[3].d < -0.3 ? 'taken by the water' : up < 0.1 ? bad.slow > STALLED / 2 ? 'too slow' /* it carried him no longer, so it rolled over */ : 'board turned over' : bad.slow > STALLED ? 'too slow' : null; if (why) k.fall(why);
+    const why = k.legLen < (k.mode === 'stand' ? r.least : 0.2) && k.lastN > 0 ? 'legs folded' : bad.air > (k.legLen > 1.6 ? 0 : 0.25) ? 'left the board' : k.slide[1] > 0.12 ? 'feet slipped' : out > BALANCE_LIMIT ? 'lost balance' : k.soaked > 0 && len(k.T.a) > 0 && k.wa[3].ok && k.wbs[3].ok && k.wbs[3].d < -0.3 ? 'taken by the water' : up < 0.1 ? bad.slow > STALLED / 2 ? 'too slow' /* it carried him no longer, so it rolled over */ : 'board turned over' : bad.slow > STALLED ? 'too slow' : null; if (why) {
+      if (why === 'lost balance') recordBalance(k);
+      k.fall(why);
+    }
   } else if (k.gear.lies?.body) { /* rolled over or driven under, he tumbles until he has his head up again */
     const under = k.wa[3].ok && k.wbs[3].ok && k.wbs[3].d < -0.8; if (up < 0.15) k.fall('board turned over'); else if (under) k.fall('taken by the water'); if (k.lost && k.since > 1 && up > 0.7 && !under) { k.lost = false; k.since = 0; }
   } else {

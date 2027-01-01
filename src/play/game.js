@@ -6,7 +6,7 @@ import { gearFor } from './parts.js';
 import { numberOf, wayOf, waitsOf, riderCircleOf, lawOf, HILL } from '../input/asks.js';
 import { CONTACT } from '../field.js'; import { beside, eases, stands, thumbOf } from './ropeline.js'; import { balance } from '../input/assist.js'; import { flies } from '../input/schemes.js'; import { createBones, GROUND, hash } from './bones.js'; import { DEEDS, can, lies, flagged } from '../input/deed.js'; const LIE = { under: 7, secs: 1.5 }; import { RUN, runIn, LIFT, lifts, Scout, PADDLE, carried, TRY, MOST, DEEP, LONGER, reach, footOf, firstOf } from './spots.js'; import { EVERY, Moments, keep, put } from './moments.js'; import { createBail, requestAirBail, TOSSED, lesser, knows, measure, stateOf, seaOf } from './bail.js'; import { createFetch } from './fetch.js'; import { createLineup } from './lineup.js'; import { Hers } from './hers.js'; import { createRide, createOcean, fallen, heading, neutral, suggest, takes, FACE, practise } from './parts.js';
 import { readRail } from './grip.js';
-import { clearFall, liveFall, observeFall, forgetFall } from './bailview.js';
+import { clearFall, liveFall, observeFall, forgetFall, keepBalance } from './bailview.js';
 import { HELD } from './held.js';
 import { HEAD, HIPL, HIPR, NECK, WAIST } from './rag.js';
 const CALM = { wind: 12, under: 2.5, secs: 30 }; // knots, as the menu's warning; m/s over the ground; s. Below that wind nobody who had been that slow for 8 s flew again, pumping or not (docs/CONTROLS.md)
@@ -473,6 +473,7 @@ export class Game {
     if (fallen(this.b.mode)) {
       this.leave(reason === 'bail');
       const b = this.body, R = this.ride;
+      if (b && R?.reason === 'lost balance') keepBalance(b, R, this.span);
       if (b && R && b.saw.kind === 'surf' && (b.saw.mode === 'stand' || b.saw.mode === 'tow') &&
           !R.info.wetted && b.saw.drop > 0 && why !== 'pearl' && why !== 'swept' &&
           (reason === 'rail' || reason === 'launch' || reason === 'legs' || reason === 'slip' || reason === 'flip')) {

@@ -663,8 +663,27 @@ function drawPass(B, names, S, i) {
     const hand=raw===sent?raw:raw+'→'+sent;
     const weight=before.fore(i,prior)*100;
     note(bar(prior?-.62:.62),tag+' · steer '+hand+'° · fore '+mark(weight)+'%',prior,'hand',hub);
-    const press=log.v(i,'fr.legSolved')>0?mark(log.v(i,'across.got'),1)+' cm':'unloaded';
-    note(q,'press '+press,prior,'pressure',hub);
+    // A wet board can be coasting with the legs unloaded. Never
+    // borrow a stance from the other ride or fall back to fixed feet.
+    const v=id=>log.v(i,id);
+    const loaded=v('fr.legSolved')>0;
+    if (LAWS.some(l=>l.id==='bite' && l.log===v('law.n'))) {
+      const pose=loaded ? leanPose(v,true) : undefined;
+      if (pose) {
+        // Centre the two indicators on this pass's actual bank bar.
+        // Dashes are the filtered aim. Solid is the rider. Only the
+        // origin is translated, both angles use this solve's followed n.
+        const {angle,aim,b,n}=pose;
+        const spoke=(a,w)=>hub.map((x,j)=>x+w*(n[j]*Math.cos(a)+b[j]*Math.sin(a)));
+        for (let j=0;j<4;j++) B.line(...spoke(aim,.185*j),...spoke(aim,.185*j+.097),soft(paint),.022);
+        const top=spoke(angle,.58);
+        B.line(...hub,...top,paint,.033);
+        note(top,'lean '+mark(angle*180/Math.PI,1)+'° · aim '+mark(aim*180/Math.PI,1)+'°',prior,'lean',hub);
+      } else note(q,loaded?'no stance':'unloaded',prior,'gap',hub);
+    } else {
+      const press=loaded?mark(v('across.got'),1)+' cm':'unloaded';
+      note(q,'press '+press,prior,'pressure',hub);
+    }
     const turn=(i-Math.round(.1*HZ))*EACH>before.start && Number.isFinite(change)?' · turn '+mark(change,1)+'°':'';
     note(end,'bank '+mark(bank)+'°'+turn,prior,'path',hub);
   };
@@ -873,12 +892,9 @@ function drawBoardRoll(B, names, v,
 // surface normals are deliberately separate.
 const ROLL_ONLY = new Set(['+mass.roll']);
 const BODY_ONLY = new Set(['+mass.lean']);
-// Only the Balance shortcut uses the stance after the rider has stepped.
-// The ordinary layers keep their fixed origin and its frame-rate split.
-function drawLean(B, names, v,
-  off, now, solo=false) {
-  const body=enabled(off,'mass.lean'), rates=enabled(off,'mass.rate');
-  if (!body && !rates) return;
+// Balance and Loop must agree on stance, aim and reference planes.
+// The supported sample from each pass is independent of the other one.
+function leanPose(v,solo) {
   const aim=v('mass.aim'), fixed=v('mass.body');
   const vec=p=>['x','y','z'].map(c=>v(p+c));
   const base=vec('mass.q'), n=vec('fr.n'), t=vec('fr.t');
@@ -913,6 +929,18 @@ function drawLean(B, names, v,
     if (!Number.isFinite(up+right) || Math.hypot(up,right)<1e-6) return;
     angle=Math.atan2(right,up);
   }
+  return {aim,base,n,N,R,moving,Q,forward,b,bank,angle};
+}
+
+// The Balance shortcut and paired Loop use the stance after shuffle.
+// The ordinary layers keep their fixed origin and its frame-rate split.
+function drawLean(B, names, v,
+  off, now, solo=false) {
+  const body=enabled(off,'mass.lean'), rates=enabled(off,'mass.rate');
+  if (!body && !rates) return;
+  const pose=leanPose(v,solo);
+  if (!pose) return;
+  const {aim,base,n,N,R,moving,Q,forward,b,bank,angle}=pose;
   const pt=(h,r)=>Q.map((x,i)=>x+h*n[i]+r*b[i]);
   const ray=(angle,h)=>pt(h*Math.cos(angle), h*Math.sin(angle));
   const line=(p,q,c,w)=>B.line(...p,...q,c,w);

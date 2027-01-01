@@ -11,14 +11,26 @@ const PALE = '#f5eddb', RECENT = 6, HZ = 60;
 const FRAME = { fan: [['frame', 'Flat, and the most', 'line']], push: [['frame', 'Zero and normal load · 20 ms', 'arrow']], rays: [['frame', 'Compass in the face, straight down', 'dash'], ['ref', 'His line without a thumb', 'dash']], reach: [['frame', 'Height of his middle', 'line']], poles: [['frame', 'Square to the wave', 'line'], ['ref', 'His way on the wave', 'line']], circle: [] };
 const LINES = { aside: 'line', walks: 'arrow', folds: 'arrow', hips: 'arrow', steps: 'arrow', turns: 'arrow', hand: 'arrow', catch: 'arrow', gives: 'arrow', pumps: 'arrow', beats: 'arrow', pressed: 'arrow', light: 'arrow', feels: 'line', balance: 'ring', helped: 'dash' };
 const colour = id => id === 'late' ? INK.goes : id === 'feels' || id === 'slope' ? INK.ref : id === 'nose' ? PALE : HELP.has(id) ? INK.more : INK.less, big = s => s[0].toUpperCase() + s.slice(1);
+// A change on the earlier pass can also change the labels we need.
+const biteCode = LAWS.find(l=>l.id==='bite').log;
+function mixedPair(S, i) {
+  const prior=S.previous?.v(i,'law.n'), now=S.v(i,'law.n');
+  return Number.isFinite(prior) && Number.isFinite(now) && (prior===biteCode)!==(now===biteCode);
+}
+// The Balance origin comes from the last completed input tick, which
+// can be either side of the nearest chart row when switching controls.
+function stanceAt(S, i, time) {
+  const exact = time === undefined ? NaN : S.balanceAt(time)('law.n');
+  return (Number.isFinite(exact) ? exact : S.v(i,'law.n')) === biteCode;
+}
 // Rebuild an open key only on a change of controls. Crossing a threshold or
 // correcting a turn should never replace the row under the second thumb.
-export function keyMode(S, i) {
+export function keyMode(S, i, time) {
   const has = k => Number.isFinite(S.v(i, k));
   const law = has('law.got') ? S.v(i, 'law.n') || 0 : 0;
   // An option can change the rows without changing the lateral law.
   // A real zero after lifting the thumb is still a live response sample.
-  return (S.previous ? 1048576 : 0) + (has('release.even') ? 2097152 : 0) + law * 1024 + (has('veer.got') ? 1 : 0) + (has('fr.onFeet') ? 2 : 0)
+  return (S.previous && mixedPair(S,i) ? 536870912 : 0) + (S.previous ? 1048576 : 0) + (has('release.even') ? 2097152 : 0) + law * 1024 + (has('veer.got') ? 1 : 0) + (has('fr.onFeet') ? 2 : 0)
     + (S.v(i, 'law.transfer') > 0 ? 4 : 0) + (has('circle.trial') ? 8 : 0)
     + (has('foil.x') ? 16 : 0) + (has('wing.x') ? 32 : 0) + (S.v(i, 'rope') > 0 ? 64 : 0)
     + (has('lean.got') ? 128 : 0) + (has('press.stride') ? 256 : 0)
@@ -26,12 +38,17 @@ export function keyMode(S, i) {
     + (has('turn.target') ? 8388608 : 0) + (has('thumbTurn.x') ? 16777216 : 0)
     + (S.v(i,'thumbTurn.follow') === 1 ? 33554432 : 0)
     + (has('leg.length') ? 67108864 : 0) + (has('stroke.y') ? 134217728 : 0)
-    + (S.v(i,'stroke.separate')===1 ? 268435456 : 0);
+    + (S.v(i,'stroke.separate')===1 ? 268435456 : 0)
+    + (time !== undefined && has('mass.active') && stanceAt(S,i,time) ? 1073741824 : 0);
 }
-export function partsOf(S, i, set) {
+export function partsOf(S, i, set, time) {
   const v = id => S.v(i, id), all = [], add = (id, name, ink, how = 'line', now = 1) => all.push({ id, name, ink, how, now }), has = id => Number.isFinite(v(id)), most = id => { let m = 0; for (let j = i; j > Math.max(S.from, i - RECENT * HZ); j--) m = Math.max(m, S.v(j, id) || 0); return m; };
   if (S.previous && responseView(set) && has('release.frequency'))
-    add('loop.pass','Last vs now · bank, pressure and turn over 100 ms',INK.more,'passes');
+    add('loop.pass',mixedPair(S,i)
+      ? 'Last vs now · Bite lean and dashed aim, pressure on the other pass'
+      : v('law.n')===biteCode
+      ? 'Last vs now · lean, dashed aim, bank and 100 ms turn'
+      : 'Last vs now · bank, pressure and turn over 100 ms',INK.more,'passes');
   const body = fallView(S)?.body();
   if (body && set !== 'chain' && set !== 'fly' &&
       balanceAt(body, i < 0 || i === S.n || i === S.at(body.from) ? body.from : S.time(i)))
@@ -75,7 +92,7 @@ export function partsOf(S, i, set) {
   const axes = law && has('law.got') && set !== 'feet' && set !== 'board' && set !== 'fly';
   if (responseView(set) && has('mass.active')) {
     all.push({id:'mass.lean',name:'Lean from fixed point and aim',
-      ink:INK.got, how:'lean', now:1, focus:set==='scene', stance:law?.id==='bite'});
+      ink:INK.got, how:'lean', now:1, focus:set==='scene', stance:stanceAt(S,i,time)});
     add('mass.rate','Gap change · mass, frame and aim',INK.more,'stages');
     add('mass.roll','Board roll · feet and outside forces',INK.got,'pair');
     add('mass.stops','Pressure · request, stops and result',INK.ask,'stages');

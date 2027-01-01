@@ -153,7 +153,12 @@ export class AimMotion {
 // A real previous pass, never a predicted thumb lift. Preserve the input at
 // 120 Hz and only the measurements we draw at 60 Hz. Row i describes the
 // solve just completed. The corresponding input is at tick i*EACH - 1.
-const passKeys = ['release.ox','release.oy','release.oz','release.wet',
+// Share the exact Balance sample. After a rewind the rider and the
+// supporting feet in the earlier pass can be on a different face.
+const halfKeys = ['law.n', ...leanKeys.map(k=>'mass.'+k),
+  ...motionKeys.slice(0,6).map(k=>'motion.'+k),
+  'fr.nx','fr.ny','fr.nz','fr.tx','fr.ty','fr.tz'];
+const passKeys = [...halfKeys,'release.ox','release.oy','release.oz','release.wet',
   'release.line','release.raw','release.requested','across.got','fr.legSolved',
   ...courseKeys.map(k => 'fr.course.'+k)];
 const width = FIELDS.length;
@@ -164,7 +169,7 @@ export class PreviousPass {
   log;
   first;
   through;
-  firstChange = { turn:Infinity, weight:Infinity, crouch:Infinity, setup:Infinity, other:Infinity };
+  firstChange = { turn:Infinity, twist:Infinity, weight:Infinity, crouch:Infinity, setup:Infinity, other:Infinity };
   start;
   end;
   number;
@@ -202,17 +207,18 @@ export class PreviousPass {
         if (sameInput(this.log[a+k],game.log[b+k])) continue;
         const field=FIELDS[k];
         const key=field==='roll'||field==='line'?'turn':k===FORE?'weight':
-          field==='crouch'?'crouch':field==='asks'?'setup':'other';
+          field==='twist'?'twist':field==='crouch'?'crouch':field==='asks'?'setup':'other';
         this.firstChange[key] = Math.min(this.firstChange[key],this.through);
       }
     }
   }
   change(i) {
-    const {turn,weight,crouch,setup,other}=this.firstChange;
-    const tick=Math.min(turn,weight,crouch,setup,other);
+    const {turn,twist,weight,crouch,setup,other}=this.firstChange;
+    const tick=Math.min(turn,twist,weight,crouch,setup,other);
     if (i*EACH<=tick) return 'same inputs';
     const kinds=[];
     if (tick===turn) kinds.push('turn');
+    if (tick===twist) kinds.push('twist');
     if (tick===weight) kinds.push('weight');
     if (tick===crouch) kinds.push('crouch');
     if (tick===setup) kinds.push('setup');
@@ -222,15 +228,16 @@ export class PreviousPass {
   // A different crouch or setup at entry must not mask the steering
   // fork. Exact input changes are independent of chart frame rate.
   later(i) {
-    const {turn,weight,crouch,setup,other}=this.firstChange;
-    const first=Math.min(turn,weight,crouch,setup,other);
-    const axis=(name,tick)=>tick>first && tick<i*EACH ?
-      name+' '+Math.round((tick-this.start)*STEP*1000)+' ms' : '';
-    const steer=axis('Steer',turn), fore=axis('Fore',weight);
-    if (!steer) return fore;
-    if (!fore) return steer;
-    return turn===weight ? axis('Steer + fore',turn) :
-      turn<weight ? steer+' · '+fore : fore+' · '+steer;
+    const {turn,twist,weight,crouch,setup,other}=this.firstChange;
+    const first=Math.min(turn,twist,weight,crouch,setup,other);
+    const changes=[turn,twist,weight].filter(t=>t>first && t<i*EACH);
+    return Array.from(new Set(changes)).sort((a,b)=>a-b).map(t=>{
+      const axes=[];
+      if (turn===t) axes.push('Steer');
+      if (twist===t) axes.push(axes.length?'twist':'Twist');
+      if (weight===t) axes.push(axes.length?'fore':'Fore');
+      return axes.join(' + ')+' '+Math.round((t-this.start)*STEP*1000)+' ms';
+    }).join(' · ');
   }
   fore(i, prior) { const j=i*EACH-this.start-1; return prior?this.log[j*width+FORE]:this.currentWeight[j]; }
   current(i) { return i>=this.first && i*EACH<=this.through; }
@@ -239,9 +246,6 @@ export class PreviousPass {
 // A 120 Hz pause or rewind can stop between two 60 Hz chart points.
 // Save only the intervening Balance geometry. Reusing the previous full
 // row for those taps can report a load which the legs have already lost.
-const halfKeys = ['law.n', ...leanKeys.map(k=>'mass.'+k),
-  ...motionKeys.slice(0,6).map(k=>'motion.'+k),
-  'fr.nx','fr.ny','fr.nz','fr.tx','fr.ty','fr.tz'];
 const halfIndex = new Map(halfKeys.map((k,i)=>[k,i]));
 const halfWidth = halfKeys.length;
 const blank=_id=>NaN;

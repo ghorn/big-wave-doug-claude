@@ -21,7 +21,6 @@ export function tfoil(F, a, flap, h, V, o) {
   o.l = l * near; o.d = (F.least + F.grows * l * l * (1 + s) / 1.15 + wave * near + 0.9 * lost * Math.min(1, Math.abs(a) + 0.1)) * smooth(-0.2, 0.3, n); return o;
 }
 export class FoilerCraft extends SailCraft {
-  static PADS = [{ name: 'Sail and weight', left: 'Lean left', right: 'Lean right', up: 'Sail out', down: 'Sail in' }, { name: 'Steering', left: 'Left', right: 'Right', up: 'Weight forward', down: 'Weight back' }];
   constructor(o) { super(o, BOAT); }
   begin(s) { this.flap = WAND.low; this.stick = WAND.flat; this.flies = this.deep = 0; this.hint = [0, 1, 0]; this.on = false; this.lo = { l: 0, d: 0 }; this.ran = this.blame = 0; this.lee = 1; this.dumped = false; super.begin(s); }
   // He let the sail out, its push went while he hung out, and she tipped to windward; from there she goes on over, or, with him gone across to hold her, back and over the other way. What the words after such a fall go by. ran: m of sheet let out lately, forgotten in 1.5 s; lee: the side the sail was on while she stood; blame: 1 as she tips, forgotten in 4 s

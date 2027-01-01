@@ -61,7 +61,28 @@ export class Game {
   rollX = 0;
   rollZ = 0;
   tumbled = false;
-  get awaitingFinish() { return this.bailExit === 'pending' || this.state === 'over' && this.washing; }
+  watchingFeet = false;
+  exitLoss = '';
+  get awaitingFinish() { return this.bailExit === 'pending' || this.state === 'over' && (this.washing || !!this.watchingFeet); }
+  // The score has confirmed a catch. An unloaded rider at the standing
+  // finish may still land it. Observe the ordinary ride after stop. No
+  // extra steering, time on the card, or change to the recorded end.
+  watchStandingExit() {
+    const R = this.ride;
+    this.watchingFeet = this.state === 'over' && !this.wait && this.reason === 'end' && this.cause === 'end' &&
+      !this.satClean && !('open' in this.field) && !this.field.table && !!R?.seats && R.mode === 'stand' && R.lastN === 0;
+  }
+  watchFeet(R) {
+    // A loaded standing sample settles the exit for good. Even if he
+    // flips later that is a separate fall. A momentary impulse inside
+    // a step that ends in the water did not put him back on his feet.
+    // A launch may be deliberate. There is no separate landing body
+    // here to prove otherwise. Require the solver's own balance loss.
+    if (R.mode === 'swim' && R.reason === 'lost balance') this.exitLoss = R.why();
+    // Same outer bound as a bail for a missing observation on skip.
+    // Unresolved evidence never reverses the original decision.
+    this.watchingFeet = R.mode === 'stand' && R.lastN === 0 && !('open' in this.field) && this.wait < this.field.s.period;
+  }
   // Count a sustained underwater tumble. Yaw around vertical, aerial
   // rotations, ordinary diving and rocking back and forth do not qualify.
   watchTumble() {
@@ -289,6 +310,8 @@ export class Game {
   }
   *placing(s, t, incremental = false) {
     this.satClean = this.rodeFront = false;
+    this.watchingFeet = false;
+    this.exitLoss = '';
     this.verdict = 'bail';
     this.previousRail = this.railTips = this.railRaw = this.railCue = 0;
     const c = this.choice; this.warm(); clearFall(this.watch); this.body = this.bones = this.fetch = this.gave = this.lineup = null; /* nothing of the last ride: what the controls are told, what the thumbs held, what only a body surfer's pose has */ Object.assign(this.tell, TOLD()); Object.assign(this.hold, newIntent(), { deed: null }); Object.assign(this.hold.assist, balance(flies(this.choice.kind))); this.a.rider.glide = this.a.rider.lead = undefined; this.moments.clear(); this.rope_.t = -9; this.rope_.to = 0; this.her.reset(); this.a.rider.hers = this.b.rider.hers = null; this.ride.extBoard?.fill(0); this.t = this.from = this.shown = t; /* a new ride: the camera must not see the jump in time */ this.left = 0; this.span = STEP; this.adrift = this.lull = 0; this.side = 0; this.gybed = -99; this.drew = 0; this.metres = this.uphill = this.leapt = this.leaned = this.thumb = this.fast = this.pace = 0; this.stranded = null; this.sitting = false; this.ripe = NaN; this.flat = this.ran = 0; this.ranAt = this.clungAt = -99; this.clung = 0; this.past = -1; this.behind = false; this.cause = ''; this.lieAt = null; this.count = 0; this.top = 0; this.idle = 0; this.reason = this.flightReason = this.flightCause = ''; this.off = null; this.begun = false; this.length = 0; if (c.kind === 'wing' && this.air) { this.air(s.x, s.y + 3, s.z, t, this.wind); c.stance = footOf(this.wind, s.heading); this.ride.stance = c.stance; } const boat = this.field.table ? this.field : null; if (boat) boat.runsBy(t, BEHIND.lead); this.left_ = 0; const at = { ...s, heading: heading(s.heading), t, wave: boat ? 0 : (this.field).C, ...(boat && { y: undefined }) }; this.held = c.kind === 'wing' ? this.settled(at) : null; if (incremental) yield* this.ride.resetting(at); else this.ride.reset(at); if (boat && s.start === 'tow') hitch(this.ride, boat, t); this.ride.pose(this.a); copyPose(this.b, this.a); blendPose(this.pose, this.a, this.b, 1); this.holdWing(); this.vel[0] = Math.cos(s.heading) * s.speed; this.vel[1] = 0; this.vel[2] = Math.sin(s.heading) * s.speed; this.mode = this.pose.mode;
@@ -372,6 +395,7 @@ export class Game {
     if (over) {
       if (this.verdict === 'pending') this.verdict = this.judgeExit();
       if (this.washing) this.watchTumble();
+      if (this.watchingFeet) this.watchFeet(R);
       return;
     }
     if (this.inFlight) {

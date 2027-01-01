@@ -1,5 +1,10 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '57', at: '2027-01-01T10:49Z', lines: [
+    "Sailing gets a weight pad and separate sliders for the sheet and tiller. Leave the tiller where you like it. Tap the middle to steer straight.",
+    "Going over the back with the board slipping away? Watch where your feet land before you count that kick-out.",
+    "The Bite diagram follows the face of the wave and shows which rail is biting as you change sides."
+  ] },
   { release: '56', at: '2027-01-01T10:08Z', lines: [
     "Loop a turn and try it with different steering. Each pass remembers what you used, even if you switched halfway through.",
     "Compare your turn and the speed you kept. Only full passes get highlights.",

@@ -81,9 +81,27 @@ const ACTING = {
   // Both rails by the water they have: green holds, orange has none. The name stands by the weaker one
   grip({ B, v, put, a }) { const m = v('footX') - v('orgX'), y = v('deck') + 0.04, g = [v('law.grip.l'), v('law.grip.r')], z = [-0.36, 0.36]; for (const i of [0, 1]) B.line(...put(m - 0.8, y, z[i]), ...put(m + 0.8, y, z[i]), fade(MORE.map((q, j) => LESS[j] + (q - LESS[j]) * g[i]), a), 0.03 + 0.06 * a); return put(m + 0.5, y, 0.36 * Math.tanh((g[0] - g[1]) / 0.25)); /* the name goes across, it does not jump over */ },
   // The rail that waits: its outline, filled as far as it is let in; what his feet are given on the law's own axis; and where the hill pulls the board, by which he is given it, across the board on the water
-  waits({ B, v, s, put, up, on, line, asks, a }) { const m = v('footX') - v('orgX'), y = v('deck') + 0.04, set = v('law.set'), c = fade(LESS, a), x0 = m - 0.7, x1 = m + 0.7, z0 = 0.2 * s, z1 = 0.32 * s, n = v('act.waits.n'); for (const z of [z0, z1]) B.line(...put(x0, y, z), ...put(x1, y, z), c, 0.03); for (const x of [x0, x1]) B.line(...put(x, y, z0), ...put(x, y, z1), c, 0.03); if (set > 0.02) B.line(...put(x0, y, (z0 + z1) / 2), ...put(x0 + 1.4 * set, y, (z0 + z1) / 2), c, 0.1);
-    const hill = v('law.hill'), o = up(0, 0), d = up(90, 1).map((q, i) => (q - o[i]) * Math.max(-2, Math.min(2, hill / 3))); if (Math.abs(hill) > 0.2) { B.line(...o, ...o.map((q, i) => q + d[i]), c, 0.05); B.arrow(...o, ...d, c); } if (n !== n || asks !== asks) return null; line(n, c, 0.03 + 0.03 * a); if (on) for (let i = 0; i < 8; i++) B.line(...on(asks + (n - asks) * i / 8), ...on(asks + (n - asks) * (i + 1) / 8), fade(LESS, 0.6 * a), 0.03 + 0.08 * a); /* what the hill holds back, from asked to given */ return line(n); },
-  late({ B, v, on, line, thumb, asks, a }) { const n = v('act.late.n'), g = v('act.waits.n'), ask = !thumb ? 0 : g === g ? g : asks /* what the hill holds back is told as that, and not as his wait */; if (n !== n || asks !== asks) return null; line(n, fade(GOES, a), 0.035); if (on) { const m = 10; for (let i = 0; i < m; i++) B.line(...on(ask + (n - ask) * i / m), ...on(ask + (n - ask) * (i + 1) / m), fade(GOES, a), 0.03 + 0.1 * a); } /* what is still to come, from what is given to here */ return line(n); },
+  waits({ B, v, s, put, foot, spot3, on, line, asks, a, mark }) {
+    // Bite's fan shows the thumb. The hill acts on the edge after the
+    // law change blends it, which can still be on the previous rail.
+    const edge = mark === 'fan' ? v('law.rail') : asks;
+    const rail = mark === 'fan' ? Math.sign(edge) || s : s;
+    const m = v('footX') - v('orgX'), y = v('deck') + 0.04, set = v('law.set'), c = fade(LESS, a), x0 = m - 0.7, x1 = m + 0.7, z0 = 0.2 * rail, z1 = 0.32 * rail, n = v('act.waits.n'); for (const z of [z0, z1]) B.line(...put(x0, y, z), ...put(x1, y, z), c, 0.03); for (const x of [x0, x1]) B.line(...put(x, y, z0), ...put(x, y, z1), c, 0.03); if (set > 0.02) B.line(...put(x0, y, (z0 + z1) / 2), ...put(x0 + 1.4 * set, y, (z0 + z1) / 2), c, 0.1);
+    // This signed turn is across the face along b, independent of body lean.
+    const hill = v('law.hill');
+    if (v('law.transfer') === 1 && Math.abs(hill) > 0.2) {
+      const p = spot3(0, Math.max(-2, Math.min(2, hill / 3)), 0);
+      B.line(...foot, ...p, c, 0.05);
+      B.arrow(...foot, ...p.map((q, i) => q - foot[i]), c);
+    }
+    if (n !== n || edge !== edge) return null;
+    line(n, c, 0.03 + 0.03 * a);
+    if (on) for (let i = 0; i < 8; i++) B.line(...on(edge + (n - edge) * i / 8), ...on(edge + (n - edge) * (i + 1) / 8), fade(LESS, 0.6 * a), 0.03 + 0.08 * a);
+    return line(n);
+  },
+  late({ B, v, on, line, thumb, asks, a, mark }) {
+    // A centred Bite thumb can still have a nonzero blended edge.
+    const n = v('act.late.n'), g = v('act.waits.n'), ask = !thumb && mark !== 'fan' ? 0 : g === g ? g : asks /* what the hill holds back is told as that, and not as his wait */; if (n !== n || asks !== asks) return null; line(n, fade(GOES, a), 0.035); if (on) { const m = 10; for (let i = 0; i < m; i++) B.line(...on(ask + (n - ask) * i / m), ...on(ask + (n - ask) * (i + 1) / m), fade(GOES, a), 0.03 + 0.1 * a); } /* what is still to come, from what is given to here */ return line(n); },
   // His weight on the board, square to the water: light, at the lip, it goes orange; the thin line is as much as he weighs
   light({ B, v, foot: o, tip, mark, a }) { const L = v('act.light.n'), to = r => tip(0, r * PUSH); B.line(...o, ...to(1), fade(LESS, 0.4 * a), 0.02); B.line(...o, ...to(Math.max(0.05, L)), fade(LESS, a), 0.04 + 0.05 * a); return mark === 'push' ? null : to(1); },
   pressed({ B, v, foot: o, tip, mark, a }) { const L = v('act.pressed.n'), to = r => tip(0, r * PUSH); B.line(...o, ...to(1), fade(MORE, 0.4 * a), 0.02); B.line(...o, ...to(Math.max(0.05, L)), fade(MORE, a), 0.04 + 0.05 * a); return mark === 'push' ? null : to(1); },

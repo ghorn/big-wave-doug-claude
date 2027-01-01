@@ -60,3 +60,30 @@ body.watch #title :is(#update, #which) { pointer-events: none; }
 #changes #news > p { margin: 18px 0 6px; font-size: var(--t1); font-weight: 600; color: var(--on); }
 #changes #news h4 { margin: 12px 0 4px; font-size: var(--t2); }
 #changes #news ul { font-size: var(--t1); line-height: 1.45; color: var(--dim); }
+
+/* Sailing. Gold is the chosen setting. The pale tick below follows the
+   actual sheet or blade even when load or rudder travel delays it. */
+body:not([data-state=ride]) .helm { display: none; }
+.helm {
+  position: fixed; z-index: 1; transform: translate(-50%, -50%);
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 5px 11px; border: 1px solid rgba(244,236,220,.55); border-radius: 17px;
+  background: linear-gradient(rgba(10,32,44,.77), rgba(7,23,31,.83));
+  box-shadow: 0 2px 9px rgba(2,12,18,.35); color: var(--ink);
+  font: 600 13px/1.2 system-ui, sans-serif; cursor: ew-resize; touch-action: none;
+}
+.helm.held { border-color: var(--on); }
+.helm strong { position: absolute; left: 50%; transform: translateX(-50%); color: var(--on); }
+.helm i {
+  position: absolute; left: calc(var(--edge) - 1px); right: calc(var(--edge) - 1px);
+  top: 61%; height: 4px; border-radius: 3px; background: rgba(244,236,220,.65);
+}
+#tiller-slider i::before { content: ''; position: absolute; left: 50%; top: -7px; margin-left: -8px; width: 16px; height: 18px; border: 1px solid #fff; border-radius: 4px; box-sizing: border-box; }
+.helm b, .helm u { position: absolute; transform: translateX(-50%); box-shadow: 0 1px 4px #00121c; }
+.helm b { top: -10px; left: var(--choice); width: 24px; height: 24px; border-radius: 50%; background: var(--on); border: 2px solid #fff2d2; }
+.helm u { top: 14px; left: var(--actual); width: 5px; height: 8px; border-radius: 2px; background: #d6f7ff; }
+@media (min-width: 600px) and (min-height: 600px) {
+  .helm { padding: 8px 14px; font-size: 16px; }
+  .helm b { width: 30px; height: 30px; top: -13px; }
+  .helm u { top: 17px; height: 10px; }
+}

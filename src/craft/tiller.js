@@ -1,20 +1,179 @@
-// The tiller of a sailing boat once the thumb is gone: it stays at the angle it had, or, if the player wants that, whoever sails holds the course with it. The choice, the arrow keys, and the sign on the pad that shows where it stands.
-//   steers(end, keys, boat, dt)   the arrow keys move the tiller for as long as they are held, both together bring it to the middle; a thumb is left as it is
+// A weight pad and two independent, absolute sliders. Only commands() crosses
+// from screen coordinates to the boat's original four recorded axes.
+import { Thumbs, KEYS, HALF, STROKE, curve, uncurve, big } from '../input/touch.js';
+import { clamp } from '../input/intent.js';
+import { standing, sheetRate, pull } from './cleat.js';
 
-export const KEY = { fast: 1.5 }; // of full rudder per second that a held key moves the tiller, once its thumb on the pad is at the rim: it starts gently, and with Shift it is half [chosen]
-export function steers(end, keys, asks, dt) { const L = keys.has('ArrowLeft'), R = keys.has('ArrowRight'); if (!L && !R) return { ...end, on: false, x: 0 }; const x = L && R ? asks - Math.sign(asks) * Math.min(Math.abs(asks), KEY.fast * dt) : Math.max(-1, Math.min(1, asks + end.x * KEY.fast * dt)); return { ...end, on: true, x }; }
-const KEPT = 'craft.tiller', WORDS = ['Stays put', 'Holds course'];
-// Its line on the Pause sheet, src/play/pausesheet.ts. course: 0 it stays, 1 the course is held
-export function tillerLine(o) {
-  try { o.course = localStorage.getItem(KEPT) === 'course' ? 1 : 0; } catch { /* private browsing */ }
-  return { id: 'tiller', text: 'Tiller', pic: 'pads', now: () => WORDS[o.course], tells: () => `Tiller when the thumb lets go: ${WORDS[o.course]}. Tap to change`, does: () => { o.course = 1 - o.course; try { localStorage.setItem(KEPT, o.course ? 'course' : 'stays'); } catch { /* private browsing */ } } };
+export const KEY = { fast: 1.5 };
+export function steers(end, keys, asks, dt, codes = KEYS[1]) {
+  const L = keys.has(codes[0]), R = keys.has(codes[1]);
+  if (!L && !R) return { ...end, on: false, x: 0 };
+  const x = L && R ? asks - Math.sign(asks) * Math.min(Math.abs(asks), KEY.fast * dt) : clamp(asks + end.x * KEY.fast * dt);
+  return { ...end, on: true, x };
 }
-// The stern seen from above, bow up, in the middle of the pad: a varnished tiller and the rudder blade about their pin, at the true angle; the dotted line is the middle. The blade points to the side she turns to
-export function createTillerMark(root) {
-  const NS = 'http://www.w3.org/2000/svg', e = root.appendChild(document.createElementNS(NS, 'svg')), turns = document.createElementNS(NS, 'g'), add = (tag, at, to = e) => { const q = to.appendChild(document.createElementNS(NS, tag)); for (const k in at) q.setAttribute(k, `${at[k]}`); return q; }, DARK = 'rgba(0,18,28,.75)';
-  e.setAttribute('aria-hidden', 'true'); e.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;fill:none';
-  add('path', { d: 'M0 -58V58', stroke: 'rgba(255,255,255,.5)', 'stroke-width': 1.5, 'stroke-dasharray': '2 5' }); const STERN = 'M-31 -56C-34 -34 -31 -14 -26 -3Q0 3 26 -3C31 -14 34 -34 31 -56'; add('path', { d: STERN, fill: 'rgba(233,238,240,.12)', stroke: DARK, 'stroke-width': 5 }); add('path', { d: STERN, stroke: '#e9eef0', 'stroke-width': 2.5 }); e.appendChild(turns); // the after end of the hull
-  add('path', { d: 'M-3.2 2C-5 14 -4.2 34 0 54C4.2 34 5 14 3.2 2Z', fill: '#d5dbdd', stroke: DARK, 'stroke-width': 1.5 }, turns); add('path', { d: 'M-3 0L-2.2 -44Q0 -52 2.2 -44L3 0Z', fill: '#b9702f', stroke: DARK, 'stroke-width': 1.5 }, turns); add('path', { d: 'M-.6 -4L-.4 -42', stroke: '#e6a866', 'stroke-width': 1 }, turns); add('path', { d: 'M-2.6 -36H2.6M-2.5 -39.5H2.5', stroke: '#ffc72c', 'stroke-width': 2.4 }, turns); add('circle', { r: 3.6, fill: '#2b343a', stroke: '#d5dbdd', 'stroke-width': 1.2 }, turns);
-  let was = '';
-  return { draw(p, angle, see, held) { const deg = (-angle * 180 / Math.PI).toFixed(1), k = see && p ? `${p.x} ${p.y} ${p.r} ${deg} ${held}` : ''; if (k === was) return; was = k; e.style.display = k ? '' : 'none'; if (!k) return; e.style.transform = `translate(${p.x}px, ${p.y}px) scale(${(p.r / 118).toFixed(3)})`; e.style.opacity = held ? '1' : '.55'; turns.setAttribute('transform', `rotate(${deg})`); } };
+
+const AXES = ['sheet', 'tiller'];
+const edge = 17; // half a grip, CSS px
+export class Helm extends Thumbs {
+  boat;
+  swapped = false;
+  sheet = 0;
+  tiller = 0;
+  fingers = { sheet: null, tiller: null };
+  changed = false;
+  byRate = false;
+  aboard = false;
+  drift = [0, 0];
+  constructor(size, boat) { super(size); this.boat = boat; }
+  get side() { return this.swapped ? 0 : 1; }
+  // Hit testing and drawing share one layout. Leave room for the camera column
+  // on short screens, and for the notch, home indicator and opposite thumb.
+  layout() {
+    const { w, h, left = 0, right = 0, top = 0, bottom = 0 } = this.size(), p = this.places()[this.side];
+    const tablet = big(w, h), width = Math.min(Math.max(tablet ? 204 : 150, 2 * p.r), (w - left - right - 36) / 2, 340);
+    const x = clamp(p.x, left + width / 2 + 10, w - right - width / 2 - 10);
+    const height = tablet ? 76 : 60, gap = tablet ? 14 : 10, half = height + gap / 2;
+    const floor = h - bottom - 10 - half, ceiling = Math.max(top, 14) + (!tablet && w > h ? 118 : 0) + half;
+    const y = Math.min(floor, Math.max(ceiling, p.y));
+    return { x, width, height, sheet: y - (height + gap) / 2, tiller: y + (height + gap) / 2 };
+  }
+
+  begin() {
+    this.drop();
+    this.aboard = this.boat.does === 'sail';
+    this.sheet = standing(this.boat.sheets);
+    this.tiller = this.boat.asks;
+    this.changed = this.byRate = false;
+  }
+  drop(t = this.t) {
+    super.drop(t);
+    this.fingers.sheet = this.fingers.tiller = null;
+    this.drift.fill(0);
+    // Swapping hands or pausing must not hand a fading weight input to a slider.
+    for (const a of this.a) a.left.fill(0);
+    for (const k of this.key) k.fill(0);
+    for (const e of this.out) { e.x = e.y = 0; e.on = false; }
+  }
+  set(axis, v) {
+    this[axis] = clamp(v);
+    if (axis === 'tiller') this.changed = true;
+    else this.byRate = false;
+  }
+  // The stage owns pointer capture. Route by id until up or cancellation,
+  // including a complete tap or a final release coordinate between ticks.
+  apply(s) {
+    if (s.type !== 'down' && this.a.some(a => a.id === s.id)) return super.apply(s);
+    const b = this.layout();
+    let axis = AXES.find(k => this.fingers[k] === s.id);
+    if (s.type === 'down') {
+      if (axis || this.a.some(a => a.id === s.id)) return;
+      if (Math.abs(s.x - b.x) <= b.width / 2) axis = AXES.find(k => Math.abs(s.y - b[k]) <= b.height / 2);
+      if (!axis) {
+        const W = this.places()[1 - this.side];
+        if (Math.abs(s.x - W.x) < Math.abs(s.x - b.x)) super.apply(s);
+        return;
+      }
+      if (!this.aboard || this.fingers[axis] !== null) return;
+      this.fingers[axis] = s.id;
+    }
+    if (!axis) return;
+    if (s.type !== 'cancel') {
+      const dx = s.x - b.x, v = clamp(dx / (b.width / 2 - edge));
+      this.set(axis, axis === 'sheet' ? v : Math.abs(dx) <= 8 ? 0 : curve(v));
+    }
+    if (s.type === 'up' || s.type === 'cancel') this.fingers[axis] = null;
+  }
+  commands(dt) {
+    const i = this.side, weight = this.out[1-i], controls = this.out[i], c = this.boat;
+    if (this.aboard !== (c.does === 'sail')) {
+      this.aboard = c.does === 'sail';
+      this.fingers.sheet = this.fingers.tiller = null;
+      this.sheet = standing(c.sheets);
+      this.tiller = c.asks;
+      this.changed = this.byRate = false;
+    }
+    const codes = KEYS[i], stick = this.pad[i], down = j => +this.keys.has(codes[j]);
+    // Each key pair gets the ordinary stroke and curve independently.
+    for (let j = 0; j < 2; j++) {
+      const goal = (down(2*j+1) - down(2*j)) * (j ? -1 : 1) * (this.half ? HALF : 1);
+      this.drift[j] += clamp(goal - this.drift[j], -dt / STROKE, dt / STROKE);
+    }
+    const key = steers({ ...controls, x: curve(this.drift[0]) }, this.keys, c.asks, dt, codes);
+    const turn = this.changed || this.fingers.tiller !== null;
+    if (!turn && this.aboard && (stick[0] || key.on)) this.set('tiller', stick[0] || key.x);
+    const steering = this.aboard && (turn || this.changed);
+    this.changed = false;
+    const rate = this.fingers.sheet === null && !!(stick[1] || down(2) || down(3));
+    if (this.byRate || rate) this.sheet = standing(c.sheets);
+    this.byRate = rate;
+    const y = !this.aboard ? 0 : rate ? pull({ on: true, y: stick[1] || curve(this.drift[1]) }) : sheetRate(c, this.sheet, dt);
+    controls.on = steering || rate || this.fingers.sheet !== null;
+    controls.x = this.tiller;
+    controls.y = this.sheet;
+    // Only a tiller edit sets bit 2. With that bit clear the model retains
+    // the physical tiller angle, including while weight and sheet move.
+    return [{ on: weight.on || !!y, x: weight.x, y }, { on: steering, x: this.tiller, y: weight.y }];
+  }
+
+  mount(stage) {
+    // Register before listen(), which treats a lost capture as an up. A lost
+    // pointer has no usable release coordinate. Keep its last good location.
+    stage.addEventListener('lostpointercapture', e => this.push('cancel', e.pointerId, 0, 0, this.t));
+    const rows = AXES.map(axis => {
+      const el = stage.appendChild(stage.ownerDocument.createElement('div')), sheet = axis === 'sheet';
+      const label = sheet ? 'Sheet' : 'Tiller', left = sheet ? 'In' : 'Left', right = sheet ? 'Out' : 'Right';
+      el.hidden = true;
+      el.className = 'helm';
+      el.id = axis + '-slider';
+      el.tabIndex = 0;
+      el.setAttribute('role', 'slider');
+      el.setAttribute('aria-label', label);
+      el.setAttribute('aria-orientation', 'horizontal');
+      el.setAttribute('aria-valuemin', sheet ? '0' : '-100');
+      el.setAttribute('aria-valuemax', '100');
+      el.innerHTML = `<span>${left}</span><strong>${label}</strong><span>${right}</span><i><b></b><u></u></i>`;
+      const a = el.firstElementChild, b = el.lastElementChild.previousElementSibling;
+      el.onkeydown = e => {
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        const step = (e.shiftKey ? .01 : .05) * (sheet ? 2 : 1);
+        const v = this[axis];
+        const next = { ArrowLeft: v-step, ArrowDown: v-step, ArrowRight: v+step, ArrowUp: v+step,
+          Home: -1, End: 1, PageDown: v-.2, PageUp: v+.2, '0': 0, ' ': 0 };
+        if (!Object.hasOwn(next, e.key)) return;
+        e.preventDefault(); e.stopPropagation();
+        if (this.fingers[axis] === null) this.set(axis, Math.round(next[e.key] * 100) / 100);
+      };
+      let last = '', was = '', mark = '';
+      return (on, box) => {
+        if (el.hidden === on) el.hidden = !on;
+        if (!on) return;
+        const keys = this.by === 'keys', west = this.swapped;
+        const layout = [box.x, box[axis], box.width, box.height, keys, west].join('/');
+        if (last !== layout) {
+          last = layout;
+          el.style.left = box.x + 'px'; el.style.top = box[axis] + 'px';
+          el.style.width = box.width + 'px'; el.style.height = box.height + 'px';
+          el.style.setProperty('--edge', edge + 'px');
+          const caps = sheet ? west ? ['S', 'W'] : ['↓', '↑'] : west ? ['A', 'D'] : ['←', '→'];
+          a.textContent = keys ? caps[0] + ' ' + left : left;
+          b.textContent = keys ? right + ' ' + caps[1] : right;
+        }
+        const v = this[axis], at = sheet ? standing(this.boat.sheets) : this.boat.rudder / this.boat.set.helm.most;
+        const position = x => (50 + 50 * (sheet ? x : uncurve(x))).toFixed(2) + '%';
+        const k = position(v), m = position(at);
+        if (m !== mark) el.style.setProperty('--actual', mark = m);
+        if (k !== was) {
+          el.style.setProperty('--choice', was = k);
+          const n = Math.round(sheet ? (v+1)*50 : v*100);
+          el.setAttribute('aria-valuenow', String(n));
+          el.setAttribute('aria-valuetext', sheet ? n + '% out' : n ? Math.abs(n) + '% ' + (n < 0 ? 'left' : 'right') : 'Straight');
+        }
+        el.classList.toggle('held', this.fingers[axis] !== null);
+      };
+    });
+    return on => {
+      const box = this.layout();
+      for (const draw of rows) draw(on && this.boat.does === 'sail', box);
+    };
+  }
 }

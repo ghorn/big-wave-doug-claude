@@ -3,7 +3,7 @@ import { sizeKey } from './efoil-size.js';
 // Address: craft, crew (1: alone, where there are two), place (a break, open or flat), rider, stance (1 or -1), size, wind, start (s), and the graphics settings of the game
 import { start as first, screen } from '../loading.js'; import { atlasFor } from '../atlas.js'; import { loadFloor, OWN, ownFloor } from '../floor.js'; import { loadCoast } from '../coast.js'; import { WaveEngine } from '../engine.js'; import { CONTACT, FLOW } from '../field.js'; import { createGraphics } from '../graphics.js'; import { windFor } from '../wind.js'; import { watchSize } from '../size.js'; import { BREAKS } from '../breaks.js'; import { OPEN } from '../places.js';
 import { places, settings } from '../play/places.js'; import { RIDERS, FIRST_RIDER } from '../play/riders.js'; import { createFigure } from '../play/doug.js'; import { Effects } from '../play/effects.js'; import { createSound, prepareBeside } from '../play/sound.js'; import { axes } from '../play/limbs.js';
-import { createPads } from '../input/pads.js'; import { Thumbs, TRAVEL, listen, big, KEYS } from '../input/touch.js'; import { Press, NAMES } from '../input/deed.js'; import { RunIn, TIP, runsAt } from './runin.js'; import { CRAFTS, outingLines, wordOf } from './crafts.js'; import { createThrottle } from '../input/throttle.js'; import { Breeze } from '../play/breeze.js'; import { watchTaken, oftenLost } from '../play/taken.js'; import { createWindMark } from '../play/windmark.js'; import { createInstruments } from '../play/instruments.js'; import { pull, standing, createCleatMark } from './cleat.js'; import { steers, createTillerMark, tillerLine } from './tiller.js'; import { REASONS } from '../ride/index.js'; import { speakOf, tell } from '../play/words.js'; import { Run, AFTER, padsAs, squared, thumbsAs } from './run.js'; import { createCraftView } from './view.js'; import { padsOf } from '../play/title.js'; import { createLists, press as tap } from '../play/slowmenu.js'; import { createSlowmo, SLOWER } from '../play/slowmo.js'; import { createPicker } from '../play/picker.js'; import { kept, keep } from '../play/kept.js'; import { dress } from '../play/icons.js'; import { createPauseSheet } from '../play/pausesheet.js'; import { whoButton, sayWho, showFaces } from '../play/sheets.js'; import { createHelpMarks } from './helpmarks.js'; import { createCraftSettings } from './settings.js'; import { BLOWS, KEPT as BLEW, blowsAs, blowsLine } from './blows.js';
+import { createPads } from '../input/pads.js'; import { Thumbs, TRAVEL, listen, big, KEYS } from '../input/touch.js'; import { Press, NAMES } from '../input/deed.js'; import { RunIn, TIP, runsAt } from './runin.js'; import { CRAFTS, outingLines, wordOf } from './crafts.js'; import { createThrottle } from '../input/throttle.js'; import { Breeze } from '../play/breeze.js'; import { watchTaken, oftenLost } from '../play/taken.js'; import { createWindMark } from '../play/windmark.js'; import { createInstruments } from '../play/instruments.js'; import { REASONS } from '../ride/index.js'; import { speakOf, tell } from '../play/words.js'; import { Run, AFTER, padsAs, squared, thumbsAs } from './run.js'; import { createCraftView } from './view.js'; import { padsOf } from '../play/title.js'; import { createLists, press as tap } from '../play/slowmenu.js'; import { createSlowmo, SLOWER } from '../play/slowmo.js'; import { createPicker } from '../play/picker.js'; import { kept, keep } from '../play/kept.js'; import { dress } from '../play/icons.js'; import { createPauseSheet } from '../play/pausesheet.js'; import { whoButton, sayWho, showFaces } from '../play/sheets.js'; import { createHelpMarks } from './helpmarks.js'; import { createCraftSettings } from './settings.js'; import { BLOWS, KEPT as BLEW, blowsAs, blowsLine } from './blows.js';
 import { EFoilRemote } from './remote.js';
 import { createCraftTitle } from './title.js';
 import { createCraftMenu } from './menu.js';
@@ -33,19 +33,20 @@ async function start() {
   // ---------- the thumbs: two pads at fixed places, or WASD and the arrows, which move thumbs of their own on them
   const probe = document.body.appendChild(document.createElement('div')); probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; let edges = null; const S = watchSize(() => { edges = null; }), edge = () => { if (!edges) { const s = getComputedStyle(probe), n = k => parseFloat(s['padding' + k]) || 0; edges = { left: n('Left'), right: n('Right'), top: n('Top'), bottom: n('Bottom') }; } return edges; };
   const bounds = () => ({ w: S.w, h: S.h, ...edge() });
-  const remote = key === 'efoil' ? new EFoilRemote(bounds) : null, thumbs = remote || new Thumbs(bounds), press = new Press(); let ends = null, tapped = false, deed = null;
+  const helm = run.craft.sheets ? new (await import('./tiller.js')).Helm(bounds, run.craft) : null;
+  const remote = key === 'efoil' ? new EFoilRemote(bounds) : null, thumbs = helm || remote || new Thumbs(bounds), press = new Press(); let ends = null, tapped = false, deed = null;
   const wide = Number(kept().pad); if (wide >= 0.5 && wide <= 1.4) thumbs.travel = TRAVEL * wide; // the size of the thumb circles, chosen in the settings of the ride
   // Which thumb steers and which has the gas, where the craft leaves it open: lines of the Pause sheet, kept for the next outing
   const SIDES = 'craft.thumbs.' + key, sides = { x: false, y: false }, SQUARE = 'craft.square.' + key, both = () => padsAs(Craft.PADS, sides.x, sides.y, Craft.CHOICE); let square = false, begins = !!Craft.CHOICE?.starts; try { const a = localStorage.getItem(SIDES), b = localStorage.getItem(SQUARE), k = JSON.parse(a || '{}'); if (a || b) begins = false; /* he has chosen before: it stays as he had it */ if (Craft.CHOICE) { sides.x = k.x === true; sides.y = k.y === true; square = b === '1'; } } catch { /* private browsing */ } if (begins) { const s = Craft.CHOICE.starts; sides.x = s.x; sides.y = s.y; square = s.square; }
-  const hasBars = () => { thumbs.bars = input.pads.map(p => !!p.bar); }, input = { thumbs, get places() { return thumbs.places(); }, size: thumbs.size, pads: both(), ends: null, carve: null, intent: null }, pads = createPads(stage, input); hasBars(); const throttle = Craft.PADS.some(p => p.bar) ? createThrottle(stage) : null; if (!matchMedia('(pointer: coarse)').matches) thumbs.by = 'keys';
+  const hasBars = () => { if (helm) helm.swapped = sides.x; else thumbs.bars = input.pads.map(p => !!p.bar); }, input = { thumbs, get places() { return thumbs.places(); }, size: thumbs.size, pads: both(), ends: null, carve: null, intent: null }, pads = createPads(stage, input); hasBars(); const throttle = !helm && Craft.PADS.some(p => p.bar) ? createThrottle(stage) : null; if (!matchMedia('(pointer: coarse)').matches) thumbs.by = 'keys';
   // An unexpected capture loss is a cancellation. After a normal up the pointer is already gone.
   if (remote) stage.addEventListener('lostpointercapture', e => remote.push('cancel', e.pointerId, 0, 0, performance.now()));
+  const marksSheet = helm?.mount(stage) ?? (() => {});
   listen(stage, thumbs, {
     onDown: e => { sound.unlock(); if (e.type === 'keydown') remote?.keyDown((e).code); },
     onDrop: () => { if (remote) tapped = false; },
     active: () => state === 'ride' && !remote?.cut
   });
-  const sheetMark = run.craft.sheets ? createCleatMark(stage) : null; const helm = sheetMark ? { mark: createTillerMark(stage), does: { course: 0 }, of: run.craft } : null, marksSheet = on => { sheetMark?.draw(thumbs.places()[0], standing(run.craft.sheets), on); helm?.mark.draw(thumbs.places()[1], helm.of.rudder, on, helm.of.lets); }; // the sheet of a sailing boat stays where the thumb leaves it
   // Grip and percentage show the accepted request, fill shows motor input. The gauge reads actual kW.
   const power = on => {
     if (!throttle) return;
@@ -102,10 +103,9 @@ async function start() {
   const read = (dt, ms) => {
     checkCut();
     ends = thumbs.read(ms, dt);
-    if (sheetMark) ends[0].y = pull(ends[0]);
-    if (helm && !helm.does.course && !thumbs.a[1].on && !thumbs.pad[1].some(Boolean)) ends = [ends[0], steers(ends[1], thumbs.keys, helm.of.asks, dt)];
     input.ends = ends;
-    if (Craft.CHOICE?.whole) { if (sides.x) ends = [ends[1], ends[0]]; }
+    if (helm) ends = helm.commands(dt);
+    else if (Craft.CHOICE?.whole) { if (sides.x) ends = [ends[1], ends[0]]; }
     else if (Craft.CHOICE) ends = thumbsAs((ends).map((e, i) => square && thumbs.a[i].on ? e : squared(e)), sides.x, sides.y);
     const c = press.can, m = run.b.mode;
     c.knows = true; c.deed = run.craft.deed ?? null; c.bail = m === 'stand' || m === 'prone' || m === 'kneel' || !!run.craft.bails;
@@ -115,7 +115,7 @@ async function start() {
       if (deed) seen = -Infinity; // refresh the label after this frame, even if it has several more ticks
     }
     thumbs.dropped = false;
-    return { ends, deed, help: remote ? 0 : 1, course: helm?.does.course };
+    return { ends, deed, help: remote ? 0 : 1, course: 0 };
   };
   // ---------- what is told to the things that are drawn
   let tape = null, reel = null, sender = null; const test = {} /* for tests: a small film */, wide_ = () => { const s = reel?.film?.size; return s ? s[0] / s[1] : S.w / S.h; }; // what is kept of this outing, and what is seen of it now
@@ -166,7 +166,6 @@ async function start() {
   const lines = [{ id: 'fresh', text: 'Start again', pic: 'again', short: 'Again', does: () => { runs = false; anew(); } }, ...surfs ? [{ id: 'runin', text: 'Run in on a wave', pic: 'wave', short: 'Wave', does: () => runIn() }] : [], ...blow ? [blow.line] : [], { id: 'atwork', text: 'Controls at work', pic: 'gauge', short: 'Forces', may: () => !!run.craft.forces, on: () => atwork, does: () => { atwork = !atwork; set(KEPT, atwork ? '1' : '0'); shows(); draws(0); } },
     ...axes_.map(k => ({ id: 'side-' + k, text: Craft.CHOICE[k], pic: 'pads', now: () => left(k) ? 'Left thumb' : 'Right thumb', tells: () => `${Craft.CHOICE[k]}: ${left(k) ? 'left' : 'right'} thumb. Tap to change`, does: () => { sides[k] = !sides[k]; if (Craft.CHOICE.whole) sides.x = sides.y; input.pads = both(); hasBars(); keeps(); pads.lay(); sheet.fresh(); } })),
     ...choosy ? [{ id: 'square', text: 'Pads', pic: 'pads', now: () => square ? 'Square' : 'Round', tells: () => `Thumb pads: ${square ? 'square, height and side do not mix' : 'round'}. Tap to change`, does: () => { square = !square; keeps(); squares(); sheet.fresh(); } }] : [],
-    ...helm ? [tillerLine(helm.does)] : [],
 
     { id: 'film', text: 'Replay', pic: 'film', may: () => !!tape && tape.end - tape.start >= 1.5, does: () => watch() }, { id: 'share', text: 'Share', pic: 'share', may: () => !!sender && !!tape && tape.end - tape.start >= 1.5, does: () => sender.open() }, null, { id: 'optPause', text: 'Settings', pic: 'options', does: () => setup.open() }, Object.assign(whoButton(choose), { id: 'toHome' }), null, { id: 'quit', text: 'Quit', pic: 'quit', red: true, does: toTitle }];
   // A resize clears the drawing buffer. Repaint the same time and camera only
@@ -185,6 +184,7 @@ async function start() {
   addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || sender?.shown || body.classList.contains('picking')) return; if (state === 'home') return title.key(e); if (body.classList.contains('options')) { if (k === 'escape') setup.close(); } else if (reel && k !== 'r') { if (k === 'escape') leave(); } else if (k === 'escape' && lists.open) lists.shut(); else if (k === 'escape' || k === 'p') pause(); else if (k === 'r' && state !== 'over') anew(); else if (k === 't') slowmo.tap(); else if (k === 'c') picker.step(e.shiftKey ? -1 : 1); }); // as in the ride; V is the list's own
   const to = s => {
     if (state === 'home') { delete body.dataset.page; delete body.dataset.sheet; body.classList.remove('news'); last = 0; seen = -Infinity; }
+    if (helm && (s !== 'ride' || state !== 'ride')) helm.drop(performance.now());
     if (remote && (s === 'paused' || state === 'paused')) {
       remote.pause(state === 'ride' ? performance.now() : undefined);
       tapped = false;
@@ -194,7 +194,7 @@ async function start() {
     state = body.dataset.state = s; if (!goes()) lists.shut(); const rests = s === 'paused' || s === 'over'; if (rests) hint(''); body.classList.toggle('paused', s === 'paused'); if (s === 'paused') stand(); };
   let runs = surfs && blew === 'sea' && q.get('in') === '1', riding = null, fell = 0; /* s of the player since he fell: the page that comes then does not wait ten times as long because time runs slowly */ let outings = 0; /* begun since the page was loaded */ const begin = () => { outings++; if (reel) leave(); after.hide(); tape?.clear(); sender?.forget(); effects.reset(); scene.fresh(); found?.fresh(); view.cut(); press.clear();
     if (remote) { remote.begin(); tapped = false; press.wish = 0; press.asked = false; upTo = 0; }
-    run.begin(runs && (riding ??= new RunIn(F)).next(t0) || run.spot(t0)); ins.start({ open: F.open, dir: F.def.dir || 1, start: run.start }, key, { winds: sails, foil: !!what.foils, sits: sails }); touched = 99; fell = 0; came.clear(); seen_.begin(run.start.t); to('ride'); slowmo.fresh(); lists.flow.jump(slowmo.pace);
+    run.begin(runs && (riding ??= new RunIn(F)).next(t0) || run.spot(t0)); helm?.begin(); ins.start({ open: F.open, dir: F.def.dir || 1, start: run.start }, key, { winds: sails, foil: !!what.foils, sits: sails }); touched = 99; fell = 0; came.clear(); seen_.begin(run.start.t); to('ride'); slowmo.fresh(); lists.flow.jump(slowmo.pace);
     if (remote) { panel(); power(true); }
   };
   const words = () => outingLines(run, REASONS, !!remote).map(l => tell(l));

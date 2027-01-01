@@ -79,8 +79,45 @@ export class Plunge {
     this.sky = 1e-6; this.high = NaN; this.level = y0; for (let i = 0; i < 3; i++) { this.m[i] = this.last[i] = h[i]; this.v[i] = 0; }
   }
   hides(f, h, eye, t) { let n = 0; for (let i = 1; i < 9; i++) { const k = i / 9; if (!f.water(h[0] + (eye[0] - h[0]) * k, h[1] + 0.4 + (eye[1] - h[1] - 0.4) * k, h[2] + (eye[2] - h[2]) * k, t, this.w).air) n++; } return n > 0; }
-  front(dt, t, f, e, h, dir) { const S = e.canvas && e.canvas.width < e.canvas.height ? FRONT.tall : FRONT.wide, c = this.cam, p = this.p, m = this.m; if (this.facing === 1) { this.pick(f, e, h, t, FRONT, dir); this.sky = 0; for (let i = 0; i < 3; i++) this.o[i] *= S[0]; /* an upright screen is narrow: from a little further off */ p[0] = h[0] + this.o[0]; p[1] = this.level + this.o[1]; p[2] = h[2] + this.o[2]; this.facing = 2; this.fresh_ = true; this.clear = this.lift = 0; this.peek = 1; } const fv = this.fv ||= [0, 0, 0], fl = this.fl ||= [0, 0, 0]; if (this.fresh_) { this.fresh_ = false; for (let i = 0; i < 3; i++) { fv[i] = 0; fl[i] = h[i]; } } if (dt > 0) for (let i = 0; i < 3; i++) { fv[i] += (clamp((h[i] - fl[i]) / dt, -30, 30) - fv[i]) * ease(dt, 0.25); fl[i] = h[i]; m[i] += fv[i] * dt; m[i] += (h[i] - m[i]) * ease(dt, 0.3); } /* with him at his own speed, or in so narrow a picture he runs out of it */ p[0] = m[0] + this.o[0]; p[2] = m[2] + this.o[2]; p[1] += (this.level + this.o[1] - p[1]) * ease(dt, 0.8); /* it goes along with him over the water, never up with him */
-    p[1] = Math.max(p[1], this.top(f, p[0], h[1], p[2], t) + 1.6, this.land(f, e, p[0], p[2]) + 1.6); c.eye[0] = p[0]; c.eye[1] = p[1]; c.eye[2] = p[2]; const d = this.g; d[0] = m[0] - p[0]; d[1] = 0.4 * Math.min(0, m[1]) /* deep down he would lie under the buttons */ - p[1]; d[2] = m[2] - p[2]; const lens = 360 / Math.PI * Math.atan(mix(S[1] * this.tall + 5, FRONT.giant[2] * this.tall + FRONT.giant[3], S === FRONT.wide ? ss(FRONT.giant[0], FRONT.giant[1], this.tall) * ss(0, FRONT.giant[4], this.said || 0) : 0) / 2 / Math.hypot(...d)); c.fov = Math.min(FRONT.fov, lens * mix(1.35, 1, ss(0.1, 2.4, this.since))); /* a long lens: from so far off the wave is seen whole, and he is no dot. Slowly closer */ aimAt(d, S[2], S[3], c.fov, e.canvas ? e.canvas.width / Math.max(1, e.canvas.height) : 1, 0, this.g); for (let i = 0; i < 3; i++) c.target[i] = c.eye[i] + this.g[i] * 4; c.roll = 0; c.dry = true; return c; }
+  // Keep the cut across the lip. Match his place in the last picture, then
+  // ease the aim back to the wave. Only the direction changes. The eye
+  // still clears the water on the same frame with the same lens.
+  match;
+  matchFront(first, h, e, aspect, side) {
+    if (!first && !this.match) return;
+    const g = this.g, c = this.cam, half = c.fov * Math.PI / 360, pitch = Math.asin(g[1]), yaw = Math.atan2(g[2], g[0]);
+    if (first) {
+      this.match = undefined;
+      const V = e.vp;
+      if (!V || this.calm) return;
+      // Both the matrix and the hips are still those of the last drawing.
+      const clip = k => V[k] * h[0] + V[k + 4] * h[1] + V[k + 8] * h[2] + V[k + 12];
+      const z = clip(3), x = clip(0) / z, y = clip(1) / z;
+      if (!(z > 0.1 && Math.abs(x) < 1 && Math.abs(y) < 1)) return;
+      const d = h.map((v, i) => v - c.eye[i]);
+      const look = aimAt(d, clamp(x, -0.6, 0.6), clamp(y, -0.6, 0.55), c.fov, aspect);
+      // Reserve a square for the wave and a third of the remaining
+      // width on each side. A narrower picture can only recentre him.
+      const height = Math.tan(half), width = height * aspect;
+      const spare = Math.atan(2 / 3 * Math.max(0, width - height)), centre = Math.atan(width * side);
+      const pan = clamp(wrap(Math.atan2(look[2], look[0]) - yaw), -spare, spare + centre);
+      const tilt = Math.asin(look[1]) - pitch, angle = Math.hypot(pan, tilt);
+      if (angle * Math.hypot(...d) < 0.5) return; // already within a shoulder width
+      const k = Math.min(1, 0.16 / angle, 0.5 * half / angle);
+      this.match = { from: this.since, pan: pan * k, tilt: tilt * k };
+    }
+    if (!this.match) return;
+    const w = 1 - ss(0, 0.36, this.since - this.match.from);
+    if (!w) { this.match = undefined; return; }
+    // Never lose the horizon trying to follow him down.
+    const a = yaw + w * this.match.pan, b = Math.max(Math.min(pitch, -half), pitch + w * this.match.tilt);
+    g[0] = Math.cos(a) * Math.cos(b); g[1] = Math.sin(b); g[2] = Math.sin(a) * Math.cos(b);
+  }
+  front(dt, t, f, e, h, dir) { const first = this.facing === 1; const S = e.canvas && e.canvas.width < e.canvas.height ? FRONT.tall : FRONT.wide, c = this.cam, p = this.p, m = this.m; if (this.facing === 1) { this.pick(f, e, h, t, FRONT, dir); this.sky = 0; for (let i = 0; i < 3; i++) this.o[i] *= S[0]; /* an upright screen is narrow: from a little further off */ p[0] = h[0] + this.o[0]; p[1] = this.level + this.o[1]; p[2] = h[2] + this.o[2]; this.facing = 2; this.fresh_ = true; this.clear = this.lift = 0; this.peek = 1; } const fv = this.fv ||= [0, 0, 0], fl = this.fl ||= [0, 0, 0]; if (this.fresh_) { this.fresh_ = false; for (let i = 0; i < 3; i++) { fv[i] = 0; fl[i] = h[i]; } } if (dt > 0) for (let i = 0; i < 3; i++) { fv[i] += (clamp((h[i] - fl[i]) / dt, -30, 30) - fv[i]) * ease(dt, 0.25); fl[i] = h[i]; m[i] += fv[i] * dt; m[i] += (h[i] - m[i]) * ease(dt, 0.3); } /* with him at his own speed, or in so narrow a picture he runs out of it */ p[0] = m[0] + this.o[0]; p[2] = m[2] + this.o[2]; p[1] += (this.level + this.o[1] - p[1]) * ease(dt, 0.8); /* it goes along with him over the water, never up with him */
+    p[1] = Math.max(p[1], this.top(f, p[0], h[1], p[2], t) + 1.6, this.land(f, e, p[0], p[2]) + 1.6); c.eye[0] = p[0]; c.eye[1] = p[1]; c.eye[2] = p[2]; const d = this.g; d[0] = m[0] - p[0]; d[1] = 0.4 * Math.min(0, m[1]) /* deep down he would lie under the buttons */ - p[1]; d[2] = m[2] - p[2]; const lens = 360 / Math.PI * Math.atan(mix(S[1] * this.tall + 5, FRONT.giant[2] * this.tall + FRONT.giant[3], S === FRONT.wide ? ss(FRONT.giant[0], FRONT.giant[1], this.tall) * ss(0, FRONT.giant[4], this.said || 0) : 0) / 2 / Math.hypot(...d)); c.fov = Math.min(FRONT.fov, lens * mix(1.35, 1, ss(0.1, 2.4, this.since))); /* a long lens: from so far off the wave is seen whole, and he is no dot. Slowly closer */ const aspect = e.canvas ? e.canvas.width / Math.max(1, e.canvas.height) : 1;
+    aimAt(d, S[2], S[3], c.fov, aspect, 0, this.g);
+    this.matchFront(first, h, e, aspect, S[2]);
+    for (let i = 0; i < 3; i++) c.target[i] = c.eye[i] + this.g[i] * 4; c.roll = 0; c.dry = true; return c; }
   // Does a wave stand over him or come at him, no more than about 5 s away?
   stands(t, f, h) { let y = -1e9, low = 1e9; for (const x of FRONT.sea) { const q = this.top(f, h[0] + x, h[1], h[2], t); y = Math.max(y, q); low = Math.min(low, q); } return y - low > 0.3 * this.tall; }
   // When the view from the front is over: the wave has gone by him and no other stands before him, or white water has lifted the eye itself and there is only foam in the picture. Then the eye goes under if he is there, or back to him, or to the ski that comes for him.

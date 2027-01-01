@@ -44,7 +44,10 @@ export function takeStance(gear, pose, info, o) {
       // Sole spans the local rocker from heel to toe. Rear animation target
       // is 40 cm behind the pressure station (EFoil.soles).
       const who = gear.man?.rider;
-      const { heel, toe, cap } = CONTACT[who === 'ella' || who === 'laird' ? who : 'doug'];
+      // Only the sculpted feet use their own sole positions. The other
+      // meshes share Laird's base foot, independently of knee size.
+      const { heel, toe } = CONTACT[who === 'doug' || who === 'ella' ? who : 'laird'];
+      const { cap } = CONTACT[who === 'ella' || who === 'laird' ? who : 'doug'];
       const a = height(x + heel[0], z) - heel[1], b = height(x + toe[0], z) - toe[1];
       const slope = (b - a) / (toe[0] - heel[0]);
       gear.to.kneeFit = { slope, sole: a - heel[0] * slope, knee: height(rear + 0.40, side), cap };

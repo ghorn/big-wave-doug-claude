@@ -1,6 +1,6 @@
 // Water on a board's bottom: planing lift, crossflow, added mass and slam, buoyancy, friction, rails, fins, and wave drag at displacement speed.
 // Everything is a force on a rigid body in body axes (x nose, y deck, z right), found from the velocity relative to the water. docs/RIDE.md gives the laws.
-import { AIR, RHO, G, clamp, smooth } from './math.js';
+import { AIR, RHO, G, clamp, smooth, set } from './math.js';
 export const STATIONS = 8, LANES = 3, GRID = 5; // patches along and across; water is sampled at GRID places along each rail
 const END = 1.15; // force coefficient of a blunt end square to the flow, as of a flat plate
 // A board that runs leaves a hollow behind: no water comes back over its deck, and its bottom feels the whole depth it runs at instead of its own thickness of water (docs/RIDE.md, "The dry deck"). From when to when, as speed over sqrt(g depth): dry at 2.5, as reported for the flat stern of a ship; from 1.5 on [A]. Only with the nose out of the water, for else it runs over the nose onto the deck.
@@ -32,8 +32,8 @@ export class Hull {
     this.wet = new Float64Array(this.n); this.last = new Float64Array(this.n); this.back = new Float64Array(this.n); this.met = new Float64Array(this.n); this.vn = new Float64Array(this.n); this.dep = new Float64Array(this.n); this.low = new Float64Array(this.n); this.bot = new Float64Array(this.n); this.top = new Float64Array(this.n); this.over = new Uint8Array(this.n); // depth of the bottom and of the side that is lower, how far bottom and deck are in the water 0..1, overturned
     this.half = board.beam / 2 * 0.8; this.finArea = board.fin ?? FIN.area; /* m2, all of them together */ this.fx = at[0] - L / 2 + 0.24; this.fy = at[1] + rockerAt(board, 0.24) - FIN.depth; this.S = [0, 0, 0, 0, 0, 0]; this.reset();
   }
-  reset() { this.last.fill(-1); this.nose = this.runs = null; this.hollow = this.bow = this.bite = 0; this.dries = false; this.lift = 0; this.wetted = 0; this.float = 0; this.finLoad = 0; }
-  clear() { this.runs = this.nose = null; this.last.fill(0); this.wet.fill(0); this.lift = this.wetted = this.float = this.finLoad = 0; }
+  reset() { this.waveDrag?.force.fill(0); this.last.fill(-1); this.nose = this.runs = null; this.hollow = this.bow = this.bite = 0; this.dries = false; this.lift = 0; this.wetted = 0; this.float = 0; this.finLoad = 0; }
+  clear() { this.waveDrag?.force.fill(0); this.runs = this.nose = null; this.last.fill(0); this.wet.fill(0); this.lift = this.wetted = this.float = this.finLoad = 0; }
   // k: the body (forces go to k.push and k.press). water: plane of the water per grid place and rail, see Core.blend(). load: the weight used to scale wave drag.
   apply(k, dt, load) {
     const { b, n, X, Y, Z, A, T, NX, NY, B, wet, last, vn, dep, low, bot, top, over, S } = this, L = b.length, x0 = this.at[0] - L / 2, V = k.vb, W = k.wb, u = [0, 0, 0]; let any = 0, deep = 0, lift = 0, flo = 0, cx = 0, ut = 0, hx = 0, hd = 0, give = 0; const { back, met } = this; back.fill(0);
@@ -47,7 +47,9 @@ export class Hull {
       if (c > 0) {
         if (d > deep) deep = d; any += c * A[i]; const rho = RHO * (1 - pu[3]), t0 = u[0] - v * NX[i], t1 = u[1] - v * NY[i], sp = Math.sqrt(t0 * t0 + t1 * t1 + u[2] * u[2]), q = 0.5 * rho * A[i] * c;
         const drag = v < 0 ? sole : -deck, f = q * CROSS * v * v * drag, rad = 450 / 0.9 * A[i] * c / (1 + sp * sp / 4), m = rho * Math.PI / 8 * B[i] * A[i] * c * (this.planing ? 1 : 0.6), was = last[i] < 0 ? m : Math.min(last[i], m); if (this.planing && v < 0 && last[i] > m) { back[i] = (m - last[i]) * v / dt; met[i] = -rho * Math.PI / 8 * B[i] * A[i] / this.dx * v * sp; } // see at the lift
-        const swing = -m * (u[0] * -W[2] * NY[i] + u[1] * W[2] * NX[i] + u[2] * (W[0] * NY[i] - W[1] * NX[i])); k.press(X[i], Y[i], Z[i], NX[i], NY[i], 0, f - rad * v + swing, 2 * q * CROSS * Math.abs(v * drag) + rad, m, was, v, pu[4] * NX[i] + pu[5] * NY[i]); lift += f - rad * v; last[i] = m;
+        // d(n·u)/dt from rotation at fixed spin. The point's centripetal acceleration
+        // cancels (W×r)·(W×n), leaving only the centre velocity relative to local water.
+        const swing = -m * ((V[0] - pu[0]) * -W[2] * NY[i] + (V[1] - pu[1]) * W[2] * NX[i] + (V[2] - pu[2]) * (W[0] * NY[i] - W[1] * NX[i])); k.press(X[i], Y[i], Z[i], NX[i], NY[i], 0, f - rad * v + swing, 2 * q * CROSS * Math.abs(v * drag) + rad, m, was, v, pu[4] * NX[i] + pu[5] * NY[i]); lift += f - rad * v; last[i] = m;
         const s = -q * (b.skin ?? skinned(sp, L / 2)) * (sole + deck) * sp; k.push(X[i], Y[i], Z[i], s * t0, s * t1, s * u[2]);
         const clip = z => z <= 0 ? 0 : z < T[i] ? z * z / 2 : T[i] * z - T[i] * T[i] / 2, sy = Math.max(0.15, Math.abs(S[1])), tall = (clip((lo + e) / sy) - clip((lo - e) / sy)) / (2 * e / sy), fb = rho * k.geff * A[i] * tall * (1 - dry); /* tall: sunk part of the board's thickness, counted from the side that is lower; it pushes at its middle */ k.push(X[i], Y[i] + (S[1] >= 0 ? tall / 2 : T[i] - tall / 2), Z[i], fb * S[0], fb * S[1], fb * S[2]); flo += fb; cx += fb * X[i]; if (dry > 0 && d > 0) { const f = rho * k.geff * A[i] * c * d * dry * smooth(0, b.beam, X[i] - x0); /* at the edge of the tail the pressure is that of the air: a strip of half the beam carries nothing, which is what Savitsky's formula leaves of the full depth at 2 and at 4 beams of wetted length */ k.push(X[i], Y[i], Z[i], f * NX[i], f * NY[i], 0); this.hollow += f; hx += f * X[i]; hd -= f * (NX[i] - S[0]); } ut += c * A[i];
       } else { if (this.planing && v < 0 && last[i] > 0) { back[i] = -last[i] * v / dt; met[i] = -RHO * Math.PI / 8 * B[i] * A[i] / this.dx * v * Math.hypot(u[0], u[1], u[2]); } last[i] = 0; }
@@ -74,9 +76,24 @@ export class Hull {
     if (this.dries && lift > 0) { k.plane((GRID - 1) / 2, 0.5, S); const side = S[2] < 0 ? 1 : -1, r = side > 0 ? 2 : 0; let m = 0, l = 0; for (let i = 0; i < STATIONS; i++) { const p = i * LANES + r; m += wet[p] * X[p]; l += wet[p]; } if (l > 0) { const x = m / l; k.plane(clamp((x - x0) / L, 0, 1) * (GRID - 1), r / 2, S); const y = this.at[1] + b.thick / 2, z = this.at[2] + side * b.beam / 2, a = V[0] + W[1] * z - W[2] * y - k.pu[0], w = side * (V[2] + W[0] * y - W[1] * x - k.pu[2]); if (a > 0.5) { this.bite = side * PULL * lift * bites(Math.asin(clamp(-side * S[2], 0, 1)), Math.atan2(w, a), Math.asin(clamp(S[0], 0, 1))) * smooth(0, 0.3, S[1]); k.push(x, y, z, 0, 0, this.bite); } } }
     if (this.fins) this.fin(k, S);
     // Drag of a board that still floats: b.wave = [N, m/s] scales a hump at the hull's own wave speed (foil boards); other boards use 30 v^2, under the 35 v^2 reported for a prone surfer, up to the last hump of wave drag (half of sqrt(g L), about 2 m/s) and less and less beyond it: a board that planes leaves its waves behind. A blunt body with a drag of its own keeps it at any speed, unless it planes too: then what fades it is its speed forward through the water, for foam that overtakes it from behind it does not leave behind.
-    const still = flo + this.hollow, share = Math.min(1.3, still / load); if (share > 0.01) { k.plane((GRID - 1) / 2, 0.5, S); const a = V[0] - k.pu[0], c = V[1] - k.pu[1], w = V[2] - k.pu[2], U = Math.sqrt(a * a + c * c + w * w) + 1e-9; let R;
+    const still = flo + this.hollow, share = Math.min(1.3, still / load); if (share > 0.01) {
+      // Instantaneous resistance acts near the centre of displacement.
+      // Use that point's velocity relative to its local water. In pitch the
+      // stern can be moving down even as the board origin is moving up.
+      const x = (cx + hx) / still, y = this.at[1] + 0.02, z = this.at[2];
+      k.plane(clamp((x - x0) / L, 0, 1) * (GRID - 1), 0.5, S);
+      const a = V[0] + W[1] * z - W[2] * y - k.pu[0];
+      const c = V[1] + W[2] * x - W[0] * z - k.pu[1];
+      const w = V[2] + W[0] * y - W[1] * x - k.pu[2];
+      const U = Math.sqrt(a * a + c * c + w * w) + 1e-9;
+      let R;
       if (b.wave) { const s = U / b.wave[1], f = s < 1 ? (2 * s * s / (1 + s ** 4)) ** 2 : (2 * s / (1 + s * s)) ** b.wave[2]; R = b.wave[0] * share * share * f; } else if (b.planes) { const under = clamp((share - SUNK[0]) / (SUNK[1] - SUNK[0]), 0, 1); R = b.drag * U * U * share * share * (under + (1 - under) / (1 + (Math.max(0, a) ** 2 / (0.25 * G * L)) ** 2)); } else R = (b.drag ?? 30) * U * U * share * share / (b.drag && !b.planes ? 1 : 1 + (U * U / (0.25 * G * L)) ** 2);
-      R = Math.max(0, R - Math.max(0, hd)); /* the hollow makes waves too, and that part of their drag is already in the pressure on the slanting bottom */ const g = -Math.min(R / U, 60 / dt * 0.2); k.push((cx + hx) / still, this.at[1] + 0.02, this.at[2], g * a, g * c, g * w); }
+      R = Math.max(0, R - Math.max(0, hd)); /* the hollow makes waves too, and that part of their drag is already in the pressure on the slanting bottom */ const g = -Math.min(R / U, 60 / dt * 0.2); k.push(x, y, z, g * a, g * c, g * w);
+      if (this.waveDrag) {
+        set(this.waveDrag.at, x, y, z);
+        set(this.waveDrag.force, g * a, g * c, g * w);
+      }
+    } else this.waveDrag?.force.fill(0);
   }
   // Air on a board that nobody holds, on every piece that is out of the water: a flat plate, across it 2 sin of the angle of the flow until it stalls at 1.2 [A: thin plates, Hoerner]. w: the wind, body axes. A board weighs a few kilos and has 0.6 m2: thrown up at 27 m/s without this it flew 40 m high. Under a rider it is left out, his own drag is measured with his board.
   wind(k, w) {

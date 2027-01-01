@@ -194,7 +194,9 @@ export { known };
 export class EFoilCraft {
   static PADS = [{ name: 'Power', left: '', right: '', up: '', down: 'Off', bar: 'trigger' }, { name: 'Balance', left: 'Left', right: 'Right', up: 'Nose down', down: 'Nose up' }];
   static CHOICE = { x: 'Balance', y: 'Power', names: [], whole: true }; // the hand remote is held in the left or in the right hand
-  constructor({ ocean, air, gear = 'beginner', stance = 1 }) { this.make = () => { this.ride = new EFoil({ kind: 'surffoil', gear, ocean, air, stance }); this.hands = new Controls({ scheme: 'one', assist: 'expert', real: true }); this.info = this.ride.info; }; this.make(); this.told = { kind: 'surffoil', heading: 0, speed: 0, stance, tack: 1, wave: null }; }
+  constructor({ ocean, air, gear = 'beginner', stance = 1 }) { this.make = () => { this.ride = new EFoil({ kind: 'surffoil', gear, ocean, air, stance });
+    this.ride.hull.waveDrag = { at: [0, 0, 0], force: [0, 0, 0] };
+    this.hands = new Controls({ scheme: 'one', assist: 'expert', real: true }); this.info = this.ride.info; }; this.make(); this.told = { kind: 'surffoil', heading: 0, speed: 0, stance, tack: 1, wave: null }; }
   // A new ride each time: one that is used again keeps traces of the last outing, some micrometres, and a replay has to be the same to the last bit
   begin(s) { this.make(); this.ride.reset({ ...s, start: 'prone', speed: 0 }); this.over = ''; this.stood = 0; this.full = false; }
   // What he could have done, for the card after the fall: full power just after he stood up lifts the board before he stands firm, and he goes over the nose, off the tail or out of the water
@@ -246,6 +248,13 @@ export class EFoilCraft {
       { word: 'screw', at: [r.screw[0] - r.org[0], r.screw[1] - r.org[1], 0], v: [2 * T / W, 0, 0], how: 6 * Math.abs(T) / W, force: true },
       { word: 'foil', at: [r.foilX, -r.gear.foil.mast, 0], v: [0, 2 * lift, 0], how: 2 * Math.abs(lift), force: true }
     ];
+    // Hull accumulates moments about the craft centre of mass. Help marks
+    // start at the board origin, with the same axes and scale as the screw.
+    const drag = r.hull.waveDrag;
+    if (drag) {
+      const f = Math.hypot(...drag.force);
+      if (f > 0) a.push({ word: 'wave drag', at: drag.at.map((x, i) => x - r.org[i]), v: drag.force.map(x => 2 * x / W), how: 6 * f / W, force: true });
+    }
     if (r.upright() && r.N > 0) {
       const back = r.supportX(false), front = r.supportX(true), p = (r.u[0] - back) / (front - back), z = r.supportSide(0);
       a.push({ word: 'deck shear', at: [r.footBase + r.u[0], r.deck - r.org[1], r.u[1]], v: [2 * r.T.feet[0] / W, 0, 2 * r.T.feet[2] / W], how: 2 * Math.hypot(r.T.feet[0], r.T.feet[2]) / W, force: true });

@@ -1,5 +1,11 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '61', at: '2027-01-01T13:12Z', lines: [
+    "As the board rocks over chop, the water now resists the moving part of the hull even when the nose and tail go opposite ways.",
+    "On the e-foil, turn on Controls at work and ease up to speed. Watch wave drag build near the waterline and fade as you lift clear.",
+    "More riders plant their front foot flat on the e-foil when they go to one knee.",
+    "After a fall, the camera keeps you in sight as it cuts to the wide shot."
+  ] },
   { release: '60', at: '2027-01-01T12:35Z', lines: [
     "Is the board turning or just tipping? In Controls at work, open the 3D key and turn on Rider through water. The green arrow follows the rider’s path. The gold bar tilts with the deck.",
     "Front leaves more room by the pause button when you hold the phone upright.",

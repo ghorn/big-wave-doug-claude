@@ -1,5 +1,6 @@
 // How the e-foil and its rider are drawn: board, mast, foil and man are those of the surf foil (Gear); new are the pod of the motor on the mast, its screw, and the remote in his hand.
-import { Gear } from '../play/gear.js'; import { createAir } from '../play/sea.js'; import { sunk } from '../life/depths.js'; import { Solid, createMesh } from './mesh.js'; import { qfrom } from '../play/body.js'; import { artOf, huesOf } from './paint.js';
+import { Gear } from '../play/gear.js'; import { createAir } from '../play/sea.js'; import { sunk } from '../life/depths.js'; import { Solid, createMesh } from './mesh.js'; import { qfrom, qconj, qrot } from '../play/body.js'; import { artOf, huesOf } from './paint.js';
+import { deckAt, halfAt, thickAt } from '../play/shapes.js';
 const POD = '#23272b', BLADE = '#cfd3d6';
 // The pod: 60 mm across and 0.27 m long, half of it before the mast; behind it the screw of `D` m, three blades (docs/VEHICLES.md)
 export function podOf(D, hue = POD) {
@@ -12,12 +13,43 @@ export function remoteSolid() {
   const s = new Solid(); s.tube([[-0.004, -0.058, 0], [0.002, 0.0, 0], [0.004, 0.046, 0]], 0.0155, { sides: 10, c: '#1e2226', rough: 0.6 }); s.tube([[-0.030, 0.060, 0], [0.042, 0.064, 0]], 0.021, { sides: 10, c: '#2b3137', rough: 0.45, coat: 0.4 });
   s.tube([[0.040, 0.046, 0], [0.034, 0.018, 0], [0.042, -0.004, 0]], 0.006, { sides: 6, c: '#e3a51f', rough: 0.4 }); s.tube([[-0.018, 0.082, 0], [0.018, 0.084, 0]], 0.008, { sides: 6, wide: 1.6, c: '#9fd8e6', rough: 0.2 }); return s;
 }
+// Effective heel and forefoot (fore, up) from the nearest skinned meshes,
+// in metres relative to the rig's sole. Depth of the kneecap below the
+// joint at thigh angles -0.25, 0.25 and 0.80 rad forward of vertical.
+// Sampled offline in efoil-knee-pose.mjs. Other skins use the base rig.
+const CONTACT = {
+  doug:  { heel: [-0.083, 0.006], toe: [0.059, 0.0035], cap: [0.060, 0.060, 0.066] },
+  ella:  { heel: [-0.084, 0.003], toe: [0.089, 0.0025], cap: [0.042, 0.048, 0.053] },
+  laird: { heel: [-0.104, 0.0005], toe: [0.126, 0.002], cap: [0.059, 0.062, 0.068] }
+};
 // Recorded state, including in a film. Let the normal skeleton blend prone → one knee → standing.
 export function takeStance(gear, pose, info, o) {
   const low = pose.mode === 'kneel', up = low && (info.stepping || 0) > 0.5;
   gear.update(up ? { ...pose, mode: 'stand' } : pose, o);
   gear.to.oneKnee = low && !up && (info.oneKnee || 0) > 0.5;
-  if (gear.to.oneKnee) gear.to.feet = pose.rider.feet;
+  gear.to.foilDeck = low || pose.mode === 'stand' ? [...pose.board.deck] : undefined;
+  gear.to.kneeFit = undefined;
+  if (gear.to.oneKnee) {
+    const feet = gear.to.feet = pose.rider.feet, s = gear.spec;
+    if (s && feet?.[0] && feet[1]) {
+      const { deck, q } = pose.board, inv = qconj(q);
+      const local = p => qrot(inv, p.map((v, i) => v - deck[i]));
+      const [x,, z] = local(feet[0]), [rear,, side] = local(feet[1]);
+      // Middle of the drawn deck: boards.ts RIM runs from 1.03 at the
+      // stringer to 1.00 at 45% of the half-beam. The ride's plane is flat.
+      const height = (at, across) => {
+        const u = Math.max(-1, Math.min(1, 2 * at / s.L));
+        return deckAt(s, u) + 0.015 * thickAt(s, u) * Math.max(0, 1 - Math.abs(across) / (0.45 * halfAt(s, u)));
+      };
+      // Sole spans the local rocker from heel to toe. Rear animation target
+      // is 40 cm behind the pressure station (EFoil.soles).
+      const who = gear.man?.rider;
+      const { heel, toe, cap } = CONTACT[who === 'ella' || who === 'laird' ? who : 'doug'];
+      const a = height(x + heel[0], z) - heel[1], b = height(x + toe[0], z) - toe[1];
+      const slope = (b - a) / (toe[0] - heel[0]);
+      gear.to.kneeFit = { slope, sole: a - heel[0] * slope, knee: height(rear + 0.40, side), cap };
+    }
+  }
 }
 export async function createLook(engine, man, craft) {
   const gl = engine.gl, ride = craft.ride, stance = man.stance, gear = new Gear({ kind: 'surffoil', gear: 'easy', stance }); gear.as({ kind: 'surffoil', gear: 'easy', stance, parts: { board: ride.gear.board, foil: ride.gear.foil } }); gear.man = man; gear.ski = null; gear.dress(); gear.prepare(gl, engine);

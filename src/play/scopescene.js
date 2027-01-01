@@ -7,6 +7,8 @@ import { VEER } from '../ride/prone.js';
 import { smooth as edgeRamp } from '../ride/math.js';
 import { balanceAt, fallView } from './bailview.js';
 import { BALANCE_LIMIT } from '../ride/balanceloss.js';
+import { COURSE, courseAt, courseView, enabled } from './watercourse.js';
+import { HZ } from './scope.js';
 import { INK } from './scopeview.js'; import { LAWS, PULL } from '../ride/laws.js'; import { viewOf } from './lawview.js'; import { lay, swing, aimOf } from '../ride/frame.js'; import { ACTS, up as up_, weights, few, shown, MOST_EDGE } from './acts.js'; const NOTHING = new Set(), NAME = 'scope', LONG = 1.7 /* m that stand for 1 g: longer, it reaches the buttons */, BODY = 1.75, POLE = 2.5 /* m: the poles are thin before him and thick above his head */, SOON = 2, DOTS = 24, hex = (c, a = 1) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).concat(a), ASK = hex(INK.ask), GOES = hex(INK.goes), GOT = hex(INK.got), WATER = hex(INK.ref), LESS = hex(INK.less), MORE = hex(INK.more), PALE = [0.96, 0.93, 0.86, 0.85], soft = c => [c[0], c[1], c[2], c[3] * 0.5];
 const turn = (q, v) => { const [x, y, z, w] = q, [a, b, c] = v, tx = 2 * (y * c - z * b), ty = 2 * (z * a - x * c), tz = 2 * (x * b - y * a); return [a + w * tx + y * tz - z * ty, b + w * ty + z * tx - x * tz, c + w * tz + x * ty - y * tx]; };
 // The marks of the laws, by the names in lawview.js. Each says the numbers of the law as the log has them: v('law.ask'), v('law.got'), and where it has one v('law.ref') and its limits
@@ -514,6 +516,35 @@ function proneMarks(B, v, { board: b }, names, now) {
   }
 }
 
+// At the nose, a white sight on the instantaneous contact sheet, green
+// water course and a gold transverse deck section. Positive bank dips right.
+function drawCourse(B, names, S, i, p) {
+  const sample = courseAt(S,i,HZ);
+  if (!sample) return;
+  const { F, travel, slip, bank, change } = sample;
+  const point = (t, b, n) =>
+    p.map((x,j) => x + t*F.t[j] + b*F.b[j] + n*F.n[j]);
+  const o = point(1.32,0,.52), e = point(3.19,0,.52);
+  B.line(...o,...e,PALE,.025);
+  B.dot(...e,PALE,.044);
+  B.line(...point(1.32,-.58,.52),...point(1.32,.58,.52),soft(PALE),.016);
+  const a = bank*Math.PI/180;
+  const rail = d => point(1.32,d*Math.cos(a),.52-d*Math.sin(a));
+  B.line(...rail(-.46),...rail(.46),GOT,.041);
+  B.dot(...rail(.46),GOT,.054);
+  const v = Array.from(travel.t,x => 1.64*x);
+  const end = o.map((x,j) => x+v[j]);
+  B.line(...o,...end,MORE,.036);
+  B.arrow(...o,...v,MORE);
+  const signed = (x, scale = 1) => {
+    if (!Number.isFinite(x)) return '—';
+    const n = Math.round(scale*x)/scale;
+    return (n>0 ? '+' : '') + n + '°';
+  };
+  names.push({from:o,p:end,text:`Off nose ${signed(slip)} · turn ${signed(change,10)} · bank ${signed(bank)}`,
+    ink:'more', to:1, mark:'frame'});
+}
+
 export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => false, off = NOTHING) {
   handView.delete(d);
   live.delete(d);
@@ -552,7 +583,13 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
     proneMarks(B, v, pose, names, now);
     if (!Number.isFinite(v('lean.got'))) return names;
   }
-  const vx = v('vx'), vz = v('vz'), speed = Math.hypot(vx, vz); if (!(speed > 1) || !(v('lean.got') === v('lean.got'))) return null;
+  // A current can cancel ground travel without cancelling flow.
+  if (pose.mode === 'stand' && enabled(off,COURSE) && courseView(set) && Number.isFinite(v('law.n')) &&
+      Number.isFinite(v('law.got')) && !Number.isFinite(v('fr.onFeet'))) {
+    now.at = COURSE;
+    drawCourse(B,names,S,i,pose.board.p);
+  }
+  const vx = v('vx'), vz = v('vz'), speed = Math.hypot(vx, vz); if (!(speed > 1) || !(v('lean.got') === v('lean.got'))) return now.at === COURSE && names.length ? names : null;
   const rx = -vz / speed, rz = vx / speed; /* to the right of his path */ const ask = v('turn.ask'), got = v('turn.got'), put = (x, y, z) => { const o = turn(pose.board.q, [x, y, z]); return o.map((q, j) => q + pose.board.p[j]); }, foot = put(v('footX') - v('orgX') + v('along.got') / 100, v('deck'), v('across.got') / 100);
   // The frame of ../ride/frame.js, as the law had it in that step. spot3: m along t, b and n from where he presses on the board. tip: deg from n toward b, and m: there the push of the water points when the edge is so big
   const [n3, t3, P3, S3] = ['n', 't', 'P', 'S'].map(k => [v(`fr.${k}x`), v(`fr.${k}y`), v(`fr.${k}z`)]), b3 = [t3[1] * n3[2] - t3[2] * n3[1], t3[2] * n3[0] - t3[0] * n3[2], t3[0] * n3[1] - t3[1] * n3[0]], spot3 = (x, y, z) => foot.map((q, j) => q + t3[j] * x + b3[j] * y + n3[j] * z), tip = (deg, r) => spot3(0, Math.sin(deg / 57.29578) * r, Math.cos(deg / 57.29578) * r), fr = lay(n3, t3), own = lay(n3, swing(fr, v('law.way') / 57.29578)) /* the same about his way against the wave */;

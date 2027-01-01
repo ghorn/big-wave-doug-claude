@@ -12,32 +12,52 @@ export class Motor {
   // horizon, apply the ordinary four substeps and return the mean drive less drag.
   step(dt, trigger, U, wet, air = 0, ahead) {
     const m = this.m, rho = RHO * wet * (1 - air), D4 = m.D ** 4, v = Math.max(0, U);
-    const q = rho * D4 * m.D * m.KQ, g = 2 * Math.PI * m.I, gain = m.Q / (0.06 * m.top);
+    const turns = 2 * Math.PI, mass = turns * m.I, gain = m.Q / (0.06 * m.top);
+    const q = rho * D4 * m.D * m.KQ, wind = v / (m.D * m.J1), push = v / (m.D * m.J0);
+    const lift = rho * D4 * m.KT, beta = m.D * m.J0 / Math.max(.1, v);
+    const drag = .5 * rho * m.idle * U * Math.abs(U), available = drag * v / turns;
+    const u = clamp(trigger, 0, 1), want = u * m.top, capacity = m.Wh * 3600;
     const forecast = ahead !== undefined, duration = ahead ?? dt, N = 4;
     const steps = forecast && dt > 0 && Number.isFinite(duration) ? Math.ceil(duration / dt) : 1;
     let n = this.n, used = this.used, T = 0;
-    // A single linearization across the torque ceiling jumps when the
-    // speed regulator saturates. Re-evaluate its limits on each shaft step.
     for (let k = 0; k < steps; k++) {
       const span = forecast ? Math.min(dt, duration - k * dt) : dt, h = span / N;
-      const u = used < m.Wh * 3600 ? clamp(trigger, 0, 1) : 0, want = u * m.top;
+      if (!(h > 0)) break;
+      const inertial = 2 * mass / h;
       let P = 0;
       for (let i = 0; i < N; i++) {
-        const w = 2 * Math.PI * n, most = Math.min(m.Q, m.W / Math.max(w, 1));
-        const Qm = u > 0.02 ? clamp(gain * (want - n), 0, most) : 0;
-        const load = q * (n * n - n * v / (m.D * m.J1)) + 0.05 * Math.min(1, n);
-        // Preserve the drive's existing numerical damping in both paths.
-        const slope = q * (2 * n + v / (m.D * m.J1)) + (Qm < most ? gain : 0);
-        n = Math.max(0, n + h * (Qm - load) / (g + h * slope));
-        P += Qm * 2 * Math.PI * n / N;
-        if (!forecast) T += rho * D4 * m.KT * Math.max(0, n * n - n * v / (m.D * m.J0)) / N;
+        // Work at the midpoint shaft speed. Then the applied torque times
+        // angle turned pays for the exact change in rotor kinetic energy.
+        const budget = Math.max(0, (capacity - used) * m.eta / h);
+        const allowed = Math.min(m.W, budget) / turns;
+        let x = n, torque = 0;
+        for (let j = 0; j < 32; j++) {
+          const demand = u > .02 ? clamp(gain * (want - x), 0, m.Q) : 0;
+          const atPower = demand * x > allowed;
+          torque = allowed > 0 ? (atPower ? allowed / x : demand) : 0;
+          const regulator = !torque ? 0 : atPower ? torque / x : demand < m.Q ? gain : 0;
+          // Outside the driven range the linear open-water torque fit can
+          // spin the shaft faster than the drag of the blades can pay for.
+          // Bound water-to-shaft work by incoming drag work before bearings.
+          const screw = q * x * (x - wind);
+          const floor = screw < 0 ? -available * Math.max(0, 1 - beta * x) / x : 0;
+          const load = Math.max(screw, floor) + .05 * Math.min(1, x);
+          const residual = inertial * (x - n) + load - torque;
+          if (Math.abs(residual) < 1e-11) break;
+          const slope = (screw < floor ? available / (x * x) : q * (2 * x - wind)) + (x < 1 ? .05 : 0);
+          // With almost no charge a Newton step across the power limit
+          // can bounce back to zero. Halve the iterate at most on descent.
+          x = Math.max(n / 2, x / 2, x - residual / (inertial + slope + regulator));
+        }
+        n = 2 * x - n;
+        const shaft = Math.min(turns * torque * x, m.W, budget);
+        used = Math.min(capacity, used + shaft * h / m.eta);
+        P += shaft / N;
+        if (!forecast) T += (lift * Math.max(0, x * (x - push)) - drag * Math.max(0, 1 - beta * x)) / N;
       }
-      used += P / m.eta * span;
       if (!forecast) { this.used = used; this.watts = P / m.eta; this.wet = wet; this.n = n; }
     }
-    const still = 1 - clamp(n * m.D * m.J0 / Math.max(0.1, v), 0, 1);
-    const drag = 0.5 * rho * m.idle * still * U * Math.abs(U);
-    if (forecast) return rho * D4 * m.KT * Math.max(0, n * n - n * v / (m.D * m.J0)) - drag;
-    return this.thrust = T - drag;
+    if (forecast) return lift * Math.max(0, n * (n - push)) - drag * Math.max(0, 1 - beta * n);
+    return this.thrust = T;
   }
 }

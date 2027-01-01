@@ -151,7 +151,14 @@ export class Shots {
     const ex = a[0] - x, ez = a[2] - z, r = Math.hypot(ex, ez) || 1, ux = ex / r, uz = ez / r, up = c.eye[1] - a[1]; let edge = 0, L = 0, R = 0, U = -1e9, W = 1e9; for (let i = 0; i < k; i++) { const p = P[i], dz = Math.max(0.15 * r, r + p[0] * ux + p[2] * uz), X = p[3] * (ux * p[2] - uz * p[0]) / dz, Y = (p[1] - up) / dz; if (i === at) edge = X; L = Math.min(L, X); R = Math.max(R, X); U = Math.max(U, Y); W = Math.min(W, Y); }
     let mid0 = (L + R + (box[0] - right) * vw) / 2; if (K.give) mid0 = mix(mid0, -(D * K.give + (s.pads ? clamp((s.pads.l + s.pads.r) / 2, -0.35, 0.35) : 0)) * vw, far); if (at >= 0) mid0 = mix(mid0, D < 0 ? Math.min(mid0, edge + mix(box[0], RIM, far) * vw) : Math.max(mid0, edge - mix(right, RIM, far) * vw), lipOn * slim); /* where not all fit, the break stays in and the water before him goes */
     const pad = g(20, s.pads ? slim * ss(-0.2, 0.2, s.pads.top) : 0, 0.8); if (at >= 0 && pad > 0) { /* a phone on its side: the pad is as high as the picture, and what breaks lay under it. He goes over so far that the curl stands beside the pad */ if (s.pads) this.padR = s.pads.r; const p = -D * (l + BESIDE * H), dz = Math.max(0.15 * r, r + lx * ux + p * uz), X = (ux * p - uz * lx) / dz; mid0 += Math.max(0, Math.max(X, edge) - (this.padR - 0.05) * vw - mid0) * lipOn * pad; }
-    const side = g(13, clamp(mid0, -rL * vw, rR * vw), name === 'wide' ? mix(0.6, 0.2, tall) : 0.6), me = (-0.95 - up) / r, card = 0.5 * (s.card || 0) * tall, top = U - two(K.top) * vh, low = W + 0.9 * vh, look = g(14, clamp(top < low ? (top + low) / 2 : top, me - 0.42 * vh, me - (two(K.feet) + card - (low1 < 1 ? 0.14 * tall : 0)) * vh), 0.45);
+    // On a narrow portrait screen the toolbar sits above the single pad.
+    // Save some space on that side before the inside view inherits the aim.
+    // Keep the lens search unchanged and ease the correction with the shot.
+    const single = name === 'front' && s.pads;
+    const inset = single ? 0.22 * (1 - ss(0.5, 0.85, aspect)) : 0;
+    const towardRight = single && single.l === -1 && single.r < 1 ? rL - inset : rL;
+    const towardLeft = single && single.r === 1 && single.l > -1 ? rR - inset : rR;
+    const side = g(13, clamp(mid0, -towardRight * vw, towardLeft * vw), name === 'wide' ? mix(0.6, 0.2, tall) : 0.6), me = (-0.95 - up) / r, card = 0.5 * (s.card || 0) * tall, top = U - two(K.top) * vh, low = W + 0.9 * vh, look = g(14, clamp(top < low ? (top + low) / 2 : top, me - 0.42 * vh, me - (two(K.feet) + card - (low1 < 1 ? 0.14 * tall : 0)) * vh), 0.45);
     const T = c.target; T[0] = a[0] - uz * side * r; T[2] = a[2] + ux * side * r; T[1] = c.eye[1] + look * r; c.fov = 2 * DEG * Math.atan(vh); this.hold(c, s.pose.rider.com, aspect, 0.74, 0.88); c.roll = 0; c.near = 0.12; return c;
   }
 }

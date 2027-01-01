@@ -262,12 +262,29 @@ export function aim(rig, pose, stance = 1) {
     else { const roll = 0.16 * eff * Math.sin(w) * (1 - glide) + 0.45 * dips, side = norm(add(Y, scale(Z, roll))), arch = swim ? 0.22 + 0.08 * glide : 0.30 + 0.05 * Math.sin(t * 1.5); A.pelvis = facing(scale(norm(add(Y, scale(Z, roll * 0.5))), -1), norm(add(X, add(scale(Y, 0.03), scale(Z, 0.10 * dips))))); A.chest = facing(scale(side, -1), norm(add(X, add(scale(Y, arch), scale(Z, 0.32 * dips))))); }
     for (const i of [0, 1]) { const S = i ? rear : front, g = S === 'R' ? 1 : -1, W = (g > 0 ? 0 : Math.PI) - w; // forward above the water, back below it
       if (kneel && pose.oneKnee && foot[i]) {
-        // On one knee the lead sole is flat. The rear shin trails back, ankle above the deck.
-        if (!i) legs(i, { foot: foot[i], footQ: facing(X, Y), knee: norm(add(X, Y)), flex: 0, stands: 1 });
-        else {
-          const ankle = at(foot[i], -0.02, 0.075, 0), knee = add(ankle, scale(X, rig.L.shin));
-          const hip = add(hips, qrot(A.pelvis, [0, 0, g * rig.J.hip[2]])), leg = sub(knee, hip);
-          A.hips = add(hips, scale(norm(leg), len(leg) - rig.L.thigh));
+        const fit = pose.kneeFit, size = rig.size || 1;
+        if (!i) {
+          const slope = fit?.slope || 0;
+          legs(i, { foot: at(foot[i], 0, (fit?.sole || 0) / size, 0),
+            footQ: facing(norm(add(X, scale(Y, slope))), norm(sub(Y, scale(X, slope)))),
+            knee: norm(add(X, Y)), flex: 0, stands: 1 });
+        } else {
+          const hip = add(hips, qrot(A.pelvis, [0, 0, g * rig.J.hip[2]]));
+          const knee = at(foot[i], fit ? 0.40 / size : rig.L.shin - 0.02, fit ? fit.knee / size : 0.075, 0);
+          if (fit) {
+            const d = sub(hip, knee), [back, mid, fore] = fit.cap;
+            const angle = Math.atan2(dot(d, X), dot(d, Y) - mid / size);
+            const cap = angle < 0.25 ? mix1(back, mid, clamp((angle + 0.25) / 0.5, 0, 1))
+              : mix1(mid, fore, clamp((angle - 0.25) / 0.55, 0, 1));
+            // As the thigh rocks back, roll forward on the cap to keep its
+            // lowest patch near the planted station. Skin spans about 4 cm aft.
+            const roll = clamp((0.25 - angle) * cap, 0, 0.04);
+            for (let j = 0; j < 3; j++) knee[j] += (cap * Y[j] + roll * X[j]) / size;
+          }
+          const ankle = sub(knee, scale(X, rig.L.shin)), leg = sub(knee, hip);
+          // Project the hip onto the sphere of thigh length around the knee.
+          // Carry that adjustment through the blend even on consecutive taps.
+          A.plantShift = scale(norm(leg), len(leg) - rig.L.thigh);
           legs(i, { foot: at(ankle, 0.02, 0.03, 0), footQ: facing(scale(X, -1), scale(Y, -1)), knee: norm(leg), flex: 1 });
         }
       } else if (kneel) legs(i, { foot: foot[i] || at(hips, -0.36, -0.36, g * 0.12), footQ: facing(norm(sub(scale(X, -1), scale(Y, 0.25))), norm(sub(scale(X, 0.25), Y))), knee: norm(add(X, scale(Y, -0.35))), flex: 1 });
@@ -287,6 +304,7 @@ export function aim(rig, pose, stance = 1) {
   A.kneels = mode === 'kneel';
   if (pose.bar && mode !== 'tow') { const b = norm(finite(pose.bar, [1, 0, 0])); for (const i of [0, 1]) if (hand[i]) Object.assign(A[i ? rear : front], { grip: hand[i], hand: add(hand[i], scale(norm(sub(hand[i], at(hips, 0, 0.45, 0))), -0.085)), bar: b, over: norm(sub(F, Y)), elbow: qrot(A.chest, norm([-0.25, -1, ((i ? rear : front) === 'R' ? 1 : -1) * 0.45])), curl: 0.95 }); } // pose.bar: which way the bar runs that both hands hold
   if (mode !== 'fallen' && mode !== 'swim' && mode !== 'lounge' && mode !== 'sit') { const f = foot.filter(Boolean).map(p => dot(p, Y)); A.deck = { Y, h: f.length ? f.reduce((p, v) => p + v, 0) / f.length - (mode === 'prone' ? 0.07 : mode === 'kneel' && !pose.oneKnee ? 0.05 : 0) : dot(finite(pose.hips, hips), Y) - (mode === 'prone' ? 0.13 : mode === 'kneel' ? 0.42 : 0.8) }; } // where the board is, so that no knee or toe goes through it on the way
+  if (pose.foilDeck) A.foil = { q, deck: pose.foilDeck, hips };
   A.gaze = norm(add(A.gaze, scale(mode === 'fallen' ? qrot(A.chest, [0, 1, 0]) : Y, num(pose.chin, 0) + y0.chin)));
   A.up = mode === 'prone' && pose.rows && Y[1] > 0.3 ? norm(mixv(Y, [0, 1, 0], 0.7)) : mode === 'prone' || mode === 'lounge' || mode === 'swim' || mode === 'kneel' ? Y : norm(mixv([0, 1, 0], qrot(A.chest, [0, 1, 0]), 0.45)); A.look = pose.head ? finite(pose.head, add(hips, scale(X, 5))) : null; const bk = pose.styles && mode === 'stand' ? clamp(num(pose.styles.back, 0), 0, 1) : 0; if (bk > 0) { const eye = add(hips, scale(A.up, 0.75)), g = A.look ? sub(A.look, eye) : scale(X, 5), l = len(g), h = norm([g[0], 0, g[2]]), f = norm([F[0], 0, F[2]]), a = 0.92 * Math.PI * bk; A.look = add(eye, scale(add(add(scale(h, Math.cos(a)), scale(f, Math.sin(a))), [0, g[1] / l + 0.12 * bk, 0]), l)); } /* round over the side he faces, never through his neck */ A.shrug = 0.05 * eff + 0.6 * breath; A.turn = mode === 'fallen' ? 0 : clamp(LOOK.head * clamp(num(pose.look, 0), -1, 1) + (mode === 'stand' && pose.felt ? 0.40 * pose.felt[13] + (pose.bar ? 0 : EDGE.look) * num(pose.felt[LAGS.length + 7], 0) : 0), -0.85, 0.85); return A;
 }
@@ -297,7 +315,57 @@ export function blend(a, b, s, way = null) { // from aim a to aim b. way: an emp
   const d = (p, q) => { const m = mixv(p, q, s); return len(m) < 1e-3 ? q : norm(m); }, o = { ...b, hips: b.hips, pelvis: round('pelvis'), chest: round('chest'), gaze: d(a.gaze, b.gaze), up: d(a.up, b.up) };
   const rolls = a.rolls || b.rolls; /* from lying on the back or to it: the legs go round with the hips, not through them */ const turn = (h, H, Q, own) => { const v = h && qrot(qconj(Q), sub(h, H)); return h && (own ? v : qrot(o.chest, v)); }, leg = (p, q) => { const x = turn(p, a.hips, a.pelvis, 1), y = turn(q, b.hips, b.pelvis, 1), m = mixv(x, y, s), l = len(m); return add(o.hips, qrot(o.pelvis, l > 1e-3 ? scale(m, 1 + ((len(x) + (len(y) - len(x)) * s) / l - 1) * 0.8) : y)); }, arm = (p, q, g) => { const x = turn(p.hand, a.hips, a.chest), y = turn(q.hand, b.hips, b.chest); if (!x || !y) return q.hand; let m = mixv(x, y, s); const far = len(x) + (len(y) - len(x)) * s, l = len(m); if (l > 1e-3) m = scale(m, 1 + (far / l - 1) * 0.8); return add(o.hips, add(m, qrot(o.chest, [0.10 * 4 * s * (1 - s), 0, g * 0.20 * 4 * s * (1 - s)]))); }; // hands swing with the trunk, round it and not through it
   if (a.deck && b.deck) o.over = { ...b.deck, h: b.deck.h - 0.10 * (1 - Math.min(ss(0, 0.14, s), ss(0, b.kneels ? 0.5 : 0.14, 1 - s))), foot: b.deck.h - 0.035 * (1 - Math.min(ss(0, 0.14, s), ss(0, 0.14, 1 - s))) }; // coming to his knees they are let down onto it slowly
-  for (const S of ['R', 'L']) { const p = a[S], q = b[S]; const stay = p.flex === 0 && q.flex === 0 && p.set && q.set; o[S] = { set: q.set, foot: stay ? q.foot : rolls ? leg(p.foot, q.foot) : add(o.hips, mixv(sub(p.foot, a.hips), sub(q.foot, b.hips), s)), footQ: slerp(p.footQ, q.footQ, s), knee: rolls ? qrot(o.pelvis, d(turn(p.knee, [0, 0, 0], a.pelvis, 1), turn(q.knee, [0, 0, 0], b.pelvis, 1))) : d(p.knee, q.knee), flex: p.flex + (q.flex - p.flex) * s, stands: (p.stands || 0) + ((q.stands || 0) - (p.stands || 0)) * s, tucks: (p.tucks || 0) + ((q.tucks || 0) - (p.tucks || 0)) * s, hand: arm(p, q, S === 'R' ? 1 : -1), grip: q.grip && (!p.grip || s > 0.5) ? q.grip : p.grip, bar: q.bar || p.bar, over: q.over || p.over, round: q.bar ? p.bar ? 1 : s : 1 - s, hold: q.grip ? p.grip ? ss(0.1, 0.5, Math.abs(s - 0.5)) : s : 1 - s, /* from one handle to another: let go, then take hold */ elbow: d(turn(p.elbow, [0, 0, 0], a.chest), turn(q.elbow, [0, 0, 0], b.chest)), palm: d(p.palm, q.palm), curl: p.curl + (q.curl - p.curl) * s }; } return o;
+  for (const S of ['R', 'L']) { const p = a[S], q = b[S]; const stay = p.flex === 0 && q.flex === 0 && p.set && q.set; o[S] = { set: q.set, foot: stay ? q.foot : rolls ? leg(p.foot, q.foot) : add(o.hips, mixv(sub(p.foot, a.hips), sub(q.foot, b.hips), s)), footQ: slerp(p.footQ, q.footQ, s), knee: rolls ? qrot(o.pelvis, d(turn(p.knee, [0, 0, 0], a.pelvis, 1), turn(q.knee, [0, 0, 0], b.pelvis, 1))) : d(p.knee, q.knee), flex: p.flex + (q.flex - p.flex) * s, stands: (p.stands || 0) + ((q.stands || 0) - (p.stands || 0)) * s, tucks: (p.tucks || 0) + ((q.tucks || 0) - (p.tucks || 0)) * s, hand: arm(p, q, S === 'R' ? 1 : -1), grip: q.grip && (!p.grip || s > 0.5) ? q.grip : p.grip, bar: q.bar || p.bar, over: q.over || p.over, round: q.bar ? p.bar ? 1 : s : 1 - s, hold: q.grip ? p.grip ? ss(0.1, 0.5, Math.abs(s - 0.5)) : s : 1 - s, /* from one handle to another: let go, then take hold */ elbow: d(turn(p.elbow, [0, 0, 0], a.chest), turn(q.elbow, [0, 0, 0], b.chest)), palm: d(p.palm, q.palm), curl: p.curl + (q.curl - p.curl) * s }; }
+  if (a.plantShift && b.plantShift) {
+    // A change of hand contact alone must not unplant his legs.
+    o.over = undefined;
+    for (const S of ['R', 'L']) {
+      const p = b[S];
+      Object.assign(o[S], { foot: p.foot, footQ: p.footQ, knee: p.knee, flex: p.flex, stands: p.stands });
+    }
+  } else if (a.plantShift || b.plantShift) {
+    const deck = b.deck, arc = Math.sin(Math.PI * s);
+    // Carry the starting feet with the board. Blending from an old world
+    // pitch while the board rocks puts the heel through the deck.
+    const turn = a.plantShift && a.foil && b.foil ? qmul(b.foil.q, qconj(a.foil.q)) : null;
+    const offset = a.plantShift || [0, 0, 0];
+    o.plantShift = mixv(turn ? qrot(turn, offset) : offset, b.plantShift || [0, 0, 0], s);
+    if (deck) for (const S of ['R', 'L']) {
+      const p = a[S], q = b[S], step = o[S];
+      if (!q.stands) continue;
+      const from = turn ? qmul(turn, p.footQ) : p.footQ;
+      if (b.plantShift) {
+        // The leading toes pass over the rocker before the sole settles.
+        step.foot = add(step.foot, scale(deck.Y, 0.12 * arc));
+      } else if (p.flex > 0.5 && o.over) {
+        // The ordinary blend translates both feet with the new hips.
+        // Leave the start of this step in its original deck coordinates.
+        let lift = scale(deck.Y, 0.08 * arc);
+        if (turn && a.foil && b.foil) {
+          const hip = add(b.foil.deck, qrot(turn, sub(a.foil.hips, a.foil.deck)));
+          lift = add(lift, scale(sub(hip, o.hips), 1 - s));
+          step.foot = mixv(add(o.hips, qrot(turn, sub(p.foot, a.hips))), q.foot, s);
+          step.knee = d(qrot(turn, p.knee), q.knee);
+        }
+        o.plantShift = add(o.plantShift, lift);
+        step.foot = add(step.foot, lift);
+        o.over.h = deck.h - 0.03 * (1 - ss(0, 0.15, s));
+        o.over.foot = deck.h;
+        step.lift = 0.035 * arc;
+        // Open outward while the ankle rolls under him, then engage
+        // the standing crouch after the toes have passed underneath.
+        const out = qrot(from, [0, 0, S === 'R' ? 1 : -1]);
+        step.knee = norm(add(step.knee, scale(out, 0.65 * arc)));
+        step.tucks = (q.tucks || 0) * ss(0.4, 1, s);
+        // At almost 180 degrees the shortest arc can reverse mid-step.
+        // Choose the arc whose midpoint points the toes down.
+        const mid = along(from, q.footQ, 0.5);
+        const up = dot(qrot(mid, [1, 0, 0]), deck.Y) > 0;
+        step.footQ = along(from, up ? q.footQ.map(x => -x) : q.footQ, s);
+      } else if (turn) step.footQ = slerp(from, q.footQ, s);
+    }
+  }
+  return o;
 }
 // On the way from one pose to another a hand may be asked for further off than the arm is long. The arm then stretches softly toward its full length instead of locking there, for from a locked arm the elbow springs out in one frame.
 export function eased(A, T, most, k) { const d = sub(T, A), D = len(d), from = 0.78 * most; if (D <= from) return T; const room = most - from, to = from + room * (1 - Math.exp(-(D - from) / room)); return add(A, scale(d, (Math.min(D, most) + (to - Math.min(D, most)) * k) / D)); }
@@ -323,9 +391,9 @@ const TUCK = { from: 0.77, to: 0.56, heel: 1.10, ankle: 0.72, in: 1.12, knee: 0.
 // Second half: joints and bones. Limbs keep their length, knees and elbows fold one way only.
 export function solve(rig, A) {
   const { J, L, rest, hips: H0 } = rig, q = new Array(BONES.length), o = new Array(BONES.length), set = (b, Q, p) => { q[BI[b]] = Q; o[BI[b]] = p; }, J2 = { R: {}, L: {} };
-  const lim = A.chest = limit(A.chest, A.pelvis, 1.25); let hips = A.hips; const ank = {}, hipAt = (S, h) => add(h, qrot(A.pelvis, [0, 0, S === 'R' ? J.hip[2] : -J.hip[2]]));
+  const lim = A.chest = limit(A.chest, A.pelvis, 1.25); let hips = A.plantShift ? add(A.hips, A.plantShift) : A.hips; const ank = {}, hipAt = (S, h) => add(h, qrot(A.pelvis, [0, 0, S === 'R' ? J.hip[2] : -J.hip[2]]));
   for (const S of ['R', 'L']) { const l = A[S]; ank[S] = l.flex > 0.5 ? l.foot : add(l.foot, qrot(l.footQ, [rig.foot[0], rig.foot[1], 0])); if (l.flex > 0 && l.flex <= 1) ank[S] = mixv(add(l.foot, qrot(l.footQ, [rig.foot[0], rig.foot[1], 0])), add(l.foot, qrot(l.footQ, [0.02, 0.03, 0])), l.flex); }
-  if (A.over) for (const S of ['R', 'L']) { const l = A[S], m = p => S === 'R' ? p : flip(p), low = Math.min(...[[0.19, 0.004, J.ball[2]], [-0.075, 0.004, J.ankle[2]]].map(p => dot(add(ank[S], qrot(l.footQ, sub(m(p), m(J.ankle)))), A.over.Y))) - A.over.foot; if (low < 0) ank[S] = add(ank[S], scale(A.over.Y, -low)); }
+  if (A.over) for (const S of ['R', 'L']) { const l = A[S], m = p => S === 'R' ? p : flip(p), low = Math.min(...[[0.19, 0.004, J.ball[2]], [-0.075, 0.004, J.ankle[2]]].map(p => dot(add(ank[S], qrot(l.footQ, sub(m(p), m(J.ankle)))), A.over.Y))) - A.over.foot - (l.lift || 0); if (low < 0) ank[S] = add(ank[S], scale(A.over.Y, -low)); }
   // First find the knee with the shin in the plane of the foot. Rotate the whole
   // ball-to-knee vector down to 1 cm above the clearance, then turn about the planted ball.
   const guide = {};
@@ -553,7 +621,7 @@ export class Figure {
   setPrint(canvas) { this.cloth = [1, 3, 5].map(i => ((parseInt((canvas?.ground || '#c83c1e').slice(i, i + 2), 16) / 255 + 0.055) / 1.055) ** 2.4); /* the bare cloth under the print */ const gl = this.gl, unit = gl.getParameter(gl.ACTIVE_TEXTURE); gl.activeTexture(gl.TEXTURE0); const was = gl.getParameter(gl.TEXTURE_BINDING_2D); gl.bindTexture(gl.TEXTURE_2D, this.print); if (canvas) gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, canvas); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([200, 60, 30, 255])); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, 4); gl.bindTexture(gl.TEXTURE_2D, was); gl.activeTexture(unit); }
   // Joints for a pose. Changes of mode are blended over 0.36 to 0.65 s of pose.t, longer when the trunk has further to turn.
   pose(pose) {
-    const mode = pose.mode || 'stand', t = num(pose.t, 0), L = this.last, kind = mode + (pose.hands ? ' holds' : '') + (pose.bar && mode !== 'tow' ? pose.first || '' : '') /* first: which hand has the front handle, L or R */ + (mode === 'fallen' && pose.told ? ' told' : ''); /* told: how he comes up after the water had him is another pose than lying in it */ const dt = L ? t - L.t : 0, on = L && dt >= 0 && dt < 0.5; const size = this.rig.size || 1, foot = size < 1 ? this.footing(pose, mode, on ? dt : 1) : null; if (foot) { const far = p => add(foot, scale(sub(p, foot), 1 / size)); pose = { ...pose, hands: pose.hands && pose.hands.map(h => h && far(finite(h, foot))), touch: pose.touch && far(finite(pose.touch, foot)), head: pose.head && far(finite(pose.head, foot)) }; }
+    const mode = pose.mode || 'stand', t = num(pose.t, 0), L = this.last, kind = mode + (pose.hands ? ' holds' : '') + (pose.bar && mode !== 'tow' ? pose.first || '' : '') /* first: which hand has the front handle, L or R */ + (mode === 'fallen' && pose.told ? ' told' : ''); /* told: how he comes up after the water had him is another pose than lying in it */ const dt = L ? t - L.t : 0, on = L && dt >= 0 && dt < 0.5; const size = this.rig.size || 1, foot = size < 1 ? this.footing(pose, mode, on ? dt : 1) : null; if (foot) { const far = p => add(foot, scale(sub(p, foot), 1 / size)); pose = { ...pose, foilDeck: pose.foilDeck && far(pose.foilDeck), feet: pose.kneeFit ? pose.feet?.map(p => p && far(finite(p, foot))) : pose.feet, hands: pose.hands && pose.hands.map(h => h && far(finite(h, foot))), touch: pose.touch && far(finite(pose.touch, foot)), head: pose.head && far(finite(pose.head, foot)) }; }
     const M0 = this.moods || MOODS, want0 = typeof pose.mood === 'object' && pose.mood ? { ...M0.calm, ...pose.mood } : M0[pose.mood] || M0.calm, at = finite(pose.hips, [0, 0, 0]), pace = on && dt > 0 ? len(sub(at, this.was || at)) / dt : 0, want = M0.glad ? M0.glad(want0, mode, this.fast = mode === 'fallen' ? 4 : on && pace < 60 ? clamp((this.fast || 0) + (pace > 3 ? dt : pace < 2 ? -dt : 0), 0, 4) : 0, pose) : want0, /* fast: for how many seconds he has been under way, 4 at most */ k = on ? 1 - Math.exp(-dt * 9) : 1; for (const n in want) this.mood[n] = (this.mood[n] || 0) + (want[n] - (this.mood[n] || 0)) * k; this.was = at; const wade = pose.deep ? this.wade = mixv(this.wade || [0, 0, 0], on && dt > 0 && pace < 30 ? scale(sub(at, this.before || at), 1 / dt) : [0, 0, 0], on ? 1 - Math.exp(-dt * 4) : 1) : this.wade = null; this.before = at; /* under water the cloth trails behind his way, rises a little and sways slowly */ const air = wade ? [0.9 * Math.sin(t * 0.9) - 2.2 * wade[0], 2.4 + 0.7 * Math.sin(t * 1.3 + 1) - 2.2 * wade[1], 0.9 * Math.cos(t * 0.7) - 2.2 * wade[2]] : finite(pose.wind, [0, 0, 0]), kw = on ? 1 - Math.exp(-dt * (wade ? 2.5 : 5)) : 1; this.wind = this.wind && on ? mixv(this.wind, air, kw) : air; this.flap = ((this.flap || 0) + (on ? dt : 0) * (wade ? 1.8 : 7 + 1.1 * Math.min(len(this.wind), 30))) % (200 * Math.PI); /* the flutter is added up step by step, so a change of wind never makes the cloth jump */ const up = rise({ ...WAY, ...this.rig.way }, mode); this.rise = on ? this.rise + (up - this.rise) * (1 - Math.exp(-dt * 7)) : up; const hard = clamp(num(pose.effort, 0), 0, 1); this.hard = on ? this.hard + (hard - this.hard) * (1 - Math.exp(-dt * 2.5)) : hard; const go = this.styleAt ||= { tube: 0, trim: 0, cheer: 0, back: 0 }, st = {}; for (const n of STYLES) { go[n] = clamp(+(pose.style === n), on ? go[n] - 2.4 * dt : -1, on ? go[n] + (PACE[n] || 2.4) * dt : 2); st[n] = ss(0, 1, go[n]); } /* 0.4 s from one to the other, starting and ending gently */ const wall = st.tube > 0 ? this.lean(pose, on ? dt : 1) : this.tube = null; const to = mode === 'fallen' ? 0 : clamp(num(pose.look, 0), -1, 1), lk = this.glance ||= [to, to], kl = on ? 1 - Math.exp(-dt / LOOK.quick) : 1; lk[0] += (to - lk[0]) * kl; lk[1] += (lk[0] - lk[1]) * kl; const f8 = mode === 'stand' && pose.feel, own = { ...WAY, ...this.rig.way }; this.felt = f8 ? answers(on ? this.felt : null, f8, dt, own.quick) : null; const nod = f8 ? Math.asin(clamp(qrot(qnorm(finite(pose.q, [0, 0, 0, 1])), [1, 0, 0])[1], -1, 1)) : null; this.nod = nod === null ? null : on && this.nod != null ? ease3(this.nod, nod, dt, 0.6) : nod; /* the slope he is on, without its bumps */
     let a = aim(this.rig, { ...pose, felt: this.felt, jolt: nod === null ? 0 : clamp(nod - this.nod, -0.5, 0.5), look: lk[1], styles: st, wall, effort: this.hard, arms: this.mood.arms, chin: this.mood.chin, rise: this.rise, square: on && L.square != null && L.stance === this.stance ? [L.square, 4 * dt] : null, leant: on && L.leant ? [L.leant, dt] : null }, this.stance);
     const square = a.square, leant = a.leant;

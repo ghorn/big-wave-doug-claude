@@ -1,0 +1,72 @@
+// Debug only. Sample in the standing reflex tap, before Vr or R advances.
+// Use feel()/followCircle()'s SHEET.u (span mean when fitted, centre
+// otherwise) at the step start. sheetFlow describes the boundary.
+import { faceTurn, lay, swing } from './parts.js';
+
+export const COURSE = 'fr.course';
+export const courseKeys = ['nx','ny','nz','tx','ty','tz','slip','bank','speed'];
+export const courseView = set => set === 'ride' || set === 'scene' || set === 'all';
+const D = 180/Math.PI;
+
+// Preserve old saved and film filters. Only an explicit positive entry
+// switches this optional row on. No change in the meaning of any old id.
+export const enabled = (off, id) =>
+  id === COURSE ? off.has('+'+id) : !off.has(id);
+export function enable(off, id, on) {
+  if (id === COURSE) off.delete(id);
+  const key = id === COURSE ? '+'+id : id;
+  if (id === COURSE ? on : !on) off.add(key);
+  else off.delete(key);
+}
+
+export function sampleCourse(r, out) {
+  const { sense } = r.frame, { R, sheet, Vr } = r;
+  if (r.kind !== 'surf' || r.foil || r.mode !== 'stand' || r.tow ||
+      r.dry || !(r.hull.wetted > 0) || !sense.ready) return false;
+  // lay() can retain an old direction if the nose has no projection.
+  const l = Math.hypot(sheet[0],sheet[1],sheet[2]);
+  if (!(l > 1e-6 && Math.hypot(sheet[1],sheet[2]) > 1e-6*l)) return false;
+  const { n,t,b } = sense.contact;
+  const a = r.pa[r.SHEET].u, z = r.pb[r.SHEET].u, f = r.n % r.every / r.every;
+  let along = 0, across = 0, up = 0, right = 0;
+  for (let i=0; i<3; i++) {
+    const v = Vr[i] - (a[i] + f*(z[i]-a[i]));
+    along += v*t[i];
+    across += v*b[i];
+    up += R[3*i+1]*n[i];
+    right += R[3*i+1]*b[i];
+    out[i] = n[i];
+    out[i+3] = t[i];
+  }
+  const speed = Math.hypot(along,across);
+  if (!(speed >= 0.5 && Number.isFinite(speed) && Math.hypot(up,right) > 1e-6)) return false;
+  out[6] = D*Math.atan2(across,along);
+  out[7] = D*Math.atan2(right,up);
+  out[8] = speed;
+  return true;
+}
+
+// Restore the instantaneous, unrolled frame from this scope row. The
+// existing white axes follow the smoothed face and can differ from this one.
+function reading(S, i) {
+  const v = name => S.v(i, COURSE+'.'+name);
+  const slip = v('slip'), bank = v('bank');
+  if (!Number.isFinite(slip) || !Number.isFinite(bank)) return null;
+  const F = lay([v('nx'),v('ny'),v('nz')],[v('tx'),v('ty'),v('tz')]);
+  return { F, slip, bank, travel:lay(F.n,swing(F,slip/D)) };
+}
+
+export function courseAt(S, i, hz) {
+  const current = reading(S,i);
+  if (!current) return null;
+  // Transport successive headings. A changing slip angle alone cannot
+  // tell whether the rider or just the board changed direction.
+  let after = current.travel, change = 0;
+  for (let j=1; j<=Math.round(.1*hz); j++) {
+    const before = reading(S,i-j)?.travel;
+    if (!before) { change = NaN; break; }
+    change += D*faceTurn(before.n,before.t,after);
+    after = before;
+  }
+  return { ...current, change };
+}

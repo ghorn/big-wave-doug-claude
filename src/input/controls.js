@@ -41,6 +41,7 @@ export class Controls {
     }
     if (this.t < 1) { this.t = Math.min(1, this.t + dt / BLEND); const f = ease(this.t); for (const k of KEYS) o[k] = mix(this.prev[k], o[k], f); if (o.look !== null && this.prev.look === null) o.look = wrap(c.heading + f * wrap(o.look - c.heading)); }
     o.riderCircle = o.asks === 'curve' && c.riderCircle === true;
+    o.pressFirst = c.pressFirst === true && c.kind === 'surf' && bites(o.asks);
     o.action = held ? 1 : 0;
     this.assist.step(dt); Object.assign(o.assist, this.assist.now); return bound(o);
   }

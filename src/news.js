@@ -1,5 +1,9 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '63', at: '2027-01-01T14:24Z', lines: [
+    "On a surfboard without straps, open the steering button and try Press first. A small shift of weight moves his feet less. Try it in the same turn both ways.",
+    "In Controls at work, choose Feet to see where he presses as he steps. The pale mark moves with his stance."
+  ] },
   { release: '62', at: '2027-01-01T13:50Z', lines: [
     "On the e-foil, he keeps his trim as his knee takes weight. Turn on Controls at work to see how far he shifts.",
     "Five more riders plant a knee on the deck of the e-foil.",

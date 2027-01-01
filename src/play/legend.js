@@ -54,6 +54,14 @@ export function partsOf(S, i, set) {
     }
     if (!has('lean.got')) return all;
   }
+  if (set !== 'fly' && set !== 'chain' && has('stance.x')) {
+    const pilot = has('press.stride');
+    if (pilot || set === 'feet') add('stance.press', 'Pressure between the feet · reach and lag', INK.got, 'limits');
+    if (pilot) {
+      add('stance.split', 'Press first · weight and step targets', INK.ask, 'line');
+      add('stance.move', 'Foot travel · speed and acceleration limits', INK.more, 'limits');
+    }
+  }
   const law = LAWS.find(l => l.log === v('law.n')); if (law && has('law.got') && set !== 'feet' && set !== 'board' && set !== 'fly') { add('fr.axes', 'Surface frame · n normal, t projected nose, b across to the right', PALE); add('fr.P', 'P · hull force, 20 ms', INK.got, 'arrow');
     if (courseView(set) && !has('fr.onFeet'))
       add(COURSE,'Rider through water · turn in 0.1\u00a0s · deck bank (+\u00a0right)',INK.more,'arrow');

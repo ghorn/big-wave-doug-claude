@@ -518,6 +518,80 @@ function proneMarks(B, v, { board: b }, names, now) {
 
 // At the nose, a white sight on the instantaneous contact sheet, green
 // water course and a gold transverse deck section. Positive bank dips right.
+// Two parallel rulers follow the deck. Their x coordinates are actual
+// board stations. The near ruler compares the pressure point to the
+// moving feet. The far one separates the request from what he can do.
+function pressureView(B, names, now, v,
+  put, feet) {
+  const q = v('stance.x'), split = Number.isFinite(v('press.stride'));
+  if (!Number.isFinite(q) || (!split && !feet)) return;
+  const m = v('footX') - v('orgX'), h = v('deck') + .105;
+  const point = (s, z, up = 0) => put(m + s, h + up, z);
+  const line = (x, y, z, color, width) => {
+    if (Math.abs(y - x) > 1e-5) B.line(...point(x,z), ...point(y,z), color, width);
+  };
+  const cross = (s, z, color, len = .04) =>
+    B.line(...point(s,z-len), ...point(s,z+len), color, .014);
+  const cm = x => num(x * 100, '', 0);
+  const p = key => v('press.' + key);
+  now.at = 'stance.press';
+  const back = v('along.lo') / 100, front = v('along.hi') / 100;
+  const ask = v('along.ask') / 100, got = v('along.got') / 100;
+  const limited = split ? p('limited') : Math.min(front, Math.max(back, ask));
+  const near = .34;
+  line(back, front, near, soft(PALE), .012);
+  cross(back, near, PALE); cross(front, near, PALE);
+  cross(q, near, WATER, .085);
+  line(ask, limited, near, LESS, .023);
+  line(q, got, near, GOT, .034);
+  cross(ask, near, ASK, .07);
+  B.dot(...point(limited, near), GOES, .047);
+  B.dot(...point(got, near), GOT, .072);
+  const delta = got - q, distance = Math.round(Math.abs(delta) * 100);
+  const label = distance ? distance + ' cm ' + (delta < 0 ? 'aft' : 'forward') : 'centred';
+  names.push({p:point(got,near),from:point(q,near),text:'Press ' + label,ink:'got',to:1});
+  if (!split) return;
+  // Raw thumb and filtered stride start at trim. The blue and green
+  // portions add up to that stride. Coral is unavailable travel.
+  now.at = 'stance.split';
+  const z = -.35, trim = p('trim'), raw = trim + p('raw'), goal = p('goal');
+  const elbow = trim + p('pressure'), base = p('base');
+  line(p('lo'), p('hi'), z, soft(PALE), .013);
+  cross(p('lo'), z, PALE); cross(p('hi'), z, PALE);
+  cross(trim, z, WATER, .075);
+  line(raw, goal, z - .065, soft(GOES), .016);
+  cross(raw, z - .065, GOES, .022);
+  line(trim, elbow, z, ASK, .038);
+  line(elbow, goal, z, MORE, .038);
+  B.dot(...point(elbow,z), ASK, .054);
+  line(goal, base, z + .047, LESS, .023);
+  B.dot(...point(base,z + .047), WATER, .047);
+  names.push({p:point(elbow,z), from:point(trim,z), text:'Weight ' + cm(p('pressure')) +
+    ' · step ' + cm(p('step')) + ' cm', ink:'ask', to:-1});
+  now.at = 'stance.move';
+  const lane = -.53, target = p('stepTarget');
+  line(trim, p('stepTrim'), lane, LESS, .018);
+  line(p('stepTrim'), target, lane, soft(MORE), .019);
+  cross(target, lane, MORE, .055);
+  // The rate ruler projects speeds by 0.1 s. Its length is a display
+  // scale only. The dots are the same substep's request, cap and result.
+  const origin = p('shiftBefore'), wish = (target - origin) / p('soft');
+  const max = p('speedLimit'), cap = Math.min(max, Math.max(-max,wish));
+  const speed = p('speed'), rate = u => origin + .1 * u;
+  const capped = Math.abs(wish - cap) > .001, pushing = Math.abs(speed - cap) > .001;
+  cross(q,lane,WATER,.064);
+  cross(rate(p('previousSpeed')),lane,GOES,.032);
+  line(rate(-max),rate(max),lane,soft(PALE),.01);
+  cross(rate(-max),lane,PALE,.022); cross(rate(max),lane,PALE,.022);
+  line(rate(wish),rate(cap),lane,LESS,.024);
+  line(rate(cap),rate(speed),lane,GOES,.022);
+  line(origin, rate(speed),lane,MORE,.036);
+  B.dot(...point(rate(cap),lane), ASK,.046);
+  B.dot(...point(rate(speed),lane), MORE,.061);
+  const limit = (capped ? ' · speed limit' : '') + (pushing ? ' · ' + num(Math.sign(speed - p('previousSpeed')) * p('accelLimit'),' m/s²') : '');
+  names.push({p:point(rate(speed),lane), text:'Feet ' + num(speed,' m/s',1) + limit, ink:'more', to:-1});
+}
+
 function drawCourse(B, names, S, i, p) {
   const sample = courseAt(S,i,HZ);
   if (!sample) return;
@@ -634,6 +708,7 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
     });
   }
   const seen = id => off.has(id) ? 0 : v(id); /* what is hidden takes no room from the names of the others */
+  if (pose.mode === 'stand' && set !== 'fly' && set !== 'chain') pressureView(B, names, now, v, put, feet);
   const law = LAWS.find(l => l.log === v('law.n')); if (law && v('law.got') === v('law.got') /* on the rope he has a law and it does not run */ && set !== 'feet' && set !== 'fly') { const board = set === 'board', bend = (deg, c, wide, dash, lift = 0) => { let h = 0, x = 0, y = 0, p = spot3(0, 0, 0.2 + lift); const way = [p], N = 15, d = v('law.circle') / N, SMALL = v('law.circle') / BEND; for (let q = 0; q < N; q++) { h += deg * d / 57.29578; const e = spot3(x += Math.cos(h) * d / SMALL, y += Math.sin(h) * d / SMALL, 0.2 + lift); if (c && (!dash || q % 2)) B.line(...p, ...e, c, wide); way.push(p = e); } return way; };
     let j = i; while (j > S.from && i - j < 600 && !(Math.abs(S.v(j, 'law.a')) > 0.02)) j--; const s = Math.sign(S.v(j, 'law.a')) || 1 /* without a thumb the side of the last one: by the sign of what he has, all of it turned over twice a second on a rough face */;
     const K = { B, v, law, s, hold: S.v(j, 'law.hold'), names, foot, up, tip, spot3, lean: (e, r) => { const w = aimOf(own, e / 57.29578); return foot.map((u, i) => u + w[i] * r); }, turnTo: (d, r) => { const w = swing(fr, (d - v('law.head')) / 57.29578); return foot.map((u, i) => u + w[i] * r + fr.n[i] * 0.25); }, onWay: r => foot.map((u, i) => u + own.t[i] * r + fr.n[i] * 0.1), side: [rx, rz], along: [vx / speed, vz / speed], bend, thumb: Math.abs(v('law.a')) > 0.02, last: (a, b) => apart(S, i, a, b) }; if (!board) { framed(K, P3, S3, now); for (const q of names) q.mark = 'frame'; } now.at = `${law.id}.`; if (!board) for (const m of viewOf(law.id).marks) { const n = names.length; MARKS[m](K); for (let i = n; i < names.length; i++) names[i].mark = m; }

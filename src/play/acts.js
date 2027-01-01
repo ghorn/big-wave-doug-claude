@@ -22,6 +22,9 @@ export function shown(q, law, set, v) {
   if (set === 'board') return !!q.water;
   if (q.water || (q.by && !q.by.includes(law))) return false;
   if (v) {
+    // The split ruler already shows the entire filtered stride. A single
+    // 'weight' arrow would mislabel its stepping portion as pressure.
+    if (q.id === 'walks' && Number.isFinite(v('press.stride'))) return false;
     if (q.id === 'helped' && !(v('law.helped') > 0)) return false;
     if (q.id === 'cap' && !Number.isFinite(v('law.cap'))) return false;
     if (q.id === 'grip' || q.id === 'waits') {

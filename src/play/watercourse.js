@@ -11,7 +11,7 @@ const D = 180/Math.PI;
 // Preserve old saved and film filters. Only an explicit positive entry
 // switches these inspection rows on. Keep the other filters unchanged.
 export const responseView = set => courseView(set) || set === 'feet';
-const optional = id => id === COURSE || id.startsWith('release.') || id.startsWith('motion.');
+const optional = id => id === COURSE || id.startsWith('release.') || id.startsWith('motion.') || id==='loop.pass';
 export const enabled = (off, id) =>
   optional(id) ? off.has('+'+id) : !off.has(id);
 export function enable(off, id, on) {

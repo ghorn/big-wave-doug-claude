@@ -18,7 +18,7 @@ export function keyMode(S, i) {
   const law = has('law.got') ? S.v(i, 'law.n') || 0 : 0;
   // An option can change the rows without changing the lateral law.
   // A real zero after lifting the thumb is still a live response sample.
-  return law * 1024 + (has('veer.got') ? 1 : 0) + (has('fr.onFeet') ? 2 : 0)
+  return (S.previous ? 1048576 : 0) + law * 1024 + (has('veer.got') ? 1 : 0) + (has('fr.onFeet') ? 2 : 0)
     + (S.v(i, 'law.transfer') > 0 ? 4 : 0) + (has('circle.trial') ? 8 : 0)
     + (has('foil.x') ? 16 : 0) + (has('wing.x') ? 32 : 0) + (S.v(i, 'rope') > 0 ? 64 : 0)
     + (has('lean.got') ? 128 : 0) + (has('press.stride') ? 256 : 0)
@@ -26,6 +26,8 @@ export function keyMode(S, i) {
 }
 export function partsOf(S, i, set) {
   const v = id => S.v(i, id), all = [], add = (id, name, ink, how = 'line', now = 1) => all.push({ id, name, ink, how, now }), has = id => Number.isFinite(v(id)), most = id => { let m = 0; for (let j = i; j > Math.max(S.from, i - RECENT * HZ); j--) m = Math.max(m, S.v(j, id) || 0); return m; };
+  if (S.previous && responseView(set) && has('release.frequency'))
+    add('loop.pass','Last vs now · bank, pressure and turn over 100 ms',INK.more,'passes');
   const body = fallView(S)?.body();
   if (body && set !== 'chain' && set !== 'fly' &&
       balanceAt(body, i < 0 || i === S.n || i === S.at(body.from) ? body.from : S.time(i)))
@@ -118,7 +120,7 @@ export function partsOf(S, i, set) {
   if (law && has('law.got') && set === 'board') acts(law.id); add('lean.got', 'Lean he has', INK.got); add('lean.ask', 'Lean asked', INK.ask); add('lean.goes', 'Lean he goes for', INK.goes); add('lean.frame', 'No turn', PALE); add('lean.ref', 'Square to the water', INK.ref, 'dash'); if (has('used.got')) add('edge', 'Edge used', INK.got, 'arrow'); if (set === 'feet' && has('across.lo')) add('feet', 'Where his feet press', PALE, 'ring'); add('way', 'His way, the next 2\u00a0s', INK.got, 'two'); if (v('rope') === 2 && has('place.x')) add('place', 'The place he makes for', INK.ask, 'dots');
   if (has('foil.x') && set !== 'board') { if (has('depth.got')) add('depth', 'Depth of the foil', INK.got, 'two'); if (Math.hypot(v('wing.x'), v('wing.y'), v('wing.z')) > 0) add('wing', 'Pull of the wing', INK.got, 'arrow'); acts(); } return all;
 }
-const sample = (c, how) => { const l = (y, c, more = '') => `<path d="M3 ${y}H31" stroke="${c}" ${more}/>`; return `<svg viewBox="0 0 34 16" aria-hidden="true" fill="none" stroke-width="3.4" stroke-linecap="round">${how === 'stages' ? l(2, INK.ref) + l(8, INK.less) + l(14, INK.goes) : how === 'limits' || how === 'pair' ? l(5, INK.ref) + l(11, c) : how === 'ring' ? `<circle cx="17" cy="8" r="5.6" stroke="${c}" stroke-width="2.6"/>` : how === 'arrow' ? `<path d="M3 8H21" stroke="${c}"/><path d="M20 2.4L31 8L20 13.6Z" fill="${c}"/>` : how === 'dash' ? l(8, c, 'stroke-dasharray="4.5 7"') : how === 'two' ? l(5, INK.ask) + l(11, c) : how === 'dots' ? l(8, c) + `<circle cx="28" cy="8" r="5" fill="${c}"/>` : l(8, c)}</svg>`; };
+const sample = (c, how) => { const l = (y, c, more = '') => `<path d="M3 ${y}H31" stroke="${c}" ${more}/>`; return `<svg viewBox="0 0 34 16" aria-hidden="true" fill="none" stroke-width="3.4" stroke-linecap="round">${how === 'passes' ? l(5, c, 'stroke-dasharray="4 4"') + l(11, INK.got) : how === 'stages' ? l(2, INK.ref) + l(8, INK.less) + l(14, INK.goes) : how === 'limits' || how === 'pair' ? l(5, INK.ref) + l(11, c) : how === 'ring' ? `<circle cx="17" cy="8" r="5.6" stroke="${c}" stroke-width="2.6"/>` : how === 'arrow' ? `<path d="M3 8H21" stroke="${c}"/><path d="M20 2.4L31 8L20 13.6Z" fill="${c}"/>` : how === 'dash' ? l(8, c, 'stroke-dasharray="4.5 7"') : how === 'two' ? l(5, INK.ask) + l(11, c) : how === 'dots' ? l(8, c) + `<circle cx="28" cy="8" r="5" fill="${c}"/>` : l(8, c)}</svg>`; };
 export function createLegend({ body, pad, parts, off, put }) {
   const make = (cls, says) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.ariaLabel = says; return b; };
   const button = make('btn', 'What is drawn in the scene: show or hide'), list = document.createElement('div'); button.id = 'atworkkey'; button.hidden = true; button.dataset.noRide = list.dataset.noRide = ''; button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-width="3" stroke-linecap="round"><path d="M4 6H9" stroke="${INK.ask}"/><path d="M4 12H9" stroke="${INK.got}"/><path d="M4 18H9" stroke="#45c79a"/><path d="M14 6H20M14 12H20M14 18H20" stroke="currentColor" stroke-width="2.2"/></svg>`; list.className = 'viewlist keylist'; list.hidden = true; list.setAttribute('role', 'group'); list.setAttribute('aria-label', 'What is drawn in the scene'); button.setAttribute('aria-haspopup', 'true'); body.append(button, list);

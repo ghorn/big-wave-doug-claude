@@ -21,7 +21,14 @@ export function createAtWork({ body, game, make, engine, height, held, set: was 
     const hit = e => [...boxes.marks || [], ...boxes].find(b => e.clientX >= b.x && e.clientX <= b.x + b.w && e.clientY >= b.y && e.clientY <= b.y + b.h), to = e => { const b = at.b; if (!b || b.a === undefined || !b.W) return; const f = (e.clientX - b.X) / b.W; seek(Math.max(S.time(S.from), Math.min(S.time(S.n), b.a + (b.b - b.a) * Math.max(0, Math.min(1, f))))); };
     C.onpointerdown = e => { const b = hit(e); if (!b) return; at = { b, x: e.clientX, far: false }; C.setPointerCapture(e.pointerId); }; C.onpointermove = e => { if (!at) return; if (Math.abs(e.clientX - at.x) > 6) at.far = true; if (at.far) to(e); }; C.onpointerup = C.onpointercancel = e => { if (at && !at.far && e.type === 'pointerup') if (at.b.card && card) card(at.b.card); else open = open === at.b.id ? null : at.b.id; at = null; };
   };
-  const start = () => { if (!S || job || S.whole(game) || !game.plan || idle === game.plan || game.replay) return; job = S.fill(game, make); idle = game.plan; }, go = ms => { if (!job) return true; const end = performance.now() + ms; let r; try { do r = job.next(); while (!r.done && performance.now() < end); } catch (e) { console.warn('the ride could not be run again for the view of the controls', e); r = { done: true }; } if (r.done) job = null; return r.done; };
+  let generation=-1;
+  const start = () => {
+    if (S && generation!==S.generation) {
+      generation=S.generation;
+      job=null;
+      idle=null;
+    }
+    if (!S || job || S.whole(game) || !game.plan || idle === game.plan || game.replay) return; job = S.fill(game, make); idle = game.plan; }, go = ms => { if (!job) return true; const end = performance.now() + ms; let r; try { do r = job.next(); while (!r.done && performance.now() < end); } catch (e) { console.warn('the ride could not be run again for the view of the controls', e); r = { done: true }; } if (r.done) job = null; return r.done; };
   // Does this place of the scene lie under a pad? By the camera of the picture before
   const under = own => { const m = engine.vp, w = innerWidth, h = innerHeight, pads = (m && (own ? kept : plan?.room.fixed) || []).filter(f => f.pad); return pads.length ? (x, y, z) => { const q = m[3] * x + m[7] * y + m[11] * z + m[15], a = w * (0.5 + 0.5 * (m[0] * x + m[4] * y + m[8] * z + m[12]) / q), b = h * (0.5 - 0.5 * (m[1] * x + m[5] * y + m[9] * z + m[13]) / q); return q > 0 && pads.some(p => a > p.x - 4 && a < p.x + p.w + 4 && b > p.y - 4 && b < p.y + p.h + 4); } : undefined; };
   // Once he has fallen there is nothing new to write down: a replay and a film go on, the plots stand still at the fall, so that one can read why

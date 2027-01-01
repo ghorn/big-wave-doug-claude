@@ -31,6 +31,7 @@ export function usedSteering(log, fields, first, stop) {
 }
 
 export function loopEnding(g) {
+  if (g.inFlight) return 'in air';
   if (g.state !== 'over') return '';
   if (g.satClean) return 'sat';
   if (g.cause === 'bail' || g.reason === 'bail') return 'bail';

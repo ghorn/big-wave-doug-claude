@@ -75,9 +75,136 @@ export class AimMotion {
   }
 }
 
+// A real previous pass, never a predicted thumb lift. Preserve the input at
+// 120 Hz and only the measurements we draw at 60 Hz. Row i describes the
+// solve just completed. The corresponding input is at tick i*EACH - 1.
+const passKeys = ['release.ox','release.oy','release.oz','release.wet',
+  'release.line','release.raw','release.requested','across.got','fr.legSolved',
+  ...courseKeys.map(k => 'fr.course.'+k)];
+const width = FIELDS.length;
+const sameInput = (a,b) => a===b || Number.isNaN(a) && Number.isNaN(b);
+const FORE = FIELDS.indexOf('fore');
+export class PreviousPass {
+  data;
+  log;
+  first;
+  through;
+  firstChange = { turn:Infinity, weight:Infinity, crouch:Infinity, setup:Infinity, other:Infinity };
+  start;
+  end;
+  number;
+  ending;
+  airborne;
+  currentWeight;
+  constructor(S, game, start, end,
+    number, ending) {
+    this.start=start; this.end=end; this.number=number; this.ending=ending;
+    this.airborne = game.body?.flight && game.plan
+      ? Math.round((game.body.from-game.plan.t)/STEP) : Infinity;
+    this.through = start;
+    this.currentWeight = new Float32Array(end-start);
+    this.first = Math.floor(start/EACH)+1;
+    this.log = game.log.slice(start*width,end*width);
+    const rows = Math.floor(end/EACH)-this.first+1;
+    this.data = new Float32Array(rows*passKeys.length);
+    for (let j=0;j<rows;j++) for (let k=0;k<passKeys.length;k++)
+      this.data[j*passKeys.length+k] = S.v(this.first+j,passKeys[k]);
+  }
+  v(i,id) {
+    const k=passKeys.indexOf(id);
+    if (i<this.first || i*EACH>this.end || k<0) return NaN;
+    return this.data[(i-this.first)*passKeys.length+k];
+  }
+  // A player may alter forward weight in the same tick as steering.
+  // Preserve the first difference along *each* axis, including a transient
+  // within one chart interval. Never inspect the unplayed tail of game.log.
+  observe(game) {
+    const last=Math.min(this.end,game.count);
+    for (;this.through<last;this.through++) {
+      const a=(this.through-this.start)*width, b=this.through*width;
+      this.currentWeight[this.through-this.start]=game.log[b+FORE];
+      for (let k=0;k<width;k++) {
+        if (sameInput(this.log[a+k],game.log[b+k])) continue;
+        const field=FIELDS[k];
+        const key=field==='roll'||field==='line'?'turn':k===FORE?'weight':
+          field==='crouch'?'crouch':field==='asks'?'setup':'other';
+        this.firstChange[key] = Math.min(this.firstChange[key],this.through);
+      }
+    }
+  }
+  change(i) {
+    const {turn,weight,crouch,setup,other}=this.firstChange;
+    const tick=Math.min(turn,weight,crouch,setup,other);
+    if (i*EACH<=tick) return 'same inputs';
+    const kinds=[];
+    if (tick===turn) kinds.push('turn');
+    if (tick===weight) kinds.push('weight');
+    if (tick===crouch) kinds.push('crouch');
+    if (tick===setup) kinds.push('setup');
+    if (tick===other) kinds.push('other');
+    return 'First · '+kinds.join(' + ')+' '+Math.round((tick-this.start)*STEP*1000)+' ms';
+  }
+  // A different crouch or setup at entry must not mask the steering
+  // fork. Exact input changes are independent of chart frame rate.
+  later(i) {
+    const {turn,weight,crouch,setup,other}=this.firstChange;
+    const first=Math.min(turn,weight,crouch,setup,other);
+    const axis=(name,tick)=>tick>first && tick<i*EACH ?
+      name+' '+Math.round((tick-this.start)*STEP*1000)+' ms' : '';
+    const steer=axis('Steer',turn), fore=axis('Fore',weight);
+    if (!steer) return fore;
+    if (!fore) return steer;
+    return turn===weight ? axis('Steer + fore',turn) :
+      turn<weight ? steer+' · '+fore : fore+' · '+steer;
+  }
+  fore(i, prior) { const j=i*EACH-this.start-1; return prior?this.log[j*width+FORE]:this.currentWeight[j]; }
+  current(i) { return i>=this.first && i*EACH<=this.through; }
+}
+
 export class Scope {
+  previous;
+  // Unlike edition this counts discontinuities, not ordinary new rows.
+  generation = 0;
+  // The same plan can be ridden differently on a loop. Its tail is no
+  // longer ours when backTo restores an exact moment without any tap.
+  trimAt(tick) {
+    this.generation++;
+    this.previous=undefined;
+    if (this.n*EACH>tick) {
+      this.n=Math.floor(tick/EACH);
+      this.edition++;
+    }
+  }
+  // The observer may have missed a seek or a second visit to the same
+  // tick while detached. A pause can rebuild it from the current log.
+  reattach() {
+    if (this.n<0) return;
+    this.previous=undefined;
+    this.plan=null;
+    this.n=-1;
+    this.from=0;
+    this.edition++;
+  }
+  // Freeze the completed pass before backTo rewrites rows. The restoration
+  // itself may replay the approach, replace the ride or return a new plan.
+  // Bind only *after* that synchronous call, at the original tick.
+  savePass(game, start, stop, number, ending) {
+    this.previous = undefined;
+    const plan=game.plan, field=game.field, gear=game.choice.gear;
+    const end=Math.min(this.last(game),stop);
+    if (!plan || this.plan!==plan || game.watch!==this || game.choice.kind!=='surf' ||
+        start<1 || Math.floor(end/EACH)<=Math.floor(start/EACH) || !number || this.n<Math.floor(end/EACH) ||
+        this.from>Math.floor(start/EACH)+1 || end-start>Math.ceil(28/STEP)) return;
+    const pass=new PreviousPass(this,game,start,end,number,ending);
+    return () => {
+      if (game.plan===plan && game.watch===this && game.field===field &&
+          game.choice.gear===gear && game.count===start && game.state==='ready')
+        this.previous=pass;
+    };
+  }
+
   motion = new AimMotion();
-  resetMotion() { this.motion.clear(); this.c.motion = undefined; }
+  resetMotion() { this.generation++; this.previous=undefined; this.motion.clear(); this.c.motion = undefined; }
   constructor() {
     this.parts = []; this.plan = null; this.from = 0; this.n = -1; this.t0 = 0; this.edition = 0; const C = this.c = { R: null, I: null, w: null, f: null, l: null, h: null, swing: 0, rise: 0, tilt: 0, fall: 0, rope: null, acts: {}, used: NaN };
     // The chart decimates several solves. Keep the immediately preceding
@@ -143,6 +270,7 @@ export class Scope {
   whole(game) { return this.plan === game.plan && this.from <= 1 && this.n >= Math.floor(this.last(game) / EACH) - 1; } // from its start to its end: it may have been off for a while
   // After each step of the game that is not after the end of the ride
   take(game) {
+    this.previous?.observe(game);
     this.c.motion = this.motion.read(game.ride);
     const C = this.c, n = game.count; const down = game.ride.mode === 'swim' && !(this.v(this.n, 'fell') > 0) /* the step in which he falls is the last one of the ride: it has a row in any case, for it says why */; if (n !== 1 && n % EACH && !down) { C.w = C.f = C.l = null; return; } const i = down ? Math.ceil(n / EACH) : Math.floor(n / EACH), R = C.R = game.ride; C.I = game.hold; this.kind = R.kind; if (this.plan !== game.plan || n === 1 || i > this.n + 1 || i < this.from) { this.plan = game.plan; this.from = i; this.n = i - 1; this.edition++; }
     this.t0 = game.t - n * STEP; const before = i > this.from ? i - 1 : -1, vx = this.v(before, 'vx'), vz = this.v(before, 'vz'), old = this.v(before, 'swing'), x = R.Vr[0], z = R.Vr[2], v = Math.hypot(x, z), a = vx === vx && v > 0.5 ? ((z - vz) * x - (x - vx) * z) / v * HZ : 0; C.swing = (old || 0) + (a - (old || 0)) * Math.min(1, 1 / HZ / 0.1); // m/s2 across his path, from above, + to the right. From the row before, not from a number kept here: so it is right after going back, too
@@ -162,8 +290,12 @@ export class Scope {
     return { on: 1, to: kept(D * meantBy({ off: off - now * STEP, turns, heading: a }, I.line)), off: D * off, turns: now };
   }
   *fill(game, make) {
+    const generation=this.generation;
     const n = this.last(game); if (this.whole(game) || !(n > 1) || !game.plan) return; const S = new Scope(), g = make(), log = game.log.slice(0, n * FIELDS.length), plan = game.plan; g.set({ ...game.choice }); g.watch = S; yield* g.lead(plan, log, n);
-    if (game.plan !== plan || log.some((v, i) => v !== game.log[i] && v === v)) return; /* he is on another ride by now, or went back in it and rode on another way */ if (this.plan !== plan) { this.n = S.n; this.plan = plan; } this.n = Math.max(this.n, S.n); this.t0 = S.t0;
+    // A rewind may leave the same plan and identical bytes in the old
+    // tail. Never stitch unplayed data onto the new pass.
+    if (this.generation !== generation || this.last(game)<n ||
+        game.plan!==plan || log.some((v,i)=>!sameInput(v,game.log[i]))) return; /* he is on another ride by now, or went back in it and rode on another way */ if (this.plan !== plan) { this.n = S.n; this.plan = plan; } this.n = Math.max(this.n, S.n); this.t0 = S.t0;
     for (let i = S.from; i <= Math.min(S.n, this.n); i++) (this.parts[Math.floor(i / PART)] ||= new Float32Array(PART * N)).set(S.row(i), i % PART * N); this.from = Math.min(S.from, this.from); this.edition++;
   }
   csv(a = this.from, b = this.n) { const L = ['t,' + SIGNALS.map(s => s.id + (s.plot ? ` [${s.plot.unit}]` : '')).join(',')]; for (let i = Math.max(a, this.from); i <= Math.min(b, this.n); i++) L.push((i / HZ).toFixed(3) + ',' + [...this.row(i)].map(v => v === v ? +v.toPrecision(5) : '').join(',')); return L.join('\n'); }

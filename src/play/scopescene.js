@@ -8,7 +8,7 @@ import { smooth as edgeRamp } from '../ride/math.js';
 import { balanceAt, fallView } from './bailview.js';
 import { BALANCE_LIMIT } from '../ride/balanceloss.js';
 import { COURSE, courseAt, courseView, enabled, responseView } from './watercourse.js';
-import { HZ } from './scope.js';
+import { HZ, EACH } from './scope.js';
 import { INK } from './scopeview.js'; import { LAWS, PULL } from '../ride/laws.js'; import { viewOf } from './lawview.js'; import { lay, swing, aimOf } from '../ride/frame.js'; import { ACTS, up as up_, weights, few, shown, MOST_EDGE } from './acts.js'; const NOTHING = new Set(), NAME = 'scope', LONG = 1.7 /* m that stand for 1 g: longer, it reaches the buttons */, BODY = 1.75, POLE = 2.5 /* m: the poles are thin before him and thick above his head */, SOON = 2, DOTS = 24, hex = (c, a = 1) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).concat(a), ASK = hex(INK.ask), GOES = hex(INK.goes), GOT = hex(INK.got), WATER = hex(INK.ref), LESS = hex(INK.less), MORE = hex(INK.more), PALE = [0.96, 0.93, 0.86, 0.85], soft = c => [c[0], c[1], c[2], c[3] * 0.5];
 const turn = (q, v) => { const [x, y, z, w] = q, [a, b, c] = v, tx = 2 * (y * c - z * b), ty = 2 * (z * a - x * c), tz = 2 * (x * b - y * a); return [a + w * tx + y * tz - z * ty, b + w * ty + z * tx - x * tz, c + w * tz + x * ty - y * tx]; };
 // The marks of the laws, by the names in lawview.js. Each says the numbers of the law as the log has them: v('law.ask'), v('law.got'), and where it has one v('law.ref') and its limits
@@ -592,6 +592,88 @@ function pressureView(B, names, now, v,
   names.push({p:point(rate(speed),lane), text:'Feet ' + num(speed,' m/s',1) + limit, ink:'more', to:-1});
 }
 
+// Two actual rides from a common checkpoint. The short foot trails are
+// positions in the world. Each arrow is a direction relative to the water
+// at that board, not a subtraction between different tangent planes.
+function drawPass(B, names, S, i) {
+  const before=S.previous;
+  if (!before || i*EACH<=before.start) return;
+  const mark = (x, digits=0) => {
+    if (!Number.isFinite(x)) return '—';
+    const q=+x.toFixed(digits);
+    return (q>0?'+':'')+q;
+  };
+  const feet = (log,j) => {
+    if (!(log.v(j,'release.wet')>0)) return;
+    const p=[log.v(j,'release.ox'),log.v(j,'release.oy'),log.v(j,'release.oz')];
+    return p.every(Number.isFinite)?p:undefined;
+  };
+  const home=[S.v(i,'release.ox'),S.v(i,'release.oy'),S.v(i,'release.oz')];
+  if (!home.every(Number.isFinite)) return;
+  const note=(p,text,prior,slot,from) => {
+    names.push({p,text,from,track:'try-'+(prior?'last-':'now-')+slot,
+      ink:prior?'more':'got',to:prior?-1:1,mark:'frame'});
+  };
+  if (!before.current(i)) {
+    if (i*EACH>before.end) note(home,'Last · '+(before.ending==='end'?'rode out':before.ending==='bail'?'bailed':before.ending || 'finished'),true,'end');
+    return;
+  }
+  const draw = (log,prior) => {
+    const tag=prior?'Last':'Now';
+    if (prior && i*EACH>=before.airborne) {
+      note(home,'Last · in air',true,'gap');
+      return;
+    }
+    const paint=prior?MORE:GOT, q=feet(log,i);
+    if (!q) {
+      const wet=log.v(i,'release.wet');
+      note(home,tag+' · '+(wet===0?'off water':'no sample'),prior,'gap');
+      return;
+    }
+    let p=q;
+    for (let j=i-1;j*EACH>before.start && j>=i-Math.round(.6*HZ);j--) {
+      const a=feet(log,j);
+      if (!a) break;
+      if (!prior || !(j%2)) B.line(...p,...a,paint,.022);
+      p=a;
+    }
+    const reading=courseAt(log,i,HZ);
+    if (!reading) {
+      note(q,tag+' · no direction',prior,'gap');
+      return;
+    }
+    const { F, bank, change, travel }=reading;
+    const angle=bank*Math.PI/180;
+    // Stack the gauges above their own contact origins so two identical
+    // passes remain legible and neither appears to be a second board.
+    const hub=q.map((x,j)=>x+(prior?1.82:.92)*F.n[j]);
+    const bar=side=>hub.map((x,j)=>x+side*(Math.cos(angle)*F.b[j]-Math.sin(angle)*F.n[j]));
+    const tip=Array.from(travel.t,x=>1.36*x);
+    const end=hub.map((x,j)=>x+tip[j]);
+    B.line(...q,...hub,soft(paint),.012);
+    B.line(...bar(-.62),...bar(.62),paint,.032);
+    B.dot(...bar(.62),paint,.044);
+    B.line(...hub,...end,paint,.029);
+    B.arrow(...hub,...tip,paint);
+    // The pad value is curved. Compare the actual signed rail request
+    // and what reached the aim, both in the controller's followed frame.
+    const raw=mark(log.v(i,'release.raw')*180/Math.PI,1);
+    const sent=mark(log.v(i,'release.requested')*180/Math.PI,1);
+    const hand=raw===sent?raw:raw+'→'+sent;
+    const weight=before.fore(i,prior)*100;
+    note(bar(prior?-.62:.62),tag+' · steer '+hand+'° · fore '+mark(weight)+'%',prior,'hand',hub);
+    const press=log.v(i,'fr.legSolved')>0?mark(log.v(i,'across.got'),1)+' cm':'unloaded';
+    note(q,'press '+press,prior,'pressure',hub);
+    const turn=(i-Math.round(.1*HZ))*EACH>before.start && Number.isFinite(change)?' · turn '+mark(change,1)+'°':'';
+    note(end,'bank '+mark(bank)+'°'+turn,prior,'path',hub);
+  };
+  draw(before,true);
+  draw(S,false);
+  note(home,before.change(i),false,'change');
+  const later=before.later(i);
+  if (later) note(home,later,false,'later');
+}
+
 function drawCourse(B, names, S, i, p) {
   const sample = courseAt(S,i,HZ);
   if (!sample) return;
@@ -809,8 +891,12 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
   if (responseView(set) && Number.isFinite(v('release.frequency'))) {
     drawResponse(B,names,v,off,now);
     drawAimMotion(B,names,v,off,now);
+    if (S.previous && enabled(off,'loop.pass') && pose.mode==='stand') {
+      now.at='loop.pass';
+      drawPass(B,names,S,i);
+    }
   }
-  const vx = v('vx'), vz = v('vz'), speed = Math.hypot(vx, vz); if (!(speed > 1) || !(v('lean.got') === v('lean.got'))) return (now.at === COURSE || now.at.startsWith('release.') || now.at.startsWith('motion.')) && names.length ? names : null;
+  const vx = v('vx'), vz = v('vz'), speed = Math.hypot(vx, vz); if (!(speed > 1) || !(v('lean.got') === v('lean.got'))) return (now.at === COURSE || now.at === 'loop.pass' || now.at.startsWith('release.') || now.at.startsWith('motion.')) && names.length ? names : null;
   const rx = -vz / speed, rz = vx / speed; /* to the right of his path */ const ask = v('turn.ask'), got = v('turn.got'), put = (x, y, z) => { const o = turn(pose.board.q, [x, y, z]); return o.map((q, j) => q + pose.board.p[j]); }, foot = put(v('footX') - v('orgX') + v('along.got') / 100, v('deck'), v('across.got') / 100);
   // The frame of ../ride/frame.js, as the law had it in that step. spot3: m along t, b and n from where he presses on the board. tip: deg from n toward b, and m: there the push of the water points when the edge is so big
   const [n3, t3, P3, S3] = ['n', 't', 'P', 'S'].map(k => [v(`fr.${k}x`), v(`fr.${k}y`), v(`fr.${k}z`)]), b3 = [t3[1] * n3[2] - t3[2] * n3[1], t3[2] * n3[0] - t3[0] * n3[2], t3[0] * n3[1] - t3[1] * n3[0]], spot3 = (x, y, z) => foot.map((q, j) => q + t3[j] * x + b3[j] * y + n3[j] * z), tip = (deg, r) => spot3(0, Math.sin(deg / 57.29578) * r, Math.cos(deg / 57.29578) * r), fr = lay(n3, t3), own = lay(n3, swing(fr, v('law.way') / 57.29578)) /* the same about his way against the wave */;

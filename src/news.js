@@ -1,5 +1,10 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '56', at: '2027-01-01T10:08Z', lines: [
+    "Loop a turn and try it with different steering. Each pass remembers what you used, even if you switched halfway through.",
+    "Compare your turn and the speed you kept. Only full passes get highlights.",
+    "Offline and missing a wave? Ride Steamer Lane this time. Your usual spot will be waiting when you’re back online."
+  ] },
   { release: '55', at: '2027-01-01T09:32Z', lines: [
     "A little wave beside each group shows how steep the learning curve gets.",
     "Tap Early look to pick that spot or craft and see what still needs work. Close the notes and it stays selected.",

@@ -20,7 +20,10 @@ export async function needAtlas(atlas, key, { tick, signal } = {}) { // tick, si
   const [a, b] = await Promise.all(names.map(f => atlas.get(f, info.id, { tick: of?.(f), signal }))); if (!hasAtlas(atlas, key)) (atlas.own ||= {})[key] = decodeAtlas(info, a, b);
 }
 // All that is needed to begin at one break, told as one fetch
-export async function atlasFor(key, own, o) { const files = OPEN[key]?.wake ? ['wake.bin.gz'] : own ? ['sections', 'flow'].map(f => `${f}-${key}.bin.gz`) : [], [a, b] = inTurn(o, files), atlas = await loadAtlas(undefined, a); await needAtlas(atlas, key, b); return atlas; }
+export async function atlasFor(key, own, o, separate) { const files = OPEN[key]?.wake ? ['wake.bin.gz'] : own ? ['sections', 'flow'].map(f => `${f}-${key}.bin.gz`) : [], [a, b] = inTurn(o, files), atlas = await loadAtlas(undefined, a);
+  if (separate && !hasAtlas(atlas, key)) separate();
+  await needAtlas(atlas, key, b); return atlas;
+}
 export async function loadAtlas(base = new URL('../data/', import.meta.url), { tick, signal } = {}) { // tick(bytes so far, bytes of all), signal: see src/pull.js
   const names = ['sections.json', 'sections.bin.gz', 'flow.bin.gz'], of = tick && together(names, tick), get = f => pull(new URL(f, base), { tick: of?.(f), signal });
   const [a, b, c] = await Promise.all(names.map(get));

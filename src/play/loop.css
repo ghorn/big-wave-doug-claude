@@ -7,3 +7,42 @@ body.looping #west > .ins-left { display: none; } /* the same place */
 @media (min-width: 600px) and (min-height: 600px) and (orientation: landscape) { #west > #tries { grid-area: 1 / 2 / span 3; } }
 /* The sheet "Practice": it takes the place of Settings, and Back leads there again */
 body.options.practising #options { display: none; } body.options.practising #practice { display: grid; } #practice, #practice:not(:has(> .foot)) { grid-template: 'head' auto 'in' minmax(0, 1fr) / minmax(0, 1fr); } #practice .both { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 0 10px; border-top: 0 !important; } #practice .both input { min-width: 0; } #practice .line:disabled { opacity: .6; }
+
+/* Keep the setup beside its own pass when the player changes controls.
+   Keep Curve A or B together. Only the hill note takes a second line. */
+#tries.steered tr:not(.goal, .what) > :nth-child(2) {
+  text-align: left; white-space: pre; color: #c6ecfd;
+}
+#tries.steered { background: rgba(9, 27, 38, .74); }
+#tries.steered tr:not(.goal, .what) > td:nth-child(2) { font-weight: 650; }
+#tries.steered tr:not(.goal, .what) + tr:not(.what) td { border-top: 1px solid rgba(200,238,255,.12); }
+@media (max-width: 599px), (max-height: 599px) {
+  #tries.steered { padding: 6px 8px; }
+  #tries.steered tr > :not(:first-child) { padding-left: 7px; }
+  #tries.steered td:nth-child(2) { line-height: 1.2; }
+}
+
+/* Keep the table clear of the same four buttons on a small phone.
+   The controls stay on the side of the steering thumb. */
+@media (orientation: landscape) and (max-width: 710px) {
+  body.looping:not(.tuning) #west > #tries.steered { grid-area: 2 / 1 / auto / span 2; }
+  body.looping.padleft:not(.tuning) #west:has(#tries.steered) { right: var(--r); }
+  body.looping.padleft:not(.tuning) #west > #tries.steered { justify-self: end; }
+}
+@media (orientation: portrait) and (max-height: 699px), (orientation: landscape) and (max-width: 710px) {
+  body.looping:not(.tuning) #tries.steered { font-size: 12px; padding: 5px 6px; }
+  #tries.steered tr > :not(:first-child) { padding-left: 5px; }
+  /* A steering change, exit and edge setting can all appear in one
+     attempt. In free practice leave room for the touch controls. */
+  #tries.steered:not(:has(.goal)) tr:not(.what) > :nth-child(4) { display: none; }
+  #tries.steered tr:not(.goal, .what) > td:nth-child(2) { max-width: 96px; white-space: pre-line; }
+  #tries.steered tr:not(.goal, .what) > td:first-child { text-align: left; }
+  #tries.steered:has(.goal) tr:not(.goal, .what) > td:nth-child(2) { max-width: 66px; }
+  #tries.steered:has(.goal) tr:not(.goal, .what) > td:first-child { white-space: normal; max-width: 27px; line-height: 1.2; }
+  #tries.steered th:last-child { max-width: 42px; white-space: normal; line-height: 1.05; }
+}
+@media (orientation: portrait) and (max-height: 699px) {
+  body.looping:not(.tuning) #west > #tries.steered { margin-top: 8px; }
+  body.looping.padleft:not(.tuning) #west:has(#tries.steered) { grid-template-columns: calc(100vw - var(--l) - var(--r)); }
+  body.looping.padleft:not(.tuning) #west > #tries.steered { justify-self: end; }
+}

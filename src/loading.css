@@ -44,3 +44,26 @@ body.opening #loading .in { position: fixed; left: 0; right: 0; --low: max(11vh,
 @media (orientation: landscape) and (min-height: 561px) { #loading { --room: 150px; --w: 40px; --n: 84px; } #loading .in, body.opening #loading .in { left: max(40px, env(safe-area-inset-left)); right: max(40px, env(safe-area-inset-right)); --low: max(28px, env(safe-area-inset-bottom)); } #loading .bar { height: 7px; margin: 10px 0 13px; } #loading p.what { font-size: 21px; } #loading .now { font-size: 16.5px; line-height: 1.7; } }
 /* also without the film behind it: the crafts and the wave lab, where a narrow column in the middle put the word over the number */ @media (orientation: landscape) { #loading .in { position: fixed; top: calc(100% - var(--low) - var(--room)); } }
 body.opening .title::before { opacity: 0; } /* the title page's own shade at the left lies above this screen and made half of every word grey */
+
+/* Above the progress text, clear of both Try again and the stalled-page controls. */
+/* An installed game can offer one visit to the starting break. The
+   connection can return while these two actions are on the screen. */
+body.opening #loading .in:has(.visit) {
+  top: auto;
+  bottom: max(6vh, env(safe-area-inset-bottom) + 12px);
+  min-height: 0;
+}
+body.opening #loading .foot:has(.visit) { justify-content: flex-start; gap: 8px; }
+body.opening #loading .foot:has(.visit) span:empty { display: none; }
+body.opening #loading .foot:has(.visit) span:not(:empty) { flex-basis: 100%; }
+body.opening #loading .foot:has(.visit) button {
+  box-sizing: border-box; min-height: 48px; padding: 9px 15px;
+  font-size: 16px; line-height: 1.2;
+}
+body.opening #loading .foot:has(.visit) button:not(.visit) {
+  color: #fcf7ef; background: rgba(10,34,44,.77); box-shadow: inset 0 0 0 1px #a5c6ce;
+}
+body.opening #loading .visit { white-space: normal; max-width: 100%; }
+@media (orientation: portrait) and (max-width: 410px) {
+  body.opening #loading .foot:has(.visit) button { flex: 1 0 100%; }
+}

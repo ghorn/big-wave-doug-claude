@@ -12,6 +12,48 @@ const PLAIN = {
   sail: head + round('FIELD', 'BONE', '1.15'), kite: 'c=mix(FIELD,BONE,BAND(.50,.56,h));c=mix(c,INK,STEP(.56,h));DRAW(v);',
   hull: 'c=mix(BONE,FIELD,STEP(.60,h));c=mix(c,INK,BAND(.50,.60,h));', deck: '', jib: 'c=mix(c,FIELD,STEP(.80,h));c=mix(c,INK,BAND(.775,.80,h));',
 };
+// A bakery sign on the big blue spinnaker. All the marks share the cloth
+// coordinates so the loaf bends with the sail, including on the other tack.
+// Signed distances keep the narrow scoring crisp in a distant chase view.
+const BAGUETTE = `
+  vec2 U=vec2(.584,.812),D=vec2(-U.y,U.x),V=v-vec2(.12,.12);
+  float x=dot(U,V),y=dot(D,V)+.07*x*x-.09;
+  float R=length(V*vec2(1.,.92));
+  float sw=v.y-.34*v.x-.03*v.x*v.x;
+  c=mix(#0c2861,#205fb6,ss(-1.8,1.45,v.y));
+  c=mix(c,#081d45,BAND(-.54,-.44,sw));
+  c=mix(c,#e33038,BAND(-.43,-.09,sw));
+  c=mix(c,#fff5d7,BAND(-.09,.15,sw));
+  c=mix(c,#0b2651,BAND(.15,.45,sw));
+  c=mix(c,#f9ca65,BAND(.49,.53,sw));
+  c=mix(c,#ffebae,BAND(1.28,1.31,R));
+  c=mix(c,#ffebae,STEP(-1.22,-R));
+  c=mix(c,#071b38,STEP(-1.16,-R));
+  c=mix(c,#cc3940,BAND(1.02,1.06,R));
+  // Two compass sparks, clear of the flour cuts.
+  vec2 S=abs(vec2(x-.12*sign(y),abs(y)-.776));
+  float spark=S.x*S.y+.035*(S.x+S.y);
+  c=mix(c,#ffdf84,STEP(-.006,-spark));
+  // Rounded heels, a dark toasted edge, then the light along the crown.
+  float t=x/1.39, taper=.36-.07*t*t;
+  float loaf=length(vec2(max(0.,abs(x)-1.285),y))-taper;
+  c=mix(c,#06152e,STEP(-.135,-loaf));
+  c=mix(c,#fff1bf,STEP(-.083,-loaf));
+  c=mix(c,#753016,STEP(-.037,-loaf));
+  vec3 crust=mix(#b94a10,#ff991d,ss(-.34,-.12,y));
+  crust=mix(crust,#ffcb48,ss(-.08,.23,y));
+  c=mix(c,crust,STEP(0.,-loaf));
+  c=mix(c,#ffefae,BAND(-.083,-.029,loaf)*STEP(.06,y));
+  c=mix(c,#f87e0f,BAND(-.088,-.045,loaf)*STEP(.16,-y));
+  // Five swept, almond-shaped scores with a lifted upper lip.
+  float j=clamp(floor((x+.48*y)/.49+.5),-2.,2.);
+  float z=y-.024+.022*j*j*.18;
+  float u=x-.49*j+.61*z+.98*z*z;
+  float nick=abs(u)+2.0*z*z-.112;
+  c=mix(c,#a44213,STEP(-.022,-nick));
+  c=mix(c,#fff5cf,STEP(.014,-nick)*STEP(-.077,u));
+  c=mix(c,#ffce69,STEP(.058,-nick)*STEP(.0,-u));
+`;
 const LOOK = {
   // his shirt: along both sides of the hull and over the whole big sail; the flower in a dark round, as on his boards
   doug: { number: '64', name: 'PLAN B', sail: head + round('INK', 'STRIPE', '1.02'),
@@ -27,9 +69,9 @@ const LOOK = {
     kite: 'vec2 w=v-vec2(.05,-.95);float a=atan(w.x,w.y)*2.8648;c=mix(FIELD,mix(FIELD,INK,.65),STEP(.25,abs(fract(a)-.5)));c=mix(c,STRIPE,STEP(-.055,-h));DRAW((v-vec2(.05,0.))*.95);',
     hull: 'c=mix(BONE,FIELD,STEP(.40,h));c=mix(c,STRIPE,BAND(.40,.46,h));float r=length(vec2(x-1.05,(h-.46)*.40));c=mix(c,STRIPE,STEP(-.17,-r)*STEP(.46,h));c=mix(c,BONE,BAND(.19,.205,r)*STEP(.46,h));c=mix(c,INK,STEP(.90,h));',
     deck: 'c=mix(#b99a63,#d9c08c,ss(.30,.10,length(fract(vec2(x,z+.5*floor(x/.06)*.06)/.06)-.5)));' },
-  // the inside of an orange from end to end; it is the duck's day off
+  // The duck stays on the main. The spinnaker flies the baguette.
   fabriel: { number: '22', name: 'DUCK, PLEASE', sail: head + round('INK', 'BONE', '1.12'),
-    kite: 'vec2 w=v-vec2(-.55,1.15);float R=length(w)*.40,g=abs(fract(atan(w.y,w.x)*1.9099)-.5);c=mix(FIELD,#dc4a08,STEP(-1.,-R));c=mix(c,#f6e6bc,STEP(-.93,-R));c=mix(c,mix(#e8660c,#f5921c,ss(.2,.8,R)),STEP(-.87,-R)*STEP(-.47,-g)*STEP(.07,R));',
+    kite: BAGUETTE,
     hull: 'c=mix(BONE,FIELD,STEP(.42,h));float q=fract(x/.62)-.5,r=length(vec2(q*.62,(h-1.02)*.42)),g=abs(fract(atan(q*.62,(1.02-h)*.42)*1.59155)-.5);c=mix(c,#dc4a08,STEP(-.235,-r));c=mix(c,#f6e6bc,STEP(-.215,-r));c=mix(c,#f08318,STEP(-.195,-r)*STEP(-.45,-g));c=mix(c,INK,BAND(.36,.42,h));' },
   // nothing thrown away: put together from what other boats left over, and stitched
   brent: { number: '13', name: 'SPARE PARTS', sail: head + round('FIELD', 'INK', '1.10'),

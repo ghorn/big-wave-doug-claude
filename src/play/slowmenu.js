@@ -35,10 +35,11 @@ export function createLists({ stage, places, bar = () => null }) {
   };
   return lists;
 }
-export function beside({ open, mine, pad, close }) {
+export function beside({ open, mine, pad, keepOnPad = false, close }) {
   addEventListener('pointerdown', e => {
     const at = e.target; if (!open() || mine(at)) return;
     const steering = pad?.(e.clientX, e.clientY);
+    if (keepOnPad && steering) return;
     close();
     if (pad && !steering && !at.closest?.('button, a, input, select, label, [data-no-ride]')) e.stopImmediatePropagation(); // on the rope a touch beside the pads lets go: not this one
   }, true);

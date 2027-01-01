@@ -3,7 +3,7 @@ import { Shape, ss, MOODS } from './body.js';
 import { add, sub, scale, norm } from '../math.js';
 import { tube, merge } from './doug.js';
 import { M, maker, rash, tights, slim, bodyWith, onHead, strand, local, h, HC, smin, PLACES, TOOLS, skinPaint, lycra } from './person.js';
-import { faceFrom, irisPaint } from './face.js'; import { createOrange } from './snack.js';
+import { faceFrom, irisPaint } from './face.js'; import { createBread } from './snack.js';
 const HAIR = { lo: '#1a0e08', hi: '#573521' };
 // The tail: from its band at the nape it comes out a little and then hangs down to the shoulders; all along its middle line, in metres from the middle of the head. BACK: how far it stands off for the shoulders.
 const TIE = [-0.0900, -0.0400], BEND = [-0.1010, -0.0640], ROUND = Math.hypot(TIE[0] - BEND[0], TIE[1] - BEND[1]), A0 = Math.atan2(TIE[1] - BEND[1], TIE[0] - BEND[0]), OVER = (Math.PI - A0) * ROUND, LONG = 0.262, BACK = 0.044;
@@ -73,4 +73,4 @@ void look(int m,vec3 p,vec3 n,float px,bool front,inout Surf s){vec3 q=p-${HCG},
  else if(m==4){${irisPaint(FACE.F.eye, { inner: '#6e4120', outer: '#452510', rim: '#170b05' })}s.soft=1.1;}
  else {s.col=vec3(.84,.78,.68)*(1.-.10*ss(.42,.5,abs(fract(p.z/.0082)-.5)));s.rough=.22;s.ao=1.25*ss(.0275,.0150,z);s.soft=1.2;}
 }`;
-export const keep = gl => createOrange(gl, { mouth: h(0.094, -0.054, 0), teeth: { b: 'head', p: h(0.118, -0.050, 0), up: [-0.92, 0.39, 0] } /* where it goes when he needs both hands: he bites into it and keeps it there */ });
+export const keep = gl => createBread(gl, h(0.094, -0.054, 0));

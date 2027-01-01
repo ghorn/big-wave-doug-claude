@@ -248,22 +248,62 @@ const code = rider => { let t; const first = RIDERS[rider](); return Promise.rac
 const ready = async (rider, build, say) => { for (;;) { const signal = say.signal?.(); try { return Object.assign(unbake(await gunzip(await pull(new URL(`../../data/${rider}.bin.gz`, import.meta.url), { tick: say.bytes, signal }))), { file: true }); } catch (e) { if (signal?.aborted) continue; /* asked for again */ console.warn(rider + ' is built on the spot: ' + e.message); let n = 0; say.made?.(0, stopsOf(rider)); return build(async () => { say.made?.(++n, stopsOf(rider)); await pause(); }); } } };
 const STOPS = { doug: 18, eleanor: 24 }; export const stopsOf = rider => STOPS[rider] || 21; // how often LEVELS of a rider calls wait: tests/loading.test.mjs counts them
 // Starts all of a rider that takes time, his file and his program, while the page has other work: createFigure() then finds it. The page is not stopped
-export async function expect(gl, rider, say = {}) { const R = await code(rider); packed[rider] ||= ready(rider, R.LEVELS, say); await ahead(gl, [figureCode(R.paint)]); }
+// App and boat selection share these models. Warm the very same mesh and
+// program that createFigure uses, without paying for the fallback mesh too.
+const detailed = (rider, say) => {
+  const id = rider + '-new';
+  return packed[id] ||= (async () => {
+    for (;;) {
+      const signal = say.signal?.();
+      try {
+        const bin = await pull(new URL(`../../data/${id}.bin.gz`, import.meta.url), { signal, tick: say.bytes });
+        return unbake(await gunzip(bin));
+      } catch (err) {
+        if (signal?.aborted) continue;
+        delete packed[id];
+        throw err;
+      }
+    }
+  })();
+};
+const dougCode = (R, sculpted, change = c => c) =>
+  change(sculpted(figureCode(R.paint), { eye: EYES, size: 0.0118, cave: HC, iris: [[0.105, 0.108, 0.092], [0.050, 0.056, 0.054]], hung: UKE }));
+export async function expect(gl, rider, say = {}) {
+  const R = await code(rider);
+  if (rider === 'doug' || rider === 'ella') {
+    const program = rider === 'doug' ? import('./sculpt.js').then(m => dougCode(R, m.sculpted))
+      : import('./ella-new.js').then(m => m.code());
+    try {
+      await Promise.all([detailed(rider, say), program.then(c => ahead(gl, [c]))]);
+      return;
+    } catch { /* createFigure can still use the lightweight model offline. */ }
+  }
+  packed[rider] ||= ready(rider, R.LEVELS, say);
+  await ahead(gl, [figureCode(R.paint)]);
+}
 const SCARES = new WeakMap();
-const fresh = who => typeof location !== 'undefined' && new URLSearchParams(location.search).get(who) === 'new', FRESH = { calm: { jaw: 0.045, in: 0.35, out: 0.25, smile: 1.15, lid: 0.46, arms: 0, chin: 0.03 }, effort: { ...MOODS.effort, jaw: 0.075, in: -1.85, out: -0.55, smile: 0.25, lid: 0.60 }, joy: { ...MOODS.joy, jaw: 0.15, in: 0.50, out: 0.60, smile: 1.65, lid: 0.36 }, panic: { ...MOODS.panic, jaw: 0.27, in: 1.40, out: 0.90, smile: -0.30, lid: -0.32 }, // he is a jolly man: only the face, the arms are those of today
+const FRESH = { calm: { jaw: 0.045, in: 0.35, out: 0.25, smile: 1.15, lid: 0.46, arms: 0, chin: 0.03 }, effort: { ...MOODS.effort, jaw: 0.075, in: -1.85, out: -0.55, smile: 0.25, lid: 0.60 }, joy: { ...MOODS.joy, jaw: 0.15, in: 0.50, out: 0.60, smile: 1.65, lid: 0.36 }, panic: { ...MOODS.panic, jaw: 0.27, in: 1.40, out: 0.90, smile: -0.30, lid: -0.32 }, // he is a jolly man: only the face, the arms are those of today
   // Between calm and strain by how hard it is just now, and never quite still: a brow, the corners of the mouth, the breath
   // and fright: from the game, or from what his body knows before it, his balance nearly used up or the board shuddering. It comes at once and takes a second to go, or it would be a flash too short for a face
   glad(m, mode, fast, pose) { const { calm: a, effort: b, panic } = this, t = pose.t || 0, f = mode === 'stand' && !pose.flies ? pose.feel : null, now = m === panic ? 1 : f ? Math.max(ss(0.60, 0.95, f[3]), shaken(f)) : 0, was = SCARES.get(this), dt = was ? t - was.t : -1, v = Math.max(now, was && dt >= 0 && dt < 0.5 ? was.v - dt * 1.1 : 0); SCARES.set(this, { t, v }); if (mode === 'fallen' || m !== a && m !== b && m !== panic) return m; const k = Math.max(m === b ? 0.9 : 0, ss(0.28, 0.65, pose.effort || 0)), o = { ...a }; for (const n in o) o[n] = a[n] + (b[n] - a[n]) * k; o.in += 0.10 * Math.sin(0.83 * t) + 0.07 * Math.sin(0.31 * t + 2); o.out += 0.12 * Math.sin(0.47 * t + 1); o.smile += 0.13 * Math.sin(0.29 * t) + 0.05 * Math.sin(0.71 * t + 4); o.lid += 0.035 * Math.sin(0.23 * t + 1); o.jaw += 0.014 * k * Math.max(0, Math.sin(2.4 * t)); const s = ss(0, 0.6, v); if (s > 0) for (const n in o) o[n] = o[n] + (panic[n] - o[n]) * s; o.arms = m.arms; o.chin = m.chin; /* the face alone: arms and head go by the game's word, as ever */ return o; } };
-async function freshDoug(gl, R, stance, shirt, change = c => c) { const { fetchMaps, sculpted } = await import('./sculpt.js'), [levels, maps] = await Promise.all([gunzip(await pull(new URL('../../data/doug-new.bin.gz', import.meta.url))).then(unbake), fetchMaps(gl, 'doug')]), program = await compileLater(gl, ...change(sculpted(figureCode(R.paint), { eye: EYES, size: 0.0118, cave: HC, iris: [[0.105, 0.108, 0.092], [0.050, 0.056, 0.054]], hung: UKE })));
+async function freshDoug(gl, R, stance, shirt, change, say = {}) {
+  const { fetchMaps, sculpted } = await import('./sculpt.js');
+  const [levels, maps, program] = await Promise.all([detailed('doug', say), fetchMaps(gl, 'doug'), compileLater(gl, ...dougCode(R, sculpted, change))]);
+  say.dress?.();
   const f = new Figure(gl, { rig: RIG, levels, paint: R.paint, eye: EYES, stance, program, far: 12, way: R.way, moods: { ...R.moods, ...FRESH } }); f.maps = maps; f.rider = 'doug'; f.CAPE = null; f.keep = R.keep ? R.keep(gl) : null; f.fromFile = true; const name = shirt || nextShirt(); f.setPrint(printCanvas(name)); f.shirt = name; f.wear = n => { f.shirt = n; f.setPrint(printCanvas(n)); }; return f; }
-// Ella with hair on cards and a sewn suit, on trial: ?ella=new
-async function freshElla(gl, R, stance) { const [E, levels] = await Promise.all([import('./ella-new.js'), pull(new URL('../../data/ella-new.bin.gz', import.meta.url)).then(gunzip).then(unbake)]), program = await compileLater(gl, ...E.code());
+// Ella with hair on cards and a sewn suit.
+async function freshElla(gl, R, stance, say = {}) {
+  const [E, levels] = await Promise.all([import('./ella-new.js'), detailed('ella', say)]);
+  const program = await compileLater(gl, ...E.code());
+  say.dress?.();
   const f = new Figure(gl, { rig: RIG, levels, paint: E.paint, eye: E.EYES, stance, program, way: R.way && R.way.tail ? { ...R.way, tail: { ...R.way.tail, rests: E.RESTS } } : R.way, moods: R.moods }); f.maps = E.lockMaps(gl); f.rider = 'ella'; f.CAPE = R.CAPE || null; f.keep = R.keep ? R.keep(gl) : null; f.fromFile = true; return f; }
 // rider: 'doug', 'laird' or 'ryan'. stance: 1 left foot forward, -1 right foot forward. shirt: Doug's, a name from prints.js; without one the next from the bag, which begins with his dark one. build: true to ignore the file.
-export async function createFigure(gl, { rider = 'doug', stance = 1, shirt, build = false, say = {}, trial } = {}) { // trial: the one on trial or today's, whatever the address says; then nobody else comes in his place, and a function may change his shader (figurebench.js). say: told how far it is, { signal(): to give up a download that stands still, bytes(n, all), made(n, all), dress() }
-  if (!Object.hasOwn(RIDERS, rider)) throw new Error('no such rider: ' + rider); const R = await code(rider), step = async v => { const r = await v; await pause(); return r; }; packed[rider] ||= build ? R.LEVELS() : ready(rider, R.LEVELS, say); // the page gets a turn after every step
+export async function createFigure(gl, { rider = 'doug', stance = 1, shirt, build = false, say = {}, trial } = {}) { // The benchmark can request the legacy model or isolate one shader cost. say: told how far it is, { signal(): to give up a download that stands still, bytes(n, all), made(n, all), dress() }
+  if (!Object.hasOwn(RIDERS, rider)) throw new Error('no such rider: ' + rider); const R = await code(rider), step = async v => { const r = await v; await pause(); return r; }; // the page gets a turn after every step
   if (trial) return rider === 'ella' ? freshElla(gl, R, stance) : freshDoug(gl, R, stance, shirt, trial === true ? undefined : trial);
-  if (rider === 'ella' && trial !== false && fresh('ella')) try { return await freshElla(gl, R, stance); } catch (e) { console.warn('the new Ella did not load, here is the old one:', e); }
-  if (rider === 'doug' && trial !== false && fresh('doug')) try { return await freshDoug(gl, R, stance, shirt); } catch (e) { console.warn('the new Doug did not load, here is the old one:', e); } const program = figureProgram(gl, R.paint), levels = await step(packed[rider]), dressing = say.dress?.(), P = await step(program), f = await step(new Figure(gl, { rig: RIG, levels, paint: R.paint, eye: R.eye || EYE, stance, program: P, way: R.way, moods: R.moods })); f.rider = rider; f.CAPE = R.CAPE || null; f.keep = R.keep ? R.keep(gl) : null; f.fromFile = !!levels.file; /* false: the file was missing and the page had to build him, with blocks of up to half a second */ if (rider !== 'doug') return f;
+  if (rider === 'ella' && trial !== false && !build) try { return await freshElla(gl, R, stance, say); } catch (e) { console.warn('the new Ella did not load, here is the old one:', e); }
+  if (rider === 'doug' && trial !== false && !build) try { return await freshDoug(gl, R, stance, shirt, undefined, say); } catch (e) { console.warn('the new Doug did not load, here is the old one:', e); }
+  packed[rider] ||= build ? R.LEVELS() : ready(rider, R.LEVELS, say);
+  const program = figureProgram(gl, R.paint), levels = await step(packed[rider]), dressing = say.dress?.(), P = await step(program), f = await step(new Figure(gl, { rig: RIG, levels, paint: R.paint, eye: R.eye || EYE, stance, program: P, way: R.way, moods: R.moods })); f.rider = rider; f.CAPE = R.CAPE || null; f.keep = R.keep ? R.keep(gl) : null; f.fromFile = !!levels.file; /* false: the file was missing and the page had to build him, with blocks of up to half a second */ if (rider !== 'doug') return f;
   const name = shirt || nextShirt(); await step(f.setPrint(await step(printCanvas(name)))); f.shirt = name; f.wear = n => { f.shirt = n; f.setPrint(printCanvas(n)); }; return f;
 }

@@ -4,7 +4,7 @@
 //   for (const part of rehearsal(S)) ...     each step is a few ms of work or one picture; part: 0 to 1. After each the caller waits for the graphics card, drained() in src/steps.js, and shows how far it is
 // brief: the same ride was rehearsed already, with another rider, start or place: what is new then is seen from the start in every view, and under water
 // What is rehearsed at a part, for the text over the bar
-export const partOf = p => p <= 0.35 ? 'the start' : p <= 0.42 ? 'getting up' : p <= 0.64 ? 'every view' : p <= 0.86 ? 'the fall' : p <= 0.9 ? 'under water' : p <= 0.93 ? 'the end' : 'the replay';
+export const partOf = p => p <= 0.35 ? 'Start' : p <= 0.42 ? 'Stand up' : p <= 0.64 ? 'Cameras' : p <= 0.86 ? 'Fall' : p <= 0.9 ? 'Underwater' : p <= 0.93 ? 'Finish' : 'Replay';
 const H = 1 / 60, TOW = 14, UP = 0.9, SINK = 6; // s of the clock of the ride: a step; the longest until he stands; how long he rides; the longest until it has been under water
 // s of the ride that a whole rehearsal takes at the most
 export const LONGEST = Math.ceil(TOW + UP + SINK + 1.2);

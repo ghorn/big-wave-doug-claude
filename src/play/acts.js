@@ -15,7 +15,21 @@ export const SLOPE = { water: R => R.cross + edgeOf(R.frame.now, R.frame), felt:
 export const goesFor = (l, R) => R.edgeF;
 // the same for the ring of the pad, in the unit of ride.info.carve: the push of the rail that this edge would give at the load there is now. Not a number where no edge is followed
 export const goesTurn = R => { const c = R.info.carve; return c && R.aimed ? c.full * Math.tan(R.edgeF) / Math.tan(Math.max(0.02, R.edgeFull)) : NaN; };
-export const shown = (q, law, set) => !q.foil && (set === 'board' ? !!q.water : !q.water && (!q.by || q.by.includes(law)));
+// A valid reading of zero may change on the next stroke. An unavailable aid or
+// unselected control strategy cannot. Apply the same test to marks and toggles.
+export function shown(q, law, set, v) {
+  if (q.foil) return false;
+  if (set === 'board') return !!q.water;
+  if (q.water || (q.by && !q.by.includes(law))) return false;
+  if (v) {
+    if (q.id === 'helped' && !(v('law.helped') > 0)) return false;
+    if (q.id === 'cap' && !Number.isFinite(v('law.cap'))) return false;
+    if (q.id === 'grip' || q.id === 'waits') {
+      if (v('law.transfer') === 0 && !(q.id === 'waits' && Number.isFinite(v('fr.onFeet')))) return false;
+    }
+  }
+  return true;
+}
 export const ACTS = [
   // On a foil, with a wing or without: no law of the edge, but these come between him and the water
   { id: 'stalls', word: 'foil stalls', foil: true, of: flies(R => { const n = Math.max(R.foil.stall[0], R.foil.stall[1]); return [up(0.05, 0.6, n), 100 * n]; }) }, // too slow or too steep: the water leaves the top of it, and it lifts less

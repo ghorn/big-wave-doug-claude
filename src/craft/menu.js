@@ -38,7 +38,7 @@ export function createCraftMenu(root, current) {
     for (const p of pick.spots) card('places', p.key, p.name, picture('place-' + p.key), k => pick.spot(k), earlySpot(p), p.where);
     layoutSpots = groupSpots(el('places'));
     for (const k of pick.riders) card('riders', k, RIDERS[k].name, picture('rider-' + k), k => pick.rider(k));
-    for (const [k, v] of Object.entries({ ...VEHICLES, ...CRAFTS })) if (k in VEHICLES || pick.riders.some(r => RIDERS[r].craft === k)) card('kinds', k, v.name, picture('gear-' + k), k => pick.craft(k), k === 'surffoil');
+    for (const [k, v] of Object.entries({ ...VEHICLES, ...CRAFTS })) if (k in VEHICLES || pick.riders.some(r => RIDERS[r].craft === k)) card('kinds', k, v.name, picture('gear-' + k), k => pick.craft(k), k === 'surffoil' || k === 'wing');
     for (const [k, v] of Object.entries(BOATS)) card('kinds', k, v.name, picture('craft-' + k), k => pick.craft(k), true);
     for (const [k, label] of [['1', 'One'], ['2', 'Two']]) card('crew', k, label, '', v => { pick.draft.crew = +v; });
     for (const [k, label] of HOURS) card('lights', k, label, picture('sky-' + k), v => { pick.draft.hour = v; });

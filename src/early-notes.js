@@ -1,6 +1,10 @@
 // Player-facing companion to docs/EARLY-LOOK.md. Separate measured limits
 // and omissions from questions that still need a ride or a reference.
 export const EARLY = {
+  wing: {
+    known: 'The wing and foil can be hard to balance together. Takeoffs, steady flight and turns are unreliable.',
+    check: 'First get surf foil handling right. Then check the wing on both tacks, from getting up to turning and easing the power.'
+  },
   surffoil: {
     known: 'Takeoff, height control and the transition back onto the water still need tuning. The balance between steering and pitch can be hard to read.',
     check: 'Try lifting off, holding a low flight through a turn and settling back down. Check both directions and several speeds.'

@@ -1,12 +1,14 @@
-// Thomas Van Worstenbroodje: a man of forty, Flemish, at home in California now. Hair gone back at the temples and thin on top, a long broad nose, grey-blue eyes, three days of sandy stubble. A black suit whose panels are the Belgian flag. Fries in his right hand, always, and the hand-rolled one in his left. A face of our own invention; not a portrait of anyone.
-import { Shape, ss, MOODS, small, lines, skin } from './body.js';
+// Thomas Van Worstenbroodje: a man of forty, Flemish, at home in California now. Hair gone back at the temples and thin on top, a long broad nose, grey-blue eyes, three days of sandy stubble. A black suit whose panels are the Belgian flag. Fries on his belt, and the hand-rolled one in his left. A face of our own invention; not a portrait of anyone.
+import { Shape, ss, qrot, MOODS, small, lines, skin } from './body.js';
 import { add, sub, scale, norm, cross } from '../math.js';
 import { merge } from './doug.js';
-import { createKeep } from './keep.js';
+import { createKeep, POUCH } from './keep.js';
+import { things } from './theirs.js';
+import { Mesh as Prop } from '../life/figures.js';
 import { earsOn, earPaint } from './face.js';
 import { M, maker, rash, tights, lids, neck, bodyWith, browPaint, local, h, HC, smin, RIG, PLACES, TOOLS, skinPaint, eyePaint, teethPaint, strands, lycra } from './person.js';
 // He rides as Florida Ryan does. size: 7.6 cm less than Ryan's 1.77 m; the head stays a touch larger, as it does in shorter men.
-export const way = { small: small(RIG, { size: 0.957, head: 1.02, neck: 1.02 }), keeps: { cone: 'R', roll: 'L' }, deep: 1.25, quick: 1.45, tall: 0.12, back: -0.01, out: 0.01, high: 0.02, fwd: 0.05, knees: 0.06, low: 0.02, lie: -0.001, pace: 1.0, chin: 0.02, easy: { R: [0.32, 0.29, 0.16], L: [0.08, -0.04, 0.42], turn: 0.10, bow: -0.03 } }; // the cone held up before the chest, out of the spray
+export const way = { small: small(RIG, { size: 0.957, head: 1.02, neck: 1.02 }), keeps: { cone: 'waist', roll: 'L' }, deep: 1.25, quick: 1.45, tall: 0.12, back: -0.01, out: 0.01, high: 0.02, fwd: 0.05, knees: 0.06, low: 0.02, lie: -0.001, pace: 1.0, chin: 0.02, easy: { R: [0.32, 0.29, 0.16], L: [0.08, -0.04, 0.42], turn: 0.10, bow: -0.03 } };
 export const moods = { calm: { ...MOODS.calm, in: 0.30, smile: 0.55, lid: 0.44, out: 0.05 }, joy: { ...MOODS.joy, arms: 0.75 } };
 const trunk = s => s.group([0, 1.2, 0.05], 0.52).ball([-0.014, 1.290, 0], [0.117, 0.205, 0.163], 0.05).cone([-0.03, 1.400, 0], [-0.016, 1.410, 0.152], 0.080, 0.064, 0.06)
   .ball([0.058, 1.325, 0.072], [0.050, 0.056, 0.080], 0.05).ball([0.026, 1.085, 0], [0.108, 0.135, 0.146], 0.09).cone([-0.062, 1.34, 0.095], [-0.045, 1.14, 0.080], 0.060, 0.058, 0.06).cone([-0.02, 1.33, 0.130], [-0.006, 1.10, 0.112], 0.055, 0.052, 0.06).ball([-0.006, 0.965, 0], [0.112, 0.112, 0.162], 0.07);
@@ -28,7 +30,7 @@ const hairline = (x, y, z) => { const [X, Y, Z] = local(x, y, z), low = X > -0.0
 const tuft = (x, y, z) => { const [X, Y] = local(x, y, z), a = Math.atan2(z, Y + 0.02), b = Math.sin(X * 90 + 2.0 * Math.sin(a * 4 + 1) + Y * 60); return (0.0016 * Math.abs(Math.sin(a * 13 + 0.8 * b)) + 0.0005 * b - 0.0008) * (0.25 + 0.75 * ss(0.045, 0.080, Y)); };
 const hairField = (x, y, z) => { const k = hairline(x, y, z), [X, Y, Z] = local(x, y, z), crown = ss(0.060, 0.090, Y), tongue = ss(0.030, 0.008, Z) * ss(-0.02, 0.03, X); return Math.min(HEAD.d(x, y, z), 0.07) - (0.0105 - 0.0045 * crown + 0.0060 * tongue) * ss(-0.003, 0.016, k) + 0.004 * (1 - ss(-0.008, 0.001, k)) + tuft(x, y, z) * ss(0.0, 0.014, k); };
 const legs = tights(BODY), top = rash(BODY, HEAD, { over: legs.field, low: 0.962, collar: 1.496, side: 0.036, thick: 0.0050 });
-// ---- what he never puts down. Both are made round the places the hands hold them by, standing straight up; keep.js turns and carries them. HOLD: those places in the resting body.
+// The cone and roll are baked on the two held bones. keep.js places them on the belt and between his fingers.
 export const HOLD = { R: [...RIG.thumb.grip], L: [RIG.thumb.grip[0], RIG.thumb.grip[1], -RIG.thumb.grip[2]] };
 const CONE = { low: -0.105, high: 0.112, r0: 0.0035, r1: 0.054 }, wide = y => CONE.r0 + (CONE.r1 - CONE.r0) * (y - CONE.low) / (CONE.high - CONE.low);
 const inR = p => add(HOLD.R, p), inL = p => add(HOLD.L, p), rnd = s => { let a = s; return () => (a = (a * 16807) % 2147483647) / 2147483647; };
@@ -50,8 +52,53 @@ const more = (put, { fine, tiny }) => { const R = { tag: () => 'heldR', lit: 0.8
   put(M.paper, paper(fine ? 34 : tiny ? 7 : 14, fine ? 5 : 1), null, R); put(M.fry, fries(fine ? 34 : tiny ? 9 : 22, fine ? 3 : 1), null, R);
   const f = skinOf(mayo, D, st); put(M.mayo, f, mayo, { ...R }); if (!tiny) put(M.fork, fork(), null, R); put(M.roll, roll(fine ? 9 : 3, fine ? 10 : tiny ? 3 : 6), null, L); };
 const skinOf = (f, D, s) => skin(f, lines(D[0] - 0.045, D[0] + 0.048, s), lines(D[1] - 0.042, D[1] + 0.042, s), lines(D[2] - 0.045, D[2] + 0.045, s), 1);
+// A close webbing belt with a metal frame buckle and two loops round the
+// straps of a soft, flared chalk bag. Leave the paper and the fork showing.
+export function pouch() {
+  const m = new Prop(), web = [38, 42, 51], edge = [84, 89, 96], steel = [201, 208, 211], saffron = [247, 177, 19];
+  const ring = (n, r, y, z = r, x = 0) => Array.from({ length: n }, (_, i) => {
+    const a = i * 2 * Math.PI / n;
+    return [x + r * Math.cos(a), y, z * Math.sin(a)];
+  });
+  const strap = (y, d) => ring(24, 0.137 + d, y, 0.180 + d, 0.008);
+  const open = { caps: false };
+  m.loft([strap(-0.024, -0.012), strap(-0.022, 0), strap(0.022, 0), strap(0.024, -0.012)], web, 0, 0, open);
+  for (const sign of [-1, 1]) {
+    const y = sign * 0.019, z = sign * 0.037;
+    m.loft([strap(y - 0.002, 0.001), strap(y + 0.002, 0.001)], edge, 0, 0, open);
+    m.box([0.140, -0.028, z - 0.005], [0.154, 0.028, z + 0.005], steel);
+    m.box([0.140, sign * 0.024 - 0.004, -0.034], [0.154, sign * 0.024 + 0.004, 0.034], steel);
+    m.box([0.128, -0.024, sign * 0.061 - 0.007], [0.143, 0.024, sign * 0.061 + 0.007], edge);
+    const x = POUCH.pocket[0] + sign * 0.032;
+    m.box([x - 0.010, -0.037, 0.160], [x + 0.010, 0.029, 0.196], web);
+    m.box([x - 0.014, 0.012, 0.163], [x + 0.014, 0.021, 0.199], steel);
+  }
+  m.box([0.146, -0.004, -0.040], [0.157, 0.004, 0.011], steel);
+  m.box([0.143, -0.017, 0.005], [0.153, 0.017, 0.017], saffron);
+  const at = p => add(POUCH.pocket, qrot(POUCH.tilt, p));
+  const bag = (r, y) => ring(14, r, y).map(at);
+  m.loft([bag(0.029, -0.113), bag(0.049, -0.102), bag(0.057, -0.056), bag(0.064, 0.046)], [186, 26, 41], 0, 0, open);
+  m.loft([bag(0.029, -0.114), bag(0.046, -0.107), bag(0.053, -0.089)], web);
+  m.loft([bag(0.064, 0.031), bag(0.069, 0.042), bag(0.069, 0.060), bag(0.047, 0.061)], web, 0, 0, open);
+  m.loft([bag(0.070, 0.043), bag(0.071, 0.052)], saffron, 0, 0, open);
+  // The cinch cord passes through a small toggle on the outside of the lip.
+  m.box(at([0.021, 0.032, 0.056]), at([0.047, 0.054, 0.072]), edge);
+  for (const sign of [-1, 1]) {
+    const x = 0.033 + 0.006 * sign;
+    m.tube([[x, 0.040, 0.065], [x, 0.012, 0.063], [x + 0.009 * sign, -0.028 + sign * 0.009, 0.052]].map(at),
+      0.003, saffron, 0, 0, 4);
+  }
+  return m;
+}
+export function singleFry() {
+  const m = new Prop(), cut = (y, r, bend) =>
+    [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([x, z]) => [x * r + bend, y, z * r]);
+  m.loft([cut(-0.021, 0.006, 0), cut(-0.013, 0.009, 0), cut(0.040, 0.009, 0.004), cut(0.091, 0.008, 0), cut(0.097, 0.006, 0)],
+    p => p[1] > 0.094 || p[1] < -0.018 ? [194, 102, 24] : [255, 198, 58], 0, 0, { sharp: true });
+  return m;
+}
 const made = maker({ BODY, HEAD, ear, hairline, under: 0.030, wry: true, seed: 11, brows: null, top, legs, more, hair: { field: hairField, box: [[-0.135, 0.095], [1.555, 1.790], 0.108], comb: p => p[1] > HC[1] + 0.055 ? norm([0.9, 0.25, 0.25 * Math.sign(p[2])]) : norm([-0.35, -0.95, 0.25 * Math.sign(p[2])]), tips: 340, tip: 0.0085, lit: 0.82, step: 0.0090, most: [3000, 480] } });
-export const { build, solid, LEVELS } = made; export { BODY, HEAD }; export const keep = gl => createKeep(gl, { point: inR([0, CONE.low, 0]), mouth: h(0.0790, -0.0660, -0.0165) });
+export const { build, solid, LEVELS } = made; export { BODY, HEAD }; export const keep = gl => createKeep(gl, { art: things(gl, { band: pouch, fry: singleFry }), point: inR([0, CONE.low, 0]), mouth: h(0.0790, -0.0660, -0.0165) });
 const { HCG, SHG, AXG, WRG } = PLACES, vec = v => `vec3(${v.map(k => k.toFixed(4))})`;
 // The flag: three upright bands, black, yellow and red, of one width, black at the side of the pole. In front they run from the raglan seams to the hips and narrow with him; behind him the same, so that they read the right way round from there too. Down the outside of arms and legs a narrow one more.
 const suit = `float al=dot(a-${SHG},${AXG}),arm=ss(-e,e,z-.170-.30*max(0.,1.36-p.y))*step(.98,p.y);vec3 black=#0b0c0e,yellow=#f2b70a,red=#c4101f,seam=#050506;c=#17191d;float line=1.;

@@ -1,4 +1,4 @@
-// Ella on trial, ?ella=new: her hair on cards and a suit that folds and is sewn. Her bones, her way of moving and her colours are those of ella.js.
+// Ella: her hair on cards and a suit that folds and is sewn. Her bones, her way of moving and her colours are those of ella.js.
 import { PLACES } from './person.js'; import { locked, lockMaps, NEOPRENE } from './locks.js'; import { figureCode } from './body.js'; import { paint as was, FACE as THEN } from './ella.js'; import { FACE, EYES, CAVE } from './ella-face.js'; import { irisPaint } from './face.js'; import { EYEG } from './doug.js';
 const swap = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('ella-new.js: her paint has changed at ' + a.slice(0, 40)); return s.replace(a, () => b); };
 export const HAIR = { root: [0.190, 0.140, 0.086], tip: [0.500, 0.432, 0.318], to: [-0.070, 1.706, 0], up: [-0.758, 0.652, 0] }; // silver-blond, linear; darker than foam, or her head has no outline in front of it

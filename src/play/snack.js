@@ -1,7 +1,7 @@
-// What Ella and Fabriel have with them: a cup with a lid, and an orange peeled in one long spiral. Held in one hand, put away when both are needed, taken up again after it. They only look: nothing here weighs anything or pushes anybody.
-//   export const keep = gl => createCup(gl, { hues, mouth, belt })   export const keep = gl => createOrange(gl, { mouth, teeth })   in a rider's file; what the figure and the gear ask of it: theirs.js
-// mouth: the middle of the lips, belt, teeth: where it is put away, { b, p, up }, all in the resting figure
-import { add, sub, scale, cross, dot, norm } from '../math.js'; import { Mesh } from '../life/figures.js'; import { BI, qrot, qmul, qaxis, slerp, facing, ss, clamp, compileLater } from './body.js'; import { free, moves, place, keepDry } from './keep.js'; import { WATER, setAir } from './air.js'; import { things, swims, hangs, plain, ring } from './theirs.js';
+// Ella's lidded cup and Fabriel's baguette. Both are just for show.
+// The rider supplies the resting position of the lips. The prop asks for
+// a pose before solve, then follows the actual joints for drawing.
+import { add, sub, scale, cross, dot, norm } from '../math.js'; import { Mesh } from '../life/figures.js'; import { BI, qrot, qmul, qbetween, EDGE, shaken, slerp, facing, ss, clamp, compileLater } from './body.js'; import { moves, place, keepDry } from './keep.js'; import { WATER, setAir, over } from './air.js'; import { things, plain, ring } from './theirs.js';
 const len = v => Math.hypot(...v), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), UP = [0, 1, 0], flip = p => [p[0], p[1], -p[2]], rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const level = v => { const l = Math.hypot(v[0], v[2]); return l > 1e-3 ? [v[0] / l, 0, v[2] / l] : [1, 0, 0]; };
 const out = (rig, S) => { const n = norm(cross(rig.stem, rig.dir)); return S === 'R' ? n : flip(n); }; // out of the palm
@@ -54,42 +54,113 @@ function createSteam(gl) {
     draw(view) { if (!gl || !tip) return; if (!vao) { vao = gl.createVertexArray(); compileLater(gl, ...steamCode).then(p => { P = p; }, () => {}); } if (!P) return; const { p, u } = P; gl.useProgram(p); setAir(gl, u, view); /* the sheet of water, for seen(); its uAir is another one and is set below */ gl.uniformMatrix4fv(u.uVP, false, view.vp); gl.uniform3fv(u.uEye, view.eye); gl.uniform3fv(u.uTip, tip); gl.uniform4fv(u.uAir, air); gl.uniform3fv(u.uSky, view.sky); gl.uniform3fv(u.uSunCol, view.sunCol); gl.uniform1f(u.uExp, view.exposure ?? 0.92); gl.bindVertexArray(vao); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.drawArrays(gl.TRIANGLES, 0, 6 * PUFFS); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null); },
     dispose() { if (vao) gl.deleteVertexArray(vao); if (P) gl.deleteProgram(P.p); P = vao = null; } };
 }
-// ---------- the orange: 0 its middle, y up. Below it still has its peel, above he has freed the pieces, and the peel hangs from the edge in one spiral
-export const ORANGE = { r: 0.037, pieces: 10, long: 0.30, round: 5.5, coil: 0.031, wide: 0.017 }; // m; how long the spiral hangs, how often it goes round, its radius and the width of the peel
-const RIND = [240, 122, 14], PITH = [250, 226, 178], FLESH = [248, 152, 40];
-const orange = () => { const m = new Mesh(), r = ORANGE.r, at = (a, k = 1) => ring(r * k * Math.cos(a), r * k * Math.sin(a), 24); m.loft([at(-1.5), at(-1.2), at(-0.8), at(-0.4), at(-0.05)], RIND, 0, 0, { caps: true }); m.loft([at(-0.05), at(-0.04, 0.93)], PITH, 0, 0, { caps: false }); m.ball([0, -0.004, 0], [r * 0.60, r * 0.60, r * 0.60], PITH, 0, 0, 12); return m; };
-const piece = () => { const m = new Mesh(), r = ORANGE.r * 0.915, half = Math.PI / ORANGE.pieces * 0.94, rows = 7, R = []; for (let i = 0; i <= rows; i++) { const a = -Math.PI / 2 * 0.96 + Math.PI * 0.96 * i / rows, c = Math.cos(a), y = r * Math.sin(a), o = [[0.004 * c, y, 0]]; for (let j = 0; j <= 4; j++) { const b = half * (j / 2 - 1), k = r * c * (1 - 0.05 * Math.abs(j / 2 - 1) ** 3); o.push([k * Math.cos(b), y, k * Math.sin(b)]); } R.push(o); } m.loft(R, FLESH); return m; };
-const peel = () => { const m = new Mesh(), n = 110; for (const [z, col] of [[ORANGE.coil, RIND], [ORANGE.coil - 0.0022, PITH]]) { const P = [], T = [], N = m.v.length; for (let i = 0; i <= n; i++) { const w = ORANGE.wide * 0.5 * ss(0, 0.03, i / n + 0.01) * ss(1.0, 0.9, i / n - 0.004); for (const e of [-1, 1]) P.push([i / n, e * w, z]); } for (let i = 0; i < n; i++) { const o = 2 * i; T.push([o, o + 1, o + 2], [o + 1, o + 3, o + 2]); } m.skin(P, T, col, 3); for (let i = N; i < m.v.length; i += 6) { m.v[i + 3] = 0; m.v[i + 4] = 0; m.v[i + 5] = z === ORANGE.coil ? 1 : -1; } } return m; };
-const pieces = () => { const o = new Mesh(), m = piece(), n = m.v.length / 6; for (let k = 0; k < ORANGE.pieces; k++) { const q = qaxis(UP, (k + 0.5) / ORANGE.pieces * 2 * Math.PI); for (let i = 0; i < m.v.length; i += 3) o.v.push(...qrot(q, m.v.slice(i, i + 3))); o.c.push(...m.c); for (const i of m.i) o.i.push(i + k * n); } return o; }; // all of them in one go: he takes the last first, so the rest is the beginning of it
-export const SHAPES = { cup: cup({ navy: '#000000', ice: '#ffffff' }), orange, piece, pieces, peel };
-export const EATS = { there: 0.8, takes: 1.1, mouth: 1.8, in: 2.1, down: 2.7, all: 4.2, floats: 14 }; // s: his left hand is at the orange, has a piece, is at his mouth, the piece is in it, the hand is on its way down; to when he chews
-export function createOrange(gl, { mouth, teeth }) {
-  const O = { S: 'R' }, W = things(gl, { orange, piece, pieces, peel }), Q = quiet(EATS.all, 113), E = { is: 'on', p: [0, 0, 0], v: [0, 0, 0], q: [0, 0, 0, 1], s: [0, 0, 0], wet: -1, since: 0 }; let mode0 = '', since = 9, n = ORANGE.pieces, took = false, T = null, D = [0, -1, 0], pick = null, hold = null, U = null, t0 = NaN, was = null, v = [0, 0, 0], off = true, sway = 0, ph = 0, w0 = 0;
+// ---------- Fabriel. Dimensions in metres and timings in seconds, estimated.
+// The grip is the origin. +y runs up the loaf and the slashes face +x.
+// Each score has a browned raised lip and a pale split recessed in the crust.
+export const BREAD = { tip: 0.19, bitten: 0.171, lips: 0.84, bite: 1.07, lower: 1.22, back: 2.12, all: 2.85 };
+function baguette(cut) {
+  const m = new Mesh(), rows = [], colours = [];
+  const row = (y, r, slash = 0, lip = 0, pale = 0) => {
+    rows.push(ring(r, y, 12).map(([x, , z], j) => {
+      const a = j * Math.PI / 6, face = Math.cos(a), w = ss(0.18, 0.95, face);
+      const speckle = Math.sin(13 * j + 373 * y) * 0.6 + Math.sin(123 * y - 11 * j) * 0.4;
+      const k = 1 + 0.028 * speckle + w * lip;
+      const toast = 0.48 + 0.23 * face + 0.12 * speckle - 0.15 * Math.cos(64 * y) - 1.8 * w * Math.max(0, lip);
+      const crumb = cut && y >= BREAD.bitten;
+      colours.push(mix(mix([145, 59, 15], [250, 163, 56], clamp(toast, 0, 1)), [255, 228, 161], crumb ? 0.96 : pale * w));
+      return [k * x + 0.003 * Math.cos(18 * y), y + slash * z + (crumb ? 0.003 * speckle : 0), 0.94 * k * z];
+    }));
+  };
+  row(-0.18, 0.008); row(-0.169, 0.023); row(-0.142, 0.033);
+  for (const y of [-0.096, -0.025, 0.046, 0.117]) {
+    const r = 0.037 - 0.18 * y * y;
+    row(y - 0.021, r, 0.47); row(y - 0.010, r, 0.47, 0.11);
+    row(y - 0.005, r, 0.47, -0.09, 0.87); row(y + 0.003, r, 0.47, -0.14, 1);
+    row(y + 0.011, r, 0.47, 0.07, 0.22); row(y + 0.021, r, 0.47);
+  }
+  row(0.158, 0.029);
+  if (cut) { row(0.168, 0.026); row(BREAD.bitten, 0.024); row(BREAD.bitten, 0.011); }
+  else { row(0.176, 0.023); row(0.186, 0.014); row(BREAD.tip, 0.006); }
+  const heel = [172, 83, 24];
+  colours.push(heel, cut ? [255, 225, 152] : heel);
+  let i = 0;
+  return m.loft(rows, () => colours[i++]);
+}
+const loaf = () => baguette(false), bitten = () => baguette(true);
+export const SHAPES = { cup: cup({ navy: '#000000', ice: '#ffffff' }), loaf, bitten };
+const inHand = facing([0, 0, 1], [0.26, 0.95, -0.12]);
+const palm = (rig, s) => add(s.joints.R.grip, qrot(s.q[BI.handR], add(scale(out(rig, 'R'), 0.021), scale(rig.dir, 0.012))));
+export function createBread(gl, mouth) {
+  const W = things(gl, { loaf, bitten }), O = { S: 'R' }, B = BREAD;
+  const teeth = add(mouth, [0.026, 0, 0.075]), across = facing([1, 0, 0], [0, 0, -1]);
+  let Q = quiet(B.all, 113), bread, cut = false, tip = B.tip, arm = 0, transfer = 0, since = 0;
   const K = {
-    ...plain, says: '', peel: E, dir: D, get arm() { return Q.k; }, get when() { return Q.t; }, get at() { return T?.p; }, get left() { return n; }, get away() { return O.at; },
+    ...plain, get arm() { return arm; }, get when() { return Q.t; }, get away() { return O.at ?? 1; },
+    get at() { return bread?.p; }, get q() { return bread?.q; }, get bitten() { return cut; },
     ask(fig, pose, A, dt, on, far) {
-      const m = pose.mode || 'stand', r = A.R, l = A.L, held = !!r.grip || !!pose.bar, limp = m === 'fallen' || m === 'swim', b = dt > 0 ? pose.beat ?? dt : 0; since = on ? m === mode0 ? since + dt : 0 : 9; mode0 = m; if (!on) { E.is = limp ? 'gone' : 'on'; n = ORANGE.pieces; took = false; }
-      moves(O, free(pose) && !held ? 0 : 1, held, on, dt, since); Q.step(pose, on, b, m === 'stand' && !held && !l.grip && O.at === 0 && !O.g); const c = fig.solved, g = ss(0, 1, O.g), C = v => qrot(A.chest, v), t = Q.at || 0; pick = null; K.bite = [-0.034, ss(0, 1, O.k)] /* what is between his teeth keeps them apart */; if (Q.k === 0) took = false; if (!c || !r.hand || held) return;
-      const sh = far(c.joints.R.shoulder), has = O.at ? 0 : 1 - g, near = Q.k * ss(0, 0.6, t) * ss(EATS.down, EATS.in, t); if (has && m !== 'fallen') { r.hand = mix(r.hand, add(sh, C([0.31, -0.22, -0.02 - 0.06 * near])), has * (0.70 + 0.3 * near)); r.elbow = norm(mix(r.elbow, C([-0.35, -0.9, 0.25]), 0.7 * has)); } if (has) { r.palm = norm(mix(r.palm, C([0.25, 0.55, -0.75]), 0.9 * has)); r.curl = Math.max(r.curl || 0, 0.50 * has); }
-      if (g > 0) { const d = sub(far(place(fig, c, teeth.b, teeth.p)), sh); r.hand = mix(r.hand, add(sh, scale(d, Math.max(0.2, len(d) - 0.08) / len(d))), g); r.elbow = norm(mix(r.elbow, C([0.1, -0.7, 0.7]), g)); }
-      if (Q.k > 0 && has && T && l.hand && hold) { const fall = ss(EATS.down + 0.5, EATS.in, t), to = ss(EATS.takes, EATS.mouth, t), up = Q.k * ss(0, EATS.there, t) * fall, at = mix(add(T.p, [0, 0.030, 0]), place(fig, c, 'head', add(mouth, [0.012, 0, 0])), to); l.hand = mix(l.hand, far(sub(at, hold)), up); l.palm = norm(mix(l.palm, C([-0.45, -0.35, 0.8]), up)); l.elbow = norm(mix(l.elbow, C([0.1, -0.85, -0.5]), up)); l.curl = Math.max(l.curl || 0, 0.55 * up);
-        if (t > EATS.takes && !took && Q.t >= 0) { took = true; K.says = 'peel'; /* the piece comes off */ n--; if (n < 4) n = 4; } pick = took && t < EATS.in ? 1 : null; const sees = Q.k * ss(0.1, 0.5, t) * ss(EATS.mouth, EATS.takes, t); if (sees > 0) { A.gaze = norm(mix(A.gaze, norm(sub(T.p, c.head)), 0.7 * sees)); if (sees > 0.3) A.look = null; }
-        const open = ss(EATS.mouth - 0.3, EATS.mouth, t) * ss(EATS.in + 0.15, EATS.in, t), chew = ss(EATS.in + 0.1, EATS.in + 0.3, t) * ss(EATS.all, EATS.all - 0.4, t); K.bite = open > chew ? [-0.034, open * Q.k] : [-0.010 + 0.010 * Math.cos(9 * t), chew * Q.k]; }
+      if (!on) { Q = quiet(B.all, 113); cut = false; }
+      const r = A.R, c = fig.solved, f = fig.felt, st = fig.styleAt;
+      // Keep it crosswise in the teeth when the hands have another job.
+      // The arm response is the last value appended by body.answers().
+      const busy = pose.mode !== 'stand' || !!(pose.bar || pose.hands || pose.limbs || pose.flies || pose.tied ||
+        pose.touch || pose.wall || pose.deep || pose.arms || pose.rows || pose.told || pose.sip || r.grip || A.L.grip ||
+        st?.tube || !r.hand || !A.L.hand);
+      const safe = !busy && !fig.from && (pose.effort || 0) < 0.85 && !st?.cheer && !st?.back && (!pose.style || pose.style === 'trim') &&
+        Math.abs(pose.look || 0) < 0.35 && (pose.crouch || 0) < 0.72 && pose.mood !== 'panic' &&
+        (!pose.face || over(pose.face, r.hand) > 0.34 && over(pose.face, A.L.hand) > 0.34) &&
+        (!f || Math.abs(f[19]) < EDGE.hand[0] && !shaken(f) && f[3] < 0.38 && f[0] > 0.35 && f[0] < 1.65);
+      since = on && !busy ? since + dt : 0;
+      // Delay taking it until both hands are free. Never reach for it during a turn.
+      moves(O, busy ? 1 : 0, busy, on, dt, safe ? since : 0);
+      if (busy) O.k = 1; // the handle or water reach already owns the hand
+      if (!safe) O.g = 0;
+      transfer = ss(0, 1, O.g);
+      // Trim is the ride's own calm signal. A live standing ride has rest=0.
+      const may = safe && !O.at && !transfer;
+      Q.step({ q: pose.q, rest: pose.style === 'trim' ? B.all + 1 : pose.rest }, on, dt > 0 ? pose.beat ?? dt : 0, may);
+      if (!may) Q.at = undefined; // do not resume a cancelled bite
+      if (Q.t === 0) tip = cut ? B.bitten : B.tip;
+      const t = Q.at || 0, k = may ? Q.k : 0;
+      arm = k * ss(0, B.lips, t) * ss(B.back, B.lower, t);
+      K.bite = [-0.032, ss(0, 1, O.k)];
+      if (!safe || O.at && !transfer) return;
+      // Work in the rider's moving frame. The last solved mouth and palm
+      // travel many centimetres in a frame. Never change gaze or invent a grip.
+      const face = c.q[BI.head], take = Math.max(arm, transfer), carry = O.at ? transfer : 1;
+      r.curl = Math.max(r.curl, 0.46 * carry);
+      const palmUp = qrot(A.chest, [0.26, 0.3, -0.9]);
+      r.palm = norm(mix(r.palm, mix(palmUp, qrot(face, transfer ? [-0.90, 0.3, 0] : [0.50, -0.05, -1]), take), carry));
+      if (take) {
+        const to = norm(add(qrot(face, [0.78, -0.54, 0.22]), qrot(c.q[BI.chest], [0.10, 0, 0.40])));
+        const goal = transfer ? place(fig, c, 'head', teeth) : add(place(fig, c, 'head', mouth), scale(to, tip + 0.004));
+        const wrist = sub(goal, sub(palm(fig.rig, c), c.joints.R.wrist));
+        const arc = 4 * take * (1 - take);
+        r.hand = add(mix(r.hand, add(A.hips, sub(far(wrist), far(c.hips))), take), qrot(A.chest, [0.14 * arc, 0, 0.07 * arc]));
+        r.elbow = norm(mix(r.elbow, qrot(A.chest, [0.21, -0.85, 0.54]), take));
+      }
+      if (k) {
+        const open = ss(B.lips - 0.24, B.lips, t) * ss(B.bite + 0.08, B.bite - 0.04, t);
+        const chew = ss(B.bite, B.lower, t) * ss(B.all, B.all - 0.32, t);
+        K.bite = open > chew ? [-0.029, k * open] : [-0.009 + 0.009 * Math.cos(13 * (t - B.bite)), k * chew];
+      }
     },
     set(fig, pose, s) {
-      const by = (fig.rig.by || [])[BI.handR] || 1, q = s.q[BI.handR], limp = pose.mode === 'fallen', body = qrot(pose.q || [0, 0, 0, 1], UP), nR = qrot(q, out(fig.rig, 'R')); let u = limp ? qrot(q, fig.rig.stem) : norm(add(UP, scale(body, 0.3))); U = U && since > 0 ? norm(mix(U, u, 0.5)) : u; let r = facing(qrot(q, fig.rig.dir), U), p = add(s.joints.R.grip, add(scale(nR, 0.014 * by), scale(U, 0.012 * by)));
-      const lift = s.joints.L; hold = sub(add(lift.grip, scale(qrot(s.q[BI.handL], flip(fig.rig.dir)), 0.028 * by)), lift.wrist); const w = ss(0, 1, O.k); w0 = w; if (w > 0) { r = slerp(r, qmul(s.q[BI[teeth.b]], facing([0, 0, 1], teeth.up)), w); p = mix(p, place(fig, s, teeth.b, teeth.p), w); }
-      const wind = pose.deep ? add(fig.wind || [0, 0, 0], [0, -0.3, 0]) : fig.wind || [0, 0, 0], d = pose.deep ? norm(wind) : hangs(scale(wind, 0.55), clamp(pose.wet || 0, 0, 1) * 0.5); D = T && since > 0 ? norm(add(mix(D, d, 0.30), [0, -1e-4, 0])) : d; K.dir = D; sway = Math.min(1, len(wind) / 12); ph = fig.flap || 0; T = { kind: 'orange', p, q: r, size: by }; if (pick) pick = { kind: 'piece', p: add(lift.wrist, hold), q: facing(qrot(s.q[BI.handL], flip(fig.rig.stem)), UP), size: by * 0.98 };
+      const w = ss(0, 1, O.k), head = s.q[BI.head];
+      let at = place(fig, s, 'head', teeth), rot = qmul(head, across);
+      if (w < 1) {
+        at = mix(palm(fig.rig, s), at, w);
+        const carry = qmul(s.q[BI.chest], inHand);
+        rot = slerp(carry, rot, Math.max(w, transfer));
+        if (arm) {
+          const d = sub(place(fig, s, 'head', mouth), at);
+          rot = qmul(slerp([0, 0, 0, 1], qbetween(qrot(rot, UP), norm(d)), arm), rot);
+          if (Q.t >= B.bite && arm === 1 && Math.abs(len(d) - B.tip) < 0.024) cut = true;
+        }
+      }
+      bread = { kind: cut ? 'bitten' : 'loaf', p: at, q: rot, size: 1 };
     },
-    // Once a picture: where the peel is when it has come off. It stays in one piece
-    out(t, { field, hips, wind = [0, 0, 0], loose, eye, dry, view }) {
-      const dt = t - t0; if (dt !== 0) { const cut = !(dt > 0 && dt < 0.25); t0 = t; if (cut) { was = null; if (E.is === 'air' || E.is === 'wet') E.is = 'gone'; } if (was && !cut) { const x = scale(sub(hips, was), 1 / dt); if (len(x) < 40) v = mix(v, x, 1 - Math.exp(-dt / 0.07)); }
-        if (E.is === 'on' && loose && !off && was && T) { E.is = 'air'; E.wet = -1; E.since = 0; E.w = null; E.p = [...T.p]; E.v = add(v, add(scale(level(sub(T.p, hips)), 0.9), [0, 1.6, 0])); E.q = facing(level(D), UP); E.s = [0.6, 2.2, 0.8]; } off = !!loose || !was; was = [...hips]; if (E.is === 'air' || E.is === 'wet') swims(E, field, t, dt, wind); }
-      if ((E.is === 'air' || E.is === 'wet') && dry && len(sub(eye, E.p)) < 60) W.draw(view, [spiral(add(E.p, [0, 0.010, 0]), qrot(E.q, [1, 0, 0]), ORANGE.long * 0.9, T ? T.size : 1, 0.2, 0)]);
-    },
-    draw(view) { if (!T || len(sub(view.eye, T.p)) > 80) return; const L = [T], by = T.size; if (n > 0) L.push({ kind: 'pieces', p: T.p, q: T.q, size: by, part: n / ORANGE.pieces }); if (pick) L.push(pick); if (E.is === 'on') { const e = add(T.p, scale(D, ORANGE.r * 0.55 * by)); L.push(spiral(e, D, ORANGE.long * (1 - 0.74 * w0), by, sway, ph, 1 - 0.70 * w0)); } W.draw(view, L); },
+    draw(view) { if (bread && len(sub(view.eye, bread.p)) < 80) W.draw(view, [bread]); },
     dispose() { W.dispose(); }
   };
   return K;
 }
-const spiral = (p, d, long, size, wave, ph, turns = 1) => ({ kind: 'peel', p, q: [0, 0, 0, 1], dir: scale(d, long), size, fold: ORANGE.round * turns, wave, ph });

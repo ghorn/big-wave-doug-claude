@@ -1,17 +1,13 @@
-// What Thomas carries: a paper cone in the right hand, something hand-rolled in the left (way.keeps in his file). It only looks: nothing here weighs anything or pushes anybody.
-// Standing he has both in his hands; holding a rope they are held against it. On the wing he needs that fist for the handle, and the cone stands in the front of his impact vest. Otherwise it never leaves his right hand, not when he lies and strokes either: that hand dips in only as far as the fries stay dry (keepDry). When he needs his hands, lying or kneeling, the other is between his lips; he puts it there and takes it again with the hand it belongs to.
-// Under water it goes out and slips from his fingers. On the next ride it burns again.
-import { add, sub, scale, dot, norm } from '../math.js'; import { BI, qaxis, qrot, qmul, slerp, facing, ss, clamp, compileLater } from './body.js'; import { createDrag, DRAG } from './drag.js'; import { WATER, setAir } from './air.js';
+// Thomas clips the paper cone to his belt. His right hand is free to paddle or take one fry.
+// The roll stays in his left hand or between his lips until he loses it under water.
+import { add, sub, scale, dot, norm } from '../math.js'; import { BI, qaxis, qrot, qmul, slerp, facing, ss, clamp, compileLater } from './body.js'; import { createDrag, DRAG } from './drag.js'; import { WATER, setAir, over } from './air.js';
 const len = v => Math.hypot(...v), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), flip = p => [p[0], p[1], -p[2]];
 // While he draws on it: how his left hand stands and which way the roll points. The hand goes where the roll in its fingers comes to lie between his lips; it comes from the side and from below, so that his face stays free
 const DRAWS = { palm: norm([-0.35, 0.10, 0.93]), elbow: norm([0.15, -0.8, -0.75]), curl: 0.34, roll: norm([0.95, 0.06, 0.24]) };
-const DRY = 0.16; // m his fist goes below the line of his hips while he strokes, a hand's breadth into the water: the rim of the cone is .13 over it
 const LIFT = 0.20; // m less than that at the end of the stroke, beside his hips: there he lifts it out first
 // A hand that strokes with something in it: the lowest part of the stroke is cut off softly, dry m under the line of the hips
 export const keepDry = (pose, l, dry, far) => { if (!l.hand || l.grip || !pose.hips || !pose.q) return; const B = far(pose.hips), n = qrot(pose.q, [0, 1, 0]), f = qrot(pose.q, [1, 0, 0]), h = l.hand, x = h[0] - B[0], z = h[2] - B[2], y = B[1] - (x * n[0] + z * n[2]) / Math.max(0.3, n[1]) - dry + LIFT * ss(0.55, 0.05, x * f[0] + (h[1] - B[1]) * f[1] + z * f[2]), d = h[1] - y; l.hand = [h[0], y + (d > 0.08 ? d : d < -0.08 ? 0 : (d + 0.08) ** 2 / 0.32), h[2]]; };
 const TAKE = 0.26, BACK = 0.34, WAIT = 0.55; // s: to the place, from it again, and how long after he stood up
-// Where they are put, in the resting body: [bone, place, which way it stands, which way its front looks]
-const PUT = { cone: ['chest', [-0.135, 1.497, 0.072], norm([-0.62, 1, 0.42]), [1, 0.4, 0.5]], vest: ['chest', [0.152, 1.340, 0.075], norm([0.24, 1, 0.26]), [1, -0.4, 0]], roll: ['head', null, norm([0.82, -0.16, -0.46]), [0, 1, 0]] };
 // For anything a rider has of his own (theirs.js too). free: may his hands hold it, in this pose?   place: a place of the resting body, in the world now
 export const free = pose => { const m = pose.mode || 'stand'; return m === 'stand' || m === 'tow' || m === 'fallen' || !!pose.bar; };
 export const place = (fig, s, b, p) => { const i = BI[b], by = fig.rig.by ? fig.rig.by[i] : 1; return add(s.o[i], qrot(s.q[i], scale(sub(p, fig.rig.org[i]), by))); };
@@ -139,11 +135,91 @@ class Swim {
   }
 }
 
-export function createKeep(gl, { mouth, point = [0, 0, 0] }) {
-  PUT.roll[1] = add(mouth, scale(PUT.roll[2], 0.030));
-  const T = { cone: { S: 'R' }, roll: { S: 'L' } }; let was = -1, mode0 = '', since = 9, lit = 1, deep = false, D = null, vao = null, tip = null, t = 0, q0 = null, fromWrist = [0, 0, 0] /* from his left wrist to what its fingers hold */; const drag = createDrag(), swim = new Swim();
+// One rigid frame for the webbing, the sleeve and the existing paper cone.
+// In his waist axes, +x is forwards and +z is his right.
+export const POUCH = { belt: [0, 1.034, 0], pocket: [0.018, -0.022, 0.220], tilt: qaxis([1, 0, 0], 0.12) };
+const FIRST = 3.2, PICK = 0.55, LIPS = 1.24, GONE = 1.55, DONE = 2.48;
+class Munch {
+  wait = FIRST;
+  age = 0;
+  taken = 0;
+  belt = null;
+  fry = null;
+  lips;
+  constructor(lips) { this.lips = lips; }
+  ask(fig, pose, a, dt, on, keep, busy) {
+    const l = a.R, s = fig.solved;
+    if (this.age) keep.bite = [0, 0];
+    if (!on) { this.wait = FIRST; this.age = this.taken = 0; }
+    // The normal wrist target and the previous rim must both clear the water.
+    // Leave the solver's physical grip, stance, support and gaze alone.
+    if (!on || !s || !keep.rim || !l.hand || !pose.feet?.[0] || !pose.feet[1] || (pose.mode || 'stand') !== 'stand' || pose.flies || pose.deep ||
+        pose.hands || pose.bar || pose.rows || pose.limbs || pose.touch || pose.wall || pose.cup || (pose.style && pose.style !== 'trim') || l.grip || a.L.grip ||
+        busy || fig.from || (pose.rest || 0) > 0 || pose.mood === 'panic' || a.eff > 0.85 ||
+        (pose.face && (over(pose.face, l.hand) < 0.54 || over(pose.face, add(a.hips, sub(keep.rim, s.hips))) < 0.36))) {
+      if (this.age) this.wait = FIRST;
+      this.age = 0;
+      return;
+    }
+    if (!this.age) {
+      if (!(keep.fill > 0) || a.eff > 0.58) return;
+      this.wait = Math.max(0, this.wait - dt);
+      if (this.wait) return;
+    }
+    const prev = this.age, t = prev + dt;
+    this.age = t;
+    if (t >= DONE) { this.age = 0; this.wait = 12; return; }
+    if (prev < PICK && t >= PICK) this.taken++;
+    // Last frame's grasp measured from the hips, carried forward with him.
+    // Subtract wrist-to-grasp, since the arm asks for the wrist, not the palm.
+    const arm = ss(0, PICK - 0.07, t) * ss(2.15, GONE, t), lift = ss(PICK + 0.06, LIPS, t);
+    if (arm) {
+      const head = s.q[BI.head], C = v => qrot(a.chest, v);
+      const rim = add(keep.rim, qrot(s.q[BI.heldR], [0.018, 0.031, 0.022]));
+      const push = ss(LIPS + 0.02, GONE, t) * ss(1.84, GONE, t);
+      // When he looks over the pouch his lips approach that shoulder. Bring
+      // the fry in from the front of his chest so the elbow can still fold.
+      const right = ss(0, 0.65, dot(qrot(head, [1, 0, 0]), C([0, 0, 1])));
+      const offset = mix(qrot(head, [0.073, -0.037, 0.033]), C([0.087, -0.018, 0.011]), right);
+      const mouth = add(place(fig, s, 'head', this.lips), scale(offset, 1 - (0.32 - right * 0.25) * push));
+      const arch = Math.sin(Math.PI * lift), reach = add(mix(rim, mouth, lift), C([0.16 * arch, 0.047 * arch, 0.096 * arch]));
+      const at = add(a.hips, scale(sub(add(reach, sub(s.joints.R.wrist, s.joints.R.grip)), s.hips), 1 / (fig.rig.size || 1)));
+      l.hand = mix(l.hand, at, arm);
+      l.elbow = norm(mix(l.elbow, C(mix([-0.28, -0.42, 1], [0.13, -1, 0.64], lift)), arm));
+      l.palm = norm(mix(l.palm, C(mix([-0.1, -0.84, -0.5], [-0.5, 0.2, -1], lift)), arm));
+      l.curl += (0.12 + 0.40 * ss(0.35, PICK, t) * ss(1.77, GONE, t) - l.curl) * arm;
+    }
+    const open = ss(0.98, LIPS, t) * ss(GONE + 0.07, GONE - 0.09, t), chew = ss(GONE, 1.72, t) * ss(DONE, 2.28, t);
+    keep.bite = open > chew ? [0.155, open] : [0.006 - 0.049 * Math.cos(16 * (t - GONE)), chew];
+  }
+  set(fig, s, size) {
+    const q = s.q[BI.waist], p = place(fig, s, 'waist', POUCH.belt);
+    // Allow for the 24 mm of impact foam. Move the pocket with its straps,
+    // leaving the paper, fries and spill radius at their original size.
+    const web = size * (fig.vest ? 1.14 : 1);
+    this.belt = { kind: 'band', p, q, size: web };
+    s.o[BI.heldR] = add(p, qrot(q, scale(POUCH.pocket, web)));
+    s.q[BI.heldR] = qmul(q, POUCH.tilt);
+    this.fry = null;
+    const t = this.age;
+    if (t < PICK || t >= GONE) return;
+    const g = s.joints.R.grip, lips = place(fig, s, 'head', this.lips);
+    const up = qrot(s.q[BI.heldR], [0, 1, 0]), d = norm(mix(up, norm(sub(lips, g)), ss(PICK + 0.06, LIPS - 0.06, t)));
+    const bite = ss(LIPS + 0.02, GONE, t), out = ss(PICK, PICK + 0.18, t);
+    this.fry = { kind: 'fry', p: mix(g, lips, 1.12 * bite), q: facing(qrot(q, [0, 0, 1]), d), size: size * (0.64 + 0.36 * out - 0.52 * bite) };
+  }
+}
+
+export function createKeep(gl, { mouth, point = [0, 0, 0], art }) {
+  const up = norm([0.82, -0.16, -0.46]), rest = add(mouth, scale(up, 0.030)), draw = add(mouth, scale(DRAWS.roll, 0.026));
+  const munch = new Munch(add(mouth, [0, 0, 0.024])), T = { roll: { S: 'L' } };
+  let stock = 1, mode0 = '', since = 9, lit = 1, deep = false, D = null, vao = null, tip = null, t = 0, q0 = null, fromWrist = [0, 0, 0] /* from his left wrist to what its fingers hold */; const drag = createDrag(), swim = new Swim();
   const keep = {
-    glow: 1, bite: [0, 0], drag, swim, T, fill: 1, rim: null, axis: null, tip: null, dir: null, wide: 0.054, // rim, axis: the middle of the cone's rim and the way it opens, wide: its radius; tip, dir: the end that burns and the way it points; all in the world. fill: how much is left in the cone, 1 to 0
+    glow: 1, bite: [0, 0], drag, swim, T, munch,
+    // The gulls count eighteen in a full cone (fries.js). An external refill replaces the stock.
+    get fill() { return Math.max(0, stock - munch.taken / 18); },
+    set fill(n) { stock = n; munch.taken = 0; },
+    rim: null, axis: null, tip: null, dir: null, wide: 0.054, // rim, axis: the middle of the cone's rim and the way it opens, wide: its radius; tip, dir: the end that burns and the way it points; all in the world. fill: how much is left in the cone, 1 to 0
     heap() {
       const left = Math.max(0, keep.fill - swim.next / LEAK.length);
       return left >= 1 ? [0, 0, 0, 0] : [...point, left > 0 ? 0.55 + 0.45 * left : 0.001];
@@ -152,42 +228,62 @@ export function createKeep(gl, { mouth, point = [0, 0, 0] }) {
     ask(fig, pose, a, dt, on, far) {
       const m = pose.mode || 'stand', may = free(pose) || !!swim.sea || swim.lost; since = on ? m === mode0 ? since + dt : 0 : 9; mode0 = m; deep = !!pose.deep; if (deep) lit = 0; else if (m !== 'fallen' && m !== 'swim' && !(pose.wet > 0.95)) lit = Math.min(1, on ? lit + dt / 0.5 : 1);
       { const b = dt > 0 ? pose.beat ?? dt : 0, q = pose.q || [0, 0, 0, 1]; let d = 1; if (q0) d = Math.abs(q[0] * q0[0] + q[1] * q0[1] + q[2] * q0[2] + q[3] * q0[3]); q0 = [...q]; if (!on) drag.stop(); drag.step(b, { rest: pose.bar ? 0 : pose.rest || 0, turn: b > 0 ? 2 * Math.acos(Math.min(1, d)) / b : 0, ready: lit > 0.9 && (m === 'stand' || m === 'tow') /* not while he strokes: he needs his breath */ && (T.roll.k === 0 || T.roll.k === 1), lips: T.roll.at === 1 }); }
-      if (m === 'prone') keepDry(pose, a.R, DRY, far);
+      const o = T.roll, l = a.L, held = !!l.grip || !!(pose.limbs && pose.hands);
+      moves(o, may ? 0 : 1, held, on, dt, since);
+      munch.ask(fig, pose, a, dt, on, keep, !!(o.k || o.g || drag.arm || Number.isFinite(drag.breath) || swim.lost));
       const open = swim.lost ? swim.sea ? ss(0, 0.18, swim.seen - swim.released) : 1 : 0;
-      for (const k in T) { const o = T[k], want = k === 'cone' ? +!!pose.bar : may ? 0 : 1, l = a[o.S], held = !!l.grip; moves(o, want, held, on, dt, since);
-        if (k === 'roll' && open === 1) continue;
-        const h = k === 'roll' && !o.at ? ss(0, 1, drag.arm) : 0, g = Math.max(ss(0, 1, o.g), h); if (g > 0 && fig.solved && l.hand && (!held || h > 0)) { const [b, p] = PUT[k === 'cone' ? 'vest' : k], to = far(place(fig, fig.solved, b, p)), sh = far(fig.solved.joints[o.S].shoulder), d = sub(to, sh); l.hand = mix(l.hand, h > 0 ? far(sub(place(fig, fig.solved, 'head', add(mouth, scale(DRAWS.roll, 0.026))), fromWrist)) : add(sh, scale(d, Math.max(0.2, len(d) - 0.085) / len(d))), g); if (held) l.hold = 1 - g; if (h > 0) { const Q = fig.solved.q[BI.head]; l.palm = norm(mix(l.palm, qrot(Q, DRAWS.palm), h)); l.elbow = norm(mix(l.elbow, qrot(a.chest, DRAWS.elbow), h)); l.curl += (DRAWS.curl - l.curl) * h; } }
-        if (!o.at && !held && !(h > 0)) {
-          const z = o.S === 'R' ? 1 : -1, w = 1 - g, palm = norm(add(scale(l.palm, 0.25), qrot(a.chest, k === 'cone' ? [0.25, 0.10, -z] : [0.05, -0.55, -0.8 * z])));
-          l.palm = k === 'roll' && open ? norm(mix(palm, l.palm, open)) : palm;
-          if (k === 'roll') {
-            const loosen = 0.35 * ss(LET_GO - 0.14, LET_GO, swim.seen), relax = loosen + (1 - loosen) * open;
-            l.curl = Math.max(l.curl, 0.34) * (1 - relax) + l.curl * relax;
-          } else a.keeps = w;
+      if (open === 1) return;
+      const h = !o.at ? ss(0, 1, drag.arm) : 0, g = Math.max(ss(0, 1, o.g), h);
+      if (g > 0 && fig.solved && l.hand && (!held || h > 0)) {
+        const to = far(place(fig, fig.solved, 'head', rest)), sh = far(fig.solved.joints.L.shoulder), d = sub(to, sh);
+        l.hand = mix(l.hand, h > 0 ? far(sub(place(fig, fig.solved, 'head', draw), fromWrist)) : add(sh, scale(d, Math.max(0.2, len(d) - 0.085) / len(d))), g);
+        if (held) l.hold = 1 - g;
+        if (h > 0) {
+          l.palm = norm(mix(l.palm, qrot(fig.solved.q[BI.head], DRAWS.palm), h));
+          l.elbow = norm(mix(l.elbow, qrot(a.chest, DRAWS.elbow), h));
+          l.curl += (DRAWS.curl - l.curl) * h;
         }
       }
+      if (!o.at && !held && !(h > 0)) {
+        const palm = norm(add(scale(l.palm, 0.25), qrot(a.chest, [0.05, -0.55, 0.8])));
+        l.palm = open ? norm(mix(palm, l.palm, open)) : palm;
+        const loosen = 0.35 * ss(LET_GO - 0.14, LET_GO, swim.seen), relax = loosen + (1 - loosen) * open;
+        l.curl = Math.max(l.curl, 0.34) * (1 - relax) + l.curl * relax;
+      }
     },
-    // After it: where both are now, as two bones more
     set(fig, pose, s) {
-      const J = fig.rig.J, size = (fig.rig.by || [])[BI.handR] || 1, now = {}, bar = !!pose.bar || (pose.mode === 'tow' && !!pose.hands), apart = sub(s.joints.R.grip, s.joints.L.grip), away = scale(apart, (1 - ss(0, 1, drag.arm)) / Math.max(0.05, len(apart))); // away: from the left hand to the right; against a bar the two lean away from each other, and his face stays free
-      { const q = s.q[BI.handR], F = qrot(q, fig.rig.stem), H = qrot(q, fig.rig.dir), g = s.joints.R.grip, up = [0, 1, 0]; let U = bar ? norm(add(scale(up, 1.6), away)) : norm(add(F, scale(up, 0.8))); if (dot(U, up) < -0.2 && pose.mode !== 'fallen') U = norm(add(U, scale(up, 0.6)));
-        now.cone = { q: facing(H, U), p: bar ? add(g, add(scale(away, 0.030 * size), scale(U, 0.098 * size))) : g }; }
-      { const q = s.q[BI['fingL']], d = flip(fig.rig.dir), n = flip(palm(fig.rig)), f = flip(fig.rig.stem), kn = flip(J.knuckle); const p = add(kn, add(scale(d, 0.020), scale(f, 0.011))), i = BI['fingL'], by = fig.rig.by ? fig.rig.by[i] : 1, U = norm(add(qrot(q, add(add(scale(n, -1), scale(f, 0.35)), scale(d, 0.30))), bar ? add([0, 1.6, 0], scale(away, -1.1)) : [0, 0, 0])); /* against a bar it stands up from the fist */ now.roll = { q: facing(qrot(q, f), U), p: add(s.o[i], qrot(q, scale(sub(p, kn), by))) }; fromWrist = sub(now.roll.p, s.joints.L.wrist); }
-      for (const k in T) { const o = T[k], [b, p, up, ahead] = k === 'roll' && !o.at && drag.arm > 0 ? ['head', add(mouth, scale(DRAWS.roll, 0.026)), DRAWS.roll, [0, 1, 0]] : PUT[k === 'cone' ? 'vest' : k], w = Math.max(ss(0, 1, o.k ?? 0), k === 'roll' ? ss(0.72, 1, drag.arm) : 0), i = BI['held' + o.S]; let { q, p: at } = now[k]; if (w > 0) { const Q = s.q[BI[b]]; q = slerp(q, qmul(Q, facing(ahead, up)), w); at = mix(at, place(fig, s, b, p), w); } s.q[i] = q; s.o[i] = at; }
-      { const w = Math.max(ss(0, 1, T.roll.k ?? 0), ss(0.72, 1, drag.arm)), o = ss(0, 0.2, drag.breath) * ss(DRAG.blow, DRAG.blow - 0.3, drag.breath); keep.bite = w >= o ? [-0.035, w] : [-0.028, o]; } // his jaw, and how much it is kept there: shut on what is between his lips, a little open when he breathes out
-      t = pose.t || 0; const v = len(fig.wind || [0, 0, 0]); keep.glow = lit * (0.30 + 0.70 * ss(2, 15, v)) * (0.86 + 0.14 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1)) + 0.9 * lit * drag.pull; { const q = s.q[BI.heldR]; keep.axis = qrot(q, [0, 1, 0]); keep.rim = add(s.o[BI.heldR], scale(keep.axis, 0.135 * size)); }
+      const size = fig.rig.by?.[BI.handR] || 1;
+      munch.set(fig, s, size);
+      const bar = !!pose.bar || (pose.mode === 'tow' && !!pose.hands), apart = sub(s.joints.R.grip, s.joints.L.grip);
+      const away = scale(apart, (1 - ss(0, 1, drag.arm)) / Math.max(0.05, len(apart)));
+      // Still between the left fingers. Against a bar it stands up from the fist.
+      const i = BI['fingL'], q = s.q[i], d = flip(fig.rig.dir), n = flip(palm(fig.rig)), f = flip(fig.rig.stem);
+      const offset = scale(add(scale(d, 0.020), scale(f, 0.011)), fig.rig.by?.[i] || 1);
+      const axis = qrot(q, add(add(scale(n, -1), scale(f, 0.35)), scale(d, 0.30)));
+      const roll = { q: facing(qrot(q, f), bar ? add(axis, add([0, 1.6, 0], scale(away, -1.1))) : axis), p: add(s.o[i], qrot(q, offset)) };
+      fromWrist = sub(roll.p, s.joints.L.wrist);
+      const drawing = !T.roll.at && drag.arm > 0, w = Math.max(ss(0, 1, T.roll.k ?? 0), ss(0.72, 1, drag.arm));
+      s.q[BI.heldL] = w ? slerp(roll.q, qmul(s.q[BI.head], facing([0, 1, 0], drawing ? DRAWS.roll : up)), w) : roll.q;
+      s.o[BI.heldL] = w ? mix(roll.p, place(fig, s, 'head', drawing ? draw : rest), w) : roll.p;
+      if (!munch.age) { const o = ss(0, 0.2, drag.breath) * ss(DRAG.blow, DRAG.blow - 0.3, drag.breath); keep.bite = w >= o ? [-0.035, w] : [-0.028, o]; } // his jaw, and how much it is kept there: shut on what is between his lips, a little open when he breathes out
+      t = pose.t || 0; const v = len(fig.wind || [0, 0, 0]); keep.glow = lit * (0.30 + 0.70 * ss(2, 15, v)) * (0.86 + 0.14 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1)) + 0.9 * lit * drag.pull;
+      keep.axis = qrot(s.q[BI.heldR], [0, 1, 0]);
+      keep.rim = add(s.o[BI.heldR], scale(keep.axis, 0.135 * size));
+      keep.wide = 0.054 * size;
       swim.step(s, keep.rim, keep.axis, keep.fill, !T.roll.k && !T.roll.at);
       if (swim.roll) { s.o[BI.heldL] = swim.roll.p; s.q[BI.heldL] = swim.roll.q; }
       if (swim.lost && !swim.roll) { tip = keep.tip = keep.dir = null; keep.glow = 0; return; }
-      tip = add(s.o[BI.heldL], qrot(s.q[BI.heldL], [0, 0.082 * size, 0])); keep.tip = tip; keep.dir = qrot(s.q[BI.heldL], [0, 1, 0]); keep.wide = 0.054 * size;
+      tip = add(s.o[BI.heldL], qrot(s.q[BI.heldL], [0, 0.082 * size, 0])); keep.tip = tip; keep.dir = qrot(s.q[BI.heldL], [0, 1, 0]);
     },
     draw(view) {
+      const { belt, fry } = munch;
+      if (art && belt && len(sub(view.eye, belt.p)) < 45) art.draw(view, fry ? [belt, fry] : [belt]);
       if (!gl || !tip || !deep || swim.lost) return; /* above the water nothing: smoke was tried twice and never looked like any */ if (!vao) { vao = gl.createVertexArray(); compileLater(gl, VS, FS).then(P => { D = P; }, () => {}); } if (!D || len(sub(view.eye, tip)) > 26) return;
       const { p, u } = D; gl.useProgram(p); setAir(gl, u, view); /* drawn as near as he is himself, or his face would cover what is before it */ gl.uniformMatrix4fv(u.uVP, false, view.vp); gl.uniform3fv(u.uEye, view.eye); gl.uniform3fv(u.uSky, view.sky); gl.uniform3fv(u.uSunCol, view.sunCol); gl.uniform1f(u.uExp, view.exposure ?? 0.92);
       gl.uniform3fv(u.uTip, tip); gl.uniform1f(u.uT, t % 1000);
       gl.bindVertexArray(vao); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.drawArrays(gl.TRIANGLES, 0, 42); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
     },
-    dispose() { if (vao) gl.deleteVertexArray(vao); if (D) gl.deleteProgram(D.p); D = vao = null; }
+    dispose() { art?.dispose(); if (vao) gl.deleteVertexArray(vao); if (D) gl.deleteProgram(D.p); D = vao = null; }
   };
   return keep;
 }

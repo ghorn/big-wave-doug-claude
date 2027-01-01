@@ -1,4 +1,4 @@
-// What a rider costs the graphics chip: today's Doug and Ella and the ones on trial (?doug=new, ?ella=new), the same pose, light and size. The last part of Run everything (measure.js), and figure-speed.html.
+// What a rider costs the graphics chip: the original and current models of Doug and Ella, the same pose, light and size. The last part of Run everything (measure.js), and figure-speed.html.
 // At ride distance eight of them stand side by side, close up there is one. Never several in one place: chips that sort out what is hidden (Apple's) would work out only the last, but not where a shader throws pixels away, and the comparison would be wrong.
 // Many pictures are timed as one: a phone's clock knows only whole milliseconds. The time of empty pictures is taken off.
 import { createFigure } from './doug.js'; import { perspective, lookAt, mul } from '../math.js';
@@ -14,7 +14,7 @@ const mid = q => { const s = [...q].sort((a, b) => a - b), k = s.length >> 1; re
 export async function figures(gl, { w = 1170, h = 2532, seconds = 24, signal, onUpdate = () => {} } = {}) {
   const tick = () => new Promise((ok, no) => { const id = setTimeout(go, 100); requestAnimationFrame(() => { clearTimeout(id); setTimeout(go); }); function go() { signal?.aborted ? no(new DOMException('Stopped', 'AbortError')) : ok(); } });
   const list = [], say = (phase, progress, left) => onUpdate({ phase, progress, left: Math.ceil(left) }); let fb = null, flat = null, bufs = [];
-  const todo = [['doug', 'Doug', 'today', false], ['doug', 'Doug', 'new', true], ...CUTS.map(([n, c]) => ['doug', 'Doug', n, c]), ['ella', 'Ella', 'today', false], ['ella', 'Ella', 'new', true]];
+  const todo = [['doug', 'Doug', 'original', false], ['doug', 'Doug', 'new', true], ...CUTS.map(([n, c]) => ['doug', 'Doug', n, c]), ['ella', 'Ella', 'original', false], ['ella', 'Ella', 'new', true]];
   try {
     for (const [i, [rider, who, look, trial]] of todo.entries()) { say(`Riders: fetching ${who}, ${look}`, 0.4 * i / todo.length, seconds + 2 * (todo.length - i)); await tick(); try { list.push({ who, look, f: await createFigure(gl, { rider, shirt: 'tapa', trial }) }); } catch (e) { if (signal?.aborted) throw e; list.push({ who, look, bad: String(e.message).slice(0, 120) }); } }
     const n = Math.min(4, gl.getParameter(gl.MAX_SAMPLES)), store = (kind, many, at) => { const b = gl.createRenderbuffer(); bufs.push(b); gl.bindRenderbuffer(gl.RENDERBUFFER, b); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, many, kind, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, at, gl.RENDERBUFFER, b); };

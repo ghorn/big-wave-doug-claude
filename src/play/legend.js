@@ -9,9 +9,28 @@ const PALE = '#f5eddb', RECENT = 6, HZ = 60;
 const FRAME = { fan: [['frame', 'Flat, and the most', 'line']], push: [['frame', 'Zero and normal load · 20 ms', 'arrow']], rays: [['frame', 'Compass in the face, straight down', 'dash'], ['ref', 'His line without a thumb', 'dash']], reach: [['frame', 'Height of his middle', 'line']], poles: [['frame', 'Square to the wave', 'line'], ['ref', 'His way on the wave', 'line']], circle: [] };
 const LINES = { aside: 'line', walks: 'arrow', folds: 'arrow', hips: 'arrow', steps: 'arrow', turns: 'arrow', hand: 'arrow', catch: 'arrow', gives: 'arrow', pumps: 'arrow', beats: 'arrow', pressed: 'arrow', light: 'arrow', feels: 'line', balance: 'ring', helped: 'dash' };
 const colour = id => id === 'late' ? INK.goes : id === 'feels' || id === 'slope' ? INK.ref : id === 'nose' ? PALE : HELP.has(id) ? INK.more : INK.less, big = s => s[0].toUpperCase() + s.slice(1);
+// Rebuild an open key only on a change of controls. Crossing a threshold or
+// correcting a turn should never replace the row under the second thumb.
+export function keyMode(S, i) {
+  const has = k => Number.isFinite(S.v(i, k));
+  const law = has('law.got') ? S.v(i, 'law.n') || 0 : 0;
+  return law * 256 + (has('veer.got') ? 1 : 0) + (has('fr.onFeet') ? 2 : 0)
+    + (S.v(i, 'law.transfer') > 0 ? 4 : 0) + (has('circle.trial') ? 8 : 0)
+    + (has('foil.x') ? 16 : 0) + (has('wing.x') ? 32 : 0) + (S.v(i, 'rope') > 0 ? 64 : 0)
+    + (has('lean.got') ? 128 : 0);
+}
 export function partsOf(S, i, set) {
-  const v = id => S.v(i, id), all = [], add = (id, name, ink, how = 'line', now = 1) => all.push({ id, name, ink, how, now }), has = id => v(id) === v(id), most = id => { let m = 0; for (let j = i; j > Math.max(S.from, i - RECENT * HZ); j--) m = Math.max(m, S.v(j, id) || 0); return m; };
-  const acts = law => { for (const q of ACTS) if ((law ? shown(q, law, set) || q.id === 'holds' && set !== 'board' && law !== 'bite' && (has('law.hi') || has('law.lo')) /* the end at which help stops the wish; in Bite it is the end of the fan */ : q.foil) && has(`act.${q.id}.n`)) add(`act.${q.id}`, big(q.word) + (q.water ? ' (the water)' : ''), colour(q.id), LINES[q.id], q.id === 'late' || q.id === 'nose' ? 1 : Math.min(1, most(`act.${q.id}`) / 0.1)); };
+  const v = id => S.v(i, id), all = [], add = (id, name, ink, how = 'line', now = 1) => all.push({ id, name, ink, how, now }), has = id => Number.isFinite(v(id)), most = id => { let m = 0; for (let j = i; j > Math.max(S.from, i - RECENT * HZ); j--) m = Math.max(m, S.v(j, id) || 0); return m; };
+  const acts = law => {
+    for (const q of ACTS) {
+      // The end stops on the law scale use the same mark as its hold limit.
+      const stop = q.id === 'holds' && law && law !== 'bite' && set !== 'board' && (has('law.hi') || has('law.lo'));
+      if (!stop && (law ? !shown(q, law, set, v) : !q.foil)) continue;
+      if (!has(`act.${q.id}.n`)) continue;
+      const strength = q.id === 'late' || q.id === 'nose' ? 1 : Math.min(1, most(`act.${q.id}`) / 0.1);
+      add(`act.${q.id}`, big(q.word) + (q.water ? ' (the water)' : ''), colour(q.id), LINES[q.id], strength);
+    }
+  };
   if (has('veer.got')) {
     const a = v('veer.on');
     if (a > 0) {
@@ -29,7 +48,7 @@ export function partsOf(S, i, set) {
     }
     if (!has('lean.got')) return all;
   }
-  const law = LAWS.find(l => l.log === v('law.n')); if (law && has('law.got') && set !== 'feet' && set !== 'board' && set !== 'fly') { add('fr.axes', 'n, t, b: square to the water, his nose, his right', PALE); add('fr.P', 'P · hull force, 20 ms', INK.got, 'arrow');
+  const law = LAWS.find(l => l.log === v('law.n')); if (law && has('law.got') && set !== 'feet' && set !== 'board' && set !== 'fly') { add('fr.axes', 'Surface frame · n normal, t projected nose, b across to the right', PALE); add('fr.P', 'P · hull force, 20 ms', INK.got, 'arrow');
     if (has('law.use') && has('law.near'))
       add('fr.demand', 'Edge requested · 80–120% of hold, now and after 150 ms', INK.less, 'pair');
     if (Math.abs(v('fr.railRaw')) > 0 || Math.abs(v('fr.railCue')) > 0)
@@ -54,7 +73,7 @@ export function partsOf(S, i, set) {
       add('fr.capacity', 'Full push · now and after 150 ms smoothing', INK.less, 'limits');
     if (law.id === 'curve' && has('fr.rawCurve')) add('fr.rawCurve', 'Rail at contact, before 20 ms smoothing', INK.ref, 'dash');
     if (law.id === 'curve' && v('fr.curveSpeed') < 3) add('fr.floor', 'Speed and 3 m/s gauge floor', INK.less, 'limits');
-    if (law.id !== 'bite' && law.id !== 'line') add('fr.edge', 'Edge, from n to P', INK.got, 'two'); add('fr.aim', 'Where he aims his body', INK.goes); add('fr.body', 'His body', INK.got); add(`${law.id}.got`, 'Got', INK.got); add(`${law.id}.ask`, 'Asked', INK.ask); for (const m of viewOf(law.id).marks) for (const [k, name, how] of FRAME[m]) add(`${law.id}.${k}`, name, k === 'ref' ? INK.ref : PALE, how); acts(law.id); return all; }
+    if (law.id !== 'bite' && law.id !== 'line') add('fr.edge', 'Edge, from n to P', INK.got, 'two'); add('fr.aim', 'Target lean', INK.goes); add('fr.body', 'Rider lean · feet to center of mass', INK.got); add(`${law.id}.got`, 'Got', INK.got); add(`${law.id}.ask`, 'Asked', INK.ask); for (const m of viewOf(law.id).marks) for (const [k, name, how] of FRAME[m]) add(`${law.id}.${k}`, name, k === 'ref' ? INK.ref : PALE, how); acts(law.id); return all; }
   if (law && has('law.got') && set === 'board') acts(law.id); add('lean.got', 'Lean he has', INK.got); add('lean.ask', 'Lean asked', INK.ask); add('lean.goes', 'Lean he goes for', INK.goes); add('lean.frame', 'No turn', PALE); add('lean.ref', 'Square to the water', INK.ref, 'dash'); if (has('used.got')) add('edge', 'Edge used', INK.got, 'arrow'); if (set === 'feet' && has('across.lo')) add('feet', 'Where his feet press', PALE, 'ring'); add('way', 'His way, the next 2\u00a0s', INK.got, 'two'); if (v('rope') === 2 && has('place.x')) add('place', 'The place he makes for', INK.ask, 'dots');
   if (has('foil.x') && set !== 'board') { if (has('depth.got')) add('depth', 'Depth of the foil', INK.got, 'two'); if (Math.hypot(v('wing.x'), v('wing.y'), v('wing.z')) > 0) add('wing', 'Pull of the wing', INK.got, 'arrow'); acts(); } return all;
 }
@@ -63,9 +82,9 @@ export function createLegend({ body, pad, parts, off, put }) {
   const make = (cls, says) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.ariaLabel = says; return b; };
   const button = make('btn', 'What is drawn in the scene: show or hide'), list = document.createElement('div'); button.id = 'atworkkey'; button.hidden = true; button.dataset.noRide = list.dataset.noRide = ''; button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-width="3" stroke-linecap="round"><path d="M4 6H9" stroke="${INK.ask}"/><path d="M4 12H9" stroke="${INK.got}"/><path d="M4 18H9" stroke="#45c79a"/><path d="M14 6H20M14 12H20M14 18H20" stroke="currentColor" stroke-width="2.2"/></svg>`; list.className = 'viewlist keylist'; list.hidden = true; list.setAttribute('role', 'group'); list.setAttribute('aria-label', 'What is drawn in the scene'); button.setAttribute('aria-haspopup', 'true'); body.append(button, list);
   let bounds = null;
-  let open = false, rows = [];
+  let open = false, mode = -1, rows = [];
   const mark = () => { for (const [id, b] of rows) b.setAttribute('aria-pressed', !off.has(id)); button.classList.toggle('some', rows.some(([id]) => off.has(id))); }, shut = () => { if (!open) return; open = false; bounds = null; body.classList.remove('showKey'); list.hidden = true; list.classList.remove('on'); button.setAttribute('aria-expanded', false); };
-  const fill = () => { const P = parts(), now = P.filter(p => p.now >= 0.5), rest = P.filter(p => p.now < 0.5), row = p => { const b = make(p.now < 0.5 ? 'part rest' : 'part', p.name); b.innerHTML = sample(p.ink, p.how); b.append(Object.assign(document.createElement('span'), { textContent: p.name })); press(b, () => { if (!open) return; off.has(p.id) ? off.delete(p.id) : off.add(p.id); mark(); put(); }); rows.push([p.id, b]); return b; }, both = (name, f) => { const b = make('every', `${name}: everything in this list`); b.textContent = name; press(b, () => { if (!open) return; for (const [id] of rows) f(id); mark(); put(); }); return b; };
+  const fill = () => { const P = parts(), now = P.filter(p => p.now >= 0.5), rest = P.filter(p => p.now < 0.5), row = p => { const b = make(p.now < 0.5 ? 'part rest' : 'part', p.name); b.dataset.signal = p.id; b.innerHTML = sample(p.ink, p.how); b.append(Object.assign(document.createElement('span'), { textContent: p.name })); press(b, () => { if (!open) return; off.has(p.id) ? off.delete(p.id) : off.add(p.id); mark(); put(); }); rows.push([p.id, b]); return b; }, both = (name, f) => { const b = make('every', `${name}: everything in this list`); b.textContent = name; press(b, () => { if (!open) return; for (const [id] of rows) f(id); mark(); put(); }); return b; };
     rows = []; list.replaceChildren(both('All', id => off.delete(id)), both('None', id => off.add(id)), ...now.map(row)); if (rest.length) list.append(Object.assign(document.createElement('p'), { textContent: 'Only while they act, not now' }), ...rest.map(row)); mark(); };
   // On a page that lies in the column at the edge, with the edge of his speed or of Bail, where the plots stand; on one that is upright in the sky, as wide as it goes. So he is in sight, and never over a notch. What does not go in scrolls
   const edge = () => { const W = innerWidth, s = document.getElementById('speed')?.getBoundingClientRect(), b = button.getBoundingClientRect(); return [s?.width && s.left < 0.3 * W ? s.left : b.left, b.right]; };
@@ -77,10 +96,17 @@ export function createLegend({ body, pad, parts, off, put }) {
   };
   press(button, () => { if (open) return shut(); fill(); open = true; body.classList.add('showKey'); list.hidden = false; list.scrollTop = 0; button.setAttribute('aria-expanded', true); place(); }); beside({ open: () => open, mine: e => {
     if (list.contains(e) || button.contains(e)) return true;
-    // Going into Pause keeps this list. On the paused picture a drag on
-    // the water turns the eye and a drag in the list scrolls the list.
+    // The key is a second control surface. A thumb can steer while the other
+    // scrolls the key or turns the camera. Other menus still dismiss the key.
     const el = e;
-    return !!el.closest?.('#pause, #resume') || (body.classList.contains('paused') && (el.id === 'gl' || el.id === 'atwork'));
-  }, pad, close: shut });
-  return { button, get bounds() { return bounds; }, get open() { return open; }, shut, stand(x, y) { const l = `${Math.round(x)}px`, t = `${Math.round(y)}px`; if (button.style.left !== l) button.style.left = l; if (button.style.top !== t) button.style.top = t; if (open) place(); }, gone(yes) { if (button.hidden !== yes) button.hidden = yes; if (yes) shut(); } };
+    return !!el.closest?.('#pause, #resume, #gl, #stage, #atwork, .pad');
+  }, pad, keepOnPad: true, close: shut });
+  return { button, mode(next) {
+    if (mode === next) return;
+    mode = next;
+    if (!open) return;
+    const top = list.scrollTop;
+    fill();
+    list.scrollTop = top;
+  }, get bounds() { return bounds; }, get open() { return open; }, shut, stand(x, y) { const l = `${Math.round(x)}px`, t = `${Math.round(y)}px`; if (button.style.left !== l) button.style.left = l; if (button.style.top !== t) button.style.top = t; if (open) place(); }, gone(yes) { if (button.hidden !== yes) button.hidden = yes; if (yes) shut(); } };
 }

@@ -5,7 +5,7 @@ const watts = v => (v / 1000).toFixed(1), share = v => Math.round(100 * v), FLOW
 export function clockText(s) { const n = Math.floor(s); return n < 100 ? `${n} s` : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')} min`; }
 export const CRAFTS = {
   efoil: { name: 'E-foil', foils: true, line: 'A foil board with a motor. No wave needed', make: () => import('./efoil.js').then(m => m.EFoilCraft), look: () => import('./efoil-look.js').then(m => m.createLook), own: FLOWN, gauges: [['watts', 'kW', watts], ['battery', '% battery', share]],
-    tips: { waves: 'Through the breakers go slowly, with the board on the water.', prone: 'Give it power. From about 20 km/h he can stand up.', stand: 'Balance with the other thumb. Power off lets him down softly.' } },
+    tips: { waves: 'Through the breakers go slowly, with the board on the water.', prone: 'Lift to hold power. Tap for one knee, then tap to stand.', stand: 'Ease off to settle. A sudden cut drops the nose.' } },
   ski: { name: 'Jet ski', line: 'Drive it yourself. It steers only while the pump pushes', make: () => import('./ski.js').then(m => m.SkiCraft), look: () => import('./ski-look.js').then(m => m.createLook), own: ['air', 'longest jump', v => `${v.toFixed(1)} s`], gauges: [['rpm', 'rpm', v => 100 * Math.round(v / 100)], ['load', 'g', v => v.toFixed(1)]],
     tips: { drive: 'It steers only with gas.' } },
   kayak: { surfs: true, name: 'Surf kayak', line: 'Paddle for the wave, edge with the hips, roll up again', make: () => import('./kayak.js').then(m => m.KayakCraft), look: () => import('./kayak-look.js').then(m => m.createLook), own: ['strokes', 'strokes', v => String(v)], gauges: [['pull', 'N', v => Math.round(v)], ['breath', '% air', share]],

@@ -1,4 +1,5 @@
 // The game without a screen: which wave, when to start, the fixed clock of the ride, what ends it, and what comes next. Runs in Node (tests/play/). It reads the ocean and never writes to it.
+import { simClock } from '../doing.js';
 import { Controls } from '../input/controls.js';
 import { gearFor } from './parts.js';
 import { numberOf, wayOf, waitsOf, riderCircleOf, lawOf, HILL } from '../input/asks.js';
@@ -84,8 +85,11 @@ export class Game {
   // departure the board and its last sight can both be on the other side.
   aheadOfWave(p) {
     const f = this.field, P = this.plan, size = this.ocean.size;
-    if (!P || P.open || 'open' in f || f.table || P.wave == null || !size || !f.wave || !f.crestX) return NaN;
-    return (p[0] - f.crestX(f.wave(P.wave), p[2], this.t)) / size;
+    if (!P || P.open || 'open' in f || f.table || P.wave == null || !size || !f.owner) return NaN;
+    // Read the local crest and wave identity together. The neighbouring
+    // strip cannot establish the approach or settle a landing for this wave.
+    const { w, j } = f.owner(p[0], p[2], this.t);
+    return w.i === P.wave ? (p[0] - j.crest) / size : NaN;
   }
   beginExit() {
     const b = this.body;
@@ -99,9 +103,6 @@ export class Game {
     this.tossedFor = this.quietExit = 0;
     if (!b || !this.rodeFront || b.saw.kind !== 'surf' || b.saw.mode !== 'stand' ||
         (this.reason !== 'bail' && this.reason !== 'launch')) return;
-    // A neighbouring wave must not get credit for the one he rode.
-    const f = this.field;
-    if ('owner' in f && f.owner(b.com[0], b.com[2], this.t).w.i !== this.plan?.wave) return;
     if (Number.isFinite(this.aheadOfWave(b.com))) this.verdict = 'pending';
   }
   judgeExit() {
@@ -250,7 +251,7 @@ export class Game {
   // How far the search for the next start is: a share of the most it can take, and in words. It may be over long before.
   get search() { const { waves, tries, wave } = this.scout.seen; return wave ? { part: 0.4 + 0.6 * tries / TRY.most, text: `Finding your wave: trying start ${Math.min(tries + 1, TRY.most)} of at most ${TRY.most}` } : { part: 0.4 * waves / MOST, text: `Finding your wave: looking at wave ${waves + 1} of at most ${MOST}` }; }
   // Of that search, for the quiet line of the loading screen: the clock of the start that is being ridden now
-  get tries() { const p = this.probe; return p && this.scout.seen.wave ? `simulated ${(p.t - p.P.t).toFixed(2)} s · wave ${p.P.wave}` : ''; }
+  get tries() { const p = this.probe; return p && this.scout.seen.wave ? simClock(p.t - p.P.t, p.P.wave) : ''; }
   *trial(P, known = false) {
     if (this.choice.kind === 'surf' && !P.open && !P.behind && P.start.start === 'tow' &&
         this.makeRide === createRide && !gearFor('surf', this.choice.parts || this.choice.gear).lies)

@@ -702,8 +702,101 @@ function drawCourse(B, names, S, i, p) {
     ink:'more', to:1, mark:'frame'});
 }
 
-// Two equally long directions in the same transverse section through Q.
-// Contact and filtered surface normals are deliberately separate.
+// Physical roll about the board's nose through its mass centre. These
+// axes rotate with the deck. The surface triad in drawFixedLean does not.
+function drawBoardRoll(B, names, v,
+  off, now) {
+  const roll=enabled(off,'mass.roll'), pressure=enabled(off,'mass.stops');
+  if ((!roll && !pressure) || !Number.isFinite(v('roll.up'))) return;
+  const vec=p=>['x','y','z'].map(c=>v(p+c));
+  const Q=vec('mass.q'), f=vec('mass.f'), r=vec('mass.r');
+  const u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
+  const station=v('footX'), deck=v('roll.deckY');
+  if (![...Q,...f,...r,station,deck].every(Number.isFinite)) return;
+  const at=(x,y,z)=>Q.map((a,i)=>a+x*f[i]+y*u[i]+z*r[i]);
+  const line=(p,q,c,w=.02)=>B.line(...p,...q,c,w);
+  const signed=x=>{
+    const n=+x.toFixed(1);
+    return (n>0?'+':'')+n;
+  };
+  if (roll) {
+    now.at='mass.roll';
+    const X=at(-station,-deck,0);
+    const tip=(radius,a)=>at(-station,radius*Math.cos(a)-deck,radius*Math.sin(a));
+    line(at(-station-.7,-deck,0),at(-station+.7,-deck,0),WATER);
+    B.dot(...X,PALE,.055);
+    line(X,tip(1.59,0),soft(PALE));
+    // The same angular scale for every signed moment. 50 N·m makes
+    // a quarter of a right angle. No clipping or renormalizing per row.
+    const arc=(radius,moment,caption,c,ink,side)=>{
+      const a=.5*Math.atan(moment/50), end=tip(radius,a);
+      for(let j=0;j<12;j++)line(tip(radius,a*j/12),tip(radius,a*(j+1)/12),c,.028);
+      B.dot(...end,c,.058);
+      // Put the caption beyond the tip as seen from this camera. A
+      // signed rightward roll can appear on either side of the screen.
+      names.push({p:end,from:tip(radius,0),text:caption+' '+signed(moment)+' N·m',ink,beside:true,
+        to:a===0?side:Math.sign(a),track:'mass.roll.'+caption.replace(' ','-'),mark:'frame'});
+    };
+    arc(1.45,v('roll.foot'),'feet',GOT,'got',1);
+    arc(1.15,v('roll.environment'),'outside',WATER,'ref',-1);
+    arc(.85,-v('roll.gyro'),'gyro',ASK,'ask',-1);
+    arc(.55,v('roll.cross'),'yaw link',MORE,'more',1);
+    const a=v('roll.acceleration');
+    names.push({p:X,text:'roll accel '+signed(a)+' rad/s²',ink:'',beside:true,
+      to:a>=0?1:-1,track:'mass.roll.total',mark:'frame'});
+  }
+  if (pressure) {
+    now.at='mass.stops';
+    // Actual deck coordinates at the solve, in cm relative to fixed Q.
+    // A small lift keeps the ink above the board without enlarging reach.
+    const pt=(x,z)=>at(x*.01,.048,z*.01);
+    const bounds=axis=>['lo','hi','ask','got'].map(k=>v(axis+'.'+k));
+    const [aft,fore,ax,x]=bounds('along'),[left,right,az,z]=bounds('across');
+    if (![aft,fore,ax,x,left,right,az,z].every(Number.isFinite)) return;
+    const bx=Math.max(aft,Math.min(fore,ax)), bz=Math.max(left,Math.min(right,az));
+    const ask=pt(ax,az), limit=pt(bx,bz), got=pt(x,z);
+    line(pt(aft,z),pt(fore,z),WATER);
+    line(pt(x,left),pt(x,right),WATER);
+    for (const s of [aft,fore])line(pt(s,z-2),pt(s,z+2),PALE);
+    for (const s of [left,right])line(pt(x-2,s),pt(x+2,s),PALE);
+    const circle=a=>pt(ax+4*Math.cos(a),az+4*Math.sin(a));
+    for(let j=0;j<16;j++)line(circle(Math.PI*j/8),circle(Math.PI*(j+1)/8),ASK,.012);
+    if (ax!==bx || az!==bz) {
+      line(ask,limit,LESS,.026);
+      B.dot(...limit,LESS,.045);
+      names.push({p:ask,text:'past reach '+Math.hypot(ax-bx,az-bz).toFixed(1)+' cm',
+        ink:'less',to:az<0?-1:1,beside:true,track:'mass.stops.limit',mark:'frame'});
+    }
+    // Also mark the largest request missed between this and the preceding
+    // chart row. Keep the old point deck-relative and separate from live ink.
+    const peak=axis=>{
+      const key='stop.'+axis;
+      const ms=v(key+'Age'), d=v(key);
+      if (!(ms>0) || !Number.isFinite(d)) return;
+      const b=v(key+'Edge'), other=v(key+(axis==='fore'?'Side':'Fore'));
+      if (![b,other].every(Number.isFinite)) return;
+      const side=axis==='side';
+      const spot=a=>side?pt(other,a):pt(a,other);
+      const end=spot(b+d);
+      for (let j=0;j<5;j++)line(spot(b+d*j/5),spot(b+d*(j+.55)/5),LESS,.016);
+      B.dot(...end,LESS,.036);
+      const dir=side?(d<0?'left':'right'):(d<0?'aft':'fore');
+      const amount=Math.abs(d)<.05?'<0.5 mm':Math.abs(d).toFixed(1)+' cm';
+      names.push({p:end,text:dir+' stop '+amount+' · '+Math.round(ms)+' ms ago',
+        ink:'less',to:side?Math.sign(d):-1,beside:true,track:'mass.stops.'+axis,mark:'frame'});
+    };
+    peak('fore');
+    peak('side');
+    line(limit,got,PALE,.014);
+    B.dot(...got,GOT,.062);
+    names.push({p:got,text:'deck '+Math.round(v('roll.up'))+' N',ink:'got',
+      to:z<0?-1:1,beside:true,track:'mass.stops.got',mark:'frame'});
+  }
+}
+
+// Two equally long directions through Q. Instantaneous and followed
+// surface normals are deliberately separate.
+const ROLL_ONLY = new Set(['+mass.roll']);
 const BODY_ONLY = new Set(['+mass.lean']);
 function drawFixedLean(B, names, v,
   off, now) {
@@ -975,15 +1068,17 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
   d.clear(FALL);
   const feet = set === 'feet';
   const i=S.at(t), v=id=>S.v(i,id);
-  const solo=i>=0 && set==='scene' && pose.mode==='stand' && enabled(off,'mass.focus') &&
-    Number.isFinite(v('mass.active'));
+  const focus=i>=0 && set==='scene' && pose.mode==='stand' && Number.isFinite(v('mass.active'));
+  const balanceOnly=focus && enabled(off,'mass.focus');
+  const solo=balanceOnly || (focus && enabled(off,'mass.rollFocus'));
   // The two rays can be behind the rider over their entire length.
   // Restore the usual visibility for every other view on this same batch.
   const raw=d.batch(NAME,{scale:1,width:0.05,through:solo ? .94 : .5,min:solo?2.3:1.5,max:6,top:5}).reset();
   const names=[], now={at:''}, B=off.size && !solo ? gate(raw,names,off,now) : raw;
   if(i<0)return null;
   if(solo){
-    drawFixedLean(raw,names,v,BODY_ONLY,now);
+    if (balanceOnly) drawFixedLean(raw,names,v,BODY_ONLY,now);
+    else drawBoardRoll(raw,names,v,ROLL_ONLY,now);
     return names;
   }
   if (Number.isFinite(v('veer.on'))) {
@@ -996,7 +1091,10 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
     now.at = COURSE;
     drawCourse(B,names,S,i,pose.board.p);
   }
-  if (responseView(set) && pose.mode==='stand') drawFixedLean(B,names,v,off,now);
+  if (responseView(set) && pose.mode==='stand') {
+    drawFixedLean(B,names,v,off,now);
+    drawBoardRoll(B,names,v,off,now);
+  }
   if (responseView(set) && Number.isFinite(v('release.frequency'))) {
     drawResponse(B,names,v,off,now,S,i);
     drawAimMotion(B,names,v,off,now);

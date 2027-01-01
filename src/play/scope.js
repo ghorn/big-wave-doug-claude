@@ -5,6 +5,7 @@
 //   const job = S.fill(game, make)                 when it was switched on late, or for a ride that is over: rides it again from its log, in another game made by make(), one step for each next(). Rides are deterministic, so that gives the same numbers
 //   S.csv(a, b)                                    the rows as a table
 // The rows go by the count of steps, not by the clock: whoever goes back in the ride and rides on writes over what is not true any more.
+import { rollKeys, sampleRollBudget, ReachTrace } from './rollbudget.js';
 import { SIGNALS, INDEX, leanKeys, motionKeys, leanOf, runsFree, centreError, G } from './signals.js'; import { ACTS, FADE } from './acts.js'; import { FIELDS, STEP, SCOPE_STEPS } from './game.js'; import { returnOf } from '../input/asks.js'; import { meantBy } from './ropeline.js'; import { meantBy as meantBehind, pocketOf } from './pocket.js';
 import { courseKeys, sampleCourse } from './watercourse.js';
 import { frame } from './parts.js';
@@ -23,6 +24,8 @@ export class FixedLean {
   past = new Float64Array(COUNT*5);
 
   clear() { this.ride=undefined; this.valid=0; this.step=-1; return undefined; }
+
+  current(k) { return k===this.ride && k.n===this.step; }
 
   record(k, aligned, law) {
     const F=k.frame, { sense:s }=F;
@@ -45,6 +48,7 @@ export class FixedLean {
       // the face plane loses its fore-aft component when pitched.
       row[8+j]=R[3*j+2];
       row[11+j]=s.contact.n[j];
+      row[14+j]=R[3*j];
       const d=k.Xr[j]-row[j];
       right+=d*F.b[j];
       up+=d*F.n[j];
@@ -273,8 +277,10 @@ export class Scope {
   }
 
   massLean = new FixedLean();
+  reach = new ReachTrace();
+  roll = new Float64Array(rollKeys.length);
   motion = new AimMotion();
-  resetMotion() { this.generation++; this.previous=undefined; this.motion.clear(); this.c.motion = undefined; this.massLean.clear(); this.c.massLean=undefined; }
+  resetMotion() { this.generation++; this.previous=undefined; this.motion.clear(); this.c.motion = undefined; this.massLean.clear(); this.c.massLean=undefined; this.c.roll=undefined; this.reach.clear(); this.c.stop=undefined; }
   constructor() {
     this.parts = []; this.plan = null; this.from = 0; this.n = -1; this.t0 = 0; this.edition = 0; const C = this.c = { R: null, I: null, w: null, f: null, l: null, h: null, swing: 0, rise: 0, tilt: 0, fall: 0, rope: null, acts: {}, used: NaN };
     // The chart decimates several solves. Keep the immediately preceding
@@ -328,6 +334,8 @@ export class Scope {
       } else {
         C.f = o;
         const r = C.l?.c.k;
+        if (r && C.l && this.massLean.current(r)) this.reach.record(r,C.l.law.id,o);
+        else this.reach.clear();
         if (r && C.l?.law.id === 'bite' && C.w?.free && C.w.response)
           this.motion.record(r, !!C.w.aligned);
         else this.motion.clear();
@@ -345,6 +353,7 @@ export class Scope {
     this.previous?.observe(game);
     this.c.motion = this.motion.read(game.ride);
     this.c.massLean = this.massLean.read(game.ride);
+    this.c.roll = this.c.massLean && sampleRollBudget(game.ride,this.roll) ? this.roll : undefined;
     this.c.returnMode = game.returnMode;
     this.c.lift = game.lifts?.get(game.count - 1);
     // At one tenth speed the 150 ms release may occupy a single
@@ -356,7 +365,7 @@ export class Scope {
       const code = game.log[previous*width + SETUP];
       if (returnOf(code) === this.c.returnMode) this.c.liftStart = game.lifts.get(previous)?.[0];
     }
-    const C = this.c, n = game.count; const down = game.ride.mode === 'swim' && !(this.v(this.n, 'fell') > 0) /* the step in which he falls is the last one of the ride: it has a row in any case, for it says why */; if (n !== 1 && n % EACH && !down) { C.w = C.f = C.l = null; return; } const i = down ? Math.ceil(n / EACH) : Math.floor(n / EACH), R = C.R = game.ride; C.I = game.hold; this.kind = R.kind; if (this.plan !== game.plan || n === 1 || i > this.n + 1 || i < this.from) { this.plan = game.plan; this.from = i; this.n = i - 1; this.edition++; }
+    const C = this.c, n = game.count; const down = game.ride.mode === 'swim' && !(this.v(this.n, 'fell') > 0) /* the step in which he falls is the last one of the ride: it has a row in any case, for it says why */; if (n !== 1 && n % EACH && !down) { C.w = C.f = C.l = null; return; } C.stop=this.reach.read(game.ride,!!C.roll); const i = down ? Math.ceil(n / EACH) : Math.floor(n / EACH), R = C.R = game.ride; C.I = game.hold; this.kind = R.kind; if (this.plan !== game.plan || n === 1 || i > this.n + 1 || i < this.from) { this.plan = game.plan; this.from = i; this.n = i - 1; this.edition++; }
     this.t0 = game.t - n * STEP; const before = i > this.from ? i - 1 : -1, vx = this.v(before, 'vx'), vz = this.v(before, 'vz'), old = this.v(before, 'swing'), x = R.Vr[0], z = R.Vr[2], v = Math.hypot(x, z), a = vx === vx && v > 0.5 ? ((z - vz) * x - (x - vx) * z) / v * HZ : 0; C.swing = (old || 0) + (a - (old || 0)) * Math.min(1, 1 / HZ / 0.1); // m/s2 across his path, from above, + to the right. From the row before, not from a number kept here: so it is right after going back, too
     const w = R.pb?.[R.SHEET], ny = w?.ok ? w.n[1] : 0, part = Math.min(1, 1 / HZ / 0.1), soft = (id, now, first) => { const was = this.v(before, id); return was === was ? was + (now - was) * part : first; }, vy = this.v(before, 'vy'); C.rise = soft('rise', vy === vy ? (R.Vr[1] - vy) * HZ : 0, 0); // m/s2 up
     C.tilt = v > 0.5 && ny > 0.15 ? soft('tilt', (w.n[0] * z - w.n[2] * x) / v / ny, (w.n[0] * z - w.n[2] * x) / v / ny) : NaN; // how the face climbs to the right of his path, m a m: over 0.1 s, a metre or so of his way

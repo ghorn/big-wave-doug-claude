@@ -92,6 +92,12 @@ body.paused:not(.film) :is(#gl, #atwork):active { cursor: grabbing; }
     padding: 4px 6px;
   }
 }
+/* The upper arc and the weight label reach the steering button on
+   short landscape phones. Leave the pad and its input geometry alone. */
+@media (orientation: landscape) and (max-height: 362px) {
+  body.onepad:not(.padleft) #tools #law { right: calc(100% + 144px); }
+  body.onepad.padleft #tools #law { left: calc(100% + 144px); }
+}
 .viewlist.keylist .balance-key {
   grid-column: 1 / -1;
   justify-content: center;
@@ -100,6 +106,12 @@ body.paused:not(.film) :is(#gl, #atwork):active { cursor: grabbing; }
   color: #fff0cf;
   background: #154457;
 }
+.viewlist.keylist .balance-key.pair {
+  grid-column: auto;
+  gap: 4px;
+  padding: 0 3px;
+}
+.keylist .balance-key.pair svg { flex: 0 0 27px; }
 .keylist .balance-guide {
   grid-column: 1 / -1;
   display: grid;

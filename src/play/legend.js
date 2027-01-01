@@ -73,6 +73,8 @@ export function partsOf(S, i, set) {
     all.push({id:'mass.lean',name:'Body lean and aim',
       ink:INK.got, how:'lean', now:1, focus:set==='scene'});
     add('mass.rate','Gap change · mass, frame and aim',INK.more,'stages');
+    add('mass.roll','Board roll · feet and outside forces',INK.got,'pair');
+    add('mass.stops','Pressure · request, stops and result',INK.ask,'stages');
   }
   if (axes) {
     add('fr.axes', 'Surface frame · n normal, t projected nose, b across to the right', PALE);
@@ -138,39 +140,55 @@ export function createLegend({ body, pad, parts, off, put }) {
     // A solo look leaves the player's full set of switches intact. Record
     // this like any other mark so pausing or filming sees the same choice.
     const focus = P.some(p=>p.focus);
-    const solo = focus && enabled(off,'mass.focus');
-    const balance = make('balance-key',solo ? 'Restore layers' : 'Balance only');
-    if (focus) {
-      balance.innerHTML = '<svg width="36" height="28" viewBox="0 0 36 28" aria-hidden="true" fill="none" stroke-linecap="round">' +
+    const balanceOnly = focus && enabled(off,'mass.focus');
+    const rollOnly = focus && !balanceOnly && enabled(off,'mass.rollFocus');
+    const solo = balanceOnly || rollOnly;
+    const spotlight=roll => {
+      const caption=solo ? 'Restore layers' : roll ? 'Roll only' : 'Balance only';
+      const b=make('balance-key'+(solo?'':' pair'),caption);
+      const emblem=roll ?
+        '<path d="M4 16A15 15 0 0 1 29 9" stroke="#ffc064" stroke-width="3"/>' +
+        '<path d="M10 16A9 9 0 0 1 22 8" stroke="#b9c4c8" stroke-width="2"/>' +
+        '<path d="M3 24L32 17M18 20V3" stroke="#dfeeea" stroke-width="1.5"/>' +
+        '<circle cx="18" cy="20" r="2.7" fill="#f4ecdc"/>' +
+        '<circle cx="29" cy="9" r="2.7" fill="#ffc064"/>' :
         '<path d="M18 24V3M6 25l23-3" stroke="#dfeeea" stroke-width="1.5"/>' +
         '<path d="M18 24L8 6" stroke="#6caffc" stroke-width="3"/>' +
         '<path d="M18 24L26 5" stroke="#ffc064" stroke-width="3"/>' +
         '<path d="M11 11Q17 7 24 10" stroke="#f4ecdc" stroke-width="1.5"/>' +
-        '<circle cx="18" cy="24" r="2.8" fill="#f4ecdc"/></svg>';
-      balance.dataset.focus = 'balance';
-      balance.append(solo ? 'Restore layers' : 'Balance only');
-      press(balance, () => {
+        '<circle cx="18" cy="24" r="2.8" fill="#f4ecdc"/>';
+      b.innerHTML='<svg width="36" height="28" viewBox="0 0 36 28" aria-hidden="true" fill="none" stroke-linecap="round">'+emblem+'</svg>';
+      b.dataset.focus=roll?'roll':'balance';
+      b.append(caption);
+      press(b, () => {
         if (!open) return;
-        enable(off,'mass.focus',!solo);
+        enable(off,'mass.focus',!solo && !roll);
+        enable(off,'mass.rollFocus',!solo && roll);
         put();
         fill();
         list.scrollTop=0;
         place();
       });
-    }
+      return b;
+    };
     if (solo) {
       const key=document.createElement('div');
       key.className='balance-guide';
-      key.innerHTML='<div><b>Body lean</b> and <b>aim</b></div>' +
+      key.innerHTML=rollOnly ?
+        '<div><b>Feet</b> and outside forces</div>' +
+        '<div>+ lowers the right rail</div>' +
+        '<div>Gyro and yaw count too</div>' +
+        '<div>Compare arc angles</div>' :
+        '<div><b>Body lean</b> and <b>aim</b></div>' +
         '<div><i class="rail"></i>Deck, dot on his right</div>' +
         '<div><i></i>Face he follows</div>' +
         '<div><i class="now"></i>Face at contact</div>';
-      list.replaceChildren(balance,key);
+      list.replaceChildren(spotlight(rollOnly),key);
       button.classList.add('some');
       return;
     }
     list.replaceChildren(both('All', id => enable(off,id,true)),
-      both('None', id => enable(off,id,false)), ...(focus?[balance]:[]), ...now.map(row));
+      both('None', id => enable(off,id,false)), ...(focus?[spotlight(false),spotlight(true)]:[]), ...now.map(row));
     if (rest.length) list.append(Object.assign(document.createElement('p'),
       { textContent: 'Only while they act, not now' }), ...rest.map(row));
     mark();
@@ -227,5 +245,14 @@ export function createLegend({ body, pad, parts, off, put }) {
     const top = list.scrollTop;
     fill();
     list.scrollTop = top;
-  }, get bounds() { return bounds; }, get open() { return open; }, shut, stand(x, y) { const l = `${Math.round(x)}px`, t = `${Math.round(y)}px`; if (button.style.left !== l) button.style.left = l; if (button.style.top !== t) button.style.top = t; if (open) place(); }, gone(yes) { if (button.hidden !== yes) button.hidden = yes; if (yes) shut(); } };
+  }, get bounds() { return bounds; }, get open() { return open; }, shut, stand(x, y) {
+    // A short landscape screen wraps the inspection tabs onto a second
+    // row. Leave the actual Resume target clear, even at its outer rim.
+    if (body.classList.contains('paused') && innerWidth>innerHeight) {
+      const r=document.getElementById('resume')?.getBoundingClientRect(), size=button.offsetWidth||44;
+      if (r && r.width && x<r.right+6 && x+size>r.left-6 &&
+          y<r.bottom+6 && y+size>r.top-6 && r.left>=size+118)
+        x=r.left-size-8;
+    }
+    const l = `${Math.round(x)}px`, t = `${Math.round(y)}px`; if (button.style.left !== l) button.style.left = l; if (button.style.top !== t) button.style.top = t; if (open) place(); }, gone(yes) { if (button.hidden !== yes) button.hidden = yes; if (yes) shut(); } };
 }

@@ -31,13 +31,8 @@ body.picking :is(#paused, #hud, #stage, .ins-right) { visibility: hidden !import
 #home #riders img { object-position: 50% 0; }
 #home #padPicture { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); justify-items: center; }
 #home #padPicture svg { width: 100%; max-width: 240px; }
-#home .early-card { position: relative; display: grid; }
-#home .early-card button { padding-top: 52px; }
-#home .early-info {
-  position: absolute; inset: 2px auto auto 4px; appearance: none; min-height: max(44px, var(--tap));
-  max-width: calc(100% - 35px); padding: 0 5px; border: none; border-radius: 14px;
-  font: 650 var(--t0) system-ui; white-space: normal; color: #d7efff; background: #072738e8;
-}
+/* Use the shared info pill here too. Reserve its space above long titles. */
+#home .early-card button { padding-top: calc(var(--eh) + 10px); }
 body.picking .early-detail { width: min(90vw, 540px); max-height: 78dvh; border: none; border-radius: var(--r2); background: var(--night); color: var(--cream); overscroll-behavior: contain; }
 body.picking .early-detail::backdrop { background: #020e18ab; }
 body.picking .early-detail header { display: flex; align-items: center; justify-content: space-between; }

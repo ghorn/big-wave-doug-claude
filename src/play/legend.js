@@ -79,6 +79,10 @@ export function partsOf(S, i, set) {
     if (law.id === 'curve' && has('fr.rawCurve')) add('fr.rawCurve', 'Rail at contact, before 20 ms smoothing', INK.ref, 'dash');
     if (law.id === 'curve' && v('fr.curveSpeed') < 3) add('fr.floor', 'Speed and 3 m/s gauge floor', INK.less, 'limits');
     if (law.id !== 'bite' && law.id !== 'line') add('fr.edge', 'Edge, from n to P', INK.got, 'two'); add('fr.aim', 'Target lean', INK.goes); add('fr.body', 'Rider lean · feet to center of mass', INK.got); add(`${law.id}.got`, 'Got', INK.got); add(`${law.id}.ask`, 'Asked', INK.ask); for (const m of viewOf(law.id).marks) for (const [k, name, how] of FRAME[m]) add(`${law.id}.${k}`, name, k === 'ref' ? INK.ref : PALE, how); acts(law.id); return all; }
+  if (set === 'feet' && law?.id === 'curve' && has('fr.frameDelta')) {
+    add('fr.moving', 'Lean error rate · estimate, frame correction, measured, reflex', INK.goes, 'stages');
+    add('fr.support', 'Hip ±90 Nm · leg load before and after', INK.got, 'pair');
+  }
   if (set === 'feet' && law?.id === 'accel' && has('fr.hipWeight')) {
     add('fr.rates', 'Lean error rate · estimate, measured, reflex', INK.goes, 'stages');
     add('fr.pressRate', 'Rate contribution · pressure and hip', INK.more, 'arrow');

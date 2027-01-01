@@ -29,7 +29,18 @@ export function createKeyView(body, work, paused) {
     const looked = inspect.view(dt,cam,at,w/h);
     if (eyes && looked === cam) { way.stop(); return cam; }
     const key = work.legend;
-    if (!key) panel = room = null;
+    const plan = work.plan;
+    if (!key && paused() && plan?.still && plan.col && innerHeight >= innerWidth && plan.free.h > 0 && innerWidth < 600) {
+      if (panel !== plan.col || size !== w+','+h) {
+        panel = plan.col; size = w+','+h; still = true;
+        const {x,y,w:width,h:height} = plan.free;
+        // Most of the lean marks extend above the centre of mass.
+        // Leave them a little more headroom on a short screen.
+        const headroom = Math.min(height*.16, Math.max(0,innerWidth*.6-height)*.26);
+        room = [x/w,(y+headroom)/h,(x+width)/w,(y+height)/h];
+      }
+    }
+    else if (!key) panel = room = null;
     else if (key !== panel || still !== paused() || size !== w+','+h) {
       panel = key; size = w+','+h; still = paused();
       const { col, room: place } = work.plan || {};

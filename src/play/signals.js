@@ -25,10 +25,10 @@ const upon = R => R.kind === 'surf' && !R.foil && R.mode === 'stand', AT = new F
 // upon() observes the rider from the fixed deck centreline. The Lean plot
 // instead starts at the moving pressure point. Differencing it would count
 // a foot correction as if the rider had tipped.
-export function centreError(R) {
+export function centreError(R, basis = R.frame) {
   const x = R.footX(), M = R.R;
   for (let i = 0; i < 3; i++) AT[i] = R.Xr[i] - R.X[i] - M[3*i]*x - M[3*i+1]*R.deck;
-  return DEG * (edgeOf(AT, R.frame) - R.edgeF);
+  return DEG * (edgeOf(AT, basis) - R.edgeF);
 }
 export function against(R) { const M = R.R, x = R.footX() + R.u[0], y = R.deck, z = R.u[1], F = R.frame; for (let i = 0; i < 3; i++) AT[i] = R.Xr[i] - R.X[i] - M[3 * i] * x - M[3 * i + 1] * y - M[3 * i + 2] * z; return R.cross + edgeOf(AT, F); }
 
@@ -138,6 +138,10 @@ MORE['fr.rateHip'] = law((_l,_c,{R}) => upon(R) ? rateTerm(R,3) : NaN);
 MORE['fr.balanceRate'] = law((_l,_c,{R}) => upon(R) ? DEG * R.miss[LONG+1] : NaN);
 MORE['fr.leanRate'] = law((_l,_c,{R}) => upon(R) ? DEG * R.lat[1] : NaN);
 MORE['fr.targetRate'] = law((_l,_c,{R}) => upon(R) ? DEG * R.bankRate : NaN);
+// Read-only standing measurements. First two are signed degrees per second.
+MORE['fr.frameDelta'] = law((_l,_c,c) => upon(c.R) ? c.frameDelta ?? NaN : NaN);
+MORE['fr.seenRate'] = law((_l,_c,c) => upon(c.R) ? c.seenRate ?? NaN : NaN);
+MORE['fr.legSolved'] = law((_l,_c,{R}) => upon(R) ? R.lastN/(R.mr*G) : NaN);
 MORE['fr.centreError'] = law((_l,_c,c) => upon(c.R) ? c.centreError ?? NaN : NaN);
 MORE['fr.hipWeight'] = law((_l,_c,c) => upon(c.R) ? c.hipWeight ?? NaN : NaN);
 MORE['fr.feltLoad'] = law((_l, _input, {R}) => R.frame.sense.valid ? R.frame.sense.felt[1] : NaN);

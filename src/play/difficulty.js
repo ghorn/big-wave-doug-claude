@@ -47,6 +47,32 @@ function holdHeading(title) {
   observer.observe(title, { attributeFilter: ['hidden'] });
   refresh();
 }
+// Each little wave is a complete silhouette. From a rolling swell to a
+// hollow breaker, the shape carries the distinction even without colour.
+const WAVES = [
+  // Face, crest and the line of light on the water.
+  ['M1 13Q6 15 12 11T24 11Q29 14 35 12Q30 17 23 15Q17 13 12 15Q5 18 1 13Z',
+    'M2 13Q7 14 12 11Q18 7 24 11Q29 14 34 12',
+    'M13 17Q17 15 22 17'],
+  ['M1 15C10 16 12 6 21 6Q26 6 29 11Q23 9 22 12Q22 15 35 14Q29 18 21 16Q16 14 10 16Q4 18 1 15Z',
+    'M2 15C11 15 12 6 21 6Q26 6 28 10',
+    'M12 13Q15 10 19 10'],
+  ['M1 16C12 15 11 4 23 4Q30 4 32 11Q27 6 22 9C17 14 25 16 35 14Q29 19 17 16Q13 15 9 17Q5 18 1 16Z',
+    'M4 15C12 13 13 4 23 4Q29 4 31 9Q28 7 26 8',
+    'M11 14Q15 12 17 9M23 17Q27 18 31 17'],
+  ['M1 17C13 14 10 2 23 2Q33 2 33 12Q29 7 26 10C27 4 17 8 21 13Q24 17 35 14C29 20 17 15 11 17Q5 19 1 17Z',
+    'M6 15C12 11 13 2 23 2Q32 2 32 10Q29 6 26 8',
+    'M11 14C15 12 14 7 20 6M24 13Q25 14 28 13'],
+  ['M1 17C10 14 6 1 21 1C32 1 37 12 30 16Q34 14 35 15C31 20 19 18 16 17Q12 16 9 17Q4 19 1 17ZM26 13C29 5 18 4 17 10C16 17 28 17 26 13Z',
+    'M4 15C10 10 9 1 21 1Q31 1 33 10Q31 7 29 9Q31 12 28 14Q30 9 25 7',
+    'M9 14C13 11 11 6 18 4M20 12Q21 14 24 13M6 6L7 5']
+];
+
+function waveMark(i) {
+  const [face, crest, light] = WAVES[i];
+  return `<svg viewBox="0 0 36 20" aria-hidden="true" focusable="false" fill="none" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" fill-rule="evenodd" d="${face}"/><path stroke="#edfff9" stroke-width="1.65" d="${crest}"/><path stroke="#d2fff6" stroke-width="1.15" d="${light}"/></svg>`;
+}
+
 // Keep DOM order the same as visual and keyboard order. Do this only on
 // construction, then just hide empty headings as boats and water types change.
 export function groupSpots(root) {
@@ -56,15 +82,8 @@ export function groupSpots(root) {
     title.id = 'difficulty-' + rating;
     title.className = 'difficulty';
     title.dataset.rank = String(rating);
-    const meter = document.createElement('span');
-    meter.setAttribute('aria-hidden','true');
-    for (let j = 0; j < GRADES.length; j++) {
-      const bar = document.createElement('i');
-      bar.style.height = 5 + j * 2 + 'px';
-      if (j < rating) bar.className = 'filled';
-      meter.append(bar);
-    }
-    title.append(meter, name);
+    title.innerHTML = waveMark(i);
+    title.append(name);
     title.setAttribute('aria-label', name + ', difficulty ' + rating + ' of ' + GRADES.length);
     root.append(title);
     const rows = cards.filter(b => (RATING[b.dataset.k] ?? 3) === rating).map(b => {

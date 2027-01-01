@@ -12,8 +12,9 @@ function details(trigger, name, key) {
   known.textContent = note.known;
   check.textContent = note.check;
   dialog.querySelector('button').onclick = () => dialog.close();
-  // Escape belongs to the modal. Leave the tabs, current choice and scroll
-  // position alone even when closing from a keyboard.
+  // A press on the backdrop belongs to this dialog. Otherwise the global
+  // tap-on-the-sea handler also backs out of the picker below it.
+  dialog.onpointerdown = e => e.stopPropagation();
   dialog.onkeydown = e => e.stopPropagation();
   dialog.onclick = e => {
     if (e.target !== dialog) return;
@@ -25,13 +26,18 @@ function details(trigger, name, key) {
   dialog.showModal();
 }
 
-// Siblings so the selection button never handles a tap on the badge.
+// The two controls stay keyboard accessible. A badge tap also takes the
+// regular selection path, including setup, saved picks and spot loading.
 export function earlyCard(card, name) {
   const slot = document.createElement('div'), badge = document.createElement('input');
   slot.className = 'early-card';
   badge.type = 'button'; badge.value = 'Early look'; badge.className = 'early-info';
-  badge.setAttribute('aria-label', 'Early look for '+name);
+  badge.setAttribute('aria-label', 'Select '+name+' and show Early look notes');
   badge.setAttribute('aria-haspopup', 'dialog');
-  badge.onclick = () => details(badge, name, card.dataset.k);
+  badge.onclick = () => {
+    if (card.disabled || card.hidden) return;
+    if (card.getAttribute('aria-pressed') !== 'true') card.click();
+    details(badge, name, card.dataset.k);
+  };
   card.replaceWith(slot); slot.append(card, badge);
 }

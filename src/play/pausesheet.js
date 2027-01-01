@@ -27,5 +27,14 @@ export function createPauseSheet(root, lines, { onResume }) {
   };
   for (const l of lines) if (!l) column.append(el('i', 'apart')); else if (l instanceof HTMLElement) column.append(l); else add(l);
   return { column, resume: next, add, fresh: () => all.forEach(fresh), show(places, west) {
-    all.forEach(fresh); root.dataset.thumb = west ? 'left' : 'right'; const c = column.getBoundingClientRect(), a = { W: innerWidth, H: innerHeight, column: c, west }, r = resumeAt({ ...a, big: next.offsetWidth || 122, at: places[1] || places[0] || null }); next.style.transform = r ? `translate(${r[0]}px,${r[1]}px)` : ''; return roomBy(a); } };
+    all.forEach(fresh); root.dataset.thumb = west ? 'left' : 'right'; const c = column.getBoundingClientRect(), a = { W: innerWidth, H: innerHeight, column: c, west }, r = resumeAt({ ...a, big: next.offsetWidth || 122, at: places[1] || places[0] || null });
+    // In the compact inspection layout the thumb can sit above the top
+    // row. Keep Resume alongside the row and the space over it free.
+    if (r && a.W < 600 && a.H >= a.W && root.ownerDocument.body.classList.contains('atwork')) {
+      const low = a.H - next.offsetHeight - APART.low;
+      r[1] = Math.max(r[1], Math.min(c.top,low));
+    }
+    next.style.transform = r ? `translate(${r[0]}px,${r[1]}px)` : '';
+    return roomBy(a);
+  } };
 }

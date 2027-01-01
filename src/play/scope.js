@@ -6,16 +6,39 @@
 //   S.csv(a, b)                                    the rows as a table
 // The rows go by the count of steps, not by the clock: whoever goes back in the ride and rides on writes over what is not true any more.
 import { SIGNALS, INDEX, leanOf, runsFree, centreError, G } from './signals.js'; import { ACTS, FADE } from './acts.js'; import { FIELDS, STEP, SCOPE_STEPS } from './game.js'; import { meantBy } from './ropeline.js'; import { meantBy as meantBehind, pocketOf } from './pocket.js';
+import { frame } from './parts.js';
 export const EACH = SCOPE_STEPS, HZ = 1 / (EACH * STEP); const N = SIGNALS.length, PART = 512; // steps to a row; rows a second; rows in one piece of the store, made when it is needed
 export class Scope {
   constructor() {
     this.parts = []; this.plan = null; this.from = 0; this.n = -1; this.t0 = 0; this.edition = 0; const C = this.c = { R: null, I: null, w: null, f: null, l: null, h: null, swing: 0, rise: 0, tilt: 0, fall: 0, rope: null, acts: {}, used: NaN };
+    // The chart decimates several solves. Keep the immediately preceding
+    // basis in this observer, outside the ride and all its saved moments.
+    const prior = frame(), D = 180/Math.PI;
+    const wrap = deg => D*Math.atan2(Math.sin(deg/D), Math.cos(deg/D));
+    let previous = null, step = -1, error = NaN, previousLaw = '';
     this.tap = o => {
       if (o.law) C.l = o;
       else if ('asked' in o) {
         C.w = o;
         const r = o.free && C.l?.c.k;
         C.centreError = r && r.frame.sense.ready ? centreError(r) : NaN;
+        C.frameDelta = C.seenRate = NaN;
+        if (r && C.l && r.mode === 'stand' && r.frame.sense.ready && r.frame.sense.valid && r.hull.wetted > 0) {
+          if (previous === r && previousLaw === C.l.law.id && r.n === step + 1) {
+            // Same current centre and aim in both frames. Restore the
+            // filtered normal tip already subtracted in bankRate.
+            C.frameDelta = wrap(C.centreError - centreError(r,prior))/r.h + D*r.tipV;
+            C.seenRate = wrap(C.centreError - error)/r.h;
+          }
+          for (let j = 0; j < 3; j++) {
+            prior.n[j] = r.frame.n[j];
+            prior.b[j] = r.frame.b[j];
+          }
+          previous = r;
+          previousLaw = C.l.law.id;
+          step = r.n;
+          error = C.centreError;
+        } else previous = null;
         // trunk() uses the last completed solve, before legs() updates it.
         C.hipWeight = r ? r.lastN / (r.mr * G) : NaN;
       } else C.f = o;

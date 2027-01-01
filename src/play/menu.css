@@ -183,8 +183,8 @@ body.lawbeside #tools #law { position: absolute; top: 4px; right: calc(100% + 8p
   position: absolute; inset: 7px auto auto 8px; appearance: none; -webkit-appearance: none;
   width: var(--ew); height: var(--eh); max-width: calc(100% - 44px); padding: 0 20px 0 0;
   touch-action: manipulation; cursor: pointer; font-size: 13px; font-weight: 650;
-  color: var(--sun); background: rgba(4,19,27,.91) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffd479' stroke-width='1.5'%3E%3Ccircle cx='8' cy='8' r='6.6'/%3E%3Cpath d='M8 7v4M8 4v1.5'/%3E%3C/svg%3E") right 8px center / 15px no-repeat;
-  border: 1px solid rgba(255,212,121,.48); border-radius: 20px; }
+  color: #d7efff; background: #072738e6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23cbeaff' stroke-width='1.5'%3E%3Ccircle cx='8' cy='8' r='6.6'/%3E%3Cpath d='M8 7v4M8 4v1.5'/%3E%3C/svg%3E") right 8px center / 15px no-repeat;
+  border: 1px solid #c4e8ff69; border-radius: 20px; }
 .cards .early-info:focus-visible, .early-detail button:focus-visible { outline: 3px solid white; outline-offset: 1px; }
 .cards .early-info:active { background-color: #224854; }
 #kinds .early-card button { padding-top: 44px; }
@@ -202,7 +202,7 @@ body.lawbeside #tools #law { position: absolute; top: 4px; right: calc(100% + 8p
 .early-detail::backdrop { background: rgba(2,14,24,.68); }
 .early-detail header { display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 15px 18px; background: #133643; border-bottom: 1px solid var(--line); }
-.early-detail header span { font-size: 14px; font-weight: 650; color: var(--sun); }
+.early-detail header span { font-size: 14px; font-weight: 650; color: #bce4fa; }
 .early-detail h2 { margin-top: 2px; font-size: 22px; }
 .early-detail .btn { min-height: 44px; color: var(--cream); font-weight: 650; background: #ffffff12; }
 .early-detail section { padding: 18px; overflow: auto; touch-action: pan-y; overscroll-behavior: contain; }
@@ -221,11 +221,6 @@ body.lawbeside #tools #law { position: absolute; top: 4px; right: calc(100% + 8p
 #places { row-gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #places .tags { padding-bottom: 1px; }
 #places .early-card { --eh: 30px; }
-.cards .early-info {
-  color: #d7efff; border-color: #c4e8ff69; background-color: #072738e6;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23cbeaff' stroke-width='1.5'%3E%3Ccircle cx='8' cy='8' r='6.6'/%3E%3Cpath d='M8 7v4M8 4v1.5'/%3E%3C/svg%3E");
-}
-.early-detail header span { color: #bce4fa; }
 @media (min-width: 700px) and (min-height: 561px) {
   #places:not(.sea) button { min-height: clamp(94px, 9.7vh, 134px); padding: 8px 13px 10px; }
   #places .difficulty { font-size: 15px; }
@@ -233,7 +228,6 @@ body.lawbeside #tools #law { position: absolute; top: 4px; right: calc(100% + 8p
 @media (max-width: 699px), (max-height: 560px) {
   #places { row-gap: 7px; }
   #places .difficulty { font-size: 13px; gap: 8px; margin-top: 4px; }
-  #places .difficulty i { width: 3px; }
 }
 
 @media (min-width: 900px) and (min-height: 900px) and (orientation: landscape) {

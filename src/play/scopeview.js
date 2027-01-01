@@ -30,6 +30,14 @@ export function arrange({ w, h, k = Math.min(w, h) / 390, set = 'ride', kind = '
   const both = deep && fixed.filter(f => f.pad).length > 1; // two pads and the tablet upright: his hands hold it at its sides, and between them, at the foot, one plot has room
   const hands = still ? [] : fixed.filter(f => f.pad).map(f => { const west = f.x + f.w / 2 < w / 2; if (both) return { x: west ? 0 : f.x + f.w / 2, y: f.y, w: west ? f.x + f.w / 2 : w - f.x - f.w / 2, h: h - f.y, soft: true }; return { x: west ? 0 : f.x, y: f.y, w: west ? f.x + f.w : w - f.x, h: h - f.y, soft: true }; }); fixed = [...fixed, ...hands]; // below a pad and beside it lies his hand
   const mode = still ? 2 : +slab, full = w - E.l - E.r, wide = deep ? [420, 385, 350, 315].map(q => Math.min(full, q * k)) : tall ? [slab ? Math.min(full, 420 * k) : full] : still ? [0.44 * w, 0.36 * w, 0.29 * w] : flown ? [Math.min((kind === 'wing' ? 0.31 : 0.25) * w, 400 * k), 0.21 * w] /* beside the button above that pad there is less room */ : [slab ? Math.min(0.31 * w, 400 * k) : Math.max(0.27 * w, 216 * k)], tries = [], most = list.length - +!!low1(list);
+  // A second width can tuck beneath the view tabs alongside the key.
+  // On a small phone it recovers a whole row of otherwise empty space.
+  const upright = tall && still && !over && !slab && !film;
+  if (upright) {
+    const near = fixed.filter(b => b.y < h/3 && b.x > w/2);
+    const beside = Math.min(...near.map(b => b.x)) - E.l - Math.round(6 * k);
+    if (beside >= 230*k && beside < full) wide.push(beside);
+  }
   for (let n = still ? Math.min(6, most) : slab || over ? 2 : 1; n > 0; n--) for (const f of still ? [1.4, 1.15, 1, 0.8, 0.7] : [1, 0.86, 0.76, 0.68]) for (const W of wide) { const r = rowsOf(list, n, page), high = ids => ids.map(id => Math.round((HIGH[id] || ROW)[mode] * f * k)), all = t => Math.round(t.reduce((a, b) => a + b, 0) + (AXIS + PAD) * k), tops = high(r.ids); tries.push({ ...r, tops, W: Math.round(W), own: all(tops), H: Math.max(...Array.from({ length: r.pages }, (_, p) => all(high(rowsOf(list, n, p).ids)))) /* room for the highest of the pages: all have the same number of parts, or one would be passed over */ }); }
   const low = side > 0 ? ['br', 'bl', 'tr', 'tl'] : ['bl', 'br', 'tl', 'tr'], at = still ? ['tl', 'tr', 'bl', 'br'] : tall ? ['tl', 'tr', ...low] : flown ? ['tl', 'tr', ...low] : slab ? [...low] : ['tl', ...low]; let r = null, T = null;
   const put = (t, all, how, water = false) => fit({ w, h, keep, fixed, top: sky && !water ? keep[1] : 0 /* the sky is for the plots */, gap: Math.round(6 * k), least: 0.3, ...(edge && { edge }), was: was?.first, ...how, boxes: [{ id: 'col', sizes: [[t.W, t.H]], at: water ? low : at, must: true, high: sky && !water }, ...(all ? stay : [])] });
@@ -44,6 +52,25 @@ export function arrange({ w, h, k = Math.min(w, h) / 390, set = 'ride', kind = '
   // The instruments of the page give way before the plots do. At the worst it stands over a part of the picture: this was asked for
   const few = both ? list.filter(id => (HIGH[id] || ROW)[mode] <= 142) : [], alone = !few.length ? [] : [1, 0.86, 0.76, 0.68, 0.5].flatMap(f => [385, 350, 315, 280].map(q => { const at = page % few.length, high = few.map(id => Math.round((HIGH[id] || ROW)[mode] * f * k)), foot = Math.round((AXIS + PAD) * k); return { ids: [few[at]], pages: few.length, page: at, tops: [high[at]], W: Math.round(q * k), own: high[at] + foot, H: Math.max(...high) + foot }; })); /* the others with a tap; the diagram and the feet from above are too high for it */
   if (deep) for (const t of [...alone, ...tries]) { const q = put(t, true, { was: null }, true), c = q.at.col; if (c && c.y >= keep[3]) { r = q; T = t; break; } } /* there first: in the sky it stood over his head */
+  if (upright) {
+    // A paused camera can move. Leave it a band across the water before
+    // using another plot row. Allow for the tallest page when paging.
+    const bottom = Math.min(h - E.b, ...fixed.filter(f => !f.soft && f.y > h/3).map(f => f.y));
+    const enough = Math.min(w * .72, h * .35);
+    let largest = 0;
+    for (const t of tries) {
+      const q = put(t, true, {keep:null, was:null}), c = q.at.col;
+      if (!c) continue;
+      const top = c.y + c.h + 6*k, gap = bottom - 6*k - top;
+      if (gap <= largest) continue;
+      const band = {x:E.l, y:top, w:full, h:gap};
+      if (fixed.some(f => !f.soft && f.y < bottom && f.y + f.h > top)) continue;
+      q.free = band;
+      q.share = full * gap / (w*h);
+      r = q; T = t; largest = gap;
+      if (gap >= enough) break;
+    }
+  }
   if (!r) for (const how of over ? [{ keep: null, was: null }] : [{}, { least: 0.12, was: null }, { keep: null, was: null }]) { for (const t of tries) { const q = put(t, true, how); const c = q.at.col; if (c && (over || how.keep === null || !(c.x < keep[2] && c.x + c.w > keep[0] + 0.03 * w && c.y < keep[3] && c.y + c.h > keep[1]) /* not over him as long as there is another place, if only for a smaller one */)) { r = q; T = t; break; } } if (r) break; } if (!r) return { boxes: [], at: {}, col: null, more: null, page: 0, pages: 1, first: { at: {}, out: others.map(b => b.id), w, h, free: { x: 0, y: 0, w: 0, h: 0 }, worth: 0 }, free: { x: 0, y: 0, w: 0, h: 0 } };
   if (gauge.length) r = { ...r, out: [...r.out, ...gauge] };
   const at0 = r.at.col, col = r.at.col = { ...at0, h: T.own, y: at0.y > h / 2 ? at0.y + at0.h - T.own : at0.y }; let y = col.y + PAD * 0.6 * k; const boxes = T.ids.map((id, i) => { const b = { id, x: col.x, y, w: col.w, h: T.tops[i] }; y += b.h; return b; });
@@ -135,6 +162,13 @@ const SPOTS = spots(), keyOf = q => q.act || (q.mark || '') + (q.rail || '') + q
 export function drawNames(g, w, h, k, names, vp, C = null, keep = [], { kept = SPOTS, now: clock = NaN, given = null } = {}) { // given: where they stood on the screen at this moment, for the film of what he saw: they are not placed anew, for with half the pictures one goes another way round; a name that had no place there (null) has none here; C: the column, no name goes over it; keep: the buttons, neither
   const gone = clock - kept.now, dt = clock === clock && kept.now === kept.now ? gone >= 0 && gone < 0.4 ? gone : Infinity : 1 / 60, part = 1 - Math.exp(-dt / GLIDE); kept.now = clock; if (given) for (const [row, r] of given.rows) kept.rows.set(row, r); const SPOT = kept.at, s = SIZE * k, on = [], put = [], now = new Map(), rank = q => q.act ? 2 : q.ink === 'ask' || q.ink === 'got' ? 0 : 1, gap = 6 * k;
   const hid = [], wide = C && C.w > 0.6 * w /* the card right across the top: a pole may end behind it, its name stands below */, seen = (p, pole) => { const W = vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15]; if (!(W > 0.1)) return null; const x = w * (0.5 + 0.5 * (vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12]) / W), y = h * (0.5 - 0.5 * (vp[1] * p[0] + vp[5] * p[1] + vp[9] * p[2] + vp[13]) / W); return x < 0 || x > w || y < (pole ? -h : s) || y > h || C && !(pole && wide) && x > C.x - 20 * k && x < C.x + C.w + 20 * k && y > C.y && y < C.y + C.h + 18 * k ? null : { x, y }; };
+  // A wide chart can cover the top of a scale. Keep the nearest
+  // reading below its lower edge, never on top of the plotted lines.
+  const reading = p => {
+    const e = seen(p,true);
+    return e && C && e.y >= C.y && e.y <= C.y + C.h + 18*k
+      ? {x:e.x, y:C.y + C.h + s*1.5} : null;
+  };
   const edge = (from, p) => { let a = 0, b = 1, e = null; for (let i = 0; i < 9; i++) { const m = (a + b) / 2, q = seen(from.map((u, j) => u + (p[j] - u) * m)); if (q) { e = q; a = m; } else b = m; } return e; }; // the tip lies outside the picture, as a fan beside him on an upright phone: the name stands where its line leaves it
   // Inside the picture, and beside a button rather than over it; where there is no place, no name
   const free = (x, y, w) => !keep.some(f => (!f.soft || f.said) && x + w / 2 > f.x - 4 && x - w / 2 < f.x + f.w + 4 && y > f.y - 4 && y - s < f.y + f.h + 4), open = (x, y, w) => free(x, y, w) && !(C && x + w / 2 > C.x - 4 && x - w / 2 < C.x + C.w + 4 && y > C.y - 4 && y - s < C.y + C.h + 4) /* and beside the plots: over them it was read as one of their own names. The poles have a row of their own, which keeps clear by itself */, side = (x, r) => Math.max(r / 2 + gap, Math.min(w - r / 2 - gap, x)), hits = (x, y, r, near = 1) => put.some(o => Math.abs(o.x - x) < (o.w + r) / 2 + 3 * k * near && Math.abs(o.y - y) < s * 1.05 * near), UPS = [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6], glide = (was, at, e, x, y) => { const [a, b] = !('X' in was) || Math.hypot(was.X - x, was.Y - y) > 130 * k /* that is another place, or another picture */ ? [x - e.x, y - e.y] : was.at === at ? was.off : [was.X - e.x, was.Y - e.y], off = [a + (x - e.x - a) * part, b + (y - e.y - b) * part]; return { X: e.x + off[0], Y: e.y + off[1], off, at }; }, first = (was, list) => list.includes(was) ? [was, ...list] : list;
@@ -142,7 +176,17 @@ export function drawNames(g, w, h, k, names, vp, C = null, keep = [], { kept = S
     if ((q.a ?? 1) < 0.05) continue; const key = keyOf(q), there = given?.at.get(key); if (there === null) continue; const was = SPOT.get(key) || {}; g.font = `650 ${s}px ${FONT}`; const r = g.measureText(q.text).width, o = q.from && seen(q.from); if (!q.to) { const e = seen(q.p, true); if (e && wide && e.y < C.y + C.h) e.y = C.y + C.h; if (e) on.push({ ...q, ...e, x0: e.x, y0: e.y, key, w: r }); continue; }
     const at = q.way ? first(was.at, q.way.map((_, i) => q.way.length - 1 - i).filter(i => i > 1 && !(i % 2))) : q.from ? first(was.at, [-1, -2, -3, -4]) /* its tip, or where that lies under a pad further in on its line */ : [-1]; let done = false;
     const under = p => { const W = vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15]; if (!C || wide || !(W > 0.1)) return null; const x = w * (0.5 + 0.5 * (vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12]) / W), y = h * (0.5 - 0.5 * (vp[1] * p[0] + vp[5] * p[1] + vp[9] * p[2] + vp[13]) / W); return x > C.x - 20 * k && x < C.x + C.w + 20 * k && y > C.y && y < C.y + C.h + 18 * k ? { x, y } : null; }, tip0 = q.from && under(q.p), foot = tip0 && under(q.from), aside = foot ? { x: C.x + C.w / 2 < w / 2 ? C.x + C.w + gap : C.x - gap, y: tip0.y } : null; /* he and his marks are behind the plots: the names stand beside them, at the height of their marks */ if (tip0) { const o = under(q.from) || seen(q.from); if (o) hid.push([o, tip0, BRIGHT[q.ink] || TEXT, q.a ?? 1]); }
-    for (const i of there ? [there.at, ...at] : at) { const tip = i < 0 ? q.p : q.way[i], e = i < -1 ? seen(q.from.map((u, j) => u + (tip[j] - u) * (1 + 0.22 * (i + 1)))) : seen(tip) || (i < 0 && o && q.from ? edge(q.from, tip) : i === -1 ? aside : null); if (!e) continue; let to = q.to; if (o && Math.abs(to) === 1) { const d = e.x - o.x; to = was.to && Math.abs(d) < 14 * k ? was.to : Math.abs(d) > 4 ? Math.sign(d) : to; } if (e === aside) to = C.x + C.w / 2 < w / 2 ? 1 : -1; const as = there && i === there.at && there.n !== undefined ? there : null; if (as) to = as.to; const x0 = side(e.x + to * (r / 2 + gap), r), y0 = e.y + s * 0.35, xs = first(was.dx, [0, ...[0.25, 0.5, 0.75, 1, 1.25].flatMap(f => [-to * f, to * f])]);
+    for (const i of there ? [there.at, ...at] : at) { const tip = i < 0 ? q.p : q.way[i], e = i < -1 ? seen(q.from.map((u, j) => u + (tip[j] - u) * (1 + 0.22 * (i + 1)))) : seen(tip) || (q.beside && wide && !q.from && reading(tip)) || (i < 0 && o && q.from ? edge(q.from, tip) : i === -1 ? aside : null); if (!e) continue; let to = q.to; if (o && Math.abs(to) === 1) { const d = e.x - o.x; to = was.to && Math.abs(d) < 14 * k ? was.to : Math.abs(d) > 4 ? Math.sign(d) : to; } if (e === aside) to = C.x + C.w / 2 < w / 2 ? 1 : -1; const as = there && i === there.at && there.n !== undefined ? there : null; if (as) to = as.to; // A scale across the torso needs room for the rider and for its
+      // bars. If a chart leaves only one side clear, use it for both.
+      const space = gap + (q.beside ? 14*k : 0), y0 = e.y + s * 0.35;
+      if (q.beside && !as) {
+        const clear = sign => {
+          const centre = e.x + sign * (r / 2 + space);
+          return centre >= r/2+gap && centre <= w-r/2-gap && open(centre,y0,r);
+        };
+        if (!clear(to) && clear(-to)) to = -to;
+      }
+      const x0 = side(e.x + to * (r / 2 + space), r), xs = first(was.dx, [0, ...[0.25, 0.5, 0.75, 1, 1.25].flatMap(f => [-to * f, to * f])]);
       const ok = (dx, n, near = 1) => { const x = side(x0 + dx * 90 * k, r), y = y0 + n * s * 0.55; return open(x, y, r) && !hits(x, y, r, near); }, home = (dx, n) => Math.hypot(dx * 90 * k, n * s * 0.55), far = (dx, n) => was.n === undefined || was.dx === undefined ? 0 : Math.hypot((dx - was.dx) * 90 * k, (n - was.n) * s * 0.55) + 0.3 * Math.hypot(dx * 90 * k, n * s * 0.55); let spot = as && [as.dx, as.n], least = Infinity;
       const stays = !spot && was.n !== undefined && was.dx !== undefined && ok(was.dx, was.n, 0.7) /* where it stood it may be touched a little, before it goes elsewhere */, out = stays ? home(was.dx, was.n) : 0; if (stays) spot = [was.dx, was.n]; if (stays && out > 2.5 * s && (was.rest || 0) > 0.6 /* s: it is read before it goes again, or it went back and forth */) { /* it had to go far from its mark: back, when there is a place much nearer, with room about it */ let near = out - 1.8 * s; for (const dx of xs) for (const n of UPS) { const d = home(dx, n); if (d < near && ok(dx, n, 1.4)) { spot = [dx, n]; near = d; } } } if (!stays && !as) for (const dx of xs) { for (const n of UPS) { const d = far(dx, n); if (d < least && ok(dx, n)) { spot = [dx, n]; least = d; } } if (spot && was.n === undefined) break; } // the nearest free place from where it stands, up or aside: only up or down, a name bounced over and under the others as they went past
       if (spot) { const [dx, n] = spot, x = side(x0 + dx * 90 * k, r), y = y0 + n * s * 0.55, G = glide(was, i, e, x, y); put.push({ ...q, key, x, y, X: side(G.X, r), Y: G.Y, w: r }); now.set(key, { to, dx, n, rest: was.dx === dx && was.n === n && was.to === to ? (was.rest || 0) + (dt < 1 ? dt : 0) : 0, ...G }); done = true; break; } if (done) break; }

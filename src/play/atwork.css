@@ -37,3 +37,39 @@ body.paused.showKey #paused::after {
 }
 body.paused:not(.film) :is(#gl, #atwork) { touch-action: none; cursor: grab; }
 body.paused:not(.film) :is(#gl, #atwork):active { cursor: grabbing; }
+
+/* Only in a paused portrait inspection. Keep every command and the thumb
+   target, leaving open water between the plots and the pause sheet. */
+@media (orientation: portrait) and (max-width: 599px) {
+  body.atwork #paused .column {
+    width: min(220px, 100vw - var(--l) - var(--r) - var(--big) - 10px);
+    grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px;
+  }
+  body.atwork #paused .column .apart { display: none; }
+  body.atwork #paused .column .pair { display: contents; }
+  body.atwork #paused .column .pill:not(.who) {
+    justify-content: center; min-width: 0; padding: 0 3px; gap: 4px;
+    font-size: 12.5px; min-height: 44px; border-radius: 16px;
+  }
+  body.atwork #paused .column .say[data-short] { font-size: 0; }
+  body.atwork #paused .column .say[data-short]::after { content: attr(data-short); font-size: 12.5px; }
+  body.atwork #paused .column .ico { width: 17px; height: 17px; }
+  /* Keep Quit at the outside edge, away from Resume on either thumb. */
+  body.atwork #paused[data-thumb=left] .column { direction: rtl; }
+  body.atwork #paused .column .pill { direction: ltr; }
+  body.atwork #paused .column #quit { grid-column: 1; padding: 0 10px; }
+  body.atwork #paused .column #optPause { order: 1; }
+  body.atwork #paused .column .who { grid-column: 1 / -1; order: 2; min-width: 0; }
+  body.atwork #paused .column .who b { font-size: 14px; }
+  body.atwork #paused .column .who small { font-size: 12px; }
+}
+/* On a short phone, borrow the landscape pause row's stacked icons. */
+@media (orientation: portrait) and (max-width: 599px) and (max-height: 670px) {
+  body.atwork #paused .column { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 4px; }
+  body.atwork #paused .column .pill:not(.who) {
+    flex-direction: column; align-items: center; width: 100%; min-height: 46px;
+    padding: 0; gap: 2px; font-size: 11.5px; line-height: 1.1; text-align: center;
+  }
+  body.atwork #paused .column #pauseFilm { order: 1; }
+  body.atwork #paused .column .say[data-short]::after { font-size: 11.5px; }
+}

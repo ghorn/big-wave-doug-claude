@@ -1,4 +1,4 @@
-import { takeBalance } from '../ride/balanceloss.js';
+import { takeBalance } from './parts.js';
 
 // Key by the actual departing body so a seek, retry or another scope
 // cannot inherit an unrelated solve. Never write this to a ride log.

@@ -1,7 +1,7 @@
 // Fetches files and tells how much of them is here. No imports but the sizes of the files (src/sizes.js, written by tools/pages.mjs).
 import { BYTES } from './sizes.js'; import { doing } from './doing.js';
-// One file, with what has come of it told as it comes: tick(bytes so far, bytes of the whole). signal: to give up. The size is known beforehand; what the server says can be the size it was packed to for the way.
-// A line can go dead without a word: a phone cuts what was open while the page was away, a worker falls asleep with the answer in its hands. So a file that brings nothing for a while is asked for again, by itself, each time with more patience; time during which the page is away or held up does not count.
+// Retry a silent transfer with increasing patience, excluding background time and long stalls.
+// Tag failed fetches for the menu. An HTTP response or local decode failure is different.
 const PATIENCE = [8, 12, 20, 30], BACK = 4; // s; BACK: after the page was away, for what was asked for before
 const watched = (work, secs, signal) => new Promise((ok, no) => {
   const own = new AbortController(), page = typeof document === 'undefined' ? null : document; let quiet = 0, last = performance.now(), left = false; const over = () => { clearInterval(clock); signal?.removeEventListener('abort', stop); }, end = e => { over(); own.abort(); no(e); }, stop = () => end(new DOMException('Stopped', 'AbortError'));
@@ -10,7 +10,11 @@ const watched = (work, secs, signal) => new Promise((ok, no) => {
 });
 export async function pull(url, { tick, signal } = {}) {
   const name = new URL(url).pathname.split('/').pop(), all = BYTES['data/' + name] || 0; tick?.(0, all);
-  const once = async (signal, came) => { const r = await fetch(url, { signal }); if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`); came(); if (!r.body?.getReader) return r.arrayBuffer();
+  const once = async (signal, came) => { const r = await fetch(url, { signal }).catch(e => {
+      if (e instanceof TypeError && Object.isExtensible(e)) Object.assign(e, { fetchFailed: true });
+      throw e;
+    });
+    if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`); came(); if (!r.body?.getReader) return r.arrayBuffer();
     const parts = [], from = r.body.getReader(); let n = 0; for (;;) { const { done, value } = await from.read(); if (done) break; parts.push(value); n += value.length; came(); tick?.(n, all); const now = n; doing(() => `${name} · ${Math.round(now / 1000)}${all ? ` of ${Math.round(all / 1000)}` : ''} kB`); }
     const out = new Uint8Array(n); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out.buffer; };
   for (let n = 0, broke = 0;;) try { return await watched(once, PATIENCE[n], signal); } catch (e) { // a line that broke is tried again too, twice, but not what the server refused

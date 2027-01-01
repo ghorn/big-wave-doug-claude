@@ -255,7 +255,28 @@ export class PlayCamera {
     if (pocket) this.pocket(shot, dt, t, s, aspect, cut || !this.inPocket);
     this.inPocket = pocket;
     const c = this.join(shot, dt, t, cut, this.shown !== from);
-    if (this.shown === 'rest' || this.J.cam === c && (s.over || this.shown.startsWith('shot '))) {
+    // The eye has to dodge the lip even if the bearing search reverses midway
+    // through the blend. Ease only the sideways aim, in horizontal half-angles.
+    // A hard cut (including a change from behind to in front) has no pan to inherit.
+    const join = this.J;
+    if (cut || from !== this.shown) join.pan = undefined;
+    const panning = this.shown === 'inside' && (join.cam === c || join.pan !== undefined);
+    if (panning) {
+      const m = s.pose.rider.com, e = c.eye, target = c.target;
+      const x = target[0] - e[0], z = target[2] - e[2], k = Math.tan(c.fov * Math.PI / 360);
+      const angle = wrap(Math.atan2(z, x) - Math.atan2(m[2] - e[2], m[0] - e[0]));
+      const half = Math.atan(k * aspect), side = angle / half;
+      if (join.pan === undefined) join.pan = side;
+      else {
+        const step = 0.5 * dt; // half a horizontal half-angle per second
+        join.pan += clamp((side - join.pan) * ease(dt, 0.12), -step, step);
+        const yaw = join.pan * half - angle, cs = Math.cos(yaw), sn = Math.sin(yaw);
+        target[0] = e[0] + cs * x - sn * z;
+        target[2] = e[2] + sn * x + cs * z;
+        join.at[4] += yaw / k; // start the next transition from this aim
+      }
+    }
+    if (panning || this.shown === 'rest' || this.J.cam === c && (s.over || this.shown.startsWith('shot '))) {
       const m = s.at || s.pose.rider.com, wide = 0.74;
       this.shots.hold(c, m, aspect, wide, 0.88);
       // On the way out after a fall, turning and tilting together can put him beyond the side even when each angle fits on its own. Keep his height in the picture.

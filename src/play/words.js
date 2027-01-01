@@ -4,7 +4,8 @@ const SHE = { he: 'she', him: 'her', his: 'her', himself: 'herself' }; let she =
 export const tell = text => she ? String(text).replace(/\b(himself|him|his|he)\b/gi, w => { const o = SHE[w.toLowerCase()]; return w[0] === 'H' ? o[0].toUpperCase() + o.slice(1) : o; }) : text;
 export const REASONS = {
   bail: ['He bailed', ''],
-  nose: ['He went over the nose', 'Keep his weight back a little on the way down.'], tail: ['He fell off the back', 'Weight forward gets him going again.'], rail: ['He fell off the side', 'Too much lean for that speed. Ease into the turn.'], lip: ['The lip hit him', 'Turn along the wave sooner, or stay further ahead of it.'], slip: ['His feet slipped off the board', 'Turn less sharply.'],
+  pearl: ['The nose dug in and threw him', 'Ease his weight back as the nose comes down.'],
+  nose: ['He lost his balance forward', 'Keep his weight back a little on the way down.'], tail: ['He fell off the back', 'Weight forward gets him going again.'], rail: ['He fell off the side', 'Too much lean for that speed. Ease into the turn.'], lip: ['The lip hit him', 'Turn along the wave sooner, or stay further ahead of it.'], slip: ['His feet slipped off the board', 'Turn less sharply.'],
   crest: ['He turned up into the breaking part', 'Turn him back down before he points at the top of the wave.'],
   launch: ['He left the wave and did not land it', 'Keep the board level until it touches down.'], breach: ['The foil came out of the water', 'Lean him forward to fly lower.'], stall: ['The foil stalled', 'Get the speed back before you ask for height.'], wing: ['The wing touched the water', 'Hold it higher in the turn.'], rope: ['The rope pulled him over', 'Let go before you turn away from the ski.'],
   reef: ['He hit the bottom', 'The water is too shallow there.'], legs: ['His legs gave way', 'Hard landings add up. Bend before you land.'], swept: ['Whitewater swept him off', 'Stay ahead of the foam.'], behind: ['The wave left him behind', 'Stay on the steep part, where the speed is.'], under: ['The water took him under', 'Keep some speed, and he stays on top.'], slow: ['Too slow, the board sank', 'Point down the face to keep the speed.'], balance: ['He lost his balance', 'Small moves of the thumb.'], ventilated: ['The foil sucked in air and let go', 'Fly a little lower.'],
@@ -34,7 +35,7 @@ export const CRAFTS = {
   lounger: { name: 'Pool lounger', about: '', own: 'rides a pool lounger on every wave.' },
 };
 export const LIES = { name: 'Kick in', about: '' };
-export const TOO_FAST = 'Tow only: this wave outruns his arms'; // on the card of a start that is shut, TOWED in spots.js
+export const TOO_FAST = 'Both arms voted to tow.'; // on the card of a start that is shut, TOWED in spots.js
 export const NO_WAVE = 'Tow only on this board and size'; // the same card where no wave is known that he can paddle into: LISTED in paddles.js
 export const NOT_YET = 'Tow only for now: his arms fall short'; // and where that is so on every board and at every size
 // Where he paddles in, if that is another place than where the rope lets him go. Shown under Paddle in, so that nobody is moved without being told
@@ -44,8 +45,8 @@ export const STARTS = { prone: { name: 'Paddle in', about: '' }, tow: { name: 'T
 export const FLAT = { slow: 'Lean less, and keep some speed for the next turn.', sinks: 'On flat water nothing pushes him once the rope is gone. Stay on it to practise turns.', wake: 'He got too far from the steep part. Stay close behind the boat.', wait: 'Keep pulling: he has to get faster before he flies', hold: 'Hold the pull: he comes up', edge: 'Wing thumb in from the edge, then pull', speed: '' /* on a small board under water nothing helps but a new start, which is offered */, tiny: 'Too small to carry him. Start standing, or take a bigger board', faint: 'Too little wind for this board. Start standing', under: 'This board sinks under him: pull all the way, and keep it', stuck: 'Too slow to fly', light: 'Too little wind for this set. Take the Breeze set, or more wind: Pause, the blue button', calm: 'Too little wind to fly here. More wind: Pause, the blue button, Sea & sky' };
 // Where on a hollow wave he starts behind the ski: spots.js, DEEP
 export const WHERE = { shoulder: { name: 'On the shoulder', about: 'A long run ahead of the lip' }, deep: { name: 'Deep, for the tube', about: 'The lip is close from the start' } };
-// To which side he rides, where a break has both: spots.js, BOTH
-export const BERTHS = [{ name: 'Left', of: 'left', to: -1 }, { name: 'Right', of: 'right', to: 1 }], /* seen from behind it, as he does */ SIDES = { left: { name: 'Left', to: -1 }, right: { name: 'Right', to: 1 }, best: { name: 'Whichever is better', to: 0 } };
+// Behind the boat, looking forward. This is independent of the surf direction.
+export const BERTHS = [{ name: 'Left', of: 'left', to: -1 }, { name: 'Right', of: 'right', to: 1 }];
 export const breaks = (d, white, hold = 0) => d >= 1 ? `Breaks ${Math.round(d)} m behind him` : white ? 'He is in the white water' : (d > -0.5 ? 'It breaks right beside him' : 'The break has passed him') + (hold ? `: hold ${hold < 0 ? 'left' : 'right'}` : ''); // hold: the side of the thumb on a gentle break, where nothing else gets him back ahead (40 waves: held 29 s, rested 22, turned back 20). d: metres he is ahead of it along the wave
 export const waits = dir => `He goes ${dir < 0 ? 'left' : 'right'}`; // on the card before a ride. What the thumb does is said in the ride, when it is time: hints.js
 export const line = (dir, turned, hold) => `${turned ? 'Other side now. ' : ''}${hold ? 'Hold' : 'Slide'} your thumb ${hold ? 'all the way ' : ''}${dir < 0 ? 'left' : 'right'} to ride along the wave`;

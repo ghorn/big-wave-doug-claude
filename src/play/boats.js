@@ -1,3 +1,4 @@
+import { sizeKey } from '../craft/efoil-size.js';
 // What else one can take out besides surfboard, foil and wing: the craft of src/craft/crafts.js. They are chosen on the same page and in the same way; only the ride itself is on a page of its own, craft.html, and Ride leads there with all that is chosen.
 //   BOATS   those that are shown      wayTo(key, chosen)   the address      runsIn(key, use)   does she begin on a wave      drawPads(host, rows, key, tell)   what each thumb does on it, drawn as the pads are
 import { CRAFTS } from '../craft/crafts.js';
@@ -7,7 +8,7 @@ const START = 'craft.start', got = k => { try { return localStorage.getItem(k); 
 // Run in on a wave: chosen, offered for this boat at this break, and with the wind from the sea, without which it is not one. Another wind, chosen here or in the pause of the ride, is a start from outside again
 export const runsIn = (craft, use, read = got) => runsAt(craft, use) && read(START) === 'wave' && blowsAs('', read(BLEW)) === 'sea';
 // Of the numbers only those that he set himself; one aboard only where there can be two
-export const wayTo = (craft, o) => { const q = new URLSearchParams({ craft, place: o.place, rider: o.rider, stance: String(o.stance) }); for (const k of ['size', 'wind']) if (Number.isFinite(o[k])) q.set(k, String(o[k])); if (CRAFTS[craft]?.crew && o.crew === 1) q.set('crew', '1'); if (o.runs) { q.set('blows', 'sea'); q.set('in', '1'); } return 'craft.html?' + q; };
+export const wayTo = (craft, o) => { const q = new URLSearchParams({ craft, place: o.place, rider: o.rider, stance: String(o.stance) }); for (const k of ['size', 'wind']) if (Number.isFinite(o[k])) q.set(k, String(o[k])); if (craft === 'efoil') q.set('gear', sizeKey(o.efoil)); if (CRAFTS[craft]?.crew && o.crew === 1) q.set('crew', '1'); if (o.runs) { q.set('blows', 'sea'); q.set('in', '1'); } return 'craft.html?' + q; };
 const esc = s => s.replace(/[&<>]/g, c => `&#${c.charCodeAt(0)};`);
 const RIM = 'fill="rgba(0,0,0,.25)" stroke="#f6eedf" stroke-opacity=".5" stroke-width="1.5"';
 // Two rings, or a strip where one thumb has the power alone, as they stand on the glass, with the words of the pads; one below the other where there is no room to read them side by side. Words at the sides stand below their arrow, each on a line of its own, so that long ones do not meet in the middle

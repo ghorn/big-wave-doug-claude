@@ -3,6 +3,7 @@
 //   front: before him, on the side where the wing is not.  wide: further off, he nearer the middle: the place, the wind, the next swells.  shoulder: behind him, past the wing.
 //   with, against: down the way the swell runs, from behind him and from before him. They keep that direction whatever he does, so he carves in a picture that stands still.
 import { HALF, X0, X1, AREA } from './outline.js';
+import { SHOTS } from './shots.js';
 import { CONTACT } from '../field.js';
 export const FOILED = { front: 'Front', wide: 'Wide', shoulder: 'Over the shoulder', with: 'With the swell', against: 'Against the swell' };
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f, ease = (dt, tc) => 1 - Math.exp(-dt / tc), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), RAD = Math.PI / 180;
@@ -17,6 +18,8 @@ export const FRAMES = {
 };
 // On a breaking wave the eye keeps to the wave, not to his turns; only over his shoulder it goes with him there too. az: rad from the way he runs along the wave, out toward the beach.  off, up: m, and more for each metre of the wave's height.
 export const WAVES = {
+  // Close uses the surfing lens and standoff. Keep the wing clearance search and the allowance for a taller face.
+  close: { az: [0.75, 0.95], off: SHOTS.close.near.map(d => [d, 0.25]), up: [[1.2, 0.3], [1.5, 0.35]], lens: SHOTS.close.lens, x: 0.18, y: [-0.1, 0], swing: 0.9 },
   front: { az: [0.75, 0.95], off: [[8, 0.5], [8.5, 0.6]], up: [[1.2, 0.45], [1.5, 0.5]], lens: [42, 56], x: 0.32, y: [-0.2, 0], swing: 0.9 },
   wide: { az: [1.0, 1.2], off: [[16, 0.6], [17, 0.65]], up: [[3.6, 0.5], [4.2, 0.55]], lens: [46, 58], x: 0.28, y: [-0.12, 0.05], swing: 1.15 },
   with: { az: [1.5 * Math.PI, 4.1] /* upright a little from behind him, or the narrow picture would not show where he goes */, off: [[8.5, 0.55], [12, 0.65]], up: [[4.2, 0.9], [4.6, 1]], lens: [50, 62], x: [0, -0.9], y: [-0.25, -0.08], swing: 0.6 },
@@ -50,7 +53,7 @@ export class FoilViews {
   open(k, tall, base, side, w) { const m = p => mix(p[0], p[1], tall); const a = w.like = m(k.az); w.az = a > Math.PI / 2 ? base + Math.PI - side * (Math.PI - a) /* it changes sides behind his back */ : base + side * a; w.off = m(k.off); w.up = m(k.up); w.lens = m(k.lens); w.x = m(k.x); w.y = m(k.y); w.swing = k.swing; }
   wave(k, tall, H, s, w) { const m = p => mix(p[0], p[1], tall), q = p => mix(p[0][0] + p[0][1] * H, p[1][0] + p[1][1] * H, tall), a = m(k.az); w.up = q(k.up); if (H > 5) H = 5 + 0.35 * (H - 5); /* a giant wave fills the picture anyway: he must not be lost in it */ w.off = q(k.off); w.lens = m(k.lens) * (k === WAVES.wide ? 1 - 0.05 * Math.max(0, H - 5) : 1); w.y = m(k.y); w.x = k.x.length ? m(k.x) : k.x; w.swing = k.swing; w.az = a > 3.5 ? Math.PI + this.way * (1.5 * Math.PI - a) : a === 0 ? 0 : this.way * (Math.PI / 2 - a); }
   look(name, dt, t, s, aspect, fresh) {
-    const C = this.C, c = C.cam, T = c.target, a = C.a, pv = C.pv, b = this.b, v = this.v, F = C.field, tall = clamp((1.15 - aspect) / 0.65, 0, 1), on = s.crest > 0, H = on ? clamp(s.tall || 0, 0, 16) : 0, com = s.at || s.pose.rider.com, W = s.pose.wing, g = W ? this.g : null, w = this.w; if (g) { g.p = W.p; g.q = W.q; g.area = s.area; } /* s.area: m2 of the wing he holds */ if (!FRAMES[name] || s.over || s.tube > 0.3 && name !== 'front' && name !== 'against') return null; // after a fall, and for one behind him in a tube, the old cameras know better
+    const C = this.C, c = C.cam, T = c.target, a = C.a, pv = C.pv, b = this.b, v = this.v, F = C.field, tall = clamp((1.15 - aspect) / 0.65, 0, 1), on = s.crest > 0, H = on ? clamp(s.tall || 0, 0, 16) : 0, com = s.at || s.pose.rider.com, W = s.pose.wing, g = W ? this.g : null, w = this.w; if (g) { g.p = W.p; g.q = W.q; g.area = s.area; } /* s.area: m2 of the wing he holds */ if (!(on && name !== 'shoulder' ? WAVES[name] : FRAMES[name]) || s.over || s.tube > 0.3 && name !== 'close' && name !== 'front' && name !== 'against') return null; // after a fall, and for one behind him in a tube, the old cameras know better
     // The way he goes, slowly: a carve swings it, chop does not. Which side of that the wing is on.
     const sp = Math.hypot(pv[0], pv[2]), way = sp > 1.5 ? Math.atan2(pv[2], pv[0]) : fresh ? s.course ?? 0 : this.to; this.to = fresh ? way : wrap(this.to + (name === 'shoulder' ? wrap(way - this.to) * ease(dt, 0.08) /* over his shoulder it looks where he goes, in a turn too */ : clamp(wrap(way - this.to) * ease(dt, 1), -1.6 * dt, 1.6 * dt))); const X = Math.cos(this.to), Z = Math.sin(this.to);
     if (g) { const u = clamp((X * (g.p[2] - com[2]) - Z * (g.p[0] - com[0])) / 0.3, -1, 1); this.lee = fresh ? u : this.lee + (u - this.lee) * ease(dt, 0.7); } else if (fresh) this.lee = 1; if (on) { const d = Math.abs(pv[2]) > 2.5 ? Math.sign(pv[2]) : s.dir; this.way = fresh ? d : clamp(this.way + clamp(d - this.way, -0.7 * dt, 0.7 * dt), -1, 1); }

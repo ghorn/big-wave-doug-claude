@@ -30,7 +30,7 @@ export function verdictOf({ cause = '', reason = '', foil = false, tube = 0, lip
   if (gentle) return { word: 'SPLASH!', tone: 'play' }; if (/bail|jump/i.test(reason)) return { word: 'BAILED', tone: 'light' };
   const k = cause || reason, near = lip < 2.5 && lip > -3, hard = word => ({ word, tone: 'hard' }), took = k === 'swept' || k === 'under';
   if (took && tube > 0.35) return hard('EATEN'); if (k === 'lip' || near && took) return hard(high > 0.7 ? 'OVER THE FALLS' : 'CRUSHED'); if (took && shut) return hard('CLOSED OUT');
-  if (k === 'nose') return hard('PEARLED'); if (tumbled) return hard('WASHING MACHINE'); if (k === 'behind') return hard('LEFT BEHIND'); if (foil && /stall|vent|breach|slow/.test(k)) return hard('STALLED'); if (/launch|legs|reef/.test(k) || hit > 7) return hard('SLAMMED'); return hard('WIPEOUT');
+  if (k === 'pearl') return hard('PEARLED'); if (tumbled) return hard('WASHING MACHINE'); if (k === 'behind') return hard('LEFT BEHIND'); if (foil && /stall|vent|breach|slow/.test(k)) return hard('STALLED'); if (/launch|legs|reef/.test(k) || hit > 7) return hard('SLAMMED'); return hard('WIPEOUT');
 }
 // Our own letters, drawn here by hand for these words: heavy, narrow, with slits for holes and spurs at the ends of the stems. The capitals stand from 0 to 100; [width, path].
 const LETTERS = {

@@ -241,3 +241,18 @@ body.lawbeside #tools #law { position: absolute; top: 4px; right: calc(100% + 8p
   #home #places .difficulty { margin-top: 2px; }
   #home #places:not(.sea) button { min-height: clamp(86px, 9.45vh, 130px); padding-top: 6px; padding-bottom: 8px; }
 }
+
+/* Length and front wing area, depicted at the same scale across all three cards. */
+#efoilSize > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+#efoilSize button { color: var(--cream); display: grid; justify-items: center; align-content: end; gap: 2px; padding: 8px 1px 11px; border: 1px solid var(--edge); border-radius: 15px; background: var(--soft); }
+#efoilSize button[aria-pressed=true] { border-color: var(--sun); box-shadow: inset 0 0 0 1px var(--sun); color: var(--sun); background: #ffd98212; }
+#efoilSize svg { height: clamp(58px, 15vh, 125px); width: 100%; }
+#efoilSize b { font-size: clamp(13px, 3.4vw, 17px); line-height: 1.35; letter-spacing: -.025em; }
+#efoilSize small { font-size: .86em; color: var(--dim); line-height: 1.25; }
+#efoilSize .quiet { margin: 5px 0 0; }
+@media (max-width: 359px), (orientation: landscape) and (max-height: 560px) {
+  #efoilSize > div { gap: 3px; }
+  #efoilSize b { font-size: 11.5px; }
+  #efoilSize button { padding: 4px 1px 6px; }
+  #efoilSize small { font-size: 12px; }
+}

@@ -1,5 +1,14 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '52', at: '2027-01-01T07:34Z', lines: [
+    "Tap the camera, steering or clock button again to cycle. The seafoam ring marks the open menu. Tap the highlighted choice or the water to keep it.",
+    "The clock opens at 0.1×. Watch each speed as you choose, all the way up to 1×.",
+    "Try three e-foils. The smaller boards need more speed to carry you. He leans into a burst of power, but turn hard at the same time and he can still come off.",
+    "Every craft gets the surf views at a breaking wave. Quit goes straight to the title. Switching to Surfboard brings up your boards right there in Setup.",
+    "At Pipeline, Nazaré and Jaws, Both favors the usual direction. Pick a side to ask for it every time. The other breaks ride their signature way.",
+    "Gold means you can let go of the tow. A nose that digs in and brakes hard can earn Pearled, even on the rope.",
+    "Turn on Last ride in Settings under Instruments to compare two tries on the same wave. The outline stays off until you ask."
+  ] },
   { release: '51', at: '2027-01-01T06:51Z', lines: [
     "Nine more boards, from a 5′4″ groveler to a 10′6″ gun. Try the 8′6″ between the semi-gun and the big guns.",
     "Setup suggests a board for the break, wave size and how you get in. Paddling and towing call for different boards.",

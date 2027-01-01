@@ -1,4 +1,4 @@
-// What the menus of the ride have in common, that of the views (viewlist.js), of the laws (lawlist.js) and of the speeds (slowmo.js): while one is open he rides on very slowly, READ, or nobody could read it, and a touch beside it closes it.
+// What the menus of the ride have in common, that of the views (viewlist.js), of the laws (lawlist.js) and of the speeds (slowmo.js): the clock previews its selected speed, the other two hold him at READ, or nobody could read it, and a touch beside it closes it.
 //   const flow = createFlow()     how fast time runs, never by a jump: flow.go(goal, real) once a picture, real: s of the player since the last one => the pace now, 1: normal; flow.pace; flow.jump(p): at once, for a new ride
 //   press(button, f): f at a tap, also while a thumb steers
 //   beside({ open(), mine(target), pad(x, y), close() })     a touch beside the menu closes it. On the bare water it does nothing else; on a pad (pad(x, y)) it also steers. Moving a thumb that was already down closes it through createSteers()
@@ -31,7 +31,7 @@ export function createLists({ stage, places, bar = () => null }) {
     flow, add(l) { all.push(l); return l; }, get open() { return all.some(l => l.open); }, shut() { for (const l of all) l.shut(); },
     onPad(x, y) { const S = stage.getBoundingClientRect(); const X = x - S.left, Y = y - S.top; return Object.values(places() || {}).some((p, i) => { if (!p?.r) return false; const b = bar(i); return Math.hypot(X - p.x, Y - p.y) < p.r + REACH || !!b && Math.abs(X - p.x) < p.r && Y > b.y - b.h / 2 - REACH && Y < p.y + p.r; }); },
     watch(ends, real) { if (steers(lists.open, ends, real)) lists.shut(); }, // he steers: what he chose last is taken
-    go(chosen, real) { return flow.go(Math.min(chosen, lists.open ? READ : 1), real); }
+    go(chosen, real) { return flow.go(Math.min(chosen, all.some(l => l.open && !l.previewsSpeed) ? READ : 1), real); }
   };
   return lists;
 }

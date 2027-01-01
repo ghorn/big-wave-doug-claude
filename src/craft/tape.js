@@ -9,13 +9,22 @@ const HAS = ['board.p', 'board.q', 'rider.com', 'rider.lean', 'rider.crouch', 'r
 export function numbers(o, at, L = []) { for (const k in o) { const v = o[k], path = at + k; if (HAS.includes(path)) continue; if (typeof v === 'number') L.push([path, 1]); else if ((Array.isArray(v) || ArrayBuffer.isView(v)) && typeof (v)[0] === 'number') L.push(k === 'q' ? [path, 4, 'q'] : [path, (v).length]); else if (v && typeof v === 'object') numbers(v, path + '.', L); } return L; }
 // The cameras of the ride look at a person. A boat has a mast: here the lens opens, and an eye that is too near goes back, until bow, stern and the head of the mast are in the picture, above the bar of the replay. long, tall: m, the hull and the head of the mast over it; top(x, z): the water
 const clearOf = aspect => aspect > 1 ? { up: 0.34, half: 0.6 } : { up: 0.2, half: 0.7 } /* the part of the picture over the bar: its middle and its half, in half heights. On a phone on its side the bar is a larger part of it */, WIDEST = Math.tan(31 * Math.PI / 180);
-export function whole(cam, p, q, long, tall, aspect, top) {
-  const CLEAR = clearOf(aspect);
-  const turn = v => { const [x, y, z, w] = q, a = 2 * (y * v[2] - z * v[1]), b = 2 * (z * v[0] - x * v[2]), c = 2 * (x * v[1] - y * v[0]); return [p[0] + v[0] + w * a + y * c - z * b, p[1] + v[1] + w * b + z * a - x * c, p[2] + v[2] + w * c + x * b - y * a]; }, P = [turn([0.55 * long, 0.3, 0]), turn([-0.55 * long, 0.3, 0]), turn([0, tall, 0]), turn([0, -0.2, 0])], mid = [0, 1, 2].map(i => (Math.min(...P.map(a => a[i])) + Math.max(...P.map(a => a[i]))) / 2), eye = [...cam.eye];
-  const span = i => Math.max(...P.map(a => a[i])) - Math.min(...P.map(a => a[i])), flat = Math.hypot(span(0), span(2)), least = Math.max(0.55 * span(1) / CLEAR.half, 0.62 * flat / aspect) / WIDEST + 0.5 * flat /* what lies towards the eye is that much nearer */, off = Math.hypot(eye[0] - mid[0], eye[2] - mid[2]) || 1; if (off < least) { const k = least / off; eye[0] = mid[0] + k * (eye[0] - mid[0]); eye[2] = mid[2] + k * (eye[2] - mid[2]); eye[1] = Math.max(eye[1], top(eye[0], eye[2]) + 0.6); }
+export function whole(cam, p, q, long, tall, aspect, top, ride) {
+  // A tall rig sets a minimum range even in Close. Reserve a quarter more of the frame for water in Wide
+  // and a tenth in Front so that backing off to fit the mast does not collapse all three to the same scale.
+  const CLEAR = clearOf(aspect), room = ride?.name === 'wide' ? 1 / 0.75 : ride?.name === 'front' ? 1 / 0.9 : 1;
+  const turn = v => { const [x, y, z, w] = q, a = 2 * (y * v[2] - z * v[1]), b = 2 * (z * v[0] - x * v[2]), c = 2 * (x * v[1] - y * v[0]); return [p[0] + v[0] + w * a + y * c - z * b, p[1] + v[1] + w * b + z * a - x * c, p[2] + v[2] + w * c + x * b - y * a]; }, P = [turn([0.55 * long, 0.3, 0]), turn([-0.55 * long, 0.3, 0]), turn([0, tall, 0]), turn([0, -0.2, 0])];
+  if (ride) {
+    // Leave space for the crew hiking out and the beam of a second hull.
+    P.push(ride.rider, [ride.rider[0], ride.rider[1] + 0.75, ride.rider[2]]);
+    // Include the rake and placement of the mast when she heels or pitches.
+    for (const side of [-1, 1]) P.push(turn([0, 0.35, side * long / 4]), turn([side * long / 4, tall, 0]));
+  }
+  const mid = [0, 1, 2].map(i => (Math.min(...P.map(a => a[i])) + Math.max(...P.map(a => a[i]))) / 2), eye = [...cam.eye];
+  const span = i => Math.max(...P.map(a => a[i])) - Math.min(...P.map(a => a[i])), flat = Math.hypot(span(0), span(2)), least = room * Math.max(0.55 * span(1) / CLEAR.half, 0.62 * flat / aspect) / WIDEST + 0.5 * flat /* what lies towards the eye is that much nearer */, off = Math.hypot(eye[0] - mid[0], eye[2] - mid[2]) || 1; if (off < least) { const k = least / off; eye[0] = mid[0] + k * (eye[0] - mid[0]); eye[2] = mid[2] + k * (eye[2] - mid[2]); eye[1] = Math.max(eye[1], top(eye[0], eye[2]) + 0.6); }
   const d = Math.hypot(...mid.map((v, i) => v - eye[i])); let f = mid.map((v, i) => (v - eye[i]) / d), need = 0; for (let n = 0; n < 2; n++) { // the second time for what turning the eye has changed
     const l = Math.hypot(f[0], f[2]) || 1, r = [-f[2] / l, 0, f[0] / l], u = [-r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1]], X = [], Y = []; for (const a of P) { const e = a.map((v, i) => v - eye[i]), z = Math.max(1, e[0] * f[0] + e[1] * f[1] + e[2] * f[2]); X.push((e[0] * r[0] + e[2] * r[2]) / z); Y.push((e[0] * u[0] + e[1] * u[1] + e[2] * u[2]) / z); }
-    const [x0, x1, y0, y1] = [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)]; need = Math.max(0.55 * (y1 - y0) / CLEAR.half, 0.62 * (x1 - x0) / aspect /* an eased sail stands out beside her */, 0.06); const x = (x0 + x1) / 2, y = (y0 + y1) / 2 - CLEAR.up * need, g = f.map((v, i) => v + x * r[i] + y * u[i]), m = Math.hypot(...g); f = g.map(v => v / m);
+    const [x0, x1, y0, y1] = [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)]; need = Math.max(room * 0.55 * (y1 - y0) / CLEAR.half, room * 0.62 * (x1 - x0) / aspect /* an eased sail stands out beside her */, room > 1 ? Math.tan(cam.fov * Math.PI / 360) : 0.06); const x = (x0 + x1) / 2, y = (y0 + y1) / 2 - CLEAR.up * need, g = f.map((v, i) => v + x * r[i] + y * u[i]), m = Math.hypot(...g); f = g.map(v => v / m);
   }
   return { eye, target: f.map((v, i) => eye[i] + d * v), fov: 2 * Math.atan(need) * 180 / Math.PI };
 }

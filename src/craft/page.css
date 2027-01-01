@@ -36,3 +36,27 @@ body #act.balance-side {
   left: var(--access-x); top: var(--access-y); bottom: auto;
   transform: translate(-50%, -50%);
 }
+
+/* The title uses the last outing as its picture. Leave the canvas in place. */
+body[data-state=home] :is(#stage, #hud, #tools, #act, #paused, .ins-right, .gfx-read, .after) { display: none !important; }
+body[data-state=home].picking #title { visibility: hidden; }
+body.watch #title :is(#update, #which) { pointer-events: none; }
+#title #which { bottom: max(0px, calc(var(--low) - 16px)); max-width: calc(100vw - var(--l) - var(--r) - var(--big) - 8px); white-space: normal; text-wrap: balance; }
+#title #update { bottom: calc(var(--low) + 50px); max-width: min(220px, 40vw); }
+@media (orientation: landscape) and (max-width: 760px) {
+  #title .top { left: 68%; width: min(38vw, 220px); }
+  #title[data-side=right] .top { left: 32%; }
+  #title .pill.who :is(b, small) { max-width: 29vw; }
+}
+@media (orientation: landscape) and (max-height: 370px) {
+  #title .low { --big: 86px; gap: 6px; }
+  #title .column { gap: 3px; }
+  #title .pill.who { min-height: 48px; }
+  #title .pill.who img { width: 38px; height: 38px; }
+}
+#changes #news b { margin-left: 6px; padding: 2px 8px; border-radius: 9px; background: var(--on); color: #0b1d26; font-size: var(--t0); }
+#changes #news time { display: block; font-size: var(--t0); font-weight: 400; color: var(--dim); }
+#changes #news .plan { opacity: .72; }
+#changes #news > p { margin: 18px 0 6px; font-size: var(--t1); font-weight: 600; color: var(--on); }
+#changes #news h4 { margin: 12px 0 4px; font-size: var(--t2); }
+#changes #news ul { font-size: var(--t1); line-height: 1.45; color: var(--dim); }

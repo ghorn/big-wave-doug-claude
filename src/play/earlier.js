@@ -13,7 +13,7 @@ export class Earlier {
   static behind(e) { const o = new Earlier(); o.of = e; return o; }
   hand(o) { const f = this.was, l = o.was; l.t0 = f.t0; l.n = f.n; l.d.set(f.d.subarray(0, f.n * K)); } // a copy: the next start takes the list itself
   forget() { this.was.n = 0; this.n = this.mark = 0; }
-  constructor() { this.now = newLine(); this.was = newLine(); this.show = 'last'; this.P = new Float64Array((N + 1) * 3); this.C = new Float64Array((N + 1) * S); this.A = new Float32Array(N); this.q = {}; this.data = new Float32Array((N + ROUND + 1) * 2 * V); this.n = 0; /* points of the line to draw */ this.mark = 0; /* how strong the board */ this.gl = null; }
+  constructor() { this.now = newLine(); this.was = newLine(); this.show = 'off'; this.P = new Float64Array((N + 1) * 3); this.C = new Float64Array((N + 1) * S); this.A = new Float32Array(N); this.q = {}; this.data = new Float32Array((N + ROUND + 1) * 2 * V); this.n = 0; /* points of the line to draw */ this.mark = 0; /* how strong the board */ this.gl = null; }
   get length() { return this.was.n; }
   get shown() { return this.n > 1; }
   get line() { return this.was; }

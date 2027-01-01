@@ -106,3 +106,22 @@ body[data-state=over] button.act:not(.bail) { position: fixed; z-index: 3; left:
   box-shadow: inset 0 1px 0 #bdffea52, 0 2px 8px #06242730;
 }
 .act.bail.sit-down.on { color: #073633; background: #81f0ce; }
+
+/* This is an invitation to tap anywhere on the water, never a new button.
+   Keep the anchors used by the camera and use the full width for the cue. */
+.act.says.let-go {
+  justify-content: center;
+  font-size: 17px !important;
+  font-weight: 750;
+  line-height: 1.12;
+  color: #ffda83;
+  text-shadow: 0 1px 2px #051a26, 0 0 5px #041923, 0 1px 12px #03202c;
+}
+.act.says.let-go span { width: 126px; pointer-events: none; }
+@media (min-width: 600px) and (min-height: 600px) {
+  .act.says.let-go { font-size: 20px !important; }
+  .act.says.let-go span { width: 162px; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .act.says.let-go span { width: 108px; }
+}

@@ -90,3 +90,16 @@ body.picking .early-detail h3 { color: #8be6d8; margin-bottom: .3em; }
   #home .tabs button b { font-size: 10.5px; }
   #home #leaves { font-size: 11px; }
 }
+
+#home #side .cards { grid-template-columns: repeat(3, minmax(0,1fr)); }
+#home #side .cards:has(button:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0,1fr)); }
+#home #side .cards button { min-height: 76px; aspect-ratio: auto; padding: 12px; gap: 3px; }
+#home #side .cards small { font-size: clamp(10px, 2.9vw, 14px); }
+#home #starts button:disabled { opacity: .72; filter: grayscale(1); }
+#home #sizes { min-width: 0; }
+#home #go:not([data-start=""])::after { content: attr(data-start); display: block; font-size: .64em; }
+/* Show the full rack and the direction cards together on a landscape tablet. */
+@media (min-width: 700px) and (min-height: 561px) {
+  body[data-step=set] #home.pick { height: min(86dvh, 860px); }
+  #home #starts button { min-height: 116px; }
+}

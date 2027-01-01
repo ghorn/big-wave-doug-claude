@@ -63,10 +63,9 @@ export const carried = (ride, plan) => ride.U > PADDLE.glide && (ride.info.speed
 export const PRONE = { speed: 0.88 }; // lying down he starts a little slower than the wave
 export const PACE = { limit: 2.05, least: 2.5, tall: 0.6 }; // fastest pace along the shore that a rider can follow, as speed over that of the crest; seconds of wall that make a wave worth going for; how high the crest must still be where it breaks, as a share of the peak's
 
-// Breaks where he may choose to which side he rides: on the others one side is hardly ever there. Of 40 waves with a side to ride, right / left: Pipeline 31 / 32, Nazaré 12 / 36, Mavericks 37 / 19 (docs/CONTROLS.md)
-export const BOTH = ['pipeline', 'nazare', 'mavericks', 'jaws'], WAIT = 6; // WAIT: so many waves more are read for the side he wants
-// Breaks where he is only ever sent to the side the wave is known for. At the Wedge the other way runs at the jetty, where the wall comes down all at once.
-export const ONE_WAY = ['wedge', 'rincon', 'sunset'];
+import { ONE_WAY } from './directions.js';
+export { ONE_WAY, BOTH } from './directions.js';
+export const WAIT = 6; // more real waves to inspect for the requested shoulder
 // Where the wave dies out slowly in a channel the lip leaves him the most time right at the end, and he would start where the ride is over: there, how much of the breaking wave, as a share, must still lie before him
 export const AHEAD = { sunset: 0.6 };
 // Behind the ski, on a surfboard, at a long soft wall: share: the same for him; most: the place of LEAD.most. The usual 3 s before the lip he ran on to 5 s and more ahead of it, out on the shoulder, and the wave went away under him.

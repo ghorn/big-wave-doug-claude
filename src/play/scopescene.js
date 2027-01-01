@@ -1002,7 +1002,8 @@ function drawResponse(B, names, v,
   const line = (a, z, ink, width = .023) =>
     B.line(...a,...z,ink,width);
   const note = (p, text, ink, to) =>
-    names.push({beside:true,p,text,ink,to,track:now.at+'.'+to});
+    names.push({beside:true,p,text,ink,to,track:now.at+'.'+to,
+      readout:now.at==='release.aim' || now.at==='release.drive'});
   const signed = (x, places = 1) => {
     const num = +x.toFixed(places);
     return (num>0?'+':'')+num.toFixed(places);
@@ -1057,8 +1058,8 @@ function drawResponse(B, names, v,
     const aim = ray('aim',1.26,GOT);
     line(sent,aim,soft(GOES),.014);
     const hand = value('line');
-    const mode = value('smooth') ? 'smooth ' : 'stock ';
-    note(raw,mode+signed(hand*100,2)+'% · edge '+deg(value('raw'))+' → '+deg(value('requested'))+'°','goes',1);
+    const mode = value('one') ? 'steady' : value('smooth') ? 'smooth' : 'stock';
+    note(raw,mode+' · cmd '+signed(hand*100,2)+'% · edge '+deg(value('raw'))+' → '+deg(value('requested'))+'°','ask',1);
     const state = value('wet') ? 'aim ' : 'dry · aim ';
     note(aim,state+deg(value('aim'))+'° · '+deg(value('rate'))+'°/s','got',-1);
   }
@@ -1080,7 +1081,7 @@ function drawResponse(B, names, v,
     for (const x of [-limit,limit]) line(pt(x*scale,1.71),pt(x*scale,1.93),LESS,.016);
     const limited = Math.abs(a+d-end)>.00001;
     if (limited) line(pt(scale*(a+d),1.88),applied,LESS);
-    note(pull,value('frequency').toFixed(2)+'/s · pull '+signed(a)+' · damp '+signed(d),'ref',-1);
+    note(pull,value('frequency').toFixed(2)+'/s · pull '+signed(a)+' · damp '+signed(d),'ask',-1);
     note(applied,signed(a+d)+' → '+signed(end)+' rad/s² · ±'+limit.toFixed(1),limited?'less':'got',1);
   }
   if (active('feet')) {

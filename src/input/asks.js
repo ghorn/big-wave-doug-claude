@@ -22,13 +22,17 @@ export const followShouldersOf = n => n & SHOULDERS ? !!(n & FOLLOW) : undefined
 // Bit 14 routes the leg stroke to its own pad. Earlier One thumb shoulder rows used automatic pumping.
 const PUMP = 16384;
 export const separatePumpOf = n => n & PUMP ? true : n & SHOULDERS ? false : undefined;
-export const numberOf = (way, waits, riderCircle, pressFirst, smoothAim, evenReturn, followShoulders, separatePump) =>
+// Bit 15 keeps the neutral Bite response across the whole pad. One takes
+// precedence if both options arrive together, including on a malformed row.
+const ONE_RESPONSE = 32768;
+export const numberOf = (way, waits, riderCircle, pressFirst, smoothAim, evenReturn, followShoulders, separatePump, oneResponse) =>
   Math.max(0, WAYS.indexOf(way ?? 'turn')) + (waits ? WAITS : 0) + (way === 'curve' && riderCircle ? RIDER : 0) + (pressFirst && bites(way) ? PRESS_FIRST : 0) +
-  (smoothAim && way === 'bite' ? SMOOTH_AIM : 0) +
+  (way === 'bite' ? oneResponse ? ONE_RESPONSE : smoothAim ? SMOOTH_AIM : 0 : 0) +
   (evenReturn !== undefined && way === 'bite' ? ONE_BITE + (evenReturn ? EVEN_RETURN : 0) : 0) +
   (followShoulders !== undefined ? SHOULDERS + (followShoulders ? FOLLOW : 0) : 0) + (separatePump ? PUMP : 0);
 export const wayOf = n => WAYS[n % WAITS] || 'turn';
 export const waitsOf = n => !!(n & WAITS);
 export const riderCircleOf = n => !!(n & RIDER) && wayOf(n) === 'curve';
-export const smoothAimOf = n => !!(n & SMOOTH_AIM) && wayOf(n) === 'bite';
+export const smoothAimOf = n => (n & (SMOOTH_AIM | ONE_RESPONSE)) === SMOOTH_AIM && wayOf(n) === 'bite';
+export const oneResponseOf = n => !!(n & ONE_RESPONSE) && wayOf(n) === 'bite';
 export const pressFirstOf = n => !!(n & PRESS_FIRST) && bites(wayOf(n));

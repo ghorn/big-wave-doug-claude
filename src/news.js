@@ -1,5 +1,11 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '72', at: '2027-01-01T20:00Z', lines: [
+    "How does a small correction feel as you change rails? Ride a surfboard without straps, choose Bite and tap Bite again.",
+    "Try Steady. He aims just as quickly past centre as he does near it. Smooth eases into the slower response. Stock keeps the old feel.",
+    "In 3D only, open the coloured key and try Rail request → aim. Watch what happens after you lift your thumb.",
+    "On short phones, the first turn hint leaves room to tap the steering name."
+  ] },
   { release: '71', at: '2027-01-01T19:20Z', lines: [
     "Want to shift back without crouching? On a surfboard without straps, use One thumb, tap the steering name and set Pump to Separate.",
     "Steer and shift your weight as usual. On the new pad, stroke up to stretch or down to crouch. Auto puts both jobs back on one thumb.",

@@ -83,6 +83,18 @@ body.paused:not(.film) :is(#gl, #atwork):active { cursor: grabbing; }
     padding: 4px 6px;
   }
 }
+/* In short portrait the first turn cue can cover the steering name.
+   In the 3D view put it opposite the buttons, below the top row. */
+@media (orientation: portrait) and (min-width: 360px) and (max-width: 599px) and (max-height: 710px) {
+  body.atwork.onepad:not(.padleft):has(#atworkbar [data-k="scene"][aria-pressed="true"]) .hint-first:is([data-at="1"],[data-at="-1"]) {
+    left: max(10px, env(safe-area-inset-left));
+    right: auto;
+  }
+  body.atwork.onepad.padleft:has(#atworkbar [data-k="scene"][aria-pressed="true"]) .hint-first:is([data-at="1"],[data-at="-1"]) {
+    right: max(10px, env(safe-area-inset-right));
+    left: auto;
+  }
+}
 /* Below 600px in landscape the direction tip took a full line across
    the rider. Leave the centre of the picture for the turn. */
 @media (orientation: landscape) and (max-width: 599px) and (max-height: 400px) {
@@ -114,12 +126,12 @@ body.paused:not(.film) :is(#gl, #atwork):active { cursor: grabbing; }
   color: #fff0cf;
   background: #154457;
 }
-.viewlist.keylist .balance-key.pair {
+.viewlist.keylist .balance-key.key-half {
   grid-column: auto;
   gap: 4px;
   padding: 0 3px;
 }
-.keylist .balance-key.pair svg { flex: 0 0 27px; }
+.keylist .balance-key.key-half svg { flex: 0 0 27px; }
 .keylist .balance-guide {
   grid-column: 1 / -1;
   display: grid;

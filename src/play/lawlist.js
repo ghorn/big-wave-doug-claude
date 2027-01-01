@@ -1,10 +1,51 @@
 // Which law of steering he rides by, chosen in the middle of a ride: a button with its name beside the clock (slowmo.js). A tap opens the list of all of them, each with what the thumb means; a tap chooses one and closes the list. The button again cycles through the offered laws. Touching the water or steering confirms. While it is open the ride goes on very slowly (slowmenu.js). Names and lines: src/ride/laws.js.
 //   const laws = createLaws(button, { body, now: () => id, put(id), may(), extras });     extras: switches available with each law.     laws.open; laws.shut(); laws.show(): after it was changed elsewhere, or the board
 import { LAWS } from '../ride/laws.js'; import { lawOf } from '../input/asks.js'; import { beside, press } from './slowmenu.js';
+
+const responses = [
+  ['stock', 'Stock', 'Stock response', 'Quicker near centre, slower past it.'],
+  ['smooth', 'Smooth', 'Smooth centre', 'Ease into the slower response.'],
+  ['steady', 'Steady', 'Steady response', 'Keep the quick response all the way.']
+];
+export function responseRow(option, confirm) {
+  const box = document.createElement('div'), label = document.createElement('b'),
+    choices = document.createElement('div'), hint = document.createElement('small');
+  box.className='bite-response'; box.hidden=true;
+  box.setAttribute('role','group'); box.setAttribute('aria-label','Bite response');
+  label.textContent='Bite response';
+  const buttons=responses.map(([id,title,name,note])=>{
+    const b=document.createElement('button');
+    b.type='button';b.textContent=title;b.dataset.response=id;
+    b.setAttribute('aria-label',name);
+    press(b,()=>{
+      if (box.hidden || !option.visible() || option.disabled()) return;
+      option.choose(id);
+      confirm?.();
+    });
+    choices.append(b);
+    return {b,id,note};
+  });
+  box.append(label,choices,hint);
+  return {box,show:(available=true)=>{
+    box.hidden=!available || !option.visible();
+    if (box.hidden) return;
+    const active=option.response();
+    for(const {id,b,note} of buttons){
+      b.disabled=option.disabled();
+      b.setAttribute('aria-pressed',String(id===active));
+      if(id===active && hint.textContent!==note)hint.textContent=note;
+    }
+  }};
+}
 export function createLaws(button, { body, now, put, riderCircle = () => false, may = () => true, offers = () => true, extras = [], pad }) {
   let open = false; const list = document.createElement('div'), items = LAWS.map(l => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('small'); b.type = 'button'; b.dataset.law = l.id; n.textContent = l.name; s.textContent = l.says; b.append(n, s); press(b, () => { if (!open) return; if (now() !== l.id) put(l.id); show(); shut(); }); return b; }); list.className = 'viewlist lawlist'; list.hidden = true; list.dataset.noRide = ''; list.setAttribute('role', 'group'); list.setAttribute('aria-label', 'Steering'); list.append(...items);
   // Switches have their own state, outside the cycle of steering schemes.
   const toggles = extras.map(extra => {
+    if ('response' in extra) {
+      const row = responseRow(extra, () => { show(); shut(); });
+      list.append(row.box);
+      return () => row.show();
+    }
     const b = document.createElement('button'), title = document.createElement('b');
     const line = document.createElement('small');
     b.type = 'button';

@@ -203,7 +203,7 @@ MORE['release.even'] = law((l,_input,c) => l.law.id === 'bite' && c.w?.response 
 MORE['release.lift'] = law((l,input,c) => l.law.id === 'bite' && c.w?.response && c.liftStart !== undefined ? c.liftStart * input.most : NaN);
 MORE['release.left'] = law((l,_input,c) => l.law.id === 'bite' && c.w?.response && c.lift ? c.lift[1] : NaN);
 // Read the exact free-standing solution. Include live zeros after release.
-for (const key of ['line','smooth','frequency','start','velocity','spring','damping','limit','applied','rate','aim','raw','requested'])
+for (const key of ['line','smooth','one','frequency','start','velocity','spring','damping','limit','applied','rate','aim','raw','requested'])
   MORE['release.' + key] = law((l,_input,c) =>
     l.law.id === 'bite' && upon(c.R) && c.w?.free ? c.w.response?.[key] ?? NaN : NaN);
 for (const [i, key] of ['ox','oy','oz','fx','fy','fz','rx','ry','rz','wet'].entries())

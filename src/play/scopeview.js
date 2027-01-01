@@ -198,11 +198,12 @@ export function drawNames(g, w, h, k, names, vp, C = null, keep = [], { kept = S
         }
       }
       // On a short phone the key can occupy one half of the picture and
-      // the thumb the other. In a single-instrument view, place stranded
-      // readings beside the pad, still clear of buttons and coaching text.
+      // the thumb the other. A label can straddle the pad even if the
+      // measured point is clear. Try the nearest free strip for readings
+      // that otherwise disappear behind the pad and coaching text.
       if (!spot && !as && q.readout) {
         for (const pad of keep) {
-          if(!pad.pad || e.x < pad.x || e.x>pad.x+pad.w) continue;
+          if(!pad.pad || e.x+r/2 < pad.x || e.x-r/2>pad.x+pad.w) continue;
           if (pad.w > .7*w) {
             // Portrait. Only a strip above the pad can be free. Try the
             // near edge of each obstacle so a narrow row can still fit.

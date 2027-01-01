@@ -289,7 +289,9 @@ export class Ride {
     const o = this.asked || (this.asked = neutral()), num = (v, a, b, d) => Number.isFinite(v) ? clamp(v, a, b) : d, n = this.zero, a = i?.assist || n.assist; for (const k of KEYS) o[k] = num(i?.[k], k === 'crouch' || k === 'sheet' || k === 'hand' || k === 'over' ? 0 : -1, 1, n[k]); if (this.gear.lies?.child) o.crouch = Math.min(o.crouch, CHILD.brake); o.look = Number.isFinite(i?.look) ? i.look : null; o.line = Number.isFinite(i?.line) ? clamp(i.line, -1, 1) : null; o.asks = i?.asks === 'lean' || i?.asks === 'edge' || LAWS.some(l => l.id === i?.asks) ? i.asks : 'turn'; o.waits = !!i?.waits;
     // One logged decision per input. Start the filter on entry, reset when leaving B.
     o.riderCircle = o.asks === 'curve' && i?.riderCircle === true && this.kind === 'surf' && !this.gear.lies;
-    o.smoothAim = i?.smoothAim === true && o.asks === 'bite' && this.kind === 'surf' && !this.gear.lies && !this.gear.straps;
+    const bite = o.asks === 'bite' && this.kind === 'surf' && !this.gear.lies && !this.gear.straps;
+    o.oneResponse = bite && i?.oneResponse === true;
+    o.smoothAim = bite && !o.oneResponse && i?.smoothAim === true;
     o.pressFirst = i?.pressFirst === true && this.kind === 'surf' && !this.gear.lies && !this.gear.straps;
     this.riderCircle = o.riderCircle ? this.riderCircle ?? circleSensor() : undefined;
     this.free = o.asks !== 'turn' && o.asks !== 'lean'; o.busy = num(i?.busy, 0, 1, 0); /* hands that hold something else do not hold on */ o.act = i?.action > 0; o.deed = DEEDS.includes(i?.deed) ? i.deed : null; if (o.deed) this.order = o.deed; o.cmd = (i?.cmd | 0) & 15; for (const k of ['G', 'B', 'H', 'S']) this.want[k] = num(a[k], 0, 1, 1); this.skill = num(a.R, 0, 1, 1); if (!this.dialled) { Object.assign(o.assist, this.want); this.dialled = true; } return o;

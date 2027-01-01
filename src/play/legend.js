@@ -255,7 +255,7 @@ export function createLegend({ body, pad, parts, off, put }) {
     }
     const spotlight=roll => {
       const caption=solo ? 'Restore layers' : roll ? 'Roll only' : 'Balance only';
-      const b=make('balance-key'+(solo?'':' pair'),caption);
+      const b=make('balance-key'+(solo?'':' key-half'),caption);
       const emblem=roll ?
         '<path d="M4 16A15 15 0 0 1 29 9" stroke="#ffc064" stroke-width="3"/>' +
         '<path d="M10 16A9 9 0 0 1 22 8" stroke="#b9c4c8" stroke-width="2"/>' +

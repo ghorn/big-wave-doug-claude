@@ -147,3 +147,39 @@ body[data-state=over] button.act:not(.bail) { position: fixed; z-index: 3; left:
     bottom: calc(var(--pads, 170px) - 34px - var(--d) + var(--raise));
   }
 }
+
+/* Pause follows the centre of Bail. Keep the action clear of the pair. */
+#tools #pause.by-bail {
+  position: absolute;
+  left: var(--pause-x);
+  top: var(--pause-y);
+  transform: translate(-50%, -100%);
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  body.onepad button.act:not(.bail) {
+    --d: min(88px, 22dvh);
+    left: calc(var(--l) + var(--d) + 12px);
+    bottom: calc(var(--b) + 44px);
+  }
+  body.onepad.padleft button.act:not(.bail) {
+    left: auto;
+    right: calc(var(--r) + var(--d) + 12px);
+  }
+}
+
+/* With two thumbs the notch between the pads only fits one action.
+   Keep both buttons over the left pad, outside either touch circle. */
+body.nest button.act.bail {
+  left: var(--l);
+  top: auto;
+  bottom: calc(var(--pads, 170px) + 8px);
+  transform: none;
+}
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 599px) {
+  body:not(.onepad):has(button.bail:not([hidden])) .hint-first:is([data-at="1"],[data-at="-1"]) {
+    left: calc(var(--bail-x) + 36px);
+    right: auto;
+    top: calc(var(--t) + 54px) !important;
+    max-width: calc(100vw - var(--bail-x) - var(--r) - 40px);
+  }
+}

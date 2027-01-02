@@ -75,6 +75,7 @@ export class Game {
   tossedFor = 0;
   verdict = 'bail';
   satClean = false;
+  sitAtFall = false;
   washing = false;
   rollX = 0;
   rollZ = 0;
@@ -329,7 +330,7 @@ export class Game {
     while (!setup.next().done) {}
   }
   *placing(s, t, incremental = false) {
-    this.satClean = this.rodeFront = false;
+    this.sitAtFall = this.satClean = this.rodeFront = false;
     this.watchingFeet = false;
     this.exitLoss = '';
     this.verdict = 'bail';
@@ -370,7 +371,7 @@ export class Game {
   keep() { const g = {}; for (const k of Object.keys(this)) if (typeof this[k] !== 'object' && !OURS.has(k)) g[k] = this[k]; const R = this.ride; return { g, held: this.held, wave: this.wave, off: this.off, stranded: this.stranded, lieAt: this.lieAt /* null at first, so not in g */, all: keep([R, this.rope_, this.her, this.a, this.b, this.vel, this.hold, this.tell, this.blow, this.gale, this.wave, this.was, this.row, this.count % SCOPE_STEPS ? this.watch?.aimStop : undefined, ...(this.parts || [])], [this.ocean, this.air, this.field, R.table, R.gear]) }; }
   put(m) { clearFall(this.watch); this.watch?.resetMotion?.(); this.body = this.fetch = this.gave = this.lineup = null; Object.assign(this, m.g); this.held = m.held; this.wave = m.wave; this.off = m.off; this.stranded = m.stranded; this.lieAt = m.lieAt; put(m.all); this.left = 0; this.span = STEP; this.shown = this.t; }
   start() { if (this.state === 'ready') this.go('ride'); }
-  home() { this.satClean = false; this.flightReason = this.flightCause = ''; clearFall(this.watch); this.watch?.resetMotion?.(); this.paused = false; this.fetch = this.gave = null; this.ride = null; this.plan = null; this.next = null; this.job = null; this.replay = null; this.go('home'); }
+  home() { this.sitAtFall = this.satClean = false; this.flightReason = this.flightCause = ''; clearFall(this.watch); this.watch?.resetMotion?.(); this.paused = false; this.fetch = this.gave = null; this.ride = null; this.plan = null; this.next = null; this.job = null; this.replay = null; this.go('home'); }
   pause(on = !this.paused) { if (this.state === 'ride' || !on) this.paused = on; }
   // Moves everything on by the time a frame took. input: { intent, update(dt, info, at) }; now: the page's clock in ms, so that each step gets the touches of its own moment. Returns how far the clock went.
   // Held down for long he, the board and the ski go by steps of LONG small ones: nobody sees more of a body that drifts deep in green water, and time that runs on quickly there (plunge.js) must not cost more than time that does not. Only what the sum itself knows decides it, never the picture or the camera: the same fall takes the same steps in the replay and in the film.
@@ -424,6 +425,9 @@ export class Game {
       I.deed = null;
       I.action = 0;
     }
+    // Read the offer before this step changes contact. A previous chance
+    // to sit that has since gone away earns nothing on a later fall.
+    const offered = !over && this.canSitDown && I.deed !== 'sit';
     const lowering = R.lowers;
     copyPose(this.a, this.b); measure(R, this.was); I.busy = this.lounging ? this.her.busy : 0; R.slack = many > 1 ? 2 : 1; if (R.tap !== this.watch?.tap) R.tap = this.watch?.tap; /* who looks on, see scope.js; again at each step, for an earlier moment that comes back brings the one of its time */ R.step(this.t, H, I); this.t += H; R.pose(this.b); if (this.body) this.carry(R); if (over && (this.fetch || this.gave)) this.ferry(R); for (let i = 0; i < 3; i++) this.vel[i] = (this.b.board.p[i] - this.a.board.p[i]) / H; if (this.lounging) { this.her.step(H, over ? 0 : I.hers, { vel: this.vel, begun: this.begun /* she comes with a full glass */, over: over || fallen(this.b.mode) }); this.her.write(this.b.rider); } this.count += many;
     // At 120 Hz the intervening step still shows the preceding 60 Hz
@@ -456,7 +460,11 @@ export class Game {
     // Recreate the detached body first, just as for a live tap.
     if (this.replay?.bail === this.count && !fallen(this.mode)) return this.bail();
     this.top = Math.max(this.top, info.speed || 0); if (!this.begun && !(waits(R, this.mode, this.plan, this.t) || this.mode === 'kneel' || this.mode === 'swim')) { this.begun = true; this.since = this.t; } if (this.begun) { this.length = this.t - this.since; this.metres += Math.hypot(this.vel[0], this.vel[2]) * STEP; } this.pace += ((info.waterSpeed || 0) - this.pace) * STEP / 0.6; /* over the water, the last second or so */ { const S = R.sight; if (this.begun && this.mode === 'stand' && this.choice.kind === 'surf' && !this.plan?.open && S?.on && S.ahead > FLAT.by && Math.abs(R.headingNow()) < FLAT.nose) { this.flat += STEP; if (this.flat >= FLAT.long) { this.ran = this.flat; this.ranAt = this.t; } } else this.flat = 0; } this.stranded = this.begun && this.pace > 4 ? 0 : this.stranded !== null && this.pace < 2.5 ? this.stranded + STEP : this.stranded; /* s since the wave he had left him lying there */ if (info.tack) { if (this.side && info.tack !== this.side && this.pace > 4) { this.gybed = this.t; this.drew = 0; } this.side = info.tack; this.drew += I.sheet * STEP; } /* when the wing last changed sides under way, and how much he has pulled since */ this.fast = Math.max(info.speed || 0, this.fast * (1 - STEP)); { const q = this.b.board.q, off = Math.abs(Math.atan2(2 * (q[0] * q[2] - q[1] * q[3]), 1 - 2 * (q[1] * q[1] + q[2] * q[2]))); this.uphill = off > UPHILL ? this.uphill + STEP : Math.max(0, this.uphill - STEP / 2); this.leapt = info.height > (this.choice.kind === 'surf' ? 0.25 : 1) ? 0.6 : Math.max(0, this.leapt - STEP); } this.leaned = Math.max(this.thumb, this.leaned * (1 - STEP)); // how far a thumb went sideways in the last second or so
-    if (fallen(this.mode)) return this.end(info.reason || 'water'); const p = this.b.board.p, slow = (info.waterSpeed || 0) < 1.4 && this.begun; this.idle = slow && this.choice.kind !== 'wing' ? this.idle + STEP : 0;
+    if (fallen(this.mode)) {
+      this.sitAtFall = offered && (info.reason === 'slow' || R.reason === 'lost balance');
+      return this.end(info.reason || 'water');
+    }
+    const p = this.b.board.p, slow = (info.waterSpeed || 0) < 1.4 && this.begun; this.idle = slow && this.choice.kind !== 'wing' ? this.idle + STEP : 0;
     // The displayed pose says sit halfway down. Wait for the completed
     // descent, with boat, shore and fall checks still in effect.
     const seated = lowering && R.mode === 'sit';

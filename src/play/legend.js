@@ -546,7 +546,13 @@ export function createLegend({ body, pad, parts, off, put }) {
     if (split) {
       const pads = parseFloat(body.style.getPropertyValue('--pads')) || 0;
       const bail = document.querySelector('.act.bail')?.getBoundingClientRect();
-      const edge = Math.min(H - pads, bail?.width ? bail.top : H);
+      const pause = document.querySelector('#pause.by-bail')?.getBoundingClientRect();
+      let edge = Math.min(H - pads, bail?.width ? bail.top : H);
+      if (pause?.width && pause.top < edge) {
+        // Above the pair on a tablet, beside Pause on short phones.
+        if (pause.top - top >= 60) edge = pause.top;
+        else l = Math.max(l,pause.right + 8);
+      }
       height = Math.min(height,Math.max(52,Math.floor(edge - top - 4)));
     }
     list.classList.toggle('compact-pads',split && height<160);

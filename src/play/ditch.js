@@ -126,7 +126,18 @@ export function dials(box, { field, change, line, tell = s => s }) {
     const track = D.createElement('span');
     track.className = 'ditch-track'; track.append(e);
     row.append(words[k] = D.createElement('span'),out,track);
-    if (k !== 'face') {
+    if (k === 'face') {
+      // Use the slider's own inverse. These marks must never snap a drag.
+      const ticks = D.createElement('span');
+      ticks.className = 'height-ticks'; ticks.setAttribute('aria-hidden','true');
+      for (const metres of [.5,.6,.7,.8,.9,1,2,3,4,5,6,7,8,9,10,15]) {
+        const mark = D.createElement('span');
+        mark.style.left = 100 * place(d, metres)+'%';
+        if ([.5,1,2,5,10,15].includes(metres)) mark.textContent = String(metres);
+        ticks.append(mark);
+      }
+      row.append(ticks);
+    } else {
       hint[k] = D.createElement('small'); hint[k].className = 'ditch-guide';
       offsets[k] = D.createElement('small'); offsets[k].className = 'ditch-shift';
       row.append(hint[k],offsets[k]);
@@ -179,8 +190,43 @@ export function dials(box, { field, change, line, tell = s => s }) {
     reset.textContent = 'Reset to recommended for '+dialled.face+' m';
     reset.disabled = !shifted;
   }
-  const sw = D.createElement('button'), row = D.createElement('label'), up = D.createElement('output'), e = D.createElement('input'), renewLine = () => { sw.setAttribute('aria-pressed', String(lineSet.on)); row.hidden = !lineSet.on; up.textContent = `${Math.round(100 * lineSet.up)} %${dialled.face < 2.5 ? ', hard to hold on so small a wave' : ''}`; if (D.activeElement !== e) e.value = String(place(LINE, lineSet.up)); }, put = () => { try { localStorage.setItem(HELD, JSON.stringify(lineSet)); } catch { /* not kept then */ } renewLine(); line(); };
-  sw.type = 'button'; sw.className = 'tog'; sw.id = 'holdLine'; { const s = D.createElement('span'), m = D.createElement('small'); m.textContent = 'An orange line lies along the wave. Ride on it'; s.append('Hold the line', m); sw.append(s); } sw.onclick = () => { lineSet.on = !lineSet.on; put(); }; row.className = 'row'; e.type = 'range'; e.min = '0'; e.max = '1'; e.step = '0.025'; e.oninput = () => { lineSet.up = +at(LINE, +e.value).toFixed(2); put(); }; row.append(LINE.name, ' ', up, e); box.append(sw, row);
+  const sw = D.createElement('button'), row = D.createElement('label');
+  const up = D.createElement('output'), e = D.createElement('input');
+  const lineReset = D.createElement('button');
+  function renewLine() {
+    sw.setAttribute('aria-pressed', String(lineSet.on));
+    row.hidden = lineReset.hidden = !lineSet.on;
+    lineReset.disabled = lineSet.up === LINE.first;
+    const height = Math.round(100 * lineSet.up)+'%';
+    up.textContent = height+(dialled.face < 2.5 ? ', hard to hold on so small a wave' : '');
+    e.setAttribute('aria-valuetext', height);
+    // Safari can keep focus on the slider after a tap on Reset.
+    const position = place(LINE, lineSet.up);
+    if (Math.abs(+e.value-position) > 1e-6) e.value = String(position);
+  }
+  function put() {
+    try { localStorage.setItem(HELD, JSON.stringify(lineSet)); } catch { /* only this visit */ }
+    renewLine();
+    line();
+  }
+  sw.type = 'button'; sw.className = 'tog'; sw.id = 'holdLine';
+  const title = D.createElement('span'), detail = D.createElement('small');
+  detail.textContent = 'An orange line lies along the wave. Ride on it';
+  title.append('Hold the line', detail); sw.append(title);
+  sw.onclick = () => {
+    lineSet.on = !lineSet.on;
+    lineSet.up = LINE.first;
+    put();
+  };
+  row.className = 'row';
+  e.type = 'range'; e.min = '0'; e.max = '1'; e.step = '0.025';
+  e.id = 'lineHeight'; e.setAttribute('aria-label', LINE.name);
+  e.oninput = () => { lineSet.up = +at(LINE, +e.value).toFixed(2); put(); };
+  row.append(LINE.name, ' ', up, e);
+  lineReset.type = 'button'; lineReset.id = 'resetLine';
+  lineReset.textContent = 'Reset line to '+Math.round(100 * LINE.first)+'%';
+  lineReset.onclick = () => { lineSet.up = LINE.first; put(); };
+  box.append(sw, row, lineReset);
   const ink = D.createElement('button'), inkLabel = D.createElement('span'), inkHint = D.createElement('small');
   ink.type = 'button'; ink.className = 'tog'; ink.id = 'inkTraces';
   inkHint.textContent = 'The 1 m grid follows the curl. It leaves out mixing and sideways drift, which can exceed a metre.';

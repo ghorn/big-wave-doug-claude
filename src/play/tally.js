@@ -4,8 +4,8 @@
 import { choice, FEW } from './ring.js';
 const KEEP = 'ride-tally-1', ok = x => Number.isInteger(x) && (x) > 0 ? x : 0;
 // What each word is called beside its number, one and many, in the order they stand in: the good one first, then how often each happens
-export const ENDS = { CLEAN: ['clean', 'clean'], 'KICKOUT!': ['kickout', 'kickouts'], 'TUBULAR!': ['tubular', 'tubular'], 'RADICAL!': ['radical', 'radical'], WIPEOUT: ['wipeout', 'wipeouts'], PEARLED: ['pearled', 'pearled'], BAILED: ['bailed', 'bailed'], 'MISSED WAVE': ['miss', 'misses'], EATEN: ['eaten', 'eaten'], CRUSHED: ['crushed', 'crushed'], 'OVER THE FALLS': ['over the falls', 'over the falls'], 'CLOSED OUT': ['closed out', 'closed out'], 'LEFT BEHIND': ['left behind', 'left behind'], SLAMMED: ['slammed', 'slammed'], STALLED: ['stalled', 'stalled'], 'WASHING MACHINE': ['spin cycle', 'spin cycles'], 'SPLASH!': ['splash', 'splashes'] };
-const WINS = ['CLEAN', 'KICKOUT!', 'TUBULAR!', 'RADICAL!'];
+export const ENDS = { CLEAN: ['clean', 'clean'], 'MILKED IT!': ['milked', 'milked'], 'KICKOUT!': ['kickout', 'kickouts'], 'TUBULAR!': ['tubular', 'tubular'], 'RADICAL!': ['radical', 'radical'], WIPEOUT: ['wipeout', 'wipeouts'], PEARLED: ['pearled', 'pearled'], BAILED: ['bailed', 'bailed'], 'MISSED WAVE': ['miss', 'misses'], EATEN: ['eaten', 'eaten'], CRUSHED: ['crushed', 'crushed'], 'OVER THE FALLS': ['over the falls', 'over the falls'], 'CLOSED OUT': ['closed out', 'closed out'], 'LEFT BEHIND': ['left behind', 'left behind'], SLAMMED: ['slammed', 'slammed'], STALLED: ['stalled', 'stalled'], 'WASHING MACHINE': ['spin cycle', 'spin cycles'], 'SPLASH!': ['splash', 'splashes'] };
+const WINS = ['CLEAN', 'MILKED IT!', 'KICKOUT!', 'TUBULAR!', 'RADICAL!'];
 const HERS = [...WINS, 'SPLASH!']; // of a child only these are told, and no bones
 export function createTally({ storage } = {}) {
   const shop = () => { try { return storage ?? globalThis.localStorage; } catch { return null; } };

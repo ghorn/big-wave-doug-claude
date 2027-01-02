@@ -22,14 +22,14 @@ export async function unpack(b) {
 // inside the message and outside the WAVE1 payload, so ordinary trim is safe.
 // The receiving app decides how to display the paste.
 const CHAT_MIN = 10001;
-export const forChat = (code, { place = '', rider = '', craft = '', gear = '', says = '', reason = '', cause = '', note = '', device = '', release = '' } = {}) => {
+export const forChat = (code, { call = '', place = '', rider = '', craft = '', gear = '', says = '', reason = '', cause = '', note = '', device = '', release = '' } = {}) => {
   // The planned face is in the log. Only the judged result can say it was ridden.
   // Surf supplies a heading, craft supplies an empty first line.
   const details = [place, rider, craft, gear].filter(Boolean).join(', ');
   // The replay retains the solver's raw reason. Tell the same story as the
   // result card when a forward fall or a launch was a pearl.
   const ending = !reason || reason === 'going' ? 'In progress.' :
-    cause === 'pearl' ? 'Pearled.' : cause === 'nose' ? 'Fell forward.' : `It ended (${reason}).`;
+    call || (cause === 'pearl' ? 'Pearled.' : cause === 'nose' ? 'Fell forward.' : `It ended (${reason}).`);
   const summary = [`A ride from the wave game${details ? ': ' + details : ''}. ${ending}`, ...says.split('\n').slice(1).filter(l => l && !/^https?:/.test(l)), device && `On: ${device}${release ? `; ${release}` : ''}`, note && `Note: ${note}`, 'The whole ride, to be ridden again:'].filter(Boolean).join('\n');
   const blank = code.length >= CHAT_MIN ? 0 : Math.max(0, CHAT_MIN - code.length - 1 - Array.from(summary.normalize('NFC')).length);
   // Leave the cursor ready for a comment. Neither the blank line nor the

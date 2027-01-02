@@ -1,5 +1,11 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '86', at: '2027-01-02T05:16Z', lines: [
+    "Pause sits above Bail during a ride. It follows Bail when you swap sides.",
+    "Ride a wave until Sit down appears. Sit to finish Clean, or ride it out. If you tip off while you can still sit, you can earn Milked it!",
+    "In Doug’s Ditch, read the wave height off the new scale. Reset line restores 35%. Switching Hold the line off and back on does too.",
+    "In the 3D rail view, compare your command with what the steering uses. Small bends stay visible as you ease off."
+  ] },
   { release: '85', at: '2027-01-02T04:38Z', lines: [
     "Open the coloured key in 3D only. Features and Angle bands now sit side by side.",
     "Tap a group name to see its lines. Tap the box beside the count to switch the whole group on or off. A dash means some lines are on.",

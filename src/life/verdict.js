@@ -11,7 +11,13 @@ export const VERDICT = { beat: { hard: 0.6, light: 0.35, play: 0.35 }, dive: 0.8
 // spent gliding, distance and turns on the crest cannot qualify a wave.
 export const tookWave = (wave, drop, barrel) =>
   Number.isFinite(wave) && wave > 0 && (drop >= wave / 5 || barrel >= 1);
-export function verdictOf({ cause = '', reason = '', foil = false, tube = 0, lip = NaN, high = 0, shut = false, hit = 0, secs = 0, gentle = false, sat = false, escaped = false, barrel = 0, drop = 0, wave = 0, hardTurns = 0, tumbled = false } = {}) {
+// One finish in the tally. Keep its actual call with the ride for replay.
+export const MILKED = 'MILKED IT!';
+const CALLS = [MILKED, 'WRUNG IT DRY!', 'EVERY LAST DROP!'];
+export function rideCall(count, saved) {
+  return saved && CALLS.includes(saved) ? saved : CALLS[count % CALLS.length];
+}
+export function verdictOf({ sitAtFall = false, cause = '', reason = '', foil = false, tube = 0, lip = NaN, high = 0, shut = false, hit = 0, secs = 0, gentle = false, sat = false, escaped = false, barrel = 0, drop = 0, wave = 0, hardTurns = 0, tumbled = false } = {}) {
   // A real seated finish takes priority. A kickout requires the landing
   // judge, never just a launch, a long clock or a press of Bail.
   if (sat) return { word: 'CLEAN', tone: 'good' };
@@ -30,7 +36,15 @@ export function verdictOf({ cause = '', reason = '', foil = false, tube = 0, lip
   if (gentle) return { word: 'SPLASH!', tone: 'play' }; if (/bail|jump/i.test(reason)) return { word: 'BAILED', tone: 'light' };
   const k = cause || reason, near = lip < 2.5 && lip > -3, hard = word => ({ word, tone: 'hard' }), took = k === 'swept' || k === 'under';
   if (took && tube > 0.35) return hard('EATEN'); if (k === 'lip' || near && took) return hard(high > 0.7 ? 'OVER THE FALLS' : 'CRUSHED'); if (took && shut) return hard('CLOSED OUT');
-  if (k === 'pearl') return hard('PEARLED'); if (tumbled) return hard('WASHING MACHINE'); if (k === 'behind') return hard('LEFT BEHIND'); if (foil && /stall|vent|breach|slow/.test(k)) return hard('STALLED'); if (/launch|legs|reef/.test(k) || hit > 7) return hard('SLAMMED'); return hard('WIPEOUT');
+  if (k === 'pearl') return hard('PEARLED'); if (tumbled) return hard('WASHING MACHINE');
+  // The rider could already have sat down on a wave he caught. Give
+  // credit for riding it out without pretending he sat down or kicked out.
+  if (sitAtFall && !foil && (k === reason || k === 'behind') && tookWave(wave, drop, barrel))
+    return { word: MILKED, tone: 'good' };
+  // Low speed through the water says how the ride ended. It cannot
+  // undo a catch already demonstrated by the drop or the barrel.
+  if (k === 'behind') return hard(!foil && reason === 'slow' && tookWave(wave, drop, barrel) ? 'STALLED' : 'LEFT BEHIND');
+  if (foil && /stall|vent|breach|slow/.test(k)) return hard('STALLED'); if (/launch|legs|reef/.test(k) || hit > 7) return hard('SLAMMED'); return hard('WIPEOUT');
 }
 // Our own letters, drawn here by hand for these words: heavy, narrow, with slits for holes and spurs at the ends of the stems. The capitals stand from 0 to 100; [width, path].
 const LETTERS = {
@@ -44,6 +58,7 @@ const LETTERS = {
   O: [63, 'M31.5 -2Q60 -2 63 24V76Q60 102 31.5 102Q3 102 0 76V24Q3 -2 31.5 -2ZM27 24V76Q31.5 87 36 76V24Q31.5 13 27 24Z'], P: [61, 'M-5 0H34Q62 1 62 27V36Q62 62 34 63H27V88L32 100H-5L0 88V12ZM27 17V47Q36 46 36 37V27Q36 18 27 17Z'],
   R: [63, 'M-5 0H34Q62 1 62 25V33Q61 48 51 52Q63 56 63 69V88L69 100H37V72Q37 62 27 61V88L32 100H-5L0 88V12ZM27 17V45Q36 44 36 36V26Q36 18 27 17Z'], S: [60, 'M30 -2Q57 -2 59 22V41L34 34V24Q30 13 26 24Q25 32 36 39Q60 52 60 74Q58 102 30 102Q2 102 0 78V58L26 65V76Q30 87 35 76Q36 66 24 59Q1 46 1 25Q2 -2 30 -2Z'],
   T: [62, 'M0 0H62L65 33L55 20H44.5V88L50 100H12L17.5 88V20H7L-3 33Z'], U: [63, 'M-5 0H31L27 12V76Q31.5 87 36 76V12L32 0H68L63 12V76Q60 102 31.5 102Q3 102 0 76V12Z'], V: [65, 'M-5 0H31L27 12L33 60L38 12L35 0H70L64 12L47 102H18L1 12Z'],
+  Y: [69, 'M-5 0H31L28 10L35 36L42 10L39 0H74L67 12L48 58V88L53 100H16L21 88V58L2 12Z'],
   W: [98, 'M-5 0H31L27 12L31 56L37 12L33 0H66L62 12L68 56L71 12L67 0H103L97 12L84 102H57L49.5 50L42 102H14L1 12Z'], '!': [30, 'M0 0H30L23 64H7ZM2 74H28V100H2Z'] };
 const INK = { hard: '#ff725f', light: '#4d9fd8', play: '#35b3a4', good: '#49deb1' }; // as in verdict.css
 const SLIM = 0.88, GAP = 7, SPACE = 26, EDGE = 14; // how much narrower they are set, between letters, between words, room for the black edge

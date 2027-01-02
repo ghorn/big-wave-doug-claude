@@ -163,8 +163,29 @@ body.lawbeside #tools #law { position: absolute; top: 4px; right: calc(100% + 8p
 #ditchRows .row .ditch-guide, #ditchRows .row .ditch-shift { font-size: var(--t0); line-height: 1.25; }
 #ditchRows .row .ditch-guide { color: #8dded0; }
 #ditchRows .row .ditch-shift { color: var(--sun); }
-#ditchRows .ditch-reset { display: block; width: 100%; min-height: 44px; margin: 6px 0 10px; padding: 6px 10px; border: 1px solid var(--edge); border-radius: var(--r1); background: var(--soft); color: var(--cream); font-size: var(--t1); font-weight: 600; }
-#ditchRows .ditch-reset:disabled { opacity: .6; }
+#ditchRows .ditch-reset, #ditchRows #resetLine:not([hidden]) { display: block; width: 100%; min-height: 44px; margin: 6px 0 10px; padding: 6px 10px; border: 1px solid var(--edge); border-radius: var(--r1); background: var(--soft); color: var(--cream); font-size: var(--t1); font-weight: 600; }
+#ditchRows .ditch-reset:disabled, #ditchRows #resetLine:disabled { opacity: .6; }
+/* Follow the thumb centre, using the same inset as the recommendations. */
+#ditchRows .height-ticks {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 23px;
+  margin: -5px 8px 0;
+  pointer-events: none;
+  color: var(--cream);
+  font: 500 12px/1.2 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#ditchRows .height-ticks span { position: absolute; transform: translateX(-50%); }
+#ditchRows .height-ticks span::before {
+  display: block;
+  width: 1px;
+  height: 6px;
+  margin: 0 auto 2px;
+  background: currentColor;
+  content: '';
+}
+#ditchRows .height-ticks span:empty::before { height: 3px; opacity: .6; }
 /* Keep the 44px slider hit area and bring the captions close to its track.
    The four dials and Reset fit together on a typical phone in portrait. */
 @media (max-width: 699px), (max-height: 710px) {

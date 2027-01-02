@@ -180,6 +180,24 @@ export function drawNames(g, w, h, k, names, vp, C = null, keep = [], { kept = S
   const edge = (from, p) => { let a = 0, b = 1, e = null; for (let i = 0; i < 9; i++) { const m = (a + b) / 2, q = seen(from.map((u, j) => u + (p[j] - u) * m)); if (q) { e = q; a = m; } else b = m; } return e; }; // the tip lies outside the picture, as a fan beside him on an upright phone: the name stands where its line leaves it
   // Inside the picture, and beside a button rather than over it; where there is no place, no name
   const free = (x, y, w) => !keep.some(f => (!f.soft || f.said) && x + w / 2 > f.x - 4 && x - w / 2 < f.x + f.w + 4 && y > f.y - 4 && y - s < f.y + f.h + 4), open = (x, y, w) => free(x, y, w) && !(C && x + w / 2 > C.x - 4 && x - w / 2 < C.x + C.w + 4 && y > C.y - 4 && y - s < C.y + C.h + 4) /* and beside the plots: over them it was read as one of their own names. The poles have a row of their own, which keeps clear by itself */, side = (x, r) => Math.max(r / 2 + gap, Math.min(w - r / 2 - gap, x)), hits = (x, y, r, near = 1) => put.some(o => Math.abs(o.x - x) < (o.w + r) / 2 + 3 * k * near && Math.abs(o.y - y) < s * 1.05 * near), UPS = [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6], glide = (was, at, e, x, y) => { const [a, b] = !('X' in was) || Math.hypot(was.X - x, was.Y - y) > 130 * k /* that is another place, or another picture */ ? [x - e.x, y - e.y] : was.at === at ? was.off : [was.X - e.x, was.Y - e.y], off = [a + (x - e.x - a) * part, b + (y - e.y - b) * part]; return { X: e.x + off[0], Y: e.y + off[1], off, at }; }, first = (was, list) => list.includes(was) ? [was, ...list] : list;
+  // Keep the angle legs readable when a pad forces a caption back
+  // over its own ray. Test the two screen axes and the segment normal.
+  const rays=[];
+  for (const q of names || []) {
+    if (!(q.guide || q.mark === 'fan') || !q.from || (q.a ?? 1)<.05) continue;
+    const a=seen(q.from), b=seen(q.p);
+    if (!a || !b) continue;
+    const dx=(b.x-a.x)/2, dy=(b.y-a.y)/2;
+    rays.push({dx,dy,cx:a.x+dx,cy:a.y+dy});
+  }
+  const coversRay=(x,y,r,near)=>{
+    const rx=r/2+3*k*near, ry=s/2+3*k*near;
+    return rays.some(({cx,cy,dx,dy})=>{
+      const u=x-cx, v=y-.38*s-cy;
+      return Math.abs(u)<=rx+Math.abs(dx) && Math.abs(v)<=ry+Math.abs(dy)
+          && Math.abs(dy*u-dx*v)<=rx*Math.abs(dy)+ry*Math.abs(dx);
+    });
+  };
   for (const q of [...names || []].sort((a, b) => rank(a) - rank(b)) /* asked and got first, where there is no room for all */) {
     if ((q.a ?? 1) < 0.05) continue; const key = keyOf(q), there = given?.at.get(key); if (there === null) continue; const was = SPOT.get(key) || {}; g.font = `650 ${s}px ${FONT}`; const r = g.measureText(q.text).width, o = q.from && seen(q.from); if (!q.to) { const e = seen(q.p, true); if (e && wide && e.y < C.y + C.h) e.y = C.y + C.h; if (e) on.push({ ...q, ...e, x0: e.x, y0: e.y, key, w: r }); continue; }
     const at = q.way ? first(was.at, q.way.map((_, i) => q.way.length - 1 - i).filter(i => i > 1 && !(i % 2))) : q.from ? first(was.at, [-1, -2, -3, -4]) /* its tip, or where that lies under a pad further in on its line */ : [-1]; let done = false;
@@ -197,14 +215,18 @@ export function drawNames(g, w, h, k, names, vp, C = null, keep = [], { kept = S
       const x0 = side(e.x + to * (r / 2 + space), r), xs = first(was.dx, [0, ...[0.25, 0.5, 0.75, 1, 1.25].flatMap(f => [-to * f, to * f])]);
       // A clear spot from the last frame may travel beyond the viewport
       // as the rail changes. Reposition the label before accepting it again.
+      let fallback = null;
       const ok = (dx, n, near = 1) => {
         const x = side(x0 + dx * 90 * k, r), y = y0 + n * s * 0.55;
-        return y >= s+gap && y <= h-gap && open(x,y,r) && !hits(x,y,r,near);
+        if (!(y >= s+gap && y <= h-gap && open(x,y,r) && !hits(x,y,r,near))) return false;
+        if (!rays.length || !coversRay(x,y,r,near)) return true;
+        fallback ??= [dx,n];
+        return false;
       }, home = (dx, n) => Math.hypot(dx * 90 * k, n * s * 0.55), far = (dx, n) => was.n === undefined || was.dx === undefined ? 0 : Math.hypot((dx - was.dx) * 90 * k, (n - was.n) * s * 0.55) + 0.3 * Math.hypot(dx * 90 * k, n * s * 0.55); let spot = as && [as.dx, as.n], least = Infinity;
       const stays = !spot && was.n !== undefined && was.dx !== undefined && ok(was.dx, was.n, 0.7) /* where it stood it may be touched a little, before it goes elsewhere */, out = stays ? home(was.dx, was.n) : 0; if (stays) spot = [was.dx, was.n]; if (stays && out > 2.5 * s && (was.rest || 0) > 0.6 /* s: it is read before it goes again, or it went back and forth */) { /* it had to go far from its mark: back, when there is a place much nearer, with room about it */ let near = out - 1.8 * s; for (const dx of xs) for (const n of UPS) { const d = home(dx, n); if (d < near && ok(dx, n, 1.4)) { spot = [dx, n]; near = d; } } } if (!stays && !as) for (const dx of xs) { for (const n of UPS) { const d = far(dx, n); if (d < least && ok(dx, n)) { spot = [dx, n]; least = d; } } if (spot && was.n === undefined) break; } // the nearest free place from where it stands, up or aside: only up or down, a name bounced over and under the others as they went past
       // An anchored pair can be exactly under a coaching hint on a narrow
       // phone. Try just past its edges before dropping either measurement.
-      if (!spot && !as && q.beside && keep.some(f => f.said)) {
+      if (!spot && !as && (fallback || q.beside && keep.some(f => f.said))) {
         for (const n of [-7,7,-8,8,-9,9,-10,10,-11,11,-12,12]) {
           const dx = xs.find(dx => ok(dx,n));
           if (dx !== undefined) { spot=[dx,n]; break; }
@@ -243,6 +265,8 @@ export function drawNames(g, w, h, k, names, vp, C = null, keep = [], { kept = S
           if(spot) break;
         }
       }
+      // A ray can pass under text if it is the only way to retain a reading.
+      if (!as) spot ??= fallback;
       if (spot) { const [dx, n] = spot, x = side(x0 + dx * 90 * k, r), y = y0 + n * s * 0.55, G = glide(was, i, e, x, y); put.push({ ...q, key, x, y, X: side(G.X, r), Y: G.Y, w: r }); now.set(key, { to, dx, n, rest: was.dx === dx && was.n === n && was.to === to ? (was.rest || 0) + (dt < 1 ? dt : 0) : 0, ...G }); done = true; break; } if (done) break; }
   }
   const across = p => w * (0.5 + 0.5 * (vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12]) / Math.max(0.1, vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15])); // where the poles stood when they were last clearly apart, so that ride, replay and film say it in one order

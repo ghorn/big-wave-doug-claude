@@ -1,5 +1,10 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '79', at: '2027-01-02T00:25Z', lines: [
+    "Pause a ride in 3D only and tap Hide menus. Drag to look around or pinch to zoom. Show menus brings the buttons back. Resume goes straight to the ride.",
+    "The labels for the board, wave, lean and Bite now look for space beside the lines so you can see small angles.",
+    "In the controls report, the Sunset plots now start the clock when the thumb moves. The turn was shown one frame late."
+  ] },
   { release: '78', at: '2027-01-01T23:50Z', lines: [
     "On a surfboard, open the coloured key in 3D only. Choose None, then Board frame and Surface frame. Watch the gold board axes move against the white wave axes.",
     "Turn on Angle bands. The inner strip shows pitch at the nose. The outer strip shows roll at the right rail. Positive pitch lifts the nose and positive roll lowers the right rail.",

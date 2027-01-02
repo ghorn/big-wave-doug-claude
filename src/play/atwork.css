@@ -249,3 +249,21 @@ body.paused:not(.film) :is(#gl, #atwork):active { cursor: grabbing; }
   background: linear-gradient(105deg,#235877,#3d4d52 55%,#715336);
 }
 .angle-key[aria-pressed=false] svg { opacity: .68; }
+
+/* Inspection in 3D only. Leave a way back to the menus and a way back
+   to the ride, both outside the middle of the picture. */
+#atworkbar #clearScene[hidden] { display: none; }
+#atworkbar #clearScene { color: #a9e7f4; }
+#atworkbar:has(#clearScene:not([hidden])) { flex-wrap: wrap; justify-content: center; }
+@media (max-width: 690px) {
+  #atworkbar:has(#clearScene:not([hidden])) button { padding-inline: 6px; }
+}
+body.paused.clearScene #atworkbar { left: var(--l); translate: none; }
+body.paused.clearScene #atworkbar button:not(#clearScene),
+body.paused.clearScene #atworkkey { display: none; }
+body.paused.clearScene #paused .column { visibility: hidden; }
+body.paused.clearScene #paused #resume {
+  transform: none !important; animation: none; top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: auto; right: var(--r); width: auto; min-width: 92px; height: 44px;
+  padding: 0 14px; border-radius: 14px; font-size: 16px;
+}

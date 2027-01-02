@@ -226,7 +226,7 @@ function drawAxes(B,names,v,off,
   const mark=(p,text,board)=>{
     now.at=board?'mass.axes':'fr.axes';
     B.line(...origin,...p,board?GOT:PALE,.022);
-    names.push({from:origin,p,text,ink:board?'got':'',to:board?1:-1,mark:'frame'});
+    names.push({guide:true,from:origin,p,text,ink:board?'got':'',to:board?1:-1,mark:'frame'});
   };
   const degrees=a=>{
     const d=Math.round(a*1800/Math.PI)/10;
@@ -370,7 +370,7 @@ function framed({ bands, hidden, B, v, names, foot, up, tip, spot3, bend, law, s
   if (law.id !== 'bite' && law.id !== 'line') { now.at = 'fr.edge'; /* Bite and Line have it as their own mark, over the rail */ const got = v('edge.got'), ask = v('edge.ask'), r = 0.75, n = Math.max(2, Math.round(Math.abs(got) / 4)); if (got === got && g > 0.05) for (let i = 0; i < n; i++) B.line(...tip(got * i / n, r), ...tip(got * (i + 1) / n, r), GOT, 0.05); if (thumb && ask === ask) B.line(...tip(ask, r - 0.2), ...tip(ask, r + 0.45), ASK, 0.045); }
   const aim = v('aim'), body = v('lean.got'), pole = (at, a, c, wide, text, ink, to) => { if (a !== a) return; now.at = at; // A plumb-line angle loses a component on an inclined face. Use the actual aim.
     const atHeight = r => at === 'fr.aim' ? vector('aim',r) : up(a,r);
-    const o = atHeight(BODY + 0.2), p = atHeight(POLE); B.line(...o, ...p, c, wide); names.push({ from: o, p, text, ink, to }); }; /* each has its side: a name that goes by which is further over jumps, for they lie on each other most of the time */ pole('fr.body', body, GOT, .032, 'body lean', 'got', -s);
+    const o = atHeight(BODY + 0.2), p = atHeight(POLE); B.line(...o, ...p, c, wide); names.push({ guide:true, from: o, p, text, ink, to }); }; /* each has its side: a name that goes by which is further over jumps, for they lie on each other most of the time */ pole('fr.body', body, GOT, .032, 'body lean', 'got', -s);
   pole('fr.aim', aim, GOES, .032, 'aim', 'goes', s);
   if (bands && !hidden.has('fr.aim') && !hidden.has('fr.body') &&
       Number.isFinite(aim+body+v('flat')))

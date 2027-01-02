@@ -19,18 +19,42 @@ export function parting(save, gl) {
   addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 }
 
-// The offline copy. A new version waits until `button` is tapped, or the next launch. ?sw=1 turns it on without https, for tests.
-// onTap: called when it is tapped; the page opens again a moment later. The button says which release runs and which one is ready.
-// The name of the waiting one stands in its own kept copy of the page (sw.js): the network would give the page of the version in charge.
-const NAMED = /RELEASE = 'release ([\w.]+)/, ready = async () => { const now = NAMED.exec(`RELEASE = '${window.RELEASE || ''}`)?.[1]; let next = ''; try { for (const k of await caches.keys()) if (k.startsWith('wave-lab-')) { const r = await (await caches.open(k)).match('play.html'), m = r && NAMED.exec(await r.text()); if (m && m[1] !== now) next = m[1]; } } catch { /* no store */ } return { now, next }; };
+// An installed Play or Lab page starts discovery in its inline loader.
+// First visits defer installing the offline copy until the game is ready.
 export function fresh(button, save, onTap = () => {}) {
-  const q = new URLSearchParams(location.search); if (!('serviceWorker' in navigator) || location.protocol !== 'https:' && !q.has('sw') || q.has('hold')) return;
-  let had = !!navigator.serviceWorker.controller, gone = false, tapped = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if ((had || tapped) && !gone) { gone = true; save(); location.reload(); } had = true; }); // had: a version is in charge, so the next change is an update
-  const loaded = new Promise(ok => { const box = document.getElementById('loading'), t0 = Date.now(), t = setInterval(() => { if (!box || box.hidden || Date.now() - t0 > 120000) { clearInterval(t); ok(); } }, 500); }); // to look for a new version is to fetch all of it: not while this one loads
-  loaded.then(() => navigator.serviceWorker.register('sw.js')).then(r => {
-    const offer = async () => { const { now, next } = await ready(); if (next) button.textContent = now ? `New release ready: ${now}\u00a0\u2192\u00a0${next}` : `New release ready: ${next}`; button.hidden = false; button.onclick = () => { tapped = true; onTap(); if (r.waiting) r.waiting.postMessage('update'); else location.reload(); }; }; if (r.waiting && had) offer();
-    const watch = w => w?.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offer(); }); watch(r.installing); r.addEventListener('updatefound', () => watch(r.installing)); if (had) r.update().catch(() => {}); // asked for at once: a browser may take its time
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); });
-  }).catch(e => console.warn('offline copy unavailable', e));
+  const q = new URLSearchParams(location.search), sw = navigator.serviceWorker;
+  if (!sw || location.protocol !== 'https:' && !q.has('sw') || q.has('hold')) return;
+  const net = window.stuck;
+  if (net) net.save = save;
+  else {
+    // Craft has no inline loader. A first claim needs no reload.
+    let controlled = !!sw.controller, changing = false;
+    const renew = () => {
+      if (changing) return;
+      changing = true;
+      try { save(); } finally { location.reload(); }
+    };
+    sw.addEventListener('controllerchange', () => { if (controlled) renew(); controlled = true; });
+    sw.addEventListener('message', e => { if (e.data === 'renew?') { e.ports[0]?.postMessage('yes'); renew(); } });
+  }
+  const afterLoad = () => new Promise(ok => {
+    const box = document.getElementById('loading'), start = Date.now();
+    if (!box || box.hidden) return ok();
+    const t = setInterval(() => {
+      if (box.hidden || Date.now() - start > 120000) { clearInterval(t); ok(); }
+    }, 500);
+  });
+  const connect = async () => {
+    const existing = net?.check ? await net.check : sw.controller ? await sw.getRegistration() : null;
+    if (existing && !net?.check) {
+      if (existing.waiting) existing.waiting.postMessage('update');
+      else if (!existing.installing) existing.update().catch(() => {});
+    }
+    if (!existing) await afterLoad();
+    const reg = existing || await sw.register('sw.js');
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !reg.installing) reg.update().catch(() => {});
+    });
+  };
+  void connect().catch(e => console.warn('offline copy unavailable', e));
 }

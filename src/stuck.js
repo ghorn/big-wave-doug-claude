@@ -26,8 +26,30 @@
     if (one) one.secs = Math.round(quiet); if (one && quiet > SEEN + 1 && Math.round(quiet) % 5 === 0) keep();
     if (code && first && quiet > CODE && navigator.onLine && !before && !box.classList.contains('bad')) again(false, 'opened again by itself'); else if (quiet > (before && code ? CODE : ASK)) offer(); };
   if (box) setInterval(tick, 1000); document.addEventListener('visibilitychange', () => { last = performance.now(); if (document.hidden) { away++; keep(); } }); addEventListener('pagehide', () => ended('page left'));
-  // A new release takes charge. While the page loads, its files would then come from two releases, so it opens again, once and by itself; the worker is told that it need not do it.
-  const renew = () => { if (renewed || going) return; renewed = true; if (up() && !window.play?.loaded) { going = true; ended('new release'); location.reload(); setTimeout(() => { going = false; }, 6000); } };
-  const had = !!sw?.controller; if (sw) { sw.addEventListener('controllerchange', () => { if (had) renew(); }); sw.addEventListener('message', e => { if (e.data === 'renew?') { e.ports[0]?.postMessage('yes'); renew(); } }); sw.startMessages?.(); }
-  window.stuck = { again, get quiet() { return quiet; }, get list() { return get(local, KEY, []); } };
+  // Listen before the game's modules load. Activation and the worker's
+  // message describe the same change, so one path owns the reload.
+  const net = { again, get quiet() { return quiet; }, get list() { return get(local, KEY, []); } };
+  window.stuck = net;
+  if (sw) {
+    let controlled = !!sw.controller;
+    const renew = () => {
+      if (renewed || going) return;
+      renewed = true;
+      ended('new release');
+      // A rehearsal can be using temporary settings. Save only a playable game.
+      try { if (!up()) net.save?.(); } finally { location.reload(); }
+    };
+    sw.addEventListener('controllerchange', () => { if (controlled) renew(); controlled = true; });
+    sw.addEventListener('message', e => { if (e.data === 'renew?') { e.ports[0]?.postMessage('yes'); renew(); } });
+    sw.startMessages?.();
+    // Use the existing registration. No startup step awaits this check.
+    const flags = new URLSearchParams(location.search);
+    if (controlled && !flags.has('hold') && (location.protocol === 'https:' || flags.has('sw'))) {
+      net.check = sw.getRegistration().then(r => {
+        if (r?.waiting) r.waiting.postMessage('update');
+        else if (r && !r.installing) r.update().catch(() => {});
+        return r;
+      }).catch(() => undefined);
+    }
+  }
 }

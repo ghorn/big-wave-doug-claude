@@ -18,16 +18,27 @@ export function createAtWork({ body, game, make, engine, height, held, set: was 
   // Inspect a frozen 3D comparison without a toolbar or the large
   // pause sheet across the rider. This choice lasts for this pause only.
   let clearButton = null, clearScene = false;
+  let picker = null;
+  const views = (open = false) => {
+    if (!picker) return;
+    const name = VIEWS.find(([id]) => id === set)?.[1] || 'Views';
+    picker.textContent = open ? 'Views' : name;
+    picker.setAttribute('aria-label', open ? 'Close views' : 'Change view, ' + name);
+    picker.setAttribute('aria-expanded', String(open));
+  };
   const unclutter = clear => {
     if (clearScene === clear) return;
-    if (clear) tags?.shut();
+    if (clear) { views(); tags?.shut(); }
     clearScene = clear;
     body.classList.toggle('clearScene', clear);
     if (clearButton) clearButton.textContent = clear ? 'Show menus' : 'Hide menus';
   };
   const page = () => {
     C = Object.assign(document.createElement('canvas'), { id: 'atwork' }); C.setAttribute('role', 'img'); C.setAttribute('aria-label', 'The controls at work: what is asked and what comes of it'); bar = Object.assign(document.createElement('div'), { id: 'atworkbar', className: 'seg' }); bar.dataset.noRide = ''; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'What is shown of the controls');
-    for (const [k, name] of [['', 'Off'], ...VIEWS, ['csv', 'Copy']] /* in the order of the settings */) { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name }); b.dataset.k = k; if (k === 'csv') b.title = b.ariaLabel = 'Copy the numbers of this ride as a table'; b.onclick = async () => { if (k !== 'csv') return W.show(k); const text = S.csv(); try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Not allowed'; } setTimeout(() => { b.textContent = name; }, 1500); }; bar.append(b); }
+    picker = Object.assign(document.createElement('button'), { id:'chooseScope', type:'button' });
+    picker.onclick = () => views(picker?.getAttribute('aria-expanded') !== 'true');
+    bar.append(picker);
+    for (const [k, name] of [['', 'Off'], ...VIEWS, ['csv', 'Copy']] /* in the order of the settings */) { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name }); b.dataset.k = k; if (k === 'csv') b.title = b.ariaLabel = 'Copy the numbers of this ride as a table'; b.onclick = async () => { if (k !== 'csv') { views(); return W.show(k); } const text = S.csv(); try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Not allowed'; } setTimeout(() => { b.textContent = name; }, 1500); }; bar.append(b); }
     clearButton = Object.assign(document.createElement('button'), {
       id:'clearScene', type:'button', textContent:'Hide menus',
       onclick:()=>unclutter(!clearScene)
@@ -57,9 +68,12 @@ export function createAtWork({ body, game, make, engine, height, held, set: was 
     onFilm = t => { if (clock(t) < filmed.now) Object.assign(filmed, spots()); return filmed; };
   const W = {
     get on() { return set; }, get log() { return S; }, get boxes() { return boxes; }, get plan() { return plan; }, get told() { return said.length ? said.map(v => typeof v === 'number' ? +v.toFixed(2) : v) : undefined; },
-    show(k) { k = known(k); if (k === set) return; unclutter(false); tags?.shut(); set = k; open = null; page_ = 0; if (k) { if (!S) S = new Scope(); game.watch = S; idle = null; if (!C) page(); for (const b of bar.children) if (b !== clearButton) b.setAttribute('aria-pressed', b.dataset.k === k); } else { game.watch = null; job = null; boxes = []; C?.remove(); bar?.remove(); clearButton = null; more?.remove(); tags?.gone(true); /* it is kept: a touch on the page is listened for once */ place?.clear(); C = bar = more = place = plan = free = null; as = ''; if (shown) hideScope(engine.debug); shown = names = null; } body.classList.toggle('atwork', !!k); save(k); },
+    show(k) { k = known(k); if (k === set) return; unclutter(false); tags?.shut(); set = k; open = null; page_ = 0; if (k) { if (!S) S = new Scope(); game.watch = S; idle = null; if (!C) page();
+      views();
+      for (const b of bar.children) if (b !== clearButton && b !== picker) b.setAttribute('aria-pressed', b.dataset.k === k); } else { game.watch = null; job = null; boxes = []; C?.remove(); bar?.remove(); picker = null; clearButton = null; more?.remove(); tags?.gone(true); /* it is kept: a touch on the page is listened for once */ place?.clear(); C = bar = more = place = plan = free = null; as = ''; if (shown) hideScope(engine.debug); shown = names = null; } body.classList.toggle('atwork', !!k); save(k); },
     begin() { unclutter(false); said = []; hid = [[-1e9, new Set(off)]]; idle = null; Object.assign(here, spots()); stood = []; step = 0; was_ = { at: new Map(), rows: new Map() }; then = { at: new Map(), rows: new Map() }; }, get open() { return !!tags?.open; }, get legend() { return tags?.bounds || null; }, shut() { tags?.shut(); },
     frame(t, pose, { still = false, own = false, live = false, side = -1, over = null } = {}) { // over: null while he rides; after that, is there a page with room for the plots: they stand at the fall and say why
+      if (!still && picker?.getAttribute('aria-expanded')==='true') views();
       if (clearButton) {
         const canClear = still && set === SCENE && !own && game.paused && game.state === 'ride' && !body.classList.contains('film');
         if (!canClear) unclutter(false);

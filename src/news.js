@@ -1,5 +1,10 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '89', at: '2027-01-02T07:22Z', lines: [
+    "Pause on a phone turned sideways. Resume and the other ride buttons now share one low row. Tap the current 3D view to change it.",
+    "Leaving the app cuts ride sound immediately. Returning to a paused ride keeps it quiet until you resume.",
+    "Installed games check for updates as they open. A verified update reopens the game automatically in all windows, even during a ride."
+  ] },
   { release: '88', at: '2027-01-02T06:37Z', lines: [
     "Wave size has a logarithmic scale at the natural breaks. Each tick is 5% of the usual size. The height above it is in metres.",
     "Lessons reopens at the top so you can always find Compare steering.",

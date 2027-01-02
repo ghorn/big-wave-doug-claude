@@ -123,45 +123,122 @@ function build(ctx) {
   let ski = null; const M = {}; N.motor = m => { const t = ctx.currentTime, X = OTHERS[m?.of], Z = X ? X.loops : L.motor, [E, J] = X ? X.parts : ['engine', 'jet']; if (!m || !Z || ski && ski.Z !== Z) { if (ski) { const { g, s } = ski; ski = null; g.gain.setTargetAtTime(0, t, 0.12); for (const q of s) unloop(q, t + 0.9); s[0].on.s.onended = () => g.disconnect(); } if (!m || !Z) return; }
     if (!ski) { const g = gain(0), p = ctx.createStereoPanner ? ctx.createStereoPanner() : gain(1), part = (k, Q, name) => { const s = loop(M[name]?.of === Z[name] ? M[name].b : (M[name] = { of: Z[name], b: wave(Z[name], SLOW) }).b, k === 'engine' ? m.rate : 1) /* it moves on like all steady sounds: he is pulled along behind it for half a minute, and there the same 6 s were heard again and again */, x = filter('lowpass', m[k + 'Hz'], Q), v = gain(m[k]); chain(s, x, v, p); return { s, x, v }; }, e = part('engine', 0.5, E), j = part('jet', 0.4, J), low = loop(M[J].b, 0.84) /* its water twice, one a little slower: the sled brings him home for half a minute with this right beside his ear, and one alone let the same splash come again and again */; for (const s of [j.s, low]) s.level(0.71); chain(low, j.x); chain(p, g, bus); if (p.pan) p.pan.value = m.pan; g.gain.setTargetAtTime(1, t, 0.15); ski = { g, p, e, j, s: [e.s, j.s, low], Z }; return; }
     const set = (a, v) => a.setTargetAtTime(v, t, 0.06), { e, j, p } = ski; set(e.s.playbackRate, m.rate); set(e.x.frequency, m.engineHz); set(e.v.gain, m.engine); set(j.x.frequency, m.jetHz); set(j.v.gain, m.jet); if (p.pan) set(p.pan, m.pan); };
-  N.stop = () => { N.tune.stop(); N.motor(null); for (const s of started) try { s.stop(); } catch { /* already stopped */ } bus.disconnect(); hits.disconnect(); inner.disconnect(); out.disconnect(); }; return N;
+  N.stop = () => { out.disconnect(); N.tune.stop(); N.motor(null); for (const s of started) try { s.stop(); } catch { /* already stopped */ } bus.disconnect(); hits.disconnect(); inner.disconnect(); }; return N;
 }
 
-const LEAVE = [0.005, 0.025], RISE = 0.12, STAYS = 4000, phone = win => { try { return win.navigator?.maxTouchPoints > 0 && !!win.matchMedia?.('(pointer: coarse)').matches; } catch { return false; } };
+const FADE_OUT = [0.005, 0.025], RISE = 0.12;
 export function createSound({ win = globalThis, doc = win.document, storage, context } = {}) {
   let ctx = null, N = null, gone = false, asleep = 0, age = 1, clock = 0, woke = 0, foam = 0, thick = 0, grown = 0, curtain = 0, next = 0, small = 0, breath = false, ebb = 0, far = 6, roll = 5, wave = null, shed = 0, held = 0, sea = 0, drew = 0, dip = 0, sank = 9, over = 0, hung = 0, sink = 0, flew = false, told = -1; let shown = 1; const slow = slowed(1), HAND = { slap: 'slap', land: 'land', takeoff: 'push', spit: 'spit', fall: 'fall', surface: 'surface', gasp: 'gasp', thud: 'thud', word: 'word', good: 'good', sip: 'sip', slurp: 'slurp', clasp: 'clasp', pat: 'pat', dip: 'dip', ember: 'ember', sigh: 'sigh', cone: 'cone', chord: 'chord', peel: 'peel', duck: 'duck', grab: 'grab', puff: 'puff' }; const chance = () => (roll = roll * 16807 % 2147483647) / 2147483647, goal = {}, sent = {}, last = {}, store = () => { try { return storage ?? win.localStorage; } catch { return null; } };
   let muted = false; try { muted = store()?.getItem(MUTED) === '1'; } catch { /* private window: not remembered */ }
-  const hidden = () => !!doc?.hidden, silent = () => muted || !context && left || hidden();
-  // He leaves the app. A phone puts the page to sleep in the middle of a sound, and what its player holds then may be heard once more, again and again (a beep like a saw, heard on an iPhone; that this is the cause is a guess). So: quiet at the first sign, down to a true 0 within LEAVE s, and only then is the player stopped. How loud it is at a moment is reckoned here: not every browser tells it.
-  let left = false, leftAt = 0, beat = 0, lived = 0, up = true, from = 0, since = 0, quietAt = 0, halted = false; const loud = t => up ? 1 - (1 - from) * Math.exp(-Math.max(0, t - since) / RISE) : from * num(1 - (t - since - LEAVE[0]) / (LEAVE[1] - LEAVE[0]), 0, 1), done = () => !up && ctx.currentTime >= since + LEAVE[1];
-  const stop = () => { win.clearTimeout?.(asleep); asleep = 0; if (ctx && !context) { halted = true; Promise.resolve(ctx.suspend()).catch(() => {}); } }, rest = (tries = 5) => { win.clearTimeout?.(asleep); if (!ctx || context) return; if (done()) stop(); else asleep = win.setTimeout?.(() => { if (!silent()) return; if (done() || tries < 1 || ctx?.state !== 'running') stop(); else rest(tries - 1); }, 45); };
-  const fade = () => { if (!N) return; const t = ctx.currentTime, g = N.out.gain, on = !silent(); if (on !== up || !since) { let v = since ? loud(t) : 0; if (on && since && (done() || Date.now() - quietAt > 500)) { v = 0; still(0); N.forget(); } /* nothing of what was: not a crash of minutes ago, nor its loudness */ if (!on) quietAt = Date.now(); g.cancelScheduledValues(t); if (on) { g.setValueAtTime(v, t); g.setTargetAtTime(1, t, RISE); } else { g.setValueAtTime(v, t + LEAVE[0]); g.linearRampToValueAtTime(0, t + LEAVE[1]); } up = on; from = v; since = Math.max(t, 1e-9); } if (!on) rest(); };
+  // Keep the speaker preference independent of app activity. A visible page can
+  // be out of focus, and pagehide can precede the change in visibility.
+  let blurred = doc?.hasFocus?.() === false, parked = false, frozen = false, fresh = false;
+  const hidden = () => !!doc?.hidden || doc?.visibilityState === 'hidden';
+  const inactive = () => blurred || parked || frozen || hidden(), silent = () => muted || inactive();
+  // The speaker button gets a short fade. Leaving the app cannot wait for it.
+  let up = true, from = 0, since = 0, quietAt = 0, halted = false; const loud = t => up ? 1 - (1 - from) * Math.exp(-Math.max(0, t - since) / RISE) : from * num(1 - (t - since - FADE_OUT[0]) / (FADE_OUT[1] - FADE_OUT[0]), 0, 1), done = () => !up && ctx.currentTime >= since + FADE_OUT[1];
+  const stop = () => {
+    win.clearTimeout?.(asleep); asleep = 0;
+    const c = ctx;
+    if (!c || context || c.state === 'closed' || halted && c.state === 'suspended') return;
+    halted = true;
+    try {
+      // A slow suspension can finish after a fast trip back to the app.
+      Promise.resolve(c.suspend()).then(() => { if (c === ctx && !silent() && c.state === 'suspended') wake(); }).catch(() => {});
+    } catch { /* interrupted */ }
+  };
+  const rest = (tries = 5) => { win.clearTimeout?.(asleep); if (!ctx || context) return; if (done()) stop(); else asleep = win.setTimeout?.(() => { if (!silent()) return; if (done() || tries < 1 || ctx?.state !== 'running') stop(); else rest(tries - 1); }, 45); };
+  const fade = () => { if (!N) return; const t = ctx.currentTime, g = N.out.gain, on = !silent(); if (on !== up || !since) { let v = since ? loud(t) : 0; if (on && since && (done() || Date.now() - quietAt > 500)) { v = 0; still(0); N.forget(); } /* nothing of what was: not a crash of minutes ago, nor its loudness */ if (!on) quietAt = Date.now(); g.cancelScheduledValues(t); if (on) { g.setValueAtTime(v, t); g.setTargetAtTime(1, t, RISE); } else { g.setValueAtTime(v, t + FADE_OUT[0]); g.linearRampToValueAtTime(0, t + FADE_OUT[1]); } up = on; from = v; since = Math.max(t, 1e-9); } if (!on) rest(); };
   // Every steady sound to nothing; the next update brings back what is there then
   const still = tau => { const t = ctx.currentTime; for (const k of GAINS) { sent[k] = 0; const p = N.params[k]; if (!p) continue; if (tau) p.setTargetAtTime(0, t, tau); else { p.cancelScheduledValues?.(t); p.setValueAtTime?.(0, t); } } foam = thick = grown = sea = 0; motor = rider = null; N.motor(null); N.tune.step(false); };
-  const wake = () => { if (!ctx || silent() || context) return; win.clearTimeout?.(asleep); if (halted || ctx.state !== 'running') { halted = false; Promise.resolve(ctx.resume()).then(() => { if (ctx?.state === 'running') woke = 0; }).catch(() => {}); } };
+  const changed = () => {
+    if (!ctx) return;
+    // An interruption can reveal a hidden page before its visibility event.
+    // Also stop any restart by the system or an earlier resume.
+    if (inactive()) { if (!fresh || ctx.state === 'running') activity(); return; }
+    if (ctx.state === 'running') { if (muted) stop(); else woke = 0; }
+  };
+  const wake = () => {
+    const c = ctx;
+    if (!c || silent() || context) return;
+    win.clearTimeout?.(asleep);
+    if (halted || c.state !== 'running') {
+      halted = false;
+      try { Promise.resolve(c.resume()).then(() => { if (c === ctx) changed(); }).catch(() => {}); } catch { /* interrupted */ }
+    }
+  };
   // A phone takes the sound away: a call, an alarm, the assistant. Most of it ends without a touch, and with thumbs that never leave the glass none comes. So every update looks whether the player runs and its clock goes on, and asks again once a second.
   // Safari also has a state in which it says "running" and its clock stands still (WebKit bug 276016): to stop it and start it again helps there, as is told. If that does not, the next touch makes a new one.
   let ran = false, heardAt = -1, movedAt = 0, lookedAt = 0, askedAt = 0, stuck = false; const alive = () => { if (context) return true; const now = Date.now(), t = ctx.currentTime; if (now - lookedAt > 500) movedAt = now; /* we were away ourselves */ lookedAt = now;
-    if (ctx.state === 'running') { if (t !== heardAt) { heardAt = t; movedAt = now; ran = true; stuck = false; woke = 0; return true; } if (now - movedAt < 1200) return true; stuck = true; if (now - askedAt > 2000) { askedAt = now; const c = ctx; Promise.resolve(c.suspend()).then(() => { if (c === ctx && !silent()) return c.resume(); }).catch(() => {}); } return false; }
+    if (ctx.state === 'running') { if (t !== heardAt) { heardAt = t; movedAt = now; ran = true; stuck = false; woke = 0; return true; } if (now - movedAt < 1200) return true; stuck = true; if (now - askedAt > 2000) { askedAt = now; const c = ctx; Promise.resolve(c.suspend()).then(() => { if (c === ctx && !silent()) { halted = true; wake(); } }).catch(() => {}); } return false; }
     if (ran && now - askedAt > 1000) { askedAt = now; woke ||= now; wake(); } return false; };
   const skis = {}; let motor = null, rider = null;
-  const drop = () => { ran = stuck = false; halted = false; up = true; from = since = 0; heardAt = -1; N?.stop(); motor = rider = null; for (const k in skis) skis[k] = null; N = null; const c = ctx; ctx = null; if (c && !context) Promise.resolve(c.close?.()).catch(() => {}); for (const k in sent) delete sent[k]; age = 1; };
+  const clear = () => {
+    N?.stop(); N = null; up = true; from = since = 0;
+    motor = rider = null; for (const k in skis) skis[k] = null;
+    for (const k in sent) delete sent[k];
+    foam = thick = grown = curtain = sea = dip = 0; age = 1; heardAt = -1;
+  };
+  const drop = () => {
+    ran = stuck = halted = false; clear();
+    const c = ctx; ctx = null;
+    if (c && !context) { c.removeEventListener?.('statechange', changed); Promise.resolve(c.close?.()).catch(() => {}); }
+  };
   // The steady sounds stay as they were told last. When nobody tells them any more (another page, a replay, a picture that failed) they must not hang in the air: after a moment they go quiet by themselves, and the next update brings them back.
-  const hush = () => { if (!N || context || !(lookedAt > 0) || Date.now() - lookedAt < 1500) return; lookedAt = 0; still(0.15); }; const guard = win.setInterval?.(() => { stays(); hush(); }, 700);
-  // The signs. blur: on a phone the first one, as the app is left; on a computer another window is in front, and the sea may go on. Beside another app on an iPad the page is seen but has no focus: back with the focus, with a touch, or when the page plainly goes on for STAYS ms. A finger that lifts in the moment he leaves is no touch.
-  const late = () => { if (gone || !ctx || N) return; try { N = build(ctx); fade(); } catch (e) { console.warn('no sound', e?.message); } }; // a touch opens the sound, but it never waits for the loops: they held up the picture for near two seconds. It is heard as soon as they are there
-  const seen = () => { if (hidden()) leave(); else back(); }, leave = () => { if (!left) { left = true; leftAt = beat = Date.now(); lived = 0; } fade(); }, back = () => { left = false; if (silent()) { fade(); return; } fade(); wake(); }, away = () => { if (phone(win)) leave(); }, frozen = () => { leave(); stop(); };
-  const stays = () => { if (!left || hidden()) return; const now = Date.now(), gap = now - beat; beat = now; if (gap < 1500) lived += gap; if (lived >= STAYS) back(); };
-  const SIGNS = [[doc, 'visibilitychange', seen], [doc, 'freeze', frozen], [doc, 'resume', seen], [win, 'pagehide', leave], [win, 'pageshow', seen], [win, 'blur', away], [win, 'focus', seen]]; for (const [o, name, f] of SIGNS) o?.addEventListener?.(name, f);
+  const hush = () => { if (!N || context || !(lookedAt > 0) || Date.now() - lookedAt < 1500) return; lookedAt = 0; still(0.15); }; const guard = win.setInterval?.(hush, 700);
+  // Silence and disconnect this mix in the event itself, even if the clock
+  // has stopped, suspend is refused, or no more frames or timers run. Keep
+  // the unlocked context but discard queued impacts, echoes and motor sounds.
+  const activity = () => {
+    if (!ctx) return;
+    if (!inactive()) { wake(); return; }
+    if (hidden()) blurred = true;
+    fresh = true;
+    if (N) {
+      const g = N.out.gain;
+      try { g.cancelScheduledValues(0); g.setValueAtTime(0, ctx.currentTime); } catch { /* still disconnect below */ }
+      clear();
+    }
+    stop(); // the context may exist before any of its loops are ready
+  };
+  const seen = () => {
+    if (!hidden()) blurred = doc?.hasFocus?.() === false;
+    activity();
+  };
+  // A new press can restore focus in split view. A pointerup on the way
+  // out, a timer or a late update is never evidence that the player returned.
+  const focus = () => { blurred = false; activity(); };
+  const press = e => { if (blurred && e?.isTrusted && !hidden() && !parked && !frozen) focus(); };
+  const SIGNS = [
+    [doc, 'visibilitychange', seen],
+    [doc, 'freeze', () => { frozen = true; activity(); }], [doc, 'resume', () => { frozen = false; activity(); }],
+    [win, 'pagehide', () => { parked = true; activity(); }], [win, 'pageshow', () => { parked = frozen = false; seen(); }],
+    [win, 'blur', () => { blurred = true; activity(); }], [win, 'focus', focus],
+    [win, 'pointerdown', press], [win, 'keydown', press]
+  ];
+  for (const [o, name, f] of SIGNS) o?.addEventListener?.(name, f, f === press);
+  const late = () => {
+    if (gone || !ctx || N || fresh) return;
+    if (inactive()) { activity(); return; }
+    try { N = build(ctx); fade(); } catch (e) { console.warn('no sound', e?.message); drop(); }
+  };
   const sound = {
     get muted() { return muted; }, get running() { return !!ctx && (!!context || ctx.state === 'running') && !silent(); }, get context() { return ctx; },
     // Call it on every touch: the first makes the sound, later ones wake it after a call or a locked screen. iOS sometimes leaves a context that will not wake; then the next touch makes a new one.
     unlock() {
-      if (gone || muted) return false; const now = Date.now(); if (left && !hidden() && now - leftAt > 300) back(); if (!context && left) return false; if (ctx && !context && (stuck || ctx.state !== 'running' && woke && now - woke > 1500)) drop();
-      if (!ctx) { const C = win.AudioContext || win.webkitAudioContext; if (!C && !context) return false; try { if (win.navigator?.audioSession?.type === 'auto') win.navigator.audioSession.type = 'ambient'; } catch { /* only Safari has it: obey the silent switch, mix with the player's music */ } try { ctx = context || new C({ latencyHint: 'interactive' }); if (context || loops && !win.setTimeout) N = build(ctx); else if (loops) win.setTimeout(late, 20); /* in a picture of its own */ else { waiting.add(late); if (!soon) prepareSoon(); } } catch (e) { console.warn('no sound', e?.message); ctx = N = null; return false; } fade(); }
+      if (gone || muted) return false;
+      if (inactive()) { activity(); return false; }
+      const now = Date.now(); if (ctx && !context && (stuck || ctx.state !== 'running' && woke && now - woke > 1500)) drop();
+      if (!ctx) { const C = win.AudioContext || win.webkitAudioContext; if (!C && !context) return false; try { if (win.navigator?.audioSession?.type === 'auto') win.navigator.audioSession.type = 'ambient'; } catch { /* only Safari has it: obey the silent switch, mix with the player's music */ } try { ctx = context || new C({ latencyHint: 'interactive' }); if (!context) ctx.addEventListener?.('statechange', changed); if (context || loops && !win.setTimeout) N = build(ctx); else if (loops) win.setTimeout(late, 20); /* in a picture of its own */ else { waiting.add(late); if (!soon) prepareSoon(); } } catch (e) { console.warn('no sound', e?.message); drop(); return false; } fade(); }
       if (ctx.state === 'running') woke = 0; else woke ||= now; wake(); return true;
     },
     update(dt, s) {
-      if (!N || silent() || !alive()) return; dt = num(dt, 0, 0.25); clock += dt; age += dt; { const w = s?.wave || {}; wave = { H: num(w.height, 0, 30), D: num(w.dist, 0, 3000, 400), B: breakOf(s?.place) }; } /* the lip that falls in this very frame must know where */ if (age < 0.045 && (context || Math.abs(ctx.currentTime - told) < 0.045)) return; /* by the player's own clock too: in slow motion the ride's stands nearly still, and told twice a second the loudness goes in stairs */ told = ctx.currentTime; const dts = Math.min(Math.max(age, 1e-4), 0.25); age = 0; if (!context) N.ahead(wave.B);
+      // After leaving, wait for an actual foreground frame. A paused ride
+      // reports no wind, speed or wave, even if spray is still on screen.
+      if (inactive()) { if (ctx && !fresh) activity(); return; }
+      if (muted) return;
+      if (fresh && loops && (s?.wind || s?.speed || s?.wave?.height)) { fresh = false; late(); }
+      if (!N || !alive()) return; dt = num(dt, 0, 0.25); clock += dt; age += dt; { const w = s?.wave || {}; wave = { H: num(w.height, 0, 30), D: num(w.dist, 0, 3000, 400), B: breakOf(s?.place) }; } /* the lip that falls in this very frame must know where */ if (age < 0.045 && (context || Math.abs(ctx.currentTime - told) < 0.045)) return; /* by the player's own clock too: in slow motion the ride's stands nearly still, and told twice a second the loudness goes in stairs */ told = ctx.currentTime; const dts = Math.min(Math.max(age, 1e-4), 0.25); age = 0; if (!context) N.ahead(wave.B);
       // Between air and water it takes a moment: the world goes dull in about a quarter of a second and opens again a little slower. The view crosses the surface in single frames; the ear does not.
       const wet = num(s?.under, 0, 1); dip += (wet - dip) * (1 - Math.exp(-dts / (wet > dip ? 0.09 : 0.15))); sank += dts; if (s?.held && wet > 0.9) { if (sank > 5) N.knock('engulf', num(sank / 8, 0.6, 1)); sank = 0; /* the view may look down on the white water for some 3 s while he stays below: that is no new going under */ const near = num(s.held.near, 0, 1); /* wave after wave goes over him, as long as there is white water near */ if (near > 0.45 && (over -= dts) < 0) { over = 2.6 + 3.2 * chance(); N.knock('roll', 0.35 + 0.65 * near * (0.6 + 0.4 * chance()), 0, 0.5 * (chance() - 0.5)); } if (near < 0.2) over = Math.min(over, 0.1); } else over = 0.8;
       const t = ctx.currentTime, w = s?.wave || {}, { H, D, B } = wave, broken = num(w.breaking, 0, 1), still = H < 0.05 && !(s?.wind > 0); // paused: no wave and no wind either
@@ -203,8 +280,8 @@ export function createSound({ win = globalThis, doc = win.document, storage, con
     call(name, o) { return PLAYED.calls && !!N && !silent() && !!CALLS[name] && (!!context || ctx.state === 'running') && N.call(name, o); },
     // An animal calls: see src/life/cries.js. kind: of takes.js. soon: only fetch it. While its recording is on the way it stays silent.
     cry(kind, o) { if (!N || silent() || !Object.hasOwn(TAKES, kind) || (!context && ctx.state !== 'running')) return false; const b = take(kind); return !!b && !o?.soon && N.cry(b, kind, { d: num(o?.d, 0, 2000, 60), side: num(o?.side, -1, 1, 0), pick: Math.floor(num(o?.pick, 0, 1e6)), rate: num(o?.rate, 0.8, 1.25, 1) }); },
-    mute(on = !muted) { muted = !!on; try { store()?.setItem(MUTED, muted ? '1' : '0'); } catch { /* not remembered */ } if (!muted) sound.unlock(); fade(); return muted; }, // turning it on is a touch too
-    dispose() { gone = true; waiting.delete(late); win.clearInterval?.(guard); win.clearTimeout?.(asleep); for (const [o, name, f] of SIGNS) o?.removeEventListener?.(name, f); drop(); }
+    mute(on = !muted) { muted = !!on; try { store()?.setItem(MUTED, muted ? '1' : '0'); } catch { /* not remembered */ } if (!muted) sound.unlock(); else if (!N) stop(); fade(); return muted; }, // turning it on is a touch too
+    dispose() { gone = true; waiting.delete(late); win.clearInterval?.(guard); win.clearTimeout?.(asleep); for (const [o, name, f] of SIGNS) o?.removeEventListener?.(name, f, f === press); drop(); }
   };
   return sound;
 }

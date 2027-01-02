@@ -1,5 +1,10 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '83', at: '2027-01-02T03:11Z', lines: [
+    "In Balance only, two fine marks show where the deck would be level with the wave. Compare the rails with those marks as you bend and change sides.",
+    "In Rider through water, the green number says Rider turn. It follows the rider over the last tenth of a second. Watch how it changes when the lip comes over.",
+    "Shorter pauses between steps of the practice ride behind the loading screen. The game still prepares the fall, underwater view and replay before you ride."
+  ] },
   { release: '82', at: '2027-01-02T02:33Z', lines: [
     "On a fresh visit to Steamer Lane, the rider prepares the paddle board right away. If you chose a tow, he keeps that choice.",
     "The birds take fewer frames to get ready behind the loading screen. The whole flock is still there."

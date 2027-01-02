@@ -17,3 +17,33 @@ export function* rehearsal({ game, plunge, engine, views, spot, step, view, paus
   bail(); step(H, true); yield to(0.66); let wet = false; yield* run(SINK, () => plunge.under && (wet = true), 30, 0.66, 0.8); yield* run(1.2, () => false, 36, 0.8, 0.86);
   if (!wet || !engine.under) { if (under()) yield to(0.9); } card(); step(H, true); yield to(0.93); film(true); step(H, true); yield to(0.95); step(H, true); yield to(0.97); film(false); step(H, true); yield to(0.98); end(); yield to(1);
 }
+
+// Between batches without a draw, yield one task. Chaining short timers
+// can make the browser wait several extra milliseconds on every batch.
+// The caller awaits each turn before requesting another. A late message
+// must never complete a later turn after the timer has taken over.
+export function rehearsalBreaks(timer) {
+  let channel;
+  try { channel = new MessageChannel(); } catch { /* timers still work */ }
+  const close = () => {
+    if (!channel) return;
+    channel.port1.onmessage = null;
+    channel.port1.close();
+    channel.port2.close();
+    channel = undefined;
+  };
+  const next = () => {
+    const ports = channel;
+    if (!ports) return timer();
+    return new Promise(resolve => {
+      const late = setTimeout(() => { close(); resolve(undefined); }, 80);
+      ports.port1.onmessage = () => {
+        clearTimeout(late);
+        resolve(undefined);
+      };
+      try { ports.port2.postMessage(null); }
+      catch { clearTimeout(late); close(); resolve(timer()); }
+    });
+  };
+  return { next, close };
+}

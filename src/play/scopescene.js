@@ -872,7 +872,7 @@ function drawCourse(B, names, S, i, p, bands) {
   // the thumb occupies half the screen. Keep the keys stable across zero.
   const tag = (id,from,p,angle,ink,to) =>
     names.push({track:COURSE+'.'+id,guide:true,readout:true,from,p,
-      text:id+' '+signed(angle,10),ink,to,mark:'frame'});
+      text:(id==='Turn'?'Rider turn':id)+' '+signed(angle,10),ink,to,mark:'frame'});
   tag('Off nose',o,e,slip,'',-1);
   tag('Turn',o,end,change,'more',1);
   tag('Bank',rail(-.46),rail(.46),bank,'got',1);
@@ -1067,12 +1067,15 @@ function leanPose(v,solo) {
   if (Math.hypot(...sy)<1e-6) return;
   // Bank uses the instantaneous contact, not the delayed normal above.
   // The two normals can put the same rail on opposite sides of zero.
-  let bank=NaN;
+  let bank=NaN, level;
   if (solo) {
     const deckUp=cross(by,bx), across=cross(bx,contactUp), span=Math.hypot(...across);
     if (span>1e-6) {
       const side=dot(deckUp,across)/span, up=dot(deckUp,contactUp);
-      if (Math.hypot(side,up)>1e-6) bank=Math.atan2(side,up);
+      if (Math.hypot(side,up)>1e-6) {
+        bank=Math.atan2(side,up);
+        level=across.map(x=>x/span);
+      }
     }
   }
   let angle=fixed;
@@ -1085,7 +1088,7 @@ function leanPose(v,solo) {
     if (!Number.isFinite(up+right) || Math.hypot(up,right)<1e-6) return;
     angle=Math.atan2(right,up);
   }
-  return {aim,base,outward,contactUp,by,Q,bx,sy,bank,angle};
+  return {aim,base,outward,contactUp,by,Q,bx,sy,bank,level,angle};
 }
 
 // The Balance shortcut and paired Loop use the stance after shuffle.
@@ -1096,7 +1099,7 @@ function drawLean(B, names, v,
   if (!body && !rates) return;
   const pose=leanPose(v,solo);
   if (!pose) return;
-  const {aim,base,outward,contactUp,by,Q,bx,sy,bank,angle}=pose;
+  const {aim,base,outward,contactUp,by,Q,bx,sy,bank,level,angle}=pose;
   const pt=(h,r)=>Q.map((x,i)=>x+h*outward[i]+r*sy[i]);
   const ray=(angle,h)=>pt(h*Math.cos(angle), h*Math.sin(angle));
   const line=(p,q,c,w)=>B.line(...p,...q,c,w);
@@ -1110,6 +1113,12 @@ function drawLean(B, names, v,
     for(let j=0;j<8;j++) line(contact(j*.16),contact(j*.16+.08),WATER,.027);
     line(rail(-.65),rail(.65),WATER,.044);
     B.dot(...rail(.65),PALE,.104);
+    // Extend the level line beyond each end of the deck. It lies in the
+    // instantaneous contact plane at this tick, through the moving feet.
+    if (level) {
+      const tick=r=>Q.map((x,i)=>x+r*level[i]);
+      for (const sign of [-1,1]) line(tick(.74*sign),tick(.94*sign),PALE,.019);
+    }
     const gold=ray(angle,1.96),blue=ray(aim,1.96);
     // Only Balance has the accepted command at this exact input tick.
     // The ordinary fixed layer uses chart rows and shows the reflex gap.

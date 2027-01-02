@@ -86,7 +86,12 @@ export function createInput(host, { scheme = 'one', swap = false, assist = 'expe
       // Preserve the requested layout now, or the clock can jump under a tap.
       const split = resumePump && controls.scheme === 'one' && input.kind === 'surf';
       if (thumbs.separate !== split) thumbs.layout(true, controls.swap, split);
-      controls.reset(); thumbs.hits.clear(); deed.late = 0; input.pumps = input.beat = 0; return input; }, back() { thumbs.stopLift(); c.shoulder = undefined; c.pump = undefined; deed.clear(); thumbs.hits.clear(); deed.late = 0; return input; }, /* an earlier moment of the ride is back, and with it what the controls remembered then; only the finger that pressed then is not there now */ drop() { button = false; thumbs.drop(win.performance.now()); return input; },
+      controls.reset(); thumbs.hits.clear(); deed.late = 0; input.pumps = input.beat = 0; return input; },
+    back(phase) {
+      // A replayed approach supplies its own phase. A fall on the last pass
+      // must not start a fresh wake-up blend on the first live command.
+      if (phase !== undefined) limp = !!LIMP[phase];
+      thumbs.stopLift(); c.shoulder = undefined; c.pump = undefined; deed.clear(); thumbs.hits.clear(); deed.late = 0; return input; }, /* an earlier moment of the ride is back, and with it what the controls remembered then; only the finger that pressed then is not there now */ drop() { button = false; thumbs.drop(win.performance.now()); return input; },
     dispose() { stop(); thumbs.drop(win.performance.now()); probe.remove(); for (const k in was) host.style[k] = was[k]; }
   };
   const stop = listen(host, thumbs, { win, onDown, onDrop, active }); if (win.matchMedia?.('(any-pointer: coarse)').matches === false) thumbs.by = 'keys'; /* no touch screen: the keys are named from the start */ if (assist && typeof assist === 'object') { input.assist(assist); controls.assist.finish(); } thumbs.travel = travel; input.ends = thumbs.out; return input.set(kind, phase);

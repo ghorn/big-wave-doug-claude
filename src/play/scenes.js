@@ -4,6 +4,7 @@
 //     place, size, wind,                             the place by its key, and the size and the wind as in the menu, null for those of the place
 //     kind, start, gear, stance, parts,        as Game.choice
 //     plan, n, hands, at: [x, y, z],                 the start as the scout found it; steps of the ride up to the moment; the thumbs; where the board is then
+//     matched,                                       true for a full-precision approach with the same start speed on every pass
 //     lesson,                                        true: only a lesson begins there, it does not stand on the sheet
 //     secs, goal: { what, least } }                  how long it goes on; what counts: round (degrees), g, secs or kept (share), as in loop.js, or no goal
 // hands: for each part of the log that is not 0 all the time, [step, value, step, value, ...], values in thousandths, null for none. Between two of them a thumb goes straight, a button stays as it was.

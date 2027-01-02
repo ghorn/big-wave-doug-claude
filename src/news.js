@@ -1,5 +1,11 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '87', at: '2027-01-02T05:54Z', lines: [
+    "Open Lessons → Compare steering. Try the same six seconds from a paddle at Steamer Lane or Sunset, or come off the rope at Pipeline.",
+    "Hold on one pass, lift on the next, then change rails and try a smaller push back. Lift both thumbs before each restart.",
+    "In the 3D view, lean from pressure disappears when the feet unload. Rail request → aim shows when a steering switch still carries some of the previous turn.",
+    "Tap the steering name to switch. Compare the next full pass. A fall on the previous pass no longer changes the opening crouch in these loops."
+  ] },
   { release: '86', at: '2027-01-02T05:16Z', lines: [
     "Pause sits above Bail during a ride. It follows Bail when you swap sides.",
     "Ride a wave until Sit down appears. Sit to finish Clean, or ride it out. If you tip off while you can still sit, you can earn Milked it!",

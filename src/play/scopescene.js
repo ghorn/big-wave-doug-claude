@@ -313,8 +313,10 @@ function drawAxes(B,names,v,off,
 function framed({ bands, hidden, B, v, names, foot, up, tip, spot3, bend, law, s, thumb }, P, S, now, paired) {
   now.at = 'fr.axes';
   if (!paired) for (const [p, text, to] of [[spot3(0, 0, PUSH), '−s_z outward', -s], [spot3(AXIS, 0, 0), 's_x nose', 1], [spot3(0, AXIS, 0), 's_y right', 1]]) { B.line(...foot, ...p, fade(PALE, 0.7), 0.02); names.push({ from: foot, p, text, ink: '', to }); }
+  // The pressure origin only exists while the legs carry positive load.
+  const body = v('fr.legSolved') > 0 ? v('lean.got') : NaN;
   // Only repeat outward at the top when there is a lean to compare.
-  if (!hidden.has('fr.aim') || !hidden.has('fr.body'))
+  if (!hidden.has('fr.aim') || (!hidden.has('fr.body') && Number.isFinite(body)))
     B.line(...spot3(0, 0, BODY + 0.2), ...spot3(0, 0, POLE), PALE, 0.045);
   // All endpoints are reconstructed from this logged step, including when scrubbing.
   // Thin contact lines are in world space. P and the dot show the two readings after
@@ -429,9 +431,9 @@ function framed({ bands, hidden, B, v, names, foot, up, tip, spot3, bend, law, s
   now.at = 'fr.P'; const e = foot.map((q, j) => q + P[j] * PUSH), g = Math.hypot(...P); if (g > 0.05) { B.line(...foot, ...e, GOT, 0.05); B.arrow(...foot, ...P.map(q => q * PUSH), GOT); } // The number agrees with the arrow. Stabilize only the label's placement in chop.
   if (g > 0.05) names.push({ from: e, p: foot.map((q,j) => q+S[j]*PUSH), text: `P ${g.toFixed(1)} g`, ink: 'got', to: s });
   if (law.id !== 'bite' && law.id !== 'line') { now.at = 'fr.edge'; /* Bite and Line have it as their own mark, over the rail */ const got = v('edge.got'), ask = v('edge.ask'), r = 0.75, n = Math.max(2, Math.round(Math.abs(got) / 4)); if (got === got && g > 0.05) for (let i = 0; i < n; i++) B.line(...tip(got * i / n, r), ...tip(got * (i + 1) / n, r), GOT, 0.018, GOT); if (thumb && ask === ask) B.line(...tip(ask, r - 0.2), ...tip(ask, r + 0.45), ASK, 0.045); }
-  const aim = v('aim'), body = v('lean.got'), pole = (at, a, c, wide, text, ink, to) => { if (a !== a) return; now.at = at; // A plumb-line angle loses a component on an inclined face. Use the actual aim.
+  const aim = v('aim'), pole = (at, a, c, wide, text, ink, to) => { if (a !== a) return; now.at = at; // A plumb-line angle loses a component on an inclined face. Use the actual aim.
     const atHeight = r => at === 'fr.aim' ? vector('aim',r) : up(a,r);
-    const o = atHeight(BODY + 0.2), p = atHeight(POLE); B.line(...o, ...p, c, wide); names.push({ guide:true, from: o, p, text, ink, to }); }; /* each has its side: a name that goes by which is further over jumps, for they lie on each other most of the time */ pole('fr.body', body, GOT, .032, 'body lean', 'got', -s);
+    const o = atHeight(BODY + 0.2), p = atHeight(POLE); B.line(...o, ...p, c, wide); names.push({ guide:true, from: o, p, text, ink, to }); }; /* each has its side: a name that goes by which is further over jumps, for they lie on each other most of the time */ pole('fr.body', body, GOT, .032, 'lean from pressure', 'got', -s);
   pole('fr.aim', aim, GOES, .032, 'aim', 'goes', s);
   if (!hidden.has('fr.aim') && !hidden.has('fr.body') &&
       Number.isFinite(aim+body+v('flat')))
@@ -1377,7 +1379,16 @@ function drawResponse(B, names, v,
     };
     const hand = value('line'), u = v('law.a');
     const first = deg(value('raw')), last = deg(value('requested'));
-    const angles = first===last ? first : first+'→'+last;
+    // The logged rail already includes the switch blend and edge stop.
+    // It is in degrees, unlike the raw and passed angles above.
+    const rail = v('law.rail'), mid = Number.isFinite(rail) ? signed(rail) : first;
+    const angles = mid===first ? (first===last ? first : first+'→'+last)
+      : first+'→rail '+mid+(mid===last ? '' : '→'+last);
+    if (mid!==first && mid!==last) {
+      const a = rail*Math.PI/180, p = pt(1.6*Math.sin(a),1.6*Math.cos(a));
+      line(o,p,PALE,.014);
+      B.dot(...p,PALE,.04);
+    }
     if (law && Number.isFinite(hand) && Number.isFinite(u))
       note(raw,mode+' · cmd '+percent(hand)+'→law '+percent(u)+'% · '+angles+'°','ask',1);
     const state = value('wet') ? 'aim ' : 'dry · aim ';

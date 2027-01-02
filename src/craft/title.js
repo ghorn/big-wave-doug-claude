@@ -43,7 +43,10 @@ export function createCraftTitle(body, { ride, choose, settings }) {
   };
   by('toLearn').onclick = () => {
     if (!free()) return;
-    lessonPanel(by('lessons'), lesson => location.assign('play.html?' + new URLSearchParams({ fromCraft: 'lessons', lesson: lesson.key })));
+    const scenePath = key => 'play.html?scene=' + encodeURIComponent(key);
+    lessonPanel(by('lessons'),
+      lesson => location.assign('play.html?' + new URLSearchParams({ fromCraft: 'lessons', lesson: lesson.key })),
+      scene => location.assign(scenePath(scene.key)));
     const group = document.createElement('div');
     group.className = 'group';
     const row = (name, path, line = '') => {
@@ -58,7 +61,7 @@ export function createCraftTitle(body, { ride, choose, settings }) {
       if (JSON.parse(localStorage.getItem('wave-lab:scenes') || '[]').some(s => s.release === NEWS[0].release))
         row('Saved moments', 'play.html?fromCraft=lessons');
     } catch { /* private browsing */ }
-    for (const scene of SCENES) if (scene.key && !scene.lesson) row(scene.name, 'play.html?scene=' + encodeURIComponent(scene.key), scene.say);
+    for (const scene of SCENES) if (scene.key && !scene.lesson && !scene.matched) row(scene.name, scenePath(scene.key), scene.say);
     by('moments').replaceChildren(group);
     open(practice, 'practising');
   };

@@ -14,6 +14,17 @@ export const AGO = 3, KEPT = 20, STORE = 'wave-lab:scenes', CHANGED = 'This mome
 const NOW = /^release ([\w.]+)/.exec(globalThis.RELEASE || '')?.[1] || '', ours = s => isScene(s) && s.release === NOW; // what was kept in another release is left out
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 const WAY = [['wave', 15], ['water', 10], ['sea', 5], ['learn', 5], ['make', 15], ['it', 35], ['way', 15]]; // what the way into a scene is made of, and about how long each takes; what is there already is passed over
+// A nearby board can still carry a different approach. Check the actual
+// lead-in before advertising a comparison. Game.lead reserves one blank row.
+export function sameApproach(s, game, log) {
+  const r = game.ride, p = game.plan, c = game.choice;
+  return !!r && !!p && c.gear === s.gear && c.stance === s.stance && !c.parts &&
+    game.mode === s.start && !p.paddleMiss && !r.law &&
+    game.count === s.n + 1 && r.n === 4 * s.n &&
+    Math.abs(game.t - (s.plan.t + s.n * STEP)) < 1e-8 &&
+    log.length === s.n * FIELDS.length && log.every((v,j) => Object.is(v, game.log[j]));
+}
+
 export function createPractice({ game, field, air, places, storage, points, stage, loop }) {
   let own = [], busy = false; try { own = (JSON.parse(storage.getItem(STORE)) || []).filter(ours); } catch { /* none, or no store */ }
   const store = () => { try { storage.setItem(STORE, JSON.stringify(own)); return true; } catch { return false; } }, steps = () => game.state === 'over' ? game.stop : game.state === 'ride' ? game.count : 0;
@@ -25,7 +36,12 @@ export function createPractice({ game, field, air, places, storage, points, stag
       try {
         await shown(); if (!await stage.go(s.place, w)) return false; await w.begin('sea', 'Setting the scene'); stage.set(s); on = true;
         await pieces(w, 'learn', ms => game.learn(ms), () => game.lesson); await stage.rest(s, w); await w.begin('way', 'Riding up to that moment');
-        stage.begin(s); const job = game.lead(s.plan, logOf(s, FIELDS), s.n), ok = await ride(w, 'way', job) && arrives(s, game.b.board.p); stage.loop(s, ok, how); return true;
+        stage.begin(s);
+        const log = logOf(s, FIELDS), job = game.lead(s.plan, log, s.n);
+        const ok = await ride(w, 'way', job) && arrives(s, game.b.board.p) &&
+          (!s.matched || sameApproach(s, game, log));
+        stage.loop(s, ok, how);
+        return true;
       } finally { if (on) stage.done(); B.remove('fetching'); w.finish(); busy = false; }
     },
     leave: () => { if (!busy) stage.leave(); },
@@ -45,7 +61,7 @@ export function createPractice({ game, field, air, places, storage, points, stag
         const row = ({ scene: s, own: mine }, i) => { const p = places.find(p => p.key === s.place), go = line(s.name || p?.name || s.place, () => { leave(); P.open(s).catch(e => { console.warn('no scene', e); stage.say('This moment could not be opened.'); }); }, s.say || ''); if (!mine) return [go];
           const said = el('button', { type: 'button', className: 'btn', textContent: 'Copy link', onclick: async () => { const text = await P.link(s); try { await navigator.clipboard.writeText(text); said.textContent = 'Copied'; } catch { said.replaceWith(el('input', { value: text, readOnly: true, onfocus: e => e.target.select() })); } } }); return [go, el('div', { className: 'both' }, said, el('button', { type: 'button', className: 'btn', textContent: 'Remove', onclick: () => { P.drop(i); draw(); } }))]; };
         const now = []; if (P.may()) { const keep = line('Keep this moment', async () => { keep.disabled = true; const s = await P.keep(); if (s) draw(); else keep.querySelector('span').textContent = 'This moment could not be kept'; }, 'To come back to it, or to send it to a friend', 'line'); now.push(keep); } if (tune?.may()) now.push(line('Tune the ride', () => { leave(); tune.run(); }, 'Another board, fins or weight, while the same seconds go round'));
-        box.replaceChildren(...(now.length ? [group(...now)] : []), ...(own.length ? [group(el('h3', { textContent: 'Your own' }), ...own.flatMap((scene, i) => row({ scene, own: true }, i)))] : []), group(el('h3', { textContent: 'To try' }), ...SCENES.filter(s => !s.lesson).flatMap(scene => row({ scene })))); }; draw();
+        box.replaceChildren(...(now.length ? [group(...now)] : []), ...(own.length ? [group(el('h3', { textContent: 'Your own' }), ...own.flatMap((scene, i) => row({ scene, own: true }, i)))] : []), group(el('h3', { textContent: 'To try' }), ...SCENES.filter(s => !s.lesson && !s.matched).flatMap(scene => row({ scene })))); }; draw();
     }
   };
   return P;

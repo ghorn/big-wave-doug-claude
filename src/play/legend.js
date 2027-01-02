@@ -146,7 +146,7 @@ export function partsOf(S, i, set) {
       add('fr.capacity', 'Full push · now and after 150 ms smoothing', INK.less, 'limits');
     if (law.id === 'curve' && has('fr.rawCurve')) add('fr.rawCurve', 'Rail at contact, before 20 ms smoothing', INK.ref, 'dash');
     if (law.id === 'curve' && v('fr.curveSpeed') < 3) add('fr.floor', 'Speed and 3 m/s gauge floor', INK.less, 'limits');
-    if (law.id !== 'bite' && law.id !== 'line') add('fr.edge', 'Edge, from −s_z to P', INK.got, 'two'); add('fr.aim', 'Target lean', INK.goes); add('fr.body', 'Rider lean · feet to center of mass', INK.got); add(`${law.id}.got`, law.id==='press' ? 'Water equivalent · 20 ms ×3' : 'Got', INK.got);
+    if (law.id !== 'bite' && law.id !== 'line') add('fr.edge', 'Edge, from −s_z to P', INK.got, 'two'); add('fr.aim', 'Target lean', INK.goes); add('fr.body', 'Lean from pressure to rider', INK.got); add(`${law.id}.got`, law.id==='press' ? 'Water equivalent · 20 ms ×3' : 'Got', INK.got);
     if (law.id==='press' && has('mass.active')) add('press.more','Body from stance · across the face ×3',INK.more);
     add(`${law.id}.ask`, law.id==='press' ? 'Asked · reach ×3' : 'Asked', INK.ask); for (const m of viewOf(law.id).marks) for (const [k, name, how] of FRAME[m]) add(`${law.id}.${k}`, name, k === 'ref' ? INK.ref : PALE, how); acts(law.id); return all; }
   if (set === 'feet' && law?.id === 'curve' && has('fr.frameDelta')) {

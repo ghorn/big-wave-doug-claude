@@ -6,16 +6,27 @@
 //   room.waits(ends)                 before each frame, ends() -> the thumbs as they are now: true while the scene stands still for him to read, until a thumb moves
 //   room.frame(t, s)                   each frame of the ride, t on its own clock (where drawing is slow it goes slower than the player's), s as Class.step wants it; what it returned
 import { LESSONS, EVERY, Class, Wait } from './school.js'; import { STARTS } from './school.data.js';
+import { SCENES } from './scenes.data.js';
 const KEY = 'wave-lab:lessons', SEEN = 6, el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; }, ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M12.500 5.500 19 12l-6.500 6.500"/></svg>', TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.700 4.700L19 7.500"/></svg>'; // SEEN: s the last tick stays
 // The boat title has the same list and progress. Only starting a lesson needs Play.
 function progress(store) {
   try { return (JSON.parse((store ?? localStorage).getItem(KEY)) || []).filter(k => EVERY.some(l => l.key === k)); }
   catch { return []; }
 }
-export function lessonPanel(sheet, run, known = progress(), own = '', more = []) {
+function compareSteering(run) {
+  const starts = SCENES.filter(s => s.matched).map(s =>
+    el('button', { type: 'button', className: 'line go-on', onclick: () => run(s) },
+      el('span', {}, s.name, el('small', { textContent: s.say }))));
+  return el('details', { className: 'steering-starts' },
+    el('summary', {}, el('span', {}, 'Compare steering', el('small', { textContent: 'Three six-second loops' }))),
+    el('div', { className: 'group' },
+      el('p', { className: 'quiet', textContent: 'Lift both thumbs before each restart. Tap the steering name to switch, then compare the next full pass.' }),
+      ...starts));
+}
+export function lessonPanel(sheet, run, compare, known = progress(), own = '', more = []) {
   const can = LESSONS, all = [...can.filter(l => l.group === own), ...can.filter(l => l.group !== own)], first = all.find(l => !known.includes(l.key)), PICS = { Wing: 'wing', 'Surf foil': 'surffoil', 'Boogie board': 'boogie' }, head = (g, L, n = L.filter(l => known.includes(l.key)).length) => el('div', { className: 'about' }, el('img', { alt: '', src: new URL(`./pics/gear-${PICS[g] || 'surf'}.webp`, import.meta.url).href }), el('h3', { textContent: g }), el('small', { textContent: n ? `${n} of ${L.length} learned` : '' }));
   const row = l => { const did = known.includes(l.key), b = el('button', { type: 'button', className: 'line go-on', onclick: () => run(l) }, el('span', {}, l.name, l === first ? el('em', { textContent: known.length ? 'Next' : 'Start here' }) : '', el('small', { textContent: l.gist || `${l.secs} seconds` }))); if (did) { const t = el('i', { className: 'tick' }); t.innerHTML = TICK; b.append(t); b.setAttribute('aria-label', `${l.name}, learned`); } return b; };
-  sheet.replaceChildren(...[...new Set(all.map(l => l.group))].map(g => (L => el('div', { className: 'group' }, head(g, L), ...L.map(row)))(can.filter(l => l.group === g))), ...more);
+  sheet.replaceChildren(...(compare ? [compareSteering(compare)] : []), ...[...new Set(all.map(l => l.group))].map(g => (L => el('div', { className: 'group' }, head(g, L), ...L.map(row)))(can.filter(l => l.group === g))), ...more);
 }
 export function createClassroom({ hint, store = localStorage, tell = t => t, side = s => s > 0 ? 'right' : 'left', open, stop, press = (b, f) => { b.onclick = f; }, keys = () => false }) {
   const known = progress(store); let c = null, left = 0, last = null, fresh = false, turn = 0, was = '', at = NaN; const wait = new Wait();
@@ -30,8 +41,8 @@ export function createClassroom({ hint, store = localStorage, tell = t => t, sid
     waits(ends) { return !!c && wait.on && wait.still(ends()); },
     frame(t, s) { const dt = Math.max(0, t - at) || 0; at = t; if (left > 0 && (left -= dt) <= 0) off(); if (!c) return ''; const r = c.step(dt, s); if (c.learned) { learn(c.lesson.key); fresh = true; turn++; c = null; left = SEEN; stop(false); } show(); return r; },
     away() { if (!c && !left) return; turn++; off(); }, // something else began: no words of his own are left standing
-    panel(sheet, { leave = () => {}, more = [], own = '' } = {}) { // own: the group of lessons for the one who is chosen: it stands first, and one begins there
-      lessonPanel(sheet, l => { leave(); room.run(l).catch(e => console.warn('no lesson', e)); }, known, own, more);
+    panel(sheet, { leave = () => {}, compare, more = [], own = '' } = {}) { // own: the group of lessons for the one who is chosen: it stands first, and one begins there
+      lessonPanel(sheet, l => { leave(); room.run(l).catch(e => console.warn('no lesson', e)); }, compare, known, own, more);
     }
   };
   press(skip, () => room.skip()); press(end, () => c ? room.stop() : room.away()); return room;

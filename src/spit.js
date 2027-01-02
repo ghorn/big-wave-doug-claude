@@ -32,17 +32,40 @@ export function slice(F, w, z, t, o = {}, where = false) {
 
 // ---- one wave ----
 // The grid: places every dz L along the reef, moments every dt of the wave's time unit, counted from the moment it breaks. A moment holds, for each place, clock and area; a step between two moments holds the flow.
+const KEEP = 401; // maximum number of moments and of steps kept per wave
+const newMoment = n => ({ te: new Float32Array(n), a: new Float32Array(n) });
 export class Breath {
   constructor(F, w) { const L = w.L, ends = (w.reach + F.def.channel + (F.def.trail ? TRAIL.ON + 15 : 0)) / farSide(F.def.back) + 2.6 * L; /* back: beyond the peak the reef reaches further, see clock(); the drawn tube runs on a little past the reef before it fades: an end cut off by the grid would count as sealed */ this.F = F; this.w = w; this.set = F.s; this.dz = SPIT.dz * L; this.dt = SPIT.dt * w.tu; this.n = 2 * Math.ceil(ends / this.dz) + 1; this.z0 = w.zp - (this.n - 1) / 2 * this.dz; this.at = new Map(); this.st = new Map(); }
   z(i) { return this.z0 + i * this.dz; }
   moment(k) {
-    let M = this.at.get(k); if (M) return M; const { F, w, n } = this, t = w.T + k * this.dt, o = this.o ||= {}; M = { te: new Float32Array(n), a: new Float32Array(n) };
-    for (let i = 0; i < n; i++) { slice(F, w, this.z(i), t, o); M.te[i] = o.te - o.lands; M.a[i] = o.area; } if (this.at.size > 400) this.at.clear(); this.at.set(k, M); return M;
+    let M = this.at.get(k); if (M) return M; const { F, w, n } = this, t = w.T + k * this.dt, o = this.o ||= {}; M = newMoment(n);
+    for (let i = 0; i < n; i++) { slice(F, w, this.z(i), t, o); M.te[i] = o.te - o.lands; M.a[i] = o.area; } if (this.at.size >= KEEP) this.at.clear(); this.at.set(k, M); return M;
+  }
+  // On a cold seek mist needs both endpoints of every step in [first, last].
+  // Take all those times at one z together so WaveField.moment can reuse w.at.
+  // Leave partial hits and eviction to the usual one-row path.
+  prepare(first, last) {
+    const count = last - first + 2;
+    if (count < 2 || this.at.size + count > KEEP || this.st.size + count - 1 > KEEP) return;
+    for (let k = first; k <= last + 1; k++) if (this.st.has(k) || this.at.has(k)) return;
+    const { F, w, n, dt } = this, o = this.o ||= {};
+    const rows = Array.from({ length: count }, () => newMoment(n));
+    const times = rows.map((_, j) => w.T + (first + j) * dt);
+    for (let i = 0; i < n; i++) {
+      const z = this.z(i);
+      for (let j = 0; j < count; j++) {
+        slice(F, w, z, times[j], o);
+        rows[j].te[i] = o.te - o.lands;
+        rows[j].a[i] = o.area;
+      }
+    }
+    for (let j = 0; j < count; j++) this.at.set(first + j, rows[j]);
   }
   // The blasts that leave between moments k and k + 1: openings where the air that comes out, by volume, is at its most for B.APART seconds either way. B: BLAST for the air a rider feels, SHOW for what is seen. big: how far it clears the opening, 0 to 1. A narrow hole gives a fast but small one.
   blasts(k, B = BLAST) {
     const S = this.step(k), name = B === BLAST ? 'felt' : 'seen'; if (S[name]) return S[name]; const g0 = Math.sqrt(9.81 * this.w.L), push = (e, q) => e.area * Math.max(0, e.v - e.run) * ss(0.25, 0.7, e.of.pace) * (0.15 + 0.85 * this.free(e, q)), span = Math.ceil(B.APART / this.dt), list = [];
-    for (const e of S.ends) { const big = ss(B.WEAK, B.FULL, (e.v - e.run) / g0) * ss(0.25, 0.7, e.of.pace) * ss(0.07, 0.17, Math.sqrt(e.area) / this.w.L), q = push(e, k); if (big < 0.05) continue; let top = true; for (let d = 1; d <= span && top; d++) for (const j of [k - d, k + d]) for (const o of this.step(j).ends) if (o.side === e.side && Math.abs(o.z - e.z) < 1.2 * this.w.L && (push(o, j) > q || push(o, j) === q && j < k)) top = false; if (top && this.free(e, k) > 0.3) list.push({ e, big, go: this.path(e, k)[1] }); }
+    // A rejected opening needs no path of its own. It may still compete with a stronger neighbour below.
+    for (const e of S.ends) { const big = ss(B.WEAK, B.FULL, (e.v - e.run) / g0) * ss(0.25, 0.7, e.of.pace) * ss(0.07, 0.17, Math.sqrt(e.area) / this.w.L); if (big < 0.05) continue; const q = push(e, k); let top = true; for (let d = 1; d <= span && top; d++) for (const j of [k - d, k + d]) for (const o of this.step(j).ends) if (o.side === e.side && Math.abs(o.z - e.z) < 1.2 * this.w.L && (push(o, j) > q || push(o, j) === q && j < k)) top = false; if (top && this.free(e, k) > 0.3) list.push({ e, big, go: this.path(e, k)[1] }); }
     return S[name] = list;
   }
   // Where the opening e of moment k is 0.4 s later, and its mean speed over 0.8 s, both outwards from where it was: [m, m/s]. The section ahead may shut and carry it on by many metres at once.
@@ -65,7 +88,7 @@ export class Breath {
       const run = { z0: l.z, z1: r.z, lost, open, leak, v: u, vol: 0, pace: 0 }; for (let p = i; p <= e; p++) { const d = Math.abs(rate(p)); run.vol += a(p) * dz; sum += d; on += d * (B.te[p] - A.te[p]) / SPIT.dt; } run.pace = on / sum; runs.push(run); // pace: 1 while the tube falls in, 0 where a held-back shoulder only sinks
       if (l.area > least) ends.push({ z: l.z, side: -1, area: l.area, v: u, run: l.run, of: run }); if (r.area > least) ends.push({ z: r.z, side: 1, area: r.area, v: u, run: r.run, of: run }); i = e;
     }
-    S = { v, ends, runs }; if (this.st.size > 400) this.st.clear(); this.st.set(k, S); return S;
+    S = { v, ends, runs }; if (this.st.size >= KEEP) this.st.clear(); this.st.set(k, S); return S;
   }
 }
 export function breath(F, w) { let m = F.breaths; if (!m || F.breathSet !== F.s) { m = F.breaths = new Map(); F.breathSet = F.s; } let b = m.get(w.i); if (!b) { if (m.size > 24) m.clear(); m.set(w.i, b = new Breath(F, w)); } return b; }
@@ -88,6 +111,7 @@ export function mist(F, t, every = 1) {
   const M = F.mists ||= []; for (const c of M) if (c.t === t && c.every === every && c.set === F.s) return c.list; const list = [], lobes = every > 2 ? 1 : every > 1 ? 2 : MIST.LOBES; M.unshift({ t, every, set: F.s, list }); if (M.length > 4) M.pop(); const air = windOver(F);
   for (const w of F.active(t, 2, 0)) {
     const age0 = t - w.T, life = MIST.LIFE * Math.sqrt(w.L / 10), b = breath(F, w), k1 = Math.floor(age0 / b.dt), k0 = Math.max(0, Math.floor((age0 - life) / b.dt)); if (k1 < 0 || age0 > F.ride(w, w.reach + F.def.channel) + 8 * w.tu + life) continue;
+    b.prepare(k0, k1);
     for (let k = k0; k <= k1; k++) {
       const S = b.step(k); for (const { e, big, go } of b.blasts(k, SHOW)) body(SHOW, w, b, k, e, big, go, age0); if (every < 2) for (const { e, big, go } of b.blasts(k)) body(BLAST, w, b, k, e, big, go, age0);
       if (every > 1 && ((k % every) + every) % every) continue; for (const e of S.ends) { const g = ss(0.5, 1.4, (e.v - e.run) / Math.sqrt(9.81 * w.L)) * ss(0.25, 0.7, e.of.pace) - 0.01; if (g > 0) for (let j = 0; j < lobes; j++) ball(w, b, k, e, g, j, age0, life); }

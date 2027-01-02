@@ -3,7 +3,7 @@
 //     in: what the thumb alone asks. ask: what is asked for in the end. got: what really happens. ref: what both are measured from, as the slope of the water. more: a second thing that happens. lo, hi: the limits
 //     each line: c => number, in the unit of the plot; NaN where it means nothing now (nothing is drawn then, rather than a zero). + is to his right, up, forward
 //   c: { R the ride, I what the thumbs say, w what the rider had in his head at this step (rider.js, k.tap), h leanOf() of it, was: v => the value one row before, dt }
-import { COURSE, courseKeys } from './watercourse.js';
+import { COURSE, travelKeys } from './watercourse.js';
 import { bites } from '../input/asks.js'; import { gripOf, balanceOf, fromFeet } from './grip.js'; export { fromFeet };
 import { uncurve, DEAD } from '../input/touch.js'; import { share, CARVE, hauls } from '../ride/rider.js'; import { GAIN, LONG, REFS } from '../ride/reflex.js'; import { rockerAt } from '../ride/hull.js'; import { edgeOf, leanOf as tiltOf, aimOf } from '../ride/frame.js'; import { REASONS } from '../ride/index.js'; import { LAWS, lawOf, DEFAULT, LINE, shape } from '../ride/laws.js'; import { viewOf, rest, limits, unhelped, atEdge } from './lawview.js'; import { ACTS, SLOPE, goesFor, MOST_EDGE } from './acts.js';
 import {rollKeys,stopKeys} from './rollbudget.js';
@@ -125,7 +125,7 @@ for (const key of ['trim', 'raw', 'stride', 'pressure', 'step', 'stepTrim', 'ste
 MORE['law.transfer'] = told(L => L.grip ? 1 : 0);
 MORE['fr.railRaw'] = c => c.railRaw;
 MORE['fr.railCue'] = c => c.railCue;
-courseKeys.forEach((key,i) => {
+travelKeys.forEach((key,i) => {
   MORE[COURSE+'.'+key] = law((_l,_input,c) => c.w?.free && c.R.mode === 'stand' ? c.course?.[i] ?? NaN : NaN);
 });
 // The exact last force sample and its own contact normal, before smoothing.

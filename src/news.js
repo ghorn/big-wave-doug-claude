@@ -1,5 +1,11 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '84', at: '2027-01-02T03:53Z', lines: [
+    "With Angle bands off, fine arcs blend the colours of the two directions without a dark outline. Turn bands on to see the same angles filled in.",
+    "Watch the rider move through water while the water carries him another way. In Controls at work, choose 3D only, then None and Velocity triangle in the key.",
+    "Follow green through the water, then blue with the current. Gold shows the result over ground. The numbers show sideways speed in m/s, positive to the right.",
+    "The opening spray and wind calculations now reuse work while the game prepares the first ride."
+  ] },
   { release: '83', at: '2027-01-02T03:11Z', lines: [
     "In Balance only, two fine marks show where the deck would be level with the wave. Compare the rails with those marks as you bend and change sides.",
     "In Rider through water, the green number says Rider turn. It follows the rider over the last tenth of a second. Watch how it changes when the lip comes over.",

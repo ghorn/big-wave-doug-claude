@@ -75,16 +75,23 @@ export function airTable(atlas, s) {
     h.push(g); const c0 = Math.round(-X0 / DX); for (let i = 1; i < NX; i++) { const d = (g[i] - g[i - 1]) / DX; if (i <= c0) slope[r * 3] = Math.max(slope[r * 3], d); else slope[r * 3 + 1] = Math.max(slope[r * 3 + 1], -d); } slope[r * 3 + 2] = g[c0];
   }
   const steep = h.map(() => new Float64Array(NX)), soft = 0.15; // Riegels' correction from thin-wing theory: along a steep face the air runs slower than the small-slope answer by 1 + slope^2
+  // The edge window and its derivative depend only on the x column.
+  // Keep both in double precision until the final table write.
+  const edges = Float64Array.from({length:NX}, (_,i) => end(i));
+  const edgeD = Float64Array.from({length:NX}, (_,i) => {
+    const x = X0 + i * DX;
+    return dss(-5.5, -4.6, x) - dss(X1 - 0.9, X1, x);
+  });
   LEVEL.forEach((lv, k) => { // kernels integrated over one cell, so they stay right as the height goes to zero
     const e = Math.max(lv, 1e-3), P = new Float64Array(2 * NX), Q = new Float64Array(2 * NX), fall = 1 - smooth(3, TOP, lv), dfall = -dss(3, TOP, lv), own = (DX - 2 * e * Math.atan(DX / (2 * e))) / Math.PI; // own: what the slope inside a point's own cell adds
     for (let j = -NX + 1; j < NX; j++) { const a = (j - 0.5) * DX, b = (j + 0.5) * DX; P[j + NX] = (Math.atan(b / e) - Math.atan(a / e)) / Math.PI; Q[j + NX] = Math.log((b * b + e * e) / (a * a + e * e)) / (2 * Math.PI); }
-    if (k === 1) for (let r = 0; r < NR; r++) for (let i = 0; i < NX; i++) T[(r * NS * NX + i) * NC + 2] += steep[r][i] * end(i);
+    if (k === 1) for (let r = 0; r < NR; r++) for (let i = 0; i < NX; i++) T[(r * NS * NX + i) * NC + 2] += steep[r][i] * edges[i];
     for (let r = 0; r < NR; r++) { const g = h[r], ga = h[Math.max(0, r - 1)], gb = h[Math.min(NR - 1, r + 1)], dr = rowAt(Math.min(NR - 1, r + 1)) - rowAt(Math.max(0, r - 1));
       const d = new Float64Array(NX), n = new Float64Array(NX); for (let i = 0; i < NX; i++) { d[i] = (g[Math.min(NX - 1, i + 1)] - g[Math.max(0, i - 1)]) / (2 * DX); n[i] = (gb[i] - ga[i]) / dr; }
       for (let i = 0; i < NX; i++) { let a = 0, b = 0, c = 0, p = 0, q = 0; if (fall > 0) for (let j = 0; j < NX; j++) { const w = P[i - j + NX], v = Q[i - j + NX]; a += w * g[j]; b += w * d[j]; c -= v * d[j]; p += w * n[j]; q += v * n[j]; }
         const i0 = Math.max(0, i - 1), i1 = Math.min(NX - 1, i + 1); c += own * (d[i1] - d[i0]) / (2 * DX); q -= own * (n[i1] - n[i0]) / (2 * DX);
         if (!k) { const h2 = d[i] * d[i]; steep[r][i] = (1 - c) * h2 / (1 + h2); } const sq = lv / soft, ex = Math.exp(-sq); a += steep[r][i] * soft * sq * ex; b += (steep[r][i1] - steep[r][i0]) / (2 * DX) * soft * sq * ex; if (k) c += steep[r][i] * (1 - sq) * ex;
-        const E = k ? end(i) : 1, x = X0 + i * DX, dE = k ? dss(-5.5, -4.6, x) - dss(X1 - 0.9, X1, x) : 0; T.set([a * E * fall, (b * E + a * dE) * fall, c * end(i) * fall + a * E * dfall, p * E * fall, q * end(i) * fall], ((r * NS + k) * NX + i) * NC); } }
+        const E = k ? edges[i] : 1, dE = k ? edgeD[i] : 0; T.set([a * E * fall, (b * E + a * dE) * fall, c * edges[i] * fall + a * E * dfall, p * E * fall, q * edges[i] * fall], ((r * NS + k) * NX + i) * NC); } }
   });
   return list[s] = { T, label, slope, reach: blockReach(atlas, s) };
 }

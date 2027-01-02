@@ -3,15 +3,17 @@
 // otherwise) at the step start. sheetFlow describes the boundary.
 import { faceTurn, lay, swing } from './parts.js';
 
-export const COURSE = 'fr.course';
+export const COURSE = 'fr.course', DRIFT = 'fr.drift';
 export const courseKeys = ['nx','ny','nz','tx','ty','tz','slip','bank','speed'];
+// Keep the course columns first for existing direction readers.
+export const travelKeys = [...courseKeys,'throughX','throughY','flowX','flowY'];
 export const courseView = set => set === 'ride' || set === 'scene' || set === 'all';
 const D = 180/Math.PI;
 
 // Preserve old saved and film filters. Only an explicit positive entry
 // switches these inspection rows on. Keep the other filters unchanged.
 export const responseView = set => courseView(set) || set === 'feet';
-const optional = id => id === COURSE || id.startsWith('release.') || id.startsWith('mass.') || id.startsWith('twist.') || id.startsWith('pump.') || id.startsWith('motion.') || id==='loop.pass';
+const optional = id => id === COURSE || id === DRIFT || id.startsWith('release.') || id.startsWith('mass.') || id.startsWith('twist.') || id.startsWith('pump.') || id.startsWith('motion.') || id==='loop.pass';
 export const enabled = (off, id) =>
   optional(id) ? off.has('+'+id) : !off.has(id);
 export function enable(off, id, on) {
@@ -22,6 +24,12 @@ export function enable(off, id, on) {
 }
 
 export function sampleCourse(r, out) {
+  return sampleTravel(r,out) && Number.isFinite(out[6]);
+}
+
+// Only the direction needs a minimum speed. The velocity triangle is
+// meaningful when the rider is drifting with the water or holding still.
+export function sampleTravel(r, out) {
   const { sense } = r.frame, { R, sheet, Vr } = r;
   if (r.kind !== 'surf' || r.foil || r.mode !== 'stand' || r.tow ||
       r.dry || !(r.hull.wetted > 0) || !sense.ready) return false;
@@ -32,9 +40,12 @@ export function sampleCourse(r, out) {
   // when the rider or the local flow has a large sideways velocity.
   const { n:outward, t:sx, b:sy } = sense.contact;
   const a = r.pa[r.SHEET].u, z = r.pb[r.SHEET].u, f = r.n % r.every / r.every;
-  let along = 0, across = 0, up = 0, right = 0;
+  let along = 0, across = 0, up = 0, right = 0, flowX = 0, flowY = 0;
   for (let i=0; i<3; i++) {
-    const v = Vr[i] - (a[i] + f*(z[i]-a[i]));
+    const u = a[i] + f*(z[i]-a[i]);
+    const v = Vr[i] - u;
+    flowX += u*sx[i];
+    flowY += u*sy[i];
     const deckUp=R[3*i+1]; // −b_z
     along += v*sx[i];
     across += v*sy[i];
@@ -44,10 +55,17 @@ export function sampleCourse(r, out) {
     out[i+3] = sx[i];
   }
   const speed = Math.hypot(along,across);
-  if (!(speed >= 0.5 && Number.isFinite(speed) && Math.hypot(up,right) > 1e-6)) return false;
-  out[6] = D*Math.atan2(across,along);
-  out[7] = D*Math.atan2(right,up);
-  out[8] = speed;
+  if (!Number.isFinite(speed) || !Number.isFinite(flowX) || !Number.isFinite(flowY)) return false;
+  const heading = speed >= 0.5 && Math.hypot(up,right) > 1e-6;
+  out[6] = heading ? D*Math.atan2(across,along) : NaN;
+  out[7] = heading ? D*Math.atan2(right,up) : NaN;
+  out[8] = heading ? speed : NaN;
+  if (out.length >= travelKeys.length) {
+    out[9] = along;
+    out[10] = across;
+    out[11] = flowX;
+    out[12] = flowY;
+  }
   return true;
 }
 

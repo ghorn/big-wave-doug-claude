@@ -4,7 +4,7 @@
 // What is taken out is kept by name. What the laws have in common has one name for all of them; what each draws in its own way ("bite.frame") is taken out for that law alone.
 // Which things act changes from moment to moment. So the list is sorted when it opens and then stands still under his finger: first what has been in the picture in the last RECENT s, then the rest, paler.
 import { ACTS, shown } from './acts.js'; import { LAWS } from '../ride/laws.js'; import { viewOf } from './lawview.js'; import { INK } from './scopeview.js'; import { beside, press } from './slowmenu.js'; import { HELP } from './scopescene.js';
-import { COURSE, courseView, responseView, enabled, enable } from './watercourse.js';
+import { COURSE, DRIFT, courseView, responseView, enabled, enable } from './watercourse.js';
 import { balanceAt, fallView } from './bailview.js';
 const PALE = '#f5eddb', RECENT = 6, HZ = 60;
 // The marks of a law: [colour, words, line]. ask and got are the same for all
@@ -118,8 +118,10 @@ export function partsOf(S, i, set) {
     add('motion.split','Rider from feet + moving aim · right is positive',INK.more,'stages');
   }
   if (law && axes) {
-    if (courseView(set) && !has('fr.onFeet'))
+    if (courseView(set) && !has('fr.onFeet')) {
       add(COURSE,'Rider through water · turn in 0.1\u00a0s · deck bank (+\u00a0right)',INK.more,'arrow');
+      add(DRIFT,'Velocity triangle · across in m/s (+ right) · through water + flow = ground',INK.goes,'arrow');
+    }
     if (has('law.use') && has('law.near'))
       add('fr.demand', 'Edge requested · 80–120% of hold, now and after 150 ms', INK.less, 'pair');
     if (Math.abs(v('fr.railRaw')) > 0 || Math.abs(v('fr.railCue')) > 0)

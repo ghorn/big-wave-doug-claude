@@ -27,7 +27,16 @@ export class Batch { // a growing list of marks in one flat array
     const d = this.data, o = this.n++ * S; d[o] = ax; d[o + 1] = ay; d[o + 2] = az; d[o + 3] = bx; d[o + 4] = by; d[o + 5] = bz; d[o + 6] = c[0]; d[o + 7] = c[1]; d[o + 8] = c[2]; d[o + 9] = c[3] ?? 1; d[o + 10] = kind; d[o + 11] = width ?? this.width; this.dirty = true;
   }
   arrow(x, y, z, u, v, w, c, width) { const s = this.scale; this.mark(x, y, z, x + s * u, y + s * v, z + s * w, c, 1, width); } // the head is exactly at + scale * v
-  line(ax, ay, az, bx, by, bz, c, width) { this.mark(ax, ay, az, bx, by, bz, c, 0, this.fine ? .42*(width ?? this.width) : width); }
+  // A negative kind carries the end colour for an unoutlined gradient.
+  // RGB8 fits exactly in one float. Keep the ordinary mark stride and pass.
+  line(ax, ay, az, bx, by, bz, c, width, end) {
+    let kind=0;
+    if(end){
+      const byte=i=>Math.round(255*Math.max(0,Math.min(1,end[i])));
+      kind=-(1+byte(0)*65536+byte(1)*256+byte(2));
+    }
+    this.mark(ax,ay,az,bx,by,bz,c,kind,this.fine ? .42*(width ?? this.width) : width);
+  }
   dot(x, y, z, c, width) { this.mark(x, y, z, x, y, z, c, 0, width); }
 }
 export const ease = v => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
@@ -40,9 +49,9 @@ export class Steady {
 const MARK_VS = `#version 300 es
 precision highp float;layout(location=0)in vec4 aA;layout(location=1)in vec4 aB;layout(location=2)in vec4 aC; // ax ay az bx | by bz r g | b a kind width
 uniform mat4 uVP;uniform vec4 uPx;uniform vec4 uLim; // half canvas in pixels, pixels per CSS pixel, focal length in pixels | least and greatest thickness, depth of the eye, stroke limit
-out vec2 vQ;flat out vec4 vM;out vec4 vC;
+out vec2 vQ;flat out vec4 vM;out vec4 vC;flat out vec3 vEnd;
 void main(){
- vec4 A=uVP*vec4(aA.xyz,1),B=uVP*vec4(aA.w,aB.xy,1);const float N=.05;float head=aC.z;vC=vec4(aB.zw,aC.xy);vQ=vec2(0);vM=vec4(0);gl_Position=vec4(2,2,2,1);
+ vec4 A=uVP*vec4(aA.xyz,1),B=uVP*vec4(aA.w,aB.xy,1);const float N=.05;float head=aC.z;vEnd=vec3(0);vC=vec4(aB.zw,aC.xy);vQ=vec2(0);vM=vec4(0);gl_Position=vec4(2,2,2,1);
  if(head>1.5){gl_Position=A;vM.y=-1.;return;}
  if(A.w<N&&B.w<N)return;if(A.w<N)A=mix(B,A,(B.w-N)/(B.w-A.w));else if(B.w<N){B=mix(A,B,(A.w-N)/(A.w-B.w));head=0.;} // cut at the eye, and then without a head
  vec2 a=A.xy/A.w*uPx.xy,b=B.xy/B.w*uPx.xy,d=b-a;float len=length(d);d=len>.01?d/len:vec2(1,0);
@@ -54,13 +63,22 @@ void main(){
  float r=len>.01?.5*uPx.z*clamp(shaft?.42*width:width,uLim.x,uLim.w):full;
  float H=min(7.*full,.55*len),R=head>.5?max(full,.42*H):r,pad=R+2.5*uPx.z;
  vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1);float s=mix(-pad,len+pad,c.x),q=(c.y*2.-1.)*pad;vQ=vec2(s,q);vM=vec4(len,r,head>.5?H:0.,R);
+ if(aC.z<0.){
+  float code=-1.-aC.z;
+  vEnd=mod(floor(code/vec3(65536.,256.,1.)),256.)/255.;
+  vM.w=-R;
+ }
  float k=1.5*pad/uPx.w;k/=1.-k; // drawn nearer by its own thickness, or a sloping surface would hide half of it
  gl_Position=vec4((a+d*s+vec2(-d.y,d.x)*q)/uPx.xy,mix((A.z+k*uLim.z)/A.w,(B.z+k*uLim.z)/B.w,len>.01?clamp(s/len,0.,1.):0.),1);}`;
 const MARK_FS = `#version 300 es
-precision highp float;in vec2 vQ;flat in vec4 vM;in vec4 vC;uniform vec2 uA;uniform float uP;out vec4 o; // strength, dark rim | pixels per CSS pixel
+precision highp float;in vec2 vQ;flat in vec4 vM;in vec4 vC;flat in vec3 vEnd;uniform vec2 uA;uniform float uP;out vec4 o; // strength, dark rim | pixels per CSS pixel
 void main(){
  if(vM.y<0.){float a=vC.a*uA.x;o=vec4(vC.rgb*a,a);return;}
  float L=vM.x,r=vM.y,H=vM.z,R=vM.w,y=abs(vQ.y),e=max(0.,L-.7*H),d=length(vec2(vQ.x-clamp(vQ.x,0.,e),y))-r;
+ if(R<0.){
+  float a=clamp(.5-d,0.,1.)*vC.a*uA.x;
+  o=vec4(mix(vC.rgb,vEnd,clamp(vQ.x/max(L,.001),0.,1.))*a,a);return;
+ }
  if(H>0.)d=min(d,max(((vQ.x-L)*R+y*H)/length(vec2(R,H)),L-H-vQ.x));
  float k=clamp(.5-d,0.,1.),rim=clamp(.5-(d-1.1*uP),0.,1.)*uA.y,a=(k+(1.-k)*rim)*vC.a*uA.x;if(a<.004)discard;o=vec4(mix(vec3(.02,.05,.07),vC.rgb,k/(k+(1.-k)*rim+1e-5))*a,a);}`;
 // Everything between the eye and the scene drawn a little nearer than it is, along the line of sight, so that marks lying on a surface win against it. Places on screen do not change.

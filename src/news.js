@@ -1,5 +1,11 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '85', at: '2027-01-02T04:38Z', lines: [
+    "Open the coloured key in 3D only. Features and Angle bands now sit side by side.",
+    "Tap a group name to see its lines. Tap the box beside the count to switch the whole group on or off. A dash means some lines are on.",
+    "Try Only beside Balance, Roll & axes, Shoulders or Pump. Restore layers brings back your choices.",
+    "Use Angle bands to switch between fine colour arcs and translucent fills. Your feature choices stay the same."
+  ] },
   { release: '84', at: '2027-01-02T03:53Z', lines: [
     "With Angle bands off, fine arcs blend the colours of the two directions without a dark outline. Turn bands on to see the same angles filled in.",
     "Watch the rider move through water while the water carries him another way. In Controls at work, choose 3D only, then None and Velocity triangle in the key.",

@@ -2,7 +2,7 @@
 //   partsOf(S, i, set) => [{ id, name, ink, how, now }]     what can be drawn at step i of the log, in the order of the drawing; now: 0 to 1, how much of it is in the picture. The names are those of the scene
 //   const key = createLegend({ body, pad, parts(), off: Set, put(off) })     key.button, key.open, key.shut(), key.stand(x, y) puts the button there, key.gone(yes) takes it away
 // What is taken out is kept by name. What the laws have in common has one name for all of them; what each draws in its own way ("bite.frame") is taken out for that law alone.
-// Which things act changes from moment to moment. So the list is sorted when it opens and then stands still under his finger: first what has been in the picture in the last RECENT s, then the rest, paler.
+// Which things act changes from moment to moment. Each group is sorted when the key opens and then stands still under his finger: first what has been in the picture in the last RECENT s, then the rest, paler.
 import { ACTS, shown } from './acts.js'; import { LAWS } from '../ride/laws.js'; import { viewOf } from './lawview.js'; import { INK } from './scopeview.js'; import { beside, press } from './slowmenu.js'; import { HELP } from './scopescene.js';
 import { COURSE, DRIFT, courseView, responseView, enabled, enable } from './watercourse.js';
 import { balanceAt, fallView } from './bailview.js';
@@ -162,14 +162,44 @@ export function partsOf(S, i, set) {
   if (has('foil.x') && set !== 'board') { if (has('depth.got')) add('depth', 'Depth of the foil', INK.got, 'two'); if (Math.hypot(v('wing.x'), v('wing.y'), v('wing.z')) > 0) add('wing', 'Pull of the wing', INK.got, 'arrow'); acts(); } return all;
 }
 const sample = (c, how) => { const l = (y, c, more = '') => `<path d="M3 ${y}H31" stroke="${c}" ${more}/>`; return `<svg viewBox="0 0 34 16" aria-hidden="true" fill="none" stroke-width="3.4" stroke-linecap="round">${how === 'passes' ? l(5, c, 'stroke-dasharray="4 4"') + l(11, INK.got) : how === 'stages' ? l(2, INK.ref) + l(8, INK.less) + l(14, INK.goes) : how === 'limits' || how === 'lean' ? l(5,INK.ask)+l(11,INK.got) : how === 'pair' ? l(5, INK.ref) + l(11, c) : how === 'ring' ? `<circle cx="17" cy="8" r="5.6" stroke="${c}" stroke-width="2.6"/>` : how === 'arrow' ? `<path d="M3 8H21" stroke="${c}"/><path d="M20 2.4L31 8L20 13.6Z" fill="${c}"/>` : how === 'dash' ? l(8, c, 'stroke-dasharray="4.5 7"') : how === 'two' ? l(5, INK.ask) + l(11, c) : how === 'dots' ? l(8, c) + `<circle cx="28" cy="8" r="5" fill="${c}"/>` : l(8, c)}</svg>`; };
+// Group only the marks offered by partsOf. A trailing dot includes a family.
+// The law's own references, requests and results stay together in Steering.
+const groups = [
+  ['balance', 'Balance', ['fr.aim','fr.body','mass.lean','mass.rate','fr.balanceLoss','lean.','act.balance','act.catch','act.hips','act.folds','act.hand']],
+  ['roll', 'Roll & axes', ['fr.axes','mass.axes','mass.roll','fr.rise']],
+  ['shoulder', 'Shoulders', ['twist.','act.turns']],
+  ['pump', 'Pump', ['pump.','act.strokes','act.braces']],
+  ['path', 'Path & speed', [COURSE,DRIFT,'way','place','loop.pass']],
+  ['steer', 'Steering', []],
+  ['response', 'Rail response', ['release.','motion.']],
+  ['grip', 'Rail grip', ['fr.demand','fr.railCue','fr.capacity','fr.rawCurve','act.holds','act.cap','act.grip','act.runs','act.slips']],
+  ['feet', 'Feet & pressure', ['feet','stance.','mass.stops','fr.moving','fr.support','fr.rates','fr.pressRate','fr.hipRate','act.aside','act.steps','act.walks','act.reach','act.skids']],
+  ['water', 'Water & load', ['fr.P','fr.sample','fr.feel','fr.flow','fr.inertia','fr.gap','fr.cap','fr.floor','act.light','act.pressed','act.feels','act.slope','act.nose']],
+  ['paddle', 'Paddling', ['veer.']],
+  ['foil', 'Foil & wing', ['depth','wing','act.stalls','act.airs','act.pumps','act.beats','act.lets','act.gives']]
+];
+const groupOf = id => groups.find(([,,keys]) =>
+  keys.some(k => k.endsWith('.') ? id.startsWith(k) : id === k))?.[0] ?? 'steer';
+
 export function createLegend({ body, pad, parts, off, put }) {
   const make = (cls, says) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.ariaLabel = says; return b; };
-  const button = make('btn', 'What is drawn in the scene: show or hide'), list = document.createElement('div'); button.id = 'atworkkey'; button.hidden = true; button.dataset.noRide = list.dataset.noRide = ''; button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-width="3" stroke-linecap="round"><path d="M4 6H9" stroke="${INK.ask}"/><path d="M4 12H9" stroke="${INK.got}"/><path d="M4 18H9" stroke="#45c79a"/><path d="M14 6H20M14 12H20M14 18H20" stroke="currentColor" stroke-width="2.2"/></svg>`; list.className = 'viewlist keylist'; list.hidden = true; list.setAttribute('role', 'group'); list.setAttribute('aria-label', 'What is drawn in the scene'); button.setAttribute('aria-haspopup', 'true'); body.append(button, list);
+  const button = make('btn', 'What is drawn in the scene: show or hide'), list = document.createElement('div'); button.id = 'atworkkey'; button.hidden = true; button.dataset.noRide = list.dataset.noRide = ''; button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-width="3" stroke-linecap="round"><path d="M4 6H9" stroke="${INK.ask}"/><path d="M4 12H9" stroke="${INK.got}"/><path d="M4 18H9" stroke="#45c79a"/><path d="M14 6H20M14 12H20M14 18H20" stroke="currentColor" stroke-width="2.2"/></svg>`; list.className = 'viewlist keylist'; list.hidden = true; list.setAttribute('role', 'group'); list.setAttribute('aria-label', 'What is drawn in the scene'); list.id = 'atwork-legend'; button.setAttribute('aria-controls', list.id); button.setAttribute('aria-expanded', 'false'); body.append(button, list);
   let bounds = null;
-  let open = false, mode = -1, rows = [];
-  const mark = () => { for (const [id, b] of rows) b.setAttribute('aria-pressed', enabled(off,id)); button.classList.toggle('some', rows.some(([id]) => off.has(id))); }, shut = () => { if (!open) return; open = false; bounds = null; body.classList.remove('showKey'); list.hidden = true; list.classList.remove('on'); button.setAttribute('aria-expanded', false); };
-  const fill = () => { const P = parts(), now = P.filter(p => p.now >= 0.5), rest = P.filter(p => p.now < 0.5), row = p => { const b = make(p.now < 0.5 ? 'part rest' : 'part', p.name); b.dataset.signal = p.id; b.innerHTML = sample(p.ink, p.how); b.append(Object.assign(document.createElement('span'), { textContent: p.name })); press(b, () => { if (!open) return; enable(off,p.id,!enabled(off,p.id)); mark(); put(); }); rows.push([p.id, b]); return b; }, both = (name, f) => { const b = make('every', `${name}: everything in this list`); b.textContent = name; press(b, () => { if (!open) return; for (const [id] of rows) f(id); mark(); put(); }); return b; };
-    rows = [];
+  // Opening a section is local navigation. Only a change of the drawing
+  // writes the preferences and the ride log, once even for a whole group.
+  const expanded = new Set();
+  let open = false, mode = -1, angles = false;
+  const shut = () => {
+    if (!open) return;
+    open = angles = false;
+    bounds = null;
+    body.classList.remove('showKey');
+    list.hidden = true;
+    list.classList.remove('on');
+    button.setAttribute('aria-expanded','false');
+  };
+  const fill = () => {
+    const P = parts();
     // A solo look leaves the player's full set of switches intact. Record
     // this like any other mark so pausing or filming sees the same choice.
     const focus = P.some(p=>p.focus);
@@ -199,7 +229,7 @@ export function createLegend({ body, pad, parts, off, put }) {
         '<path d="M11 4L23 12L15 23" stroke="#ffc064" stroke-width="3"/>'+
         '<path d="M5 24L31 21M11 3L15 22" stroke="#dfeeea" stroke-width="1.5"/>'+
         '<path d="M29 5V15M26 8L29 5L32 8" stroke="#81bdff" stroke-width="2"/></svg>';
-      b.append(caption); press(b,()=>pumpView(legView?'':'leg'));return b;
+      b.append(legView?caption:'Only'); press(b,()=>pumpView(legView?'':'leg'));return b;
     };
     if(legView) {
       const what=stroke && enabled(off,'pump.inputOnly')?'pad':enabled(off,'pump.loadOnly')?'load':'leg';
@@ -240,7 +270,7 @@ export function createLegend({ body, pad, parts, off, put }) {
         '<path d="M7 8L29 20" stroke="#81bdff" stroke-width="2"/>'+
         '<circle cx="18" cy="14" r="3" fill="#f4ecdc"/>'+
         '<path d="M6 22Q16 29 28 23" stroke="#dfeeea" stroke-width="1.4"/></svg>';
-      b.append(caption);
+      b.append(view?caption:'Only');
       press(b,()=>show(view?'':'solve'));
       return b;
     };
@@ -271,33 +301,68 @@ export function createLegend({ body, pad, parts, off, put }) {
       button.classList.add('some');
       return;
     }
-    // This is a drawing preference. It never selects a measurement.
-    const angleKey=() => {
-      const b=make('angle-key','Angle bands');
-      b.dataset.angles='bands';
-      b.innerHTML='<svg width="28" height="22" viewBox="0 0 28 22" aria-hidden="true">'+
+    let header;
+    const pages = (features, withAngles) => {
+      features.className='key-features';
+      features.id='key-features';
+      if (!withAngles) { list.replaceChildren(features); return; }
+      const panel=document.createElement('div');
+      panel.className=panel.id='key-angles';
+      const choices=document.createElement('div');
+      choices.className='key-pages';
+      header=choices;
+      let featureTop=0;
+      const layers=make('key-page','Features panel'), bands=make('key-page','Angle bands panel');
+      layers.textContent='Features';
+      bands.textContent='Angle bands';
+      layers.setAttribute('aria-controls',features.id);
+      bands.setAttribute('aria-controls',panel.id);
+      const select=()=>{
+        features.hidden=angles;
+        panel.hidden=!angles;
+        layers.setAttribute('aria-expanded',!angles);
+        bands.setAttribute('aria-expanded',angles);
+      };
+      for (const b of [layers,bands]) press(b,()=>{
+        if (!open) return;
+        if (angles===(b===bands)) return;
+        if (!angles) featureTop=list.scrollTop;
+        angles=b===bands;
+        select(); place();
+        list.scrollTop=angles ? 0 : featureTop;
+      });
+      choices.append(layers,bands);
+      // This is a drawing preference. It never selects a measurement.
+      const toggle=make('angle-key','Angle bands');
+      toggle.dataset.angles='bands';
+      toggle.innerHTML='<svg width="32" height="26" viewBox="0 0 28 22" aria-hidden="true">'+
         '<defs><linearGradient id="angle-tints"><stop stop-color="#83c7ff"/><stop offset="1" stop-color="#ffc064"/></linearGradient></defs>'+
-        '<path d="M3 5Q14 -1 25 5L19 13Q14 10 9 13Z" fill="url(#angle-tints)"/>'+
+        '<path d="M3 5Q14 -1 25 5L14 20Z" fill="url(#angle-tints)" class="angle-fill"/>'+
+        '<path d="M3 5Q14 -1 25 5" stroke="url(#angle-tints)" fill="none" stroke-width="2.4"/>'+
         '<path d="M14 20L2 4" stroke="#83c7ff" stroke-width="1.5"/><path d="M14 20L26 4" stroke="#ffc064" stroke-width="1.5"/></svg>';
-      const label=document.createElement('span');
-      b.append(label);
+      const label=document.createElement('span'), hint=document.createElement('p');
+      hint.id='key-angle-help';
+      hint.textContent='Off shows narrow gradient arcs. On widens them into translucent fills.';
+      toggle.setAttribute('aria-describedby',hint.id);
+      toggle.append(label);
+      const tag='+angle.bands';
       const update=()=>{
-        const on=off.has('+angle.bands');
-        b.setAttribute('aria-pressed',String(on));
+        const on=off.has(tag);
+        toggle.setAttribute('aria-pressed',on);
         label.textContent='Angle bands · '+(on?'On':'Off');
       };
-      update();
-      press(b,()=>{
-        if(!open)return;
-        const tag='+angle.bands';
-        if(off.has(tag))off.delete(tag); else off.add(tag);
-        update();put();
+      press(toggle,()=>{
+        if (!open) return;
+        if (off.has(tag)) off.delete(tag); else off.add(tag);
+        update(); put();
       });
-      return b;
+      panel.append(toggle,hint);
+      update(); select();
+      list.replaceChildren(choices,features,panel);
     };
     const spotlight=roll => {
       const caption=solo ? 'Restore layers' : roll ? 'Roll only' : 'Balance only';
-      const b=make('balance-key'+(solo?'':' key-half'),caption);
+      const b=make('balance-key',caption);
       const emblem=roll ?
         '<path d="M4 16A15 15 0 0 1 29 9" stroke="#ffc064" stroke-width="3"/>' +
         '<path d="M10 16A9 9 0 0 1 22 8" stroke="#b9c4c8" stroke-width="2"/>' +
@@ -311,7 +376,7 @@ export function createLegend({ body, pad, parts, off, put }) {
         '<circle cx="18" cy="24" r="2.8" fill="#f4ecdc"/>';
       b.innerHTML='<svg width="36" height="28" viewBox="0 0 36 28" aria-hidden="true" fill="none" stroke-linecap="round">'+emblem+'</svg>';
       b.dataset.focus=roll?'roll':'balance';
-      b.append(caption);
+      b.append(solo?caption:'Only');
       press(b, () => {
         if (!open) return;
         clearViews();
@@ -324,6 +389,7 @@ export function createLegend({ body, pad, parts, off, put }) {
       });
       return b;
     };
+    const features=document.createElement('div');
     if (solo) {
       const key=document.createElement('div');
       key.className='balance-guide';
@@ -336,15 +402,107 @@ export function createLegend({ body, pad, parts, off, put }) {
         '<div><i></i><b>Lean</b> · <b>Aim</b> from face</div>' +
         '<div><span style="color:#6caffc">◇</span> Accepted request</div>' +
         '<div><i class="now"></i>Contact　<i class="rail"></i>Right rail</div>';
-      list.replaceChildren(spotlight(rollOnly),key,...(balanceOnly?[angleKey()]:[]));
+      features.append(spotlight(rollOnly),key);
+      pages(features,balanceOnly);
       button.classList.add('some');
       return;
     }
-    list.replaceChildren(both('All', id => enable(off,id,true)),
-      both('None', id => enable(off,id,false)), ...(focus?[spotlight(false),spotlight(true)]:[]), ...(shoulder?[turn()]:[]), ...(pump?[legs()]:[]),
-      ...(P.some(p=>p.id==='fr.body'||p.id==='mass.lean')?[angleKey()]:[]), ...now.map(row));
-    if (rest.length) list.append(Object.assign(document.createElement('p'),
-      { textContent: 'Only while they act, not now' }), ...rest.map(row));
+    const shortcuts = {};
+    if (focus) { shortcuts.balance=spotlight(false); shortcuts.roll=spotlight(true); }
+    if (shoulder) shortcuts.shoulder=turn();
+    if (pump) shortcuts.pump=legs();
+
+    const marks=[];
+    const grouped=new Map();
+    const total=document.createElement('span');
+    const count=items => items.reduce((n,p)=>n+Number(enabled(off,p.id)),0);
+    const mark=()=>{
+      for (const update of marks) update();
+      total.textContent=grouped.size+(grouped.size===1?' group':' groups')+'\n'+count(P)+' of '+P.length+' on';
+      button.classList.toggle('some',P.some(p=>off.has(p.id)));
+    };
+    const change=(items, on)=>{
+      if (!open) return;
+      for (const p of items) enable(off,p.id,on);
+      mark(); put();
+    };
+    const every=(name,on)=>{
+      const b=make('every',on?'Show all features':'Show none');
+      b.textContent=name;
+      press(b,()=>change(P,on));
+      return b;
+    };
+    const tools=document.createElement('div');
+    tools.className='key-tools';
+    tools.append(every('All',true),every('None',false),total);
+    features.append(tools);
+
+    const row=p=>{
+      const b=make(p.now<.5?'part rest':'part',p.name);
+      b.dataset.signal=p.id;
+      b.innerHTML=sample(p.ink,p.how);
+      const label=document.createElement('span');
+      const split=p.name.indexOf(' · ');
+      label.textContent=split<0?p.name:p.name.slice(0,split);
+      if (split>=0) label.append(Object.assign(document.createElement('small'),{textContent:p.name.slice(split)}));
+      b.append(label);
+      marks.push(()=>b.setAttribute('aria-pressed',enabled(off,p.id)));
+      press(b,()=>change([p],!enabled(off,p.id)));
+      return b;
+    };
+    for (const p of P) {
+      const id=groupOf(p.id);
+      if (!grouped.has(id)) grouped.set(id,[]);
+      grouped.get(id).push(p);
+    }
+    for (const [id,name] of groups) {
+      const items=grouped.get(id);
+      if (!items) continue;
+      const head=document.createElement('div'), detail=document.createElement('div');
+      head.className='key-group';
+      detail.className='key-items';
+      detail.id='key-items-'+id;
+      detail.setAttribute('role','group');
+      detail.setAttribute('aria-label',name);
+      const reveal=make('key-reveal',name), toggle=make('key-toggle',name+' layers');
+      reveal.dataset.group=id;
+      reveal.textContent=name;
+      reveal.setAttribute('aria-controls',detail.id);
+      toggle.dataset.toggle=id;
+      marks.push(()=>{
+        const n=count(items);
+        toggle.setAttribute('aria-pressed',n===0?'false':n===items.length?'true':'mixed');
+        toggle.textContent=n+'/'+items.length;
+        toggle.ariaLabel=name+' layers, '+n+' of '+items.length+' on';
+      });
+      press(toggle,()=>change(items,count(items)!==items.length));
+      const disclose=()=>{
+        detail.hidden=!expanded.has(id);
+        reveal.setAttribute('aria-expanded',!detail.hidden);
+      };
+      press(reveal,()=>{
+        if (!open) return;
+        if (detail.hidden) expanded.add(id); else expanded.delete(id);
+        disclose(); place();
+        if (!detail.hidden) {
+          // When opening the last visible row, make room for its first item.
+          const r=head.getBoundingClientRect(), pane=list.getBoundingClientRect();
+          const inset=list.classList.contains('key-roomy') ? header?.offsetHeight||0 : 0;
+          const first=detail.firstElementChild?.getBoundingClientRect().height||48;
+          list.scrollTop+=Math.max(0,Math.min(r.top-pane.top-inset-5,r.bottom+first+5-pane.bottom));
+        }
+      });
+      disclose();
+      head.append(reveal);
+      if (shortcuts[id]) head.append(shortcuts[id]);
+      head.append(toggle);
+      detail.append(...items.filter(p=>p.now>=.5).map(row));
+      const rest=items.filter(p=>p.now<.5);
+      if (rest.length) detail.append(Object.assign(document.createElement('p'),
+        {textContent:'Only while active'}),...rest.map(row));
+      features.append(head,detail);
+    }
+    pages(features,P.some(p=>p.id==='fr.body'||p.id==='mass.lean'));
     mark();
   };
   // On a page that lies in the column at the edge, with the edge of his speed or of Bail, where the plots stand; on one that is upright in the sky, as wide as it goes. So he is in sight, and never over a notch. What does not go in scrolls
@@ -356,7 +514,13 @@ export function createLegend({ body, pad, parts, off, put }) {
     const foot = H - side(c.scrollMarginBottom), high = B.top - 8 - side(c.scrollMarginTop);
     let top = B.bottom + 8;
     const low = foot - top, down = low >= Math.min(300, high);
-    let height = Math.min(down ? low : high, W > H ? Infinity : Math.max(170, .38 * H - top));
+    // While paused the pads are gone. Keep an exposed strip for orbiting
+    // below the panel instead of reserving the entire steering area.
+    const room=down ? low : high;
+    const portrait=body.classList.contains('paused')
+      ? room-Math.max(96,.19*H)
+      : .38*H-top;
+    let height=W>H ? room : Math.min(room,Math.max(170,portrait));
     // In portrait the stack above the steering thumb can overlap the key.
     // Leave it reachable on either side, even with the law beside the clock.
     if (W <= H && down && !body.classList.contains('paused')) {
@@ -386,8 +550,8 @@ export function createLegend({ body, pad, parts, off, put }) {
       height = Math.min(height,Math.max(52,Math.floor(edge - top - 4)));
     }
     list.classList.toggle('compact-pads',split && height<160);
+    list.classList.toggle('key-roomy',height>=220);
     list.style.maxWidth = Math.floor(r-l)+'px';
-    list.classList.toggle('narrow', W <= H && r-l < 348);
     list.style.maxHeight = Math.round(Math.min(height,down ? foot-top : high))+'px';
     const w = list.offsetWidth, h = list.offsetHeight;
     const x = W <= H ? B.left : B.left + B.width / 2 < W / 2 ? edge()[0] : edge()[1] - w;
@@ -396,7 +560,7 @@ export function createLegend({ body, pad, parts, off, put }) {
     body.style.setProperty('--key-y', Math.round(B.top)+'px');
     list.classList.add('on');
   };
-  press(button, () => { if (open) return shut(); fill(); open = true; body.classList.add('showKey'); list.hidden = false; list.scrollTop = 0; button.setAttribute('aria-expanded', true); place(); }); beside({ open: () => open, mine: e => {
+  press(button, () => { if (open) return shut(); fill(); open = true; body.classList.add('showKey'); list.hidden = false; list.scrollTop = 0; button.setAttribute('aria-expanded', 'true'); place(); }); beside({ open: () => open, mine: e => {
     if (list.contains(e) || button.contains(e)) return true;
     // The key is a second control surface. A thumb can steer while the other
     // scrolls the key or turns the camera. Other menus still dismiss the key.

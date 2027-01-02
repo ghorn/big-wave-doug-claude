@@ -1,5 +1,12 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '88', at: '2027-01-02T06:37Z', lines: [
+    "Wave size has a logarithmic scale at the natural breaks. Each tick is 5% of the usual size. The height above it is in metres.",
+    "Lessons reopens at the top so you can always find Compare steering.",
+    "Try Line in Lessons → Compare steering. In 3D, compare the nose, the dashed 0.3 s estimate and your target. A target left of zero can still mean turn right.",
+    "Curve now shows L or R beside each turn radius. Watch for the moment the board follows you onto the other rail.",
+    "Under Rail response, choose Rail request → aim to see the limit for your thumb position. The controls guide explains all six steering choices with examples from the game."
+  ] },
   { release: '87', at: '2027-01-02T05:54Z', lines: [
     "Open Lessons → Compare steering. Try the same six seconds from a paddle at Steamer Lane or Sunset, or come off the rope at Pipeline.",
     "Hold on one pass, lift on the next, then change rails and try a smaller push back. Lift both thumbs before each restart.",

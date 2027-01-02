@@ -793,7 +793,7 @@ function drawPass(B, names, S, i) {
   if (later) note(home,later,false,'later');
 }
 
-function drawCourse(B, names, S, i, p) {
+function drawCourse(B, names, S, i, p, bands) {
   const sample = courseAt(S,i,HZ);
   if (!sample) return;
   const { F, travel, slip, bank, change } = sample;
@@ -809,6 +809,19 @@ function drawCourse(B, names, S, i, p) {
   B.dot(...rail(.46),GOT,.054);
   const v = Array.from(travel.t,x => 1.64*x);
   const end = o.map((x,j) => x+v[j]);
+  if (bands) {
+    // Both measurements end on the same green direction. The inner
+    // reference is the nose now, the outer one is earlier travel carried
+    // over each intervening normal. Neither uses horizontal yaw.
+    angleBand(bands,o,e,end,PALE,MORE,.72,.94);
+    if (Number.isFinite(change) && Math.abs(change)<180) {
+      const was = swing(travel,-change*Math.PI/180);
+      const at = r => o.map((x,j)=>x+r*was[j]);
+      const old = at(1.48);
+      angleBand(bands,o,old,end,GOES,MORE,1.14,1.36);
+      B.line(...at(1.02),...old,GOES,.022);
+    }
+  }
   B.line(...o,...end,MORE,.036);
   B.arrow(...o,...v,MORE);
   const signed = (x, scale = 1) => {
@@ -816,8 +829,14 @@ function drawCourse(B, names, S, i, p) {
     const n = Math.round(scale*x)/scale;
     return (n>0 ? '+' : '') + n + '°';
   };
-  names.push({from:o,p:end,text:`Off nose ${signed(slip)} · turn ${signed(change,10)} · bank ${signed(bank)}`,
-    ink:'more', to:1, mark:'frame'});
+  // Three short readings can stay beside their own directions when
+  // the thumb occupies half the screen. Keep the keys stable across zero.
+  const tag = (id,from,p,angle,ink,to) =>
+    names.push({track:COURSE+'.'+id,guide:true,readout:true,from,p,
+      text:id+' '+signed(angle,10),ink,to,mark:'frame'});
+  tag('Off nose',o,e,slip,'',-1);
+  tag('Turn',o,end,change,'more',1);
+  tag('Bank',rail(-.46),rail(.46),bank,'got',1);
 }
 
 // Physical roll about the board's nose through its mass centre. These
@@ -1379,7 +1398,7 @@ export function showScope(d, S, t, pose, height, set = 'ride', hidden = () => fa
   if (pose.mode === 'stand' && enabled(off,COURSE) && courseView(set) && Number.isFinite(v('law.n')) &&
       Number.isFinite(v('law.got')) && !Number.isFinite(v('fr.onFeet'))) {
     now.at = COURSE;
-    drawCourse(B,names,S,i,pose.board.p);
+    drawCourse(B,names,S,i,pose.board.p,bands);
   }
   if (responseView(set) && pose.mode==='stand') {
     drawLean(B,names,v,off,now,false,bands);

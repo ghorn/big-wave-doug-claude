@@ -9,7 +9,7 @@ export const VIEW = {
   bite: { reads: [['law.most', 'most', '°']], marks: ['fan'], plots: ['holds'], zero: 'board flat on the water', range: 45 },
   accel: { reads: [['law.holds', 'holds', '°']], marks: ['push'], plots: ['holds', 'load'], zero: 'no push', range: 0.5 },
   line: { reads: [['law.head', 'nose', '°'], ['law.soon', 'soon', '°'], ['law.free', 'without thumb', '°'], ['law.speed', 'speed', 'm/s'], ['law.most', 'most', '°']], marks: ['rays'], plots: ['holds'], zero: 'straight down the wave', ref: 'wave carries', range: 90 },
-  press: { reads: [['law.high', 'height', 'cm']], marks: ['reach'], plots: ['high'], zero: 'over the board', range: 40, note: 'In the scene it is drawn three times as far.' },
+  press: { reads: [['law.high', 'leg ref', 'cm']], marks: ['reach'], plots: ['high'], zero: 'over the board', range: 40, note: 'Water equivalent uses the displayed push. Body measures from the moving stance. Lateral distances in 3D are drawn at ×3.' },
   tilt: { reads: [['law.way', 'nose off his way', '°']], marks: ['poles'], plots: ['off'], zero: 'square to the wave', range: 45 },
   curve: { reads: [['law.circle', 'full thumb, circle', 'm'], ['law.speed', 'speed', 'm/s'], ['law.load', 'load', 'g']], marks: ['circle'], plots: ['flow', 'load'], zero: 'the slope alone', range: 3, note: 'The arc shows the rail’s contribution over one radius, scaled to 3 m. Got uses measured push and a minimum speed of 3 m/s.' }
 };

@@ -46,7 +46,13 @@ void main(){
  if(head>1.5){gl_Position=A;vM.y=-1.;return;}
  if(A.w<N&&B.w<N)return;if(A.w<N)A=mix(B,A,(B.w-N)/(B.w-A.w));else if(B.w<N){B=mix(A,B,(A.w-N)/(A.w-B.w));head=0.;} // cut at the eye, and then without a head
  vec2 a=A.xy/A.w*uPx.xy,b=B.xy/B.w*uPx.xy,d=b-a;float len=length(d);d=len>.01?d/len:vec2(1,0);
- float r=.5*uPx.z*clamp(aC.w*uPx.w/(.5*(A.w+B.w))/uPx.z,uLim.x,aC.z==0.&&len>.01?uLim.w:uLim.y),H=min(7.*r,.55*len),R=head>.5?max(r,.42*H):r,pad=R+2.5*uPx.z; // short arrows get a short head; one seen end on is a dot
+ // The shaft follows the same thin rule as a line. The head keeps
+ // its original size for direction. End-on dots have no shaft.
+ float width=aC.w*uPx.w/(.5*(A.w+B.w))/uPx.z;
+ float full=.5*uPx.z*clamp(width,uLim.x,uLim.y);
+ bool shaft=aC.z>.5&&len>.01&&uLim.w<uLim.y;
+ float r=len>.01?.5*uPx.z*clamp(shaft?.42*width:width,uLim.x,uLim.w):full;
+ float H=min(7.*full,.55*len),R=head>.5?max(full,.42*H):r,pad=R+2.5*uPx.z;
  vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1);float s=mix(-pad,len+pad,c.x),q=(c.y*2.-1.)*pad;vQ=vec2(s,q);vM=vec4(len,r,head>.5?H:0.,R);
  float k=1.5*pad/uPx.w;k/=1.-k; // drawn nearer by its own thickness, or a sloping surface would hide half of it
  gl_Position=vec4((a+d*s+vec2(-d.y,d.x)*q)/uPx.xy,mix((A.z+k*uLim.z)/A.w,(B.z+k*uLim.z)/B.w,len>.01?clamp(s/len,0.,1.):0.),1);}`;

@@ -8,7 +8,7 @@ import { COURSE, courseView, responseView, enabled, enable } from './watercourse
 import { balanceAt, fallView } from './bailview.js';
 const PALE = '#f5eddb', RECENT = 6, HZ = 60;
 // The marks of a law: [colour, words, line]. ask and got are the same for all
-const FRAME = { fan: [['frame', 'Flat, and the most', 'line']], push: [['frame', 'Zero and normal load · 20 ms', 'arrow']], rays: [['frame', 'Compass in the face, straight down', 'dash'], ['ref', 'His line without a thumb', 'dash']], reach: [['frame', 'Height of his middle', 'line']], poles: [['frame', 'Square to the wave', 'line'], ['ref', 'His way on the wave', 'line']], circle: [] };
+const FRAME = { fan: [['frame', 'Flat, and the most', 'line']], push: [['frame', 'Zero and normal load · 20 ms', 'arrow']], rays: [['frame', 'Compass in the face, straight down', 'dash'], ['ref', 'His line without a thumb', 'dash']], reach: [['frame', 'Leg reference · lateral scale ×3', 'line']], poles: [['frame', 'Square to the wave', 'line'], ['ref', 'His way on the wave', 'line']], circle: [] };
 const LINES = { aside: 'line', walks: 'arrow', folds: 'arrow', hips: 'arrow', steps: 'arrow', turns: 'arrow', hand: 'arrow', catch: 'arrow', gives: 'arrow', pumps: 'arrow', beats: 'arrow', pressed: 'arrow', light: 'arrow', feels: 'line', balance: 'ring', helped: 'dash' };
 const colour = id => id === 'late' ? INK.goes : id === 'feels' || id === 'slope' ? INK.ref : id === 'nose' ? PALE : HELP.has(id) ? INK.more : INK.less, big = s => s[0].toUpperCase() + s.slice(1);
 // A change on the earlier pass can also change the labels we need.
@@ -144,7 +144,9 @@ export function partsOf(S, i, set) {
       add('fr.capacity', 'Full push · now and after 150 ms smoothing', INK.less, 'limits');
     if (law.id === 'curve' && has('fr.rawCurve')) add('fr.rawCurve', 'Rail at contact, before 20 ms smoothing', INK.ref, 'dash');
     if (law.id === 'curve' && v('fr.curveSpeed') < 3) add('fr.floor', 'Speed and 3 m/s gauge floor', INK.less, 'limits');
-    if (law.id !== 'bite' && law.id !== 'line') add('fr.edge', 'Edge, from −s_z to P', INK.got, 'two'); add('fr.aim', 'Target lean', INK.goes); add('fr.body', 'Rider lean · feet to center of mass', INK.got); add(`${law.id}.got`, 'Got', INK.got); add(`${law.id}.ask`, 'Asked', INK.ask); for (const m of viewOf(law.id).marks) for (const [k, name, how] of FRAME[m]) add(`${law.id}.${k}`, name, k === 'ref' ? INK.ref : PALE, how); acts(law.id); return all; }
+    if (law.id !== 'bite' && law.id !== 'line') add('fr.edge', 'Edge, from −s_z to P', INK.got, 'two'); add('fr.aim', 'Target lean', INK.goes); add('fr.body', 'Rider lean · feet to center of mass', INK.got); add(`${law.id}.got`, law.id==='press' ? 'Water equivalent · 20 ms ×3' : 'Got', INK.got);
+    if (law.id==='press' && has('mass.active')) add('press.more','Body from stance · across the face ×3',INK.more);
+    add(`${law.id}.ask`, law.id==='press' ? 'Asked · reach ×3' : 'Asked', INK.ask); for (const m of viewOf(law.id).marks) for (const [k, name, how] of FRAME[m]) add(`${law.id}.${k}`, name, k === 'ref' ? INK.ref : PALE, how); acts(law.id); return all; }
   if (set === 'feet' && law?.id === 'curve' && has('fr.frameDelta')) {
     add('fr.moving', 'Lean error rate · estimate, frame correction, measured, reflex', INK.goes, 'stages');
     add('fr.support', 'Hip ±90 Nm · leg load before and after', INK.got, 'pair');

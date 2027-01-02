@@ -76,7 +76,11 @@ const W = {}; export function covered(field, c, D, t, eyes = VIEWS.map(v => v.ey
 export const LIES = ['boogie', 'body']; // the boards, and none, on which one lies flat
 export function createShow({ field, air, makeRide, way } = {}) { // way(): the side he rides to, +1 or -1, so that all rides of one title go the same way: the buttons stand on the other side
   const game = new Game({ field, air, ...(makeRide ? { makeRide } : {}) }), buffer = () => createReplay(MOST + 1, { extra: [['board.deck', 3]] }); let tape = buffer(), best = null, tries = 0, hand = null, from = 0, over = false, gone = 0, step = 0, old = null, same = null; /* old: the ride from before the last change, on the same sea: it runs on until there is a new one */
-  const next = () => { game.state = 'home'; tape = buffer(); hand = null; }, done = () => { over = true; game.ride = game.tester = null; };
+  // The title keeps a reference to its playing clip until the last frame.
+  // Retire that very object when the local writer stops or is replaced.
+  // Otherwise playback waits at the end of a preview nobody extends.
+  const finishPreview = () => { if (best?.grows) best.grows = false; };
+  const next = () => { game.state = 'home'; tape = buffer(); hand = null; }, done = () => { finishPreview(); over = true; game.ride = game.tester = null; };
   // Is he still to be seen? Neither under water, nor water between him and one of the places from which the title looks. Asked in every fourth step.
   const lying = () => LIES.includes(game.choice.gear), hidden = () => { const D = game.plan.dir || 1; return covered(field, game.pose.rider.com, D, game.shown, lying() ? lyingEyes(game.pose, D) : VIEWS.map(v => v.eye)); };
   const under = () => { if (!game.begun || game.plan?.open || game.choice.kind !== 'surf') return 0; if (step++ & 3) return gone; return hidden() ? gone + 4 / 60 : 0; };
@@ -85,9 +89,15 @@ export function createShow({ field, air, makeRide, way } = {}) { // way(): the s
     keeper,
     get best() { return best || old; }, get done() { return over; }, get tape() { return best?.tape ?? null; }, get from() { return best?.from ?? 0; }, get to() { return best?.to ?? 0; }, get plan() { return best?.plan ?? null; },
     // on: a text that is the same as long as the ride from before still fits the sea and what he rides: it is shown on until there is a new one. Returns whether it is.
-    use(f, a, choice, on = null) { old = on !== null && on === same ? best || old : null; if (old) old = { ...old, old: true, grows: false }; same = on; field = f; game.use(f, a); game.set(choice); best = null; tries = 0; over = false; next(); return !!old; },
+    use(f, a, choice, on = null) { finishPreview(); old = on !== null && on === same ? best || old : null; if (old) old = { ...old, old: true, grows: false }; same = on; field = f; game.use(f, a); game.set(choice); best = null; tries = 0; over = false; next(); return !!old; },
     // A ride that was ridden in another thread, by finder.js. done: it has tried enough, and there is nothing left to do here.
-    give({ tape: data, done: enough, ...r }) { if (enough) done(); if (data && (!best || worth(r) > worth(best))) best = { ...r, lies: lying(), grows: false, tape: createReplay(data.seconds, { extra: [['board.deck', 3]] }).load(data) }; },
+    give({ tape: data, done: enough, ...r }) {
+      if (enough) done();
+      if (data && (!best || worth(r) > worth(best))) {
+        finishPreview();
+        best = { ...r, lies: lying(), grows: false, tape: createReplay(data.seconds, { extra: [['board.deck', 3]] }).load(data) };
+      }
+    },
     get grows() { return !!best?.grows; }, // it is shown already and still being ridden: to moves on
     // The crest of the wave he rides, at z: { x, y }. Null on open water.
     crest(P, z, t, top) { if (!P || P.open) return null; const w = field.wave(P.wave), x = field.crestX(w, z, t); return { x, y: top(x, z, t) }; },

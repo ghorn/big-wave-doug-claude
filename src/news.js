@@ -1,5 +1,11 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '81', at: '2027-01-02T01:48Z', lines: [
+    "The opening ride keeps moving when a longer preview takes over. At Doug’s Ditch the surfer and wave could freeze while the spray kept flying.",
+    "The loading screen can update while the graphics chip finishes a picture. The game still warms up the whole first ride.",
+    "In 3D only, try Press. Open the coloured key, choose None, then Asked, Water equivalent, Body from stance and Leg reference. The blue dot shows your request, gold shows the sideways reach implied by the water push and green shows where the rider’s weight is. Which crosses the white line first?",
+    "Control arrows now have fine shafts like the other lines. Zoom in on a small angle to see both directions.",
+  ] },
   { release: '80', at: '2027-01-02T01:05Z', lines: [
     "On a surfboard, open the coloured key in 3D only. Choose None, then Rider through water and Angle bands. Pause during a turn, hide the menus and look down at the green arrow.",
     "The inner strip shows how far your path through the water points away from the nose. The outer strip shows how much that path turned in the last tenth of a second. Try changing rails and watch which angle changes first.",

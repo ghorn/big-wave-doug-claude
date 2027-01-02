@@ -45,7 +45,22 @@ async function main() {
   /* the boat or board with a motor he takes out instead: a key of BOATS, or '' */ const boating = () => !!BOATS[pick.boat] && !RIDERS[pick.rider].gentle && !(p => p?.wake || p?.made)(PLACES.find(p => p.key === pick.place)), aboard = () => boating() ? pick.boat : '', sails = p => aboard() && !p.sea && !p.wake && !p.calm && !Number.isFinite(pick.wind) ? BOATS[pick.boat].wind ?? NaN : pick.wind; /* a day with wind for who sails, as craft.html has it */ const craft = () => { const c = RIDERS[pick.rider].craft; return GEAR.surf.includes(c) ? c : ''; }, suited = (o, start = pick.start) => suggest({ kind: pick.kind, place: pick.place, height: o.big * (FACE[pick.place] || 0.4), start, aid: EXPERT, wind: o.wind }), racked = () => craft() ? [] : (pick.kind === 'surf' ? RACK : BOARDS_OF(pick.kind).map(b => b.key)).filter(k => takes(pick.kind, k, pick.start) && (k !== 'wake' || !!place().wake)), chosen = () => pick.kind === 'surf' ? pick.board : pick.foils[pick.kind], boardOn = () => racked().includes(chosen()) ? chosen() : '', gearIn = o => pick.kind === 'surf' && q.get('gear') === 'boogie' ? 'boogie' /* to try it: ?gear=boogie. Body surfing has no picture yet */ : craft() || boardOn() || suited(o);
   const building = opening.beside(), riding = opening.beside(), boarding = opening.beside(), speak = (key, job) => { const name = RIDERS[key].name; return { signal: () => { const c = new AbortController(); job.again = () => c.abort(); return c.signal; }, bytes: (n, all) => job.bytes('rider', `Fetching ${name}`, n, all), made: (n, all) => { job.again = null; job.at('rider', n / all, `The file of ${name} did not come, so the figure is made here, ${n} of ${all}`); }, dress: () => { job.again = null; job.at('gear', 0, `Dressing ${name}`); } }; };
   const taught = function* (steps) { for (const { at, of } of steps) { boarding.at('gear', 0.5 + 0.4 * at / of, `Learning to balance, speed ${Math.min(of, Math.floor(at) + 1)} of ${of}`); yield; } };
-  const practised = Promise.all([expect(engine.gl, pick.rider, speak(pick.rider, riding)), pace(taught(practise({ kind: pick.kind, gear: gearIn(outlook(first, settings(first, pick.size, pick.wind, pick.kind, pick.start))) })), rests())]).catch(() => {}); // what failed is met where it is used
+  // The first balance table can be calculated before the workshop and sea exist.
+  // Ask the same paddle question as the menu, without changing the chosen start.
+  const paddleChoice = (p, fit, custom) => {
+    if (craft() || pick.kind !== 'surf' || q.get('gear') === 'boogie' || !(p.use in LIST)) return null;
+    const board = pick.board || suited(fit(), 'prone');
+    if (!board || custom?.(board)) return null;
+    const size = settings(p, pick.size, pick.wind, pick.kind, 'prone').size ?? 1;
+    return paddleStart(p.use, board, size, pick.starts[pick.place]);
+  };
+  const openingGear = () => {
+    const fit = outlook(first, settings(first, pick.size, pick.wind, pick.kind, pick.start));
+    if (pick.board || Object.keys(pick.sizes).length) return gearIn(fit);
+    const start = paddleChoice(first, () => fit);
+    return start ? suited(fit, start) : gearIn(fit);
+  };
+  const practised = Promise.all([expect(engine.gl, pick.rider, speak(pick.rider, riding)), pace(taught(practise({ kind: pick.kind, gear: openingGear() })), rests())]).catch(() => {}); // what failed is met where it is used
   const [atlas] = await Promise.all([coming.then(a => { building.now(); return a; }), warm(engine, (n, all) => building.at('build', n / all, `Building the wave, ${n} of ${all} steps`))]); if (gone.taken || engine.gl.isContextLost()) return reopen(); /* hidden: when he comes back */ engine.begin(atlas);
   const air = { fn: windFor(engine.field) }, wind = (x, y, z, t, o) => air.fn(x, y, z, t, o), game = new Game({ field: engine.field, air: wind, onState: s => enter(s) }), camera = new PlayCamera(engine.field), seaward = new Seaward(camera), pickup = new Pickup(camera), gear = new Gear({ kind: pick.kind }), lip = new Lip(engine.field), effects = new Effects(), stage = $('stage'), input = createInput(stage, { kind: pick.kind, assist: EXPERT, swap: pick.swap, rise: pick.rise, gas: pick.gas, moves: pick.moves, travel: TRAVEL * pick.pad, onDrop: () => { if (game.state === 'ride') pause(true); }, active: () => shows() });
   const hints = createHints(body, { tell }); // what the thumb does, on the first rides
@@ -108,13 +123,7 @@ async function main() {
   // From the knees: suggested where the board sinks under him at rest (spare, in workshop.js: litres), but for the smallest, on which he hardly ever gets up
   const floats = () => { const g = shop.gear('wing', gearIn(fits())); return spare('wing', typeof g === 'string' ? partsOf('wing', g) : g); }, KNEES = { from: -10, to: 5 }, aboutStart = k => { const l = k === 'kneel' && pick.kind === 'wing' ? floats() : KNEES.to; return l >= KNEES.to ? startOf(k).about : l > KNEES.from ? 'This board sinks under him at rest. Wants strong wind' : 'He hardly ever gets up on so small a board'; }, kneels = k => { const l = k === 'kneel' && pick.kind === 'wing' ? floats() : KNEES.to; return l > KNEES.from && l < KNEES.to; };
   // Probe the paddle board, even if the last ride was towed. An explicit board takes precedence.
-  const rows = () => {
-    if (staged || craft() || pick.kind !== 'surf' || q.get('gear') === 'boogie' || !(place().use in LIST)) return null;
-    const board = pick.board || suited(fits(), 'prone');
-    if (!board || partsNow(board)) return null;
-    const size = settings(place(), pick.size, pick.wind, pick.kind, 'prone').size ?? 1;
-    return paddleStart(place().use, board, size, pick.starts[pick.place]);
-  };
+  const rows = () => staged ? null : paddleChoice(place(), fits, partsNow);
   const begin = () => {
     if (staged) return;
     // On a change of place, drop the previous override before testing the incoming board.

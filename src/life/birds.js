@@ -1,3 +1,4 @@
+import { pace, rests, nextFrame } from '../steps.js';
 // Birds in the air and a sea lion in the water, each where it lives. docs/LIFE.md says where that is known from, and what is by eye.
 // Pelicans and boobies fly as the pelicans of California are seen to: low over the steep front of a wave that has not broken, where the water pushes the air up; shortly before it breaks they swing up and out to sea and glide down onto the next one. Where the air rises fast enough they hold still, elsewhere they beat their wings a few times and glide, one after the other down the line.
 // Gulls and frigatebirds go round over one spot at a steady speed through the air: with the wind they are fast over the water, against it slow, and they lean into the turn as much as that turn takes.
@@ -113,8 +114,30 @@ void main(){vec3 N=normalize(vN),V=normalize(uEye-vP);float d=dot(N,uSun),nl=max
 
 export class Birds {
   constructor() { this.A = new Float32Array(SLOTS * 4); this.B = new Float32Array(SLOTS * 4); this.C = new Float32Array(SLOTS * 4); this.keep = () => null; this.s = null; this.drawn = 0; this.tris = 0; this.shown = []; this.p = []; this.v = []; this.a = []; this.flow = new Float64Array(FLOW.stride); }
-  // Made while the picture moves, a piece a frame, as the figures are: the first bird stops nothing.
-  prepare(e) { if (this.P || this.coming) return; this.coming = true; const gl = e.gl; inTurn(e, () => { if (!this.coming) return; const P = this.P = e.program(VS, paintCode(FS), []); const g = flocking(); let m; const live = f => () => { if (this.P === P) f(); }; return later(e, [...Array.from({ length: SLOTS + 2 }, () => live(() => { m = g.next().value; })), live(() => this.build(gl, m)), live(() => { if (e.field) this.settle(e.field); }), live(() => { if (e.field && this.P0) this.step(e.field, 1e3); }), [P, () => { gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0); }], live(() => { this.coming = false; })]).catch(x => { this.coming = false; this.off = true; throw x; }); }, 'birds'); }
+  // Build the mesh in time slices. Leave uploads and the first draw on the graphics queue.
+  prepare(e) {
+    if (this.P || this.coming) return;
+    this.coming = true;
+    const gl = e.gl;
+    inTurn(e, () => {
+      if (!this.coming) return;
+      const P = this.P = e.program(VS, paintCode(FS), []);
+      const live = f => () => { if (this.P === P) f(); };
+      return pace(flocking(), rests(nextFrame)).then(m => {
+        if (this.P !== P || gl.isContextLost()) return;
+        return later(e, [
+          live(() => this.build(gl, m)),
+          live(() => { if (e.field) this.settle(e.field); }),
+          live(() => { if (e.field && this.P0) this.step(e.field, 1e3); }),
+          [P, () => { gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0); }],
+          live(() => { this.coming = false; })
+        ]);
+      }).catch(x => {
+        if (this.P === P) { this.coming = false; this.off = true; }
+        throw x;
+      });
+    }, 'birds');
+  }
   build(gl, m) { const buf = (d, to = gl.ARRAY_BUFFER) => { const b = gl.createBuffer(); gl.bindBuffer(to, b); gl.bufferData(to, d, gl.STATIC_DRAW); return b; }; this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao); const at = (l, n, t, norm, s, o) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, t, norm, s, o); }, v = buf(m.v); at(0, 3, gl.FLOAT, false, 24, 0); at(1, 3, gl.FLOAT, false, 24, 12); const c = buf(m.c); at(2, 4, gl.UNSIGNED_BYTE, true, 0, 0); const s = buf(m.s); at(3, 1, gl.UNSIGNED_BYTE, false, 0, 0); this.bufs = [v, c, s, buf(m.i, gl.ELEMENT_ARRAY_BUFFER)]; gl.bindVertexArray(null); this.from = m.from; }
   // Who is about at this place and with this swell and wind
   settle(f) { this.s = f.s; this.key = f.key; const P = this.P0 = f.open ? null : WHERE[f.key]; this.flights = new Map(); this.looks = new Map(); this.rounds = P?.round ? Array.from({ length: P.n }, (_, i) => round(f, P.round, i, P.round === 'gull' ? 42 : 90)) : []; }

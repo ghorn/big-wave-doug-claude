@@ -1,5 +1,9 @@
 // What is new in each release, the newest first. The first name is also the name of this release (tools/pages.mjs), which writes CHANGELOG.md from this list. Shown under Settings, About. at: when it went out, in UTC; the player reads it by his own clock.
 export const NEWS = [
+  { release: '82', at: '2027-01-02T02:33Z', lines: [
+    "On a fresh visit to Steamer Lane, the rider prepares the paddle board right away. If you chose a tow, he keeps that choice.",
+    "The birds take fewer frames to get ready behind the loading screen. The whole flock is still there."
+  ] },
   { release: '81', at: '2027-01-02T01:48Z', lines: [
     "The opening ride keeps moving when a longer preview takes over. At Doug’s Ditch the surfer and wave could freeze while the spray kept flying.",
     "The loading screen can update while the graphics chip finishes a picture. The game still warms up the whole first ride.",
